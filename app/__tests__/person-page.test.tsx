@@ -104,7 +104,7 @@ describe("somebody's page", () => {
   it('says what the tick means for four seconds', async () => {
     await show('7.12 Person page');
     await tap('page-tick');
-    expect(screen.getByText('A barista has scanned Omar at a partner café')).toBeOnTheScreen();
+    expect(screen.getByText('A barista has scanned Omar at a café')).toBeOnTheScreen();
     await settle(4000);
     expect(screen.queryByTestId('tick-line')).toBeNull();
   });

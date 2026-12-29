@@ -258,7 +258,7 @@ describe('1d welcome', () => {
     expect(screen.getByText('5 more for your reward')).toHaveStyle({ color: colors.pink });
     expect(screen.getByLabelText('1 of 6 punches, 5 more for your reward')).toBeOnTheScreen();
     expect(screen.queryByText('1 of 6 punches')).toBeNull();
-    expect(screen.getByText('6 punches = 1 standard drink')).toBeOnTheScreen();
+    expect(screen.getByText('6 punches = 1 free drink')).toBeOnTheScreen();
     // The leaderboard is hidden (lib/leaderboardShown).
     expect(screen.queryByText(/XP/)).toBeNull();
   });

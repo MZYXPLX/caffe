@@ -2161,6 +2161,7 @@ export type Database = {
           rating: number
           reviews: number
           reward_ready: boolean
+          reward_text: string
           short_name: string
           slots: number
           visits_30_days: number

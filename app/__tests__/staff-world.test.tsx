@@ -211,11 +211,11 @@ describe('a shift with one phone', () => {
     // Her next code: a window has passed.
     jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 31_000);
     await simulate('Ayesha Rana');
-    expect(await screen.findByText('Reward ready: 1 standard drink')).toBeOnTheScreen();
+    expect(await screen.findByText('Reward ready: 1 free drink')).toBeOnTheScreen();
     expect(screen.getByText('Grove card full · 6 of 6')).toBeOnTheScreen();
     const waiting = pushesTo('ayesha').length;
     await press('scan-redeem');
-    expect(await screen.findByText('Reward redeemed: 1 standard drink')).toBeOnTheScreen();
+    expect(await screen.findByText('Reward redeemed: 1 free drink')).toBeOnTheScreen();
     expect(readyAt('ayesha')).toHaveLength(0);
     expect(pushesTo('ayesha')).toHaveLength(waiting + 1);
     expect(pushesTo('ayesha').at(-1)).toMatchObject({ waits: true });
@@ -435,8 +435,8 @@ describe('the staff boards on the preview page', () => {
     '16.1 Scanner': /7 min left/,
     '16.2 Scanner, camera off': 'Commotion needs the camera to scan codes.',
     '16.3 Scan result': 'Grove card 4 of 6 · 2 more for a reward',
-    '16.4 Scan result, reward ready': 'Reward ready: 1 standard drink',
-    '16.4 Reward redeemed': 'Reward redeemed: 1 standard drink',
+    '16.4 Scan result, reward ready': 'Reward ready: 1 free drink',
+    '16.4 Reward redeemed': 'Reward redeemed: 1 free drink',
     '16.9 Punches added': 'Undo is available for 7 more minutes',
     '16.10 Undo, are you sure': 'Undo 2 punches for Ayesha?',
     '16.5 Not a Commotion code': 'Not a Commotion code',

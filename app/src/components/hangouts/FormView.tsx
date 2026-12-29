@@ -69,7 +69,7 @@ export const NO_FIELDS: HangoutFields = {
   womenOnly: false,
 };
 
-/** How many partner cafés show at first, the nearest ones (21.4). */
+/** How many cafés show at first, the nearest ones (21.4). */
 const NEAR = 4;
 
 const HALF_HOURS = Array.from({ length: 48 }, (_, i) => i * 30);
@@ -407,7 +407,7 @@ function WhenBox({
   );
 }
 
-/** Pick the place (21.4): a partner café, the nearest first, or somewhere else with its area. */
+/** Pick the place (21.4): a café, the nearest first, or somewhere else with its area. */
 function PlaceView({
   title,
   cafes,

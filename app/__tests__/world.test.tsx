@@ -434,7 +434,7 @@ describe('boards', () => {
 describe('boards by number', () => {
   it('finds a board by its number on the sheet, the nth of a number, or its label', () => {
     expect(findBoard('5.1')?.label).toBe('5.1 Explore, the map');
-    expect(findBoard('8.7', 3)?.label).toBe('8.7 Ranked list, all of Lahore');
+    expect(findBoard('8.7', 2)?.label).toBe('8.7 Café list, location off');
     expect(findBoard('9.3 Success, one drink')?.number).toBe('9.3');
     expect(findBoard('99.1')).toBeNull();
     expect(findBoard('8.7', 9)).toBeNull();

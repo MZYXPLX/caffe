@@ -91,7 +91,7 @@ const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
 const cardLink = (cafeId: string) => `/wallet/${encodeURIComponent(cafeId)}`;
 const rewardLink = (cafeId: string) => `${cardLink(cafeId)}/reward`;
 
-/** "A standard drink" from "1 standard drink". */
+/** "A free drink" from "1 free drink". */
 const aReward = (item: string) => {
   const name = rewardName(item);
   return `${/^[aeiou]/i.test(name) ? 'An' : 'A'} ${name}`;

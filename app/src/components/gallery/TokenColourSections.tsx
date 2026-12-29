@@ -31,7 +31,6 @@ export const SWATCHES: { token: ColorToken; use: string }[] = [
   { token: 'cyan', use: 'XP, leaderboard, challenges' },
   { token: 'action', use: 'Primary button, staff band' },
   { token: 'caution', use: 'Closing soon' },
-  { token: 'cautionBg', use: 'Closing soon chip fill' },
   { token: 'danger', use: 'Errors, destructive' },
   { token: 'open', use: 'Kept for the old Open chip; board 3.1 draws Open plain' },
   { token: 'openBg', use: 'Kept with open' },

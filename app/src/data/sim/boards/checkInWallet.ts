@@ -93,11 +93,11 @@ function lanternReward(): string {
 
 export const CHECK_IN_WALLET_SECTIONS: BoardSection[] = [
   {
-    title: 'Check in',
+    title: 'Show my card',
     note: 'At Grove, where Ayesha holds a card at 4 of 6. The code renews every 30 seconds. In the 9.3 boards the barista scans the pass 2.5 seconds after it opens. To see 9.2 for real, open 9.1, lock the phone and unlock it after the code has changed.',
     boards: [
       board(
-        '9.1 Check-in pass',
+        '9.1 Show my card',
         () => setCounter({ scanDrinks: 0 }),
         () => checkIn(),
       ),
@@ -117,7 +117,7 @@ export const CHECK_IN_WALLET_SECTIONS: BoardSection[] = [
         () => checkIn(),
       ),
       board(
-        '9.2 Expired code',
+        '9.2 Show my card, the code ran out',
         () => setCounter({ scanDrinks: 0 }),
         () => checkIn('expired'),
       ),

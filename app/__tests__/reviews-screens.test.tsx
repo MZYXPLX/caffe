@@ -19,14 +19,20 @@ const page = cafePageOf(view, 'grove-coffee')!;
 
 describe('8.10 the main button', () => {
   test('follows who may review', () => {
-    expect(writeButton({ kind: 'noVisit' }, false)).toEqual({
-      label: 'Check in to review',
+    expect(writeButton({ kind: 'noVisit' }, false, true)).toEqual({
+      label: 'Get a punch here first',
       disabled: true,
     });
-    expect(writeButton({ kind: 'staff' }, false).disabled).toBe(true);
-    expect(writeButton({ kind: 'open', visitedAt: '' }, false).label).toBe('Write a review');
-    expect(writeButton({ kind: 'open', visitedAt: '' }, true).label).toBe('Edit your review');
-    expect(writeButton({ kind: 'signedOut' }, false).signIn).toBe(true);
+    // Without a punch card a check-in is enough.
+    // Without a punch card nobody can review yet: a check-in there comes with piece 3a.
+    expect(writeButton({ kind: 'noVisit' }, false, false)).toBeNull();
+    expect(writeButton({ kind: 'signedOut' }, false, false)).toBeNull();
+    expect(writeButton({ kind: 'staff' }, false, true)?.disabled).toBe(true);
+    expect(writeButton({ kind: 'open', visitedAt: '' }, false, true)?.label).toBe('Write a review');
+    expect(writeButton({ kind: 'open', visitedAt: '' }, true, true)?.label).toBe(
+      'Edit your review',
+    );
+    expect(writeButton({ kind: 'signedOut' }, false, true)?.signIn).toBe(true);
   });
 
   test('Ayesha, 52 days since Grove, sees it locked, and Report under others', async () => {
@@ -43,9 +49,44 @@ describe('8.10 the main button', () => {
         onSignIn={() => {}}
       />,
     );
-    expect(screen.getByText('Check in to review')).toBeOnTheScreen();
+    expect(screen.getByText('Get a punch here first')).toBeOnTheScreen();
     await fireEvent.press(screen.getByLabelText('Report the review by Zainab Qureshi'));
     expect(onReport).toHaveBeenCalledWith('rv-grove-coffee-1');
+  });
+});
+
+describe('a café without a punch card, where a check-in is enough', () => {
+  const fernhouse = cafePageOf(view, 'fernhouse')!;
+
+  test('says "Checked in" on each review, and has no button for what nobody can do yet', async () => {
+    const data = cafeReviewsFrom(fernhouse, view.world, 'ayesha', BOARD_START, 'recent');
+    await render(
+      <ReviewsView
+        data={data}
+        sort="recent"
+        onSort={() => {}}
+        onBack={() => {}}
+        onWrite={() => {}}
+        onReport={() => {}}
+        onSignIn={() => {}}
+      />,
+    );
+    expect(screen.getByText('Only people who checked in here can review.')).toBeOnTheScreen();
+    expect(screen.queryByTestId('reviews-write')).toBeNull();
+    expect(screen.getAllByText(/^Checked in · \d{1,2} [A-Z][a-z]{2}$/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/verified visit|punch/i)).toBeNull();
+  });
+
+  test.each([
+    [{ kind: 'noVisit' } as const, 'Reviews are not open here yet'],
+    [{ kind: 'open', visitedAt: '2026-12-24T12:00:00Z' } as const, 'Checked in on 24 Dec'],
+  ])('writes for %j', async (access, text) => {
+    const draft = reviewDraftFrom(fernhouse, view.world, 'ayesha', BOARD_START);
+    await render(
+      <WriteReviewView draft={{ ...draft, access }} onClose={() => {}} onPost={() => {}} />,
+    );
+    expect(screen.getByText(text)).toBeOnTheScreen();
+    expect(screen.queryByText(/verified visit|punch/i)).toBeNull();
   });
 });
 

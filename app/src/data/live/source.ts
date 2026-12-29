@@ -1,4 +1,4 @@
-// The app's first real data source (A1, A2): the customer's check-in code, wallet, card and reward
+// The app's first real data source (A1, A2): the customer's card code, wallet, card and reward
 // code, Home, and Explore with the café page (./explore), read from the server under the row rules already in place ("read own" on cards, rewards, visits,
 // punch_ledger, xp_ledger and season_totals; anyone reads live cafés and their brands). Everything
 // else stays as emptySource until its own job.
@@ -435,7 +435,7 @@ function takePosition(): Promise<Place | null> {
   });
 }
 
-/** Live cafés with a punch card, for the preview page's way to a real check-in code. */
+/** Live cafés with a punch card, for the preview page's way to a real card's code. */
 export async function liveCafes(): Promise<{ id: string; name: string }[]> {
   const db = client();
   if (!db) return [];

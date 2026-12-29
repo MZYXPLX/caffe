@@ -4,6 +4,7 @@ import { ChevronRight, Gift } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import type { Home, ReadyReward } from '../../data';
+import { walkText } from '../../lib/cafe';
 import { borderWidth, colors, home, radii, space } from '../../theme';
 import { Icon, NotYet, Text } from '../ui';
 import { CardLink, HomeSection } from './shared';
@@ -32,7 +33,7 @@ export function RewardsSection({
         const detail =
           reward.walkMinutes === null
             ? 'Show your code at the counter'
-            : `${reward.walkMinutes} min walk · show your code at the counter`;
+            : `${walkText(reward.walkMinutes)} · show your code at the counter`;
         return (
           <CardLink
             key={reward.id}

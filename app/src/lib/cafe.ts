@@ -3,11 +3,18 @@
 // drawing here, so the rules can be tested on their own.
 // From the types file, not src/data: the invented data uses these rules too.
 import { CHECK_IN_RADIUS_METRES, type MapCafe, type Place } from '../data/types';
-import { isOpen, knownPunches, rewardReady, timeOfDay } from './map/cafes';
+import {
+  allDay,
+  cardGives,
+  isOpen,
+  knownPunches,
+  NOT_CONFIRMED,
+  rewardReady,
+  timeOfDay,
+} from './map/cafes';
 import { toGround } from './map/geo';
 
-/** A café is ranked from this many reviews; before that it shows "New" (CLAUDE.md, Ranking). */
-export const RANKED_FROM_REVIEWS = 5;
+export { isRanked, NOT_CONFIRMED, RANKED_FROM_REVIEWS, walkText } from './map/cafes';
 
 /**
  * "Closing soon" from this many minutes before closing (canvas 4b draws 25 min). A working
@@ -16,8 +23,6 @@ export const RANKED_FROM_REVIEWS = 5;
 export const CLOSING_SOON_MINUTES = 30;
 
 const DAY = 24 * 60;
-
-export const isRanked = (cafe: Pick<MapCafe, 'reviews'>) => cafe.reviews >= RANKED_FROM_REVIEWS;
 
 /** Whether the café has a punch card. Only then are there slots, punches, a reward, staff and events. */
 export const hasCard = <T extends Pick<MapCafe, 'slots'>>(cafe: T): cafe is T & { slots: number } =>
@@ -45,8 +50,6 @@ export function hoursStatus(cafe: Hours, now: number): HoursStatus {
   return left <= CLOSING_SOON_MINUTES && cafe.hoursConfirmed !== false ? 'closingSoon' : 'open';
 }
 
-/** Beside hours nobody confirmed: the general ones, until the café tells its own (8.14, 8.16). */
-export const NOT_CONFIRMED = 'Not confirmed';
 const confirmed = (cafe: Pick<Hours, 'hoursConfirmed'>, text: string) =>
   cafe.hoursConfirmed === false ? `${text} · ${NOT_CONFIRMED}` : text;
 
@@ -61,10 +64,7 @@ export function hoursLine(cafe: Hours & { walkMinutes?: number | null }, now: nu
   const closes = closing(cafe.closes);
   switch (hoursStatus(cafe, now)) {
     case 'open':
-      return confirmed(
-        cafe,
-        allDay(cafe.opens, cafe.closes) ? 'Open 24 hours' : `Open until ${closes}`,
-      );
+      return confirmed(cafe, allDay(cafe) ? 'Open 24 hours' : `Open until ${closes}`);
     case 'closingSoon': {
       // Board 8.2: when the walk is longer than the time left, say so.
       const left = minutesToClose(cafe, now) ?? 0;
@@ -79,19 +79,15 @@ export function hoursLine(cafe: Hours & { walkMinutes?: number | null }, now: nu
   }
 }
 
-const allDay = (opens: number, closes: number) => closes - opens >= DAY;
-
 /** "7:30 am to 6 pm", or "Open 24 hours". */
 export const hoursText = (opens: number, closes: number) =>
-  allDay(opens, closes) ? 'Open 24 hours' : `${timeOfDay(opens)} to ${closing(closes)}`;
+  allDay({ opens, closes }) ? 'Open 24 hours' : `${timeOfDay(opens)} to ${closing(closes)}`;
 
 /** Today's hours on the full page: "Today 12 pm to 12 am · Not confirmed". */
 export const todayText = (cafe: Hours) =>
   confirmed(
     cafe,
-    allDay(cafe.opens, cafe.closes)
-      ? 'Open 24 hours today'
-      : `Today ${hoursText(cafe.opens, cafe.closes)}`,
+    allDay(cafe) ? 'Open 24 hours today' : `Today ${hoursText(cafe.opens, cafe.closes)}`,
   );
 
 /** "128 reviews". */
@@ -109,10 +105,6 @@ export const rankText = ({ rank }: Pick<MapCafe, 'rank'>) =>
 export const visitsText = ({ visits30Days }: Pick<MapCafe, 'visits30Days'>) =>
   visits30Days ? `${visits30Days} visits in the last 30 days` : null;
 
-/** "4 min walk", or nothing with location off. */
-export const walkText = (walkMinutes: number | null) =>
-  walkMinutes === null ? null : `${walkMinutes} min walk`;
-
 /**
  * The chip beside a café's name: open, closing soon or closed. None on hours nobody confirmed, which
  * the line under the name says (8.14, 8.16).
@@ -129,11 +121,11 @@ export const thanksForAsking = (cafeName: string) =>
 /**
  * The words of a café's punch card on its sheet and page. `held`: the person has one, so it is pink.
  * `have` is null-safe: while a kept copy cannot say, the cups are all still to come and there is no
- * count. `gives` is the café's own words for a full card, where they are known.
+ * count. `gives` is the café's own words for a full card.
  */
 export function cardWords(
-  cafe: Pick<MapCafe, 'shortName' | 'punches' | 'rewardReady'> & { slots: number },
-  gives = `${cafe.slots} punches = 1 free drink`,
+  cafe: Pick<MapCafe, 'shortName' | 'punches' | 'rewardReady' | 'rewardText'> & { slots: number },
+  gives = cardGives(cafe)!,
 ): {
   held: boolean;
   have: number;
@@ -228,9 +220,6 @@ export function cafeButtons(
 ): [CafeButton, CafeButton] {
   return isHere(position, cafe) && hasCard(cafe) ? ['showCard', 'plan'] : ['route', 'plan'];
 }
-
-/** What the sheet hands to the map. The rest it does itself. 'checkIn' waits for piece 3a. */
-export type MainAction = 'checkIn' | 'turnOnLocation';
 
 /** A drag on the café sheet this far up opens the full page; this far down puts it away. */
 export const SHEET_OPEN_DRAG = 40;

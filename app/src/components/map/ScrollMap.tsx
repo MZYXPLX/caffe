@@ -1,10 +1,9 @@
-// The Explore map that scrolls up (D57, canvas 3a to 3f and C1a to C1c): one fixed isometric
-// view, one café per row, the nearest at the front. A swipe down moves up the map exactly one
-// café, on the same spring as a tap on a café further away; the ends stretch. Everything
-// moves from shared values on the UI thread, and is never redrawn while the map moves (canvas
-// Motion, "Limits for mid-range phones").
+// The Explore map that scrolls up (D57, boards 5.1 to 5.17): one fixed isometric view, one café per
+// row, the nearest at the front. A swipe down moves up the map exactly one café, on the same spring
+// as a tap on a café further away; the ends stretch. Everything moves from shared values on the UI
+// thread, and is never redrawn while the map moves (canvas Motion, "Limits for mid-range phones").
 //
-// Three rules keep it in step on a phone. All the rows stand in one world layer, and only that
+// Four rules keep it in step on a phone. All the rows stand in one world layer, and only that
 // layer moves with the map, in the same frame as the streets and from the same value: a row's own
 // layers change only as it fades or as a filter closes the rows up, so a frame of movement is one
 // change, not three for every café. Nothing renders in React while the map moves: the screen hears
@@ -12,6 +11,10 @@
 // The pan's config is made once: Gesture Handler sends a new config to the phone and rebuilds its
 // UI-thread handler whenever the object changes. And the rows are memoised, with each café an
 // image drawn once and kept (map/CafeIconCanvas), so a focus change redraws no café.
+//
+// A city has a thousand cafés and more. The map knows them all by their place in the order, which is
+// one number for the café in focus, and holds a row, its words and its picture only for the cafés
+// around the front. Nothing per frame, per swipe or per row grows with how many there are.
 import { ArrowDown } from 'lucide-react-native';
 import {
   forwardRef,
@@ -30,16 +33,23 @@ import Animated, {
   cancelAnimation,
   useAnimatedReaction,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withDelay,
   withSpring,
   type SharedValue,
 } from 'react-native-reanimated';
-import Svg, { Ellipse } from 'react-native-svg';
+import Svg, { Ellipse, Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { Tone } from '../../lib/map/cafes';
 import {
+  asideAmount,
+  asideShift,
+  besideButtons,
+  BUTTONS_TALL,
+  BUTTONS_WIDE,
+  clearOfBanner,
   columnAt,
   columnBetween,
   columns,
@@ -58,7 +68,13 @@ import { easing, fadeTo, springConfig, timeTo } from '../../lib/motion';
 import { borderWidth, colors, explore, mixColor, radii, space, type ColorToken } from '../../theme';
 import { duration, moments } from '../../theme/motion';
 import { CommunityMark, Icon, Text } from '../ui';
-import { cafeIconHeight, ICON_VIEW, type Addition, type CafeLook } from '../../lib/cafeIcon';
+import {
+  cafeIconHeight,
+  ICON_VIEW,
+  rewardSparkleShape,
+  type Addition,
+  type CafeLook,
+} from '../../lib/cafeIcon';
 import { CafeIconCanvasLoader } from './CafeIconCanvasLoader';
 import { BAND, streetWindow } from '../../lib/map/streets';
 import { MapStreets, StreetBands } from './MapStreets';
@@ -73,7 +89,14 @@ export type MapMark = {
   brightness: 'today' | 'thisWeek';
 };
 
-/** One café's row, in the order of the map, front first. */
+/** A café of the map, in the order of the map, front first. */
+export type MapPlace = {
+  id: string;
+  /** A filter keeps it on the map. */
+  shown: boolean;
+};
+
+/** What one café's row says and draws. */
 export type MapRow = {
   id: string;
   /** Outlined, when another café is in focus: "Juniper · 7 min". */
@@ -94,17 +117,20 @@ export type MapRow = {
   /** At most two marks; the rest are `more`. */
   marks: MapMark[];
   more: number;
-  /** A filter keeps it on the map. */
-  shown: boolean;
 };
 
 export type ScrollMapHandle = {
   /** Brings the café at this place in the shown order to the front. */
   goTo: (place: number) => void;
+  /** The next café (1) or the previous one (-1), said aloud: a screen reader's way up the map. */
+  step: (by: 1 | -1) => void;
 };
 
 export type ScrollMapProps = {
-  rows: MapRow[];
+  /** Every café, those a filter leaves out too. */
+  cafes: readonly MapPlace[];
+  /** One café's row. Asked only for the cafés around the front; the same object until it changes. */
+  rowOf: (id: string) => MapRow;
   width: number;
   height: number;
   /** Where the front row's ground stands, from the top of the map. */
@@ -112,6 +138,12 @@ export type ScrollMapProps = {
   /** The café in front to begin with. */
   startId: string | null;
   reduceMotion: boolean;
+  /** People were waiting for these cafés: they light up from the front to the back (18.8). */
+  arriving?: boolean;
+  /** How far down the map "Location is off" reaches: names under it do not show (5.9). 0: no banner. */
+  banner?: number;
+  /** The top of the two buttons on the map, whose names slide clear of them. -1: no buttons. */
+  buttons?: number;
   /** The café in focus changed, or there is none. */
   onFocus: (id: string | null) => void;
   /** The café in focus was tapped. */
@@ -128,6 +160,8 @@ const LABEL_TOP = 104;
 const STEM = 12;
 const MARK = 32;
 const MARK_GAP = 4;
+/** Names and marks keep this far from the map's edges (5.1). */
+const EDGE = space[4];
 /** The tap area on a hut: never under 48, here 104 by 128 (map guide, "Huts"). */
 const HIT = { width: 104, height: 128, top: 100 };
 /** The dashed ring under the café in focus, from the hut's own drawing (Hut board). */
@@ -148,120 +182,182 @@ const STREETS_IN_WORLD = Platform.OS !== 'web';
 const ROWS_IN_VIEW = 6;
 
 /**
- * A city can have a hundred cafés and a phone shows six or seven. Sixty of them made the map three
- * times as slow to open, so a long map holds only the ones around the front. Moving a café costs
- * nearly nothing and bringing one in does, so they change in steps of this many places, once the
- * map is at rest and far off the screen; and a map of up to WHOLE cafés is all there from the start.
+ * A phone shows six or seven cafés. Sixty of them made the map three times as slow to open, so a long
+ * map holds only the ones around the front. Moving a café costs nearly nothing and bringing one in
+ * does, so they change in steps of this many places, once the map is at rest and far off the screen;
+ * and a map of up to WHOLE cafés is all there from the start.
  */
 const STEP = 4;
 const WHOLE = 16;
+/**
+ * A move further than this goes straight to near where it ends, and arrives from LAND cafés away: on
+ * the way to the 500th there is nothing to see, and every café and street would have to be drawn.
+ */
+const FAR = 2 * STEP;
+const LAND = 3;
 
-/** What is on the map: the cafés, by row, and the places it can move over while it holds them. */
-type Around = { cafes: ReadonlySet<number>; from: number; to: number };
+/** What is on the map: the cafés, and the places it can move over while it holds them. */
+type Around = { ids: readonly string[]; from: number; to: number };
 
 /** The cafés around a step: enough for the map to move a step back, and two on. */
-function around(pattern: string, step: number, height: number): Around {
-  const count = pattern.replace(/0/g, '').length;
+function around(line: readonly string[], step: number, height: number): Around {
+  const count = line.length;
   const from = count <= WHOLE ? -1 : (step - 1) * STEP - 1;
   const to = count <= WHOLE ? count : (step + 2) * STEP;
-  const cafes = new Set<number>();
-  let place = 0;
-  for (let k = 0; k < pattern.length; k++) {
-    if (pattern[k] !== '1') continue;
-    if (place >= from && place <= to + Math.ceil(height / ROW)) cafes.add(k);
-    place++;
-  }
-  return { cafes, from, to };
+  return { ids: line.slice(Math.max(0, from), to + Math.ceil(height / ROW) + 1), from, to };
 }
 
-/** No café and no "none": what the map says next is news. */
-const UNTOLD = -3;
+const placesOf = (line: readonly string[]) => new Map(line.map((id, place) => [id, place]));
+
+/** The cafés on the map in order, the one in focus, and what is drawn around it. */
+type Standing = {
+  cafes: readonly MapPlace[];
+  /** The ones a filter keeps, front first. */
+  line: readonly string[];
+  places: ReadonlyMap<string, number>;
+  focus: string | null;
+  /** Which cafés are held: the step the front stands at. */
+  step: number;
+  /** Goes up each time the line changes, so late news of the old one is let go. */
+  version: number;
+  /** The café in focus stands so far from where it stood that the cafés change without closing up. */
+  cut: boolean;
+  /** What stood here before a filter or a long move, until the cafés have closed up. */
+  before: Around | null;
+  /** A long move to make once its end is drawn; `n` tells one from the next. */
+  jump: { to: number; n: number } | null;
+};
+
+/** Whether the cafés are the same ones in the same order, whatever a filter keeps of them. */
+const sameOrder = (a: readonly MapPlace[], b: readonly MapPlace[]) =>
+  a === b || (a.length === b.length && a.every(({ id }, k) => id === b[k]!.id));
 
 /**
- * The café in focus once a filter has changed what is on the map, -1 for none: the same one while
- * it stays, or else the one that closes up into its place (the last, if the map is now shorter).
+ * The café in focus once the line has changed: the same one while it stays, or else the one that closes
+ * up into its place (the last, if the map is now shorter). When it is the cafés that changed and not the
+ * filter (the person walked, or the saved copy gave way to the fresh answer), a person at the front stays
+ * at the front, at whichever café is now the nearest.
  */
-function focusAfter(before: string, pattern: string, row: number): number {
-  if (pattern[row] === '1') return row;
-  const place = row < 0 ? 0 : before.slice(0, row).replace(/0/g, '').length;
-  let found = -1;
-  let passed = 0;
-  for (let k = 0; k < pattern.length && passed <= place; k++) {
-    if (pattern[k] !== '1') continue;
-    found = k;
-    passed++;
-  }
-  return found;
+function focusAfter(
+  before: Standing,
+  line: readonly string[],
+  places: ReadonlyMap<string, number>,
+  sameCafes: boolean,
+): string | null {
+  const was = before.focus === null ? 0 : (before.places.get(before.focus) ?? 0);
+  if (was === 0 && !sameCafes) return line[0] ?? null;
+  if (before.focus !== null && places.has(before.focus)) return before.focus;
+  return line[Math.min(was, line.length - 1)] ?? null;
 }
 
-const both = (a: Around, b: Around | null): Around =>
-  b
-    ? {
-        cafes: new Set([...a.cafes, ...b.cafes]),
-        from: Math.min(a.from, b.from),
-        to: Math.max(a.to, b.to),
-      }
-    : a;
+/** The street bands to draw for some stretches of the map, each band once. */
+function spansOf(spans: [near: number, far: number][]): [number, number][] {
+  const out: [number, number][] = [];
+  for (const [near, far] of spans.sort((a, b) => a[0] - b[0])) {
+    const last = out[out.length - 1];
+    if (last && near <= last[1] + 1) last[1] = Math.max(last[1], far);
+    else out.push([near, far]);
+  }
+  return out;
+}
+
+/** No place, "still moving", and "nothing said yet": never the place of a café. */
+const NONE = -1;
+const MOVING = -2;
+const UNTOLD = -3;
+/** Where a row stands that a filter has left out: never in focus. */
+const LEFT_OUT = -9;
 
 /** Longer than a filter's change takes: the fade, and the camera spring to its end. */
 const CLOSED_UP = 1500;
 
 const TONE: Record<Tone, ColorToken> = { pink: 'pink', cyan: 'cyan', white: 'white' };
 
-/** Where each shown café stands in order; a café a filter leaves out keeps its last place. */
-function slotsFor(rows: MapRow[], before: readonly number[] | null): number[] {
-  let place = 0;
-  return rows.map((row, k) => (row.shown ? place++ : (before?.[k] ?? k)));
-}
-
-const keepsOf = (rows: MapRow[]) => rows.map((row) => (row.shown ? 1 : 0));
-
 /** Memoised: the screen around it re-renders as the card changes; the map need not. */
 export const ScrollMap = memo(
   forwardRef<ScrollMapHandle, ScrollMapProps>(function ScrollMap(
-    { rows, width, height, front, startId, reduceMotion, onFocus, onOpen, onMark, onMore },
+    {
+      cafes,
+      rowOf,
+      width,
+      height,
+      front,
+      startId,
+      reduceMotion,
+      arriving = false,
+      banner = 0,
+      buttons = NONE,
+      onFocus,
+      onOpen,
+      onMark,
+      onMore,
+    },
     ref,
   ) {
     const cols = useMemo(() => columns(width), [width]);
-    const shownCount = rows.filter((row) => row.shown).length;
-    // The café asked for, or the first one a filter keeps: the first of all may be left out.
-    const asked = rows.findIndex((row) => row.id === startId && row.shown);
-    const startRow =
-      asked >= 0
-        ? asked
-        : Math.max(
-            0,
-            rows.findIndex((row) => row.shown),
-          );
-    const firstSlots = useMemo(() => slotsFor(rows, null), []); // eslint-disable-line react-hooks/exhaustive-deps
+    const line = useMemo(() => cafes.filter((cafe) => cafe.shown).map(({ id }) => id), [cafes]);
+    const known = useMemo(() => new Set(cafes.map(({ id }) => id)), [cafes]);
 
-    const startPos = rows[startRow]?.shown ? firstSlots[startRow]! : 0;
-    const pos = useSharedValue(startPos);
+    const [standing, setStanding] = useState<Standing>(() => {
+      const places = placesOf(line);
+      // The café asked for, or the first one a filter keeps: the first of all may be left out.
+      const start = (startId !== null && places.get(startId)) || 0;
+      return {
+        cafes,
+        line,
+        places,
+        focus: line[start] ?? null,
+        step: Math.floor(start / STEP),
+        version: 0,
+        cut: false,
+        before: null,
+        jump: null,
+      };
+    });
+    // A filter changes the café in focus in the same render as the cafés, so there is never a
+    // moment with none. The map says where it came to rest once it gets there.
+    let now = standing;
+    if (now.line !== line) {
+      if (now.line.length === line.length && now.line.every((id, k) => id === line[k])) {
+        now = { ...now, cafes, line };
+      } else {
+        const places = placesOf(line);
+        const focus = focusAfter(now, line, places, sameOrder(now.cafes, cafes));
+        const place = focus === null ? 0 : places.get(focus)!;
+        now = {
+          cafes,
+          line,
+          places,
+          focus,
+          step: Math.floor(place / STEP),
+          version: now.version + 1,
+          cut: Math.abs(place - ((now.focus && now.places.get(now.focus)) || 0)) > FAR,
+          before: around(now.line, now.step, height),
+          jump: null,
+        };
+      }
+      setStanding(now);
+    }
+    const { places, focus, step, version, cut, before, jump } = now;
+    const focusPlace = focus === null ? NONE : places.get(focus)!;
+    const startPlace = Math.max(0, focusPlace);
+
+    const pos = useSharedValue(startPlace);
     const frontAt = useSharedValue(front);
-    const slots = useSharedValue<number[]>(firstSlots);
-    const keeps = useSharedValue<number[]>(keepsOf(rows));
-    const shown = useSharedValue<number[]>(keepsOf(rows));
-    const lit = useSharedValue<number[]>(rows.map((_, k) => (k === startRow ? 1 : 0)));
-    const last = useSharedValue(Math.max(0, shownCount - 1));
-    const target = useSharedValue(startPos);
-    // Where the rows are to stand: a filter has them there a moment after the tap.
-    const settled = useSharedValue<number[]>(firstSlots);
+    const last = useSharedValue(line.length - 1);
+    const target = useSharedValue(startPlace);
+    /** The rows are closing up after a filter: the café in focus is known, whatever passes the front. */
+    const closing = useSharedValue(false);
     // A swipe's mode: 0 not yet moved the map, 1 moved it one café, 2 stretching past an end.
     const drag = useSharedValue({ start: 0, from: 0, mode: 0, down: false });
     const hintOn = useSharedValue(0);
     const reduced = useSharedValue(reduceMotion);
-
-    const firstFocus = rows[startRow]?.shown ? startRow : -1;
-    const [focusRow, setFocusRow] = useState(firstFocus);
-    // The café in focus on the UI thread, and the last one the screen was told of.
-    const focusAt = useSharedValue(firstFocus);
-    const told = useSharedValue(firstFocus);
     const [hint, setHint] = useState(false);
 
     // The latest props and focus, so the callbacks handed to the rows never change.
-    const latest = useRef({ rows, focusRow, reduceMotion, onOpen, onMark, onMore });
+    const latest = useRef({ now, rowOf, height, reduceMotion, onOpen, onMark, onMore });
     useEffect(() => {
-      latest.current = { rows, focusRow, reduceMotion, onOpen, onMark, onMore };
+      latest.current = { now, rowOf, height, reduceMotion, onOpen, onMark, onMore };
     });
 
     useEffect(() => {
@@ -273,44 +369,33 @@ export const ScrollMap = memo(
       frontAt.set(reduceMotion ? front : withSpring(front, springConfig('camera')));
     }, [front, reduceMotion, frontAt]);
 
-    // The café in focus is the shown one nearest the front row.
-    useAnimatedReaction(
-      () => {
-        let best = -1;
-        let gap = Infinity;
-        const at = slots.value;
-        const kept = keeps.value;
-        for (let k = 0; k < at.length; k++) {
-          const d = Math.abs((at[k] ?? 0) - pos.value);
-          if (kept[k] === 1 && d < gap) {
-            gap = d;
-            best = k;
-          }
-        }
-        return best;
-      },
-      (now, before) => {
-        if (now === before) return;
-        focusAt.set(now);
-        const on = slots.value.map((_, k) => (k === now ? 1 : 0));
-        lit.set(reduced.value ? on : timeTo(on, duration.fast, easing.out));
-      },
-    );
+    // The place in focus is the one nearest the front row. A row lights up when it stands there.
+    const focusAt = useDerivedValue(() => {
+      if (last.value < 0) return NONE;
+      const at = closing.value ? target.value : Math.round(pos.value);
+      return Math.min(last.value, Math.max(0, at));
+    });
 
-    // The screen hears of it once the map is at rest: no finger down, no settling, and the rows
-    // closed up after a filter (until then the café nearest the front may be only passing by).
+    // The screen hears of it once the map is at rest: no finger down and no settling.
+    const told = useSharedValue(focusPlace);
+    const lineAt = useSharedValue(version);
+    const arrived = useCallback((place: number, of: number) => {
+      setStanding((s) => {
+        const id = s.line[place] ?? null;
+        return s.version !== of || s.focus === id ? s : { ...s, focus: id };
+      });
+    }, []);
     useAnimatedReaction(
       () => {
-        const closing = slots.value.some(
-          (slot, k) => Math.abs(slot - (settled.value[k] ?? k)) > 0.001,
-        );
-        const moving = drag.value.down || Math.abs(pos.value - target.value) > 0.001;
-        return moving || closing ? -2 : focusAt.value;
+        if (drag.value.down || Math.abs(pos.value - target.value) > 0.001) return MOVING;
+        return last.value < 0 ? NONE : target.value;
       },
-      (now) => {
-        if (now === -2 || now === told.value) return;
-        told.set(now);
-        scheduleOnRN(setFocusRow, now);
+      (place) => {
+        if (place === MOVING) return;
+        closing.set(false);
+        if (place === told.value) return;
+        told.set(place);
+        scheduleOnRN(arrived, place, lineAt.value);
       },
     );
 
@@ -327,51 +412,29 @@ export const ScrollMap = memo(
     // Before the frame is painted, so the screen's card changes along with the map.
     const reported = useRef<string | null | undefined>(undefined);
     useLayoutEffect(() => {
-      const id = focusRow >= 0 ? (rows[focusRow]?.id ?? null) : null;
-      if (reported.current === id) return;
-      reported.current = id;
-      onFocus(id);
-    }, [focusRow, rows, onFocus]);
+      if (reported.current === focus) return;
+      reported.current = focus;
+      onFocus(focus);
+    }, [focus, onFocus]);
 
-    // A filter: cafés it leaves out fade, then the rest close up in the same order.
-    const pattern = rows.map((row) => (row.shown ? '1' : '0')).join('');
-    const lastPattern = useRef(pattern);
-    // A filter changes the café in focus in the same render as the cafés, so there is never a
-    // moment with none. The map says where it came to rest once it gets there.
-    const [focusIn, setFocusIn] = useState(pattern);
-    if (focusIn !== pattern) {
-      setFocusIn(pattern);
-      setFocusRow(focusAfter(focusIn, pattern, focusRow));
-    }
-    useEffect(() => {
-      if (lastPattern.current === pattern) return;
-      lastPattern.current = pattern;
-      const next = slotsFor(rows, slots.value);
-      const kept = keepsOf(rows);
-      const focusId = focusRow >= 0 ? rows[focusRow]?.id : null;
-      const stays = rows.findIndex((row) => row.id === focusId && row.shown);
-      const count = kept.filter(Boolean).length;
-      const to =
-        stays >= 0 ? next[stays]! : Math.min(Math.max(0, count - 1), Math.round(pos.value));
-      // Where it is all going first, so nothing is told of a café only passing the front.
-      settled.set(next);
-      target.set(to);
-      keeps.set(kept);
-      last.set(Math.max(0, count - 1));
-      cancelAnimation(pos);
-      if (reduceMotion) {
-        shown.set(fadeTo(kept));
-        slots.set(next);
-        pos.set(to);
-      } else {
-        shown.set(timeTo(kept, duration.fast, easing.in));
-        slots.set(withDelay(duration.fast, withSpring(next, springConfig('camera'))));
-        pos.set(withDelay(duration.fast, withSpring(to, springConfig('camera'))));
-      }
-      // The café in focus was chosen here, not by the map, so the map says where it comes to
-      // rest whatever it said before.
-      told.set(UNTOLD);
-    }, [pattern]); // eslint-disable-line react-hooks/exhaustive-deps
+    // A run of quick swipes that nears the end of what is there says so while it moves; else the
+    // step is told once the map is at rest, like the café in focus.
+    const stepAt = useSharedValue(step);
+    const stepped = useCallback((to: number, of: number) => {
+      setStanding((s) => (s.version !== of || s.step === to ? s : { ...s, step: to }));
+    }, []);
+    useAnimatedReaction(
+      () => {
+        const to = Math.floor(target.value / STEP);
+        const moving = drag.value.down || Math.abs(pos.value - target.value) > 0.001;
+        return moving && Math.abs(to - stepAt.value) < 2 ? stepAt.value : to;
+      },
+      (to) => {
+        if (to === stepAt.value) return;
+        stepAt.set(to);
+        scheduleOnRN(stepped, to, lineAt.value);
+      },
+    );
 
     // One move for a tap on a café further away and for a swipe, so the two look the same. A new
     // move while the map still moves carries its speed on from where it is: no jump.
@@ -383,14 +446,81 @@ export const ScrollMap = memo(
       },
       [pos, target, reduced],
     );
+
+    // A filter: cafés it leaves out fade, then the rest close up in the same order. The rows move
+    // themselves; here the map goes to where the café in focus comes to stand.
+    const lineDone = useRef(version);
+    useEffect(() => {
+      if (lineDone.current === version) return;
+      lineDone.current = version;
+      const to = startPlace;
+      const by = Math.abs(to - pos.value);
+      lineAt.set(version);
+      last.set(line.length - 1);
+      stepAt.set(step);
+      target.set(to);
+      cancelAnimation(pos);
+      closing.set(by > 0.001);
+      if (reduceMotion || cut) pos.set(to);
+      else pos.set(withDelay(duration.fast, withSpring(to, springConfig('camera'))));
+      // The café in focus was chosen here, not by the map, so the map says where it comes to
+      // rest whatever it said before.
+      told.set(UNTOLD);
+    }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // A long move, once the cafés at its end are drawn: it arrives from a few cafés away.
+    const jumpDone = useRef(0);
+    useLayoutEffect(() => {
+      if (!jump || jumpDone.current === jump.n) return;
+      jumpDone.current = jump.n;
+      const from = Math.sign(pos.value - jump.to) * LAND;
+      stepAt.set(step);
+      target.set(jump.to);
+      cancelAnimation(pos);
+      pos.set(jump.to + from);
+      moveTo(jump.to);
+    }, [jump, step, pos, stepAt, target, moveTo]);
+
+    // While a filter closes the cafés up, what stood on the map stays with what comes.
+    useEffect(() => {
+      if (!before) return;
+      const done = setTimeout(
+        () => setStanding((s) => (s.before === before ? { ...s, before: null } : s)),
+        CLOSED_UP,
+      );
+      return () => clearTimeout(done);
+    }, [before]);
+
     const goTo = useCallback(
       (place: number) => {
-        const count = latest.current.rows.filter((row) => row.shown).length;
-        moveTo(Math.min(Math.max(0, place), Math.max(0, count - 1)));
+        const { now: at, height: tall, reduceMotion: cut } = latest.current;
+        if (at.line.length === 0) return;
+        const to = Math.min(Math.max(0, place), at.line.length - 1);
+        if (Math.abs(to - pos.value) <= FAR) {
+          moveTo(to);
+          return;
+        }
+        setStanding((s) => ({
+          ...s,
+          step: Math.floor(to / STEP),
+          before: cut ? null : around(s.line, s.step, tall),
+          jump: { to, n: (s.jump?.n ?? jumpDone.current) + 1 },
+        }));
       },
-      [moveTo],
+      [moveTo, pos],
     );
-    useImperativeHandle(ref, () => ({ goTo }), [goTo]);
+    const goBy = useCallback(
+      (by: 1 | -1) => {
+        const { now: at, rowOf: row } = latest.current;
+        // From where the map is heading: two quick steps are two cafés.
+        const id = at.line[Math.min(Math.max(0, target.value + by), at.line.length - 1)];
+        if (id === undefined) return;
+        goTo(at.places.get(id)!);
+        AccessibilityInfo.announceForAccessibility(row(id).spoken);
+      },
+      [goTo, target],
+    );
+    useImperativeHandle(ref, () => ({ goTo, step: goBy }), [goTo, goBy]);
 
     // Made once (see the top of this file). Its callbacks run on the UI thread.
     const panConfig = useMemo(
@@ -408,23 +538,24 @@ export const ScrollMap = memo(
           // One café per swipe, however long or fast: the rest of the swipe is ignored.
           if (d.mode === 1) return;
           const dy = event.translationY;
-          const to = swipeTo(d.from, dy, last.value);
+          const end = Math.max(0, last.value);
+          const to = swipeTo(d.from, dy, end);
           if (to !== d.from) {
             drag.set({ ...d, mode: 1 });
             moveTo(to);
             return;
           }
           // The wrong way at an end, the map stretches with the finger to show the list ends.
-          if (d.mode === 2 || pastEnd(d.from, dy, last.value)) {
+          if (d.mode === 2 || pastEnd(d.from, dy, end)) {
             if (d.mode !== 2) {
               cancelAnimation(pos);
               drag.set({ ...d, mode: 2 });
             }
-            const push = last.value === 0 ? dy : d.from <= 0 ? Math.min(0, dy) : Math.max(0, dy);
-            pos.set(dragTo(d.start, push, last.value, reduced.value));
+            const push = end === 0 ? dy : d.from <= 0 ? Math.min(0, dy) : Math.max(0, dy);
+            pos.set(dragTo(d.start, push, end, reduced.value));
             // Swiping up at the nearest café: the map also says which way to go, if there is
             // a café that way.
-            if (hintOn.value === 0 && last.value > 0 && isWrongWay(d.start, dy)) {
+            if (hintOn.value === 0 && end > 0 && isWrongWay(d.start, dy)) {
               hintOn.set(1);
               scheduleOnRN(setHint, true);
             }
@@ -442,67 +573,43 @@ export const ScrollMap = memo(
     );
     const pan = usePanGesture(panConfig);
 
-    const place = useMemo(() => slotsFor(rows, null), [rows]);
-    // The step the map stands at, told once it is at rest like the café in focus. A run of quick
-    // swipes that nears the end of what is there says so while it moves.
-    const [step, setStep] = useState(Math.floor(startPos / STEP));
-    const stepAt = useSharedValue(Math.floor(startPos / STEP));
-    useAnimatedReaction(
-      () => {
-        const to = Math.floor(target.value / STEP);
-        const moving = drag.value.down || Math.abs(pos.value - target.value) > 0.001;
-        return moving && Math.abs(to - stepAt.value) < 2 ? stepAt.value : to;
-      },
-      (to) => {
-        if (to === stepAt.value) return;
-        stepAt.set(to);
-        scheduleOnRN(setStep, to);
-      },
-    );
-    // While a filter closes the cafés up, what stood on the map stays with what comes.
-    const [filter, setFilter] = useState<{ pattern: string; before: Around | null }>({
-      pattern,
-      before: null,
-    });
-    if (filter.pattern !== pattern) {
-      setFilter({ pattern, before: both(around(filter.pattern, step, height), filter.before) });
-    }
+    // The first cafés after a wait light up one after the other; the ones a swipe brings do not.
+    const [lighting, setLighting] = useState(arriving && !reduceMotion);
     useEffect(() => {
-      if (!filter.before) return;
-      const done = setTimeout(() => setFilter((now) => ({ ...now, before: null })), CLOSED_UP);
+      if (!lighting) return;
+      const done = setTimeout(() => setLighting(false), CLOSED_UP);
       return () => clearTimeout(done);
-    }, [filter.before]);
-    const there = both(around(pattern, step, height), filter.before);
-    const [near, far] = streetWindow(there.from, there.to, front, height, shownCount);
+    }, [lighting]);
+
+    const near = around(line, step, height);
+    const stretches = before ? [near, before] : [near];
+    const spans = spansOf(
+      stretches.map(({ from, to }) => streetWindow(from, to, front, height, line.length)),
+    );
+    // Furthest first, so a nearer café stands in front. One a filter has just left out fades under all.
+    const drawn = [...new Set(stretches.flatMap(({ ids }) => ids))]
+      .filter((id) => known.has(id))
+      .map((id) => ({ id, place: places.get(id) ?? null }))
+      .sort((a, b) => (b.place ?? Infinity) - (a.place ?? Infinity));
     // The world layer reaches above the map's top by every row and a screen, so each row stands
     // inside it (a touch outside its parent's box never reaches a button on Android).
-    const world = (rows.length + 2) * ROW + height + BOX_HEIGHT + 2 * BAND;
+    const world = (cafes.length + 2) * ROW + height + BOX_HEIGHT + 2 * BAND;
     const worldMoves = useAnimatedStyle(() => ({
       transform: [{ translateY: frontAt.value + pos.value * ROW }],
     }));
-    const focusSlot = focusRow >= 0 ? place[focusRow]! : -1;
 
     // Stable for every row: a tap on the café in focus opens it, on another brings it forward.
     const tap = useCallback(
-      (k: number) => {
-        const now = latest.current;
-        if (k === now.focusRow) {
-          now.onOpen(now.rows[k]!.id);
-          return;
-        }
-        goTo(slotsFor(now.rows, null)[k]!);
+      (id: string) => {
+        const { now: at, onOpen: open } = latest.current;
+        const place = at.places.get(id);
+        if (id === at.focus) open(id);
+        else if (place !== undefined) goTo(place);
       },
       [goTo],
     );
     const mark = useCallback((eventId: string) => latest.current.onMark(eventId), []);
     const more = useCallback((cafeId: string) => latest.current.onMore(cafeId), []);
-
-    function goBy(by: number) {
-      const to = Math.min(Math.max(0, focusSlot + by), shownCount - 1);
-      goTo(to);
-      const k = rows.findIndex((row, i) => row.shown && place[i] === to);
-      if (k >= 0) AccessibilityInfo.announceForAccessibility(rows[k]!.spoken);
-    }
 
     return (
       <View testID="map" style={[styles.map, { width, height }]}>
@@ -511,7 +618,7 @@ export const ScrollMap = memo(
             <MapStreets
               width={width}
               height={height}
-              cafes={shownCount}
+              cafes={line.length}
               pos={pos}
               front={frontAt}
               bandsElsewhere={STREETS_IN_WORLD}
@@ -525,10 +632,9 @@ export const ScrollMap = memo(
                 <StreetBands
                   width={width}
                   height={height}
-                  cafes={shownCount}
+                  cafes={line.length}
                   world={world}
-                  near={near}
-                  far={far}
+                  spans={spans}
                 />
               </Animated.View>
             ) : null}
@@ -537,45 +643,42 @@ export const ScrollMap = memo(
               pointerEvents="box-none"
               style={[styles.world, { top: -world, width, height: world + height }, worldMoves]}
             >
-              {rows
-                .map((row, k) => ({ row, k }))
-                .filter(({ k }) => there.cafes.has(k))
-                .reverse()
-                .map(({ row, k }) => (
-                  <Row
-                    key={row.id}
-                    row={row}
-                    index={k}
-                    cols={cols}
-                    x={columnAt(place[k]!, cols)}
-                    world={world}
-                    width={width}
-                    height={height}
-                    pos={pos}
-                    front={frontAt}
-                    slots={slots}
-                    shown={shown}
-                    lit={lit}
-                    focus={k === focusRow}
-                    reachable={
-                      row.shown &&
-                      focusSlot >= 0 &&
-                      place[k]! >= focusSlot &&
-                      place[k]! <= focusSlot + ROWS_IN_VIEW
-                    }
-                    reduceMotion={reduceMotion}
-                    onTap={tap}
-                    onMark={mark}
-                    onMore={more}
-                  />
-                ))}
+              {drawn.map(({ id, place }) => (
+                <Row
+                  key={id}
+                  row={rowOf(id)}
+                  place={place}
+                  cols={cols}
+                  width={width}
+                  height={height}
+                  banner={banner}
+                  buttons={buttons}
+                  pos={pos}
+                  front={frontAt}
+                  focusAt={focusAt}
+                  focus={id === focus}
+                  reachable={
+                    place !== null &&
+                    focusPlace >= 0 &&
+                    place >= focusPlace &&
+                    place <= focusPlace + ROWS_IN_VIEW
+                  }
+                  cut={cut}
+                  entering={lighting ? 'inTurn' : before && !jump ? 'together' : null}
+                  reduceMotion={reduceMotion}
+                  onTap={tap}
+                  onStep={goBy}
+                  onMark={mark}
+                  onMore={more}
+                />
+              ))}
             </Animated.View>
           </View>
         </GestureDetector>
 
-        {hint ? <Hint reduceMotion={reduceMotion} /> : null}
+        {hint ? <Hint reduceMotion={reduceMotion} under={buttons} /> : null}
 
-        {shownCount > 1 ? (
+        {line.length > 1 ? (
           <>
             <Pressable
               accessibilityRole="button"
@@ -598,96 +701,166 @@ export const ScrollMap = memo(
 
 type RowProps = {
   row: MapRow;
-  index: number;
+  /** Its place in the order; null once a filter has left it out, and it fades where it stood. */
+  place: number | null;
   cols: number[];
-  x: number;
-  /** How far down the world layer the map's y = 0 stands, before the layer moves. */
-  world: number;
   width: number;
   height: number;
+  banner: number;
+  buttons: number;
   pos: SharedValue<number>;
   front: SharedValue<number>;
-  slots: SharedValue<number[]>;
-  shown: SharedValue<number[]>;
-  lit: SharedValue<number[]>;
+  /** The place in focus. */
+  focusAt: SharedValue<number>;
   focus: boolean;
   reachable: boolean;
+  /** It goes to a new place at once. */
+  cut: boolean;
+  /** How it comes onto the map: from the front to the back, with the others a filter brings, or at once. */
+  entering: 'inTurn' | 'together' | null;
   reduceMotion: boolean;
-  /** Called with the row's index. */
-  onTap: (index: number) => void;
+  onTap: (id: string) => void;
+  onStep: (by: 1 | -1) => void;
   onMark: (eventId: string) => void;
   /** Called with the café's id. */
   onMore: (cafeId: string) => void;
 };
 
+const STEP_ACTIONS = [
+  { name: 'activate' },
+  { name: 'next', label: 'Next café' },
+  { name: 'previous', label: 'Previous café' },
+];
+
 /** A row re-renders only when its own café, place, focus or reach changes. */
 const Row = memo(function Row({
   row,
-  index,
+  place,
   cols,
-  x,
-  world,
   width,
   height,
+  banner,
+  buttons,
   pos,
   front,
-  slots,
-  shown,
-  lit,
+  focusAt,
   focus,
   reachable,
+  cut,
+  entering,
   reduceMotion,
   onTap,
+  onStep,
   onMark,
   onMore,
 }: RowProps) {
-  // Where the row stands in the world layer: it changes only as a filter closes the rows up, when
-  // a row slides from its old column to its new one. The world layer does the moving.
-  const place = useAnimatedStyle(() => {
-    const slot = slots.value[index] ?? index;
-    return {
-      transform: [
-        { translateX: columnBetween(slot, cols) - x },
-        { translateY: world - slot * ROW - GROUND },
-      ],
-    };
-  });
+  // One a filter leaves out keeps its last place.
+  const [stood, setStood] = useState(place ?? 0);
+  if (place !== null && place !== stood) setStood(place);
+  const at = place ?? stood;
+  const shown = place !== null;
+  const x = columnAt(at, cols);
+
+  // Each row moves and fades by itself: a filter on a thousand cafés moves the ones on the map.
+  const slot = useSharedValue(at);
+  const home = useSharedValue(shown ? at : LEFT_OUT);
+  const here = useSharedValue(entering && !reduceMotion ? 0 : shown ? 1 : 0);
+  const lit = useSharedValue(focus ? 1 : 0);
+  const [enters] = useState(entering);
+  const first = useRef(true);
+  useEffect(() => {
+    if (!first.current) {
+      home.set(shown ? at : LEFT_OUT);
+      slot.set(
+        reduceMotion || cut ? at : withDelay(duration.fast, withSpring(at, springConfig('camera'))),
+      );
+    }
+    // Only where it stands moves it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at, shown]);
+  useEffect(() => {
+    const to = shown ? 1 : 0;
+    if (first.current && !enters) return;
+    if (reduceMotion) here.set(first.current ? to : fadeTo(to));
+    else if (first.current && enters === 'inTurn') {
+      const turn = Math.min(ROWS_IN_VIEW, Math.max(0, at)) * duration.stagger;
+      here.set(timeTo(to, duration.standard, easing.out, turn));
+    } else here.set(timeTo(to, duration.fast, easing.in));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown]);
+  useEffect(() => {
+    first.current = false;
+  }, []);
+  useAnimatedReaction(
+    () => focusAt.value === home.value,
+    (now, before) => {
+      if (now === before) return;
+      const to = now ? 1 : 0;
+      lit.set(before === null || reduceMotion ? to : timeTo(to, duration.fast, easing.out));
+    },
+    [reduceMotion],
+  );
+
+  // Where the row stands in the world layer, from its foot, which does not move as more cafés come:
+  // it changes only as a filter closes the rows up, when a row slides from its old column to its new
+  // one. The world layer does the moving.
+  const stands = { width, bottom: height + GROUND - BOX_HEIGHT };
+  const placed = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: columnBetween(slot.value, cols) - x },
+      { translateY: -slot.value * ROW },
+    ],
+  }));
   // How strongly each layer shows: a number, so a frame that leaves it as it was sends nothing.
   const layer = useAnimatedStyle(() => {
-    const slot = slots.value[index] ?? index;
-    const ground = rowGround(front.value, slot, pos.value);
-    return { opacity: rowStrength(ground, slot, pos.value, height) * (shown.value[index] ?? 0) };
+    const ground = rowGround(front.value, slot.value, pos.value);
+    return { opacity: rowStrength(ground, slot.value, pos.value, height) * here.value };
   });
   const tonight = row.marks[0]?.brightness === 'today';
   const markLayer = useAnimatedStyle(() => {
-    const slot = slots.value[index] ?? index;
-    const ground = rowGround(front.value, slot, pos.value);
+    const ground = rowGround(front.value, slot.value, pos.value);
+    const up = (1 - besideAmount(ground, banner)) * (STEM + MARK);
     return {
-      opacity: markStrength(ground, slot, pos.value, height, tonight) * (shown.value[index] ?? 0),
+      opacity:
+        markStrength(ground, slot.value, pos.value, height, tonight) *
+        clearOfBanner(ground - LABEL_TOP - up, banner) *
+        here.value,
     };
   });
-  // The label stays at full strength out of focus; only the building drops to half.
+  // The label stays at full strength out of focus; only the building drops to half. One the top
+  // edge would cut, or under "Location is off", does not show until it has moved down (5.9).
   const labelLayer = useAnimatedStyle(() => {
-    const slot = slots.value[index] ?? index;
-    const ground = rowGround(front.value, slot, pos.value);
-    return { opacity: labelStrength(ground, slot, pos.value, height) * (shown.value[index] ?? 0) };
+    const ground = rowGround(front.value, slot.value, pos.value);
+    return {
+      opacity:
+        labelStrength(ground, slot.value, pos.value, height) *
+        clearOfBanner(ground - LABEL_TOP, banner) *
+        here.value,
+    };
   });
-  // With no room above the label, near the top of the map, the marks slide beside it (5.3), a
-  // clear gap from the label as drawn.
-  const [labelSize, setLabelSize] = useState<LabelSize | null>(null);
-  const beside = useMemo(
-    () =>
-      besideShift(
-        row,
-        x,
-        width,
-        labelSize ?? { width: labelGuess(row), height: LABEL_GUESS_HEIGHT },
-      ),
-    [row, x, width, labelSize],
+  // With no room above the label, near the top of the map, the marks slide beside it (5.7), a
+  // clear gap from the label as drawn. A name that would sit under the search or list button
+  // moves to the left (5.1), and its marks go with it.
+  const [measured, setLabelSize] = useState<LabelSize | null>(null);
+  const label = useMemo(
+    () => measured ?? { width: labelGuess(row), height: LABEL_GUESS_HEIGHT },
+    [measured, row],
   );
+  const hasButtons = buttons >= 0;
+  const aside = asideShift(labelLeft(x, label.width, width), label.width, width, EDGE);
+  const beside = useMemo(
+    () => besideShift(row, x, width, label, hasButtons),
+    [row, x, width, label, hasButtons],
+  );
+  const tall = label.height;
+  const labelAside = useAnimatedStyle(() => {
+    if (aside === 0) return { transform: STILL_X };
+    const ground = rowGround(front.value, slot.value, pos.value);
+    return { transform: [{ translateX: aside * asideAmount(ground - LABEL_TOP, tall, buttons) }] };
+  });
   // Away from the top the marks stay put, and the same still transform sends nothing.
   const markRow = useAnimatedStyle(() => {
-    const amount = besideAmount(front.value, slots.value[index] ?? index, pos.value);
+    const amount = besideAmount(rowGround(front.value, slot.value, pos.value), banner);
     if (amount === 0) return { transform: STILL };
     return {
       transform: [
@@ -697,10 +870,30 @@ const Row = memo(function Row({
     };
   });
   const stem = useAnimatedStyle(() => ({
-    opacity: 1 - besideAmount(front.value, slots.value[index] ?? index, pos.value),
+    opacity: 1 - besideAmount(rowGround(front.value, slot.value, pos.value), banner),
   }));
-  const inFocus = useAnimatedStyle(() => ({ opacity: lit.value[index] ?? 0 }));
-  const outOfFocus = useAnimatedStyle(() => ({ opacity: 1 - (lit.value[index] ?? 0) }));
+  // The star of a waiting reward at a café that passes under the two buttons goes from over the sign to
+  // beside it on its way, so that they do not cover it (5.15). Everywhere else it is in the picture.
+  const starMoves =
+    hasButtons &&
+    row.additions.includes('reward') &&
+    !row.additions.includes('new') &&
+    x + STAR.right > width - BUTTONS_WIDE;
+  const drawn = useMemo(
+    () => (starMoves ? row.additions.filter((what) => what !== 'reward') : row.additions),
+    [starMoves, row.additions],
+  );
+  const starAside = useAnimatedStyle(() => {
+    if (!starMoves) return { transform: STILL };
+    const top = rowGround(front.value, slot.value, pos.value) + STAR.top;
+    const amount = asideAmount(top, STAR.size, buttons);
+    if (amount === 0) return { transform: STILL };
+    return {
+      transform: [{ translateX: amount * STAR.across }, { translateY: amount * STAR.down }],
+    };
+  });
+  const inFocus = useAnimatedStyle(() => ({ opacity: lit.value }));
+  const outOfFocus = useAnimatedStyle(() => ({ opacity: 1 - lit.value }));
 
   // A closed café's ring is grey, like its label (8.3).
   const tone = colors[row.closed ? 'textMuted' : TONE[row.tone]];
@@ -710,7 +903,7 @@ const Row = memo(function Row({
       <Animated.View
         testID={`row-${row.id}`}
         pointerEvents="box-none"
-        style={[styles.row, { width }, place, layer]}
+        style={[styles.row, stands, placed, layer]}
       >
         <Animated.View
           pointerEvents="none"
@@ -739,8 +932,19 @@ const Row = memo(function Row({
           tone={row.tone}
           closed={row.closed}
           rewardReady={row.rewardReady}
-          additions={row.additions}
+          additions={drawn}
         />
+        {starMoves ? (
+          <Animated.View
+            testID={`star-${row.id}`}
+            pointerEvents="none"
+            style={[styles.star, { left: x + STAR.left, top: GROUND + STAR.top }, starAside]}
+          >
+            <Svg width={STAR.size} height={STAR.size} viewBox="73.5 2 17 17">
+              <Path d={rewardSparkleShape.d} fill={colors.pink} />
+            </Svg>
+          </Animated.View>
+        ) : null}
 
         <Pressable
           testID={`hut-${row.id}`}
@@ -748,11 +952,17 @@ const Row = memo(function Row({
           accessibilityLabel={row.spoken}
           accessibilityHint={focus ? 'Shows this café' : 'Brings this café to the front'}
           accessibilityState={{ selected: focus }}
+          accessibilityActions={STEP_ACTIONS}
+          onAccessibilityAction={({ nativeEvent: { actionName } }) => {
+            if (actionName === 'next') onStep(1);
+            else if (actionName === 'previous') onStep(-1);
+            else onTap(row.id);
+          }}
           accessible={reachable}
           importantForAccessibility={reachable ? 'yes' : 'no-hide-descendants'}
           accessibilityElementsHidden={!reachable}
           pointerEvents={reachable ? 'auto' : 'none'}
-          onPress={() => onTap(index)}
+          onPress={() => onTap(row.id)}
           style={[
             styles.hit,
             {
@@ -764,20 +974,22 @@ const Row = memo(function Row({
           ]}
         />
       </Animated.View>
-      <Animated.View pointerEvents="none" style={[styles.row, { width }, place, labelLayer]}>
-        <Label
-          row={row}
-          x={x}
-          width={width}
-          filled={false}
-          style={outOfFocus}
-          onSize={setLabelSize}
-        />
-        <Label row={row} x={x} width={width} filled style={inFocus} />
+      <Animated.View pointerEvents="none" style={[styles.row, stands, placed, labelLayer]}>
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, labelAside]}>
+          <Label
+            row={row}
+            x={x}
+            width={width}
+            filled={false}
+            style={outOfFocus}
+            onSize={setLabelSize}
+          />
+          <Label row={row} x={x} width={width} filled style={inFocus} />
+        </Animated.View>
       </Animated.View>
       {row.marks.length > 0 ? (
         // Its own layer: tonight's marks stay bright when the café is out of focus (D67).
-        <Animated.View pointerEvents="box-none" style={[styles.row, { width }, place, markLayer]}>
+        <Animated.View pointerEvents="box-none" style={[styles.row, stands, placed, markLayer]}>
           <Marks
             row={row}
             x={x}
@@ -800,11 +1012,29 @@ export const LABEL_MIX = 0.18;
 
 type LabelSize = { width: number; height: number };
 
+/**
+ * The star of a waiting reward, from the point where its café stands: 17 of the icon's own px, over the
+ * sign, and how far it goes to stand beside it (5.15).
+ */
+const ICON_PX = explore.hut / ICON_VIEW.width;
+const STAR = {
+  left: (73.5 - ICON_VIEW.ground.x) * ICON_PX,
+  right: (90.5 - ICON_VIEW.ground.x) * ICON_PX,
+  top: (2 - ICON_VIEW.ground.y) * ICON_PX,
+  size: 17 * ICON_PX,
+  across: 3 * ICON_PX,
+  down: 15 * ICON_PX,
+};
+
 /** A label's height before it is measured: 18px text and its padding and edge. */
 const LABEL_GUESS_HEIGHT = 26;
 
 /** A label's width before it is measured: 13px text, its padding and the diamond. */
 const labelGuess = (row: MapRow) => row.label.length * 7.4 + 22 + (row.diamond ? 15 : 0);
+
+/** Where a label begins across the map: over its café, and inside the map's edges. */
+const labelLeft = (x: number, wide: number, width: number) =>
+  Math.min(Math.max(x - wide / 2, EDGE), width - EDGE - wide);
 
 /** Where a row's marks stand across the map, centred over the café and kept on it. */
 function marksPlace(row: MapRow, x: number, width: number) {
@@ -826,34 +1056,52 @@ export function besideAcross(amount: number): number {
   return Math.min(1, amount / BESIDE_ACROSS_BY);
 }
 
-/** How far the marks have slid beside the label, 0 to 1, as the row nears the top of the map. */
-function besideAmount(front: number, slot: number, pos: number): number {
+/**
+ * How far the marks have slid beside the label, 0 to 1, as the row nears the top of the map, or the
+ * end of "Location is off".
+ */
+function besideAmount(ground: number, banner: number): number {
   'worklet';
-  const top = rowGround(front, slot, pos) - MARKS_ABOVE;
+  const top = ground - MARKS_ABOVE - banner;
   return Math.min(1, Math.max(0, (MARKS_ROOM - top) / BESIDE_OVER));
 }
 
 /** The marks' transform while they stay above the label: one object, so it is never resent. */
 const STILL = [{ translateX: 0 }, { translateY: 0 }];
+const STILL_X = [{ translateX: 0 }];
 
-/** The clear gap between a label and marks beside it. */
-const BESIDE_GAP = 6;
+/** The clear gap between a label and marks beside it (5.1, 5.7). */
+const BESIDE_GAP = 14;
 
-/** How far the marks move to sit beside the label: to its right, or its left if no room. */
-export function besideShift(row: MapRow, x: number, width: number, label: LabelSize) {
+/**
+ * How far the marks move to sit beside the label: to its right, or its left if no room. With the
+ * buttons on the map, the room ends at them, and the label has slid clear of them too.
+ */
+export function besideShift(
+  row: MapRow,
+  x: number,
+  width: number,
+  label: LabelSize,
+  buttons = false,
+) {
   const { left, rowWidth } = marksPlace(row, x, width);
   const wide = label.width;
-  const labelLeft = Math.min(Math.max(x - wide / 2, space[2]), width - space[2] - wide);
-  const rightRoom = width - space[2] - (labelLeft + wide + BESIDE_GAP);
-  const leftRoom = labelLeft - BESIDE_GAP - space[2];
+  const own = labelLeft(x, wide, width);
+  const from = buttons ? own + asideShift(own, wide, width, EDGE) : own;
+  const end = buttons ? besideButtons(width) : width - EDGE;
+  const rightRoom = end - (from + wide + BESIDE_GAP);
+  const leftRoom = from - BESIDE_GAP - EDGE;
   // Level with the label: its middle on the label's middle.
   const level = STEM + MARK + label.height / 2 - MARK / 2;
-  if (rightRoom >= rowWidth) return { dx: labelLeft + wide + BESIDE_GAP - left, dy: level };
-  if (leftRoom >= rowWidth) return { dx: labelLeft - BESIDE_GAP - rowWidth - left, dy: level };
+  if (rightRoom >= rowWidth) return { dx: from + wide + BESIDE_GAP - left, dy: level };
+  if (leftRoom >= rowWidth) return { dx: from - BESIDE_GAP - rowWidth - left, dy: level };
   // No room either side (large text): just under the label, against the roomier edge.
-  const to = rightRoom >= leftRoom ? width - space[2] - rowWidth : space[2];
-  return { dx: to - left, dy: STEM + MARK + label.height + BESIDE_GAP };
+  const to = rightRoom >= leftRoom ? width - EDGE - rowWidth : EDGE;
+  return { dx: to - left, dy: STEM + MARK + label.height + UNDER_GAP };
 }
+
+/** The gap between a label and marks under it. */
+const UNDER_GAP = 6;
 
 /** Where a café `width` px wide stands on a ground point: its box in the row. */
 function cafePlace(at: { x: number; y: number }, width: number) {
@@ -937,7 +1185,7 @@ const Label = memo(function Label({
   const guess = text.length * 7.4 + 22 + (row.diamond ? 15 : 0);
   const [measured, setMeasured] = useState<{ text: string; width: number } | null>(null);
   const wide = measured?.text === text ? measured.width : guess;
-  const left = Math.min(Math.max(x - wide / 2, space[2]), width - space[2] - wide);
+  const left = labelLeft(x, wide, width);
   return (
     <Animated.View
       // The hut's button says all of this to a screen reader.
@@ -1095,8 +1343,11 @@ function Rise({
   );
 }
 
-/** "Swipe down for cafés further away", at the top of the map, after swiping the wrong way. */
-function Hint({ reduceMotion }: { reduceMotion: boolean }) {
+/**
+ * "Swipe down for cafés further away", near the top of the map, after swiping the wrong way. Under the
+ * two buttons, which it would run into beside them.
+ */
+function Hint({ reduceMotion, under }: { reduceMotion: boolean; under: number }) {
   const shown = useSharedValue(0);
   useEffect(() => {
     shown.set(reduceMotion ? fadeTo(1) : timeTo(1, duration.standard, easing.out));
@@ -1107,7 +1358,7 @@ function Hint({ reduceMotion }: { reduceMotion: boolean }) {
       testID="map-hint"
       pointerEvents="none"
       accessibilityLiveRegion="polite"
-      style={[styles.hint, style]}
+      style={[styles.hint, under >= 0 ? { top: under + BUTTONS_TALL + space[1] } : null, style]}
     >
       <Icon icon={ArrowDown} size="detail" />
       <Text variant="small" maxFontSizeMultiplier={explore.maxLabelScale}>
@@ -1129,7 +1380,6 @@ const styles = StyleSheet.create({
   row: {
     position: 'absolute',
     left: 0,
-    top: 0,
     height: BOX_HEIGHT,
   },
   ring: {
@@ -1139,6 +1389,11 @@ const styles = StyleSheet.create({
   },
   hut: {
     position: 'absolute',
+  },
+  star: {
+    position: 'absolute',
+    width: STAR.size,
+    height: STAR.size,
   },
   hit: {
     position: 'absolute',
@@ -1181,10 +1436,8 @@ const styles = StyleSheet.create({
     height: MARK,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
     borderRadius: radii.chip,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.surfaceInner,
   },
   hint: {
     position: 'absolute',
@@ -1200,12 +1453,12 @@ const styles = StyleSheet.create({
     borderRadius: radii.button,
     backgroundColor: colors.surfaceInner,
   },
+  // Nothing is drawn in it. Not `opacity: 0`: Android's screen reader leaves such a view out.
   unseen: {
     position: 'absolute',
     left: 0,
     top: 0,
     width: 1,
     height: 1,
-    opacity: 0,
   },
 });

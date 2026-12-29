@@ -187,7 +187,7 @@ describe('sharing punches', () => {
     const plan = await simFriends.preview(visit, wishes);
     expect(plan).toMatchObject({
       ok: true,
-      data: { card: { punches: 5, slots: 6 }, loses: [{ item: '1 standard drink' }] },
+      data: { card: { punches: 5, slots: 6 }, loses: [{ item: '1 free drink' }] },
     });
     // Without a yes to that, nothing is shared.
     expect(await simFriends.share(visit, wishes, [], 'no')).toEqual({

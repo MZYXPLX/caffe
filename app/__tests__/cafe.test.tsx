@@ -124,13 +124,15 @@ describe('the words of a punch card', () => {
     expect(words({ punches: 0 }).line).toBe('6 more for your reward');
   });
 
-  it('says what a full card gives where they hold none', () => {
-    expect(words({ punches: null })).toMatchObject({
+  it('says what a full card gives where they hold none, in the café’s own words', () => {
+    expect(words({ punches: null, rewardText: '6 punches = 1 free drink' })).toMatchObject({
       held: false,
       have: 0,
       line: '6 punches = 1 free drink',
       count: null,
     });
+    // The same as the map's box, also from a read that has no words.
+    expect(words({ punches: null }).line).toBe('6 punches = 1 reward');
   });
 });
 
@@ -149,6 +151,11 @@ describe('Route (CLAUDE.md, Check-in)', () => {
   it('says where it goes, as the boards do', () => {
     expect(routeLabel(4)).toBe('Route · 4\u00A0min');
     expect(routeLabel(null)).toBe('Route');
+    // An hour and more has no room in half a button. It is still spoken, as the list writes it.
+    expect(routeLabel(75)).toBe('Route');
+    expect(routeSpokenLabel('Larkspur', 75)).toBe(
+      'Route to Larkspur, 1 hr 15 min walk. Opens Google Maps',
+    );
     expect(cardRouteLabel('Grove')).toBe('Route to Grove in Google Maps');
     expect(routeSpokenLabel('Grove Coffee', 4)).toBe(
       'Route to Grove Coffee, 4 min walk. Opens Google Maps',
@@ -299,9 +306,9 @@ describe('8.6 the full café page', () => {
     expect(card.getByText('Punch card')).toBeOnTheScreen();
     expect(card.getByText('4 of 6')).toHaveStyle({ color: colors.pink });
     expect(card.getByText('2 more for your reward')).toHaveStyle({ color: colors.pink });
-    expect(card.getByText('6 punches = 1 standard drink')).toBeOnTheScreen();
+    expect(card.getByText('6 = 1 free drink')).toBeOnTheScreen();
     await press(
-      'Your Grove punch card, 4 of 6 punches, 2 more for your reward. 6 punches is 1 standard drink. Opens the card',
+      'Your Grove punch card, 4 of 6 punches, 2 more for your reward. 6 punches is 1 free drink. Opens the card',
     );
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/wallet/grove-coffee');
   });
@@ -424,9 +431,9 @@ describe('8.6 the full café page', () => {
     await renderPage('juniper');
     const card = page().getByTestId('cafe-page-card');
     expect(card.props.accessibilityLabel).toBe(
-      'Juniper punch card, 8 punches is 1 standard drink. You have none here yet',
+      'Juniper punch card, 8 punches is 1 free drink. You have none here yet',
     );
-    expect(within(card).getByText('8 punches = 1 standard drink')).toHaveStyle({
+    expect(within(card).getByText('8 punches = 1 free drink')).toHaveStyle({
       color: colors.text,
     });
     expect(page().queryByRole('button', { name: /Opens the card/ })).toBeNull();

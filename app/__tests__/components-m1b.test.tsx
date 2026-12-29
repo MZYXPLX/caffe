@@ -216,7 +216,7 @@ describe('QrCode and CodeTimer', () => {
       opacity: 1,
     });
     expect(screen.getByTestId('old')).toHaveStyle({ opacity: opacity.expired });
-    expect(screen.getByRole('image', { name: 'Expired check-in code' })).toBeOnTheScreen();
+    expect(screen.getByRole('image', { name: 'Expired code' })).toBeOnTheScreen();
   });
 
   it('fills the pink timer bar from the seconds left', async () => {

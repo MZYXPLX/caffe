@@ -119,7 +119,9 @@ export function CafePageOutline({ onBack }: { onBack: () => void }) {
           <View style={[page.about, pad]}>
             <View style={page.nameRow}>
               <Line variant="cafeName" width={196} />
-              <ChipPlace />
+              <View style={parts.chip}>
+                <ChipPlace />
+              </View>
             </View>
             <RatingPlace visits />
             <Line lines={2} large={4} />
@@ -233,7 +235,11 @@ const SheetInside = () => {
         <View style={sheet.details}>
           <View style={sheet.nameRow}>
             <Line variant="cafeName" width={large ? '100%' : 180} />
-            {large ? null : <ChipPlace />}
+            {large ? null : (
+              <View style={parts.chip}>
+                <ChipPlace />
+              </View>
+            )}
           </View>
           <RatingPlace />
           {large ? null : <Detail width="56%" />}
@@ -249,8 +255,8 @@ const SheetInside = () => {
 };
 
 /** The café sheet at its peek (8.1), for a map that opens with a café already chosen. */
-export const CafeSheetOutline = ({ height, most = height }: { height: number; most?: number }) => (
-  <Outline name="the café" over style={[sheet.sheet, { minHeight: height, maxHeight: most }]}>
+export const CafeSheetOutline = ({ most }: { most: number }) => (
+  <Outline name="the café" over style={[sheet.sheet, { maxHeight: most }]}>
     <View style={sheet.handleArea}>
       <View style={sheet.handle} />
     </View>

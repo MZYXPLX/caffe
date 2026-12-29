@@ -1,6 +1,6 @@
 // Ask for notifications (18.3): right after the first punch or the first Going, once more after the
 // first full card since, then never. Opened by useAskNotifications, never at launch. While pushes do
-// not work (D111) nothing opens it, and a link to it goes to Home.
+// not work (D111) nothing opens it, and a link to it goes to Explore.
 import { Redirect, useRouter, type Href } from 'expo-router';
 import { Bell, Coffee, Gift, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';

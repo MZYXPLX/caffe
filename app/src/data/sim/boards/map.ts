@@ -3,6 +3,7 @@ import { type EventSet } from '../../invented';
 import { setLocation, setTimeOfDay } from '../actions';
 import { eventsFrom } from '../seed';
 import { loadWorld, updateWorld } from '../store';
+import { setMyVerification } from '../verificationSource';
 import { SPOT, board, minutes, explore, type BoardSection } from './kit';
 
 async function events(set: EventSet) {
@@ -15,6 +16,12 @@ async function events(set: EventSet) {
   }));
 }
 
+/** Every café of the city on the map, as the real one has it, and not only the ten of its board. */
+async function wholeCity() {
+  await setLocation(SPOT);
+  updateWorld((world) => ({ catalogue: { ...world.catalogue, wholeCity: true } }));
+}
+
 export const MAP_SECTIONS: BoardSection[] = [
   {
     title: 'Explore map',
@@ -25,6 +32,9 @@ export const MAP_SECTIONS: BoardSection[] = [
         () => setLocation(SPOT),
         () => explore(),
       ),
+      board('5.1 Explore, every café of the city', wholeCity, () => explore()),
+      board('5.1 Explore, every café, Open now on', wholeCity, () => explore('openNow')),
+      board('5.2 Explore, further up the street', wholeCity, () => explore('focus', 'larkspur')),
       board(
         '5.2 Explore, Lantern in focus',
         () => setLocation(SPOT),
@@ -60,6 +70,19 @@ export const MAP_SECTIONS: BoardSection[] = [
         '5.11 Explore, 360 wide, for the largest text',
         () => setLocation(SPOT),
         () => explore('narrow'),
+      ),
+      board(
+        '5.15 Explore, a café without a punch card',
+        () => setLocation(SPOT),
+        () => explore('focus', 'fernhouse'),
+      ),
+      board(
+        '5.14 Explore, not verified',
+        async () => {
+          await setLocation(SPOT);
+          await setMyVerification({});
+        },
+        () => explore(),
       ),
       board(
         '5.4 Explore, My cards on',

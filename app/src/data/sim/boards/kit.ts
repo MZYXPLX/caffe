@@ -53,8 +53,9 @@ export function board(
 export const none = async () => {};
 export const minutes = (hour: number, minute = 0) => hour * 60 + minute;
 
-export const explore = (preview = 'default'): BoardRoute => ({
+/** `cafe`: the one in focus, or the one whose sheet or page opens. */
+export const explore = (preview = 'default', cafe?: string): BoardRoute => ({
   pathname: '/explore',
-  params: { preview, at: fresh() },
+  params: { preview, at: fresh(), ...(cafe ? { focus: cafe } : null) },
   tab: true,
 });

@@ -1,6 +1,5 @@
 // What the Explore tab keeps across its screens: which café is picked for the sheet (canvas 4a to
-// 4f), the filters the map and the ranked list share (Open now and My cards, canvas 3a and 5a),
-// and a café the map should bring to the front when the list goes back to it. It lives in the
+// 4f) and the filters the map and the list share (Open now, My cards and Events). It lives in the
 // Explore tab's layout, so back from the full café page still shows the café picked.
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
@@ -15,9 +14,6 @@ type ExploreState = {
   /** One set of filters for the map and the ranked list: a chip on one is on in the other. */
   filters: Filters;
   setFilters: (filters: Filters) => void;
-  /** A café for the map to bring to the front when it shows again; null for none. */
-  focusOn: string | null;
-  setFocusOn: (id: string | null) => void;
 };
 
 const ExploreContext = createContext<ExploreState | null>(null);
@@ -25,17 +21,14 @@ const ExploreContext = createContext<ExploreState | null>(null);
 function useOwnState(): ExploreState {
   const [selection, select] = useState<Selection | null>(null);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [focusOn, setFocusOn] = useState<string | null>(null);
   return useMemo(
     () => ({
       selection,
       select,
       filters,
       setFilters,
-      focusOn,
-      setFocusOn,
     }),
-    [selection, filters, focusOn],
+    [selection, filters],
   );
 }
 

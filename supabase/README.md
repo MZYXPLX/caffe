@@ -766,7 +766,7 @@ Refusals: `P0002 not_found`, `55000 has_card` (it has a card already), `22023 ca
 
 ## Explore and the café page (C2)
 
-Migrations `20261222200000_explore.sql`, `20270119110000_explore_every_cafe.sql`, `20270121110000_cafe_visits.sql` and `20270121120000_find_cafes.sql`. Every café has a `building` and a `paint` (types `cafe_building` and `cafe_paint`, with the app's own names); without one given it is a brick corner shop. `look_changed_at` is stamped when either changes, `live_at` when the café first goes live.
+Migrations `20261222200000_explore.sql`, `20270119110000_explore_every_cafe.sql`, `20270121110000_cafe_visits.sql`, `20270121120000_find_cafes.sql` and `20270122100000_card_words_on_the_map.sql`. Every café has a `building` and a `paint` (types `cafe_building` and `cafe_paint`, with the app's own names); without one given it is a brick corner shop. `look_changed_at` is stamped when either changes, `live_at` when the café first goes live.
 
 Four functions, open to signed-out people too, who get no card, no reward and no events:
 
@@ -779,7 +779,7 @@ Four functions, open to signed-out people too, who get no card, no reward and no
 
 They count over everyone's visits and return numbers, never who. Undone visits do not count.
 
-- **Punch card here:** `has_card`. Without it `slots`, `punches` and `days_since_joined` are null, `reward_ready` and `is_new` are false, and `reward_text` on the page is null. `brand_id` and `brand_name` are null for a café without a brand.
+- **Punch card here:** `has_card`. Without it `slots`, `punches` and `days_since_joined` are null, `reward_ready` and `is_new` are false, and `reward_text` is null. With it, `reward_text` is what a full card gives in the café's own words, on the map and in search as on the page. `brand_id` and `brand_name` are null for a café without a brand.
 - **Hours:** `hours` are always there to show. `hours_confirmed` is false when the café's own are not known, which means that no day has a time; `hours` are then the general ones. Say "Not confirmed" beside them, and never "closing soon".
 - **Your card:** `punches` is null while the person holds none. A full card empties into a reward, so "reward ready" is `reward_ready`, never `punches` against `slots`.
 - **Visits:** `visits_30_days`, for everybody and signed out too. Null below 10: the number itself is never sent. What a visit is stands in one place, the view `private.cafe_visits` (`cafe_id`, `at`): at a café with a card, an order where the barista gave punches, one visit whatever its number of drinks, not undone and not from before `card_since`. The window is 30 days to the moment. A café without a card has none until check-ins exist: **add those to the view, with `union all`, and everything below follows.** The team's totals by month are another count: the same check-in also calls `private.add_cafe_visit` (Asking for a punch card, and giving one). The index `visits_counted_idx` holds all the view reads.

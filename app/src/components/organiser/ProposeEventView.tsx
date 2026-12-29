@@ -1,6 +1,6 @@
 // Propose an event (13.5): title, description, host café, date and time, places, who can come,
 // repeats and a note to the café, then Send. The café has 48 hours; no answer means no. Only
-// partner cafés, and only inside their hours: closed times cannot be picked.
+// cafés with a punch card, and only inside their hours: closed times cannot be picked.
 import { Minus, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -259,13 +259,13 @@ export function ProposeEventView({
             Host café
           </Text>
           <Text variant="label" color="textMuted">
-            Partner cafés only. The café accepts or declines.
+            Cafés with a punch card only. The café accepts or declines.
           </Text>
         </View>
         <CafeChoice cafes={shown} value={cafe.id} onChange={pickCafe} />
         {cafes.length > FIRST_CAFES ? (
           <Button
-            label={allCafes ? 'Show fewer cafés' : `Show all ${cafes.length} partner cafés`}
+            label={allCafes ? 'Show fewer cafés' : `Show all ${cafes.length} cafés`}
             variant="quiet"
             size="compact"
             onPress={() => setAllCafes(!allCafes)}

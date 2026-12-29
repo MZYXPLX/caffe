@@ -157,7 +157,7 @@ export function ChangeEventView({
         />
         {!event.locked && cafes.length > 2 ? (
           <Button
-            label={allCafes ? 'Show fewer cafés' : `Show all ${cafes.length} partner cafés`}
+            label={allCafes ? 'Show fewer cafés' : `Show all ${cafes.length} cafés`}
             variant="quiet"
             size="compact"
             onPress={() => setAllCafes(!allCafes)}

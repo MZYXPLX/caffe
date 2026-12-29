@@ -5,6 +5,8 @@
 import { useCallback, useState } from 'react';
 import { AccessibilityInfo, Linking } from 'react-native';
 
+import { walkText } from './map/cafes';
+
 /** Where a café is, as the map has it. */
 export type CafePlace = { lat: number; lon: number; name?: string };
 
@@ -37,16 +39,16 @@ export async function openWalkingDirections(place: CafePlace): Promise<boolean> 
 export const cardRouteLabel = (shortName: string) => `Route to ${shortName} in Google Maps`;
 
 /**
- * The café sheet's and page's Route button (8.1, 8.6): "Route · 4 min", and "Route" with location off.
+ * The café sheet's and page's Route button (8.1, 8.6): "Route · 4 min", and "Route" with location off or
+ * from an hour's walk on, which has no room there and is still spoken.
  * A no-break space keeps "4 min" together when the button wraps on a narrow phone.
  */
 export const routeLabel = (walkMinutes: number | null) =>
-  walkMinutes === null ? 'Route' : `Route · ${walkMinutes}\u00A0min`;
+  walkMinutes === null || walkMinutes >= 60 ? 'Route' : `Route · ${walkMinutes}\u00A0min`;
 
 /** What a screen reader says for Route: "Route to Grove Coffee, 4 min walk. Opens Google Maps". */
 export function routeSpokenLabel(name: string, walkMinutes: number | null): string {
-  const walk = walkMinutes === null ? '' : `, ${walkMinutes} min walk`;
-  return `Route to ${name}${walk}. Opens Google Maps`;
+  return `Route to ${[name, walkText(walkMinutes)].filter(Boolean).join(', ')}. Opens Google Maps`;
 }
 
 /**

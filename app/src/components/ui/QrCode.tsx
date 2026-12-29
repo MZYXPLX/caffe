@@ -39,7 +39,7 @@ function modulesPath(rows: boolean[][]): string {
 }
 
 export type QrCodeProps = {
-  /** The string to encode. The real check-in code comes later (M5, M6). */
+  /** The string to encode. */
   value: string;
   /** Overall width and height, including the white quiet zone. Default 240 (canvas QR). */
   size?: number;
@@ -69,9 +69,7 @@ export function QrCode({
       testID={testID}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={
-        accessibilityLabel ?? (expired ? 'Expired check-in code' : 'Your personal check-in code')
-      }
+      accessibilityLabel={accessibilityLabel ?? (expired ? 'Expired code' : 'Your personal code')}
       style={[styles.tile, { width: size, height: size, opacity: expired ? opacity.expired : 1 }]}
     >
       <Svg width={inner} height={inner} viewBox={`0 0 ${rows.length} ${rows.length}`}>
@@ -105,7 +103,7 @@ export function formatSeconds(seconds: number): string {
 }
 
 /**
- * The pink timer under the check-in code: a 6px bar and "New code in 0:18" (canvas CheckInPass).
+ * The pink timer over your card's code: a 6px bar and "New code in 0:18" (canvas CheckInPass).
  * The bar moves by transform only, so `progress` runs on the UI thread.
  */
 export function CodeTimer({

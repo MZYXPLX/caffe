@@ -167,7 +167,12 @@ export function CafePageView({
 
         <Section title="Reviews" gutter={gutter}>
           {details.reviews.map((review) => (
-            <ReviewBlock key={review.id} review={review} cafeName={cafe.name} />
+            <ReviewBlock
+              key={review.id}
+              review={review}
+              cafeName={cafe.name}
+              checkedIn={!hasCard(cafe)}
+            />
           ))}
           {cafe.reviews > 0 ? (
             <Button

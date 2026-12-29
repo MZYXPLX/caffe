@@ -102,7 +102,7 @@ export function refusalText(reason: string, ctx: { cafe?: string; going?: number
     case 'ends_before_start':
       return 'The end is before the start. Pick a later end.';
     case 'not_partner':
-      return 'Events are at partner cafés only.';
+      return 'Events are at cafés with a punch card only.';
     case 'capacity':
       return 'Places are 4 to 60.';
     case 'below_going':

@@ -211,9 +211,7 @@ describe('going', () => {
   it('has the place, the way there and who else goes', async () => {
     await show('21.9 You are going, at a café');
     on('hangout-place');
-    expect(screen.getByTestId('hangout-place')).toHaveTextContent(
-      /^Grove Coffee.*Gulberg III\. A partner café\.$/,
-    );
+    expect(screen.getByTestId('hangout-place')).toHaveTextContent(/^Grove Coffee.*Gulberg III$/);
     // Who started it is the first of those who go, and the last is you.
     expect(screen.getByText(/^Started it · /)).toBeOnTheScreen();
     expect(screen.getByText('You')).toBeOnTheScreen();

@@ -24,14 +24,33 @@ export function isOpen(cafe: Pick<MapCafe, 'opens' | 'closes'>, now: number): bo
   return now >= cafe.opens && now < cafe.closes;
 }
 
-/** "7:30 am", "6 pm", "midnight". */
+/** "7:30 am", "6 pm", "12 am". */
 export function timeOfDay(minutes: number): string {
-  if (minutes === DAY) return 'midnight';
   return clock(new Date(2000, 0, 1, 0, minutes));
 }
 
-/** "Open until 6 pm" or "Closed · opens 8 am". */
+/** A café that never closes. */
+export const allDay = ({ opens, closes }: Pick<MapCafe, 'opens' | 'closes'>) =>
+  closes - opens >= DAY;
+
+/** Beside hours nobody confirmed: the general ones, until the café tells its own (5.15, 8.14, 8.16). */
+export const NOT_CONFIRMED = 'Not confirmed';
+
+/** "4 min", or "1 hr 30 min" across the city; nothing with location off. */
+export function walkTime(minutes: number | null): string | null {
+  if (minutes === null) return null;
+  if (minutes < 60) return `${minutes} min`;
+  const left = minutes % 60;
+  return `${Math.floor(minutes / 60)} hr${left === 0 ? '' : ` ${left} min`}`;
+}
+
+/** "4 min walk", or nothing with location off. */
+export const walkText = (minutes: number | null) =>
+  minutes === null ? null : `${walkTime(minutes)} walk`;
+
+/** "Open until 6 pm", "Open 24 hours" for a café that never closes, or "Closed · opens 8 am". */
 export function statusText(cafe: Pick<MapCafe, 'opens' | 'closes'>, now: number): string {
+  if (allDay(cafe)) return 'Open 24 hours';
   return isOpen(cafe, now)
     ? `Open until ${timeOfDay(cafe.closes)}`
     : `Closed · opens ${timeOfDay(cafe.opens)}`;
@@ -63,8 +82,8 @@ function byRank(a: MapCafe, b: MapCafe): number {
 }
 
 /**
- * Every café in the order it stands up the map, front first: the nearest first, or with
- * location off the best ranked first (canvas 3e).
+ * The cafés nearest first, or with location off the best ranked first (5.9). The map itself stands
+ * them as the list has them, to the metre (lib/cafeList), so the two never disagree.
  */
 export function mapOrder(explore: Pick<Explore, 'cafes' | 'position'>): MapCafe[] {
   const located = explore.position !== null;
@@ -73,11 +92,23 @@ export function mapOrder(explore: Pick<Explore, 'cafes' | 'position'>): MapCafe[
   );
 }
 
+/** The events by café, worked out once for each read: a city has a thousand cafés to ask it for. */
+const byCafe = new WeakMap<MapEvent[], Map<string, MapEvent[]>>();
+const NO_EVENTS: MapEvent[] = [];
+
 /** A café's events this week, soonest first. */
-export function eventsAt(explore: Pick<Explore, 'events'>, cafeId: string): MapEvent[] {
-  return explore.events
-    .filter((event) => event.cafeId === cafeId)
-    .sort((a, b) => a.day - b.day || a.starts - b.starts);
+export function eventsAt({ events }: Pick<Explore, 'events'>, cafeId: string): MapEvent[] {
+  let known = byCafe.get(events);
+  if (!known) {
+    known = new Map();
+    for (const event of [...events].sort((a, b) => a.day - b.day || a.starts - b.starts)) {
+      const there = known.get(event.cafeId);
+      if (there) there.push(event);
+      else known.set(event.cafeId, [event]);
+    }
+    byCafe.set(events, known);
+  }
+  return known.get(cafeId) ?? NO_EVENTS;
 }
 
 /** Whether a filter keeps a café on the map. */
@@ -137,7 +168,7 @@ export function labelText(
 ): string {
   const name = labelName(cafe);
   if (!isOpen(cafe, now)) return `${name} · Closed`;
-  const extra = when ?? (cafe.walkMinutes === null ? null : `${cafe.walkMinutes} min`);
+  const extra = when ?? walkTime(cafe.walkMinutes);
   return focus || !extra ? name : `${name} · ${extra}`;
 }
 
@@ -152,37 +183,73 @@ export function spokenCafe(cafe: MapCafe, now: number): string {
         ? `counts toward your challenge, ${cafe.challengeTitle}`
         : 'counts toward a challenge'
       : null,
-    cafe.walkMinutes === null ? null : `${cafe.walkMinutes} min walk`,
+    walkText(cafe.walkMinutes),
     statusText(cafe, now).replace(' · ', ', ').toLowerCase(),
+    cafe.hoursConfirmed === false ? NOT_CONFIRMED.toLowerCase() : null,
   ]
     .filter(Boolean)
     .join(', ');
 }
 
-const ratingFigure = (cafe: MapCafe) => (cafe.rating ?? 0).toFixed(1);
-const rankWords = (cafe: MapCafe) =>
-  cafe.rank && cafe.reviews >= 5 ? `#${cafe.rank.inArea} in ${cafe.rank.area}` : 'New';
+/** A café is ranked from this many reviews; before that it shows "New" (CLAUDE.md, Ranking). */
+export const RANKED_FROM_REVIEWS = 5;
+export const isRanked = (cafe: Pick<MapCafe, 'reviews'>) => cafe.reviews >= RANKED_FROM_REVIEWS;
+const ranked = (cafe: MapCafe) => isRanked(cafe) && cafe.rating !== null;
+/** "#2 in Gulberg", "New" under 5 reviews, or null for a café that has a rating and no place yet. */
+const rankWords = (cafe: MapCafe): string | null =>
+  !ranked(cafe) ? 'New' : cafe.rank ? `#${cafe.rank.inArea} in ${cafe.rank.area}` : null;
+
+/** "1,204": a city has more than a thousand cafés. */
+const number = (n: number) => n.toLocaleString('en-GB');
+const line = (parts: (string | null)[]) => parts.filter(Boolean).join(' · ');
 
 /**
- * The card's line under the name: "4 min walk · Open until 6 pm · 1 of 10", or with location
- * off the rank in place of the walk. A café on its own has no place in an order.
+ * The box's muted lines under the name (5.1, 5.9, 5.15): "4 min walk · Open until 6 pm · 1 of 10", with
+ * location off the rank in place of the walk. Hours nobody confirmed have a line of their own. With
+ * large text each has its own, and the place in the order is only spoken (5.11). A café on its own has
+ * no place in an order.
  */
-export function focusMeta(cafe: MapCafe, now: number, place: number, count: number): string {
-  const where = cafe.walkMinutes === null ? null : `${cafe.walkMinutes} min walk`;
-  const parts = where ? [where, statusText(cafe, now)] : [statusText(cafe, now), rankWords(cafe)];
-  return (count > 1 ? [...parts, `${place} of ${count}`] : parts).join(' · ');
+export function focusMeta(
+  cafe: MapCafe,
+  now: number,
+  place: number,
+  count: number,
+  large = false,
+): string[] {
+  const walk = walkText(cafe.walkMinutes);
+  const unsure = cafe.hoursConfirmed === false;
+  const hours = unsure ? `${statusText(cafe, now)} · ${NOT_CONFIRMED}` : statusText(cafe, now);
+  const order = count > 1 && !large ? `${number(place)} of ${number(count)}` : null;
+  const where = walk ?? rankWords(cafe);
+  let lines: string[];
+  if (unsure) lines = [line([where, order]), hours];
+  else if (large) lines = walk ? [walk, hours] : [hours, where ?? ''];
+  else lines = [walk ? line([walk, hours, order]) : line([hours, where, order])];
+  return lines.filter(Boolean);
 }
 
 /**
- * The card's accent line, in the hut's colour: the punch card in pink, the challenge in cyan,
- * the rating in white.
+ * What a full card gives, as the café says it: "6 punches = 1 free drink". Null without a card. The words
+ * are missing only from a read that does not have them.
  */
-export function focusNote(cafe: MapCafe): { text: string; tone: Tone } {
+export const cardGives = ({ slots, rewardText }: Pick<MapCafe, 'slots' | 'rewardText'>) =>
+  slots === null ? null : (rewardText ?? `${slots} punches = 1 reward`);
+
+/** What a full card gives, from the café's own words: "1 free drink" of "6 punches = 1 free drink". */
+const rewardOf = (text: string | null | undefined): string | null =>
+  /=\s*(.+?)\s*$/.exec(text ?? '')?.[1] ?? null;
+
+/**
+ * The box's accent line, in the café's colour: the punch card in pink, the challenge in cyan, the
+ * rating in white. Null when the line above it has said it already.
+ */
+export function focusNote(cafe: MapCafe): { text: string; tone: Tone } | null {
   const tone = hutTone(cafe);
   if (tone === 'pink') {
     if (knownPunches(cafe) === null) return { tone, text: 'Your card' };
+    if (rewardReady(cafe)) return { tone, text: line(['Reward ready', rewardOf(cafe.rewardText)]) };
     const left = (cafe.slots ?? 0) - (cafe.punches ?? 0);
-    return { tone, text: rewardReady(cafe) ? 'Reward ready' : `${left} more for your reward` };
+    return { tone, text: `${left} more for your reward` };
   }
   if (tone === 'cyan') {
     const title = cafe.challengeTitle;
@@ -192,10 +259,18 @@ export function focusNote(cafe: MapCafe): { text: string; tone: Tone } {
       text: title ? `Challenge: ${title}` : 'Counts toward a challenge',
     };
   }
-  if (cafe.reviews < 5 || cafe.rating === null) return { tone, text: 'New, not ranked yet' };
-  if (cafe.walkMinutes === null) return { tone, text: `Rated ${ratingFigure(cafe)}` };
-  return { tone, text: `${ratingFigure(cafe)} · ${rankWords(cafe)}` };
+  const located = cafe.walkMinutes !== null;
+  if (!ranked(cafe)) return located ? { tone, text: 'New' } : null;
+  const stars = cafe.rating!.toFixed(1);
+  return { tone, text: located ? line([stars, rankWords(cafe)]) : `Rated ${stars}` };
 }
+
+/**
+ * What the punch card here gives, plain white until the person holds one (5.14): "6 punches = 1 free
+ * drink". Null at a café without a card, and once they hold it.
+ */
+export const focusOffer = (cafe: MapCafe): string | null =>
+  cafe.punches === null ? cardGives(cafe) : null;
 
 /** "Gulberg III · 10 cafés nearby", or what else the map is showing. */
 export function subLine(explore: Explore, filters: Filters, shown: number): string {
@@ -203,13 +278,15 @@ export function subLine(explore: Explore, filters: Filters, shown: number): stri
   if (filters.events) {
     return shown === 0
       ? `${area} · no events this week`
-      : `${area} · ${shown} ${cafesWord(shown)} with events this week`;
+      : `${area} · ${number(shown)} ${cafesWord(shown)} with events this week`;
   }
   if (!explore.position) return `${area} · location is off`;
-  if (filters.openNow && nothingOpen(explore)) return `${area} · ${timeOfDay(explore.clock)}`;
+  // With one further away open, that is on the map and counted: 5.5 is only for none at all.
+  if (filters.openNow && shown === 0 && nothingOpen(explore))
+    return `${area} · ${timeOfDay(explore.clock)}`;
   // 5.4: "3 cafés with your card".
-  if (filters.myCards) return `${area} · ${shown} ${cafesWord(shown)} with your card`;
-  return `${area} · ${shown} ${cafesWord(shown)} nearby`;
+  if (filters.myCards) return `${area} · ${number(shown)} ${cafesWord(shown)} with your card`;
+  return `${area} · ${number(shown)} ${cafesWord(shown)} nearby`;
 }
 
 /** Today's event: full brightness on the map; later this week: 50% (CLAUDE.md, Communities). */
@@ -252,9 +329,7 @@ export function eventHours({ starts, ends }: Pick<MapEvent, 'starts' | 'ends'>):
   const from = timeOfDay(starts);
   const to = timeOfDay(ends);
   const half = (text: string) => text.split(' ')[1];
-  return half(from) === half(to) && to !== 'midnight'
-    ? `${from.split(' ')[0]} to ${to}`
-    : `${from} to ${to}`;
+  return half(from) === half(to) ? `${from.split(' ')[0]} to ${to}` : `${from} to ${to}`;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

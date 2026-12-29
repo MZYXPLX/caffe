@@ -11,7 +11,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: reviews-screen}
     timeout: 15000
-- assertVisible: {id: reviews-write, text: 'Check in to review', enabled: false}
+- assertVisible: {id: reviews-write, text: 'Get a punch here first', enabled: false}
 # (a) The counter: the card fills up.
 - runFlow: common/counter-shift.yaml
 - tapOn: {id: scanner-simulate}

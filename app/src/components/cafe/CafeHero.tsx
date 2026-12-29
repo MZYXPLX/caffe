@@ -9,7 +9,9 @@ import { cafeIconHeight } from '../../lib/cafeIcon';
 import { hutTone } from '../../lib/map/cafes';
 import { colors } from '../../theme';
 import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
+import { fadedAtTop } from '../map/streets/fade';
 import { sheetMap } from '../map/streets/sheetMap';
+import type { StreetScene } from '../map/streets/types';
 import { CafeIcon } from '../ui';
 
 /** Board 8.6 draws the street 390 by 320, the café standing at the middle, low down. */
@@ -41,6 +43,15 @@ export function heroAt(width: number) {
 /** The warm light in the 100 wide drawing of a café: an ellipse on the ground, soft at its edge. */
 const LIGHT = { x: 50, y: 94, rx: 88, ry: 44, strength: 0.4 };
 
+/** The part of the street the page shows, faded at its top. Made once: it is the same on every phone. */
+let street: StreetScene | null = null;
+const heroStreet = () => {
+  const top = SCENE.ground.y - BOARD.ground / ZOOM;
+  const shown = SCENE.height - top;
+  street ??= fadedAtTop({ view: [0, top, SCENE.width, shown], shapes: sheetMap.shapes });
+  return street;
+};
+
 /** The soft light on the ground under a café that is open (board 2.1): the app's one gradient. */
 export function GroundLight({ at }: { at: { width: number; left: number; top: number } }) {
   const unit = at.width / 112;
@@ -71,62 +82,35 @@ export function GroundLight({ at }: { at: { width: number; left: number; top: nu
   );
 }
 
-/**
- * The night street with the café standing on it at `ground`, for the page and for "Show my card".
- * Without a café the street is there alone.
- */
+/** The café standing on its street, in its warm light while it is open: on its page and over "Show my card". */
 export function CafeOnGround({
   cafe,
   tone,
   closed,
-  ground,
-  scale,
   icon,
 }: {
-  cafe: Pick<MapCafe, 'id' | 'name' | 'look'> | null;
+  cafe: Pick<MapCafe, 'id' | 'name' | 'look'>;
   tone: ReturnType<typeof hutTone>;
   closed: boolean;
-  /** Where the café stands, in the picture. */
-  ground: { x: number; y: number };
-  /** The street's size against board 3.11. */
-  scale: number;
   icon: { width: number; left: number; top: number };
 }) {
-  const width = SCENE.width * scale;
   return (
     <>
-      <View
-        style={{
-          position: 'absolute',
-          left: ground.x - SCENE.ground.x * scale,
-          top: ground.y - SCENE.ground.y * scale,
-        }}
-      >
-        <StreetCanvasLoader
-          scene={sheetMap}
-          width={width}
-          height={(SCENE.height * width) / SCENE.width}
-        />
-      </View>
-      {cafe ? (
-        <>
-          {closed ? null : <GroundLight at={icon} />}
-          <CafeIcon
-            cafe={cafe}
-            tone={tone}
-            closed={closed}
-            focused
-            width={icon.width}
-            style={{ position: 'absolute', left: icon.left, top: icon.top }}
-          />
-        </>
-      ) : null}
+      {closed ? null : <GroundLight at={icon} />}
+      <CafeIcon
+        cafe={cafe}
+        tone={tone}
+        closed={closed}
+        focused
+        width={icon.width}
+        style={{ position: 'absolute', left: icon.left, top: icon.top }}
+      />
     </>
   );
 }
 
 export function CafeHero({ cafe, now, width }: { cafe: MapCafe; now: number; width: number }) {
-  const scale = width / BOARD.width;
+  const scale = (width / BOARD.width) * ZOOM;
   const { height, icon } = heroAt(width);
   return (
     <View
@@ -136,12 +120,13 @@ export function CafeHero({ cafe, now, width }: { cafe: MapCafe; now: number; wid
       style={[styles.hero, { height }]}
       testID="cafe-hero"
     >
+      <View style={{ position: 'absolute', top: 0, left: width / 2 - SCENE.ground.x * scale }}>
+        <StreetCanvasLoader scene={heroStreet()} width={SCENE.width * scale} height={height} />
+      </View>
       <CafeOnGround
         cafe={cafe}
         tone={hutTone(cafe)}
         closed={hoursStatus(cafe, now) === 'closed'}
-        ground={{ x: width / 2, y: BOARD.ground * scale }}
-        scale={scale * ZOOM}
         icon={icon}
       />
     </View>
