@@ -19,7 +19,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Current task
 
-**PM 14, 30 Dec 2026: piece 2, cafés with or without a punch card, is done:** on `main`, on the test database and in a preview. **Next: piece 3a, check in and friends at a café,** when Brainstorm sends it.
+**PM 14, 30 Dec 2026: piece 2, cafés with or without a punch card, is done:** on `main`, on the test database and in a preview. Brainstorm compared the screens with the boards and accepted them, with six small fixes ([PR #306](https://github.com/MZYXPLX/caffe/pull/306), being made). **Now: piece 3a, check in and friends at a café:** a helper builds the server on branch `p3a-server`; the screens follow (boards 5.16, 7.42 to 7.47, 8.5, 8.17, 8.22, 8.23, 9.3 to 9.11).
 
 | Piece 2 | Pull requests |
 |---|---|
@@ -63,7 +63,7 @@ Choices made while building, which they can change:
 - An event's area shows only where two or more cafés have a punch card, until events can be at any café (5a).
 - Ranks stay per exact neighbourhood (Gulberg III); the groups (Gulberg) are for search and "near you".
 - "Top rated" in the list ranks the whole city, as `LAUNCH-FLOWS.md` says; board 8.21 ranks one area. A searched area has a ranking of its own.
-- "Route" shows no minutes from an hour's walk on.
+- From an hour's walk on a café shows the distance ("8 km") instead of minutes, and the button says only "Route" (with PR 306).
 - With the largest text the banner on the map says only "Location is off.", so that it does not cover the café in front.
 - The map starts again at the nearest café after a move of more than 500 m.
 - Without internet the list, the map and search show the 80 cafés the phone saved last.
@@ -110,9 +110,9 @@ Everything of piece 1 is merged and on the owner's phone ([PR #275](https://gith
 - **iPhone** ([PR #258](https://github.com/MZYXPLX/caffe/pull/258), [PR #267](https://github.com/MZYXPLX/caffe/pull/267)): it builds, starts and goes back by a swipe on a simulated iPhone, and the keyboard, sheets and lists of times stay clear of the island and the home bar. All 25 flows have passed there since 24 Dec, see below. Apple's review rules are compared with the app in `STORE-LISTINGS.md`.
 - **Chat stays at the newest message** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): closing the keyboard could leave the list one keyboard too high. The cause is proved by tests that run the library's own code, and flow 17 passed 3 of 3. Not tried on an iPhone.
 
-**The test database, `caffe-dev`,** has every migration up to `20270122100000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. NOCARDS of its 43 cafés have no punch card since 30 Dec, so that asking for one can be tried; a card is given back in the admin, on the café's page. The two Vault secrets and the owner's word list are in since 25 Dec.
+**The test database, `caffe-dev`,** has every migration up to `20270122100000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. Four of its 43 cafés have no punch card since 30 Dec, so that asking for one can be tried; a card is given back in the admin, on the café's page. The two Vault secrets and the owner's word list are in since 25 Dec.
 
-**The owner's phone** can take update group `UPDATEGROUP` from `main` (30 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
+**The owner's phone** can take update group `20df4ded` from `main` (30 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
 
 **Open work**
 

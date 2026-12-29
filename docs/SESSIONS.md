@@ -4,10 +4,10 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 ## 30 Dec 2026, PM 14 (piece 2: the screens)
 
-- **Merged:** [PR #305](https://github.com/MZYXPLX/caffe/pull/305), with the base ([#300](https://github.com/MZYXPLX/caffe/pull/300)), the café's sheet and page ([#301](https://github.com/MZYXPLX/caffe/pull/301)), the map ([#302](https://github.com/MZYXPLX/caffe/pull/302)), list and search ([#303](https://github.com/MZYXPLX/caffe/pull/303)) and the joining of all ([#304](https://github.com/MZYXPLX/caffe/pull/304)); and the admin's tour in a browser ([#298](https://github.com/MZYXPLX/caffe/pull/298)). FLOWRESULT
+- **Merged:** [PR #305](https://github.com/MZYXPLX/caffe/pull/305), with the base ([#300](https://github.com/MZYXPLX/caffe/pull/300)), the café's sheet and page ([#301](https://github.com/MZYXPLX/caffe/pull/301)), the map ([#302](https://github.com/MZYXPLX/caffe/pull/302)), list and search ([#303](https://github.com/MZYXPLX/caffe/pull/303)) and the joining of all ([#304](https://github.com/MZYXPLX/caffe/pull/304)); and the admin's tour in a browser ([#298](https://github.com/MZYXPLX/caffe/pull/298)). All flows passed; "14-person-page" at its second try (it missed the 5 second Undo bar, a screen this piece does not change).
 - **Looked at:** the new screens on the emulator, beside their boards, at normal and largest text. The boards stay private, so the pictures are not here.
-- **Test database:** `20270122100000`; NOCARDS cafés lost their card so that asking can be tried.
-- **Preview:** update group `UPDATEGROUP`, from `UPDATESHA`.
+- **Test database:** `20270122100000`; four sample cafés without visits lost their card so that asking can be tried.
+- **Preview:** update group `20df4ded`, from `e92f6fd5`.
 - **Cost:** about 956,000 helper tokens (base 83,000, map 210,000, café 255,000, list and search 179,000, joining 110,000, admin tour 119,000), as the tool counted them.
 - **Next:** piece 3a. See `STATUS.md`, "Current task".
 
