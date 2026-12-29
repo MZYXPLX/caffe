@@ -11,6 +11,7 @@ import {
   eventWhen,
   focusMeta,
   focusNote,
+  focusOffer,
   goingText,
   hasDiamond,
   hutTone,
@@ -30,6 +31,9 @@ import {
 } from '../src/lib/map/cafes';
 import { toGround } from '../src/lib/map/geo';
 import {
+  asideAmount,
+  asideShift,
+  clearOfBanner,
   columnAt,
   columnBetween,
   columns,
@@ -233,11 +237,61 @@ describe('huts and labels', () => {
 
 describe('the card over the map', () => {
   it('says the walk, the hours and the place in the order', () => {
-    expect(focusMeta(cafe('grove-coffee'), at(17), 1, 10)).toBe(
+    expect(focusMeta(cafe('grove-coffee'), at(17), 1, 10)).toEqual([
       '4 min walk · Open until 6 pm · 1 of 10',
-    );
+    ]);
     const oakline = off.cafes.find((c) => c.id === 'oakline')!;
-    expect(focusMeta(oakline, at(17), 1, 11)).toBe('Open until 11 pm · #1 in Gulberg · 1 of 11');
+    expect(focusMeta(oakline, at(17), 1, 11)).toEqual([
+      'Open until 11 pm · #1 in Gulberg · 1 of 11',
+    ]);
+    // On its own there is no order to have a place in.
+    expect(focusMeta(cafe('grove-coffee'), at(17), 1, 1)).toEqual(['4 min walk · Open until 6 pm']);
+  });
+
+  it('gives hours nobody confirmed a line of their own (5.15)', () => {
+    const general = { ...cafe('juniper'), hoursConfirmed: false };
+    expect(focusMeta(general, at(17), 2, 10)).toEqual([
+      '7 min walk · 2 of 10',
+      'Open until 10 pm · Not confirmed',
+    ]);
+    expect(focusMeta(general, at(17), 1, 1, true)).toEqual([
+      '7 min walk',
+      'Open until 10 pm · Not confirmed',
+    ]);
+    expect(spokenCafe({ ...general, challenge: false }, at(17))).toBe(
+      'Juniper, 7 min walk, open until 10 pm, not confirmed',
+    );
+  });
+
+  it('gives the walk and the hours a line each with large text, and leaves the order out (5.11)', () => {
+    expect(focusMeta(cafe('grove-coffee'), at(17), 1, 10, true)).toEqual([
+      '4 min walk',
+      'Open until 6 pm',
+    ]);
+    const oakline = off.cafes.find((c) => c.id === 'oakline')!;
+    expect(focusMeta(oakline, at(17), 1, 11, true)).toEqual(['Open until 11 pm', '#1 in Gulberg']);
+  });
+
+  it('says what the punch card gives until the person holds one (5.14)', () => {
+    const juniper = { ...cafe('juniper'), slots: 6, rewardText: '6 punches = 1 free drink' };
+    expect(focusOffer(juniper)).toBe('6 punches = 1 free drink');
+    // The café's own words may not have come with the map.
+    expect(focusOffer({ ...juniper, rewardText: undefined })).toBe('6 punches = 1 reward');
+    expect(focusOffer({ ...juniper, punches: 0 })).toBeNull();
+    expect(focusOffer({ ...juniper, slots: null })).toBeNull();
+  });
+
+  it('names what a full card gives when it knows (5.2)', () => {
+    const lantern = cafe('lantern');
+    expect(focusNote({ ...lantern, rewardText: '8 punches = 1 slice of cake' })?.text).toBe(
+      'Reward ready · 1 slice of cake',
+    );
+    expect(focusNote({ ...lantern, rewardText: null })?.text).toBe('Reward ready');
+  });
+
+  it('counts a café as new under 5 reviews, whatever its first ones say', () => {
+    const few = { ...cafe('juniper'), challenge: false, reviews: 4, rating: 5, rank: null };
+    expect(focusNote(few)).toEqual({ tone: 'white', text: 'New' });
   });
 
   it('keeps each line in its own colour: punches pink, challenges cyan, ratings white', () => {
@@ -245,7 +299,10 @@ describe('the card over the map', () => {
       tone: 'pink',
       text: '2 more for your reward',
     });
-    expect(focusNote(cafe('lantern'))).toEqual({ tone: 'pink', text: 'Reward ready' });
+    expect(focusNote(cafe('lantern'))).toEqual({
+      tone: 'pink',
+      text: 'Reward ready · 1 free drink',
+    });
     expect(focusNote(cafe('juniper'))).toEqual({
       tone: 'cyan',
       text: 'Challenge: Try 3 partner cafés you have not visited',
@@ -367,8 +424,9 @@ describe('the scroll-up map', () => {
   });
 
   it('stands the front row above the card, or just above the sheet', () => {
-    expect(frontRow(576, 154, false)).toBe(320);
-    expect(frontRow(576, 260, false)).toBe(216);
+    // 226 px from the bottom of the map over a box of the usual height, higher over a taller one.
+    expect(frontRow(576, 154, false)).toBe(350);
+    expect(frontRow(576, 260, false)).toBe(270);
     expect(frontRow(576, 304, true)).toBe(242);
     // Never so high that its label and marks would leave the map.
     expect(frontRow(400, 380, true)).toBe(160);
@@ -544,17 +602,17 @@ describe('distances', () => {
 });
 
 describe('marks beside the label', () => {
-  it('clear the label end before they drop to its level, with a 6px gap', () => {
+  it('clear the label end before they drop to its level, with a 14px gap', () => {
     // Across by a quarter of the slide; by then they have dropped under the 12px stem.
     expect(besideAcross(0)).toBe(0);
     expect(besideAcross(0.25)).toBe(1);
     expect(besideAcross(1)).toBe(1);
     expect(0.25 * (12 + 32 + 13 - 16)).toBeLessThan(12);
-    // The measured label width sets the place: the marks start 6px past its end.
+    // The measured label width sets the place: the marks start 14px past its end.
     const row = { marks: [{}], more: 0 } as never;
     const { dx, dy } = besideShift(row, 200, 390, { width: 120, height: 26 });
     const left = 200 - 32 / 2;
-    expect(left + dx).toBe(200 - 120 / 2 + 120 + 6);
+    expect(left + dx).toBe(200 - 120 / 2 + 120 + 14);
     // Level with the label's middle.
     expect(dy).toBe(12 + 32 + 13 - 16);
   });
@@ -566,8 +624,41 @@ describe('marks beside the label', () => {
     const { dx, dy } = besideShift(row, 180, 360, label);
     const left = 180 - 104 / 2;
     // Against an edge, on the screen.
-    expect([8, 360 - 8 - 104]).toContain(left + dx);
+    expect([16, 360 - 16 - 104]).toContain(left + dx);
     // Their top 6px under the label's bottom.
     expect(dy).toBe(12 + 32 + 37 + 6);
+  });
+
+  it('stop short of the search and list buttons, on the other side of the name if need be', () => {
+    const row = { marks: [{}], more: 0 } as never;
+    const label = { width: 120, height: 26 };
+    // Over the second column there is room to the right of the name, up to the buttons.
+    const room = besideShift(row, 150, 390, label, true);
+    expect(150 - 16 + room.dx).toBe(150 + 60 + 14);
+    // At the last column the name has slid to the left of them, and its mark goes left of it.
+    const left = besideShift(row, 323, 390, label, true);
+    expect(323 - 16 + left.dx + 32 + 14).toBe(274 - 120);
+  });
+});
+
+describe('names near the top of the map', () => {
+  it('slide clear of the search and list buttons on their way past (5.1)', () => {
+    // Far below them, still; level with them, all the way.
+    expect(asideAmount(200, 26, 8)).toBe(0);
+    expect(asideAmount(68, 26, 8)).toBeCloseTo(0.5);
+    expect(asideAmount(20, 26, 8)).toBe(1);
+    expect(asideAmount(20, 26, -1)).toBe(0);
+    // The name's right end stops 12 px before the buttons: 274 across a map of 390.
+    expect(asideShift(260, 100, 390, 16)).toBe(274 - 360);
+    expect(asideShift(100, 100, 390, 16)).toBe(0);
+    // Never past the map's own edge.
+    expect(asideShift(60, 240, 360, 16)).toBe(-44);
+  });
+
+  it('do not show under "Location is off" (5.9)', () => {
+    expect(clearOfBanner(40, 0)).toBe(1);
+    expect(clearOfBanner(40, 74)).toBe(0);
+    expect(clearOfBanner(68, 74)).toBeCloseTo(0.5);
+    expect(clearOfBanner(80, 74)).toBe(1);
   });
 });

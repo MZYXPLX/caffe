@@ -51,7 +51,7 @@ async function openMap() {
 }
 
 async function openList() {
-  await fireEvent.press(map().getByRole('button', { name: 'Show as a ranked list' }));
+  await fireEvent.press(map().getByRole('button', { name: 'Show as a list' }));
   await settle();
 }
 

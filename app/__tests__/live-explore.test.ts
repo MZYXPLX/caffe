@@ -134,7 +134,7 @@ describe('the map', () => {
       reviews: 0,
       rank: null,
     });
-    expect(focusNote(explore.cafes[0]!)).toEqual({ tone: 'white', text: 'New, not ranked yet' });
+    expect(focusNote(explore.cafes[0]!)).toEqual({ tone: 'white', text: 'New' });
     expect(mainAction(located, explore.cafes[0]!, explore.clock)).toBe('checkIn');
     expect(mockRpc).toHaveBeenCalledWith('explore_map', {});
   });
@@ -171,7 +171,7 @@ describe('the map', () => {
       ['over', 5, false, 'Your card 5 of 6'],
       ['none', null, false, '6-punch card'],
     ]);
-    expect(cafes.slice(0, 4).map((c) => focusNote(c).text)).toEqual([
+    expect(cafes.slice(0, 4).map((c) => focusNote(c)?.text)).toEqual([
       'Reward ready',
       'Reward ready',
       '6 more for your reward',

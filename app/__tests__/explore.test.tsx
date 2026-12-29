@@ -17,7 +17,7 @@ import { POSITION } from '../src/data/invented/explore';
 import { dataSource } from '../src/data';
 import { setLocation, skipAhead } from '../src/data/sim';
 import { getAppEnv } from '../src/lib/appEnv';
-import { mapOrder } from '../src/lib/map/cafes';
+import { cafeList } from '../src/lib/cafeList';
 import { frontRow } from '../src/lib/map/scroll';
 import { colors } from '../src/theme';
 import { colourUses } from '../testing/screenJson';
@@ -296,10 +296,13 @@ describe('3a Explore, the scroll-up map', () => {
     expect(focused()).toHaveAccessibleName(GROVE);
   });
 
-  it('opens the list and notifications from the top bar', async () => {
+  it('opens search, the list and notifications', async () => {
     await renderExplore();
-    await press('Show as a ranked list');
+    await press('Show as a list');
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/explore/list');
+    // The same list, ready to type.
+    await press('Search cafés');
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/explore/list?type=1');
     await press('Notifications');
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/notifications');
   });
@@ -384,7 +387,7 @@ describe('3b a café further up in focus', () => {
     await renderExplore('5.2 Explore, Lantern in focus');
     expect(focused()).toHaveAccessibleName(/^Lantern/);
     expect(card().getByText('9 min walk · Open until 11 pm · 3 of 11')).toBeOnTheScreen();
-    expect(card().getByText('Reward ready')).toHaveStyle({ color: colors.pink });
+    expect(card().getByText('Reward ready · 1 free drink')).toHaveStyle({ color: colors.pink });
   });
 });
 
@@ -514,7 +517,8 @@ describe('3e location off', () => {
       await act(async () => {});
       expect((await dataSource().explore())!.position!.lat).toBeCloseTo(lat, 8);
     }
-    const order = async () => mapOrder((await dataSource().explore())!).map((cafe) => cafe.id);
+    const order = async () =>
+      cafeList((await dataSource().explore())!).cafes.map((cafe) => cafe.id);
 
     beforeEach(() => {
       jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(granted);
@@ -531,7 +535,7 @@ describe('3e location off', () => {
       expect(focused().props.testID).toBe(there);
     });
 
-    it('starts at the front when the cafés stand in a new order', async () => {
+    it('starts at the front again somewhere else', async () => {
       await renderOnThePhonesLocation();
       const before = await order();
       await drag(2 * 96);
@@ -559,7 +563,8 @@ describe('3f 360 wide', () => {
   it('stands the cafés in three columns, with the same card and top bar', async () => {
     mockWindow = { ...mockWindow, width: 360 };
     await renderExplore('5.10 Explore, 360 wide', 360);
-    expect(screen.getByRole('button', { name: 'Show as a ranked list' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Show as a list' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Search cafés' })).toBeOnTheScreen();
     expect(card().getByText('4 min walk · Open until 6 pm · 1 of 11')).toBeOnTheScreen();
     expect(screen.getByTestId('explore')).toHaveStyle({ width: 360 });
   });
@@ -911,7 +916,7 @@ describe('preview page', () => {
 });
 
 describe('5.11 the map with the largest text', () => {
-  it('wraps the filter chips rather than scrolling them off the screen', async () => {
+  it('scrolls the filters sideways, each still in one piece', async () => {
     await render(
       <TextScalePreviewContext.Provider value={2}>
         <ExploreTop
@@ -919,6 +924,7 @@ describe('5.11 the map with the largest text', () => {
           gutter={16}
           filters={{ openNow: false, myCards: false, events: false }}
           located
+          events
           onFilters={() => {}}
           onLocate={() => {}}
           onNotifications={() => {}}
@@ -928,8 +934,7 @@ describe('5.11 the map with the largest text', () => {
     for (const label of ['Open now', 'My cards', 'Events']) {
       expect(screen.getByText(label)).toBeTruthy();
     }
-    // A plain wrapping row: no sideways scroller to hide a chip in.
-    expect(JSON.stringify(screen.toJSON())).not.toContain('RCTScrollView');
+    expect(screen.getByTestId('explore-filters')).toHaveProp('horizontal', true);
   });
 
   it('lets the card take more of the map, shortening the map, never the text', () => {
@@ -940,9 +945,9 @@ describe('5.11 the map with the largest text', () => {
     expect(cardMaxHeight(450, true)).toBe(450 - 112 - 30);
     // The front café then sits just above the card, its label still on the map.
     expect(frontRow(450, 308, false, true)).toBe(112);
-    expect(frontRow(450, 200, false, true)).toBe(450 - 256);
+    expect(frontRow(450, 200, false, true)).toBe(450 - 230);
     expect(frontRow(800, 300, false, true)).toBe(800 - 330);
-    expect(frontRow(800, 300, false)).toBe(800 - 400);
+    expect(frontRow(800, 300, false)).toBe(800 - 346);
   });
 
   it('keeps the card clear of "Location is off" (5.9)', () => {

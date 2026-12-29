@@ -146,7 +146,10 @@ export function streetMap(
   const left = cols[0]!;
   const cells = new Set<string>();
   const key = (x: number, y: number) => `${x},${y}`;
-  for (let i = 0; i < cafes; i++) {
+  // A band needs the cafés standing in it and just past its edges, however many the map has.
+  const first = only ? Math.max(0, (only[0] - 1) * BAND_ROWS - 1) : 0;
+  const end = only ? Math.min(cafes, (only[1] + 2) * BAND_ROWS + 1) : cafes;
+  for (let i = first; i < end; i++) {
     const [x, y] = cafeCell(i, count);
     cells.add(key(x, y));
   }

@@ -139,9 +139,7 @@ describe('Reviews', () => {
 
   it('says why reviewing is locked', async () => {
     await render(<LockedReview cafeName="Grove" />);
-    expect(
-      screen.getByText('Get a punch at Grove first.'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('Get a punch at Grove first.')).toBeOnTheScreen();
   });
 });
 

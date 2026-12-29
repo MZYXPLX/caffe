@@ -68,7 +68,7 @@ describe('what the app reads', () => {
     expect(hasCard(cafe)).toBe(false);
     expect(hasCard({ slots: 6 })).toBe(true);
     expect(cardLine(cafe)).toBeNull();
-    expect(focusNote(cafe)).toEqual({ tone: 'white', text: 'New, not ranked yet' });
+    expect(focusNote(cafe)).toEqual({ tone: 'white', text: 'New' });
   });
 
   it('is open by the general hours, and never closing soon', () => {
@@ -114,6 +114,7 @@ describe('the screens there are', () => {
         onLayout={none}
         onCafe={none}
         onCafePage={none}
+        onStep={none}
         onShowClosed={none}
         onEvent={none}
         onCommunities={none}

@@ -121,11 +121,7 @@ export function CafeListCards() {
           closed
         />
         <StateLabel>New, without a punch card</StateLabel>
-        <CafeListCard
-          cafe={SALTBOX}
-          reviews={3}
-          meta="5 min · Open until 12 am · Not confirmed"
-        />
+        <CafeListCard cafe={SALTBOX} reviews={3} meta="5 min · Open until 12 am · Not confirmed" />
       </Group>
     </Section>
   );

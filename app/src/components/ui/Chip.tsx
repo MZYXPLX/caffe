@@ -1,6 +1,14 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { borderWidth, colors, explore, radii, space, tapTarget, type ColorToken } from '../../theme';
+import {
+  borderWidth,
+  colors,
+  explore,
+  radii,
+  space,
+  tapTarget,
+  type ColorToken,
+} from '../../theme';
 import { focusRingStyle, useFocusRing } from './focus';
 import { Text } from './Text';
 

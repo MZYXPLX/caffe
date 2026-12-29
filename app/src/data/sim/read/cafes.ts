@@ -1,12 +1,26 @@
 // The Explore map, ranked lists, search and the café page (pages 5 and 8).
-import { cafePageIn, exploreAt, rankedIn, searchIn } from '../../invented';
+import {
+  brandOfCafe,
+  cafePageIn,
+  exploreAt,
+  rankedIn,
+  rewardTextOf,
+  searchIn,
+} from '../../invented';
 import type { CafePage, CafeSearch, Explore, ListScope, RankedCafes } from '../../types';
 import { pageWithReviews } from '../reviews';
 import { mapEventsOf } from './communities';
 import { View, cityOf, momentOf } from './view';
 
 export function exploreOf(view: View): Explore {
-  return exploreAt(momentOf(view), mapEventsOf(view.world, view.now));
+  const explore = exploreAt(momentOf(view), mapEventsOf(view.world, view.now));
+  return {
+    ...explore,
+    cafes: explore.cafes.map((cafe) => {
+      const brand = cafe.slots === null ? undefined : brandOfCafe(cafe.id);
+      return brand ? { ...cafe, rewardText: rewardTextOf(brand) } : cafe;
+    }),
+  };
 }
 
 export const rankedOf = (view: View, scope: ListScope): RankedCafes | null =>

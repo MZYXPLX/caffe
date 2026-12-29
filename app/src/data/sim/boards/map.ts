@@ -62,6 +62,14 @@ export const MAP_SECTIONS: BoardSection[] = [
         () => explore('narrow'),
       ),
       board(
+        '5.15 Explore, a café without a punch card',
+        () => setLocation(SPOT),
+        () => {
+          const map = explore();
+          return { ...map, params: { ...map.params, focus: 'fernhouse' } };
+        },
+      ),
+      board(
         '5.4 Explore, My cards on',
         () => setLocation(SPOT),
         () => explore('myCards'),
