@@ -115,6 +115,7 @@ type SelectFieldProps = {
   hint?: ReactNode;
   /** Shown first with an empty value, for a choice that has no default. */
   placeholder?: string;
+  onChange?: (value: string) => void;
 };
 
 export function SelectField({
@@ -125,6 +126,7 @@ export function SelectField({
   error,
   hint,
   placeholder,
+  onChange,
 }: SelectFieldProps) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
@@ -136,6 +138,7 @@ export function SelectField({
         id={id}
         name={name}
         defaultValue={defaultValue ?? ''}
+        onChange={onChange && ((event) => onChange(event.target.value))}
         aria-invalid={error ? true : undefined}
         aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
       >

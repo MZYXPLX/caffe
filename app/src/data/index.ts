@@ -125,6 +125,7 @@ export * from './types/hangouts';
 export * from './useHangouts';
 export * from './useChats';
 export * from './types/payments';
+export * from './types/cardAsks';
 export * from './paymentTerms';
 export * from './usePayments';
 

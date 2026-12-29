@@ -11,6 +11,8 @@ export type SimPerson = {
   permission: PhonePermission;
   /** Each time 18.3 was shown: at most two, ever. */
   asks: string[];
+  /** The cafés they asked for a punch card at. */
+  cardAsks?: string[];
 };
 
 /** By account. Somebody who is not here has the first settings and was never asked. */

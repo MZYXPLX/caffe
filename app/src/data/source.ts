@@ -19,6 +19,7 @@ import type {
   WalletCard,
 } from './types';
 import { emptyAccount, type AccountSource } from './types/account';
+import { emptyCardAsks, type CardAsksSource } from './types/cardAsks';
 import { emptyChats, type ChatsSource } from './types/chats';
 import { emptyFriends, type FriendsSource } from './types/friends';
 import { emptyHangouts, type HangoutsSource } from './types/hangouts';
@@ -48,7 +49,9 @@ export type Topic =
   /** Whether the person was checked by the team. */
   | 'verification'
   /** Hangouts, and who is in them. */
-  | 'hangouts';
+  | 'hangouts'
+  /** The cafés the person asked for a punch card at. */
+  | 'cardAsks';
 
 /**
  * Where screen data comes from. Every read is asynchronous, so a screen written for the simulated
@@ -141,6 +144,8 @@ export type DataSource = {
   hangouts: HangoutsSource;
   /** Paid events: what a person pays the organisers, and what the organisers say of it (D127). */
   payments: PaymentsSource;
+  /** "Ask for a punch card here", at a café without one. */
+  cardAsks: CardAsksSource;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -176,4 +181,5 @@ export const emptySource: DataSource = {
   chats: emptyChats,
   hangouts: emptyHangouts,
   payments: emptyPayments,
+  cardAsks: emptyCardAsks,
 };

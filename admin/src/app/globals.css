@@ -287,6 +287,12 @@ textarea {
   width: 100%;
 }
 
+input[type='checkbox'] {
+  width: 20px;
+  min-height: 20px;
+  accent-color: var(--action);
+}
+
 textarea {
   padding: 12px 14px;
   resize: vertical;

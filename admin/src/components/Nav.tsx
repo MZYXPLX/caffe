@@ -12,6 +12,7 @@ const CHALLENGES_SHOWN: boolean = false;
 const LINKS = [
   { href: '/brands', label: 'Brands' },
   { href: '/cafes', label: 'Cafés' },
+  { href: '/card-requests', label: 'Card requests' },
   { href: '/communities', label: 'Communities' },
   { href: '/community-requests', label: 'Community requests' },
   { href: '/paid-events', label: 'Paid events' },
