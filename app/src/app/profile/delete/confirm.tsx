@@ -104,7 +104,7 @@ function Confirm() {
     if (result?.ok) {
       if (userId) forgetOffer(userId).catch(() => {});
       // The account is gone and the phone signed out: nothing of it stays behind this screen.
-      router.dismissTo('/' as Href);
+      router.dismissTo('/explore' as Href);
       router.push({
         pathname: '/profile/delete/done',
         params: result.appleLeft ? { apple: 'left' } : {},

@@ -88,7 +88,7 @@ export default function ProfileScreen() {
       testID="profile"
       title="Profile"
       street
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/explore' as Href))}
     >
       <SignInGate title="Sign in to see your profile" next="/profile" outline={<ProfileOutline />}>
         <ProfileForm />
@@ -402,7 +402,7 @@ function Privacy({
 }
 
 const SWITCH_ROWS: Record<NoticeSwitch, { label: string; help: string }> = {
-  punches: { label: 'Punches added', help: 'After each check in' },
+  punches: { label: 'Punches added', help: 'After each scan' },
   rewards: { label: 'Reward ready', help: 'When a card is complete' },
   challenges: { label: 'Challenges', help: 'New and completed challenges' },
   events: { label: 'Your events', help: 'Reminders, changes and waitlist places' },
@@ -565,7 +565,7 @@ function SignOut() {
     await signOut();
     forgetPageChanges();
     setAsking(false);
-    router.dismissTo('/' as Href);
+    router.dismissTo('/explore' as Href);
   }
   return (
     <>
@@ -584,7 +584,7 @@ function SignOut() {
         testID="sign-out-sheet"
       >
         <Body small>
-          {`Your punches${AND_REWARDS} are kept with your account. You cannot check in until you sign in again.`}
+          {`Your punches${AND_REWARDS} are kept with your account. You cannot show your card until you sign in again.`}
         </Body>
         <View style={styles.answers}>
           <Button

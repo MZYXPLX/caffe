@@ -2,6 +2,7 @@
 // challenge's XP once, in the same change as the visit that completes it. Progress belongs to one
 // season: an unfinished challenge closes with it, and the next season starts from zero. Challenge
 // XP is status only, like all XP, and never touches punches.
+import { hasCard } from '../../../lib/cafe';
 import { CHALLENGES, CITY_CAFES, type ChallengeTemplate } from '../../invented';
 import { dayKey, minutesOfDay, seasonKey } from '../time';
 import type { LoyaltyPart, XpRow } from '../types';
@@ -141,7 +142,7 @@ export function countingCafeIds(
   const steps = stepsOf(loyalty, userId, season, template);
   if (steps.length >= template.goal) return [];
   const city = season.slice(0, season.indexOf(':'));
-  const cafes = CITY_CAFES.filter((c) => c.city === city);
+  const cafes = CITY_CAFES.filter((c) => c.city === city && hasCard(c));
   if (template.kind === 'neighbourhoods') {
     const done = new Set(steps.map((s) => s.key));
     return cafes.filter((c) => !done.has(c.area)).map((c) => c.id);

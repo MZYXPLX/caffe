@@ -1,6 +1,6 @@
 // Ask for notifications (18.3): right after the first punch or the first Going, once more after the
 // first full card since, then never. Opened by useAskNotifications, never at launch. While pushes do
-// not work (D111) nothing opens it, and a link to it goes to Home.
+// not work (D111) nothing opens it, and a link to it goes to Explore.
 import { Redirect, useRouter, type Href } from 'expo-router';
 import { Bell, Coffee, Gift, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -29,7 +29,7 @@ function Example({ mark, title, line }: { mark: ReactNode; title: string; line: 
 const pink = (icon: LucideIcon) => <Icon icon={icon} color="pink" />;
 
 export default function AskNotificationsScreen() {
-  return PUSHES_WORK ? <AskNotifications /> : <Redirect href={'/' as Href} />;
+  return PUSHES_WORK ? <AskNotifications /> : <Redirect href={'/explore' as Href} />;
 }
 
 function AskNotifications() {
@@ -42,7 +42,7 @@ function AskNotifications() {
       .catch(() => {});
   }, []);
 
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
   const turnOn = async () => {
     setBusy(true);
     await accountData()

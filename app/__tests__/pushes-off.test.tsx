@@ -45,7 +45,7 @@ const app = {
       <Stack screenOptions={{ headerShown: false }} />
     </AuthProvider>
   ),
-  index: () => <Text>Home screen</Text>,
+  explore: () => <Text>Explore screen</Text>,
   profile: Profile,
   notifications: Notifications,
   'ask-notifications': AskNotifications,
@@ -153,7 +153,7 @@ describe.each([
     await openBoard('7.3 Profile and settings');
     await playAsCustomer(HIRA.id);
     const view = await renderRouter(app, { initialUrl: '/ask-notifications' });
-    await waitFor(() => expect(view.getPathname()).toBe('/'));
+    await waitFor(() => expect(view.getPathname()).toBe('/explore'));
     expect(screen.queryByTestId('ask-notifications')).toBeNull();
     // It was not asked, so it is still due the day pushes work.
     expect(await dataSource().account.askDue()).toBe(true);

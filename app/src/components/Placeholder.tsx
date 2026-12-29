@@ -30,7 +30,9 @@ export function TabPlaceholder({ title }: { title: string }) {
 export function StackPlaceholder({ title }: { title: string }) {
   const router = useRouter();
   return (
-    <FormScreen onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}>
+    <FormScreen
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/explore' as Href))}
+    >
       <Heading>{title}</Heading>
       <Body color="textMuted">{NOT_YET}</Body>
     </FormScreen>

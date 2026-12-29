@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ReportSentView, ReportView } from '../../components/cafe/ReportViews';
+import { signInHref } from '../../components/SignInGate';
 import { ReportReviewOutline } from '../../components/outlines/reviewForms';
 import { Body } from '../../components/ui';
 import { reviewsData, useReviewToReport, type ReportReason } from '../../data';
@@ -36,7 +37,7 @@ export default function ReportReviewScreen() {
     } else router.replace('/explore' as Href);
   };
 
-  if (auth.status === 'signedOut') return <Redirect href={'/sign-in' as Href} />;
+  if (auth.status === 'signedOut') return <Redirect href={signInHref(`/report-review/${id}`)} />;
 
   if (loaded.status === 'loading') return <ReportReviewOutline onClose={back} />;
   if (!review) {

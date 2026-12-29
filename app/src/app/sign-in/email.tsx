@@ -36,7 +36,7 @@ export default function SignInEmailScreen() {
   return (
     <FormScreen
       testID="sign-in-email"
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/explore' as Href))}
       footer={
         <>
           {error ? <ErrorLine text={error} testID="email-error" /> : null}

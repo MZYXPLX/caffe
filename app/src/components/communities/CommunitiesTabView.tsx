@@ -136,7 +136,7 @@ export function CommunitiesTabView({
       <View style={[styles.intro, { paddingHorizontal: gutter }]}>
         <Heading>Communities</Heading>
         <Body small color="textMuted">
-          Lahore · groups that meet at partner cafés
+          Lahore · groups that meet at cafés
         </Body>
       </View>
 

@@ -11,7 +11,7 @@ import TabsLayout from '../src/app/(tabs)/_layout';
 import CommunityScreen from '../src/app/(tabs)/communities/[id]';
 import ExploreLayout from '../src/app/(tabs)/explore/_layout';
 import CafePage from '../src/app/(tabs)/explore/cafe/[id]';
-import Home from '../src/app/(tabs)/index';
+import Home from '../src/app/(tabs)/home';
 import Wallet from '../src/app/(tabs)/wallet';
 import CheckIn from '../src/app/check-in';
 import SettingsScreen from '../src/app/communities/[id]/settings';
@@ -58,7 +58,7 @@ const app = {
     </AuthProvider>
   ),
   '(tabs)/_layout': TabsLayout,
-  '(tabs)/index': Home,
+  '(tabs)/home': Home,
   '(tabs)/explore/_layout': ExploreLayout,
   '(tabs)/explore/cafe/[id]': CafePage,
   '(tabs)/communities/_layout': Pages,
@@ -130,7 +130,7 @@ describe.each([1, 2])('360 wide, text at %s', (fontScale) => {
     ['7.8 Notifications', 'notifications'],
     ['7.12 Person page', 'page-photo'],
     ['8.6 Full café page', 'cafe-page'],
-    ['9.1 Check-in pass', 'pass-adds'],
+    ['9.1 Show my card', 'pass-adds'],
     ['9.3 Share punches, choose friends', 'share-xp'],
     ['10.1 Wallet, all punch cards', 'wallet'],
     ['12.4 Community page: joined', 'community-page'],
@@ -177,9 +177,9 @@ describe('a season that ends', () => {
   it('opens nothing by itself, and tells nobody', async () => {
     await openBoard('7.1 Home, a returning customer');
     await act(async () => void (await skipToNextMonth()));
-    const view = await renderRouter(app, { initialUrl: '/' });
+    const view = await renderRouter(app, { initialUrl: '/home' });
     await settle(2000);
-    expect(view.getPathname()).toBe('/');
+    expect(view.getPathname()).toBe('/home');
     expect(screen.queryByText('Result screen')).toBeNull();
     expect(said()).toEqual([]);
   });

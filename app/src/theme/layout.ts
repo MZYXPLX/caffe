@@ -257,16 +257,14 @@ export const explore = {
   cardGap: 16,
   /** "Location is off" sits this far below the top of the map (canvas 3e). */
   bannerTop: 8,
-  /** The list button on the map, top right in line with the bell (5.1): the tile in its target. */
+  /** Search and the list on the map, top right (5.1): how far down it, and under the banner (5.9). */
   listTop: 8,
+  buttonsUnderBanner: 6,
   listTile: 40,
 } as const;
 
 /** The full café page (canvas 4e). */
 export const cafePage = {
-  /** Photo placeholders, side by side; the next one peeks in from the right. */
-  photoWidth: 300,
-  photoHeight: 210,
   /** Initials beside a review. */
   avatar: 40,
   /** The bars for coffee, atmosphere and service. */

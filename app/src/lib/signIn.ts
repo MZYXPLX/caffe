@@ -1,10 +1,13 @@
 // Sign in (page 6): why the person is asked, and where they go once they are signed in.
 
 /** What the person tapped that needs an account (6.9). The title names it. */
-export type SignInWhy = 'checkIn' | 'join' | 'going' | 'review' | 'profile' | 'link' | 'plain';
+export type SignInWhy =
+  'card' | 'askCard' | 'plan' | 'join' | 'going' | 'review' | 'profile' | 'link' | 'plain';
 
 const TITLES: Record<SignInWhy, string> = {
-  checkIn: 'Sign in to check in',
+  card: 'Sign in to get your card',
+  askCard: 'Sign in to ask for a punch card',
+  plan: 'Sign in to plan a hangout',
   join: 'Sign in to join',
   going: 'Sign in to say you are going',
   review: 'Sign in to write a review',
@@ -35,7 +38,7 @@ export const isLinkPath = (path: string) => LINK_KINDS.some((kind) => path.start
 export function whyOf(why: string | undefined, next: string | undefined): SignInWhy {
   if (isSignInWhy(why)) return why;
   const path = next ?? '';
-  if (path.startsWith('/check-in')) return 'checkIn';
+  if (path.startsWith('/check-in')) return 'card';
   if (path.startsWith('/write-review')) return 'review';
   if (path.startsWith('/profile')) return 'profile';
   if (isLinkPath(path)) return 'link';
@@ -70,6 +73,8 @@ export function tripParams(trip: SignInTrip): Record<string, string> {
   return params;
 }
 
+const OPENS_AT = ['/', '/explore'];
+
 export type Onward =
   | { pathname: '/sign-in/welcome'; params: { invite: string } }
   | { pathname: '/communities/[id]'; params: { id: string } }
@@ -78,7 +83,8 @@ export type Onward =
 
 /**
  * Where a person goes once signed in and named (6.10): their new card from a counter invite (6.7),
- * the community that invited them (12.5), or back to what they tapped (6.9). Null is Home.
+ * the community that invited them (12.5), or back to what they tapped (6.9). Null is Explore, where
+ * the app opens.
  */
 export function onwardOf(trip: SignInTrip): Onward {
   if (trip.invite) return { pathname: '/sign-in/welcome', params: { invite: trip.invite } };
@@ -87,7 +93,7 @@ export function onwardOf(trip: SignInTrip): Onward {
     return { pathname: '/communities/[id]', params: { id: trip.community } };
   }
   const next = trip.next;
-  if (next && next.startsWith('/') && next !== '/' && !next.startsWith('/sign-in')) {
+  if (next && next.startsWith('/') && !OPENS_AT.includes(next) && !next.startsWith('/sign-in')) {
     return { pathname: next };
   }
   return null;
@@ -119,9 +125,4 @@ export function asksNameAtStart(input: {
   const { startedSignedIn, counter, hasName, pathname } = input;
   if (!startedSignedIn || counter || hasName !== false) return false;
   return !NAME_GATE_SKIPS.some((skip) => pathname === skip || pathname.startsWith(`${skip}/`));
-}
-
-/** 6.1, odd case: at launch, nobody signed in on Home starts on the map instead. */
-export function startsOnMap(input: { signedOut: boolean; counter: boolean; pathname: string }) {
-  return input.signedOut && !input.counter && input.pathname === '/';
 }

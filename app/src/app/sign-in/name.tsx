@@ -25,7 +25,7 @@ export default function SignInNameScreen() {
   const [error, setError] = useState<string | null>(null);
   const goOn = useGoOn();
 
-  if (status === 'signedOut') return <Redirect href={'/' as Href} />;
+  if (status === 'signedOut') return <Redirect href={'/explore' as Href} />;
   if (status === 'loading' || state.status === 'loading') {
     return (
       <View style={styles.loading}>
@@ -35,7 +35,7 @@ export default function SignInNameScreen() {
   }
   // A name is there already: this person has signed in before. One given here goes on below.
   if (!saving && state.status === 'ready' && state.profile.display_name) {
-    return <Redirect href={(onwardOf(trip) ?? '/') as unknown as Href} />;
+    return <Redirect href={(onwardOf(trip) ?? '/explore') as unknown as Href} />;
   }
 
   const clean = cleanName(name);

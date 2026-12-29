@@ -219,7 +219,7 @@ function LiveCamera({
             {"Scan the customer's code"}
           </Heading>
           <Body small color="textMuted" style={styles.centre}>
-            It is on their Check in screen and changes every 30 seconds.
+            They tap Show my card. The code changes every 30 seconds.
           </Body>
         </View>
       </>

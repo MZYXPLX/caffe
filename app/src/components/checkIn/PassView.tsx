@@ -1,22 +1,92 @@
-// The check-in pass (canvas 7a) and the same pass once its code has expired (7c). The code's
-// text comes from the data layer; this screen only shows it and keeps time.
+// "Show my card" (9.1): the code the barista scans, in a pink frame that points at the café on its
+// street, the time left on it and how far the reward is. The same once the code ran out (9.2) and
+// without internet (18.5). The code's text comes from the data layer; this screen only shows it and
+// keeps time.
 import { WifiOff, X } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { cancelAnimation, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { useEffect, useState, type ReactNode } from 'react';
+import { PixelRatio, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CheckInPass } from '../../data';
 import { useBrightScreen } from '../../lib/brightness';
 import { CODE_WINDOW_SECONDS, msLeftInWindow, windowFractionLeft } from '../../lib/checkIn';
 import { useNoInternet } from '../../lib/connection';
-import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { easing, timeTo } from '../../lib/motion';
 import { useSecondsLeft, type PassWindow } from '../../lib/usePassWindow';
-import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
-import { FormScreen } from '../FormScreen';
-import { NoticeBox } from '../states';
-import { Body, Button, CodeTimer, Heading, Icon, PressableScale, Text } from '../ui';
-import { BrightLine, ChangingCode, ExpiredCode } from './PassCode';
+import { colors, screenGutter, space, tapTarget } from '../../theme';
+import { CafeOnGround } from '../cafe/CafeHero';
+import { LotStreets } from '../explore/EmptyLot';
+import { ScreenScroll } from '../ScreenScroll';
+import { Button, formatSeconds, Icon, PressableScale, PunchCups, QrCode, Text } from '../ui';
+import { passFrame as frame } from './frame';
+import { useLargeText } from '../ui/textScale';
+import { ChangingCode } from './PassCode';
+
+/** The board draws its street 1.35 times the map's size, on a phone 390 wide; smaller under large text. */
+const STREET = { scale: 1.35 / 390, icon: 96, ground: 88 / 112, underLarge: 0.65 };
+/** The words over the dimmed code have the tile's room; the line over the frame says it at full size. */
+const ON_CODE_MAX = 1.4;
+
+/** How large the frame is on a screen this wide. */
+export const passFrameSize = (width: number) =>
+  Math.min(frame.size, width - 2 * screenGutter(width));
+
+/** The page around the code: also its outline's, so that nothing moves when the code comes. */
+export function PassPage({
+  testID,
+  under,
+  behind,
+  onClose,
+  children,
+}: {
+  testID: string;
+  /** The line under the title. */
+  under: ReactNode;
+  /** What stands behind everything. */
+  behind?: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View testID={testID} style={styles.screen}>
+      <ScreenScroll
+        bounces={false}
+        contentContainerStyle={[
+          styles.page,
+          { paddingTop: insets.top, paddingBottom: insets.bottom + space[6] },
+        ]}
+      >
+        {behind}
+        <View style={styles.top}>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Close the code"
+            onPress={onClose}
+            style={[styles.close, useLargeText() ? styles.closeLarge : null]}
+            testID="pass-close"
+          >
+            <Icon icon={X} />
+          </PressableScale>
+          <View style={styles.heading}>
+            <Text variant="code" accessibilityRole="header" style={styles.centred}>
+              Show this to the barista
+            </Text>
+            {under}
+          </View>
+        </View>
+        {children}
+      </ScreenScroll>
+    </View>
+  );
+}
 
 export function PassView({
   pass,
@@ -28,89 +98,178 @@ export function PassView({
   onClose: () => void;
 }) {
   const { expired } = clock;
-  const offline = useNoInternet();
+  const { width } = useWindowDimensions();
+  const pad = { paddingHorizontal: screenGutter(width) };
+  /** With large text the café is smaller, so that the card under it stays in view. */
+  const size = useLargeText() ? STREET.underLarge : 1;
   // Brighter while a live code shows; back as it expires, closes or the app goes away.
-  const bright = useBrightScreen(!expired);
+  useBrightScreen(!expired);
+  const { cafe, card } = pass;
+  /** Where the café stands: right under the frame, wherever the words above put that. */
+  const [streetTop, setStreetTop] = useState<number | null>(null);
+
   return (
-    <FormScreen
+    <PassPage
       testID={expired ? 'check-in-expired' : 'check-in-pass'}
-      footer={
-        expired ? (
-          <Button label="Show a new code" onPress={clock.renew} testID="show-new-code" />
-        ) : (
-          <>
-            <BrightLine bright={bright} />
-            <Button
-              variant="secondary"
-              size="compact"
-              label="Done"
-              onPress={onClose}
-              testID="pass-done"
-            />
-          </>
+      onClose={onClose}
+      under={<Under pass={pass} />}
+      behind={
+        streetTop === null ? null : (
+          <Street cafe={cafe} pink={card !== null} top={streetTop} width={width} size={size} />
         )
       }
     >
-      <View style={styles.page}>
-        <PassHeader
-          title={pass.cafe ? `Check in at ${pass.cafe.name}` : 'Check in'}
-          onClose={onClose}
-        />
-        <View style={styles.intro}>
-          <Heading level="cafeName" style={styles.centred}>
-            Show this to the barista
-          </Heading>
-          <Body small color="textMuted" style={styles.centred}>
-            {`Your personal code changes every ${CODE_WINDOW_SECONDS} seconds.`}
-          </Body>
-        </View>
-        {offline ? (
-          <NoticeBox
-            testID="pass-offline"
-            icon={WifiOff}
-            strong="No internet."
-            text="Your code still works. Punches show up when you are back online."
-          />
-        ) : null}
-        <PassCard pass={pass} clock={clock} />
+      <PassTimer clock={clock} width={passFrameSize(width)} />
+      <PassFrame pass={pass} clock={clock} size={passFrameSize(width)} />
+      <View
+        style={[styles.street, { minHeight: frame.street * size }]}
+        onLayout={(event) => setStreetTop(event.nativeEvent.layout.y)}
+        pointerEvents="none"
+      />
+      <View style={[styles.bottom, pad]}>
         {expired ? (
-          <Body small color="textMuted">
-            Codes stop working after 30 seconds so a screenshot cannot be reused. Nothing was added
-            to your card.
-          </Body>
+          <Button label="Show a new code" onPress={clock.renew} testID="show-new-code" />
         ) : (
-          <WhatItAdds pass={pass} />
+          <Reward pass={pass} />
         )}
       </View>
-    </FormScreen>
+    </PassPage>
   );
 }
 
-/** Close at the left, the title in the middle (canvas 7a header). */
-/** The close button and the title of a pass: the outline of one uses it too. */
-export function PassHeader({ title, onClose }: { title: string; onClose: () => void }) {
-  return (
-    <View style={styles.header}>
-      <PressableScale
-        accessibilityRole="button"
-        accessibilityLabel="Close"
-        onPress={onClose}
-        style={styles.close}
-        testID="pass-close"
+/** Whose card it is; without internet, that the code works all the same (18.5). */
+function Under({ pass: { cafe, card } }: { pass: CheckInPass }) {
+  const offline = useNoInternet();
+  if (offline) {
+    return (
+      <View
+        style={styles.offline}
+        accessible
+        accessibilityLiveRegion="polite"
+        testID="pass-offline"
       >
-        <Icon icon={X} />
-      </PressableScale>
-      <Text weight="semibold" accessibilityRole="header" style={[styles.centred, styles.title]}>
-        {title}
-      </Text>
-      <View style={styles.close} />
+        <Icon icon={WifiOff} size="detail" />
+        <Text style={styles.shrink}>No connection. This still works.</Text>
+      </View>
+    );
+  }
+  return (
+    <Text style={styles.centred} testID="pass-whose">
+      {!cafe
+        ? 'It works at every café with a punch card'
+        : card
+          ? `Your ${cafe.name} card`
+          : cafe.name}
+    </Text>
+  );
+}
+
+/** The café on its street at night. Decorative: the words say everything. */
+function Street({
+  cafe,
+  pink,
+  top,
+  width,
+  size,
+}: {
+  cafe: CheckInPass['cafe'];
+  pink: boolean;
+  top: number;
+  width: number;
+  /** How large the café is against the board's. */
+  size: number;
+}) {
+  const [height, setHeight] = useState(0);
+  const scale = width * STREET.scale * size;
+  const icon = STREET.icon * scale;
+  // Clear of the frame's point.
+  const under = top + frame.pointOut;
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={StyleSheet.absoluteFill}
+      onLayout={(event) => setHeight(Math.round(event.nativeEvent.layout.height))}
+      testID="pass-street"
+    >
+      {height > 0 ? (
+        <LotStreets
+          width={width}
+          height={height}
+          lotY={Math.round(under + STREET.ground * icon)}
+          scale={scale}
+          quiet
+        />
+      ) : null}
+      {cafe ? (
+        <CafeOnGround
+          cafe={cafe}
+          tone={pink ? 'pink' : 'white'}
+          closed={false}
+          icon={{ width: icon, left: (width - icon) / 2, top: under }}
+        />
+      ) : null}
     </View>
   );
 }
 
-/** The code and its timer, in a bordered check-in card. */
-function PassCard({ pass, clock }: { pass: CheckInPass; clock: PassWindow }) {
+/** The code on its white tile in the pink frame, whose point leads to the café under it. */
+function PassFrame({ pass, clock, size }: { pass: CheckInPass; clock: PassWindow; size: number }) {
+  const { window, expired } = clock;
+  // The code itself, and the 16 of white that QrCode draws around it.
+  const code = Math.round((size * frame.code) / frame.size) + 2 * space[4];
+  return (
+    <View style={[styles.frame, { width: size, height: size }]}>
+      <View style={styles.point} />
+      <View style={styles.tile}>
+        {expired ? (
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="This code ran out. Show a new code"
+            onPress={clock.renew}
+            style={styles.ranOut}
+            testID="expired-code"
+          >
+            <QrCode
+              value={pass.codeFor(window)}
+              size={code}
+              expired
+              accessibilityLabel="A code that ran out"
+              testID="pass-qr"
+            />
+            <View style={styles.ranOutWords} accessibilityElementsHidden>
+              <Text
+                variant="code"
+                color="onNeon"
+                style={styles.centred}
+                maxFontSizeMultiplier={ON_CODE_MAX}
+              >
+                This code ran out
+              </Text>
+              <Text
+                variant="small"
+                color="onNeon"
+                style={styles.centred}
+                maxFontSizeMultiplier={ON_CODE_MAX}
+              >
+                Nothing was added to your card.
+              </Text>
+            </View>
+          </PressableScale>
+        ) : (
+          <ChangingCode codeFor={pass.codeFor} window={window} size={code} label="Your card code" />
+        )}
+      </View>
+    </View>
+  );
+}
+
+/** The countdown on its own: the code and the page around it stay as they are each second. */
+function PassTimer({ clock, width }: { clock: PassWindow; width: number }) {
   const { window, expired, run } = clock;
+  const counted = useSecondsLeft(clock);
+  const left = expired ? 0 : Math.min(CODE_WINDOW_SECONDS, Math.max(0, counted));
   // The pink bar runs down with the clock: linear, on the UI thread. It is information, so it
   // runs even when the phone asks for less motion.
   const [opened] = useState(() => windowFractionLeft(Date.now()));
@@ -126,123 +285,194 @@ function PassCard({ pass, clock }: { pass: CheckInPass; clock: PassWindow }) {
     progress.set(timeTo(0, msLeftInWindow(now), easing.linear));
     return () => cancelAnimation(progress);
   }, [window, run, expired, progress]);
-
+  const bar = width - 2 * frame.timerInset;
   return (
     <View
-      style={styles.card}
-      accessibilityLabel={expired ? 'Check-in pass, expired' : 'Check-in pass'}
+      style={[styles.timer, { width: bar }]}
+      accessible
+      accessibilityRole="timer"
+      accessibilityLabel={expired ? RAN_OUT : `New code in ${Math.round(left)} seconds`}
+      testID="pass-timer"
     >
-      {expired ? (
-        <ExpiredCode value={pass.codeFor(window)} onRenew={clock.renew} />
-      ) : (
-        <ChangingCode codeFor={pass.codeFor} window={window} />
-      )}
-      <View style={styles.timer}>
-        <PassTimer clock={clock} progress={progress} />
+      <View style={styles.timerRow}>
+        <Text variant="small" color="textMuted">
+          {expired ? RAN_OUT : 'New code in'}
+        </Text>
+        <Text variant="small" weight="semibold" color="pink" tabular>
+          {formatSeconds(left)}
+        </Text>
+      </View>
+      <View style={styles.track}>
+        {expired ? null : <TimerFill progress={progress} width={bar} />}
       </View>
     </View>
   );
 }
+const RAN_OUT = 'This code ran out';
 
-/** The countdown on its own: the code and the page around it stay as they are each second. */
-function PassTimer({ clock, progress }: { clock: PassWindow; progress: SharedValue<number> }) {
-  return (
-    <CodeTimer
-      secondsLeft={useSecondsLeft(clock)}
-      period={CODE_WINDOW_SECONDS}
-      progress={progress}
-      expired={clock.expired}
-      testID="pass-timer"
-    />
-  );
+/** The bar's fill, slid left by whole pixels: a frame that would move it by less draws nothing. */
+function TimerFill({ progress, width }: { progress: SharedValue<number>; width: number }) {
+  const pixel = PixelRatio.get();
+  const left = useDerivedValue(() => Math.round((progress.value - 1) * width * pixel) / pixel);
+  const look = useAnimatedStyle(() => ({ transform: [{ translateX: left.value }] }));
+  return <Animated.View testID="pass-timer-fill" style={[styles.fill, look]} />;
 }
 
-/** The customer, their card here, and what each drink adds: punches, and XP said apart. */
-function WhatItAdds({ pass }: { pass: CheckInPass }) {
-  const { cafe, card, customerName, xpPerDrink } = pass;
+/**
+ * The card here and how far its reward is; at a café they have no card at yet, what starts one. With
+ * large text both in one line, as on the sheet (8.27).
+ */
+function Reward({ pass: { cafe, card } }: { pass: CheckInPass }) {
+  const large = useLargeText();
   if (!cafe) return null;
-  const each = `Each drink adds 1 punch to your ${cafe.shortName} card`;
-  const first = `Your first drink starts a ${cafe.shortName} card`;
-  const xp = `${xpPerDrink} XP to your season on the leaderboard`;
-  return (
-    <View style={styles.adds} testID="pass-adds">
-      <View style={styles.addsRow}>
-        <Text variant="small" weight="semibold" style={styles.name}>
-          {customerName}
-        </Text>
-        <Text variant="small" color="pink" tabular>
-          {card
-            ? `${cafe.shortName} card ${card.punches} of ${card.slots}`
-            : `No ${cafe.shortName} card yet`}
-        </Text>
-      </View>
-      <Text variant="label" color="textMuted">
-        {LEADERBOARD_SHOWN
-          ? card
-            ? `${each} and ${xp}.`
-            : `${first} and adds ${xp}.`
-          : `${card ? each : first}.`}
+  if (!card) {
+    return (
+      <Text weight="semibold" style={styles.centred} testID="pass-adds">
+        {`Your first drink starts your ${cafe.shortName} card`}
       </Text>
+    );
+  }
+  const { punches, slots } = card;
+  const line = punches >= slots ? 'Reward ready' : `${slots - punches} more for your reward`;
+  return (
+    <View
+      style={styles.reward}
+      accessible
+      accessibilityLabel={`${punches} of ${slots} punches, ${line}`}
+      testID="pass-adds"
+    >
+      <PunchCups have={punches} total={slots} tile={48} />
+      <View style={styles.rewardRow}>
+        <Text weight="semibold" color="pink" tabular style={styles.shrink}>
+          {large && punches < slots ? `${slots - punches} more, ${punches} of ${slots}` : line}
+        </Text>
+        {large ? null : (
+          <Text variant="small" weight="semibold" color="pink" tabular>
+            {`${punches} of ${slots}`}
+          </Text>
+        )}
+      </View>
     </View>
   );
 }
 
 export const styles = StyleSheet.create({
-  page: {
-    gap: space[5],
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bg,
   },
-  header: {
-    minHeight: tapTarget.regular,
-    marginHorizontal: -space[3],
-    flexDirection: 'row',
+  page: {
+    flexGrow: 1,
     alignItems: 'center',
-    justifyContent: 'space-between',
+    overflow: 'hidden',
+  },
+  top: {
+    alignSelf: 'stretch',
+    minHeight: 70,
   },
   close: {
+    position: 'absolute',
+    left: space[2],
+    top: 0,
+    zIndex: 1,
     width: tapTarget.regular,
     height: tapTarget.regular,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: {
-    flex: 1,
+  // Clear of the title, which fills its line then.
+  closeLarge: {
+    left: 0,
+  },
+  heading: {
+    marginTop: 10,
+    marginHorizontal: space[10],
+    gap: 2,
   },
   centred: {
     textAlign: 'center',
   },
-  intro: {
-    marginTop: space[2],
-    gap: space[2],
-    alignItems: 'center',
+  shrink: {
+    flexShrink: 1,
   },
-  card: {
-    paddingTop: space[6],
-    paddingHorizontal: space[5],
-    paddingBottom: space[5],
-    gap: 18,
+  offline: {
+    flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    borderRadius: radii.card,
+    justifyContent: 'center',
+    gap: space[2],
   },
   timer: {
-    alignSelf: 'stretch',
+    marginTop: space[3],
+    gap: 6,
   },
-  adds: {
-    gap: space[2],
-    paddingVertical: 14,
-    paddingHorizontal: space[4],
-    borderRadius: radii.inner,
-    backgroundColor: colors.surfaceInner,
-  },
-  addsRow: {
+  timerRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     columnGap: space[2],
   },
-  name: {
-    flexShrink: 1,
+  track: {
+    height: frame.timerBar,
+    borderRadius: frame.timerBar / 2,
+    backgroundColor: colors.line,
+    overflow: 'hidden',
+  },
+  fill: {
+    width: '100%',
+    height: '100%',
+    borderRadius: frame.timerBar / 2,
+    backgroundColor: colors.pink,
+  },
+  frame: {
+    marginTop: space[2],
+    borderRadius: frame.radius,
+    backgroundColor: colors.pink,
+  },
+  point: {
+    position: 'absolute',
+    bottom: -frame.pointOut,
+    left: '50%',
+    marginLeft: -frame.point / 2,
+    width: frame.point,
+    height: frame.point,
+    borderBottomRightRadius: 6,
+    backgroundColor: colors.pink,
+    transform: [{ rotate: '45deg' }],
+  },
+  tile: {
+    flex: 1,
+    margin: frame.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: frame.tileRadius,
+    backgroundColor: colors.qrLight,
+  },
+  ranOut: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ranOutWords: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: space[6],
+  },
+  street: {
+    alignSelf: 'stretch',
+    flexGrow: 1,
+  },
+  bottom: {
+    alignSelf: 'stretch',
+  },
+  reward: {
+    gap: space[3],
+  },
+  rewardRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: space[3],
   },
 });

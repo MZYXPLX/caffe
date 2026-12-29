@@ -1,9 +1,10 @@
 # No internet (18.4, 18.5): what the app had stays, with a line that says how old it is, and the
-# check-in code still opens. Back online the line goes by itself. The preview page's Connection switch
+# card's code still opens. Back online the line goes by itself. The preview page's Connection switch
 # stands in for the phone's own connection.
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
+- runFlow: common/home.yaml
 - runFlow: common/preview.yaml
 - runFlow:
     file: common/preview-find.yaml

@@ -5,20 +5,19 @@ import {
   NAME_MAX,
   onwardOf,
   plainCopy,
-  startsOnMap,
   tripParams,
   whyOf,
 } from '../src/lib/signIn';
 
 describe('6.9 why sign-in was asked', () => {
   it('names what was tapped', () => {
-    expect(plainCopy(whyOf('checkIn', undefined)).title).toBe('Sign in to check in');
+    expect(plainCopy(whyOf('card', undefined)).title).toBe('Sign in to get your card');
     expect(plainCopy(whyOf('join', undefined)).title).toBe('Sign in to join');
     expect(plainCopy(whyOf('going', undefined)).title).toBe('Sign in to say you are going');
   });
 
   it('reads it from where the person was going when no reason is given', () => {
-    expect(whyOf(undefined, '/check-in?cafe=grove-coffee')).toBe('checkIn');
+    expect(whyOf(undefined, '/check-in?cafe=grove-coffee')).toBe('card');
     expect(whyOf(undefined, '/write-review/grove-coffee')).toBe('review');
     expect(whyOf(undefined, '/profile')).toBe('profile');
     expect(whyOf('nonsense', '/explore')).toBe('plain');
@@ -77,16 +76,5 @@ describe('6.10 the name', () => {
     expect(asksNameAtStart({ ...base, pathname: '/sign-in/name' })).toBe(false);
     expect(asksNameAtStart({ ...base, pathname: '/preview' })).toBe(false);
     expect(asksNameAtStart({ ...base, pathname: '/explore' })).toBe(true);
-  });
-});
-
-describe('6.1 opened without a link', () => {
-  it('starts on the map with nobody signed in, only from Home and never on a counter phone', () => {
-    expect(startsOnMap({ signedOut: true, counter: false, pathname: '/' })).toBe(true);
-    expect(startsOnMap({ signedOut: false, counter: false, pathname: '/' })).toBe(false);
-    expect(startsOnMap({ signedOut: true, counter: true, pathname: '/' })).toBe(false);
-    expect(startsOnMap({ signedOut: true, counter: false, pathname: '/sign-in/landing' })).toBe(
-      false,
-    );
   });
 });

@@ -1,4 +1,4 @@
-// One review as the café page and All reviews show it (boards 8.6, 8.10): who, the verified visit,
+// One review as the café page and All reviews show it (boards 8.6, 8.10): who, the verified visit or check-in,
 // the stars in white, tags, words and the café's reply. On All reviews it ends with Report, or Edit
 // on the customer's own (8.12).
 import { Flag, Pencil, Star } from 'lucide-react-native';
@@ -29,6 +29,8 @@ export type ReviewBlockProps = {
     mine?: boolean;
   };
   cafeName: string;
+  /** At a café without a punch card the person checked in; nobody scanned them. */
+  checkedIn?: boolean;
   /** Shows Report (or Edit on the customer's own) under the review. */
   onReport?: () => void;
   onEdit?: () => void;
@@ -36,7 +38,14 @@ export type ReviewBlockProps = {
   bordered?: boolean;
 };
 
-export function ReviewBlock({ review, cafeName, onReport, onEdit, bordered }: ReviewBlockProps) {
+export function ReviewBlock({
+  review,
+  cafeName,
+  checkedIn = false,
+  onReport,
+  onEdit,
+  bordered,
+}: ReviewBlockProps) {
   const visited = dayMonth(new Date(review.visitedAt));
   const action = review.mine ? onEdit : onReport;
   return (
@@ -52,7 +61,7 @@ export function ReviewBlock({ review, cafeName, onReport, onEdit, bordered }: Re
             {review.mine ? `${review.name} (you)` : review.name}
           </Text>
           <Text variant="label" color="textMuted">
-            {`Verified visit · ${visited}`}
+            {`${checkedIn ? 'Checked in' : 'Verified visit'} · ${visited}`}
           </Text>
         </View>
         <View style={styles.stars} accessible accessibilityLabel={`${review.stars} of 5 stars`}>

@@ -54,7 +54,7 @@ describe('Component gallery', () => {
       'Top bars',
       'Toasts',
       'Card rules box and rating row',
-      'Café list card',
+      'Café row',
       'Review card',
       'Leaderboard switch and rows',
       'Challenge card',

@@ -33,7 +33,9 @@ type Unset =
   | 'slots'
   | 'days_since_joined'
   // Null below 10.
-  | 'visits_30_days';
+  | 'visits_30_days'
+  // Null without a card.
+  | 'reward_text';
 /** One café of explore_map. The generated types leave out that these columns can be null. */
 export type ExploreRow = Omit<Returned, Unset> & { [K in Unset]: Returned[K] | null };
 
@@ -182,6 +184,7 @@ export function mapCafeOf(row: ExploreRow, position: Place | null, now: Date): M
     ...hoursNow(row.hours, now),
     hoursConfirmed: row.hours_confirmed,
     slots: row.slots,
+    rewardText: row.reward_text,
     punches: facePunches(row),
     rewardReady: row.reward_ready,
     // The server has no challenges yet.

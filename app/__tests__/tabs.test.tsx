@@ -1,4 +1,4 @@
-// S1 step 2: the tabs, in the real router. Home is where the app opens. Step 4: a café's
+// S1 step 2: the tabs, in the real router. Where the app opens is in opens-on-explore.test. Step 4: a café's
 // full page opens inside the Explore tab, over the map.
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
@@ -21,7 +21,7 @@ jest.mock('../src/lib/useReduceMotion', () => ({ useReduceMotion: () => true }))
 
 const app = {
   '(tabs)/_layout': TabsLayout,
-  '(tabs)/index': () => <Text>Home screen</Text>,
+  '(tabs)/home': () => <Text>Home screen</Text>,
   '(tabs)/explore/_layout': ExploreLayout,
   '(tabs)/explore/index': Explore,
   '(tabs)/explore/cafe/[id]': CafePage,
@@ -34,9 +34,9 @@ const tab = (name: string) => screen.getByRole('tab', { name });
 const titles = ['Explore', 'Communities', 'Hangouts'];
 
 describe('tab bar', () => {
-  it('opens on Home, with the four tabs in order', async () => {
-    const view = await renderRouter(app, { initialUrl: '/' });
-    expect(view.getPathname()).toBe('/');
+  it('has the four tabs in order', async () => {
+    const view = await renderRouter(app, { initialUrl: '/home' });
+    expect(view.getPathname()).toBe('/home');
     expect(screen.getByText('Home screen')).toBeOnTheScreen();
     expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual([
       'Home',
@@ -46,7 +46,7 @@ describe('tab bar', () => {
   });
 
   it('marks the active tab in text white at 600, the others muted, with no burgundy', async () => {
-    await renderRouter(app, { initialUrl: '/' });
+    await renderRouter(app, { initialUrl: '/home' });
     const label = (name: string) => screen.getByText(name, { includeHiddenElements: true });
     expect(label('Home')).toHaveStyle({
       color: colors.text,
@@ -61,7 +61,7 @@ describe('tab bar', () => {
   });
 
   it('goes to each tab’s screen and back', async () => {
-    const view = await renderRouter(app, { initialUrl: '/' });
+    const view = await renderRouter(app, { initialUrl: '/home' });
     for (const title of titles) {
       await fireEvent.press(tab(title));
       expect(view.getPathname()).toBe(`/${title.toLowerCase()}`);
@@ -72,7 +72,7 @@ describe('tab bar', () => {
       expect(tab('Home')).not.toBeSelected();
     }
     await fireEvent.press(tab('Home'));
-    expect(view.getPathname()).toBe('/');
+    expect(view.getPathname()).toBe('/home');
     expect(tab('Home')).toBeSelected();
   });
 

@@ -36,7 +36,7 @@ function Steps() {
 const app = {
   _layout: () => <Stack screenLayout={gateRootScreen} screenOptions={{ headerShown: false }} />,
   '(tabs)/_layout': TabsLayout,
-  '(tabs)/index': Home,
+  '(tabs)/home': Home,
   '(tabs)/explore': () => <Text>Explore screen</Text>,
   '(tabs)/communities': () => <Text>Communities screen</Text>,
   '(tabs)/hangouts': () => <Text>Hangouts screen</Text>,
@@ -72,13 +72,13 @@ it('leaves Wallet for the screen its ticket was on, after a long swipe or a flic
 });
 
 it('leaves a card opened from Home for Home', async () => {
-  const view = await renderRouter(app, { initialUrl: '/' });
+  const view = await renderRouter(app, { initialUrl: '/home' });
   await settle();
   await fireEvent.press(screen.getByText('A card'));
   await settle();
   expect(view.getPathname()).toBe('/wallet/grove-coffee');
   await swipe('[cafe]/index', 60, 900);
-  expect(view.getPathname()).toBe('/');
+  expect(view.getPathname()).toBe('/home');
 });
 
 it('goes one step back inside a page, not out of it', async () => {
@@ -93,7 +93,7 @@ it('goes one step back inside a page, not out of it', async () => {
 
 it('stays on a page that must not be left', async () => {
   mockStep = 'none';
-  const view = await renderRouter(app, { initialUrl: '/' });
+  const view = await renderRouter(app, { initialUrl: '/home' });
   await settle();
   await fireEvent.press(screen.getByText('Steps'));
   await settle();

@@ -9,7 +9,7 @@ import { AppState, Dimensions, Linking } from 'react-native';
 import TabsLayout from '../src/app/(tabs)/_layout';
 import Communities from '../src/app/(tabs)/communities';
 import CommunitiesLayout from '../src/app/(tabs)/communities/_layout';
-import Home from '../src/app/(tabs)/index';
+import Home from '../src/app/(tabs)/home';
 import Explore from '../src/app/(tabs)/explore';
 import ExploreLayout from '../src/app/(tabs)/explore/_layout';
 import CafePage from '../src/app/(tabs)/explore/cafe/[id]';
@@ -55,7 +55,7 @@ const app = {
     </AuthProvider>
   ),
   '(tabs)/_layout': TabsLayout,
-  '(tabs)/index': Home,
+  '(tabs)/home': Home,
   '(tabs)/explore/_layout': ExploreLayout,
   '(tabs)/explore/index': Explore,
   '(tabs)/explore/list': List,
@@ -87,7 +87,7 @@ beforeEach(async () => {
 
 describe('no internet, with something saved (18.4)', () => {
   it.each([
-    ['/', 'Home'],
+    ['/home', 'Home'],
     ['/explore', 'the map'],
     ['/wallet', 'your cards'],
     ['/communities', 'communities'],
@@ -107,10 +107,10 @@ describe('no internet, with something saved (18.4)', () => {
     await connection('offline');
     expect(screen.getAllByTestId('wallet-card')).toHaveLength(cards);
     expect(screen.getByTestId('saved-line')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Show my check-in code' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Show my card' })).toBeOnTheScreen();
     await connection('online');
     expect(screen.queryByTestId('saved-line')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Show my check-in code' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show my card' })).toBeNull();
   });
 
   it('says so under a page that draws no line of its own', async () => {
@@ -129,7 +129,7 @@ describe('no internet, with something saved (18.4)', () => {
 
 describe('nothing to show (18.6, 18.9)', () => {
   it.each([
-    '/',
+    '/home',
     '/explore',
     '/explore/list',
     '/wallet',
@@ -142,7 +142,7 @@ describe('nothing to show (18.6, 18.9)', () => {
     await setConnection('nothingSaved');
     await open(url);
     expect(screen.getByText('You are offline')).toBeOnTheScreen();
-    expect(screen.getAllByText(/Your check-in code works without it\.$/)).toHaveLength(1);
+    expect(screen.getAllByText(/Your card code works without it\.$/)).toHaveLength(1);
     expect(screen.getByTestId('my-code')).toBeOnTheScreen();
     await connection('online');
     expect(screen.queryByText('You are offline')).toBeNull();
@@ -211,17 +211,17 @@ describe('the code with no internet (18.5)', () => {
     await open(url);
     expect(screen.getByTestId('pass-qr')).toBeOnTheScreen();
     expect(screen.getByTestId('pass-offline')).toHaveAccessibleName(
-      'No internet. Your code still works. Punches show up when you are back online.',
+      'No connection. This still works.',
     );
   });
 
   it('opens from a screen with nothing saved', async () => {
     await setConnection('nothingSaved');
-    const view = await open('/');
+    const view = await open('/home');
     await fireEvent.press(screen.getByTestId('my-code'));
     await settle();
     expect(view.getPathname()).toBe('/check-in');
-    expect(screen.getByText('Check in')).toBeOnTheScreen();
+    expect(screen.getByText('Show this to the barista')).toBeOnTheScreen();
     expect(screen.getByTestId('pass-qr')).toBeOnTheScreen();
   });
 });
@@ -327,12 +327,12 @@ describe('360px wide with the largest text', () => {
   });
   afterEach(() => size.mockRestore());
 
-  it.each(['/', '/explore', '/wallet', '/communities', '/leaderboard'])(
+  it.each(['/home', '/explore', '/wallet', '/communities', '/leaderboard'])(
     'keeps every word and button of %s with nothing saved',
     async (url) => {
       await setConnection('nothingSaved');
       await open(url);
-      for (const text of ['You are offline', 'Try again', 'Show my check-in code']) {
+      for (const text of ['You are offline', 'Try again', 'Show my card']) {
         expect(screen.getByText(text).props.numberOfLines).toBeUndefined();
       }
     },

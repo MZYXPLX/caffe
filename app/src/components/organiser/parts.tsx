@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { MapCafe } from '../../data';
+import { walkText } from '../../lib/cafe';
 import { hoursOn, type CafeHours } from '../../lib/eventHours';
 import {
   borderWidth,
@@ -255,7 +256,7 @@ export function Radio({ on }: { on: boolean }) {
   );
 }
 
-/** The host café: partner cafés with their icon, area and walk, one picked. */
+/** The host café: cafés with a punch card, with their icon, area and walk, one picked. */
 export function CafeChoice({
   cafes,
   value,
@@ -282,7 +283,7 @@ export function CafeChoice({
     >
       {cafes.map((cafe, i) => {
         const on = cafe.id === value;
-        const walk = cafe.walkMinutes === null ? null : `${cafe.walkMinutes} min walk`;
+        const walk = walkText(cafe.walkMinutes);
         const line = [cafe.area, note?.(cafe) ?? walk].filter(Boolean).join(' · ');
         return (
           <Pressable

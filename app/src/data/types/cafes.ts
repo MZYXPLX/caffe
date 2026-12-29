@@ -34,6 +34,8 @@ export type MapCafe = Cafe &
     hoursConfirmed?: boolean;
     /** Slots on this café's punch card; null for a café without one (lib/cafe `hasCard`). */
     slots: number | null;
+    /** The card in the café's own words, "6 punches = 1 free drink"; null without a card. */
+    rewardText?: string | null;
     /** Punches on the customer's card here; null if they hold none. */
     punches: number | null;
     /**
@@ -162,7 +164,7 @@ export type CafeDetails = {
   photos: string[];
   /** Opening hours by days, the general ones where `cafe.hoursConfirmed` is false; `today` marks today's row. */
   week: { days: string; hours: string; today: boolean }[];
-  /** The card in the café's own words, for example "6 punches = 1 standard drink"; null without a card. */
+  /** The card in the café's own words, for example "6 punches = 1 free drink"; null without a card. */
   rewardText: string | null;
   /** Average stars for each part; null until it has reviews. */
   scores: { coffee: number; atmosphere: number; service: number } | null;

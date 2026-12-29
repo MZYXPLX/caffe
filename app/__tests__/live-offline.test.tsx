@@ -97,7 +97,7 @@ describe.each([
   it.each([
     ['a card, Home and its café page', CAFE, 'Grove Coffee', 4],
     ['the map, at a café with no card', OTHER, 'Juniper', null],
-    ['Show my check-in code', '', undefined, null],
+    ['Show my card', '', undefined, null],
   ])('shows the code from %s', async (_from, id, name, punches) => {
     const pass = await answered(liveSource.checkInPass(id), within);
     if (!pass || pass === 'waiting') throw new Error('No code');

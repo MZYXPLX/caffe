@@ -57,13 +57,17 @@ describe('the street layer', () => {
     );
     const canvas = jest.spyOn(drawing, 'Canvas');
     const bands = (near: number, far: number) => (
-      <StreetBands width={390} height={560} cafes={60} world={7000} near={near} far={far} />
+      <StreetBands width={390} height={560} cafes={60} world={7000} spans={[[near, far]]} />
     );
     const view = await render(bands(0, 3));
     expect(drawn('SkiaCanvas')).toHaveLength(4);
     canvas.mockClear();
     await view.rerender(bands(1, 4));
     expect(canvas).toHaveBeenCalledTimes(1);
+    // The same stretch again draws nothing.
+    canvas.mockClear();
+    await view.rerender(bands(1, 4));
+    expect(canvas).not.toHaveBeenCalled();
     canvas.mockRestore();
   });
 

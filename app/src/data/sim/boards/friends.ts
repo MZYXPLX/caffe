@@ -176,7 +176,7 @@ export const FRIENDS_SECTIONS: BoardSection[] = [
       board('7.3 Scanned: not a friend code', none, () =>
         friends('/scan', { read: 'https://example.com/menu' }),
       ),
-      board('7.3 Scanned: a check-in code', none, () =>
+      board('7.3 Scanned: a card code', none, () =>
         friends('/scan', { read: 'caffe1:shown-by-mistake:000000' }),
       ),
     ],

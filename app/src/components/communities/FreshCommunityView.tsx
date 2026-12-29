@@ -52,7 +52,7 @@ export function FreshCommunityView({
       step: 'event',
       icon: Calendar,
       title: 'Propose your first event',
-      line: 'At a partner café. It answers within 48 hours.',
+      line: 'At a café with a punch card. It answers within 48 hours.',
     },
   ];
   const left = all.filter(({ step }) => !steps[step]);

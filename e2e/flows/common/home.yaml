@@ -1,0 +1,7 @@
+# To the Home tab, for whoever is signed in. The world has them at Grove Coffee, so Home offers Check in.
+appId: app.thecommotion.staging
+---
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible: {id: home-check-in}
+    timeout: 15000

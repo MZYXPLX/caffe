@@ -35,7 +35,7 @@ export function countingLine({ cafe, walkMinutes }: CountingCafe, now: Date): st
 }
 
 export const TOO_FEW_CAFES =
-  'There are not enough partner cafés for this challenge yet. New ones count as soon as they join.';
+  'There are not enough cafés for this challenge yet. New ones count as soon as they join.';
 
 /**
  * Whether the challenge asks for more cafés, or neighbourhoods, than there are left to visit. The

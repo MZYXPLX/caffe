@@ -26,14 +26,14 @@ const LEADERBOARD_PAIRS: Record<string, OutlinePair[]> = {
 };
 
 export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
-  '(tabs)/index': [pair('Home', 'Home', '7.1 Home, not near a café')],
+  '(tabs)/home': [pair('Home', 'Home', '7.1 Home, not near a café')],
   '(tabs)/explore/index': [
     pair('Explore map', 'the map', '5.1 Explore, the map'),
     pair('Café sheet at its peek', 'the café', '5.3 Explore, café sheet at peek'),
   ],
   '(tabs)/explore/list': [
-    pair('Ranked list', 'the cafés', '8.7 Ranked list, Gulberg III'),
-    pair('Search', 'what you can search', '8.8 Search, nothing typed yet'),
+    pair('Café list', 'the cafés', '8.7 Café list, nearest first'),
+    pair('Search', 'what you can search', '8.8 Search, an area ("Gulb")'),
   ],
   '(tabs)/explore/cafe/[id]': [pair('Café page', 'the café', '8.6 Full café page')],
   '(tabs)/explore/reviews/[id]': [
@@ -44,7 +44,7 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   '(tabs)/wallet/[cafe]/reward': [
     pair('Reward', 'your reward', '10.4 Reward ready, card full today'),
   ],
-  'check-in': [pair('Check-in pass', 'your code', '9.1 Check-in pass')],
+  'check-in': [pair('Show my card', 'your code', '9.1 Show my card')],
   redeem: [pair('Redeem', 'your reward', '10.5 Redeem at Grove')],
   '(tabs)/communities/index': [pair('Communities tab', 'communities', '12.1 Communities tab')],
   '(tabs)/communities/[id]/index': [pair('Community page', 'the community', '12.3 Community page')],
@@ -165,7 +165,7 @@ export function outlineSections(sections: readonly BoardSection[]): BoardSection
   };
   const two = (one: OutlinePair): Board[] => {
     const open = (slow: boolean): Board => ({
-      ...board(outlineLabel(one, !slow), none, () => ({ pathname: '/' })),
+      ...board(outlineLabel(one, !slow), none, () => ({ pathname: '/home' })),
       open: async () => {
         const route = await of(one.of).open();
         if (slow) {

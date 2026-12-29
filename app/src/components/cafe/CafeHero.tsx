@@ -1,6 +1,7 @@
 // The top of the full café page (board 8.6): the café lit up on its street, as the sheet left it
 // on the map, so sheet and page read as one surface. Decorative: the page says everything.
 import { StyleSheet, View } from 'react-native';
+import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
 import type { MapCafe } from '../../data';
 import { hoursStatus } from '../../lib/cafe';
@@ -8,7 +9,9 @@ import { cafeIconHeight } from '../../lib/cafeIcon';
 import { hutTone } from '../../lib/map/cafes';
 import { colors } from '../../theme';
 import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
+import { fadedAtTop } from '../map/streets/fade';
 import { sheetMap } from '../map/streets/sheetMap';
+import type { StreetScene } from '../map/streets/types';
 import { CafeIcon } from '../ui';
 
 /** Board 8.6 draws the street 390 by 320, the café standing at the middle, low down. */
@@ -37,14 +40,78 @@ export function heroAt(width: number) {
   };
 }
 
+/** The warm light in the 100 wide drawing of a café: an ellipse on the ground, soft at its edge. */
+const LIGHT = { x: 50, y: 94, rx: 88, ry: 44, strength: 0.4 };
+
+/** The part of the street the page shows, faded at its top. Made once: it is the same on every phone. */
+let street: StreetScene | null = null;
+const heroStreet = () => {
+  const top = SCENE.ground.y - BOARD.ground / ZOOM;
+  const shown = SCENE.height - top;
+  street ??= fadedAtTop({ view: [0, top, SCENE.width, shown], shapes: sheetMap.shapes });
+  return street;
+};
+
+/** The soft light on the ground under a café that is open (board 2.1): the app's one gradient. */
+export function GroundLight({ at }: { at: { width: number; left: number; top: number } }) {
+  const unit = at.width / 112;
+  const width = LIGHT.rx * 2 * unit;
+  const height = LIGHT.ry * 2 * unit;
+  return (
+    <Svg
+      width={width}
+      height={height}
+      viewBox="0 0 2 2"
+      preserveAspectRatio="none"
+      style={{
+        position: 'absolute',
+        left: at.left + (LIGHT.x + 6 - LIGHT.rx) * unit,
+        top: at.top + (LIGHT.y - LIGHT.ry) * unit,
+      }}
+      testID="ground-light"
+    >
+      <Defs>
+        <RadialGradient id="ground" cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={colors.light} stopOpacity={LIGHT.strength} />
+          <Stop offset="0.45" stopColor={colors.light} stopOpacity={LIGHT.strength * 0.7} />
+          <Stop offset="1" stopColor={colors.light} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Ellipse cx={1} cy={1} rx={1} ry={1} fill="url(#ground)" />
+    </Svg>
+  );
+}
+
+/** The café standing on its street, in its warm light while it is open: on its page and over "Show my card". */
+export function CafeOnGround({
+  cafe,
+  tone,
+  closed,
+  icon,
+}: {
+  cafe: Pick<MapCafe, 'id' | 'name' | 'look'>;
+  tone: ReturnType<typeof hutTone>;
+  closed: boolean;
+  icon: { width: number; left: number; top: number };
+}) {
+  return (
+    <>
+      {closed ? null : <GroundLight at={icon} />}
+      <CafeIcon
+        cafe={cafe}
+        tone={tone}
+        closed={closed}
+        focused
+        width={icon.width}
+        style={{ position: 'absolute', left: icon.left, top: icon.top }}
+      />
+    </>
+  );
+}
+
 export function CafeHero({ cafe, now, width }: { cafe: MapCafe; now: number; width: number }) {
-  const scale = width / BOARD.width;
+  const scale = (width / BOARD.width) * ZOOM;
   const { height, icon } = heroAt(width);
-  const groundX = width / 2;
-  const groundY = BOARD.ground * scale;
-  const sceneScale = scale * ZOOM;
-  const sceneWidth = SCENE.width * sceneScale;
-  const closed = hoursStatus(cafe, now) === 'closed';
   return (
     <View
       pointerEvents="none"
@@ -53,26 +120,14 @@ export function CafeHero({ cafe, now, width }: { cafe: MapCafe; now: number; wid
       style={[styles.hero, { height }]}
       testID="cafe-hero"
     >
-      <View
-        style={{
-          position: 'absolute',
-          left: groundX - SCENE.ground.x * sceneScale,
-          top: groundY - SCENE.ground.y * sceneScale,
-        }}
-      >
-        <StreetCanvasLoader
-          scene={sheetMap}
-          width={sceneWidth}
-          height={(SCENE.height * sceneWidth) / SCENE.width}
-        />
+      <View style={{ position: 'absolute', top: 0, left: width / 2 - SCENE.ground.x * scale }}>
+        <StreetCanvasLoader scene={heroStreet()} width={SCENE.width * scale} height={height} />
       </View>
-      <CafeIcon
+      <CafeOnGround
         cafe={cafe}
         tone={hutTone(cafe)}
-        closed={closed}
-        focused
-        width={icon.width}
-        style={{ position: 'absolute', left: icon.left, top: icon.top }}
+        closed={hoursStatus(cafe, now) === 'closed'}
+        icon={icon}
       />
     </View>
   );

@@ -35,10 +35,10 @@ const AUDIENCE: Record<EventRequest['audience'], string> = {
 export const requestSizeLine = ({ capacity, audience, approval }: EventRequest) =>
   `Up to ${capacity} people · ${AUDIENCE[audience]}${approval ? ', by approval' : ''}`;
 
-/** "Book circle · 11 past events at partner cafés". */
+/** "Book circle · 11 past events". */
 export function requestCommunityLine({ community }: EventRequest): string {
   const past = community.pastEvents;
-  return `${community.kind} · ${past === 0 ? 'no past events yet' : `${plural(past, 'past event', 'past events')} at partner cafés`}`;
+  return `${community.kind} · ${past === 0 ? 'no past events yet' : plural(past, 'past event', 'past events')}`;
 }
 
 /** Under the perk choice: what it does for those who come. */

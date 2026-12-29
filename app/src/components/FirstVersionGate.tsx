@@ -1,7 +1,7 @@
 // Keeps the first version to its own screens, and every version away from the screens that are switched
 // off: the phone number's while phone codes are off, and the Leaderboard's while it is hidden. It wraps
 // every screen of a navigator, so a deep link, a typed route or a tap left over somewhere never draws a
-// hidden screen: it goes to Home.
+// hidden screen: it goes to Explore, where the app opens.
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, type ReactElement, type ReactNode } from 'react';
 
@@ -9,11 +9,11 @@ import { inFirstVersion, switchedOff, useFirstVersion } from '../lib/firstVersio
 import { TrackScreen } from './states';
 import { WithSwipeBack } from './SwipeBack';
 
-function GoHome() {
+function GoToExplore() {
   const router = useRouter();
   useFocusEffect(
     useCallback(() => {
-      router.dismissTo('/' as Href);
+      router.dismissTo('/explore' as Href);
     }, [router]),
   );
   return null;
@@ -29,7 +29,7 @@ function Gate({
   children: ReactNode;
 }) {
   const on = useFirstVersion();
-  return off || (on && !allowed) ? <GoHome /> : children;
+  return off || (on && !allowed) ? <GoToExplore /> : children;
 }
 
 type LayoutProps = {

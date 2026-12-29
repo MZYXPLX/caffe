@@ -116,7 +116,7 @@ export function FriendCodeView({
       <NoticeBox
         icon={ScanLine}
         strong="Not for the counter."
-        text="The barista scans your check-in code, which is on Home and at each café."
+        text="The barista scans your card: Show my card is on Home and at each café."
         testID="friend-code-not-pass"
       />
       {code.failed ? (

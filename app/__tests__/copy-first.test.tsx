@@ -7,7 +7,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import TabsLayout from '../src/app/(tabs)/_layout';
 import Communities from '../src/app/(tabs)/communities';
 import CommunityPage from '../src/app/(tabs)/communities/[id]';
-import Home from '../src/app/(tabs)/index';
+import Home from '../src/app/(tabs)/home';
 import ExploreLayout from '../src/app/(tabs)/explore/_layout';
 import CafePage from '../src/app/(tabs)/explore/cafe/[id]';
 import Leaderboard from '../src/app/(tabs)/leaderboard';
@@ -32,7 +32,7 @@ const routes = {
     </AuthProvider>
   ),
   '(tabs)/_layout': TabsLayout,
-  '(tabs)/index': Home,
+  '(tabs)/home': Home,
   '(tabs)/communities/index': Communities,
   '(tabs)/leaderboard': Leaderboard,
   '(tabs)/wallet/_layout': WalletLayout,
@@ -69,7 +69,7 @@ describe('over a kept copy', () => {
   beforeEach(() => setConnection('slow'));
 
   it('Home shows its cards at once, and the rewards once they are known', async () => {
-    await open('/');
+    await open('/home');
     expect(screen.queryByTestId('outline')).toBeNull();
     expect(screen.getAllByTestId('home-card').length).toBeGreaterThan(0);
     expect(screen.queryByTestId('saved-line')).toBeNull();
@@ -135,7 +135,7 @@ describe('over a kept copy', () => {
 describe('with nothing kept', () => {
   beforeEach(() => setConnection('slowFirst'));
 
-  it.each(['/', '/communities', '/leaderboard', '/wallet', `/explore/cafe/grove-coffee`])(
+  it.each(['/home', '/communities', '/leaderboard', '/wallet', `/explore/cafe/grove-coffee`])(
     '%s is a grey outline that says it is loading, then the screen',
     async (url) => {
       await open(url);

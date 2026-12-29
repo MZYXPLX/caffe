@@ -179,7 +179,7 @@ export const ProposeEventOutline = () => (
           Host café
         </Text>
         <Text variant="label" color="textMuted">
-          Partner cafés only. The café accepts or declines.
+          Cafés with a punch card only. The café accepts or declines.
         </Text>
       </View>
       <Cafes count={5} />

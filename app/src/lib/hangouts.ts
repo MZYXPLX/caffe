@@ -7,6 +7,8 @@ import { ENOUGH_FOR_TODAY } from './dayLimit';
 
 export const HANGOUTS_PATH = '/hangouts';
 export const START_PATH = '/hangouts/start';
+/** Plan a hangout, with this café filled in (21.3). */
+export const planPath = (cafeId: string) => `${START_PATH}?cafe=${encodeURIComponent(cafeId)}`;
 export const hangoutPath = (id: string) => `/hangouts/${encodeURIComponent(id)}`;
 export const requestsPath = (id: string) => `${hangoutPath(id)}/requests`;
 export const changePath = (id: string) => `${hangoutPath(id)}/change`;

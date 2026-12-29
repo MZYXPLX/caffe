@@ -29,7 +29,7 @@ const app = {
       <Stack screenOptions={{ headerShown: false }} />
     </AuthProvider>
   ),
-  index: () => <Text>Home screen</Text>,
+  explore: () => <Text>Explore screen</Text>,
   'l/index': TypeLinkCode,
   'l/[code]': RoleLink,
   'sign-in/index': SignIn,
@@ -78,7 +78,7 @@ it('changes nothing for somebody who does not accept', async () => {
   const before = roles().length;
   const view = await renderRouter(app, { initialUrl: `/l/${SIM_LINKS.organiser}` });
   await press('link-close');
-  expect(view.getPathname()).toBe('/');
+  expect(view.getPathname()).toBe('/explore');
   expect(roles()).toHaveLength(before);
 });
 

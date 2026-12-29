@@ -13,9 +13,8 @@ appId: app.thecommotion.staging
       TEXT: 'Hira Javed'
 - tapOn: 'Hira Javed'
 - runFlow: common/back.yaml
-- extendedWaitUntil:
-    visible: '.*, Hira\.'
-    timeout: 15000
+- runFlow: common/home.yaml
+- assertVisible: '.*, Hira\.'
 - runFlow: common/community-going.yaml
 # Her first Going: the question, once.
 - extendedWaitUntil:

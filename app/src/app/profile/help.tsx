@@ -59,7 +59,7 @@ export default function HelpScreen() {
         testID="help"
         street
         title={fromProfile ? 'Profile' : undefined}
-        onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/explore' as Href))}
       >
         <Heading accessibilityRole="header">Help</Heading>
         <Card bordered style={styles.questions}>

@@ -1,9 +1,14 @@
-// Start a hangout (21.3), with the place step in it (21.4), then Hangout posted (21.5).
+// Start a hangout (21.3), or plan one at a café (flow 5), with the place step in it (21.4), then Hangout posted (21.5).
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { PageMessage } from '../../components/communities/parts';
-import { HangoutFormView, NO_FIELDS, type HangoutFields } from '../../components/hangouts/FormView';
+import {
+  atCafe,
+  HangoutFormView,
+  NO_FIELDS,
+  type HangoutFields,
+} from '../../components/hangouts/FormView';
 import { PostedView } from '../../components/hangouts/PostedView';
 import { useHangoutAct, useToHangouts } from '../../components/hangouts/useHangoutAct';
 import { HangoutFormOutline } from '../../components/outlines/hangouts';
@@ -19,20 +24,29 @@ import {
   type ListScope,
 } from '../../data';
 import { useAuthIfAny } from '../../lib/auth';
-import { hangoutPath, refusalText, START_PATH } from '../../lib/hangouts';
+import { hangoutPath, planPath, refusalText, START_PATH } from '../../lib/hangouts';
 
-/** Every partner café, so that the nearest ones are found wherever their neighbourhood begins. */
+/** Every café, so that the nearest ones are found wherever their neighbourhood begins. */
 const CITY: ListScope = { kind: 'city' };
 
 export default function StartHangoutScreen() {
   const router = useRouter();
-  const { board, posted: postedBoard } = useLocalSearchParams<{
+  const {
+    board,
+    posted: postedBoard,
+    cafe: cafeId,
+  } = useLocalSearchParams<{
+    /** From a café's sheet or page: that café is filled in, and closing the form goes back to it. */
+    cafe?: string;
     /** Boards: a form filled in, the place step, and one that is posted. */
     board?: 'filled' | 'past' | 'place';
     posted?: string;
   }>();
+  // The words of the button that led here.
+  const title = cafeId ? 'Plan a hangout' : 'Start a hangout';
   const toTab = useToHangouts();
   const cafes = useRankedCafes(CITY);
+  const close = () => (cafeId && router.canGoBack() ? router.back() : toTab());
   const mine = useVerification();
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const { act, busy, error, sheets } = useHangoutAct('Could not post. Try again.');
@@ -51,26 +65,32 @@ export default function StartHangoutScreen() {
       />
     );
   }
-  if (signedOut || mine.status === 'loading') {
+  const finding = cafeId !== undefined && cafes.status === 'loading';
+  if (signedOut || mine.status === 'loading' || finding) {
     return (
       <PageMessage
         testID="hangout-form"
-        title="Start a hangout"
+        title={title}
         close
         status={signedOut ? 'ready' : 'loading'}
         outline={<HangoutFormOutline />}
         missing=""
-        onBack={toTab}
-        onSignIn={() => router.push(signInHref(START_PATH))}
-        signInText="Sign in to start a hangout."
+        onBack={close}
+        onSignIn={() =>
+          router.push(cafeId ? signInHref(planPath(cafeId), 'plan') : signInHref(START_PATH))
+        }
+        signInText={`Sign in to ${cafeId ? 'plan' : 'start'} a hangout.`}
       />
     );
   }
+  const at =
+    cafes.status === 'ready' ? cafes.data?.cafes.find((cafe) => cafe.id === cafeId) : undefined;
   const check = mine.status === 'ready' ? mine.data : null;
   return (
     <>
       <HangoutFormView
-        start={board ? filled(board) : NO_FIELDS}
+        heading={title}
+        start={board ? filled(board) : at ? { ...NO_FIELDS, place: atCafe(at) } : NO_FIELDS}
         placeOpen={board === 'place'}
         cafes={cafes}
         women={check?.verified === true && check.saysWoman === true}
@@ -78,7 +98,7 @@ export default function StartHangoutScreen() {
         sending={busy}
         refused={refused}
         error={error}
-        onClose={toTab}
+        onClose={close}
         onSend={(draft) => {
           setRefused(null);
           void act(

@@ -1,8 +1,8 @@
-// The top of Explore (canvas 3a to 3f): the bar with the ticket and the bell (3.13), the line saying
-// where you are, then the filters and the locate button. No headline, so the map gets the room. The
-// list button is not in the bar: it sits on the map, top right (5.1).
-import { Bell, List, LocateFixed, LocateOff } from 'lucide-react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+// The top of Explore (5.1): the bar with the ticket and the bell (3.13), the line saying where you are,
+// then the filters and the locate button. No headline, so the map gets the room. Search and the list
+// are not in the bar: they sit on the map, top right.
+import { Bell, List, LocateFixed, LocateOff, Search } from 'lucide-react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Filters } from '../../lib/map/cafes';
 import { borderWidth, colors, explore, logo, radii, space, tapTarget } from '../../theme';
@@ -15,6 +15,7 @@ export function ExploreTop({
   gutter,
   filters,
   located,
+  events,
   onFilters,
   onLocate,
   onNotifications,
@@ -24,6 +25,8 @@ export function ExploreTop({
   gutter: number;
   filters: Filters;
   located: boolean;
+  /** Whether there is an Events filter: only for verified people (5.14). */
+  events: boolean;
   onFilters: (filters: Filters) => void;
   onLocate: () => void;
   /** The bell. Left out: no bell. */
@@ -38,7 +41,7 @@ export function ExploreTop({
     />
   );
   return (
-    <View style={styles.top}>
+    <View>
       <View style={[styles.bar, { paddingLeft: gutter }]}>
         <View style={styles.title}>
           <LogoMark />
@@ -66,7 +69,8 @@ export function ExploreTop({
         <Text
           variant="small"
           color="textMuted"
-          style={{ paddingHorizontal: gutter }}
+          numberOfLines={1}
+          style={[styles.sub, { paddingHorizontal: gutter }]}
           maxFontSizeMultiplier={explore.maxLabelScale}
         >
           {sub}
@@ -74,12 +78,18 @@ export function ExploreTop({
       ) : null}
 
       <View style={[styles.filters, { paddingLeft: gutter }]}>
-        {/* With large text the chips wrap onto a second line, so none is cut off (5.11). */}
-        <View style={styles.chips}>
+        {/* With large text they do not fit side by side: the row scrolls sideways (5.11). */}
+        <ScrollView
+          testID="explore-filters"
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.scroller}
+          contentContainerStyle={styles.chips}
+        >
           {chip('Open now', 'openNow')}
           {chip('My cards', 'myCards')}
-          {chip('Events', 'events')}
-        </View>
+          {events ? chip('Events', 'events') : null}
+        </ScrollView>
         <IconButton
           label={located ? 'Back to the nearest café' : 'Location is off. Turn on location'}
           onPress={onLocate}
@@ -91,24 +101,28 @@ export function ExploreTop({
   );
 }
 
-/** Over the map, top right, in line with the bell: under "Location is off" while that shows. */
-export function ListButton({
-  events,
-  bannerEnd,
-  onPress,
+/** Where the two buttons on the map begin: under "Location is off" while that shows, `bannerEnd` down. */
+export const mapButtonsTop = (bannerEnd: number) =>
+  bannerEnd > 0 ? bannerEnd + explore.buttonsUnderBanner : explore.listTop;
+
+/** Over the map, top right: search beside the list (5.1). */
+export function MapButtons({
+  top,
+  onSearch,
+  onList,
 }: {
-  /** The Events filter is on: the list is of events. */
-  events: boolean;
-  /** How far down the map "Location is off" reaches. 0: it does not show. */
-  bannerEnd: number;
-  onPress: () => void;
+  top: number;
+  onSearch: () => void;
+  onList: () => void;
 }) {
   return (
-    <View style={[styles.list, { top: bannerEnd + explore.listTop }]}>
-      <IconButton
-        label={events ? 'Show events as a list' : 'Show as a ranked list'}
-        onPress={onPress}
-      >
+    <View pointerEvents="box-none" style={[styles.list, { top }]}>
+      <IconButton label="Search cafés" onPress={onSearch}>
+        <View style={styles.tile}>
+          <Icon icon={Search} size="inline" />
+        </View>
+      </IconButton>
+      <IconButton label="Show as a list" onPress={onList}>
         <View style={styles.tile}>
           <Icon icon={List} size="inline" />
         </View>
@@ -139,10 +153,6 @@ function IconButton({
 }
 
 const styles = StyleSheet.create({
-  top: {
-    gap: space[2],
-    paddingBottom: space[2],
-  },
   bar: {
     minHeight: tapTarget.regular,
     flexDirection: 'row',
@@ -163,15 +173,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  sub: {
+    marginTop: space[1],
+  },
   filters: {
+    marginTop: space[3],
     flexDirection: 'row',
     alignItems: 'center',
+    gap: space[2],
     paddingRight: space[2],
   },
-  chips: {
+  scroller: {
     flex: 1,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  },
+  chips: {
     gap: space[2],
   },
   icon: {
@@ -184,6 +199,7 @@ const styles = StyleSheet.create({
   list: {
     position: 'absolute',
     right: space[2],
+    flexDirection: 'row',
   },
   tile: {
     width: explore.listTile,

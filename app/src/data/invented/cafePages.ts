@@ -1,7 +1,7 @@
 // The full café page for the invented cafés (canvas 4e). Grove's words are the canvas's own;
 // the others are made up, or plain where nothing is written for them yet. Every person and
 // review here is invented. Review dates follow the world's clock.
-import { hoursText } from '../../lib/cafe';
+import { hasCard, hoursText } from '../../lib/cafe';
 import type { CafeDetails, CafePage, CafeReview, MapCafe } from '../types';
 import { groveCoffee, juniper } from './cafes';
 import type { InventedCity } from './explore';
@@ -21,7 +21,7 @@ function grove(now: Date): CafeDetails {
       { days: 'Friday', hours: '7:30 am to 12 pm, 2 pm to 8 pm', today: false },
       { days: 'Saturday and Sunday', hours: '9 am to 8 pm', today: false },
     ],
-    rewardText: '6 punches = 1 standard drink',
+    rewardText: '6 punches = 1 free drink',
     scores: { coffee: 4.8, atmosphere: 4.5, service: 4.4 },
     tags: [
       { label: 'Good for work', count: 41 },
@@ -78,14 +78,14 @@ function juniperDetails(now: Date): CafeDetails {
     address: '42 Main Market, Gulberg III',
     photos: ['the long table', 'counter'],
     week: [{ days: 'Every day', hours: '9 am to 10 pm', today: true }],
-    rewardText: '8 punches = 1 standard drink',
+    rewardText: '8 punches = 1 free drink',
     scores: { coffee: 4.7, atmosphere: 4.8, service: 4.6 },
     tags: [{ label: 'Good for groups', count: 2 }],
     reviews,
   };
 }
 
-/** For cafés with nothing written yet: their hours every day, and their card. */
+/** For cafés with nothing written yet: their hours every day, and their card if they have one. */
 function plain(cafe: MapCafe): CafeDetails {
   const near = (offset: number) =>
     cafe.rating === null
@@ -94,9 +94,10 @@ function plain(cafe: MapCafe): CafeDetails {
   return {
     description: null,
     address: `${cafe.area}, ${cafe.city}`,
-    photos: ['inside', 'counter'],
+    // A café without a card has sent the team nothing, so it has no photos either (8.14).
+    photos: hasCard(cafe) ? ['inside', 'counter'] : [],
     week: [{ days: 'Every day', hours: hoursText(cafe.opens, cafe.closes), today: true }],
-    rewardText: `${cafe.slots} punches = 1 standard drink`,
+    rewardText: hasCard(cafe) ? `${cafe.slots} punches = 1 free drink` : null,
     scores:
       cafe.rating === null ? null : { coffee: near(0.1), atmosphere: near(0), service: near(-0.1) },
     tags: [],

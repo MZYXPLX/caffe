@@ -14,6 +14,7 @@ import {
   type ReviewInput,
   type ReviewParts,
 } from '../../data';
+import { hasCard } from '../../lib/cafe';
 import { dayMonth } from '../../lib/dates';
 import { haptics } from '../../lib/haptics';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget, typeScale } from '../../theme';
@@ -22,6 +23,7 @@ import { cursor } from '../cursor';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
 import { Button, FilterChip, Heading, Icon, Text } from '../ui';
+import { writeButton } from './ReviewsView';
 
 /** What overall stars mean, in words, for the line under them and for screen readers. */
 export const STAR_WORDS = ['Poor', 'Fair', 'Good', 'Very good', 'Excellent'] as const;
@@ -157,13 +159,17 @@ export function WriteReviewView({
         ? `Staff cannot review their own café.`
         : access.kind === 'signedOut'
           ? 'Sign in to review a café.'
-          : `Only people with a verified visit in the last 30 days can review. Check in at ${cafe.shortName}, then come back.`;
+          : hasCard(cafe)
+            ? `Only people with a verified visit in the last 30 days can review. Get a punch at ${cafe.shortName}, then come back.`
+            : `Only people who checked in at ${cafe.shortName} in the last 30 days can review it.`;
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]} testID="write-review">
         <BlockTop />
         {header}
         <View style={[styles.locked, pad]}>
-          <Heading level="section">Check in to review</Heading>
+          <Heading level="section">
+            {writeButton(access, false, hasCard(cafe))?.label ?? 'Reviews are not open here yet'}
+          </Heading>
           <Text color="textMuted">{why}</Text>
         </View>
       </View>
@@ -181,7 +187,7 @@ export function WriteReviewView({
         <View style={[styles.body, pad]}>
           <View style={styles.verified} accessible>
             <Icon icon={Check} size="small" />
-            <Text variant="small">{`Verified visit on ${dayMonth(new Date(access.visitedAt))}`}</Text>
+            <Text variant="small">{`${hasCard(cafe) ? 'Verified visit' : 'Checked in'} on ${dayMonth(new Date(access.visitedAt))}`}</Text>
           </View>
 
           <View style={styles.group}>

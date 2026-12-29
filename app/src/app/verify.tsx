@@ -25,7 +25,7 @@ export default function VerifyScreen() {
         top={
           <PeopleTop
             close
-            onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
+            onBack={() => (router.canGoBack() ? router.back() : router.replace('/explore' as Href))}
           />
         }
       >

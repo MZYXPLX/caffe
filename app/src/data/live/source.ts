@@ -1,4 +1,4 @@
-// The app's first real data source (A1, A2): the customer's check-in code, wallet, card and reward
+// The app's first real data source (A1, A2): the customer's card code, wallet, card and reward
 // code, Home, and Explore with the café page (./explore), read from the server under the row rules already in place ("read own" on cards, rewards, visits,
 // punch_ledger, xp_ledger and season_totals; anyone reads live cafés and their brands). Everything
 // else stays as emptySource until its own job.
@@ -129,6 +129,9 @@ const hangoutsChanged = () =>
 /** Only what shows whether the person asked for a card reads again. */
 const cardAsksChanged = () =>
   [...listeners].forEach(([listener, topics]) => topics.includes('cardAsks') && listener());
+/** The cards, and with them the map and the cafés' pages, read again. */
+const cafesChanged = () =>
+  [...listeners].forEach(([listener, topics]) => topics.includes('cards') && listener());
 /** The person changed their own row outside this source: their name, or hiding from the boards. */
 export const personChanged = changed;
 const PERSONAL_TOPICS: readonly Topic[] = ['account', 'cards'];
@@ -432,7 +435,7 @@ function takePosition(): Promise<Place | null> {
   });
 }
 
-/** Live cafés with a punch card, for the preview page's way to a real check-in code. */
+/** Live cafés with a punch card, for the preview page's way to a real card's code. */
 export async function liveCafes(): Promise<{ id: string; name: string }[]> {
   const db = client();
   if (!db) return [];
@@ -543,7 +546,7 @@ export const liveSource: DataSource = {
   },
   hangouts: liveHangouts({ client, signedInUser, hangoutsChanged }),
   payments: livePayments({ client, signedInUser, changed }),
-  cardAsks: liveCardAsks({ client, signedInUser, cardAsksChanged }),
+  cardAsks: liveCardAsks({ client, signedInUser, cardAsksChanged, cafesChanged }),
   season: { ...leaderboard.season, ...challenges.season },
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),

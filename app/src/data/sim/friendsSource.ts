@@ -97,7 +97,7 @@ async function simulatedCodes(): Promise<SimulatedFriendCode[]> {
       },
     },
     {
-      label: 'A check-in code',
+      label: "A card's code",
       note: 'The code for the barista, shown by mistake',
       read: async () => {
         const device = world.auth.devices.find((d) => d.userId === others[0]!.id);

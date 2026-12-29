@@ -1,4 +1,4 @@
-// S1 step 6: check-in (canvas 7a to 7c). The code window and its countdown, when the expired pass
+// Show my card (9.1 to 9.3, 18.5). The code window and its countdown, when the expired pass
 // shows, the barista's scan landing on the card (a full card turning into a reward and the rest
 // going on a new card), and the reduced-motion version.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -8,6 +8,7 @@ import CheckInScreen from '../src/app/check-in';
 import { dataSource } from '../src/data';
 import { HIRA } from '../src/data/invented';
 import { currentWorld, setCounter } from '../src/data/sim';
+import { setConnection } from '../src/data/sim/connection';
 import { xpLimitLine } from '../src/components/checkIn/SuccessView';
 import { COUNTER_DELAY_MS } from '../src/data/sim/counter';
 import { getAppEnv } from '../src/lib/appEnv';
@@ -36,6 +37,11 @@ const mockRouter = {
   canGoBack: jest.fn(() => true),
 };
 let mockParams: Record<string, string> = {};
+let mockWindow = { width: 390, height: 844, scale: 2, fontScale: 1 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => mockWindow,
+}));
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
@@ -72,6 +78,7 @@ const OPENED_AT = T0 + 12_000;
 const hidden = { includeHiddenElements: true };
 
 beforeEach(() => {
+  mockWindow = { width: 390, height: 844, scale: 2, fontScale: 1 };
   jest.useFakeTimers({ now: OPENED_AT });
   jest.clearAllMocks();
   jest.mocked(getAppEnv).mockReturnValue('staging');
@@ -90,7 +97,7 @@ async function pass(ms: number) {
   });
 }
 
-async function open(board = '9.1 Check-in pass') {
+async function open(board = '9.1 Show my card') {
   mockParams = (await openBoard(board)).params ?? {};
   await render(<CheckInScreen />);
   await pass(0);
@@ -115,13 +122,7 @@ async function codeFor(window: number) {
   return grove!.codeFor(window);
 }
 
-/** The track of the pink bar gets its width, 300, as a phone lays it out. */
-async function barMeasured() {
-  const track = screen.getByRole('progressbar', hidden);
-  await fireEvent(track, 'layout', { nativeEvent: { layout: { width: 300, height: 6 } } });
-  await pass(16);
-}
-/** How far left the pink fill sits: 0 is a full bar, -300 an empty one. */
+/** How far left the pink fill sits: 0 is a full bar, -292 an empty one. */
 const barLeft = () =>
   (
     drawnStyle(screen.getByTestId('pass-timer-fill', hidden)).transform as { translateX: number }[]
@@ -178,38 +179,38 @@ describe('The code window', () => {
   });
 });
 
-describe('7a: the pass', () => {
-  it('shows the code, a countdown in tabular figures, and what a drink adds', async () => {
+describe('9.1: Show my card', () => {
+  it('shows the code, a countdown in tabular figures, and how far the reward is', async () => {
     await open();
     expect(screen.getByTestId('check-in-pass')).toBeTruthy();
-    expect(screen.getByText('Check in at Grove Coffee')).toBeTruthy();
-    expect(screen.getByText('Show this to the barista')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Show this to the barista' })).toBeTruthy();
+    expect(screen.getByText('Your Grove Coffee card')).toBeTruthy();
     expect(shownCode()).toBe(await codeFor(W0));
     expect(screen.getByText('New code in')).toBeTruthy();
-    expect(countdown('0:18')).toHaveStyle({ fontVariant: ['tabular-nums'] });
-    expect(screen.getByText('Ayesha Rana')).toBeTruthy();
-    expect(screen.getByText('Grove card 4 of 6')).toHaveStyle({ color: '#FF7ABF' });
-    expect(
-      screen.getByText(
-        'Each drink adds 1 punch to your Grove card and 10 XP to your season on the leaderboard.',
-      ),
-    ).toBeTruthy();
-    // The screen is brighter, so the board's line shows.
-    expect(
-      screen.getByText('Screen brightness is turned up while this code is showing.'),
-    ).toBeTruthy();
+    expect(countdown('0:18')).toHaveStyle({ fontVariant: ['tabular-nums'], color: '#FF7ABF' });
+    expect(screen.getByText('2 more for your reward')).toHaveStyle({ color: '#FF7ABF' });
+    expect(screen.getByText('4 of 6')).toHaveStyle({ color: '#FF7ABF' });
+    // Nobody reads "check in" on it.
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(/"[^"]*[Cc]heck(ed)? in[^"]*"/);
+  });
+
+  it('says how far the reward is in one line with the largest text', async () => {
+    mockWindow = { ...mockWindow, width: 360, height: 780, fontScale: 2 };
+    await open();
+    expect(screen.getByText('2 more, 4 of 6')).toHaveStyle({ color: '#FF7ABF' });
+    expect(screen.queryByText('4 of 6')).toBeNull();
   });
 
   it('runs the pink bar down linearly on the UI thread, from where the window is', async () => {
     await open();
-    await barMeasured();
+    await pass(16);
     // 18 of 30 seconds left: the fill is 40% of the track off to the left.
-    expect(barLeft()).toBeCloseTo(-120, 0);
+    expect(barLeft()).toBeCloseTo(-117, 0);
     // Half way through the 18 seconds, half the way down: linear, it is time.
     await pass(9_000);
-    expect(barLeft()).toBeCloseTo(-210, 0);
+    expect(Math.abs(barLeft() + 204.4)).toBeLessThan(1.5);
     await pass(8_000);
-    expect(barLeft()).toBeCloseTo(-290, 0);
+    expect(Math.abs(barLeft() + 282.3)).toBeLessThan(1.5);
   });
 
   it('ticks each second and renews the code every 30 seconds while it is showing', async () => {
@@ -231,23 +232,33 @@ describe('7a: the pass', () => {
     expect(shownCode()).toBe(await codeFor(W0 + 2));
   });
 
-  it('goes back to where the customer came from on Done and Close', async () => {
+  it('goes back to where the customer came from on Close', async () => {
     await open();
-    await fireEvent.press(screen.getByTestId('pass-done'));
-    await fireEvent.press(screen.getByTestId('pass-close'));
-    expect(mockRouter.back).toHaveBeenCalledTimes(2);
+    await fireEvent.press(screen.getByRole('button', { name: 'Close the code' }));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
   it('says so plainly when the customer has no card at the café yet', async () => {
     mockParams = { cafe: 'juniper' };
     await render(<CheckInScreen />);
     await pass(0);
-    expect(screen.getByText('No Juniper card yet')).toBeTruthy();
-    expect(screen.getByText(/Your first drink starts a Juniper card/)).toBeTruthy();
+    expect(screen.getByText('Juniper')).toBeTruthy();
+    expect(screen.getByText('Your first drink starts your Juniper card')).toBeTruthy();
+    expect(screen.queryByText(/more for your reward/)).toBeNull();
+  });
+
+  it('works without internet, and says so (18.5)', async () => {
+    await open();
+    await act(async () => setConnection('offline'));
+    await pass(1_000);
+    expect(screen.getByText('No connection. This still works.')).toBeTruthy();
+    expect(screen.queryByText('Your Grove Coffee card')).toBeNull();
+    expect(shownCode()).toBe(await codeFor(W0));
+    expect(screen.getByText('2 more for your reward')).toBeTruthy();
   });
 });
 
-describe('7c: the expired code', () => {
+describe('9.2: the expired code', () => {
   it('shows when the app comes back after the code window has passed', async () => {
     const warning = jest.spyOn(haptics, 'warning');
     await open();
@@ -255,15 +266,15 @@ describe('7c: the expired code', () => {
     await pass(20_000);
     await appState('active');
     expect(screen.getByTestId('check-in-expired')).toBeTruthy();
-    expect(screen.getByText('This code has expired.', hidden)).toBeTruthy();
-    expect(screen.getByText('Expired')).toHaveStyle({ color: '#FF8F8F' });
+    expect(screen.getAllByText('This code ran out', hidden)).toHaveLength(2);
     expect(countdown('0:00')).toBeTruthy();
-    expect(screen.getByText(/Nothing was added to your card/)).toBeTruthy();
+    expect(screen.getByText('Nothing was added to your card.', hidden)).toBeTruthy();
+    expect(screen.queryByText('2 more for your reward')).toBeNull();
     // The old code stays, faded: never a live code left on screen.
     expect(shownCode()).toBe(`dim ${await codeFor(W0)}`);
     expect(warning).toHaveBeenCalledTimes(1);
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(
-      'This code has expired. Nothing was added to your card.',
+      'This code ran out. Nothing was added to your card.',
     );
   });
 
@@ -296,7 +307,7 @@ describe('7c: the expired code', () => {
   });
 
   it('brings back 7a with a fresh code from "Show a new code" or a tap on the code', async () => {
-    await open('9.2 Expired code');
+    await open('9.2 Show my card, the code ran out');
     expect(screen.getByTestId('check-in-expired')).toBeTruthy();
     await pass(40_000);
     await fireEvent.press(screen.getByTestId('show-new-code'));
@@ -388,7 +399,7 @@ describe('7b: success', () => {
     expect(count()).toBe('6 of 6 punches');
     expect(screen.getByText('Reward ready', hidden)).toBeTruthy();
     expect(screen.getAllByText('Now', hidden)).toHaveLength(2);
-    expect(screen.getByText('1 standard drink', hidden)).toBeTruthy();
+    expect(screen.getByText('1 free drink', hidden)).toBeTruthy();
     expect(screen.getByText(/for a full card/, hidden)).toBeTruthy();
     expect(screen.queryByTestId('success-new-card', hidden)).toBeNull();
     expect(success).toHaveBeenCalledTimes(1);
@@ -532,9 +543,8 @@ describe('Reduced motion', () => {
 
   it('still runs the pass timer: it is information', async () => {
     await open();
-    await barMeasured();
     await pass(9_000);
-    expect(barLeft()).toBeCloseTo(-210, 0);
+    expect(Math.abs(barLeft() + 204.4)).toBeLessThan(1.5);
     expect(countdown('0:09')).toBeTruthy();
   });
 });

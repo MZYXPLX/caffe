@@ -3,12 +3,13 @@
 import { hoursNow, weekOf, type ExploreRow } from '../src/data/live/explore';
 import { forgetPositionForTests, liveSource } from '../src/data/live/source';
 import { positionIfAllowed, turnOnLocation } from '../src/data/location';
-import { hoursLine, mainAction } from '../src/lib/cafe';
+import { cafeButtons, hoursLine } from '../src/lib/cafe';
 import { cafeAdditions } from '../src/lib/map/additions';
 import {
   eventHours,
   eventsAt,
   focusNote,
+  focusOffer,
   isOpen,
   mapOrder,
   NO_FILTERS,
@@ -17,7 +18,6 @@ import {
   spokenCafe,
   subLine,
 } from '../src/lib/map/cafes';
-import { cardLine } from '../src/lib/rankedList';
 import { foundNothing } from '../src/lib/search';
 
 const NEAR = '22222222-2222-4222-8222-222222222222';
@@ -78,6 +78,7 @@ const row = (over: Partial<ExploreRow> = {}): ExploreRow => ({
   has_card: true,
   hours_confirmed: true,
   visits_30_days: null,
+  reward_text: '6 punches = 1 free drink',
   ...over,
 });
 const far = (over: Partial<ExploreRow> = {}) =>
@@ -134,8 +135,9 @@ describe('the map', () => {
       reviews: 0,
       rank: null,
     });
-    expect(focusNote(explore.cafes[0]!)).toEqual({ tone: 'white', text: 'New, not ranked yet' });
-    expect(mainAction(located, explore.cafes[0]!, explore.clock)).toBe('checkIn');
+    expect(focusNote(explore.cafes[0]!)).toEqual({ tone: 'white', text: 'New' });
+    expect(cafeButtons(located, explore.cafes[0]!)).toEqual(['showCard', 'plan']);
+    expect(focusOffer(explore.cafes[0]!)).toBe('6 punches = 1 free drink');
     expect(mockRpc).toHaveBeenCalledWith('explore_map', {});
   });
 
@@ -164,16 +166,16 @@ describe('the map', () => {
       row({ id: 'none' }),
     ]);
     const { cafes } = (await liveSource.explore())!;
-    expect(cafes.map((c) => [c.id, c.punches, rewardReady(c), cardLine(c)?.text])).toEqual([
-      ['ready', 6, true, 'Reward ready'],
-      ['kept', 2, true, 'Reward ready'],
-      ['begun', 0, false, 'Your card 0 of 6'],
-      ['over', 5, false, 'Your card 5 of 6'],
-      ['none', null, false, '6-punch card'],
+    expect(cafes.map((c) => [c.id, c.punches, rewardReady(c)])).toEqual([
+      ['ready', 6, true],
+      ['kept', 2, true],
+      ['begun', 0, false],
+      ['over', 5, false],
+      ['none', null, false],
     ]);
-    expect(cafes.slice(0, 4).map((c) => focusNote(c).text)).toEqual([
-      'Reward ready',
-      'Reward ready',
+    expect(cafes.slice(0, 4).map((c) => focusNote(c)?.text)).toEqual([
+      'Reward ready · 1 free drink',
+      'Reward ready · 1 free drink',
       '6 more for your reward',
       '1 more for your reward',
     ]);
@@ -454,13 +456,13 @@ describe('opening hours', () => {
   it.each([
     [22, '01:00', true, 'Open until 2 am'],
     [22, '03:00', false, 'Closed now · opens 8 am'],
-    [22, '11:45', true, 'Closing at 12 pm, in 15 min'],
+    [22, '11:45', true, 'Closes at 12 pm, in 15 min'],
     [22, '13:00', false, 'Closed now · opens 2 pm'],
     [22, '21:00', false, 'Closed now · opens 9 am tomorrow'],
     // Thursday closes at 1:30 am on Friday; the night before Thursday it was closed.
     [24, '01:00', false, 'Closed now · opens 9 am'],
     [24, '23:00', true, 'Open until 1:30 am'],
-    [25, '15:00', true, 'Open until midnight'],
+    [25, '15:00', true, 'Open 24 hours'],
   ])('on the %i at %s', (day, time, open, line) => {
     expect(says(day, time)).toEqual([open, line]);
   });
@@ -471,7 +473,7 @@ describe('opening hours', () => {
       { days: 'Tuesday', hours: '8 am to 12 pm, 2 pm to 8 pm', today: false },
       { days: 'Wednesday', hours: 'Closed', today: false },
       { days: 'Thursday', hours: '9 am to 1:30 am', today: false },
-      { days: 'Friday', hours: '12 am to midnight', today: false },
+      { days: 'Friday', hours: 'Open 24 hours', today: false },
       { days: 'Saturday and Sunday', hours: 'Closed', today: true },
     ]);
   });

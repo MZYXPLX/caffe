@@ -54,7 +54,7 @@ const app = {
       </AuthProvider>
     </TextScalePreviewContext.Provider>
   ),
-  index: () => <Text>Home screen</Text>,
+  explore: () => <Text>Explore screen</Text>,
   profile: Profile,
   'profile/help': Help,
   'friends/index': () => <Text>Friends screen</Text>,
@@ -197,7 +197,7 @@ describe('Profile (7.3, 7.4)', () => {
     expect(screen.queryByText('Sign out?')).toBeNull();
     await press('sign-out');
     await press('sign-out-confirm');
-    await waitFor(() => expect(view.getPathname()).toBe('/'));
+    await waitFor(() => expect(view.getPathname()).toBe('/explore'));
     expect(world().auth.session).toBeNull();
     expect(world().loyalty.cards.some((c) => c.userId === 'ayesha')).toBe(true);
   });
@@ -252,7 +252,7 @@ describe('Delete account (7.5 to 7.7)', () => {
     expect(auth.accounts.some((a) => a.id === 'ayesha')).toBe(false);
     expect(reviews.reviews.some((r) => r.authorId === 'ayesha')).toBe(false);
     await press('delete-close');
-    expect(view.getPathname()).toBe('/');
+    expect(view.getPathname()).toBe('/explore');
   });
 
   it('keeps the account', async () => {

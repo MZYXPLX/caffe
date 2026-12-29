@@ -52,7 +52,7 @@ It prints which commit it is testing, a hash of the bundle and how many of its m
 If the emulator does not come up within 90 seconds of starting from the snapshot, the run stops it (with its qemu process), renames the snapshot's folder to `e2e-aside-<date-time>` (never deletes it), says so, and starts once more cold, with a five-minute limit; the app is then installed again, which saves a new snapshot. A run that gives up stops the emulator it started, and no other.
 
 `node e2e/small-screens.mjs --one` looks at the first version's screens at 360 wide with the largest text (`--font 1` for normal text), on an emulator left up with `--keep`: it opens the preview page's boards, scrolls each to its end and lists text that is cut, squeezed or overlapping and small tap targets.
-It points at places only (extra touch room and the simulated banner look like faults), so look at its pictures in `e2e/.out/small/`; a full pass takes about an hour, single boards (`node e2e/small-screens.mjs 8.5 9.`) seconds each, and a stopped run needs `adb shell settings put system font_scale 1.0`.
+It points at places only (extra touch room and the simulated banner look like faults), so look at its pictures in `e2e/.out/small/`; `--size 390x844/360x780` takes them on the phones the boards are drawn on, the second for large text (on GitHub: write it before the boards); a full pass takes about an hour, single boards (`node e2e/small-screens.mjs 8.5 9.`) seconds each, and a stopped run needs `adb shell settings put system font_scale 1.0`.
 
 On the preview page, find things with `common/preview-find.yaml` (words) or `common/preview-find-id.yaml` (testID). A second look from the top of the page, or a step that only warned, is printed under the flow's line even when the flow passes.
 
@@ -137,7 +137,7 @@ What it found in December 2026, so that nobody puts it back: an icon from `lucid
 
 **What only a real cheap phone can tell.** Five minutes by hand, on a phone with 3 GB of memory or less:
 
-1. Close the app fully, open it, and count until Home shows. Again straight after. Write both down, and the model of the phone.
+1. Close the app fully, open it, and count until the map shows. Again straight after. Write both down, and the model of the phone.
 2. On the map, swipe ten times fast. Every swipe moves one café, and streets and cafés move together.
 3. Open a café's sheet, flick it up to the full page and back down. It follows the finger.
 4. Open the pass and wait for two new codes. The pink bar runs evenly, and the new code comes without a jump.
@@ -148,7 +148,7 @@ What it found in December 2026, so that nobody puts it back: an icon from `lucid
 
 ## Adding or changing a flow
 
-A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps are in `flows/common/`: `start.yaml` (fresh world), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) `signed-out.yaml` (nobody on the phone) `counter-shift.yaml` (counter phone, name and PIN) the four `community-*.yaml` steps of `09-communities.yaml` and `delete-throwaway.yaml` of `11-profile.yaml`; those two flows run them once in the whole app and once in the first version. Each job keeps its own flow current.
+A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps are in `flows/common/`: `start.yaml` (fresh world, on Explore, where the app opens), `home.yaml` (from there to the Home tab), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) `signed-out.yaml` (nobody on the phone, on the Home tab) `counter-shift.yaml` (counter phone, name and PIN) the four `community-*.yaml` steps of `09-communities.yaml` and `delete-throwaway.yaml` of `11-profile.yaml`; those two flows run them once in the whole app and once in the first version. Each job keeps its own flow current.
 
 - Find things by `testID` (`{id: ...}`) or by the words on screen (a regular expression that must match the whole text).
 - Wait for something (`extendedWaitUntil`), never for a number of seconds.

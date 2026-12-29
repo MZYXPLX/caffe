@@ -155,7 +155,7 @@ const LANTERN = brand('Lantern', 'Lantern', [lantern, lanternModelTown]);
 
 const reward = (id: string, expiresAt: Date): WalletReward => ({
   id,
-  item: '1 standard drink',
+  item: '1 free drink',
   earnedAt: new Date(expiresAt.getTime() - REWARD_LIFETIME_DAYS * DAY_MS).toISOString(),
   expiresAt: expiresAt.toISOString(),
   cafe: groveCoffee,
@@ -167,8 +167,8 @@ function emptyGrove(): KnownCard {
     brand: GROVE,
     slots: 6,
     punches: 0,
-    rewardText: '6 punches = 1 standard drink',
-    rewardItem: '1 standard drink',
+    rewardText: '6 punches = 1 free drink',
+    rewardItem: '1 free drink',
     rewardNote: null,
     joinedAt: NOW.toISOString(),
     rewards: [],
@@ -180,8 +180,8 @@ function emptyGrove(): KnownCard {
 
 /** Google Maps walking directions to a café on the map: its coordinates and nothing else. */
 function mapsLink(id: string) {
-  const { lat, lon } = boardExplore().cafes.find((cafe) => cafe.id === id)!;
-  const at = `${lat.toFixed(6)},${lon.toFixed(6)}`;
+  const { lat, lon, name } = boardExplore().cafes.find((cafe) => cafe.id === id)!;
+  const at = encodeURIComponent(`${name}, ${lat.toFixed(6)},${lon.toFixed(6)}`);
   return `https://www.google.com/maps/dir/?api=1&destination=${at}&travelmode=walking`;
 }
 
@@ -270,7 +270,7 @@ describe('Saving a reward for later', () => {
     expect(after.rewards).toHaveLength(1);
     expect(after.rewards[0]).toMatchObject({
       id: 'v-reward-1',
-      item: '1 standard drink',
+      item: '1 free drink',
       earnedAt: NOW.toISOString(),
       expiresAt: new Date(NOW.getTime() + 90 * DAY_MS).toISOString(),
     });
@@ -364,9 +364,9 @@ describe('Wallet words (canvas 8a to 8d)', () => {
     const [lanternCard, grove, , ferrowCard] = cards;
     expect(walletSummary(cards)).toBe('4 cards · 1 reward ready.');
     expect(walletSummary(invented('firstDay'))).toBe('1 card.');
-    expect(cardRule(grove!)).toBe('6 = 1 standard drink');
+    expect(cardRule(grove!)).toBe('6 = 1 free drink');
     expect(cardRule(lanternCard!)).toBe('1 free drink');
-    expect(redeemLabel('1 standard drink')).toBe('Redeem standard drink');
+    expect(redeemLabel('1 free drink')).toBe('Redeem free drink');
     expect(redeemLabel('Any slice of cake')).toBe('Redeem reward');
     expect(sinceText(new Date(grove!.joinedAt))).toBe('since 3 Sep');
     expect(visitTitle(grove!.history[0]!)).toBe('1 punch');
@@ -455,11 +455,11 @@ describe('8a: Wallet', () => {
     expect(within(cards[0]!).getByText('Gulberg III and Model Town')).toBeTruthy();
     expect(within(cards[0]!).getByText('1 free drink')).toBeTruthy();
     expect(within(cards[1]!).getByText('Grove Coffee')).toBeTruthy();
-    expect(within(cards[1]!).getByText('6 = 1 standard drink')).toBeTruthy();
+    expect(within(cards[1]!).getByText('6 = 1 free drink')).toBeTruthy();
     expect(within(cards[2]!).getByText('Oakline')).toBeTruthy();
     expect(within(cards[3]!).getByText('Ferrow')).toBeTruthy();
     expect(cards[1]).toHaveAccessibleName(
-      'Grove Coffee, Gulberg III, 4 of 6 punches, 2 more for your reward, 6 = 1 standard drink',
+      'Grove Coffee, Gulberg III, 4 of 6 punches, 2 more for your reward, 6 = 1 free drink',
     );
   });
 
@@ -494,7 +494,7 @@ describe('8a: Wallet', () => {
     // It is a page from the ticket: Back, and no bell of its own.
     expect(screen.queryByLabelText('Notifications')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
-    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/');
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/explore');
   });
 
   it('shows the first day’s one card', async () => {
@@ -504,7 +504,7 @@ describe('8a: Wallet', () => {
     );
     const [card] = screen.getAllByTestId('wallet-card');
     expect(card).toHaveAccessibleName(
-      'Grove Coffee, Gulberg III, 1 of 6 punches, 5 more for your reward, 6 = 1 standard drink',
+      'Grove Coffee, Gulberg III, 1 of 6 punches, 5 more for your reward, 6 = 1 free drink',
     );
     await fireEvent.press(card!);
     expect(mockRouter.push).toHaveBeenLastCalledWith('/wallet/grove-coffee');
@@ -573,7 +573,7 @@ describe('8b: a card', () => {
     expect(screen.getByText('2 more for your reward', hidden)).toBeTruthy();
     expect(screen.getByText("Grove's rules")).toBeTruthy();
     const rules = screen.getByTestId('card-rules');
-    expect(within(rules).getByText('6 punches = 1 standard drink.')).toBeTruthy();
+    expect(within(rules).getByText('6 punches = 1 free drink.')).toBeTruthy();
     expect(within(rules).getByText('Your reward is used at Grove Coffee.')).toBeTruthy();
     expect(screen.getByTestId('no-rewards')).toBeTruthy();
     const visits = screen.getAllByTestId('card-visit');
@@ -679,7 +679,7 @@ describe('8c: a reward ready', () => {
     expect(screen.getByText('For a full card · card starts again after')).toBeTruthy();
     expect(screen.queryByTestId('reward-expiry')).toBeNull();
     const redeem = screen.getByTestId('redeem');
-    expect(redeem).toHaveAccessibleName('Redeem standard drink');
+    expect(redeem).toHaveAccessibleName('Redeem free drink');
     await fireEvent.press(redeem);
     expect(mockRouter.push).toHaveBeenLastCalledWith(
       `/redeem?cafe=grove-coffee&reward=${readyAt('grove')}`,
@@ -761,7 +761,7 @@ describe('8d: redeem', () => {
     await redeeming('grove-coffee', 'grove', AT_GROVE);
     const code = (await dataSource().redeemPass('grove-coffee', readyAt('grove')))!;
     expect(screen.getByText('Redeem at Grove Coffee')).toBeTruthy();
-    expect(screen.getByText('1 standard drink')).toBeTruthy();
+    expect(screen.getByText('1 free drink')).toBeTruthy();
     expect(screen.getByText('Show this to the barista')).toBeTruthy();
     expect(screen.getByTestId('redeem-note')).toHaveTextContent(
       'They scan it to give you your drink. Your card starts again at 0 of 6.',

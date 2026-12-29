@@ -23,7 +23,7 @@ import { LARGE_TEXT, useTextScale } from '../ui/textScale';
 import { Initials, PageTitle, xpText } from './parts';
 
 export const XP_FOOTNOTE =
-  'XP comes from coffees at partner cafés and from challenges. It shows your standing only and is never spent.';
+  'XP comes from coffees at cafés and from challenges. It shows your standing only and is never spent.';
 
 /** "Lahore · ends 31 Dec · 14 days left"; a past month is "Lahore · ended 30 Nov". */
 export function seasonLine(people: Pick<SeasonPeople, 'city' | 'endsAt'>, now: Date): string {

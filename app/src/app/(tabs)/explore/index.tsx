@@ -1,7 +1,7 @@
-// Explore: the isometric night map that scrolls up (D57, canvas 3a to 3f and C1a to C1c). The café
-// in focus has its card over the bottom of the map; tapping it, or the café, raises its sheet to
-// peek (4a to 4d and 4f), and swiping up opens the full café page (4e). "Route" opens Google Maps
-// with the walk: the app's own map never draws a route.
+// Explore: the isometric night map that scrolls up (D57, 5.1 to 5.17), with every café of the city on
+// it. The café in focus has its box over the bottom of the map; tapping it, or the café, raises its
+// sheet to peek (8.1 to 8.5), and swiping up opens the full café page (8.6). "Route" opens Google
+// Maps with the walk: the app's own map never draws a route.
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CafeSheet, type CafeSheetHandle } from '../../../components/cafe/CafeSheet';
-import { ExploreTop, ListButton } from '../../../components/explore/ExploreTop';
+import { ExploreTop, MapButtons, mapButtonsTop } from '../../../components/explore/ExploreTop';
 import { LocationOffBanner } from '../../../components/explore/LocationOffBanner';
 import { CafeSheetOutline } from '../../../components/outlines/cafe';
 import {
@@ -27,20 +27,28 @@ import { useLargeText } from '../../../components/ui/textScale';
 import { cardMaxHeight, MapCard, type CardContent } from '../../../components/explore/MapCard';
 import { useExploreState, type Selection } from '../../../components/explore/selection';
 import { cafeLook } from '../../../lib/cafeIcon';
-import { ScrollMap, type MapRow, type ScrollMapHandle } from '../../../components/map/ScrollMap';
+import {
+  ScrollMap,
+  type MapPlace,
+  type MapRow,
+  type ScrollMapHandle,
+} from '../../../components/map/ScrollMap';
 import { ReadFailed, SavedLine } from '../../../components/states';
 import {
   dataNow,
   useExplore,
   useCommunityPushes,
+  useVerification,
   type Explore,
   type MapCafe,
   type MapEvent,
+  type Place,
 } from '../../../data';
 import { useAskLocationOnce, useTurnOnLocation } from '../../../lib/askLocation';
-import type { MainAction } from '../../../lib/cafe';
-import { isRanked } from '../../../lib/cafe';
+import { distanceMetres, isRanked } from '../../../lib/cafe';
+import { cafeList } from '../../../lib/cafeList';
 import { haptics } from '../../../lib/haptics';
+import { setRewardReady } from '../../../lib/rewardDot';
 import {
   closedNearby,
   eventBrightness,
@@ -51,7 +59,6 @@ import {
   isOpen,
   keeps,
   labelText,
-  mapOrder,
   markedEvents,
   NO_FILTERS,
   nothingOpen,
@@ -70,14 +77,24 @@ import { previewExplore, type ExplorePreview } from '../../../lib/preview';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { colors, explore as size, screenGutter, sheet } from '../../../theme';
 
-/** The café the preview page opens the sheet on. */
+/** The café the preview page opens the sheet on, unless it names another. */
 const PREVIEW_CAFE = 'grove-coffee';
 /** The 360px phone of canvas 3f. */
 const NARROW = 360;
 
 const FINDING = 'Finding cafés near you';
-const NO_ROWS: MapRow[] = [];
+const NO_CAFES: MapPlace[] = [];
+const noRow = (): MapRow => {
+  throw new Error('An empty map has no rows');
+};
 const nothing = () => {};
+
+/**
+ * Somebody this many metres from where the map last started from the nearest café is somewhere else: it
+ * starts there again. A shorter walk only puts the cafés in their new order, and leaves the person at
+ * the café they were looking at.
+ */
+const ELSEWHERE_METRES = 500;
 
 type Start = {
   selection: Selection | null;
@@ -90,13 +107,12 @@ type Start = {
  * How each preview state starts: the café picked, the filters, the café in front. The moment (the
  * time, where the customer stands, the events) is the simulated world's, set by the preview page.
  */
-function startOf(state: ExplorePreview): Start {
-  const plain: Start = { selection: null, filters: NO_FILTERS, focus: null };
-  const grove: Selection = { id: PREVIEW_CAFE, show: 'sheet' };
+function startOf(state: ExplorePreview, asked: string | null): Start {
+  const plain: Start = { selection: null, filters: NO_FILTERS, focus: asked };
   switch (state) {
     case 'focus':
       // 3b: Lantern, third up the map, in focus.
-      return { ...plain, focus: 'lantern' };
+      return { ...plain, focus: asked ?? 'lantern' };
     case 'myCards':
       return { ...plain, filters: { ...NO_FILTERS, myCards: true } };
     case 'events':
@@ -106,7 +122,7 @@ function startOf(state: ExplorePreview): Start {
       return { ...plain, filters: { ...NO_FILTERS, openNow: true } };
     case 'selected':
     case 'page':
-      return { ...plain, selection: grove };
+      return { ...plain, selection: { id: asked ?? PREVIEW_CAFE, show: 'sheet' } };
     default:
       return plain;
   }
@@ -132,9 +148,16 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const motion = useReduceMotion();
   // Until the phone says, keep still.
   const reduceMotion = motion !== false;
-  const [start] = useState(() => ({ ...startOf(state), ...(asked ? { focus: asked } : null) }));
+  const [start] = useState(() => startOf(state, asked ?? null));
 
-  const { selection, select, filters, setFilters, focusOn, setFocusOn } = useExploreState();
+  const { selection, select, filters: asks, setFilters } = useExploreState();
+  // Only a verified person has the Events filter (5.14): a filter left on by another account is off.
+  const checked = useVerification();
+  const verified = checked.status === 'ready' && checked.data?.verified === true;
+  const filters = useMemo(
+    () => (asks.events && !verified ? { ...asks, events: false } : asks),
+    [asks, verified],
+  );
   useEffect(() => {
     select(start.selection);
     // The filters are shared with the ranked list; a new preview state starts with its own. The
@@ -150,6 +173,12 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const loading = loaded.status === 'loading';
   useAskLocationOnce();
   const data = loaded.status === 'ready' ? loaded.data : null;
+
+  // The app opens here, so the ticket's dot is this answer's too (3.13). A kept copy does not know.
+  useEffect(() => {
+    if (!data?.cafes.every((cafe) => cafe.rewardReady !== null)) return;
+    setRewardReady(data.cafes.some(rewardReady));
+  }, [data]);
 
   const [focusId, setFocusId] = useState<string | null>(start.focus);
   // The café a person moved to on the kept copy: should the fresh answer put the cafés in another
@@ -170,10 +199,14 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   // Today as the data has it, for the events' days.
   const today = useMemo(() => (data ? dataNow() : new Date()), [data]);
 
-  const order = useMemo(() => (data ? mapOrder(data) : []), [data]);
-  // Location on or off, and the order the cafés stand in. A new one starts the map at the front;
-  // a fix a few metres away, with the cafés in the same order, leaves it where it is.
-  const standing = `${data?.position ? 'on' : 'off'} ${order.map((cafe) => cafe.id).join(' ')}`;
+  // The list's own order, so "2 of 1,204" is the same café on both.
+  const order = useMemo(() => (data ? cafeList(data, 'nearest').cafes : []), [data]);
+  // Where the map stands: location on or off, and about where the person is. Another starts it at the
+  // front again.
+  const [standing, setStanding] = useState<{ at: Place | null; n: number } | null>(null);
+  if (data && (!standing || elsewhere(standing.at, data.position))) {
+    setStanding({ at: data.position, n: (standing?.n ?? 0) + 1 });
+  }
   const shownList = useMemo(
     () => (data ? order.filter((cafe) => keeps(data, filters, cafe)) : []),
     [data, order, filters],
@@ -182,9 +215,14 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const picked = (data && selection && data.cafes.find((c) => c.id === selection.id)) || null;
   const sheetUp = picked !== null;
 
-  const rows = useMemo(
-    () => (data ? order.map((cafe) => rowFor(data, cafe, filters, today)) : []),
-    [data, order, filters, today],
+  const places = useMemo(() => {
+    const kept = new Set(shownList);
+    return order.map((cafe) => ({ id: cafe.id, shown: kept.has(cafe) }));
+  }, [order, shownList]);
+  const weekShown = filters.events;
+  const rowOf = useMemo(
+    () => (data ? rowsOf(data, weekShown, today) : noRow),
+    [data, weekShown, today],
   );
 
   // The sheet is about 40% of the screen; large text grows it, up to most of the map.
@@ -193,6 +231,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const card = data && !sheetUp ? cardFor(data, filters, shownList, focus, today, follow) : null;
   // 5.9: the banner over the top of the map, which the card never reaches.
   const bannerUp = data !== null && !data.position && !sheetUp;
+  const buttonsTop = mapButtonsTop(bannerUp ? bannerEnd : 0);
   const cardMax = view ? cardMaxHeight(view.height, largeText, bannerUp ? bannerEnd : 0) : 0;
   // Never more than it may be now: the banner may have come since the tallest was seen.
   const cardHeight = card && cardSize.kind === card.kind ? Math.min(cardSize.height, cardMax) : 0;
@@ -270,30 +309,14 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     [shownList],
   );
 
-  function act(action: MainAction) {
-    if (!picked) return;
-    if (action === 'checkIn') {
-      router.navigate({ pathname: '/check-in', params: { cafe: picked.id } } as unknown as Href);
-    } else if (action === 'turnOnLocation') {
-      turnOn();
-    }
-  }
+  // The same cafés as a list, with the same filters on (8.7).
+  const openList = () => router.navigate('/explore/list' as Href);
+  // The list, ready to type (8.18).
+  const openSearch = () => router.navigate('/explore/list?type=1' as Href);
 
-  // Back from the ranked list's mini map: its first café comes to the front, if it is here. Once
-  // the map shows again, not while it is hidden under the list.
-  useFocusEffect(
-    useCallback(() => {
-      if (focusOn === null || !data) return;
-      setFocusOn(null);
-      const place = shownList.findIndex((cafe) => cafe.id === focusOn);
-      if (place >= 0) map.current?.goTo(place);
-    }, [focusOn, data, shownList, setFocusOn]),
-  );
-
-  function openList() {
-    // With Events on the button shows events as a list, by community: the Communities tab.
-    router.navigate((filters.events ? '/communities' : '/explore/list') as Href);
-  }
+  // The first cafés light up one after the other, where the map had been waiting for them (18.8).
+  const [waited, setWaited] = useState(loading);
+  if (loading && !waited) setWaited(true);
 
   // Android back puts the sheet away before it leaves Explore.
   useFocusEffect(
@@ -322,6 +345,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
         gutter={screenGutter(width)}
         filters={filters}
         located={data ? data.position !== null : true}
+        events={verified}
         onFilters={changeFilters}
         onLocate={() => (data?.position ? map.current?.goTo(0) : turnOn())}
         onNotifications={() => router.navigate('/notifications' as Href)}
@@ -348,7 +372,8 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
           <>
             {/* The streets are there before the cafés are (18.8). */}
             <ScrollMap
-              rows={NO_ROWS}
+              cafes={NO_CAFES}
+              rowOf={noRow}
               width={view.width}
               height={view.height}
               front={loadingFront}
@@ -360,23 +385,23 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
               onMore={nothing}
             />
             <MapBuildingsOutline width={view.width} height={view.height} front={loadingFront} />
-            {selection ? (
-              <CafeSheetOutline height={sheetPeek} most={sheetMax} />
-            ) : (
-              <MapCardOutline />
-            )}
+            {selection ? <CafeSheetOutline most={sheetMax} /> : <MapCardOutline />}
           </>
         ) : null}
         {data && view ? (
           <ScrollMap
-            key={standing}
+            key={standing?.n}
             ref={map}
-            rows={rows}
+            cafes={places}
+            rowOf={rowOf}
             width={view.width}
             height={view.height}
             front={front}
             startId={reached ?? start.focus}
             reduceMotion={reduceMotion}
+            arriving={waited}
+            banner={bannerUp ? bannerEnd : 0}
+            buttons={buttonsTop}
             onFocus={focused}
             onOpen={openCafe}
             onMark={openMark}
@@ -403,11 +428,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
         ) : null}
 
         {/* Over the map and under the card, whose words it never covers. */}
-        <ListButton
-          events={filters.events}
-          bannerEnd={bannerUp ? bannerEnd : 0}
-          onPress={openList}
-        />
+        <MapButtons top={buttonsTop} onSearch={openSearch} onList={openList} />
 
         {card && view ? (
           <MapCard
@@ -422,6 +443,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             }}
             onCafe={() => focus && select({ id: focus.id, show: 'sheet' })}
             onCafePage={() => focus && select({ id: focus.id, show: 'sheet', rise: 'full' })}
+            onStep={(by) => map.current?.step(by)}
             onShowClosed={() => changeFilters({ ...filters, openNow: false })}
             onEvent={openEvent}
             onCommunities={() => router.navigate('/communities' as Href)}
@@ -442,7 +464,6 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             cafe={picked}
             now={data.clock}
             position={data.position}
-            events={eventsAt(data, picked.id)}
             peekHeight={sheetPeek}
             maxHeight={sheetMax}
             mapHeight={view.height}
@@ -450,7 +471,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             reduceMotion={reduceMotion}
             onOpen={openPage}
             onClose={() => select(null)}
-            onAction={act}
+            onTurnOnLocation={turnOn}
             onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
           />
         ) : null}
@@ -459,12 +480,30 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   );
 }
 
+/** Whether the map has to start again: location came or went, or the person is somewhere else. */
+const elsewhere = (from: Place | null, to: Place | null) =>
+  from && to ? distanceMetres(from, to) > ELSEWHERE_METRES : from !== to;
+
+/**
+ * A café's row by its id. Its words and picture are worked out when the map first asks for them: it asks
+ * only for the cafés around the front, and a city has a thousand.
+ */
+function rowsOf(data: Explore, week: boolean, today: Date): (id: string) => MapRow {
+  const cafes = new Map(data.cafes.map((cafe) => [cafe.id, cafe]));
+  const made = new Map<string, MapRow>();
+  return (id) => {
+    const row = made.get(id) ?? rowFor(data, cafes.get(id)!, week, today);
+    made.set(id, row);
+    return row;
+  };
+}
+
 /** A café's row on the map: its label, colour, spoken words and, with Events on, its marks. */
-function rowFor(data: Explore, cafe: MapCafe, filters: Filters, today: Date): MapRow {
+function rowFor(data: Explore, cafe: MapCafe, week: boolean, today: Date): MapRow {
   const now = data.clock;
-  const events = markedEvents(data, filters, cafe.id);
+  const events = markedEvents(data, { ...NO_FILTERS, events: week }, cafe.id);
   // With Events on the label says when; without, tonight's mark leaves the walk on it.
-  const when = filters.events && events[0] ? eventWhen(events[0], today) : null;
+  const when = week && events[0] ? eventWhen(events[0], today) : null;
   return {
     id: cafe.id,
     label: labelText(cafe, { now, focus: false, when }),
@@ -484,7 +523,6 @@ function rowFor(data: Explore, cafe: MapCafe, filters: Filters, today: Date): Ma
       brightness: eventBrightness(event),
     })),
     more: Math.max(0, events.length - 2),
-    shown: keeps(data, filters, cafe),
   };
 }
 

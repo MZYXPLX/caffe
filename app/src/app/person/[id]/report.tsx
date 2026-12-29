@@ -45,8 +45,9 @@ export default function ReportPersonScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
-  const leave = () => (router.canDismiss() ? router.dismiss(2) : router.replace('/' as Href));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
+  const leave = () =>
+    router.canDismiss() ? router.dismiss(2) : router.replace('/explore' as Href);
   const name = sent ?? (sentBoard ? (page?.name ?? null) : null);
   const hiding = useHidePerson({
     personId: id,

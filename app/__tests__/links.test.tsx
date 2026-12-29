@@ -68,7 +68,7 @@ const app = {
       <Paths />
     </AuthProvider>
   ),
-  index: () => <Text>Home screen</Text>,
+  explore: () => <Text>Explore screen</Text>,
   communities: () => <Text>All communities</Text>,
   'communities/[id]': () => <Text>Community screen</Text>,
   'f/[code]': FriendLink,
@@ -125,7 +125,7 @@ describe.each([
     await press('name-continue');
     await waitFor(() => expect(view.getPathname()).toBe(path));
     expect(await screen.findByText(words)).toBeOnTheScreen();
-    // Home lies under both screens and is never the one in front: what opens by itself over Home
+    // Explore lies under both screens and is never the one in front: what opens by itself over it
     // would come between the person and their link.
     expect(seen).toEqual(['/sign-in/name', path]);
   });
@@ -140,13 +140,13 @@ describe.each([
   });
 });
 
-it('an old link to a one-time card opens Home, with no error', async () => {
+it('an old link to a one-time card opens Explore, with no error', async () => {
   const view = await open('/c/CARD2345');
-  await waitFor(() => expect(view.getPathname()).toBe('/'));
-  expect(await screen.findByText('Home screen')).toBeOnTheScreen();
+  await waitFor(() => expect(view.getPathname()).toBe('/explore'));
+  expect(await screen.findByText('Explore screen')).toBeOnTheScreen();
 });
 
-it('a new person comes to Home only after giving a name', async () => {
+it('a new person comes to Explore only after giving a name', async () => {
   const view = await open('/sign-in');
   await settle();
   seen.length = 0;
@@ -154,8 +154,8 @@ it('a new person comes to Home only after giving a name', async () => {
   await waitFor(() => expect(view.getPathname()).toBe('/sign-in/name'));
   await fireEvent.changeText(await screen.findByTestId('name-input'), 'Sana Iqbal');
   await press('name-continue');
-  await waitFor(() => expect(view.getPathname()).toBe('/'));
-  expect(seen).toEqual(['/sign-in/name', '/']);
+  await waitFor(() => expect(view.getPathname()).toBe('/explore'));
+  expect(seen).toEqual(['/sign-in/name', '/explore']);
 });
 
 describe('a community\u2019s invite', () => {

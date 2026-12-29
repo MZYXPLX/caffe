@@ -1,5 +1,7 @@
-// Check in (canvas 7a to 7c, board 9.4): the pass a barista scans, its expired state, and the
-// success a recorded scan brings: 9.3, or 9.4 when the scan checked the customer in at an event. Opened from the café sheet or page (within 150 m) and from Home; Close and
+// Show my card (9.1, 9.2, 18.5): the code a barista scans, the same once it ran out, and the success a
+// recorded scan brings: 9.3, or 9.4 when the scan checked the customer in at an event. The path and the
+// test ids keep their old name, /check-in: links and notifications have it. Opened from the café sheet
+// or page (within 150 m) and from Home; Close and
 // Done go back to where the customer came from. Until the server takes over (M5), the pass and
 // the barista's scan run on the simulated world, through src/data (D51, D63).
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -11,6 +13,7 @@ import { AnotherPhoneView } from '../components/account/AnotherPhoneView';
 import { PassView } from '../components/checkIn/PassView';
 import { FormScreen } from '../components/FormScreen';
 import { PassOutline } from '../components/outlines/pass';
+import { signInHref } from '../components/SignInGate';
 import { MY_CODE, ReadFailed } from '../components/states';
 import { SuccessView } from '../components/checkIn/SuccessView';
 import {
@@ -22,6 +25,7 @@ import {
   type CheckInVisit,
 } from '../data';
 import { useAskNotifications } from '../lib/askNotifications';
+import { useAuthIfAny } from '../lib/auth';
 import { useAccountMoved } from '../lib/device';
 import { canShareNow, sharePath } from '../lib/friends';
 import { OnScreen } from '../lib/onScreen';
@@ -36,11 +40,12 @@ export default function CheckInScreen() {
   const { cafe, preview, own } = useLocalSearchParams<{
     cafe?: string;
     preview?: string;
-    /** The code with no café in mind ("Show my check-in code"). */
+    /** The code with no café in mind ("Show my card" on a screen that did not load). */
     own?: string;
   }>();
   // How this pass opened stays fixed for as long as it is showing.
   const [startExpired] = useState(() => previewExpired(preview));
+  const signedOut = useAuthIfAny()?.status === 'signedOut';
   const pass = useCheckInPass(cafe, Boolean(own));
   const moved = useAccountMoved();
   const [visit, setVisit] = useState<CheckInVisit | null>(null);
@@ -75,12 +80,12 @@ export default function CheckInScreen() {
     if (!clock.expired || visit || moved) return;
     haptics.warning();
     AccessibilityInfo.announceForAccessibility(
-      'This code has expired. Nothing was added to your card.',
+      'This code ran out. Nothing was added to your card.',
     );
   }, [clock.expired, visit, moved]);
 
   const askNotifications = useAskNotifications();
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
 
   if (moved && !visit) {
     return (
@@ -88,7 +93,7 @@ export default function CheckInScreen() {
     );
   }
   if (pass.status === 'loading') {
-    return <PassOutline own={Boolean(own) && !cafe} onClose={leave} />;
+    return <PassOutline onClose={leave} />;
   }
   if (pass.status === 'error') {
     return (
@@ -97,7 +102,11 @@ export default function CheckInScreen() {
       </FormScreen>
     );
   }
-  if (!pass.data) return <Redirect href={'/' as Href} />;
+  if (!pass.data) {
+    // Nobody signed in: sign-in, and then back here with the code.
+    const here = cafe ? `/check-in?cafe=${encodeURIComponent(cafe)}` : MY_CODE;
+    return <Redirect href={signedOut ? signInHref(here, 'card') : ('/explore' as Href)} />;
+  }
 
   if (visit && atEvent.status === 'loading') return <View style={styles.loading} />;
   const check = atEvent.status === 'ready' ? atEvent.data : null;

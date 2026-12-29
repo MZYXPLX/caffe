@@ -10,7 +10,7 @@ const TEXT_MAX = 240;
 /** The first part of an address that may stay: our own screens and links, and the server's parts. */
 const FIRST_PARTS = new Set(
   (
-    'ask-location ask-notifications check-in communities counter counter-setup explore gallery ' +
+    'ask-location ask-notifications check-in communities counter counter-setup explore gallery home ' +
     'leaderboard notifications organiser owner person preview profile redeem report-review ' +
     'sign-in wallet write-review c f i l go get auth functions realtime rest storage'
   ).split(' '),

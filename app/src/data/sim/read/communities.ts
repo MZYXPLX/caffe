@@ -1,6 +1,6 @@
 // Communities and events (pages 12, 13 and 17, 9.4, 11.2, Home's next event and the map): what
 // the screens read, from the communities part and the moment.
-import { isHere } from '../../../lib/cafe';
+import { isHere, hasCard } from '../../../lib/cafe';
 import { initials } from '../../../lib/staffCopy';
 import { monthName } from '../../../lib/dates';
 import { CITY, PAST_ATTENDANCE } from '../../invented';
@@ -734,7 +734,7 @@ export function organiserViewOf(view: View, communityId: string): OrganiserView 
     inviteCode: code,
     inviteLink: code ? inviteLink(code) : null,
     you: personName(world, userId),
-    cafes: cityOf(view).cafes,
+    cafes: cityOf(view).cafes.filter(hasCard),
   };
 }
 

@@ -47,7 +47,7 @@ const shared: [string, object][] = [...files('app'), ...files('components')]
   );
 
 const MAIN = [
-  '(tabs)/index',
+  '(tabs)/home',
   '(tabs)/explore/index',
   '(tabs)/explore/list',
   '(tabs)/explore/cafe/[id]',
@@ -145,9 +145,9 @@ const HIGH_AS_DATA = new Map<string, string>(
 /** The same, but only with large text. */
 const HIGH_WHEN_LARGE = new Map<string, string>(
   Object.entries({
-    'components/explore/RankedRows row': 'a long name goes under its place',
-    'components/explore/RankedRows words': 'a long name goes under its place',
-    'components/explore/RankedRows nameLine': 'a long name goes under its place',
+    'components/explore/RankedRows row': 'a long name takes a line more',
+    'components/explore/RankedRows words': 'a long name takes a line more',
+    'components/explore/RankedRows nameLine': 'a long name takes a line more',
     'components/people/PersonPageView band': 'the tick goes under a long name',
     'components/ui/TextField frame': 'only a phone knows how high its text box is',
     'components/ui/TextField wrap': 'as the text box in it',
@@ -257,7 +257,7 @@ const LEADERBOARD = ['(tabs)/leaderboard/index', '(tabs)/leaderboard/challenge/[
 
 /** With the Leaderboard on, Home, Profile and a person's page have their parts about it too. */
 const cases = (
-  LEADERBOARD_SHOWN ? ['(tabs)/index', 'profile', 'person/[id]/index', ...LEADERBOARD] : MAIN
+  LEADERBOARD_SHOWN ? ['(tabs)/home', 'profile', 'person/[id]/index', ...LEADERBOARD] : MAIN
 ).flatMap((page) =>
   OUTLINE_PAIRS[page]!.flatMap((pair) =>
     [1, 2].map((fontScale) => ({ page, fontScale, name: pair.name, label: outlineLabel(pair) })),

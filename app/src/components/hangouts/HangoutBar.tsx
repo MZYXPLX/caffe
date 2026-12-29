@@ -1,4 +1,4 @@
-// The place and the time of a hangout, fixed over its chat (21.14), with Route for a partner café.
+// The place and the time of a hangout, fixed over its chat (21.14), with Route for a café.
 // With large text it is one row that opens the hangout, so that the messages and the field keep room.
 // A hangout that is over has no place any more, and no bar.
 import { ChevronRight, MapPin } from 'lucide-react-native';

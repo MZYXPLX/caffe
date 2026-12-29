@@ -73,7 +73,7 @@ export type CheckInVisit = {
    * café has changed them since this card was started.
    */
   card: { slots: number; punchesBefore: number; nextSlots?: number };
-  /** What a full card gives, in the café's words: "1 standard drink". */
+  /** What a full card gives, in the café's words: "1 free drink". */
   rewardItem: string;
   xp: {
     /** XP the same visit added to the season. */
@@ -107,7 +107,7 @@ export type Brand = {
 /** A reward a full card made, ready to use at any café of its brand (D48). */
 export type WalletReward = {
   id: string;
-  /** What it gives, in the café's words when the card filled: "1 standard drink". */
+  /** What it gives, in the café's words when the card filled: "1 free drink". */
   item: string;
   /** When the card filled (ISO). */
   earnedAt: string;
@@ -144,9 +144,9 @@ export type WalletCard = {
   slots: number;
   /** Punches on the card now. */
   punches: number;
-  /** The café's own words, for example "6 punches = 1 standard drink". */
+  /** The café's own words, for example "6 punches = 1 free drink". */
   rewardText: string;
-  /** What a full card gives, in the café's words: "1 standard drink". */
+  /** What a full card gives, in the café's words: "1 free drink". */
   rewardItem: string;
   /** The café's note on what the reward covers, if it wrote one. */
   rewardNote: string | null;

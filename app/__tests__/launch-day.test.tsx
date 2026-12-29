@@ -11,7 +11,7 @@ import ExploreScreen from '../src/app/(tabs)/explore';
 import CafeScreen from '../src/app/(tabs)/explore/cafe/[id]';
 import CafeListScreen from '../src/app/(tabs)/explore/list';
 import ReviewsScreen from '../src/app/(tabs)/explore/reviews/[id]';
-import HomeScreen from '../src/app/(tabs)/index';
+import HomeScreen from '../src/app/(tabs)/home';
 import LeaderboardScreen from '../src/app/(tabs)/leaderboard';
 import ChallengeScreen from '../src/app/(tabs)/leaderboard/challenge/[id]';
 import SeasonsScreen from '../src/app/(tabs)/leaderboard/seasons';
@@ -156,9 +156,8 @@ const WORLDS: [name: string, options: LaunchOptions, located: boolean][] = [
 const CUSTOMER: [name: string, Screen: Screen, params: Record<string, string>, testID: string][] = [
   ['Home', HomeScreen, {}, 'home'],
   ['the map', ExploreScreen, {}, 'map-card'],
-  ['the list', CafeListScreen, {}, 'ranked-list'],
-  ['the city list', CafeListScreen, { scope: 'city' }, 'ranked-list'],
-  ['Change', CafeListScreen, { search: '' }, 'search-results'],
+  ['the list', CafeListScreen, {}, 'cafe-list'],
+  ['search, ready to type', CafeListScreen, { type: '1' }, 'search-list'],
   ['search, nothing found', CafeListScreen, { search: 'zzz' }, 'search-empty'],
   ['a café with no reviews', CafeScreen, { id: 'grove-coffee' }, 'cafe-rating-new'],
   ['a café with 1 or 2 reviews', CafeScreen, { id: 'juniper' }, 'cafe-rating-new'],
@@ -179,7 +178,6 @@ const BELL = new Set([
   'Home',
   'the map',
   'the list',
-  'the city list',
   'the people board',
   'the communities board',
   'the challenges',
@@ -203,7 +201,10 @@ describe.each(WORLDS)('%s', (_name, options, located) => {
       expect(said.length).toBeGreaterThan(2);
       expect(said.filter((line) => ODD.test(line))).toEqual([]);
       // Nothing is ranked, so no café shows a place or a score.
-      expect(said.filter((line) => /#\d+ in|Top cafés|Best ranked|Top rated/.test(line))).toEqual(
+      // The list's order may be called top rated; no café is.
+      const order = /^(Order: .+|Top rated)$/;
+      const claims = said.filter((line) => !/-list$/.test(testID) || !order.test(line));
+      expect(claims.filter((line) => /#\d+ in|Top cafés|Best ranked|Top rated/.test(line))).toEqual(
         [],
       );
       // The bell (D111) in the tabs' bars, and nowhere a word about a push.
@@ -219,7 +220,7 @@ describe.each(WORLDS)('%s', (_name, options, located) => {
 describe('launch day, screen by screen', () => {
   beforeEach(async () => void (await startLaunchDay()));
 
-  it('has every café on the map, all new, and the list says why none is ranked', async () => {
+  it('has every café on the map, all new, and the list too', async () => {
     const explore = await dataSource().explore();
     expect(explore!.cafes).toHaveLength(4);
     expect(explore!.cafes.every((cafe) => cafe.rank === null)).toBe(true);
@@ -228,10 +229,9 @@ describe('launch day, screen by screen', () => {
     expect(screen.getByText(/· 1 of 4$/)).toBeOnTheScreen();
     await screen.unmount();
     await show(CafeListScreen);
-    expect(screen.getByRole('header', { name: 'Cafés in Gulberg III' })).toBeOnTheScreen();
-    expect(screen.getByText('Cafés are ranked from 5 reviews.')).toBeOnTheScreen();
-    expect(screen.getByText('2 reviews so far')).toBeOnTheScreen();
-    expect(screen.queryByTestId('list-new')).toBeNull();
+    expect(screen.getByText('Gulberg III · 4 cafés nearby')).toBeOnTheScreen();
+    expect(screen.getAllByText('New')).toHaveLength(4);
+    expect(screen.queryByText(/#\d/)).toBeNull();
   });
 
   it('gives a café on its own no place in an order, and no way further up', async () => {
@@ -254,8 +254,8 @@ describe('launch day, screen by screen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Events' }));
     expect(screen.getByText('No events this week')).toBeOnTheScreen();
     expect(screen.queryByText(/Follow a community/)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Show events as a list' }));
-    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/communities');
+    await fireEvent.press(screen.getByRole('button', { name: 'Show as a list' }));
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/explore/list');
   });
 
   it('says a café has one review, with nothing to sort', async () => {

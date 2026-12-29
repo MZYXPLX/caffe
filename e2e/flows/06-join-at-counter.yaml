@@ -41,8 +41,9 @@ appId: app.thecommotion.staging
 - tapOn: 'Mina Farooqi'
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home}
+    visible: {id: explore}
     timeout: 15000
+- runFlow: common/home.yaml
 # The wallet is no tab: it is the ticket in the top bar.
 - tapOn: {id: home-ticket}
 - extendedWaitUntil:

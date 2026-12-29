@@ -5,7 +5,7 @@ import { InnerBox } from './Card';
 import { Text } from './Text';
 
 export type RulesBoxProps = {
-  /** The café's rule, for example "6 punches = 1 standard drink". */
+  /** The café's rule, for example "6 punches = 1 free drink". */
   rule: string;
   /** Your place on the card, for example "Your card 4 of 6". Leave out with no card. */
   progress?: string;
