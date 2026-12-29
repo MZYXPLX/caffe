@@ -81,7 +81,8 @@ export function flagText(flag: Pick<Flag, 'kind' | 'detail' | 'barista' | 'custo
       return [
         quick &&
           `${person} checked in at ${count(d.cafes, 'café', 'cafés')} within ${count(d.hours, 'hour', 'hours')}.`,
-        days && `${person} checked in at 5 cafés a day on ${count(d.days, 'day', 'days')} in one week.`,
+        days &&
+          `${person} checked in at 5 cafés a day on ${count(d.days, 'day', 'days')} in one week.`,
       ]
         .filter(Boolean)
         .join(' ');

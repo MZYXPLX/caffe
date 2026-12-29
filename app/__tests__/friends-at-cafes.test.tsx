@@ -1,0 +1,93 @@
+// How a screen reads friends at a café and the person's own check-in (data/useCheckIn): asked for again
+// every minute, gone the moment it is over, and nobody at all while it is not known.
+import { act, renderHook } from '@testing-library/react-native';
+
+import {
+  FRIENDS_AGAIN_MS,
+  FRIENDS_OLD_MS,
+  useCheckIn,
+  useFriendsAtCafes,
+} from '../src/data/useCheckIn';
+import type { FriendAtCafe } from '../src/data/types/checkIn';
+
+const mockFriends = jest.fn();
+const mockMine = jest.fn();
+let mockOnline = true;
+jest.mock('../src/data/active', () => ({
+  dataSource: () => ({
+    watch: () => () => {},
+    now: () => new Date(),
+    checkIn: { friends: mockFriends, mine: mockMine },
+  }),
+}));
+jest.mock('../src/lib/connection', () => ({
+  useOnline: () => mockOnline,
+  onBackOnline: () => () => {},
+}));
+
+const START = Date.parse('2027-01-24T10:00:00Z');
+const cafe = { id: 'fern', name: 'Fernhouse', area: 'Gulberg III' };
+const friend = (name: string, minutes: number): FriendAtCafe => ({
+  person: { id: name, name, initials: name[0]!, photo: null },
+  cafe,
+  until: new Date(START + minutes * 60_000).toISOString(),
+});
+const pass = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: START });
+  mockOnline = true;
+  mockFriends.mockReset().mockResolvedValue([friend('Hira', 90), friend('Omar', 1.5)]);
+  mockMine.mockReset();
+});
+afterEach(() => jest.useRealTimers());
+
+it('asks once a minute, and drops a friend whose time is over', async () => {
+  const { result } = await renderHook(() => useFriendsAtCafes().map((f) => f.person.name));
+  expect(result.current).toEqual([]);
+  await pass(10);
+  expect(result.current).toEqual(['Hira', 'Omar']);
+  await pass(FRIENDS_AGAIN_MS);
+  expect(mockFriends).toHaveBeenCalledTimes(2);
+  // Half a minute later, between two answers.
+  await pass(30_000);
+  expect(mockFriends).toHaveBeenCalledTimes(2);
+  expect(result.current).toEqual(['Hira']);
+});
+
+it('shows nobody once an answer fails, is late, or there is no internet', async () => {
+  const { result, rerender } = await renderHook(() => useFriendsAtCafes().length);
+  await pass(10);
+  expect(result.current).toBe(2);
+  mockFriends.mockRejectedValue(new Error('no'));
+  await pass(FRIENDS_AGAIN_MS);
+  expect(result.current).toBe(0);
+  mockFriends.mockResolvedValue([friend('Hira', 90)]);
+  await pass(FRIENDS_AGAIN_MS);
+  expect(result.current).toBe(1);
+  mockFriends.mockReturnValue(new Promise(() => {}));
+  await pass(FRIENDS_OLD_MS);
+  expect(result.current).toBe(0);
+  mockFriends.mockResolvedValue([friend('Hira', 90)]);
+  await pass(FRIENDS_AGAIN_MS);
+  expect(result.current).toBe(1);
+  mockOnline = false;
+  await rerender({});
+  expect(result.current).toBe(0);
+});
+
+it('asks nothing when it is off', async () => {
+  const { result } = await renderHook(() => useFriendsAtCafes(false).length);
+  await pass(3 * FRIENDS_AGAIN_MS);
+  expect([result.current, mockFriends.mock.calls.length]).toEqual([0, 0]);
+});
+
+it("ends the person's own check-in at its time", async () => {
+  const mine = { id: 'a', cafe, at: '', until: friend('x', 3).until, share: true, on: true };
+  mockMine.mockResolvedValue(mine);
+  const { result } = await renderHook(() => useCheckIn().loaded);
+  await pass(10);
+  expect(result.current).toEqual({ status: 'ready', data: mine });
+  await pass(3 * 60_000);
+  expect(result.current).toEqual({ status: 'ready', data: null });
+});

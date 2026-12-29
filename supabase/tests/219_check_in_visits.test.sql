@@ -22,7 +22,7 @@ $$;
 -- What the map says of each café with something to say, signed out.
 create function pg_temp.seen(p_field text) returns text language sql as $$
   select string_agg(right(c ->> 'name', 2) || ' ' || (c ->> p_field), ', ' order by c ->> 'name')
-    from jsonb_array_elements(public.explore_map('Countville')) c where c ->> p_field not in ('0', 'false')
+    from jsonb_array_elements(public.explore_map('Countville')::jsonb) c where c ->> p_field not in ('0', 'false')
 $$;
 create function pg_temp.months(p_cafe integer) returns text language sql as $$
   select string_agg(to_char(m.month, 'YYYY-MM') || ' ' || m.visits, ', ' order by m.month) from private.cafe_visit_months m where m.cafe_id = pg_temp.uid(200 + p_cafe)

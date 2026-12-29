@@ -7,7 +7,7 @@ import type { CafeReviews, ReviewDraft, ReviewSort, ReviewToReport } from './rev
 import type { Topic } from './source';
 import { useData, type Loaded } from './useData';
 
-const REVIEW_TOPICS: Topic[] = ['account', 'cards', 'clock', 'reviews'];
+const REVIEW_TOPICS: Topic[] = ['account', 'cards', 'checkIn', 'clock', 'reviews'];
 
 export const reviewsData = () => dataSource().reviews;
 
@@ -27,7 +27,7 @@ export function useReviewDraft(cafeId: string | undefined): Loaded<ReviewDraft |
     () => (cafeId ? reviewsData().reviewDraft(cafeId) : Promise.resolve(null)),
     [cafeId],
   );
-  return useData(load, ['account', 'cards', 'clock']);
+  return useData(load, ['account', 'cards', 'checkIn', 'clock']);
 }
 
 export function useReviewToReport(reviewId: string | undefined): Loaded<ReviewToReport | null> {

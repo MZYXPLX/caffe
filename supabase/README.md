@@ -525,12 +525,13 @@ Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` a
 | `commotion-daily-old-notifications` | 19:24 (00:24) | `private.daily_step('old_notifications')`: `delete_old_notifications()`, what is older than 30 days. |
 | `commotion-daily-rewards-ending` | 19:27 (00:27) | `private.daily_step('rewards_ending')`: tells each person whose unused reward ends in 7 days, once per reward. |
 | `commotion-daily-season-ending` | 19:30 (00:30) | `private.daily_step('season_ending')`: tells each person with XP that the season ends in 2 days, once per season. |
-| `commotion-daily-find-flags` | 19:33 (00:33) | `private.daily_step('find_flags')`: `private.find_flags()`, the patterns looked for once a night for the team's queue (`team_flags()`): one barista and one customer on 5 of the last 7 days, late check-ins at an event, an organiser's colleagues at an event. |
+| `commotion-daily-find-flags` | 19:33 (00:33) | `private.daily_step('find_flags')`: `private.find_flags()`, the patterns looked for once a night for the team's queue (`team_flags()`): one barista and one customer on 5 of the last 7 days, late check-ins at an event, an organiser's colleagues at an event, one person's check-ins at many cafés (`private.find_check_in_flags()`). |
 | `commotion-chat-clean` | 19:38 (00:38) | `private.clean_chats_job()`: `private.clean_chats()`, what of the chats is past its time. In the log as `clean_chats`. |
 | `commotion-daily-erase-accounts` | 19:36 (00:36) | `private.daily_step('erase_accounts')`: erases for good the accounts that were deleted 30 days ago. One that fails is named in the log by its archive's id, and the others still go. |
 | `commotion-daily-erase-files` | 19:39 (00:39) | `private.daily_step('erase_files')`: asks the storage service to delete their files, and looks whether the ones of last night are gone. |
 | `commotion-share-flags` | 19:42 (00:42) | `private.share_flags_job()`: `private.find_share_flags()`, two patterns in shared punches for the team's queue. In the log as `find_share_flags`. |
 | `hangouts-cleanup` | 19:45 (00:45) | `private.clean_hangouts_job()`: `private.clean_hangouts()`, writes down requests that lapsed and deletes each place 30 days after the start. In the log as `clean_hangouts`. |
+| `commotion-daily-old-check-ins` | 19:48 (00:48) | `private.daily_step('old_check_ins')`: `private.delete_old_check_ins()`, what is older than 30 days. |
 | `commotion-quarter-hour` | every 15 minutes | `private.quarter_hour_job()` |
 
 The 15-minute job:
@@ -744,6 +745,15 @@ Without a card:
 - `private.names_place` and the check on a hangout's title know the café by its name, its short name and its street. **Join `brands` with a left join wherever a café may have no card:** an inner join gives no row, and then a title that names the café would reach people who may not know the place.
 - `private.area_tells` counts cafés with a card only: events are at those, so any others in the neighbourhood hide nothing.
 
+## Check in, and friends at a café
+
+Migrations `20270123100000_check_ins.sql`, `20270123110000_check_in_reviews.sql` and `20270123120000_check_in_keeping.sql`, tests 215 to 221. The contract is `docs/contracts/check-in.md`.
+
+- **Where a person is, is said in one place:** `friends_at_cafes()`. No other function's answer has it, no team page has it, and `service_role` cannot read `private.check_ins`. A new function that wants it calls this one, or does not get it.
+- **No coordinates**, in no parameter, table or log: the phone checks the 150 m.
+- **Ends without a job:** `ends_at` and the friendship are looked at in every call. The nightly job only deletes what is older than 30 days.
+- **One at a time for each person:** `check_in` locks the person's row first, so two phones, or one that asks twice, wait for each other.
+
 ## Asking for a punch card, and giving one
 
 Migration `20270120100000_card_requests.sql`, tests 200 to 202.
@@ -782,7 +792,7 @@ They count over everyone's visits and return numbers, never who. Undone visits d
 - **Punch card here:** `has_card`. Without it `slots`, `punches` and `days_since_joined` are null, `reward_ready` and `is_new` are false, and `reward_text` is null. With it, `reward_text` is what a full card gives in the café's own words, on the map and in search as on the page. `brand_id` and `brand_name` are null for a café without a brand.
 - **Hours:** `hours` are always there to show. `hours_confirmed` is false when the café's own are not known, which means that no day has a time; `hours` are then the general ones. Say "Not confirmed" beside them, and never "closing soon".
 - **Your card:** `punches` is null while the person holds none. A full card empties into a reward, so "reward ready" is `reward_ready`, never `punches` against `slots`.
-- **Visits:** `visits_30_days`, for everybody and signed out too. Null below 10: the number itself is never sent. What a visit is stands in one place, the view `private.cafe_visits` (`cafe_id`, `at`): at a café with a card, an order where the barista gave punches, one visit whatever its number of drinks, not undone and not from before `card_since`. The window is 30 days to the moment. A café without a card has none until check-ins exist: **add those to the view, with `union all`, and everything below follows.** The team's totals by month are another count: the same check-in also calls `private.add_cafe_visit` (Asking for a punch card, and giving one). The index `visits_counted_idx` holds all the view reads.
+- **Visits:** `visits_30_days`, for everybody and signed out too. Null below 10: the number itself is never sent. What a visit is stands in one place, the view `private.cafe_visits` (`cafe_id`, `at`): at a café with a card, an order where the barista gave punches, one visit whatever its number of drinks, not undone and not from before `card_since`. The window is 30 days to the moment. At a café without a card it is a check-in, one for each person and day (`20270123100000_check_ins.sql`); from the day it has its card those count no more. The team's totals by month are another count: the same check-in also calls `private.add_cafe_visit` (Asking for a punch card, and giving one). The index `visits_counted_idx` holds all the view reads.
 - **Busy:** `check_ins_last_hour`, from the same visits; the app decides from 10.
 - **Popular:** `popular_place` is the place in the area by visits in the last 30 days, and `is_popular` applies the rule: top 3, in an area with 10 or more live cafés, with a card or without.
 - **New:** `is_new` for the first 30 days from `card_since`.
@@ -954,7 +964,7 @@ Migration `20261222210000_reviews_ranking.sql`. Every write goes through a funct
 
 | Table | Who reads it directly | What it holds |
 |---|---|---|
-| `reviews` | your own, admins | one per person per café, resting on a visit; `removed_at` when the team removed it |
+| `reviews` | your own, admins | one per person per café, resting on a visit (`visit_id`) or, at a café without a punch card, on a check-in (`checked_in`); `removed_at` when the team removed it |
 | `review_replies` | admins | the café's one reply to a review |
 | `review_reports` | admins | the team's queue: `answer_by` is 3 days after `created_at`; `status` is `open`, `dismissed` or `removed` |
 | `hidden_people` | nobody | who hid whom, for themselves only |
@@ -964,7 +974,7 @@ Migration `20261222210000_reviews_ranking.sql`. Every write goes through a funct
 | Function | Who | Returns |
 |---|---|---|
 | `cafe_reviews(cafe_id, sort, limit, offset)` | signed in | `count`, `rating`, `rank`, `parts`, `spread`, `tags`, `access`, `total`, `reviews` (own first); null if the café is not live. `sort` is `recent`, `highest`, `lowest` or `replies` |
-| `review_draft(cafe_id)` | signed in | `access` and `mine`, and `terms` (a version) when the caller has to accept that first. `access.kind` is `open`, `noVisit`, `staff`, `signedOut` or `removed` |
+| `review_draft(cafe_id)` | signed in | `access` and `mine`, and `terms` (a version) when the caller has to accept that first. `access.kind` is `open`, `noVisit`, `staff`, `signedOut` or `removed`; what comes with each is in `docs/contracts/check-in.md` |
 | `accept_review_terms(version)` | signed in | nothing. Refused unless it is the current version |
 | `post_review(cafe_id, stars, coffee, atmosphere, service, tags, text)` | signed in | `id`, `edited`, `visited_at`, `created_at`, `edited_at`. Writes or edits |
 | `delete_my_review(cafe_id)` | signed in | nothing |

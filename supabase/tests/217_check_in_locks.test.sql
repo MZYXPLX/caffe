@@ -51,7 +51,7 @@ $$;
 select pg_temp.clear();
 select dblink_exec('a', $do$
   begin;
-  insert into auth.users (id, phone) select pg_temp.uid(n), '92302170' || lpad(n::text, 3, '0') from generate_series(1, 6) n;
+  insert into auth.users (id, phone) select pg_temp.uid(n), '92302170' || lpad(n::text, 4, '0') from generate_series(1, 6) n;
   insert into public.cafes (id, name, location, area, city, status, has_card)
   select pg_temp.uid(200 + n), 'Moment Café ' || n, extensions.st_point(31, 31, 4326)::extensions.geography, 'Moment Area', 'Momentville', 'live', false
     from generate_series(1, 8) n;

@@ -1,5 +1,5 @@
--- The two calls that are asked often, with 10,000 check-ins and a person with 200 friends, 40 of them at a café: along
--- the indexes, never through the whole table (20270123100000). Names are invented.
+-- The two calls that are asked often, with 10,000 check-ins, 20,000 friendships and a person with 200 friends, 40 of them
+-- at a café: along the indexes, never through a whole table (20270123100000). Names are invented.
 begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
@@ -18,7 +18,7 @@ select pg_temp.uid(p), gen_random_uuid(), pg_temp.uid(2001 + (p * 7 + k) % 50), 
   from generate_series(1, 1000) p cross join generate_series(0, 9) k
  cross join lateral (select now() - make_interval(days => 3 * k + case when p % 5 = 0 then 0 else 1 end, mins => 5) as at) t;
 insert into private.friends (person_a, person_b) select pg_temp.uid(1), pg_temp.uid(n) from generate_series(2, 201) n;
-insert into private.friends (person_a, person_b) select pg_temp.uid(n), pg_temp.uid(n + 1) from generate_series(2, 900) n;
+insert into private.friends (person_a, person_b) select pg_temp.uid(n), pg_temp.uid(n + k) from generate_series(2, 980) n, generate_series(1, 20) k;
 analyze private.check_ins;
 analyze private.friends;
 
@@ -43,11 +43,12 @@ end $$;
 
 create temporary table took as
   select 'friends_at_cafes' as call, * from pg_temp.timed('select public.friends_at_cafes()')
-  union all select 'check_in', * from pg_temp.timed(format('select public.check_in(%L, gen_random_uuid())', pg_temp.uid(2001)))
+  union all select 'check_in', * from pg_temp.timed(
+    'select public.check_in((select c.id from public.cafes c where c.city = ''Speedville'' order by random() limit 1), gen_random_uuid())')
   union all select 'my_check_in', * from pg_temp.timed('select public.my_check_in()')
   union all select 'explore_cafes', * from pg_temp.timed('select to_jsonb(count(*)) from public.explore_cafes(''Speedville'')');
 
-select is((select count(*) from private.check_ins), 10001::bigint, 'ten thousand check-ins, and the one just made');
+select cmp_ok((select count(*) from private.check_ins), '>', 10000::bigint, 'ten thousand check-ins, and those just made');
 select is(jsonb_array_length((select t.answer -> 'friends' from took t where t.call = 'friends_at_cafes')), 40, 'forty of two hundred friends are somewhere');
 select is(t.whole_reads, 0::bigint, t.call || ' reads no table from end to end') from took t where t.call <> 'explore_cafes';
 select cmp_ok(t.ms, '<', 200::numeric, t.call || ' is quick') from took t where t.call <> 'explore_cafes';

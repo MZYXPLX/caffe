@@ -120,6 +120,7 @@ export * from './types/people';
 export * from './usePeople';
 export * from './types/verification';
 export * from './useCardAsks';
+export * from './useCheckIn';
 export * from './useVerification';
 export * from './types/friends';
 export * from './useFriends';
@@ -129,6 +130,7 @@ export * from './useHangouts';
 export * from './useChats';
 export * from './types/payments';
 export * from './types/cardAsks';
+export * from './types/checkIn';
 export * from './paymentTerms';
 export * from './usePayments';
 
@@ -218,7 +220,8 @@ export function useCafeSearch(query: string): Loaded<CafeSearch | null> {
 /** One café's full page; null where there is no data or no such café. */
 export function useCafePage(id: string | undefined): Loaded<CafePage | null> {
   const load = useCallback(() => (id ? dataSource().cafePage(id) : Promise.resolve(null)), [id]);
-  return useData(load, [...PERSONAL, 'events', 'verification'], id ? `cafe:${id}` : undefined);
+  const topics: Topic[] = [...PERSONAL, 'checkIn', 'events', 'verification'];
+  return useData(load, topics, id ? `cafe:${id}` : undefined);
 }
 
 /**
