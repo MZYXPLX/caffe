@@ -141,8 +141,8 @@ describe('a review at a café without a punch card', () => {
     expect(await access(FERN)).toMatchObject({ kind: 'open', terms: null });
     const mine = (await simSource.reviews.cafeReviews(FERN, 'recent'))!.reviews[0]!;
     expect(mine).toMatchObject({ mine: true, checkedIn: true });
-    // Only the day: noon in Lahore.
-    expect(mine.visitedAt).toMatch(/T07:00:00/);
+    // Only the day: noon, by the phone's clock.
+    expect(new Date(mine.visitedAt).getHours()).toBe(12);
     later(31 * DAY_MS);
     expect(await access(FERN)).toMatchObject({ kind: 'noVisit', needs: 'checkIn' });
   });

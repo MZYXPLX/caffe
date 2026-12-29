@@ -71,18 +71,5 @@ create temporary table planned as select pg_temp.plan() as plan;
 select matches((select plan from planned), 'check_ins_now_key', 'each friend is looked up along the index');
 select doesnt_match((select plan from planned), 'Seq Scan on (check_ins|friends)', 'and nothing is read whole');
 
--- For the pull request only.
-do $$
-declare
-  l text;
-begin
-  for l in select t.call || ' ' || round(t.ms, 2) || ' ms, whole reads ' || t.whole_reads from took t loop
-    raise warning 'PLAN %', l;
-  end loop;
-  for l in select regexp_split_to_table(plan, E'\n') from planned loop
-    raise warning 'PLAN %', l;
-  end loop;
-end $$;
-
 select * from finish();
 rollback;

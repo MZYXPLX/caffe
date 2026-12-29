@@ -515,7 +515,7 @@ Boards 11.1, 11.5 and 11.6. Migrations `20261222220000_leaderboard_seasons.sql` 
 
 ### The scheduled jobs (D110)
 
-Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` and `20261224140000_review_followups.sql`, and `20261225100000_flag_queue.sql` and `20261226110000_erase_accounts.sql` for the last three steps, tests 31, 35, 50, 71 and 72. `pg_cron` runs the daily job as nine schedules, a step each and so a transaction each, and one more every 15 minutes. Times are UTC, with the time in Lahore beside them:
+Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` and `20261224140000_review_followups.sql`, and `20261225100000_flag_queue.sql` `20261226110000_erase_accounts.sql` and `20270123120000_check_in_keeping.sql` for the last four steps, tests 31, 35, 50, 71 and 72. `pg_cron` runs the daily job as ten schedules, a step each and so a transaction each, and one more every 15 minutes. Times are UTC, with the time in Lahore beside them:
 
 | Name | When | What it runs |
 |---|---|---|
@@ -555,7 +555,7 @@ select start_time, status, return_message from cron.job_run_details
  where jobid = (select jobid from cron.job where jobname = 'commotion-quarter-hour')  -- or a name above
  order by start_time desc limit 10;
 
--- Run one now: a step, or all nine in one transaction. The 15-minute job returns only the steps that
+-- Run one now: a step, or all ten in one transaction. The 15-minute job returns only the steps that
 -- failed, so no rows is good.
 select * from private.daily_step('cafe_scores');
 select * from private.daily_job();

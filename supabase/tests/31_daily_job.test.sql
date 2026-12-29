@@ -83,7 +83,7 @@ select results_eq('select * from pg_temp.schedules()', $$ values
   'each step in its own transaction, from 19:15 UTC, a quarter past midnight in Lahore');
 select lives_ok($$ select cron.schedule('commotion-daily-open-month', '18 19 * * *', 'select private.daily_step(''open_month'')') $$,
   'the migration can schedule a step again');
-select is((select count(*) from pg_temp.schedules()), 9::bigint, 'and there are still nine');
+select is((select count(*) from pg_temp.schedules()), 10::bigint, 'and there are still ten');
 
 -- A run ---------------------------------------------------------------------------
 select pg_temp.stale();
