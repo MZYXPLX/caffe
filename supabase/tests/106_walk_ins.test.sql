@@ -55,10 +55,10 @@ insert into public.admins (user_id) values (pg_temp.uid(9));
 insert into public.brands (id, name, card_slots, reward_text) values
   (pg_temp.id('b', 1), 'Lantern Roasters', 8, '8 punches = 1 free drink'),
   (pg_temp.id('b', 2), 'Second Brand', 8, '8 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, short_name, location, area, address, status) values
-  (pg_temp.id('c', 1), pg_temp.id('b', 1), 'Lantern Coffee House', 'Lantern',
+insert into public.cafes (has_card, id, brand_id, name, short_name, location, area, address, status) values
+  (true, pg_temp.id('c', 1), pg_temp.id('b', 1), 'Lantern Coffee House', 'Lantern',
    extensions.st_point(74.3417, 31.5133, 4326)::extensions.geography, 'Gulberg III', '12-B, Copperfield Road, Gulberg III', 'live'),
-  (pg_temp.id('c', 2), pg_temp.id('b', 2), 'Quince Café', null,
+  (true, pg_temp.id('c', 2), pg_temp.id('b', 2), 'Quince Café', null,
    extensions.st_point(74.40, 31.47, 4326)::extensions.geography, 'DHA Phase 5', '4 Willow Lane, DHA Phase 5', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role, user_id) values
   (pg_temp.id('f', 1), pg_temp.id('c', 1), 'Bilal', 'barista', null),

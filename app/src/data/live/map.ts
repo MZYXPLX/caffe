@@ -391,7 +391,7 @@ export function homeOf(input: {
   held.sort((a, b) => (position && a.metres !== b.metres ? a.metres - b.metres : b.last - a.last));
 
   // Two cafés within 150 m: the one where the person holds a card, then the nearest.
-  const cardAt = (brandId: string) => held.find((h) => h.card.brand.id === brandId);
+  const cardAt = (brandId: string | null) => held.find((h) => h.card.brand.id === brandId);
   const here = placed.filter((p) => isHere(position, p.place));
   const closest = position
     ? (here.find((p) => cardAt(p.row.brand_id)) ?? here[0] ?? placed[0])

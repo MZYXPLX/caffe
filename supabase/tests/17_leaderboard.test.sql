@@ -148,8 +148,8 @@ select is(pg_temp.names(pg_temp.board(132, 'Tieton') -> 'top'), '1 Person 131, 2
 -- A real visit: the board shows what the ledger says, and staff have no place from their own café.
 insert into public.brands (id, name, card_slots, reward_text) values
   ('b1700000-0000-4000-8000-000000000001', 'Scan Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status) values
-  ('c1700000-0000-4000-8000-000000000001', 'b1700000-0000-4000-8000-000000000001', 'Scan Café',
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status) values
+  (true, 'c1700000-0000-4000-8000-000000000001', 'b1700000-0000-4000-8000-000000000001', 'Scan Café',
    extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Gulberg III', 'Scantown', 'live');
 select is(pg_temp.sides(pg_temp.board(1, 'Scantown')), '0,none,0,0', 'a new month with no XP yet has an empty board');
 insert into public.cafe_staff (id, cafe_id, display_name, role, user_id) values

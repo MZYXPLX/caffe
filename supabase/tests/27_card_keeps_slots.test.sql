@@ -93,8 +93,8 @@ insert into private.device_secrets (device_id, totp_secret)
 select pg_temp.dev(n), extensions.gen_random_bytes(20) from generate_series(1, 12) n;
 insert into public.brands (id, name, card_slots, reward_text, max_drinks_per_scan)
 values (pg_temp.brand(), 'Test Chain', 6, '6 punches = 1 free drink', 20);
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.cafe(n), pg_temp.brand(), 'Test Café ' || n,
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.cafe(n), pg_temp.brand(), 'Test Café ' || n,
        extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Test Area 27', 'Lahore', 'live'
   from generate_series(1, 2) n;
 insert into public.cafe_staff (id, cafe_id, display_name, role)

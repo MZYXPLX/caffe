@@ -53,7 +53,7 @@ Locked, and this is all of it:
 - `audience` is `open` or `women`. `approval` true: the organisers answer each request. The old kind `adults` is gone, because the whole app is 18 and over; its events became open ones with approval.
 - `walk_in_open`: walk-ins are on, and it is between 30 minutes before the start and the end. Whether there is room is `places_left`.
 - `mine.status`: `none`, `going`, `waitlist` with `position`, `pending`, `declined`, `closed` (a request nobody answered before the start). `walk_in` is true for a place taken with "Walk in".
-- **`area`** is the neighbourhood. For somebody who may not see the café it is the city instead ("Lahore") when the neighbourhood has fewer than two active partner cafés, because there it would say which café it is. Active is `live`: a draft or a café on hold does not count, and neither does one in another city. It is counted each time it is asked, so the same event can say the city today and the neighbourhood tomorrow. Show it as it comes. `private.area_tells(cafe)` decides, for every function, notice and push; a server job that names the neighbourhood of an event asks `private.shown_area(event, access)`.
+- **`area`** is the neighbourhood. For somebody who may not see the café it is the city instead ("Lahore") when the neighbourhood has fewer than two active partner cafés, because there it would say which café it is. Active is `live` with a punch card (`has_card`), as events are only at those: a café without a card, a draft or a café on hold does not count, and neither does one in another city. It is counted each time it is asked, so the same event can say the city today and the neighbourhood tomorrow. Show it as it comes. `private.area_tells(cafe)` decides, for every function, notice and push; a server job that names the neighbourhood of an event asks `private.shown_area(event, access)`.
 - A locked title that names the café or its street is the community's name instead, and so is one that names a neighbourhood with fewer than two active cafés. `private.shown_title(event, access)` gives it.
 
 ### Functions
@@ -70,7 +70,7 @@ Locked, and this is all of it:
 | `rsvp_cancel(p_event_id uuid)` | signed in | As before. A walk-in place can also be given back while the event is on, until the scan. |
 | `walk_in(p_event_id uuid)` | verified | Takes a walk-in place and answers as `rsvp_going`, with `"walk_in": true`. |
 | `event_check_in(p_visit_id uuid)` | signed in | What the scan at an event gave, for the person's own visit: `{"event": {...}, "xp", "organiser", "walk_in", "bonus_punches"}`, or null for a visit without attendance. |
-| `explore_cafes`, `cafe_page`, `search_cafes` | anyone | `events` is an empty list unless the person is verified. Its items now also have `title`, `places_left`, `audience`, `approval`, `walk_ins`, `walk_in_open` and `mine`. |
+| `explore_map` (the app's map), `explore_cafes`, `cafe_page`, `search_cafes` | anyone | `events` is an empty list unless the person is verified. Its items now also have `title`, `places_left`, `audience`, `approval`, `walk_ins`, `walk_in_open` and `mine`. |
 
 `button` is null or has a `kind`. New beside `going`, `youAreGoing`, `joinWaitlist`, `onWaitlist`, `request`, `requestSent` and `cancelled`:
 

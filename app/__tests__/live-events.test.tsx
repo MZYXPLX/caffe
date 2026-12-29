@@ -211,7 +211,7 @@ beforeEach(() => {
     event_check_in: () => ok(null),
     my_verification: () => ok({ state: 'approved', verified: true }),
     organiser_events: () => ok([item(), item({ id: WAITING, state: 'requested', pending: 0 })]),
-    explore_cafes: () =>
+    explore_map: () =>
       ok([
         {
           ...cafe,
@@ -221,6 +221,8 @@ beforeEach(() => {
           lat: 31.51,
           lon: 74.35,
           hours: { mon: [['09:00', '23:00']] },
+          has_card: true,
+          hours_confirmed: true,
           slots: 6,
           punches: null,
           reward_ready: false,

@@ -220,11 +220,13 @@ export type Database = {
         Row: {
           address: string | null
           area: string
-          brand_id: string
+          brand_id: string | null
           building: Database["public"]["Enums"]["cafe_building"]
+          card_since: string | null
           city: string
           created_at: string
           description: string | null
+          has_card: boolean
           hours: Json
           id: string
           live_at: string | null
@@ -240,11 +242,13 @@ export type Database = {
         Insert: {
           address?: string | null
           area: string
-          brand_id: string
+          brand_id?: string | null
           building?: Database["public"]["Enums"]["cafe_building"]
+          card_since?: string | null
           city?: string
           created_at?: string
           description?: string | null
+          has_card?: boolean
           hours?: Json
           id?: string
           live_at?: string | null
@@ -260,11 +264,13 @@ export type Database = {
         Update: {
           address?: string | null
           area?: string
-          brand_id?: string
+          brand_id?: string | null
           building?: Database["public"]["Enums"]["cafe_building"]
+          card_since?: string | null
           city?: string
           created_at?: string
           description?: string | null
+          has_card?: boolean
           hours?: Json
           id?: string
           live_at?: string | null
@@ -2137,7 +2143,9 @@ export type Database = {
           city: string
           days_since_joined: number
           events: Json
+          has_card: boolean
           hours: Json
+          hours_confirmed: boolean
           id: string
           is_new: boolean
           is_popular: boolean
@@ -2156,6 +2164,7 @@ export type Database = {
           slots: number
         }[]
       }
+      explore_map: { Args: { p_area?: string; p_city?: string }; Returns: Json }
       finish_chat_photo: {
         Args: { p_height: number; p_photo_id: string; p_width: number }
         Returns: boolean
@@ -2721,6 +2730,7 @@ export type Database = {
         Returns: undefined
       }
       team_flags: { Args: never; Returns: Json }
+      team_general_hours: { Args: never; Returns: Json }
       team_hide_community: { Args: { p_community_id: string }; Returns: number }
       team_lift_ban: { Args: { p_person_id: string }; Returns: undefined }
       team_lift_paid_stop: {
@@ -2778,6 +2788,7 @@ export type Database = {
         Returns: Json
       }
       team_roles: { Args: never; Returns: Json }
+      team_set_general_hours: { Args: { p_hours: Json }; Returns: undefined }
       team_show_community: {
         Args: { p_community_id: string }
         Returns: undefined

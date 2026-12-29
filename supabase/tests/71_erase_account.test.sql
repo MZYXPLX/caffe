@@ -57,8 +57,8 @@ insert into public.admins (user_id) values (pg_temp.uid(7));
 insert into public.devices (id, user_id, platform) select pg_temp.id('d1', n), pg_temp.uid(n), 'android' from generate_series(1, 2) n;
 insert into private.device_secrets (device_id, totp_secret) select pg_temp.id('d1', n), extensions.gen_random_bytes(20) from generate_series(1, 2) n;
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.id('b1', 1), 'Erase Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status) values
-  (pg_temp.id('c1', 1), pg_temp.id('b1', 1), 'Erase Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Erase Area', 'Lahore', 'live');
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status) values
+  (true, pg_temp.id('c1', 1), pg_temp.id('b1', 1), 'Erase Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Erase Area', 'Lahore', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role, user_id) values
   (pg_temp.id('f1', 1), pg_temp.id('c1', 1), 'Barista 1', 'barista', null), (pg_temp.id('f1', 2), pg_temp.id('c1', 1), 'Barista 6', 'barista', pg_temp.uid(6));
 insert into public.counter_devices (id, cafe_id) values (pg_temp.id('a7', 1), pg_temp.id('c1', 1));

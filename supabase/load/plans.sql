@@ -18,8 +18,8 @@ select public.season_board('Lahore');
 select public.my_challenges('Lahore');
 \echo == my_events
 select public.my_events();
-\echo == explore_cafes
-select public.explore_cafes();
+\echo == explore_map
+select public.explore_map();
 \echo == my_challenge_cafes
 select public.my_challenge_cafes('Lahore');
 \echo == community_events

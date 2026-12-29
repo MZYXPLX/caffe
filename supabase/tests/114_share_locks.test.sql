@@ -75,8 +75,8 @@ select dblink_exec('a', $do$
   insert into private.device_secrets (device_id, totp_secret) select pg_temp.uid(2000 + n), decode(repeat('ab', 20), 'hex') from generate_series(1, 30) n;
   insert into private.friends (person_a, person_b) select pg_temp.uid(a), pg_temp.uid(b) from generate_series(1, 30) a, generate_series(1, 30) b where a < b;
   insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(101), 'Lock Brand', 6, 'One free drink');
-  insert into public.cafes (id, brand_id, name, location, area, city, status)
-  values (pg_temp.uid(201), pg_temp.uid(101), 'Lock Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Lock Area', 'Lockville', 'live');
+  insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+  values (true, pg_temp.uid(201), pg_temp.uid(101), 'Lock Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Lock Area', 'Lockville', 'live');
   insert into public.cafe_staff (id, cafe_id, display_name, role) values (pg_temp.uid(301), pg_temp.uid(201), 'Barista', 'barista');
   insert into public.counter_devices (id, cafe_id) values (pg_temp.uid(401), pg_temp.uid(201));
   insert into private.staff_shifts (token_hash, counter_device_id, cafe_id, cafe_staff_id, started_at, expires_at)

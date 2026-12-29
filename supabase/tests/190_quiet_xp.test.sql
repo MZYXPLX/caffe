@@ -52,8 +52,8 @@ insert into private.device_secrets (device_id, totp_secret)
 select pg_temp.id('d1', n), extensions.gen_random_bytes(20) from generate_series(1, 4) n;
 insert into public.brands (id, name, card_slots, reward_text) values
   (pg_temp.id('b1', 1), 'Quiet Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status) values
-  (pg_temp.id('c1', 1), pg_temp.id('b1', 1), 'Quiet Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography,
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status) values
+  (true, pg_temp.id('c1', 1), pg_temp.id('b1', 1), 'Quiet Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography,
    'Quiet Area', 'Quietpur', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role) values
   (pg_temp.id('f1', 1), pg_temp.id('c1', 1), 'Barista', 'barista');

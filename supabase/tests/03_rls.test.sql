@@ -47,12 +47,12 @@ insert into public.brands (id, name, card_slots, reward_text) values
   ('b1000000-0000-4000-8000-000000000001', 'Live Brand', 8, '8 punches = 1 free drink'),
   ('b1000000-0000-4000-8000-000000000002', 'Hidden Brand', 6, '6 punches = 1 free drink');
 
-insert into public.cafes (id, brand_id, name, location, area, status) values
-  ('c1000000-0000-4000-8000-000000000001', 'b1000000-0000-4000-8000-000000000001', 'Live Café',
+insert into public.cafes (has_card, id, brand_id, name, location, area, status) values
+  (true, 'c1000000-0000-4000-8000-000000000001', 'b1000000-0000-4000-8000-000000000001', 'Live Café',
    extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Gulberg III', 'live'),
-  ('c1000000-0000-4000-8000-000000000002', 'b1000000-0000-4000-8000-000000000002', 'Paused Café',
+  (true, 'c1000000-0000-4000-8000-000000000002', 'b1000000-0000-4000-8000-000000000002', 'Paused Café',
    extensions.st_point(74.35, 31.52, 4326)::extensions.geography, 'Gulberg III', 'paused'),
-  ('c1000000-0000-4000-8000-000000000003', 'b1000000-0000-4000-8000-000000000002', 'Draft Café',
+  (true, 'c1000000-0000-4000-8000-000000000003', 'b1000000-0000-4000-8000-000000000002', 'Draft Café',
    extensions.st_point(74.36, 31.53, 4326)::extensions.geography, 'Model Town', 'draft');
 
 insert into public.cafe_staff (id, cafe_id, user_id, display_name, role, created_at, removed_at) values
@@ -315,8 +315,8 @@ select throws_ok($$ select * from private.device_secrets $$, '42501', null,
 select lives_ok($$ insert into public.brands (id, name, card_slots, reward_text)
   values ('b1000000-0000-4000-8000-000000000003', 'New Brand', 10, '10 punches = 1 free drink') $$,
   'admin: adds a brand');
-select lives_ok($$ insert into public.cafes (brand_id, name, location, area)
-  values ('b1000000-0000-4000-8000-000000000003', 'New Café',
+select lives_ok($$ insert into public.cafes (has_card, brand_id, name, location, area)
+  values (true, 'b1000000-0000-4000-8000-000000000003', 'New Café',
           extensions.st_point(74.30, 31.50, 4326)::extensions.geography, 'Johar Town') $$,
   'admin: adds a café');
 select is(pg_temp.rows_changed($$ update public.cafes set status = 'live'

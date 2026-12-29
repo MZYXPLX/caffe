@@ -23,8 +23,8 @@ select pg_temp.uid(n), '923005100' || lpad(n::text, 3, '0') from generate_series
 insert into public.admins (user_id) values (pg_temp.uid(55));
 insert into public.brands (id, name, card_slots, reward_text)
 values (pg_temp.id('b1', 1), 'Limit Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.id('c1', n), pg_temp.id('b1', 1), 'Limit Café ' || n,
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.id('c1', n), pg_temp.id('b1', 1), 'Limit Café ' || n,
        extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Limit Area', 'Lahore', 'live'
   from generate_series(1, 2) n;
 insert into public.cafe_staff (id, cafe_id, user_id, display_name, role) values

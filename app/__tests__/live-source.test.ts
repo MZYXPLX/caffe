@@ -103,7 +103,14 @@ beforeEach(async () => {
       { id: BRAND, name: 'Grove Coffee', card_slots: 6, reward_text: '6 punches = 1 free drink' },
     ],
     cafes: [
-      { id: CAFE, name: 'Grove Coffee', area: 'Gulberg III', city: 'Lahore', brand_id: BRAND },
+      {
+        id: CAFE,
+        name: 'Grove Coffee',
+        area: 'Gulberg III',
+        city: 'Lahore',
+        brand_id: BRAND,
+        has_card: true,
+      },
     ],
     users: [{ id: USER, display_name: 'Ayesha' }],
     cards: [{ user_id: USER, brand_id: BRAND, punches: 1, created_at: '2026-12-01T09:00:00Z' }],

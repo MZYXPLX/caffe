@@ -39,9 +39,9 @@ select pg_temp.uid(n), array['straight', 'left', 'right'], now(), 'approved', w,
   from (values (2, false), (3, true), (4, true), (5, false), (6, false)) x(n, w);
 insert into public.admins (user_id) values (pg_temp.uid(9));
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.id('b', 1), 'Lantern Roasters', 8, '8 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, short_name, location, area, city, status) values
-  (pg_temp.id('c', 1), pg_temp.id('b', 1), 'Lantern Coffee House', 'Lantern', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Test Area', 'Testville', 'live'),
-  (pg_temp.id('c', 2), pg_temp.id('b', 1), 'Quince Corner', null, extensions.st_point(74.35, 31.52, 4326)::extensions.geography, 'Test Area', 'Testville', 'live');
+insert into public.cafes (has_card, id, brand_id, name, short_name, location, area, city, status) values
+  (true, pg_temp.id('c', 1), pg_temp.id('b', 1), 'Lantern Coffee House', 'Lantern', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Test Area', 'Testville', 'live'),
+  (true, pg_temp.id('c', 2), pg_temp.id('b', 1), 'Quince Corner', null, extensions.st_point(74.35, 31.52, 4326)::extensions.geography, 'Test Area', 'Testville', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role) values (pg_temp.id('f', 1), pg_temp.id('c', 1), 'Bilal', 'barista');
 insert into public.communities (id, name, slug, kind, tag, area, often) values
   (pg_temp.id('a', 1), 'Page Turners', 'page-turners-1740', 'Book circle', 'Books', 'Test Area', 'Every Thursday'),

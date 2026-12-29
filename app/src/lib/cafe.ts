@@ -20,6 +20,10 @@ const DAY = 24 * 60;
 
 export const isRanked = (cafe: Pick<MapCafe, 'reviews'>) => cafe.reviews >= RANKED_FROM_REVIEWS;
 
+/** Whether the café has a punch card. Only then are there slots, punches, a reward, staff and events. */
+export const hasCard = <T extends Pick<MapCafe, 'slots'>>(cafe: T): cafe is T & { slots: number } =>
+  cafe.slots !== null;
+
 export type HoursStatus = 'open' | 'closingSoon' | 'closed';
 
 /** Minutes until the café closes, while it is open; null when it is closed. */
@@ -33,20 +37,20 @@ export function minutesToClose(
   return cafe.closes - today;
 }
 
-export function hoursStatus(cafe: Pick<MapCafe, 'opens' | 'closes'>, now: number): HoursStatus {
+type Hours = Pick<MapCafe, 'opens' | 'closes' | 'hoursConfirmed'>;
+
+/** Hours that nobody confirmed are never "closing soon". */
+export function hoursStatus(cafe: Hours, now: number): HoursStatus {
   const left = minutesToClose(cafe, now);
   if (left === null) return 'closed';
-  return left <= CLOSING_SOON_MINUTES ? 'closingSoon' : 'open';
+  return left <= CLOSING_SOON_MINUTES && cafe.hoursConfirmed !== false ? 'closingSoon' : 'open';
 }
 
 /**
  * "Open until 6 pm", "Closing at 6 pm, in 25 min", or "Closed now · opens 7:30 am", with
  * "tomorrow" once today's hours are over.
  */
-export function hoursLine(
-  cafe: Pick<MapCafe, 'opens' | 'closes'> & { walkMinutes?: number | null },
-  now: number,
-): string {
+export function hoursLine(cafe: Hours & { walkMinutes?: number | null }, now: number): string {
   const closes = timeOfDay(cafe.closes % DAY || DAY);
   switch (hoursStatus(cafe, now)) {
     case 'open':
@@ -79,7 +83,7 @@ export const walkText = (walkMinutes: number | null) =>
 
 /** The chips beside a café's name: its hours, and "New" until it is ranked (canvas 4a to 4d). */
 export function statusChips(
-  cafe: Pick<MapCafe, 'opens' | 'closes' | 'reviews'>,
+  cafe: Hours & Pick<MapCafe, 'reviews'>,
   now: number,
 ): ('open' | 'closingSoon' | 'closed' | 'new')[] {
   const hours = hoursStatus(cafe, now);

@@ -1,7 +1,7 @@
 // Which additions a café shows on the map (boards 4.3 to 4.5; CLAUDE.md, Café icons; D71): the
 // first two that are true, in this order: reward ready, event tonight, closing soon, busy, top
-// rated, popular, new. Top rated and popular show only in neighbourhoods with 10 or more partner
-// cafés. Nothing here is paid for.
+// rated, popular, new. Top rated and popular show only in neighbourhoods with 10 or more cafés, with a
+// punch card or without. Nothing here is paid for.
 import type { MapCafe, MapEvent } from '../../data';
 import { ADDITIONS, MOST_ADDITIONS, type Addition } from '../cafeIcon/additions';
 import { isOpen, rewardReady } from './cafes';
@@ -14,9 +14,9 @@ export const BUSY_CHECK_INS = 10;
 export const TOP_PLACES = 3;
 /** Top rated needs this many reviews. */
 export const TOP_RATED_REVIEWS = 5;
-/** Top rated and popular show only where a neighbourhood has this many partner cafés. */
+/** Top rated and popular show only where a neighbourhood has this many cafés. */
 export const BIG_AREA = 10;
-/** New: the first this many days after a café joins. */
+/** New: the first this many days after a café gets its punch card. */
 export const NEW_DAYS = 30;
 
 const DAY = 24 * 60;
@@ -44,16 +44,22 @@ export function trueAdditions(cafe: MapCafe, { now, events, cafes }: AdditionCon
   const big = (activity?.cafesInArea ?? 0) >= BIG_AREA;
   const left = minutesToClose(cafe, now);
   const open = left !== null;
-  const neighbours = cafes.filter((other) => other.area === cafe.area);
-  const byCheckIns = [...neighbours].sort(
-    (a, b) =>
-      (b.activity?.checkInsThisMonth ?? 0) - (a.activity?.checkInsThisMonth ?? 0) ||
-      a.id.localeCompare(b.id),
-  );
+  // Only where the server has not said it: this looks at every café on the map.
+  const amongMostVisited = () =>
+    cafes
+      .filter((other) => other.area === cafe.area)
+      .sort(
+        (a, b) =>
+          (b.activity?.checkInsThisMonth ?? 0) - (a.activity?.checkInsThisMonth ?? 0) ||
+          a.id.localeCompare(b.id),
+      )
+      .slice(0, TOP_PLACES)
+      .some((other) => other.id === cafe.id);
   const facts: Record<Addition, boolean> = {
     reward: rewardReady(cafe),
     event: events.some((event) => event.day === 0 && event.ends > now),
-    closing: left !== null && left <= CLOSING_SOON_MINUTES,
+    // Never by hours that nobody confirmed.
+    closing: left !== null && left <= CLOSING_SOON_MINUTES && cafe.hoursConfirmed !== false,
     busy: open && (activity?.checkInsLastHour ?? 0) >= BUSY_CHECK_INS,
     top:
       big &&
@@ -63,11 +69,8 @@ export function trueAdditions(cafe: MapCafe, { now, events, cafes }: AdditionCon
     // The string of lights is lit only while the café is open (4.2, 8.3).
     popular:
       open &&
-      (activity?.popular ??
-        (big &&
-          (activity?.checkInsThisMonth ?? 0) > 0 &&
-          byCheckIns.slice(0, TOP_PLACES).some((other) => other.id === cafe.id))),
-    new: activity !== undefined && activity.daysSinceJoined < NEW_DAYS,
+      (activity?.popular ?? (big && (activity?.checkInsThisMonth ?? 0) > 0 && amongMostVisited())),
+    new: activity?.daysSinceJoined != null && activity.daysSinceJoined < NEW_DAYS,
   };
   return ADDITIONS.filter((kind) => facts[kind]);
 }

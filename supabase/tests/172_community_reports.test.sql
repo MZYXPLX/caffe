@@ -58,8 +58,8 @@ insert into public.communities (id, name, slug, kind, tag, area, often, about, h
 insert into public.community_roles (community_id, user_id, role, display_name)
 values (pg_temp.uid(100), pg_temp.uid(6), 'organiser', 'Reporter6 Example');
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(200), 'Safe Brand', 6, 'One free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-values (pg_temp.uid(201), pg_temp.uid(200), 'Safe Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Safe Area', 'Safeville', 'live');
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+values (true, pg_temp.uid(201), pg_temp.uid(200), 'Safe Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Safe Area', 'Safeville', 'live');
 insert into public.events (id, community_id, cafe_id, title, description, starts_at, ends_at, capacity, status, audience)
 select pg_temp.uid(id), pg_temp.uid(circle), pg_temp.uid(201), title, 'Bring a book.', now() + interval '2 days', now() + interval '2 days 2 hours', 10,
        state::public.event_status, audience

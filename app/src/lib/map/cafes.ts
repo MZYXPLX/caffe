@@ -114,7 +114,7 @@ type Card = Pick<MapCafe, 'punches' | 'slots' | 'rewardReady'>;
  * which cannot say (data/copies.ts): then no reward is spoken of.
  */
 export const rewardReady = ({ punches, slots, rewardReady: said }: Card): boolean =>
-  said === undefined ? punches !== null && punches >= slots : said === true;
+  said === undefined ? punches !== null && slots !== null && punches >= slots : said === true;
 
 /** The person's card here as its cups show it; null while a kept copy cannot say. */
 export const knownPunches = ({ punches, rewardReady: said }: Card): number | null =>
@@ -181,7 +181,7 @@ export function focusNote(cafe: MapCafe): { text: string; tone: Tone } {
   const tone = hutTone(cafe);
   if (tone === 'pink') {
     if (knownPunches(cafe) === null) return { tone, text: 'Your card' };
-    const left = cafe.slots - (cafe.punches ?? 0);
+    const left = (cafe.slots ?? 0) - (cafe.punches ?? 0);
     return { tone, text: rewardReady(cafe) ? 'Reward ready' : `${left} more for your reward` };
   }
   if (tone === 'cyan') {

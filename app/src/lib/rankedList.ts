@@ -76,12 +76,13 @@ export function listMeta(
 
 /**
  * The pink card line: "Your card 3 of 10", "Reward ready" (filled), or for a café where the
- * customer holds no card, the card it gives: "8-punch card".
+ * customer holds no card, the card it gives: "8-punch card". Null at a café without a punch card.
  */
 export function cardLine(cafe: Pick<MapCafe, 'punches' | 'slots' | 'rewardReady'>): {
   text: string;
   ready: boolean;
-} {
+} | null {
+  if (cafe.slots === null) return null;
   if (cafe.punches === null) return { text: `${cafe.slots}-punch card`, ready: false };
   if (rewardReady(cafe)) return { text: 'Reward ready', ready: true };
   if (knownPunches(cafe) === null) return { text: 'Your card', ready: false };
@@ -119,7 +120,7 @@ export function spokenRow(
     isRanked(cafe) && cafe.rating !== null
       ? `rated ${cafe.rating.toFixed(1)} from ${cafe.reviews} reviews`
       : null;
-  const pink = card ? cardLine(cafe).text : null;
+  const pink = card ? (cardLine(cafe)?.text ?? null) : null;
   return [
     cafe.name,
     spokenRank(cafe, scale),

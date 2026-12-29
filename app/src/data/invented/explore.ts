@@ -168,7 +168,7 @@ export function cityAt(moment: Moment): InventedCity {
         ...(!only && moment.newCafes.includes(cafe.id) ? NEW_CAFE : null),
         punches,
         // A full card says it here (`facePunches`).
-        rewardReady: punches !== null && punches >= cafe.slots,
+        rewardReady: punches !== null && cafe.slots !== null && punches >= cafe.slots,
         challenge: title !== undefined,
         ...(title !== undefined ? { challengeTitle: title } : null),
         walkMinutes: position ? walkMinutesTo(position, cafe) : null,

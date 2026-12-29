@@ -2,7 +2,8 @@
 // what the phone's keystore is asked to hold.
 import * as SecureStore from 'expo-secure-store';
 
-import { liveSaved } from '../src/data/live/keptCopies';
+import { CITY_CAFES } from '../src/data/invented/explore';
+import { liveSaved, MAP_COPY_CAFES } from '../src/data/live/keptCopies';
 import type { CommunitiesTab, Explore, Home } from '../src/data/types';
 import {
   clearSaved,
@@ -46,6 +47,30 @@ it('removes every copy at sign-out, also those of the person page', async () => 
     expect(await readSaved(name, AYESHA)).toBeNull();
   }
   expect(await readSaved('cafe:grove', AYESHA)).toBeNull();
+});
+
+it('keeps the first cafés of a big city, so that the map still opens with a copy', async () => {
+  const cafes = Array.from({ length: 3000 }, (_, i) => ({
+    ...CITY_CAFES[0]!,
+    id: `11111111-1111-4111-8111-${String(i).padStart(12, '0')}`,
+    name: `A café with quite a long name ${i}`,
+    walkMinutes: 3000 - i,
+    activity: { checkInsLastHour: 0, popular: false, daysSinceJoined: null, cafesInArea: 100 },
+  }));
+  const map = {
+    area: 'Gulberg III',
+    city: 'Lahore',
+    position: { lat: 31.5, lon: 74.3 },
+    clock: 600,
+    events: [],
+  };
+  await liveSaved.write('explore', { ...map, cafes }, (await liveSaved.ticket())!);
+  expect(await inStore('explore')).toBe(true);
+  forgetSavedForTests();
+  const copy = (await liveSaved.read('explore'))!.data as Explore;
+  expect(copy.cafes.map((c) => c.walkMinutes)).toEqual(
+    Array.from({ length: MAP_COPY_CAFES }, (_, i) => i + 1),
+  );
 });
 
 it('does not keep an answer asked for before a sign-out, or by someone else', async () => {

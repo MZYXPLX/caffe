@@ -52,8 +52,8 @@ update public.users set show_name = true, display_name = 'Shown Person' where id
 insert into public.admins (user_id) values (pg_temp.uid(9));
 insert into public.brands (id, name, card_slots, reward_text)
 values (pg_temp.id('b1', 1), 'Hide Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-values (pg_temp.id('c1', 1), pg_temp.id('b1', 1), 'Hide Café',
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+values (true, pg_temp.id('c1', 1), pg_temp.id('b1', 1), 'Hide Café',
         extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Hide Area', 'Hidetown', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role)
 values (pg_temp.id('f1', 1), pg_temp.id('c1', 1), 'Barista', 'barista');

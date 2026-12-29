@@ -75,6 +75,8 @@ const row = (over: Partial<ExploreRow> = {}): ExploreRow => ({
   rank_in_area: null,
   rank_in_city: null,
   events: [],
+  has_card: true,
+  hours_confirmed: true,
   ...over,
 });
 const far = (over: Partial<ExploreRow> = {}) =>
@@ -104,7 +106,7 @@ beforeEach(() => {
   at('2026-12-22T13:00:00Z');
   mockSignedIn = true;
   answers = {};
-  answer('explore_cafes', [far(), row()]);
+  answer('explore_map', [far(), row()]);
   answer('cafe_reviews', null);
   mockRpc.mockReset().mockImplementation(async (name: string) => answers[name]);
   jest.mocked(positionIfAllowed).mockReset().mockResolvedValue(null);
@@ -133,7 +135,7 @@ describe('the map', () => {
     });
     expect(focusNote(explore.cafes[0]!)).toEqual({ tone: 'white', text: 'New, not ranked yet' });
     expect(mainAction(located, explore.cafes[0]!, explore.clock)).toBe('checkIn');
-    expect(mockRpc).toHaveBeenCalledWith('explore_cafes', {});
+    expect(mockRpc).toHaveBeenCalledWith('explore_map', {});
   });
 
   it('with location off keeps the order given, by name, with no walk, and names the city', async () => {
@@ -151,7 +153,7 @@ describe('the map', () => {
   });
 
   it('takes a waiting reward from the server, never from the punches', async () => {
-    answer('explore_cafes', [
+    answer('explore_map', [
       // An emptied card with its reward, a reward kept while a new card runs, a card begun, and
       // one begun before the café lowered its slots.
       row({ id: 'ready', punches: 0, reward_ready: true }),
@@ -161,7 +163,7 @@ describe('the map', () => {
       row({ id: 'none' }),
     ]);
     const { cafes } = (await liveSource.explore())!;
-    expect(cafes.map((c) => [c.id, c.punches, rewardReady(c), cardLine(c).text])).toEqual([
+    expect(cafes.map((c) => [c.id, c.punches, rewardReady(c), cardLine(c)?.text])).toEqual([
       ['ready', 6, true, 'Reward ready'],
       ['kept', 2, true, 'Reward ready'],
       ['begun', 0, false, 'Your card 0 of 6'],
@@ -181,7 +183,7 @@ describe('the map', () => {
 
   it('draws the first two additions the server says are true', async () => {
     const busy = { check_ins_last_hour: 10, is_popular: true, days_since_joined: 3 };
-    answer('explore_cafes', [
+    answer('explore_map', [
       row({ id: 'a', reward_ready: true, punches: 0, events: [event()], ...busy }),
       row({ id: 'b', ...busy }),
       row({ id: 'c', is_popular: true, days_since_joined: 29 }),
@@ -205,7 +207,7 @@ describe('the map', () => {
       starts_at: '2026-12-25T18:00:00Z',
       ends_at: '2026-12-25T20:00:00Z',
     });
-    answer('explore_cafes', [far(), row({ events: [event(), later] })]);
+    answer('explore_map', [far(), row({ events: [event(), later] })]);
     const explore = (await liveSource.explore())!;
     expect(shownCafes(explore, { ...NO_FILTERS, events: true }).map((c) => c.id)).toEqual([NEAR]);
     expect(eventsAt(explore, NEAR)).toEqual([
@@ -227,16 +229,16 @@ describe('the map', () => {
     // 00:20 on Wednesday; it runs 10:30 pm to 1 am.
     at('2026-12-22T19:20:00Z');
     const late = event({ starts_at: '2026-12-22T17:30:00Z', ends_at: '2026-12-22T20:00:00Z' });
-    answer('explore_cafes', [row({ events: [late] })]);
+    answer('explore_map', [row({ events: [late] })]);
     const { events } = (await liveSource.explore())!;
     expect(events[0]).toMatchObject({ day: 0, starts: -90, ends: 60 });
     expect(eventHours(events[0]!)).toBe('10:30 pm to 1 am');
   });
 
   it('is empty with no cafés, and fails when the server does', async () => {
-    answer('explore_cafes', []);
+    answer('explore_map', []);
     expect(await liveSource.explore()).toBeNull();
-    answers.explore_cafes = { data: null, error: new Error('down') };
+    answers.explore_map = { data: null, error: new Error('down') };
     await expect(liveSource.explore()).rejects.toThrow('down');
     await expect(liveSource.rankedCafes({ kind: 'city' })).rejects.toThrow('down');
   });
@@ -253,6 +255,24 @@ describe('the map', () => {
   });
 });
 
+describe('a city of 3,000 cafés', () => {
+  it('shows every one, the nearest first', async () => {
+    jest.mocked(positionIfAllowed).mockResolvedValue(located);
+    // Evenly spread, in an order that has nothing to do with how far they are.
+    answer(
+      'explore_map',
+      Array.from({ length: 3000 }, (_, i) => {
+        const n = (i * 7919) % 3000;
+        return row({ id: `cafe-${n}`, name: `Café ${i}`, lat: 31.51 + n * 0.0001 });
+      }),
+    );
+    const { cafes } = (await liveSource.explore())!;
+    expect(cafes).toHaveLength(3000);
+    expect(cafes.map((c) => c.id)).toEqual(Array.from({ length: 3000 }, (_, n) => `cafe-${n}`));
+    expect((await liveSource.rankedCafes({ kind: 'city' }))!.cafes).toHaveLength(3000);
+  });
+});
+
 describe('the ranked lists', () => {
   it('lists the nearest neighbourhood, the city, and one by name', async () => {
     jest.mocked(positionIfAllowed).mockResolvedValue(located);
@@ -265,17 +285,17 @@ describe('the ranked lists', () => {
       city: 'Lahore',
       cafes: [{ name: 'Anar' }, { name: 'Grove Coffee' }],
     });
-    answer('explore_cafes', [far()]);
+    answer('explore_map', [far()]);
     expect(await liveSource.rankedCafes({ kind: 'area', area: 'Model Town' })).toMatchObject({
       area: 'Model Town',
       cafes: [{ id: FAR }],
     });
-    expect(mockRpc).toHaveBeenCalledWith('explore_cafes', { p_area: 'Model Town' });
+    expect(mockRpc).toHaveBeenCalledWith('explore_map', { p_area: 'Model Town' });
   });
 
   it('lists the city with location off, and nothing for an area with no cafés', async () => {
     expect(await liveSource.rankedCafes({ kind: 'nearby' })).toMatchObject({ area: null });
-    answer('explore_cafes', []);
+    answer('explore_map', []);
     expect(await liveSource.rankedCafes({ kind: 'area', area: 'Nowhere' })).toBeNull();
   });
 });

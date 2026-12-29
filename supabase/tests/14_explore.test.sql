@@ -59,8 +59,8 @@ insert into public.brands (id, name, card_slots, reward_text) values
 
 -- A city of its own. Canal View III has 10 live cafés (1 to 10) and a draft (11); Old Café Road has
 -- 9 live (21 to 29) and one paused (30). Cafés 1, 2 and 21 are the chain's.
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.cafe(n),
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.cafe(n),
        case when n in (1, 2, 21) then 'b1400000-0000-4000-8000-000000000001'::uuid
             else 'b1400000-0000-4000-8000-000000000002'::uuid end,
        'Place ' || lpad(n::text, 2, '0'),
@@ -103,8 +103,8 @@ select is((select live_at from public.cafes where id = pg_temp.cafe(11)), now(),
   'a draft joins the day it goes live, not the day it was added');
 update public.cafes set status = 'draft', live_at = null where id = pg_temp.cafe(11);
 
-update public.cafes set live_at = now() - interval '29 days 23 hours' where id = pg_temp.cafe(1);
-update public.cafes set live_at = now() - interval '30 days' where id = pg_temp.cafe(2);
+update public.cafes set live_at = now() - interval '29 days 23 hours', card_since = now() - interval '29 days 23 hours' where id = pg_temp.cafe(1);
+update public.cafes set live_at = now() - interval '30 days', card_since = now() - interval '30 days' where id = pg_temp.cafe(2);
 
 -- Cards, rewards, visits, events ---------------------------------------------------
 insert into public.cards (user_id, brand_id, punches) values

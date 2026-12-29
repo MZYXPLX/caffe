@@ -56,15 +56,15 @@ insert into public.admins (user_id) values (pg_temp.uid(9));
 insert into public.brands (id, name, card_slots, reward_text) values
   (pg_temp.id('b', 1), 'Lantern Roasters', 8, '8 punches = 1 free drink'),
   (pg_temp.id('b', 2), 'Second Brand', 8, '8 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, short_name, location, area, address, status) values
-  (pg_temp.id('c', 1), pg_temp.id('b', 1), 'Lantern Coffee House', 'Lantern',
+insert into public.cafes (has_card, id, brand_id, name, short_name, location, area, address, status) values
+  (true, pg_temp.id('c', 1), pg_temp.id('b', 1), 'Lantern Coffee House', 'Lantern',
    extensions.st_point(74.3417, 31.5133, 4326)::extensions.geography, 'Gulberg III', '12-B, Copperfield Road, Gulberg III', 'live'),
-  (pg_temp.id('c', 2), pg_temp.id('b', 2), 'Quince Café', null,
+  (true, pg_temp.id('c', 2), pg_temp.id('b', 2), 'Quince Café', null,
    extensions.st_point(74.40, 31.47, 4326)::extensions.geography, 'DHA Phase 5', '4 Willow Lane, DHA Phase 5', 'live'),
   -- A second café in each neighbourhood, so that naming it tells nobody which one.
-  (pg_temp.id('c', 8), pg_temp.id('b', 2), 'Bramble Rooms', null,
+  (true, pg_temp.id('c', 8), pg_temp.id('b', 2), 'Bramble Rooms', null,
    extensions.st_point(74.35, 31.52, 4326)::extensions.geography, 'Gulberg III', '9 Larch Road, Gulberg III', 'live'),
-  (pg_temp.id('c', 9), pg_temp.id('b', 2), 'Thimble Corner', null,
+  (true, pg_temp.id('c', 9), pg_temp.id('b', 2), 'Thimble Corner', null,
    extensions.st_point(74.41, 31.48, 4326)::extensions.geography, 'DHA Phase 5', '2 Alder Lane, DHA Phase 5', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role, user_id) values
   (pg_temp.id('f', 1), pg_temp.id('c', 1), 'Bilal', 'barista', null),
@@ -208,8 +208,8 @@ select is(private.names_place(w.said, pg_temp.id('c', 1)), w.got::text[], 'names
 select is(private.names_place('Quince Cafe it is', pg_temp.id('c', 2)), '{cafe}'::text[], 'an accent makes no difference');
 
 -- A neighbourhood with one active café is as good as its name ----------------------------------------------------
-insert into public.cafes (id, brand_id, name, short_name, location, area, address, status) values
-  (pg_temp.id('c', 3), pg_temp.id('b', 2), 'Juniper Room', null,
+insert into public.cafes (has_card, id, brand_id, name, short_name, location, area, address, status) values
+  (true, pg_temp.id('c', 3), pg_temp.id('b', 2), 'Juniper Room', null,
    extensions.st_point(74.30, 31.55, 4326)::extensions.geography, 'Copse End', '7 Rowan Lane, Copse End', 'live');
 insert into public.events (id, community_id, cafe_id, title, description, starts_at, ends_at, capacity, status, audience)
 select pg_temp.id('e', n), pg_temp.id('a', 1), pg_temp.id('c', 3), t, 'A table in Copse End', now() + interval '6 days', now() + interval '6 days 2 hours', 10, 'confirmed', 'open'
@@ -242,8 +242,8 @@ select is(coalesce(pg_temp.as_person(w.n, k.q), '') ~* 'copse', false, 'one caf�
   cross join (select way, q from ways union all values ('its page', 'select public.event_page(pg_temp.id(''e'', 11))::text'), ('my data', 'select public.my_data()::text')) k;
 select is(pg_temp.as_person(w.n, $$select (e ->> 'area') || ', ' || (e -> 'cafe' ->> 'area') from public.event_page(pg_temp.id('e', 11)) e$$), 'Copse End, Copse End', 'one café: a verified person reads the neighbourhood: ' || w.n)
   from (values (2), (3), (4)) w(n);
-insert into public.cafes (id, brand_id, name, short_name, location, area, address, status) values
-  (pg_temp.id('c', 4), pg_temp.id('b', 1), 'Sorrel and Rye', null,
+insert into public.cafes (has_card, id, brand_id, name, short_name, location, area, address, status) values
+  (true, pg_temp.id('c', 4), pg_temp.id('b', 1), 'Sorrel and Rye', null,
    extensions.st_point(74.31, 31.55, 4326)::extensions.geography, 'Copse End', '9 Rowan Lane, Copse End', 'draft');
 select is(pg_temp.areas(), 'Lahore', 'a second that is not open yet does not count');
 update public.cafes set status = 'paused' where id = pg_temp.id('c', 4);

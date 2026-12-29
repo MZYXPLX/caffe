@@ -53,9 +53,9 @@ select n, load.id('cafe', n) as id, load.id('brand', 1 + (n - 1) % :brands) as b
        (array['Gulberg III','DHA Phase 5','Model Town','Johar Town','Bahria Town','Garden Town'])[1 + n % 6] as area
   from generate_series(1, :cafes) n;
 
-insert into public.cafes (id, brand_id, name, location, area, address, hours, status, created_at, live_at,
+insert into public.cafes (has_card, id, brand_id, name, location, area, address, hours, status, created_at, live_at,
                           building, paint, short_name)
-select c.id, c.brand_id, b.name || case when c.n > :brands then ' ' || c.area else '' end,
+select true, c.id, c.brand_id, b.name || case when c.n > :brands then ' ' || c.area else '' end,
        extensions.st_point(74.24 + random() * 0.2, 31.42 + random() * 0.15, 4326)::extensions.geography,
        c.area, c.n || ' Example Road, ' || c.area,
        (select jsonb_object_agg(d, '[["08:00", "23:30"]]'::jsonb) from unnest(array['mon','tue','wed','thu','fri','sat','sun']) d),

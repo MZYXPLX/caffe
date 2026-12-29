@@ -16,7 +16,7 @@ insert into public.brands (id, name, card_slots, reward_text, max_drinks_per_sca
   ('a0000000-0000-4000-8000-000000000003', 'Oakline', 10, '10 punches = 1 free drink and a pastry', 12);
 
 insert into public.cafes (id, brand_id, name, location, area, city, address, hours, status,
-    building, paint, short_name, description) values
+    building, paint, short_name, description, has_card) values
   (
     'c0000000-0000-4000-8000-000000000001',
     'a0000000-0000-4000-8000-000000000001',
@@ -26,7 +26,7 @@ insert into public.cafes (id, brand_id, name, location, area, city, address, hou
     '{"mon": [["08:00", "23:00"]], "tue": [["08:00", "23:00"]], "wed": [["08:00", "23:00"]],
       "thu": [["08:00", "23:00"]], "fri": [["08:00", "00:00"]], "sat": [["09:00", "00:00"]],
       "sun": [["09:00", "23:00"]]}',
-    'live', 'cottage', 'bottle', 'Grove', 'Slow mornings, single-origin coffee and a quiet upstairs room.'
+    'live', 'cottage', 'bottle', 'Grove', 'Slow mornings, single-origin coffee and a quiet upstairs room.', true
   ),
   (
     'c0000000-0000-4000-8000-000000000002',
@@ -37,7 +37,7 @@ insert into public.cafes (id, brand_id, name, location, area, city, address, hou
     '{"mon": [["10:00", "23:00"]], "tue": [["10:00", "23:00"]], "wed": [["10:00", "23:00"]],
       "thu": [["10:00", "23:30"]], "fri": [["10:00", "00:00"]], "sat": [["10:00", "00:00"]],
       "sun": [["12:00", "23:00"]]}',
-    'live', 'gardenCafe', 'olive', null, 'Small and bright, with a long table for groups.'
+    'live', 'gardenCafe', 'olive', null, 'Small and bright, with a long table for groups.', true
   ),
   (
     'c0000000-0000-4000-8000-000000000003',
@@ -48,7 +48,7 @@ insert into public.cafes (id, brand_id, name, location, area, city, address, hou
     '{"mon": [["07:00", "22:00"]], "tue": [["07:00", "22:00"]], "wed": [["07:00", "22:00"]],
       "thu": [["07:00", "22:00"]], "fri": [["07:00", "23:00"]], "sat": [["08:00", "23:00"]],
       "sun": [["08:00", "22:00"]]}',
-    'live', 'cornerShop', 'denim', null, 'Early coffee and fresh pastries.'
+    'live', 'cornerShop', 'denim', null, 'Early coffee and fresh pastries.', true
   ),
   (
     -- A second Oakline location that is not open yet, to show a draft café and a shared card.
@@ -58,7 +58,17 @@ insert into public.cafes (id, brand_id, name, location, area, city, address, hou
     extensions.st_point(74.3256, 31.4834, 4326)::extensions.geography,
     'Model Town', 'Lahore', 'Example address, Model Town',
     '{}',
-    'draft', 'roundCafe', 'cream', 'Oakline', null
+    'draft', 'roundCafe', 'cream', 'Oakline', null, true
+  ),
+  (
+    -- On the map without a punch card: no brand, no staff, no events, and hours nobody has told us.
+    'c0000000-0000-4000-8000-000000000005',
+    null,
+    'Fernhouse',
+    extensions.st_point(74.3461, 31.5129, 4326)::extensions.geography,
+    'Gulberg III', 'Lahore', 'Example address, Gulberg III',
+    '{}',
+    'live', 'pavementCafe', 'cream', null, null, false
   );
 
 -- The owner's account. A minimal auth.users row; the sign-up trigger creates public.users.

@@ -46,6 +46,12 @@ describe('parseCafeForm', () => {
     expect(result.ok && result.data.city).toBe('Lahore');
   });
 
+  it('lets a café that is there already go without a brand', () => {
+    const result = parseCafeForm(form({ ...valid, brand_id: '' }), true);
+    expect(result.ok && result.data.brand_id).toBeNull();
+    expect(parseCafeForm(form({ ...valid, brand_id: 'x' }), true).ok).toBe(false);
+  });
+
   it('needs a brand, a name and an area', () => {
     const result = parseCafeForm(form({ ...valid, brand_id: '', name: '', area: '' }));
     expect(result.ok).toBe(false);

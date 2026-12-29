@@ -27,6 +27,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { MapCafe, MapEvent, Place } from '../../data';
 import { knownPunches } from '../../lib/map/cafes';
 import {
+  hasCard,
   hoursLine,
   hoursStatus,
   isHere,
@@ -319,23 +320,25 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
             />
           </View>
 
-          <InnerBox style={styles.card}>
-            {cafe.punches === null ? (
-              // Board 8.1: what the café's card gives, in pink.
-              <Text variant="small" color="pink">
-                {`Your first drink here starts ${[8, 11].includes(cafe.slots) ? 'an' : 'a'} ${cafe.slots}-punch card`}
-              </Text>
-            ) : (
-              <>
-                <Text variant="small">Your card</Text>
-                <MiniPunchRow
-                  punches={knownPunches(cafe)}
-                  slots={cafe.slots}
-                  testID="cafe-sheet-card"
-                />
-              </>
-            )}
-          </InnerBox>
+          {hasCard(cafe) ? (
+            <InnerBox style={styles.card}>
+              {cafe.punches === null ? (
+                // Board 8.1: what the café's card gives, in pink.
+                <Text variant="small" color="pink">
+                  {`Your first drink here starts ${[8, 11].includes(cafe.slots) ? 'an' : 'a'} ${cafe.slots}-punch card`}
+                </Text>
+              ) : (
+                <>
+                  <Text variant="small">Your card</Text>
+                  <MiniPunchRow
+                    punches={knownPunches(cafe)}
+                    slots={cafe.slots}
+                    testID="cafe-sheet-card"
+                  />
+                </>
+              )}
+            </InnerBox>
+          ) : null}
           {here && large ? <HereLine name={cafe.name} /> : null}
         </ScrollView>
 

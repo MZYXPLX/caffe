@@ -71,7 +71,7 @@ An error. Decide by the code and by `details`, never by the message. Nothing was
 Locked, and this is all of it: `id`, `title`, `verify` true, `status`, `day`, `area`, `city`, `mine`, `button`.
 
 - `status`: `coming` until the start, `on` for 24 hours after it, then `over`. Or `cancelled`.
-- `area` is the neighbourhood, or null when it is far from every neighbourhood with a partner café: write the city alone.
+- `area` is the neighbourhood, or null when it is far from every neighbourhood with a café: write the city alone.
 - `people` is how many can come, without the starter. `going` is how many were accepted.
 - `starter` is a person, or null: they deleted their account, or the hangout started or was cancelled and the viewer is not in it.
 - `mine.status`: `starter`, `going`, `asked`, `declined` or `none`. `declined` is also somebody whom the starter removed: never say which.
@@ -116,6 +116,8 @@ Null for the starter, and for somebody who was declined: leave the button out.
 { "kind": "elsewhere", "name": "House 1, Example Road", "lat": 31.5, "lon": 74.3 }
 ```
 
+`brand_id` is null at a café without a brand.
+
 - `chat_id`: for the starter and the people going. Everything else about the chat is in `chat.md`. 21.10 hides "Open chat" until `going` is 1. Null once the chat was deleted, 30 days after it closed.
 
 **Never show `place` from a saved copy.** Leave it out of what the phone saves, or ask again first: somebody who was removed must not find it there.
@@ -145,7 +147,7 @@ cancel_hangout(p_hangout_id uuid)
 All three answer with `hangout_page`.
 
 - Title: one line of 1 to 60 characters. People: 2 to 8, without the starter. Time: still to come, and at most 14 days ahead (the whole of the 14th day in Lahore).
-- **The place** is a partner café, `p_cafe_id`, or free text of 1 to 120 characters with a point on the map: `p_place`, `p_lat` and `p_lon` together. Let the person put a pin on the map. With a café the other three are ignored.
+- **The place** is any café people can see, with a punch card or without, `p_cafe_id`, or free text of 1 to 120 characters with a point on the map: `p_place`, `p_lat` and `p_lon` together. Let the person put a pin on the map. With a café the other three are ignored.
 - **Women only:** offer it only when `my_verification().woman` is true.
 - `change_hangout`: null keeps what there is. Only before the start. Who can ask is fixed once somebody is going, and `p_people` cannot go below `going`.
 - A new time or place tells everybody going. They keep their place and can leave. A new title or number tells nobody.
@@ -223,8 +225,8 @@ Nothing of this comes back when a suspension or a ban is lifted or an account is
 ## Where it is, for people who are not accepted
 
 - A café gives its own neighbourhood.
-- For free text it is the neighbourhood of the nearest partner café, when that is within 3 km; further away only the city; more than 60 km from every partner café is refused (`22023 point`). It is worked out once, when the hangout is saved, and only the name is given: never a distance, never an order by distance.
-- Whether the place is a café or not is not told either: in a neighbourhood with one partner café it would say which.
+- For free text it is the neighbourhood of the nearest café on the map, when that is within 3 km; further away only the city; more than 60 km from every one is refused (`22023 point`). It is worked out once, when the hangout is saved, and only the name is given: never a distance, never an order by distance.
+- Whether the place is a café or not is not told either: in a neighbourhood with one café it would say which.
 
 ## What is kept
 

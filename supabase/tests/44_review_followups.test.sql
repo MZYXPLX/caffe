@@ -68,8 +68,8 @@ insert into public.admins (user_id) values (pg_temp.uid(5));
 insert into public.brands (id, name, card_slots, reward_text) values
   (pg_temp.id('b1', 1), 'Follow Brand', 6, '6 punches = 1 free drink');
 -- 11 live cafés in one area, so that three of them are popular, and one in another.
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.id('c1', n), pg_temp.id('b1', 1), 'Follow Café ' || lpad(n::text, 2, '0'),
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.id('c1', n), pg_temp.id('b1', 1), 'Follow Café ' || lpad(n::text, 2, '0'),
        extensions.st_point(74.34, 31.51, 4326)::extensions.geography,
        case when n <= 11 then 'Follow Area' else 'Other Area' end, 'Followton', 'live'
   from generate_series(1, 12) n;

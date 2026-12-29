@@ -87,7 +87,8 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
           </p>
           <h1>{cafe.name}</h1>
           <p className="muted">
-            {cafe.brands?.name} · {cafe.area} <StatusChip status={cafe.status} />
+            {cafe.brands ? `${cafe.brands.name} · ` : ''}
+            {cafe.area} <StatusChip status={cafe.status} />
           </p>
         </div>
       </div>
@@ -313,7 +314,7 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
           brands={brands ?? []}
           submitLabel="Save café"
           initial={{
-            brand_id: cafe.brand_id,
+            brand_id: cafe.brand_id ?? '',
             name: cafe.name,
             short_name: cafe.short_name ?? '',
             description: cafe.description ?? '',

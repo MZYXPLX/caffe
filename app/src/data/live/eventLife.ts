@@ -513,7 +513,7 @@ export function liveEventLife({
           .eq('id', communityId)
           .maybeSingle(),
         db.rpc('organiser_events', { p_community_id: communityId }),
-        db.rpc('explore_cafes', {}),
+        db.rpc('explore_map', {}),
         db
           .from('community_roles')
           .select('display_name')
@@ -529,10 +529,13 @@ export function liveEventLife({
       const c = community.data;
       if (!c || !items || !reach) return null;
       const now = new Date();
-      const cafes = ((explore.data ?? []) as ExploreRow[]).map((row) => ({
-        ...mapCafeOf(row, place, now),
-        week: weekHoursOf(row.hours),
-      }));
+      // Events are at cafés with a punch card. Hours nobody confirmed say nothing, as on the server.
+      const cafes = ((explore.data ?? []) as unknown as ExploreRow[])
+        .filter((row) => row.has_card)
+        .map((row) => ({
+          ...mapCafeOf(row, place, now),
+          week: weekHoursOf(row.hours_confirmed ? row.hours : {}),
+        }));
       const mark = { id: c.id, name: c.name, kind: c.kind, initials: initials(c.name) };
       return {
         community: {

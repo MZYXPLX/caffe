@@ -30,8 +30,8 @@ end $$;
 insert into auth.users (id, phone) values (pg_temp.uid(1), '923008400001'), (pg_temp.uid(2), '923008400002');
 insert into public.admins (user_id) values (pg_temp.uid(2));
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.id('b1', 1), 'Switch Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-values (pg_temp.id('c1', 1), pg_temp.id('b1', 1), 'Switch Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Switch Area', 'Lahore', 'live');
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+values (true, pg_temp.id('c1', 1), pg_temp.id('b1', 1), 'Switch Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Switch Area', 'Lahore', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name) values (pg_temp.id('f1', 1), pg_temp.id('c1', 1), 'Barista');
 insert into public.counter_devices (id, cafe_id) values (pg_temp.id('a7', 1), pg_temp.id('c1', 1));
 insert into private.staff_shifts (token_hash, counter_device_id, cafe_id, cafe_staff_id, expires_at)

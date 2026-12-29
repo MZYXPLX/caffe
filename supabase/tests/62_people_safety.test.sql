@@ -76,8 +76,8 @@ select set_config('commotion.tell_nobody', 'on', true);
 insert into public.communities (id, name, slug, kind, tag, area, often) values (pg_temp.uid(100), 'Safe Circle', 'safe-circle', 'Book circle', 'Books', 'Safe Area', 'Every Thursday');
 insert into public.community_members (community_id, user_id) select pg_temp.uid(100), pg_temp.uid(n) from generate_series(1, 3) n;
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(200), 'Safe Brand', 6, 'One free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-values (pg_temp.uid(201), pg_temp.uid(200), 'Safe Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Safe Area', 'Safeville', 'live');
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+values (true, pg_temp.uid(201), pg_temp.uid(200), 'Safe Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Safe Area', 'Safeville', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role) values (pg_temp.uid(202), pg_temp.uid(201), 'Barista', 'barista');
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status)
 values (pg_temp.uid(300), pg_temp.uid(100), pg_temp.uid(201), 'Evening', now() + interval '2 days', now() + interval '2 days 2 hours', 10, 'confirmed');

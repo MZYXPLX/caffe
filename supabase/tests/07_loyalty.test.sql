@@ -125,14 +125,14 @@ insert into public.brands (id, name, card_slots, reward_text, max_drinks_per_sca
   (pg_temp.brand(2), 'Small Brand', 8, '8 punches = 1 free drink', 5),
   (pg_temp.brand(3), 'North Brand', 6, '6 punches = 1 free drink', 20);
 
-insert into public.cafes (id, brand_id, name, location, area, city, status) values
-  (pg_temp.cafe(1), pg_temp.brand(1), 'Chain Gulberg',
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status) values
+  (true, pg_temp.cafe(1), pg_temp.brand(1), 'Chain Gulberg',
    extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Gulberg III', 'Lahore', 'live'),
-  (pg_temp.cafe(2), pg_temp.brand(1), 'Chain DHA',
+  (true, pg_temp.cafe(2), pg_temp.brand(1), 'Chain DHA',
    extensions.st_point(74.40, 31.46, 4326)::extensions.geography, 'DHA Phase 5', 'Lahore', 'live'),
-  (pg_temp.cafe(3), pg_temp.brand(2), 'Small Café',
+  (true, pg_temp.cafe(3), pg_temp.brand(2), 'Small Café',
    extensions.st_point(74.35, 31.52, 4326)::extensions.geography, 'Gulberg III', 'Lahore', 'live'),
-  (pg_temp.cafe(4), pg_temp.brand(3), 'North Café',
+  (true, pg_temp.cafe(4), pg_temp.brand(3), 'North Café',
    extensions.st_point(73.05, 33.72, 4326)::extensions.geography, 'F-7', 'Islamabad', 'live');
 
 insert into public.cafe_staff (id, cafe_id, user_id, display_name, role, removed_at) values

@@ -12,8 +12,8 @@ insert into auth.users (id, phone) values
 insert into public.brands (id, name, card_slots, reward_text)
 values ('b1000000-0000-4000-8000-000000000001', 'Test Brand', 8, '8 punches = 1 free drink');
 
-insert into public.cafes (id, brand_id, name, location, area)
-values ('c1000000-0000-4000-8000-000000000001', 'b1000000-0000-4000-8000-000000000001',
+insert into public.cafes (has_card, id, brand_id, name, location, area)
+values (true, 'c1000000-0000-4000-8000-000000000001', 'b1000000-0000-4000-8000-000000000001',
         'Test Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Gulberg III');
 
 insert into public.devices (id, user_id, platform)

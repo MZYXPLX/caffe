@@ -88,7 +88,7 @@ const score = () => ({
   rating: list.length >= 5 ? 4.25 : null,
   rank: list.length >= 5 ? { area: 'Gulberg III', in_area: 2, in_city: 14 } : null,
 });
-/** The café as explore_cafes and cafe_page give it: they know no ratings and ranks. */
+/** The café as explore_map and cafe_page give it: they know no ratings and ranks. */
 const CAFE_ROW = {
   id: CAFE,
   name: 'Grove Coffee',
@@ -100,6 +100,8 @@ const CAFE_ROW = {
   building: 'cottage',
   paint: 'olive',
   hours: null,
+  has_card: true,
+  hours_confirmed: true,
   slots: 6,
   punches: null,
   reward_ready: false,
@@ -123,7 +125,7 @@ function answer(name: string, args: Args) {
   const found = list.find((r) => r.id === args.p_review_id);
   const at = args.p_cafe_id === CAFE;
   switch (name) {
-    case 'explore_cafes':
+    case 'explore_map':
       return ok([CAFE_ROW]);
     case 'cafe_page':
       return ok(
@@ -264,7 +266,7 @@ const mockDb = {
   rpc: async (name: string, args: Args) => {
     calls.push({ name, args });
     // Signed-out people may read a café on the real server, and nothing about its reviews.
-    if (!mockUser && !['cafe_page', 'explore_cafes'].includes(name)) return fail('42501');
+    if (!mockUser && !['cafe_page', 'explore_map'].includes(name)) return fail('42501');
     return offline ? NETWORK : answer(name, args);
   },
   auth: {
