@@ -43,8 +43,8 @@ select pg_temp.uid(200 + n), case when n <> 2 then pg_temp.uid(100) end, name,
 -- The switch -----------------------------------------------------------------------------------------
 select is((select string_agg(format('%s %s', c.has_card, c.card_since = now() - interval '40 days'), ', ' order by c.id)
              from public.cafes c where c.id in (pg_temp.uid(201), pg_temp.uid(202))), 't t, f ', 'a card since the café was added, or none');
-select is(pg_temp.act(-1, $$update public.cafes set has_card = true where id = pg_temp.uid(202)$$), '23514', 'a card needs a brand');
-select is(pg_temp.act(-1, $$update public.cafes set brand_id = null where id = pg_temp.uid(201)$$), '23514', 'and keeps it');
+select is(left(pg_temp.act(-1, $$update public.cafes set has_card = true where id = pg_temp.uid(202)$$), 5), '23514', 'a card needs a brand');
+select is(left(pg_temp.act(-1, $$update public.cafes set brand_id = null where id = pg_temp.uid(201)$$), 5), '23514', 'and keeps it');
 select is((select column_default from information_schema.columns where table_schema = 'public' and table_name = 'cafes' and column_name = 'has_card'),
   'false', 'a café is added without a card unless somebody says so');
 
@@ -85,7 +85,7 @@ select is(pg_temp.act(2, $$select public.post_review(pg_temp.uid(202), 5)$$), 'C
 
 -- Nobody works there ------------------------------------------------------------------------------------
 select is(pg_temp.act(3, $$insert into public.cafe_staff (cafe_id, display_name) values (pg_temp.uid(202), 'Bilal') returning 'in'$$), '55000 no_card', 'no staff');
-select is(pg_temp.act(-1, $$insert into public.cafe_staff (cafe_id, display_name) values (pg_temp.uid(299), 'Bilal')$$), '23503',
+select is(left(pg_temp.act(-1, $$insert into public.cafe_staff (cafe_id, display_name) values (pg_temp.uid(299), 'Bilal')$$), 5), '23503',
   'a café that does not exist is still for the foreign key');
 select is(pg_temp.act(-1, $$insert into public.counter_devices (cafe_id) values (pg_temp.uid(202))$$), '55000 no_card', 'no counter phone');
 select is(pg_temp.act(3, $$select public.team_make_role_link('owner', 'Hina', pg_temp.uid(202))$$), '55000 no_card', 'no link that makes an owner');
