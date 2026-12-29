@@ -19,7 +19,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Current task
 
-**PM 13, since 29 Dec 2026. Piece 1 is merged and on the owner's phone; only the owner's test of it is left.** No helper is running and nothing is half built.
+**PM 13, since 29 Dec 2026. Piece 1 is merged and on the owner's phone; the owner's test and one small gap are left.**
 
 | Piece 1 | Where it stands |
 |---|---|
@@ -31,6 +31,8 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 **On the owner's phone:** update group `dd8d678e`, from `main`. No new build was needed.
 
 **Left for piece 1, the owner on their phone:** a new verification video (Profile, the row about their check, a new picture and video), sent without the app closing; and whether the notification came. If the video fails, the next opening of "Verify it's you" offers "Copy the report".
+
+**One gap in counter mode, being built** (branch `counter-pin-first`): the owner has no PIN on the test database, so on their one phone the counter could still not be turned off there. Manage café will say so before the code is used. Until a PIN is set (`set_staff_pin`, `supabase/README.md`), they should not make their own phone the counter.
 
 **How the pieces come.** The owner's brainstorm session, called "Brainstorm", sends one piece at a time on the owner's word (D151). Report to it when a piece is merged and on the phone, then wait for the next. It cannot say yes for the owner: production, spending, stores, anything public, and changes to `CLAUDE.md` need the owner's own word in the PM's chat.
 
