@@ -428,6 +428,21 @@ describe('Help (7.10)', () => {
 });
 
 describe('Ask for notifications (18.3)', () => {
+  it('keeps both buttons below the part that scrolls, so a small phone never cuts them', async () => {
+    await openBoard('7.3 Profile and settings');
+    await renderRouter(app, { initialUrl: '/ask-notifications' });
+    await settle();
+    const scrolls = (from: ReturnType<typeof screen.getByTestId>) => {
+      for (let node = from.parent; node; node = node.parent) {
+        if (node.type === 'RCTScrollView') return true;
+      }
+      return false;
+    };
+    expect(scrolls(screen.getByText('No adverts, ever.'))).toBe(true);
+    expect(scrolls(screen.getByTestId('ask-turn-on'))).toBe(false);
+    expect(scrolls(screen.getByTestId('ask-not-now'))).toBe(false);
+  });
+
   it('is due after the first punch, counts as asked, and turns them on', async () => {
     await openBoard('7.3 Profile and settings');
     expect(await dataSource().account.askDue()).toBe(false);

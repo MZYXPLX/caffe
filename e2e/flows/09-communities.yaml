@@ -1,7 +1,8 @@
 # Communities: join one, say you are going to its next event, cancel, leave. Every count is checked
 # before and after. Hira is in no community and was never asked about showing her name, so the
 # question (12.14) comes at her first Going and never again. Then the same in the first version, and
-# a report of the event.
+# a report of the event. The notifications question (18.3) shows at most twice: at her next Going (it
+# never comes with 12.14), and once more after her first full card.
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
@@ -26,15 +27,16 @@ appId: app.thecommotion.staging
     notVisible: {id: name-ask}
     timeout: 15000
 - runFlow: common/community-is-going.yaml
+# Never with the question about her name.
+- runFlow: common/ask-stays-away.yaml
 - runFlow: common/community-cancel.yaml
 # Going a second time does not ask for her name again.
 - scrollUntilVisible:
     element: 'Going'
 - tapOn: 'Going'
-# The notifications question (18.3) would come here. It stays away while pushes do not work (D111,
-# PUSHES_WORK in app/src/lib/firstVersion.ts); the day they do, this answers it with ask-not-now.
+# The notifications question, the first time.
+- runFlow: common/ask-answer.yaml
 - runFlow: common/community-is-going.yaml
-- assertNotVisible: {id: ask-notifications}
 - runFlow: common/community-cancel.yaml
 - runFlow: common/community-leave.yaml
 # The first version: Communities is the third of four tabs, and the same path works.
@@ -59,6 +61,8 @@ appId: app.thecommotion.staging
     visible: {id: home-ticket}
     timeout: 15000
 - runFlow: common/community-going.yaml
+# Asked once already, and no card is full yet.
+- runFlow: common/ask-stays-away.yaml
 - runFlow: common/community-is-going.yaml
 - runFlow: common/community-cancel.yaml
 # Report the event, then back to its page (12.11).
@@ -83,3 +87,33 @@ appId: app.thecommotion.staging
     timeout: 15000
 - runFlow: common/community-leave.yaml
 - assertVisible: {id: tab-bar}
+
+# 15 drinks at Grove Coffee fill her first card. Done on the punches asks the second and last time.
+- runFlow: common/preview-barista.yaml
+- tapOn: '15'
+- runFlow: common/back.yaml
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible: {id: check-in}
+    timeout: 15000
+- tapOn: {id: check-in}
+- extendedWaitUntil:
+    visible: {id: check-in-success}
+    timeout: 45000
+- scrollUntilVisible:
+    element: {id: success-done}
+- tapOn: {id: success-done}
+- runFlow: common/ask-answer.yaml
+# More full cards, and it never asks again. The counter takes a code once, so this waits for the next.
+- extendedWaitUntil:
+    visible: {id: check-in}
+    timeout: 15000
+- tapOn: {id: check-in}
+- extendedWaitUntil:
+    visible: {id: check-in-success}
+    timeout: 45000
+- scrollUntilVisible:
+    element: {id: success-done}
+- tapOn: {id: success-done}
+- runFlow: common/ask-stays-away.yaml
+- assertVisible: {id: home}

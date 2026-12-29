@@ -58,6 +58,7 @@ export default function AskLocationScreen() {
     <FormScreen
       testID={blocked ? 'location-blocked' : 'ask-location'}
       street
+      pinFooter
       footer={
         <>
           {blocked ? (

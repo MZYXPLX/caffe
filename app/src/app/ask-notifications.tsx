@@ -54,6 +54,7 @@ function AskNotifications() {
   return (
     <FormScreen
       testID="ask-notifications"
+      pinFooter
       footer={
         <>
           <Button

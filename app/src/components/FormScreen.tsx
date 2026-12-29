@@ -23,6 +23,8 @@ export type FormScreenProps = {
   children: ReactNode;
   /** The screen's one primary action, kept at the bottom. */
   footer?: ReactNode;
+  /** The footer stays on the screen and only the content above it scrolls (page 18). */
+  pinFooter?: boolean;
   onBack?: () => void;
   /** Top bar title, for screens such as Profile that show one beside the back button. */
   title?: string;
@@ -46,6 +48,7 @@ export type FormScreenProps = {
 export function FormScreen({
   children,
   footer,
+  pinFooter = false,
   onBack,
   title,
   action,
@@ -74,7 +77,7 @@ export function FormScreen({
           styles.content,
           {
             paddingTop: insets.top + FORM_TOP,
-            paddingBottom: insets.bottom + bottomSpace,
+            paddingBottom: pinFooter ? space[6] : insets.bottom + bottomSpace,
             paddingHorizontal: gutter,
           },
         ]}
@@ -101,8 +104,22 @@ export function FormScreen({
         ) : null}
         <View style={[styles.body, fill ? styles.fill : null]}>{children}</View>
         {fill ? null : <View style={styles.spacer} />}
-        {footer ? <View style={styles.footer}>{footer}</View> : null}
+        {footer && !pinFooter ? <View style={styles.footer}>{footer}</View> : null}
       </ScreenScroll>
+      {footer && pinFooter ? (
+        <View
+          style={[
+            styles.footer,
+            {
+              paddingTop: space[3],
+              paddingBottom: insets.bottom + bottomSpace,
+              paddingHorizontal: gutter,
+            },
+          ]}
+        >
+          {footer}
+        </View>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }

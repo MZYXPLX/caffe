@@ -1,6 +1,7 @@
 # The first version, which is what the store version shows: everything that works from end to end (D119,
 # D130), with the wallet as the ticket in the top bar, and nothing unfinished within reach. What it
-# still leaves out: Help, reports of a community or an event, and what waits for pushes. A customer who
+# still leaves out: Help, reports of a community or an event and, on the iPhone, what waits for pushes
+# (PUSHES_WORK in app/src/lib/firstVersion.ts). A customer who
 # is no owner and no organiser sees neither area. Then the switch goes off and Help is back.
 appId: app.thecommotion.staging
 ---
@@ -108,8 +109,8 @@ appId: app.thecommotion.staging
     timeout: 15000
 - assertNotVisible: 'Manage.*'
 # Profile has her page, her name, the switch for showing it, friends and the people she blocked, her
-# data, Delete account and Sign out. No push switches, no Help, and nothing to hide from. Delete account opens; flow 11 goes
-# through it.
+# data, Delete account and Sign out. Push switches on Android only, no Help, and nothing to hide from.
+# Delete account opens; flow 11 goes through it.
 - assertVisible: {id: profile-page}
 - scrollUntilVisible:
     element: {id: profile-name}
@@ -117,6 +118,19 @@ appId: app.thecommotion.staging
     element: {id: toggle-show-name}
     centerElement: true
 - assertNotVisible: {id: toggle-hide-boards}
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element: {id: toggle-punches}
+          centerElement: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertNotVisible: {id: toggle-punches}
+      - assertNotVisible: 'Notifications.*'
 - scrollUntilVisible:
     element: {id: profile-blocked}
     centerElement: true
@@ -129,9 +143,7 @@ appId: app.thecommotion.staging
 - runFlow:
     file: common/near-the-end.yaml
     env: {ID: profile-delete}
-- assertNotVisible: {id: toggle-punches}
 - assertNotVisible: {id: phone-settings}
-- assertNotVisible: 'Notifications.*'
 - assertNotVisible: {id: profile-help}
 - tapOn: {id: profile-delete}
 - extendedWaitUntil:
@@ -144,17 +156,28 @@ appId: app.thecommotion.staging
 - scrollUntilVisible:
     element: {id: sign-out}
 - assertNotVisible: 'Manage.*'
-- assertNotVisible: 'Notifications.*'
 - assertNotVisible: {id: profile-help}
-# A link to a hidden screen lands on Home: the Leaderboard and what is in it, the question about
-# notifications (18.3) and Help.
+# A link to a hidden screen lands on Home: the Leaderboard and what is in it, and Help.
 - runFlow:
     file: common/hidden-link.yaml
     env: {LINK: caffe://leaderboard}
 - runFlow:
     file: common/hidden-link.yaml
     env: {LINK: caffe://leaderboard/result/2026-11}
+# The question about notifications (18.3) is no hidden screen on Android: its link opens it, and Not
+# now goes back to Home. On the iPhone the link still shows Home.
 - runFlow:
+    when:
+      platform: Android
+    commands:
+      - openLink: caffe://ask-notifications
+      - runFlow: common/ask-answer.yaml
+      - extendedWaitUntil:
+          visible: {id: home-ticket}
+          timeout: 15000
+- runFlow:
+    when:
+      platform: iOS
     file: common/hidden-link.yaml
     env: {LINK: caffe://ask-notifications}
 - runFlow:
