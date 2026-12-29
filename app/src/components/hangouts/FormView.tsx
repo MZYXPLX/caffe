@@ -1,4 +1,4 @@
-// Start a hangout (21.3) and Change a hangout (21.16): the same fields, and over them the step that
+// Start or plan a hangout (21.3) and Change a hangout (21.16): the same fields, and over them the step that
 // picks the place (21.4). What is typed stays here until it is posted, also when posting fails.
 import type { LucideIcon } from 'lucide-react-native';
 import { Calendar, ChevronRight, Clock, Info, MapPin } from 'lucide-react-native';
@@ -44,6 +44,12 @@ import { Body, Button, Heading, Icon, PressableScale, Stepper, Text, useLargeTex
 
 /** The place on the form. `draft` null: where it is now, which is not sent again. */
 export type PlaceField = { draft: PlaceDraft | null; name: string; area: string };
+/** A café as the place. */
+export const atCafe = (cafe: Pick<MapCafe, 'id' | 'name' | 'area'>): PlaceField => ({
+  draft: { kind: 'cafe', cafeId: cafe.id, name: cafe.name, area: cafe.area },
+  name: cafe.name,
+  area: cafe.area,
+});
 export type HangoutFields = {
   title: string;
   /** Midnight of the day. */
@@ -88,6 +94,7 @@ const FIELD_OF: Partial<Record<HangoutRefusal, 'title' | 'when' | 'place' | 'peo
 
 export function HangoutFormView({
   change = false,
+  heading = 'Start a hangout',
   start,
   cafes,
   women,
@@ -102,8 +109,10 @@ export function HangoutFormView({
   onSend,
 }: {
   change?: boolean;
+  /** Of a new one: the words of the button that led to the form. */
+  heading?: string;
   start: HangoutFields;
-  /** Every partner café in the city, by rank. */
+  /** Every café in the city, by rank. */
   cafes: Loaded<RankedCafes | null>;
   /** A verified woman, who alone can ask women only. */
   women: boolean;
@@ -128,7 +137,7 @@ export function HangoutFormView({
   const large = useLargeText();
   const set = (some: Partial<HangoutFields>) => setFields((all) => ({ ...all, ...some }));
 
-  const barTitle = change ? 'Change hangout' : 'Start a hangout';
+  const barTitle = change ? 'Change hangout' : heading;
 
   if (placing) {
     return (
@@ -437,11 +446,7 @@ function PlaceView({
   // A spot in the area: the server names the area again from it. It is no place anybody is sent to.
   const spot = near.find((c) => c.area === area);
   const picked: PlaceField | null = cafe
-    ? {
-        draft: { kind: 'cafe', cafeId: cafe.id, name: cafe.name, area: cafe.area },
-        name: cafe.name,
-        area: cafe.area,
-      }
+    ? atCafe(cafe)
     : written && spot
       ? {
           draft: {
@@ -472,14 +477,12 @@ function PlaceView({
         <View style={styles.head}>
           <Heading accessibilityRole="header">Where?</Heading>
           <Text variant="small" color="textMuted">
-            A partner café, or anywhere else
+            A café, or anywhere else
           </Text>
         </View>
         <View style={styles.section}>
           <Heading level="section">
-            {near.length > 0 && near[0]!.walkMinutes === null
-              ? 'Partner cafés'
-              : 'Partner cafés near you'}
+            {near.length > 0 && near[0]!.walkMinutes === null ? 'Cafés' : 'Cafés near you'}
           </Heading>
           {cafes.status === 'loading' ? <RankedListOutline /> : null}
           {cafes.status === 'error' ? <ReadFailed plain needs="The list of cafés needs" /> : null}
@@ -487,7 +490,7 @@ function PlaceView({
             <CafeChoice
               roomy
               cafes={shown}
-              label="Partner cafés"
+              label="Cafés"
               value={cafeId}
               onChange={(id) => {
                 setCafeId(id);
@@ -499,7 +502,7 @@ function PlaceView({
             <Button
               variant="secondary"
               size="compact"
-              label={`Show all ${near.length} partner cafés`}
+              label={`Show all ${near.length} cafés`}
               onPress={() => setEvery(true)}
               testID="place-all"
             />

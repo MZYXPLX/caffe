@@ -42,7 +42,9 @@ export function CheckInSection({
               {here ? `You are at ${cafe.name}` : `Nearest café: ${cafe.name}`}
             </Text>
             {here && startedToday ? (
-              <Text variant="small">Ordering another drink? Check in and it adds a punch.</Text>
+              <Text variant="small">
+                Ordering another drink? Show your card and it adds a punch.
+              </Text>
             ) : card ? (
               <MiniPunchRow punches={card.punches} slots={card.slots} />
             ) : null}
@@ -54,18 +56,13 @@ export function CheckInSection({
           </View>
         </View>
         {here ? (
-          <Button
-            label={`Check in at ${cafe.shortName}`}
-            icon={ScanLine}
-            onPress={onCheckIn}
-            testID="check-in"
-          />
+          <Button label="Show my card" icon={ScanLine} onPress={onCheckIn} testID="check-in" />
         ) : (
           <>
             <Button
               label={`Route to ${cafe.shortName}`}
               icon={Navigation}
-              onPress={() => directions.open(place)}
+              onPress={() => directions.open({ ...place, name: cafe.name })}
               accessibilityLabel={routeSpokenLabel(cafe.name, walkMinutes)}
               testID="route"
             />

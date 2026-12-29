@@ -1,6 +1,6 @@
 // S1 step 7: Wallet in the real router, a page with no tab. A card opens its page over it, with the
 // list kept under it; a reward opens its page, and its code opens over the whole screen. The café
-// page's "Open my card" crosses between the tabs; a card's Route opens Google Maps.
+// page's punch card crosses between the tabs; a card's Route opens Google Maps.
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
@@ -79,10 +79,12 @@ describe('Wallet in the app', () => {
     expect(view.getPathname()).toBe('/wallet/lantern/reward');
   });
 
-  it('opens the card from the café page’s "Open my card"', async () => {
+  it('opens the card from the punch card on the café page', async () => {
     const view = await renderRouter(app, { initialUrl: '/explore/cafe/grove-coffee' });
     await settle();
-    await fireEvent.press(screen.getByRole('button', { name: 'Open my card' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: /^Your Grove punch card, .* Opens the card$/ }),
+    );
     await settle();
     expect(view.getPathname()).toBe('/wallet/grove-coffee');
     expect(screen.getByText('Grove Coffee card')).toBeOnTheScreen();

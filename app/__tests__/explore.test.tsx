@@ -121,10 +121,10 @@ const JUNIPER =
   'Juniper, counts toward your challenge, Try 3 partner cafés you have not visited, 7 min walk, open until 10 pm';
 /** Route as a screen reader hears it (canvas 4a): it opens Google Maps. */
 const ROUTE = 'Route to Grove Coffee, 4 min walk. Opens Google Maps';
-/** Google Maps walking directions to a café: its coordinates and nothing else. */
+/** Google Maps walking directions to a café: its name together with its position. */
 function mapsLink(id: string) {
-  const { lat, lon } = boardExplore().cafes.find((cafe) => cafe.id === id)!;
-  const at = `${lat.toFixed(6)},${lon.toFixed(6)}`;
+  const { lat, lon, name } = boardExplore().cafes.find((cafe) => cafe.id === id)!;
+  const at = encodeURIComponent(`${name}, ${lat.toFixed(6)},${lon.toFixed(6)}`);
   return `https://www.google.com/maps/dir/?api=1&destination=${at}&travelmode=walking`;
 }
 
@@ -565,7 +565,7 @@ describe('3f 360 wide', () => {
   });
 });
 
-describe('4a the café sheet', () => {
+describe('8.1 the café sheet', () => {
   it('rises on a tap on the café in focus, with the bar and filters still above', async () => {
     await renderExplore();
     await press(GROVE);
@@ -648,18 +648,28 @@ describe('4a the café sheet', () => {
     expect(screen.queryByTestId('cafe-sheet')).toBeNull();
   });
 
-  it('shows the rating, hours, your card and the route', async () => {
+  it('shows the rating, hours, your card and the two buttons', async () => {
     await renderExplore('8.1 Café sheet, open');
     expect(sheet().getByLabelText('Open')).toBeOnTheScreen();
-    expect(sheet().queryByLabelText('New')).toBeNull();
-    expect(sheet().getByText('4.6 (128) · #2 in Gulberg · 4 min walk')).toBeOnTheScreen();
+    const rating = within(sheet().getByTestId('cafe-rating-line'));
+    expect(rating.getByText('4.6')).toHaveStyle({ color: colors.white });
+    expect(rating.getByText('#2 in Gulberg')).toBeOnTheScreen();
+    expect(rating.getByText('128 reviews')).toBeOnTheScreen();
     expect(sheet().getByText('Open until 6 pm')).toHaveStyle({ color: colors.text });
-    expect(sheet().getByText('Your card')).toBeOnTheScreen();
-    expect(sheet().getByLabelText('4 of 6 punches, 2 more for your reward')).toBeOnTheScreen();
+    expect(sheet().getByText('2 more for your reward')).toHaveStyle({ color: colors.pink });
+    expect(sheet().getByText('4 of 6')).toHaveStyle({ color: colors.pink });
     expect(sheet().getByRole('button', { name: ROUTE })).toBeOnTheScreen();
-    expect(sheet().getByText('Route in Google Maps · 4 min')).toBeOnTheScreen();
-    expect(sheet().queryByText(/^You are at/)).toBeNull();
-    expect(sheet().queryByRole('button', { name: /^Check in/ })).toBeNull();
+    expect(sheet().getByText('Route · 4\u00A0min')).toBeOnTheScreen();
+    expect(sheet().getByRole('button', { name: 'Plan a hangout at Grove Coffee' })).toBeEnabled();
+    expect(sheet().queryByText(/[Cc]heck in/)).toBeNull();
+  });
+
+  it('opens the card from its cups, and the page at Rating and rank from the rating', async () => {
+    await renderExplore('8.1 Café sheet, open');
+    await press('Your Grove punch card, 4 of 6 punches, 2 more for your reward. Opens the card');
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/wallet/grove-coffee');
+    await press(/Go to rating and rank$/);
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/explore/cafe/grove-coffee?at=rating');
   });
 
   it('is about 40% of the screen, 24 round, borderless, 8 above the tab bar', async () => {
@@ -730,23 +740,28 @@ describe('4a the café sheet', () => {
     expect(screen.getByTestId('map-card')).toBeOnTheScreen();
   });
 
-  it('says there is no card yet at a café where you hold none', async () => {
+  it('shows the cups to come and what a full card gives where you hold none', async () => {
     await renderExplore();
     await press('Next café, further up the map');
     await fireEvent.press(screen.getByTestId('hut-juniper'));
-    expect(sheet().getByText('Your first drink here starts an 8-punch card')).toBeOnTheScreen();
-    expect(sheet().queryByText('Your card')).toBeNull();
+    expect(sheet().getByText('8 punches = 1 free drink')).toHaveStyle({ color: colors.text });
+    expect(sheet().queryByRole('button', { name: /Opens the card/ })).toBeNull();
+    expect(sheet().queryByTestId('ask-card')).toBeNull();
   });
 
-  it('asks for location before a route when location is off', async () => {
+  it('offers to turn location on over the route when it is off', async () => {
     await renderExplore('5.9 Explore, location off');
     await press('Next café, further up the map');
     await fireEvent.press(screen.getByTestId('hut-grove-coffee'));
-    expect(sheet().getByText('4.6 (128) · #2 in Gulberg')).toBeOnTheScreen();
+    // Google Maps knows where they are: the route is there without it.
+    expect(
+      sheet().getByRole('button', { name: 'Route to Grove Coffee. Opens Google Maps' }),
+    ).toBeEnabled();
     // One burgundy button: the banner's Turn on steps aside while the sheet is up.
     expect(screen.queryByTestId('location-off')).toBeNull();
-    await press('Turn on location');
+    await press('Turn on location to see how far it is');
     await act(async () => {});
+    expect(sheet().queryByTestId('cafe-turn-on-location')).toBeNull();
     expect(sheet().getByRole('button', { name: ROUTE })).toBeOnTheScreen();
   });
 
@@ -772,52 +787,48 @@ describe('4a the café sheet', () => {
   });
 });
 
-describe('4b to 4d the café sheet, by state', () => {
-  it('4b says when it closes, in caution, with the Closing soon chip', async () => {
+describe('8.2 to 8.4 the café sheet, by state', () => {
+  it('8.2 says when it closes, in caution, with the Closing soon chip', async () => {
     await renderExplore('8.2 Café sheet, closing soon');
     expect(sheet().getByLabelText('Closing soon')).toBeOnTheScreen();
     expect(sheet().queryByLabelText('Open')).toBeNull();
-    expect(sheet().getByText('Closing at 6 pm, in 25 min')).toHaveStyle({ color: colors.caution });
-    expect(sheet().getByRole('button', { name: ROUTE })).toBeOnTheScreen();
-  });
-
-  it('4c says when it opens again, muted, with the Closed chip', async () => {
-    await renderExplore('8.3 Café sheet, closed');
-    expect(sheet().getByLabelText('Closed')).toBeOnTheScreen();
-    expect(sheet().getByText('Closed now · opens 7:30 am tomorrow')).toHaveStyle({
-      color: colors.textMuted,
+    expect(sheet().getByText('Closes at 6 pm, in 25 min')).toHaveStyle({
+      fontFamily: 'AtkinsonHyperlegibleNext_600SemiBold',
     });
     expect(sheet().getByRole('button', { name: ROUTE })).toBeOnTheScreen();
   });
 
-  it('4d shows New, not a rank, under 5 reviews', async () => {
+  it('8.3 says when it opens again, with the Closed chip', async () => {
+    await renderExplore('8.3 Café sheet, closed');
+    expect(sheet().getByLabelText('Closed')).toBeOnTheScreen();
+    expect(sheet().getByText('Closed now · opens 7:30 am tomorrow')).toBeOnTheScreen();
+    expect(sheet().getByRole('button', { name: ROUTE })).toBeOnTheScreen();
+  });
+
+  it('8.4 shows New, not a rank, under 5 reviews', async () => {
     await renderExplore('8.4 Café sheet, a new café');
     expect(sheet().getByLabelText('Open')).toBeOnTheScreen();
-    expect(sheet().getByLabelText('New')).toBeOnTheScreen();
-    expect(sheet().getByText('New, not ranked yet · 4 min walk')).toBeOnTheScreen();
+    const rating = within(sheet().getByTestId('cafe-rating-line'));
+    expect(rating.getByText('New')).toBeOnTheScreen();
+    expect(rating.getByText('not ranked yet')).toBeOnTheScreen();
     expect(sheet().queryByText(/#2 in Gulberg/)).toBeNull();
   });
 });
 
-describe('4f you are here', () => {
-  it('makes Check in the main action within 150 m', async () => {
-    await renderExplore('8.5 Café sheet, you are here');
-    expect(sheet().getByText('You are at Grove Coffee')).toBeOnTheScreen();
-    expect(sheet().getByText('4.6 (128) · #2 in Gulberg')).toBeOnTheScreen();
-    expect(sheet().queryByRole('button', { name: /^Route/ })).toBeNull();
-    await press('Check in at Grove');
-    expect(mockRouter.navigate).toHaveBeenLastCalledWith({
-      pathname: '/check-in',
-      params: { cafe: 'grove-coffee' },
-    });
-  });
-
-  it('waits for opening time at a closed café', async () => {
-    await renderExplore('8.5 You are here, after closing');
-    expect(sheet().getByText('You are at Grove Coffee')).toBeOnTheScreen();
-    expect(sheet().getByRole('button', { name: 'Check in opens at 7:30 am' })).toBeDisabled();
-    expect(sheet().queryByRole('button', { name: /^Route/ })).toBeNull();
-  });
+describe('8.5 you are here', () => {
+  it.each(['8.5 Café sheet, you are here', '8.5 You are here, after closing'])(
+    'makes Show my card the main button within 150 m: %s',
+    async (board) => {
+      await renderExplore(board);
+      expect(sheet().queryByRole('button', { name: /^Route/ })).toBeNull();
+      expect(sheet().getByTestId('cafe-second-action')).toHaveTextContent('Plan a hangout');
+      await press('Show my card');
+      expect(mockRouter.navigate).toHaveBeenLastCalledWith({
+        pathname: '/check-in',
+        params: { cafe: 'grove-coffee' },
+      });
+    },
+  );
 
   it('keeps one burgundy button on the screen', async () => {
     await renderExplore('8.5 Café sheet, you are here');
@@ -831,6 +842,16 @@ describe('large text', () => {
     await renderExplore('8.1 Café sheet, open');
     expect(sheet().getByRole('button', { name: ROUTE })).toBeOnTheScreen();
     expect(screen.getByTestId('cafe-sheet')).toHaveStyle({ maxHeight: 420 });
+    // The name, the rating, the card and one button; the rest is on the page (8.27).
+    expect(sheet().getByText('2 more, 4 of 6')).toBeOnTheScreen();
+    expect(sheet().queryByTestId('cafe-second-action')).toBeNull();
+    expect(sheet().queryByTestId('cafe-hours')).toBeNull();
+    expect(sheet().queryByText('128 reviews')).toBeNull();
+    await fireEvent.press(sheet().getByTestId('cafe-sheet-name'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/explore/cafe/[id]',
+      params: { id: 'grove-coffee' },
+    });
   });
 
   it('lets the card take up to 72% of the map, shortening the map, never the text (5.11)', async () => {

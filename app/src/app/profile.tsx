@@ -402,7 +402,7 @@ function Privacy({
 }
 
 const SWITCH_ROWS: Record<NoticeSwitch, { label: string; help: string }> = {
-  punches: { label: 'Punches added', help: 'After each check in' },
+  punches: { label: 'Punches added', help: 'After each scan' },
   rewards: { label: 'Reward ready', help: 'When a card is complete' },
   challenges: { label: 'Challenges', help: 'New and completed challenges' },
   events: { label: 'Your events', help: 'Reminders, changes and waitlist places' },
@@ -584,7 +584,7 @@ function SignOut() {
         testID="sign-out-sheet"
       >
         <Body small>
-          {`Your punches${AND_REWARDS} are kept with your account. You cannot check in until you sign in again.`}
+          {`Your punches${AND_REWARDS} are kept with your account. You cannot show your card until you sign in again.`}
         </Body>
         <View style={styles.answers}>
           <Button

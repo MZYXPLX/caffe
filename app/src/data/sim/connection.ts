@@ -107,6 +107,7 @@ export function withConnection(world: DataSource): DataSource {
     myPage: () => world.people.myPage(),
     punchShares: () => world.friends.history(),
     hangouts: () => world.hangouts.tab(),
+    cardAsks: () => world.cardAsks.mine(),
   };
   /** The code needs nobody, once the phone has its secret: only the very first one is waited for. */
   const firstCode = simFirstAnswer;
@@ -123,6 +124,7 @@ export function withConnection(world: DataSource): DataSource {
     people: switched(world.people),
     verification: switched(world.verification, ['refresh', 'camera']),
     friends: switched(world.friends),
+    cardAsks: switched(world.cardAsks),
     chats: switched(world.chats, ['listen', 'photoFile', 'personPicture']),
     hangouts: switched(world.hangouts, ['refresh']),
     payments: switched(world.payments),

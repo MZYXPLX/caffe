@@ -196,7 +196,7 @@ export function CardDetail({
       {checkIn ? (
         <ActionBar gutter={gutter}>
           <Button
-            label={`Check in at ${checkIn.cafeName}`}
+            label="Show my card"
             icon={ScanLine}
             onPress={checkIn.onPress}
             testID="card-check-in"
@@ -209,7 +209,7 @@ export function CardDetail({
             label={cardRouteLabel(nearest.shortName)}
             accessibilityLabel={routeSpokenLabel(nearest.name, card.walkMinutes)}
             icon={Navigation}
-            onPress={() => directions.open(place)}
+            onPress={() => directions.open({ ...place, name: nearest.name })}
             testID="card-route"
           />
         </ActionBar>

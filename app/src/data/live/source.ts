@@ -129,6 +129,9 @@ const hangoutsChanged = () =>
 /** Only what shows whether the person asked for a card reads again. */
 const cardAsksChanged = () =>
   [...listeners].forEach(([listener, topics]) => topics.includes('cardAsks') && listener());
+/** The cards, and with them the map and the cafés' pages, read again. */
+const cafesChanged = () =>
+  [...listeners].forEach(([listener, topics]) => topics.includes('cards') && listener());
 /** The person changed their own row outside this source: their name, or hiding from the boards. */
 export const personChanged = changed;
 const PERSONAL_TOPICS: readonly Topic[] = ['account', 'cards'];
@@ -543,7 +546,7 @@ export const liveSource: DataSource = {
   },
   hangouts: liveHangouts({ client, signedInUser, hangoutsChanged }),
   payments: livePayments({ client, signedInUser, changed }),
-  cardAsks: liveCardAsks({ client, signedInUser, cardAsksChanged }),
+  cardAsks: liveCardAsks({ client, signedInUser, cardAsksChanged, cafesChanged }),
   season: { ...leaderboard.season, ...challenges.season },
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),

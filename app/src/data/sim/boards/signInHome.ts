@@ -117,7 +117,7 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
     boards: [
       board('6.9 Sign in, from Check in on the map', signedOut, () => ({
         pathname: '/sign-in',
-        params: { why: 'checkIn', next: '/explore' },
+        params: { why: 'card', next: '/explore' },
       })),
       board('6.8 Invite link from Margin Notes', signedOut, () => ({
         pathname: '/sign-in/invite',

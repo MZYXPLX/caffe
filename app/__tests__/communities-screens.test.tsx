@@ -228,9 +228,7 @@ describe('12.6 and 12.7 the event page and its button', () => {
     expect(
       screen.getByText('Only people who chose to show their name appear here.'),
     ).toBeOnTheScreen();
-    expect(
-      screen.getByText('At the event, show your check-in code to the barista.'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('At the event, show your card to the barista.')).toBeOnTheScreen();
   });
 
   it('Going takes a place, then asks once about the name (12.14)', async () => {

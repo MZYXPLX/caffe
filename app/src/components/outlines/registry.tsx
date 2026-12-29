@@ -100,7 +100,7 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   '(tabs)/leaderboard/challenge/[id]': { 'the challenge': () => <ChallengeOutline /> },
   '(tabs)/leaderboard/seasons': { 'your past seasons': () => <PastSeasonsOutline /> },
   'leaderboard/result/[id]': { 'your season': () => <SeasonResultOutline /> },
-  'check-in': { 'your code': () => <PassOutline own={false} onClose={back} /> },
+  'check-in': { 'your code': () => <PassOutline onClose={back} /> },
   redeem: { 'your reward': () => <RedeemOutline onClose={back} /> },
   'communities/event/[id]': { 'the event': () => <EventOutline /> },
   'communities/pay/[id]': { 'your payment': () => <PayOutline /> },

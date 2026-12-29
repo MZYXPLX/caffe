@@ -1,123 +1,497 @@
-// Pieces the café sheet and the full café page share (canvas 4a to 4f).
+// Pieces the café sheet and the full café page share (boards 8.1 to 8.27).
 import type { LucideIcon } from 'lucide-react-native';
-import { MapPin, Navigation, ScanLine } from 'lucide-react-native';
+import { Check, ChevronRight, MapPin, Navigation, ScanLine, Star } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import type { MapCafe } from '../../data';
-import { mainActionLabel, statusChips, type MainAction } from '../../lib/cafe';
-import { DIRECTIONS_ERROR, routeSpokenLabel, useWalkingDirections } from '../../lib/directions';
+import type { MapCafe, Place } from '../../data';
+import {
+  cafeButtons,
+  cardWords,
+  hasCard,
+  isRanked,
+  NO_CARD_HERE,
+  rankText,
+  reviewsText,
+  statusChip,
+  thanksForAsking,
+  visitsText,
+  type CafeButton,
+} from '../../lib/cafe';
+import {
+  DIRECTIONS_ERROR,
+  routeLabel,
+  routeSpokenLabel,
+  useWalkingDirections,
+} from '../../lib/directions';
+import { colors, radii, space, tapTarget, type ColorToken } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
-import { space, type ColorToken } from '../../theme';
-import { Button, Icon, StatusChip, Text } from '../ui';
+import {
+  Button,
+  Heading,
+  Icon,
+  InnerBox,
+  PressableScale,
+  PunchCups,
+  StatusChip,
+  Text,
+  useLargeText,
+} from '../ui';
+import type { CafeActions } from './useCafeActions';
 
-/** Open, Closing soon or Closed, and New until the café is ranked. */
-export function CafeChips({ cafe, now }: { cafe: MapCafe; now: number }) {
-  return (
-    <View style={styles.chips}>
-      {statusChips(cafe, now).map((status) => (
-        <StatusChip key={status} status={status} testID={`chip-${status}`} />
-      ))}
-    </View>
-  );
+/** Open, Closing soon or Closed; nothing on hours that nobody confirmed. */
+export function CafeChip({ cafe, now }: { cafe: MapCafe; now: number }) {
+  const status = statusChip(cafe, now);
+  return status ? <StatusChip status={status} testID={`chip-${status}`} /> : null;
 }
 
-/** A line of small text after an 18px icon: hours, rating, address. */
+/** A line of small text after an 18px icon: hours, address. */
 export function DetailLine({
   icon,
   iconColor = 'white',
-  color = 'text',
+  weight,
   text,
   testID,
 }: {
   icon: LucideIcon;
   iconColor?: ColorToken;
-  color?: ColorToken;
+  weight?: 'regular' | 'semibold';
   text: string;
   testID?: string;
 }) {
   return (
     <View style={styles.line}>
       <Icon icon={icon} size="detail" color={iconColor} />
-      <Text variant="small" color={color} tabular style={styles.words} testID={testID}>
+      <Text variant="small" weight={weight} tabular style={styles.words} testID={testID}>
         {text}
       </Text>
     </View>
   );
 }
 
-/** "You are at Grove Coffee", over the check-in button (canvas 4f). */
-export function HereLine({ name }: { name: string }) {
+const Dot = () => (
+  <Text variant="small" color="textMuted">
+    ·
+  </Text>
+);
+
+/**
+ * The rating as one line under the name: "4.6 · #2 in Gulberg · 128 reviews". A tap goes to Rating and
+ * rank. Under 5 reviews "New · not ranked yet", never a score. `visits` adds the line with how many
+ * people came (8.6), `short` leaves the reviews to the page (8.27).
+ */
+export function RatingLine({
+  cafe,
+  visits = false,
+  short = false,
+  onPress,
+}: {
+  cafe: MapCafe;
+  visits?: boolean;
+  short?: boolean;
+  onPress: () => void;
+}) {
+  const came = visits ? visitsText(cafe) : null;
+  const cameLine = came ? (
+    <Text variant="small" color="textMuted" tabular testID="cafe-visits">
+      {came}
+    </Text>
+  ) : null;
+  if (!isRanked(cafe) || cafe.rating === null) {
+    return (
+      <View style={styles.ratingNew} accessible testID="cafe-rating-line">
+        <View style={styles.ratingRow}>
+          <Icon icon={Star} size="inline" color="white" />
+          <Text weight="semibold">New</Text>
+          <Dot />
+          <Text variant="small" color="textMuted">
+            not ranked yet
+          </Text>
+        </View>
+        {cameLine}
+      </View>
+    );
+  }
+  const rank = rankText(cafe);
+  const spoken = [`Rated ${cafe.rating.toFixed(1)} out of 5`, rank, reviewsText(cafe.reviews), came]
+    .filter(Boolean)
+    .join(', ');
   return (
-    <View style={styles.here}>
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={`${spoken}. Go to rating and rank`}
+      onPress={onPress}
+      style={[styles.rating, came ? null : styles.ratingAlone]}
+      testID="cafe-rating-line"
+    >
+      <View style={styles.ratingRow}>
+        <View style={styles.ratingPart}>
+          <Icon icon={Star} size="inline" color="white" />
+          <Text variant="rating" weight="semibold" color="white" tabular>
+            {cafe.rating.toFixed(1)}
+          </Text>
+          {rank || !short ? <Dot /> : null}
+        </View>
+        {rank ? (
+          <View style={styles.ratingPart}>
+            <Text weight="semibold" tabular style={styles.words}>
+              {rank}
+            </Text>
+            {short ? null : <Dot />}
+          </View>
+        ) : null}
+        {short ? null : (
+          <View style={styles.ratingPart}>
+            <Text variant="small" color="textMuted" tabular>
+              {reviewsText(cafe.reviews)}
+            </Text>
+            <Icon icon={ChevronRight} size="small" color="textMuted" />
+          </View>
+        )}
+      </View>
+      {cameLine}
+    </PressableScale>
+  );
+}
+
+/** With location off: the one line that turns it on, over the two buttons. */
+function LocationLine({ onTurnOn }: { onTurnOn: () => void }) {
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      onPress={onTurnOn}
+      style={styles.location}
+      testID="cafe-turn-on-location"
+    >
       <Icon icon={MapPin} size="detail" />
-      <Text variant="small" style={styles.words}>{`You are at ${name}`}</Text>
+      <Text variant="small" weight="semibold" style={styles.words}>
+        Turn on location to see how far it is
+      </Text>
+    </PressableScale>
+  );
+}
+
+/**
+ * The café's two buttons (`cafeButtons`), side by side, and one under the other with large text. `one`
+ * keeps the main one alone, on the sheet with large text (8.27). Route opens Google Maps with the walk
+ * here, and says so in the danger colour if it could not.
+ */
+export function CafeButtons({
+  cafe,
+  position,
+  actions,
+  onTurnOnLocation,
+  one = false,
+}: {
+  cafe: MapCafe;
+  position: Place | null;
+  actions: Pick<CafeActions, 'onShowCard' | 'onPlan' | 'planError'>;
+  onTurnOnLocation: () => void;
+  one?: boolean;
+}) {
+  const directions = useWalkingDirections();
+  const large = useLargeText();
+  const buttons = cafeButtons(position, cafe);
+  const draw = (button: CafeButton, i: number) => {
+    const { label, spoken, icon, onPress } = {
+      showCard: {
+        label: 'Show my card',
+        spoken: undefined,
+        icon: ScanLine,
+        onPress: actions.onShowCard,
+      },
+      route: {
+        label: routeLabel(cafe.walkMinutes),
+        spoken: routeSpokenLabel(cafe.name, cafe.walkMinutes),
+        icon: Navigation,
+        onPress: () => void directions.open(cafe),
+      },
+      plan: {
+        label: 'Plan a hangout',
+        spoken: `Plan a hangout at ${cafe.name}`,
+        icon: undefined,
+        onPress: actions.onPlan,
+      },
+    }[button];
+    return (
+      <Button
+        key={button}
+        variant={i === 0 ? 'primary' : 'secondary'}
+        label={label}
+        accessibilityLabel={spoken}
+        icon={icon}
+        onPress={onPress}
+        testID={i === 0 ? 'cafe-main-action' : 'cafe-second-action'}
+        style={[styles.button, large ? null : styles.half]}
+      />
+    );
+  };
+  const error = directions.failed ? DIRECTIONS_ERROR : actions.planError;
+  return (
+    <View style={styles.buttons}>
+      {position === null ? <LocationLine onTurnOn={onTurnOnLocation} /> : null}
+      {error ? (
+        <ErrorLine text={error} testID={directions.failed ? 'route-error' : 'plan-error'} />
+      ) : null}
+      <View style={[styles.buttonRow, large ? styles.stacked : null]}>
+        {(one ? buttons.slice(0, 1) : buttons).map(draw)}
+      </View>
     </View>
   );
 }
 
-const ICONS: Record<MainAction, LucideIcon | undefined> = {
-  checkIn: ScanLine,
-  checkInLater: undefined,
-  route: Navigation,
-  turnOnLocation: undefined,
-};
-
 /**
- * The screen's one primary button: "Check in" within 150 m of the café, "Route" elsewhere. At a
- * closed café, check-in waits for opening time and the button is off. Route opens Google Maps
- * with the walk here, and says so in the danger colour if it could not; the other actions go to
- * `onPress`.
+ * The person's punch card at this café as cups, and how far the reward is, in pink; it opens the card.
+ * A café whose card they do not hold shows the cups still to come and what a full card gives, in the
+ * plain text colour. `gives` is what a full card gives in the café's words: the page has it, in a card
+ * with a title (8.6); without it this is the sheet's row (8.1).
  */
-export function MainActionButton({
-  action,
+export function CardHere({
   cafe,
-  onPress,
+  gives,
+  onCard,
 }: {
-  action: MainAction;
-  cafe: MapCafe;
-  onPress: (action: MainAction) => void;
+  cafe: MapCafe & { slots: number };
+  gives?: string | null;
+  onCard: () => void;
 }) {
-  const directions = useWalkingDirections();
-  const route = action === 'route';
-  return (
+  const large = useLargeText();
+  const page = gives !== undefined;
+  const card = cardWords(cafe, gives ?? undefined);
+  const color = card.held ? 'pink' : 'text';
+  const count = card.count ? (
+    <Text variant="small" weight="semibold" color="pink" tabular>
+      {card.count}
+    </Text>
+  ) : null;
+  const more = card.held ? <Icon icon={ChevronRight} size={page ? 'regular' : 'inline'} /> : null;
+  const inside = (
     <>
-      {route && directions.failed ? (
-        <ErrorLine text={DIRECTIONS_ERROR} testID="route-error" />
+      {page ? (
+        <View style={styles.cardRow}>
+          <Heading level="section" accessibilityRole="none">
+            Punch card
+          </Heading>
+          <View style={styles.cardEnd}>
+            {count}
+            {more}
+          </View>
+        </View>
       ) : null}
-      <Button
-        label={mainActionLabel(action, cafe)}
-        accessibilityLabel={route ? routeSpokenLabel(cafe.name, cafe.walkMinutes) : undefined}
-        icon={ICONS[action]}
-        disabled={action === 'checkInLater'}
-        onPress={() => (route ? directions.open(cafe) : onPress(action))}
-        testID="cafe-main-action"
-        // Less side padding, so "Route in Google Maps · 4 min" keeps to one line at 360 (8.1).
-        style={styles.mainAction}
-      />
+      <PunchCups have={card.have} total={cafe.slots} tile={page ? 52 : 44} next={card.held} />
+      {page ? (
+        <View style={styles.cardRow}>
+          {card.held ? (
+            <Text weight="semibold" color={color} tabular style={styles.words}>
+              {card.line}
+            </Text>
+          ) : null}
+          <Text
+            variant={card.held ? 'small' : 'body'}
+            weight={card.held ? 'regular' : 'semibold'}
+            tabular
+            style={styles.words}
+          >
+            {card.gives}
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.cardRow}>
+          <Text variant="small" weight="semibold" color={color} tabular style={styles.words}>
+            {large && card.short ? card.short : card.line}
+          </Text>
+          {large ? null : (
+            <View style={styles.cardEnd}>
+              {count}
+              {more}
+            </View>
+          )}
+        </View>
+      )}
     </>
+  );
+  const look = page ? styles.cardPage : styles.cardSheet;
+  const testID = page ? 'cafe-page-card' : 'cafe-sheet-card';
+  return card.held ? (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={`${card.spoken}${page ? ` ${card.givesSpoken}.` : ''} Opens the card`}
+      onPress={onCard}
+      style={look}
+      testID={testID}
+    >
+      {inside}
+    </PressableScale>
+  ) : (
+    <View accessible accessibilityLabel={card.spoken} style={look} testID={testID}>
+      {inside}
+    </View>
   );
 }
 
+/** "Ask for a punch card here", and the thanks that stay in its place (8.14 to 8.16). */
+export function AskForCard({
+  cafe,
+  actions,
+  page = false,
+}: {
+  cafe: MapCafe;
+  actions: Pick<CafeActions, 'onAsk' | 'asked' | 'askError'>;
+  /** The page has a card with a title; the sheet one box to tap. */
+  page?: boolean;
+}) {
+  if (hasCard(cafe)) return null;
+  const { onAsk, asked, askError } = actions;
+  const thanks = (
+    <View style={styles.thanks} accessible testID="card-asked">
+      <Icon icon={Check} size="inline" />
+      <Text variant="small" style={styles.words}>
+        {thanksForAsking(cafe.name)}
+      </Text>
+    </View>
+  );
+  const error = askError && !asked ? <ErrorLine text={askError} testID="ask-card-error" /> : null;
+  if (page) {
+    return (
+      <View style={styles.cardPage}>
+        <Heading level="section">{NO_CARD_HERE}</Heading>
+        {asked ? (
+          thanks
+        ) : (
+          <>
+            {error}
+            <Button
+              variant="secondary"
+              size="compact"
+              label={ASK}
+              onPress={onAsk}
+              testID="ask-card"
+            />
+          </>
+        )}
+      </View>
+    );
+  }
+  return (
+    <>
+      {error}
+      {asked ? (
+        <InnerBox style={styles.askBox}>
+          <Text variant="small">{NO_CARD_HERE}</Text>
+          {thanks}
+        </InnerBox>
+      ) : (
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={`${NO_CARD_HERE}. ${ASK}`}
+          onPress={onAsk}
+          style={[styles.askTap, styles.askBox]}
+          testID="ask-card"
+        >
+          <Text variant="small">{NO_CARD_HERE}</Text>
+          <Text variant="small" weight="semibold">
+            {ASK}
+          </Text>
+        </PressableScale>
+      )}
+    </>
+  );
+}
+const ASK = 'Ask for a punch card here';
+
 export const styles = StyleSheet.create({
-  mainAction: {
-    paddingHorizontal: space[3],
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
   line: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
-  here: {
+  words: {
+    flexShrink: 1,
+  },
+  rating: {
+    minHeight: tapTarget.regular,
+    justifyContent: 'center',
+    gap: 2,
+  },
+  // On the sheet the line is as tall as its words, and the 48 of its target reach over the gaps.
+  ratingAlone: {
+    paddingVertical: 11,
+    marginVertical: -11,
+  },
+  ratingNew: {
+    gap: 2,
+  },
+  ratingRow: {
+    minHeight: 26,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 6,
+  },
+  ratingPart: {
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  location: {
+    minHeight: tapTarget.regular,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  buttons: {
+    gap: 10,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  stacked: {
+    flexDirection: 'column',
+  },
+  // Little side padding, so that both keep to one line at 360 (8.26).
+  button: {
+    paddingHorizontal: space[1],
+  },
+  half: {
+    flex: 1,
+  },
+  cardSheet: {
+    gap: space[2],
+  },
+  cardPage: {
+    padding: space[4],
+    gap: 14,
+    borderRadius: radii.card,
+    backgroundColor: colors.surface,
+  },
+  cardRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: space[3],
+    rowGap: space[1],
+  },
+  cardEnd: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[2],
   },
-  words: {
-    flexShrink: 1,
+  thanks: {
+    minHeight: tapTarget.regular,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  askTap: {
+    borderRadius: radii.inner,
+    backgroundColor: colors.surfaceInner,
+  },
+  askBox: {
+    minHeight: tapTarget.regular,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    gap: 2,
   },
 });
