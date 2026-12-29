@@ -83,7 +83,8 @@ set search_path = ''
 -- With thousands of cafés the plan looks dear enough to be compiled, which takes longer than running it.
 set jit = off
 as $$
-  with moment as (
+  -- Once for the whole answer: asked at every café, whether the person is verified would take longer than all the rest.
+  with moment as materialized (
     select m.today, m.today at time zone 'Asia/Karachi' as day_starts,
            private.is_verified((select auth.uid())) as verified
       from (select date_trunc('day', now() at time zone 'Asia/Karachi') as today) m
