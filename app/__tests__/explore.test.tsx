@@ -2,7 +2,7 @@
 // C1c), its filters, gestures and buttons, the café sheet over it (4a to 4d and 4f), and the
 // preview page entries that open them.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { useEffect } from 'react';
+import { Profiler, useEffect } from 'react';
 import * as Location from 'expo-location';
 import { AccessibilityInfo, BackHandler, Linking, StyleSheet } from 'react-native';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
@@ -139,6 +139,78 @@ async function drag(dy: number, velocityY = 0) {
   });
   await act(async () => {});
 }
+
+// A café is in focus in every render that has cafés on the map, not only once things have settled.
+describe('the café in focus, render by render', () => {
+  /** The huts in focus after each commit that had cafés to show. */
+  let commits: string[][] = [];
+  const record = () => {
+    // Before `render` returns there is nothing to look at yet, and no cafés either.
+    let line: unknown;
+    try {
+      line = screen.queryByText(/^Gulberg III · [1-9]\d* cafés?/);
+    } catch {
+      return;
+    }
+    if (!line) return;
+    commits.push(
+      screen
+        .queryAllByRole('button', { selected: true })
+        .map((element) => String(element.props.testID))
+        .filter((id) => id.startsWith('hut-')),
+    );
+  };
+  const watched = () => (
+    <Profiler id="explore" onRender={record}>
+      <ExploreScreen />
+    </Profiler>
+  );
+  const layOut = () =>
+    fireEvent(screen.getByTestId('map-area'), 'layout', {
+      nativeEvent: { layout: { width: 390, height: 560 } },
+    });
+  const without = () => commits.filter((huts) => huts.length !== 1);
+
+  beforeEach(() => {
+    commits = [];
+  });
+
+  it('has one from the first, when a filter leaves the first café out', async () => {
+    const { params } = await openBoard('5.6 Events on, one tonight');
+    mockParams = params!;
+    await render(watched());
+    await act(async () => {});
+    await layOut();
+    await act(async () => {});
+    expect(commits.length).toBeGreaterThan(0);
+    expect(without()).toEqual([]);
+    expect(focused()).toHaveAccessibleName(/^Juniper/);
+  });
+
+  it.each([
+    ['with motion', false],
+    ['with reduced motion', true],
+  ])('keeps one as a filter drops the café in focus, %s', async (_, reduced) => {
+    mockReduceMotion = reduced;
+    const { params } = await openBoard('5.2 Explore, Lantern in focus');
+    mockParams = params!;
+    await render(watched());
+    await act(async () => {});
+    await layOut();
+    await act(async () => {});
+    commits = [];
+    await press('Events');
+    // Long enough for the rows to close up.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1500)));
+    expect(commits.length).toBeGreaterThan(0);
+    expect(without()).toEqual([]);
+    // Lantern was third; of the two cafés left, the second has closed up nearest its place, and
+    // the map never names the first on the way.
+    expect(new Set(commits.flat()).size).toBe(1);
+    const name = String(focused().props.accessibilityLabel).split(',')[0]!;
+    expect(card().getByText(new RegExp(`at ${name}$`))).toBeOnTheScreen();
+  });
+});
 
 describe('3a Explore, the scroll-up map', () => {
   it('has no headline: the bar, where you are, the filters and the map', async () => {
