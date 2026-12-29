@@ -69,9 +69,7 @@ export function QrCode({
       testID={testID}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={
-        accessibilityLabel ?? (expired ? 'Expired check-in code' : 'Your personal check-in code')
-      }
+      accessibilityLabel={accessibilityLabel ?? (expired ? 'Expired code' : 'Your personal code')}
       style={[styles.tile, { width: size, height: size, opacity: expired ? opacity.expired : 1 }]}
     >
       <Svg width={inner} height={inner} viewBox={`0 0 ${rows.length} ${rows.length}`}>

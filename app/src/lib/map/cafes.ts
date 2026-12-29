@@ -29,8 +29,9 @@ export function timeOfDay(minutes: number): string {
   return clock(new Date(2000, 0, 1, 0, minutes));
 }
 
-/** "Open until 6 pm" or "Closed · opens 8 am". */
+/** "Open until 6 pm", "Open 24 hours" for a café that never closes, or "Closed · opens 8 am". */
 export function statusText(cafe: Pick<MapCafe, 'opens' | 'closes'>, now: number): string {
+  if (cafe.closes - cafe.opens >= DAY) return 'Open 24 hours';
   return isOpen(cafe, now)
     ? `Open until ${timeOfDay(cafe.closes)}`
     : `Closed · opens ${timeOfDay(cafe.opens)}`;

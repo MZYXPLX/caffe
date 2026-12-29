@@ -178,6 +178,7 @@ describe('opening hours', () => {
     expect(statusText(cafe('grove-coffee'), at(17))).toBe('Open until 6 pm');
     expect(statusText(cafe('saltbox'), at(17))).toBe('Closed · opens 8 am');
     expect(statusText(cafe('nightjar'), at(17))).toBe('Open until 1 am');
+    expect(statusText({ opens: 0, closes: at(24) }, at(3))).toBe('Open 24 hours');
     expect(timeOfDay(at(24))).toBe('12 am');
     expect(timeOfDay(at(7, 30))).toBe('7:30 am');
   });
