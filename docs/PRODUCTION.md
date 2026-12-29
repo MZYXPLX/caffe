@@ -150,7 +150,7 @@ It worked when a team member signs in and sees the team's pages, and another Goo
 | 4 | Each café's counter phone is set up with the owner's code; one real scan and undo per café | the team signs the phone out |
 | 5 | A test push to one team phone ([supabase/README.md](../supabase/README.md), "A test push") | `npx supabase functions delete send-pushes`; the in-app list goes on |
 | 6 | Look for one day at: Authentication logs, function logs, cron (checks), Sentry, usage | a bad migration is fixed by a new one, never by editing; a bad app build by a new build, with the store roll-out paused |
-| 7 | Release: Play in stages, Apple phased | halt the roll-out in the console |
+| 7 | Release ([STORE-RELEASE.md](STORE-RELEASE.md) 8). A first version cannot go out in stages; updates can | a fixed build; for an update, halt the roll-out in the console |
 
 Before launch, also: a WhatsApp help number (the button is hidden without one), and a way for a sole owner or organiser to reach the team to delete their account.
 
