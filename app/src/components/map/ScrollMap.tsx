@@ -19,6 +19,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -173,6 +174,26 @@ function around(pattern: string, step: number, height: number): Around {
   return { cafes, from, to };
 }
 
+/** No café and no "none": what the map says next is news. */
+const UNTOLD = -3;
+
+/**
+ * The café in focus once a filter has changed what is on the map, -1 for none: the same one while
+ * it stays, or else the one that closes up into its place (the last, if the map is now shorter).
+ */
+function focusAfter(before: string, pattern: string, row: number): number {
+  if (pattern[row] === '1') return row;
+  const place = row < 0 ? 0 : before.slice(0, row).replace(/0/g, '').length;
+  let found = -1;
+  let passed = 0;
+  for (let k = 0; k < pattern.length && passed <= place; k++) {
+    if (pattern[k] !== '1') continue;
+    found = k;
+    passed++;
+  }
+  return found;
+}
+
 const both = (a: Around, b: Around | null): Around =>
   b
     ? {
@@ -203,10 +224,15 @@ export const ScrollMap = memo(
   ) {
     const cols = useMemo(() => columns(width), [width]);
     const shownCount = rows.filter((row) => row.shown).length;
-    const startRow = Math.max(
-      0,
-      rows.findIndex((row) => row.id === startId && row.shown),
-    );
+    // The café asked for, or the first one a filter keeps: the first of all may be left out.
+    const asked = rows.findIndex((row) => row.id === startId && row.shown);
+    const startRow =
+      asked >= 0
+        ? asked
+        : Math.max(
+            0,
+            rows.findIndex((row) => row.shown),
+          );
     const firstSlots = useMemo(() => slotsFor(rows, null), []); // eslint-disable-line react-hooks/exhaustive-deps
 
     const startPos = rows[startRow]?.shown ? firstSlots[startRow]! : 0;
@@ -218,6 +244,8 @@ export const ScrollMap = memo(
     const lit = useSharedValue<number[]>(rows.map((_, k) => (k === startRow ? 1 : 0)));
     const last = useSharedValue(Math.max(0, shownCount - 1));
     const target = useSharedValue(startPos);
+    // Where the rows are to stand: a filter has them there a moment after the tap.
+    const settled = useSharedValue<number[]>(firstSlots);
     // A swipe's mode: 0 not yet moved the map, 1 moved it one café, 2 stretching past an end.
     const drag = useSharedValue({ start: 0, from: 0, mode: 0, down: false });
     const hintOn = useSharedValue(0);
@@ -269,9 +297,16 @@ export const ScrollMap = memo(
       },
     );
 
-    // The screen hears of it once the map is at rest: no finger down, no settling.
+    // The screen hears of it once the map is at rest: no finger down, no settling, and the rows
+    // closed up after a filter (until then the café nearest the front may be only passing by).
     useAnimatedReaction(
-      () => (drag.value.down || Math.abs(pos.value - target.value) > 0.001 ? -2 : focusAt.value),
+      () => {
+        const closing = slots.value.some(
+          (slot, k) => Math.abs(slot - (settled.value[k] ?? k)) > 0.001,
+        );
+        const moving = drag.value.down || Math.abs(pos.value - target.value) > 0.001;
+        return moving || closing ? -2 : focusAt.value;
+      },
       (now) => {
         if (now === -2 || now === told.value) return;
         told.set(now);
@@ -289,8 +324,9 @@ export const ScrollMap = memo(
       },
     );
 
+    // Before the frame is painted, so the screen's card changes along with the map.
     const reported = useRef<string | null | undefined>(undefined);
-    useEffect(() => {
+    useLayoutEffect(() => {
       const id = focusRow >= 0 ? (rows[focusRow]?.id ?? null) : null;
       if (reported.current === id) return;
       reported.current = id;
@@ -300,6 +336,13 @@ export const ScrollMap = memo(
     // A filter: cafés it leaves out fade, then the rest close up in the same order.
     const pattern = rows.map((row) => (row.shown ? '1' : '0')).join('');
     const lastPattern = useRef(pattern);
+    // A filter changes the café in focus in the same render as the cafés, so there is never a
+    // moment with none. The map says where it came to rest once it gets there.
+    const [focusIn, setFocusIn] = useState(pattern);
+    if (focusIn !== pattern) {
+      setFocusIn(pattern);
+      setFocusRow(focusAfter(focusIn, pattern, focusRow));
+    }
     useEffect(() => {
       if (lastPattern.current === pattern) return;
       lastPattern.current = pattern;
@@ -310,19 +353,24 @@ export const ScrollMap = memo(
       const count = kept.filter(Boolean).length;
       const to =
         stays >= 0 ? next[stays]! : Math.min(Math.max(0, count - 1), Math.round(pos.value));
+      // Where it is all going first, so nothing is told of a café only passing the front.
+      settled.set(next);
+      target.set(to);
       keeps.set(kept);
       last.set(Math.max(0, count - 1));
-      target.set(to);
       cancelAnimation(pos);
       if (reduceMotion) {
         shown.set(fadeTo(kept));
         slots.set(next);
         pos.set(to);
-        return;
+      } else {
+        shown.set(timeTo(kept, duration.fast, easing.in));
+        slots.set(withDelay(duration.fast, withSpring(next, springConfig('camera'))));
+        pos.set(withDelay(duration.fast, withSpring(to, springConfig('camera'))));
       }
-      shown.set(timeTo(kept, duration.fast, easing.in));
-      slots.set(withDelay(duration.fast, withSpring(next, springConfig('camera'))));
-      pos.set(withDelay(duration.fast, withSpring(to, springConfig('camera'))));
+      // The café in focus was chosen here, not by the map, so the map says where it comes to
+      // rest whatever it said before.
+      told.set(UNTOLD);
     }, [pattern]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // One move for a tap on a café further away and for a swipe, so the two look the same. A new
