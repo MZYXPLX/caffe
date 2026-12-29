@@ -21,7 +21,7 @@ Weeks count from the start of M0. Overlapping milestones (for example the pilot 
 One at a time. What each holds and when it is done: `LAUNCH-FLOWS.md`, "The pieces".
 
 - [ ] 1 What is broken: the video, counter mode, the cut-off button, the first real notification
-- [ ] 2 Cafés with or without a punch card
+- [x] 2 Cafés with or without a punch card (30 Dec 2026)
 - [ ] 3a Check in and friends at a café
 - [ ] 3b Home, Your page, Settings
 - [ ] 4 Hangouts
