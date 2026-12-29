@@ -107,13 +107,10 @@ export const mapButtonsTop = (bannerEnd: number) =>
 
 /** Over the map, top right: search beside the list (5.1). */
 export function MapButtons({
-  events,
   top,
   onSearch,
   onList,
 }: {
-  /** The Events filter is on: the list is of events. */
-  events: boolean;
   top: number;
   onSearch: () => void;
   onList: () => void;
@@ -125,7 +122,7 @@ export function MapButtons({
           <Icon icon={Search} size="inline" />
         </View>
       </IconButton>
-      <IconButton label={events ? 'Show events as a list' : 'Show as a list'} onPress={onList}>
+      <IconButton label="Show as a list" onPress={onList}>
         <View style={styles.tile}>
           <Icon icon={List} size="inline" />
         </View>

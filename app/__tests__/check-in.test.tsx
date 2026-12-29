@@ -91,7 +91,7 @@ async function pass(ms: number) {
   });
 }
 
-async function open(board = '9.1 Check-in pass') {
+async function open(board = '9.1 Show my card') {
   mockParams = (await openBoard(board)).params ?? {};
   await render(<CheckInScreen />);
   await pass(0);
@@ -294,7 +294,7 @@ describe('9.2: the expired code', () => {
   });
 
   it('brings back 7a with a fresh code from "Show a new code" or a tap on the code', async () => {
-    await open('9.2 Expired code');
+    await open('9.2 Show my card, the code ran out');
     expect(screen.getByTestId('check-in-expired')).toBeTruthy();
     await pass(40_000);
     await fireEvent.press(screen.getByTestId('show-new-code'));
@@ -386,7 +386,7 @@ describe('7b: success', () => {
     expect(count()).toBe('6 of 6 punches');
     expect(screen.getByText('Reward ready', hidden)).toBeTruthy();
     expect(screen.getAllByText('Now', hidden)).toHaveLength(2);
-    expect(screen.getByText('1 standard drink', hidden)).toBeTruthy();
+    expect(screen.getByText('1 free drink', hidden)).toBeTruthy();
     expect(screen.getByText(/for a full card/, hidden)).toBeTruthy();
     expect(screen.queryByTestId('success-new-card', hidden)).toBeNull();
     expect(success).toHaveBeenCalledTimes(1);

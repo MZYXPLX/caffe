@@ -255,7 +255,7 @@ export function Radio({ on }: { on: boolean }) {
   );
 }
 
-/** The host café: partner cafés with their icon, area and walk, one picked. */
+/** The host café: cafés with a punch card, with their icon, area and walk, one picked. */
 export function CafeChoice({
   cafes,
   value,

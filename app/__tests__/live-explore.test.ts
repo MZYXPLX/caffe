@@ -9,6 +9,7 @@ import {
   eventHours,
   eventsAt,
   focusNote,
+  focusOffer,
   isOpen,
   mapOrder,
   NO_FILTERS,
@@ -77,6 +78,7 @@ const row = (over: Partial<ExploreRow> = {}): ExploreRow => ({
   has_card: true,
   hours_confirmed: true,
   visits_30_days: null,
+  reward_text: '6 punches = 1 free drink',
   ...over,
 });
 const far = (over: Partial<ExploreRow> = {}) =>
@@ -135,6 +137,7 @@ describe('the map', () => {
     });
     expect(focusNote(explore.cafes[0]!)).toEqual({ tone: 'white', text: 'New' });
     expect(cafeButtons(located, explore.cafes[0]!)).toEqual(['showCard', 'plan']);
+    expect(focusOffer(explore.cafes[0]!)).toBe('6 punches = 1 free drink');
     expect(mockRpc).toHaveBeenCalledWith('explore_map', {});
   });
 

@@ -2,13 +2,12 @@
 // C1c), its filters, gestures and buttons, the café sheet over it (4a to 4d and 4f), and the
 // preview page entries that open them.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Profiler, useEffect } from 'react';
+import { Profiler } from 'react';
 import * as Location from 'expo-location';
 import { AccessibilityInfo, BackHandler, Linking, StyleSheet } from 'react-native';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 
 import ExploreScreen from '../src/app/(tabs)/explore';
-import { ExploreStateProvider, useExploreState } from '../src/components/explore/selection';
 import { cardMaxHeight } from '../src/components/explore/MapCard';
 import { ExploreTop } from '../src/components/explore/ExploreTop';
 import { TextScalePreviewContext } from '../src/components/ui/textScale';
@@ -318,32 +317,21 @@ describe('3a Explore, the scroll-up map', () => {
   });
 });
 
-describe('back from the ranked list (5a)', () => {
-  it('brings the café the mini map asks for to the front', async () => {
-    const asker: { set: ((id: string | null) => void) | null } = { set: null };
-    function Asker() {
-      const { setFocusOn } = useExploreState();
-      useEffect(() => {
-        asker.set = setFocusOn;
-      });
-      return null;
-    }
-    await openBoard('5.1 Explore, the map');
-    await render(
-      <ExploreStateProvider>
-        <ExploreScreen />
-        <Asker />
-      </ExploreStateProvider>,
-    );
-    await act(async () => {});
-    await fireEvent(screen.getByTestId('map-area'), 'layout', {
-      nativeEvent: { layout: { width: 390, height: 560 } },
-    });
-    await act(async () => {});
+describe('the star of a waiting reward (5.15)', () => {
+  it('stands by itself where the buttons can cover it, so that it can go beside the sign', async () => {
+    await renderExplore('5.15 Explore, a café without a punch card');
+    expect(hut(/^Lantern.*reward ready/)).toBeOnTheScreen();
+    expect(screen.getByTestId('star-lantern')).toBeOnTheScreen();
+    // No star where nothing waits.
+    expect(screen.queryByTestId('star-grove-coffee')).toBeNull();
+  });
+});
+
+describe('every café of the city (5.1)', () => {
+  it('goes on up the street, with longer walks in hours', async () => {
+    await renderExplore('5.1 Explore, every café of the city');
+    expect(screen.getByText(/^Gulberg III · (?:[2-9]\d) cafés nearby$/)).toBeOnTheScreen();
     expect(focused()).toHaveAccessibleName(GROVE);
-    await act(async () => asker.set?.('oakline'));
-    await act(async () => {});
-    expect(focused()).toHaveAccessibleName(/^Oakline/);
   });
 });
 
@@ -401,10 +389,9 @@ describe('C1a to C1c Events on', () => {
     expect(
       screen.getByRole('button', { name: 'Margin Notes at Juniper, tonight' }),
     ).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Show events as a list' })).toBeOnTheScreen();
-    // The Communities tab lists them, by community.
-    await press('Show events as a list');
-    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/communities');
+    // The list has the same filter on, so it is the same cafés (8.7).
+    await press('Show as a list');
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/explore/list');
   });
 
   it('shows the one event at the café in focus, with Going', async () => {

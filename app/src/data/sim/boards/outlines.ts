@@ -44,7 +44,7 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   '(tabs)/wallet/[cafe]/reward': [
     pair('Reward', 'your reward', '10.4 Reward ready, card full today'),
   ],
-  'check-in': [pair('Check-in pass', 'your code', '9.1 Check-in pass')],
+  'check-in': [pair('Show my card', 'your code', '9.1 Show my card')],
   redeem: [pair('Redeem', 'your reward', '10.5 Redeem at Grove')],
   '(tabs)/communities/index': [pair('Communities tab', 'communities', '12.1 Communities tab')],
   '(tabs)/communities/[id]/index': [pair('Community page', 'the community', '12.3 Community page')],

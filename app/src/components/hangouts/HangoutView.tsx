@@ -263,7 +263,7 @@ function whereOf(place: NonNullable<HangoutPage['place']>, area: string, yours: 
   }
   if (place.kind === 'elsewhere') return { text: place.name, note: area };
   const { name, address } = place.cafe;
-  return { text: name, note: `${[address, area].filter(Boolean).join(', ')}. A partner café.` };
+  return { text: name, note: [address, area].filter(Boolean).join(', ') };
 }
 
 type Foot = { page: HangoutPage; busy: boolean } & HangoutActions;

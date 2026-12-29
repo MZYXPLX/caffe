@@ -162,7 +162,7 @@ export function previewLine(card: CardState, drinks: number): string {
   return `${adds} ${ready} will be ready and the card goes to ${after} of ${newSlots}.`;
 }
 
-/** The pink bar over the stepper: "Reward ready: 1 standard drink". */
+/** The pink bar over the stepper: "Reward ready: 1 free drink". */
 export function rewardLine(rewards: readonly CardReward[]): string {
   const item = rewards[0]?.item ?? '';
   return rewards.length > 1

@@ -39,7 +39,7 @@ import Animated, {
   withSpring,
   type SharedValue,
 } from 'react-native-reanimated';
-import Svg, { Ellipse } from 'react-native-svg';
+import Svg, { Ellipse, Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { Tone } from '../../lib/map/cafes';
@@ -48,6 +48,7 @@ import {
   asideShift,
   besideButtons,
   BUTTONS_TALL,
+  BUTTONS_WIDE,
   clearOfBanner,
   columnAt,
   columnBetween,
@@ -67,7 +68,13 @@ import { easing, fadeTo, springConfig, timeTo } from '../../lib/motion';
 import { borderWidth, colors, explore, mixColor, radii, space, type ColorToken } from '../../theme';
 import { duration, moments } from '../../theme/motion';
 import { CommunityMark, Icon, Text } from '../ui';
-import { cafeIconHeight, ICON_VIEW, type Addition, type CafeLook } from '../../lib/cafeIcon';
+import {
+  cafeIconHeight,
+  ICON_VIEW,
+  rewardSparkleShape,
+  type Addition,
+  type CafeLook,
+} from '../../lib/cafeIcon';
 import { CafeIconCanvasLoader } from './CafeIconCanvasLoader';
 import { BAND, streetWindow } from '../../lib/map/streets';
 import { MapStreets, StreetBands } from './MapStreets';
@@ -865,6 +872,26 @@ const Row = memo(function Row({
   const stem = useAnimatedStyle(() => ({
     opacity: 1 - besideAmount(rowGround(front.value, slot.value, pos.value), banner),
   }));
+  // The star of a waiting reward at a café that passes under the two buttons goes from over the sign to
+  // beside it on its way, so that they do not cover it (5.15). Everywhere else it is in the picture.
+  const starMoves =
+    hasButtons &&
+    row.additions.includes('reward') &&
+    !row.additions.includes('new') &&
+    x + STAR.right > width - BUTTONS_WIDE;
+  const drawn = useMemo(
+    () => (starMoves ? row.additions.filter((what) => what !== 'reward') : row.additions),
+    [starMoves, row.additions],
+  );
+  const starAside = useAnimatedStyle(() => {
+    if (!starMoves) return { transform: STILL };
+    const top = rowGround(front.value, slot.value, pos.value) + STAR.top;
+    const amount = asideAmount(top, STAR.size, buttons);
+    if (amount === 0) return { transform: STILL };
+    return {
+      transform: [{ translateX: amount * STAR.across }, { translateY: amount * STAR.down }],
+    };
+  });
   const inFocus = useAnimatedStyle(() => ({ opacity: lit.value }));
   const outOfFocus = useAnimatedStyle(() => ({ opacity: 1 - lit.value }));
 
@@ -905,8 +932,19 @@ const Row = memo(function Row({
           tone={row.tone}
           closed={row.closed}
           rewardReady={row.rewardReady}
-          additions={row.additions}
+          additions={drawn}
         />
+        {starMoves ? (
+          <Animated.View
+            testID={`star-${row.id}`}
+            pointerEvents="none"
+            style={[styles.star, { left: x + STAR.left, top: GROUND + STAR.top }, starAside]}
+          >
+            <Svg width={STAR.size} height={STAR.size} viewBox="73.5 2 17 17">
+              <Path d={rewardSparkleShape.d} fill={colors.pink} />
+            </Svg>
+          </Animated.View>
+        ) : null}
 
         <Pressable
           testID={`hut-${row.id}`}
@@ -973,6 +1011,20 @@ const Row = memo(function Row({
 export const LABEL_MIX = 0.18;
 
 type LabelSize = { width: number; height: number };
+
+/**
+ * The star of a waiting reward, from the point where its café stands: 17 of the icon's own px, over the
+ * sign, and how far it goes to stand beside it (5.15).
+ */
+const ICON_PX = explore.hut / ICON_VIEW.width;
+const STAR = {
+  left: (73.5 - ICON_VIEW.ground.x) * ICON_PX,
+  right: (90.5 - ICON_VIEW.ground.x) * ICON_PX,
+  top: (2 - ICON_VIEW.ground.y) * ICON_PX,
+  size: 17 * ICON_PX,
+  across: 3 * ICON_PX,
+  down: 15 * ICON_PX,
+};
 
 /** A label's height before it is measured: 18px text and its padding and edge. */
 const LABEL_GUESS_HEIGHT = 26;
@@ -1337,6 +1389,11 @@ const styles = StyleSheet.create({
   },
   hut: {
     position: 'absolute',
+  },
+  star: {
+    position: 'absolute',
+    width: STAR.size,
+    height: STAR.size,
   },
   hit: {
     position: 'absolute',

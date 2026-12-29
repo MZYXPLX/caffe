@@ -77,8 +77,8 @@ export type DataSource = {
   /** One café's full page, or null when there is no such café. */
   cafePage(id: string): Promise<CafePage | null>;
   /**
-   * The check-in pass at a café, or null when there is no such café or nobody signed in. With '' for
-   * the café, the same code with no café named ("Show my check-in code"). Works with no internet.
+   * The card's code at a café, or null when there is no such café or nobody signed in. With '' for
+   * the café, the same code with no café named ("Show my card"). Works with no internet.
    */
   checkInPass(cafeId: string): Promise<CheckInPass | null>;
   /**
@@ -91,7 +91,7 @@ export type DataSource = {
   /** The customer's card at the brand a café belongs to, or null if they hold none there. */
   walletCard(cafeId: string): Promise<WalletCard | null>;
   /**
-   * The café a card's Check in is for: the brand's café within 150 m, or with location off its
+   * The café a card's Show my card is for: the brand's café within 150 m, or with location off its
    * first one (the code is the same at each). Null when they are all further away.
    */
   cardCheckIn(cafeId: string): Promise<Cafe | null>;

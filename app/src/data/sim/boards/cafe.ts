@@ -5,6 +5,7 @@ import { setConnection } from '../connection';
 import { worldNow } from '../counter';
 import { sendPush } from '../rules/inbox';
 import { loadWorld, updateWorld } from '../store';
+import type { Location } from '../types';
 import { visitAgo } from './counterStaff';
 import {
   GROVE,
@@ -44,6 +45,7 @@ async function cardHere() {
 const HIRA_REVIEW = 'rv-grove-coffee-3';
 
 const FERNHOUSE = 'fernhouse';
+const AT_FERNHOUSE: Location = { kind: 'cafe', cafeId: FERNHOUSE };
 const fernhouse = (): BoardRoute => ({
   pathname: `/explore/cafe/${FERNHOUSE}`,
   params: { afresh: fresh() },
@@ -128,6 +130,34 @@ export const CAFE_SECTIONS: BoardSection[] = [
         () => explore('selected'),
       ),
       board(
+        '8.16 Café sheet, no punch card yet',
+        () => setLocation(SPOT),
+        () => explore('selected', FERNHOUSE),
+      ),
+      board(
+        '8.16 Café sheet, asked for a card',
+        async () => {
+          await setLocation(SPOT);
+          await simCardAsks.ask(FERNHOUSE);
+        },
+        () => explore('selected', FERNHOUSE),
+      ),
+      board(
+        '8.17 Café sheet, you are here, no punch card',
+        () => setLocation(AT_FERNHOUSE),
+        () => explore('selected', FERNHOUSE),
+      ),
+      board(
+        '8.22 Full café page, you are here',
+        () => setLocation(AT_GROVE),
+        () => explore('page'),
+      ),
+      board(
+        '8.23 Full café page, you are here, no punch card',
+        () => setLocation(AT_FERNHOUSE),
+        () => fernhouse(),
+      ),
+      board(
         '8.5 You are here, after closing',
         async () => {
           await setLocation(AT_GROVE);
@@ -196,7 +226,7 @@ export const CAFE_SECTIONS: BoardSection[] = [
   },
   {
     title: 'Café reviews',
-    note: 'Ayesha last checked in at Grove 52 days ago, so its reviews open locked; the boards that write or edit give her a Grove visit a week ago. Posting her first review asks her to accept the review terms. Reports and hiding are for her only; the score never changes.',
+    note: 'Ayesha last had a punch at Grove 52 days ago, so its reviews open locked; the boards that write or edit give her a Grove visit a week ago. Posting her first review asks her to accept the review terms. Reports and hiding are for her only; the score never changes.',
     boards: [
       board('8.10 All reviews, locked', none, () => reviews()),
       board('8.10 All reviews, after a visit', groveVisit, () => reviews()),

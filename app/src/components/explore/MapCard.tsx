@@ -27,6 +27,7 @@ import {
   knownPunches,
   rewardReady,
   timeOfDay,
+  walkText,
   type Tone,
 } from '../../lib/map/cafes';
 import { FRONT_HIGHEST_LARGE, FRONT_OVER_SHEET } from '../../lib/map/scroll';
@@ -350,7 +351,7 @@ function Notice({
 }
 
 const where = (cafe: MapCafe) =>
-  cafe.walkMinutes === null ? cafe.name : `${cafe.name} · ${cafe.walkMinutes} min walk`;
+  [cafe.name, walkText(cafe.walkMinutes)].filter(Boolean).join(' · ');
 
 /** What the card's button says; the event's page does it. */
 function mapButton(event: MapEvent, going: number): EventButtonState {
@@ -458,10 +459,7 @@ function SeveralEvents({
       <View style={styles.severalHead}>
         <Heading level="section">{`${countWord(events.length)} events at ${cafe.name}`}</Heading>
         <Text variant="small" color="textMuted">
-          {[
-            cafe.walkMinutes === null ? null : `${cafe.walkMinutes} min walk`,
-            tonight ? 'tonight' : 'this week',
-          ]
+          {[walkText(cafe.walkMinutes), tonight ? 'tonight' : 'this week']
             .filter(Boolean)
             .join(' · ')}
         </Text>

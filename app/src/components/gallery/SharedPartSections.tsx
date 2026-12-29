@@ -239,7 +239,7 @@ export function EmptyStates() {
       <EmptyState
         icon={WalletCards}
         title="No punch cards yet"
-        body="Check in at a partner café and its card appears here."
+        body="Get a punch at a café and its card appears here."
         action={{ label: 'Find a café' }}
       />
       <EmptyState

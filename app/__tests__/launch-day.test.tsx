@@ -254,8 +254,8 @@ describe('launch day, screen by screen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Events' }));
     expect(screen.getByText('No events this week')).toBeOnTheScreen();
     expect(screen.queryByText(/Follow a community/)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Show events as a list' }));
-    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/communities');
+    await fireEvent.press(screen.getByRole('button', { name: 'Show as a list' }));
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/explore/list');
   });
 
   it('says a café has one review, with nothing to sort', async () => {

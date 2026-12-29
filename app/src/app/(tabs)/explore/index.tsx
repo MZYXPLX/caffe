@@ -45,7 +45,7 @@ import {
   type Place,
 } from '../../../data';
 import { useAskLocationOnce, useTurnOnLocation } from '../../../lib/askLocation';
-import { distanceMetres, isRanked, type MainAction } from '../../../lib/cafe';
+import { distanceMetres, isRanked } from '../../../lib/cafe';
 import { cafeList } from '../../../lib/cafeList';
 import { haptics } from '../../../lib/haptics';
 import { setRewardReady } from '../../../lib/rewardDot';
@@ -77,7 +77,7 @@ import { previewExplore, type ExplorePreview } from '../../../lib/preview';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { colors, explore as size, screenGutter, sheet } from '../../../theme';
 
-/** The café the preview page opens the sheet on. */
+/** The café the preview page opens the sheet on, unless it names another. */
 const PREVIEW_CAFE = 'grove-coffee';
 /** The 360px phone of canvas 3f. */
 const NARROW = 360;
@@ -107,13 +107,12 @@ type Start = {
  * How each preview state starts: the café picked, the filters, the café in front. The moment (the
  * time, where the customer stands, the events) is the simulated world's, set by the preview page.
  */
-function startOf(state: ExplorePreview): Start {
-  const plain: Start = { selection: null, filters: NO_FILTERS, focus: null };
-  const grove: Selection = { id: PREVIEW_CAFE, show: 'sheet' };
+function startOf(state: ExplorePreview, asked: string | null): Start {
+  const plain: Start = { selection: null, filters: NO_FILTERS, focus: asked };
   switch (state) {
     case 'focus':
       // 3b: Lantern, third up the map, in focus.
-      return { ...plain, focus: 'lantern' };
+      return { ...plain, focus: asked ?? 'lantern' };
     case 'myCards':
       return { ...plain, filters: { ...NO_FILTERS, myCards: true } };
     case 'events':
@@ -123,7 +122,7 @@ function startOf(state: ExplorePreview): Start {
       return { ...plain, filters: { ...NO_FILTERS, openNow: true } };
     case 'selected':
     case 'page':
-      return { ...plain, selection: grove };
+      return { ...plain, selection: { id: asked ?? PREVIEW_CAFE, show: 'sheet' } };
     default:
       return plain;
   }
@@ -149,9 +148,9 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const motion = useReduceMotion();
   // Until the phone says, keep still.
   const reduceMotion = motion !== false;
-  const [start] = useState(() => ({ ...startOf(state), ...(asked ? { focus: asked } : null) }));
+  const [start] = useState(() => startOf(state, asked ?? null));
 
-  const { selection, select, filters: asks, setFilters, focusOn, setFocusOn } = useExploreState();
+  const { selection, select, filters: asks, setFilters } = useExploreState();
   // Only a verified person has the Events filter (5.14): a filter left on by another account is off.
   const checked = useVerification();
   const verified = checked.status === 'ready' && checked.data?.verified === true;
@@ -310,29 +309,8 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     [shownList],
   );
 
-  function act(action: MainAction) {
-    if (!picked) return;
-    if (action === 'checkIn') {
-      router.navigate({ pathname: '/check-in', params: { cafe: picked.id } } as unknown as Href);
-    } else if (action === 'turnOnLocation') {
-      turnOn();
-    }
-  }
-
-  // Back from the ranked list's mini map: its first café comes to the front, if it is here. Once
-  // the map shows again, not while it is hidden under the list.
-  useFocusEffect(
-    useCallback(() => {
-      if (focusOn === null || !data) return;
-      setFocusOn(null);
-      const place = shownList.findIndex((cafe) => cafe.id === focusOn);
-      if (place >= 0) map.current?.goTo(place);
-    }, [focusOn, data, shownList, setFocusOn]),
-  );
-
-  // With Events on the button shows events as a list, by community: the Communities tab.
-  const openList = () =>
-    router.navigate((filters.events ? '/communities' : '/explore/list') as Href);
+  // The same cafés as a list, with the same filters on (8.7).
+  const openList = () => router.navigate('/explore/list' as Href);
   // The list, ready to type (8.18).
   const openSearch = () => router.navigate('/explore/list?type=1' as Href);
 
@@ -454,12 +432,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
         ) : null}
 
         {/* Over the map and under the card, whose words it never covers. */}
-        <MapButtons
-          events={filters.events}
-          top={buttonsTop}
-          onSearch={openSearch}
-          onList={openList}
-        />
+        <MapButtons top={buttonsTop} onSearch={openSearch} onList={openList} />
 
         {card && view ? (
           <MapCard
@@ -495,7 +468,6 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             cafe={picked}
             now={data.clock}
             position={data.position}
-            events={eventsAt(data, picked.id)}
             peekHeight={sheetPeek}
             maxHeight={sheetMax}
             mapHeight={view.height}
@@ -503,7 +475,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             reduceMotion={reduceMotion}
             onOpen={openPage}
             onClose={() => select(null)}
-            onAction={act}
+            onTurnOnLocation={turnOn}
             onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
           />
         ) : null}

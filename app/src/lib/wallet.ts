@@ -163,17 +163,17 @@ export function punchCard(card: KnownCard, visit: Visit): KnownCard {
   };
 }
 
-/** The reward without its count: "standard drink" from "1 standard drink"; else "reward". */
+/** The reward without its count: "free drink" from "1 free drink"; else "reward". */
 export function rewardName(item: string): string {
   return /^1\s+(.+)$/.exec(item.trim())?.[1] ?? 'reward';
 }
 
-/** The redeem button (canvas 8c): "Redeem standard drink". */
+/** The redeem button (canvas 8c): "Redeem free drink". */
 export function redeemLabel(item: string): string {
   return `Redeem ${rewardName(item)}`;
 }
 
-/** What a card gives, on its Wallet row (canvas 8a): "6 = 1 standard drink", or the reward. */
+/** What a card gives, on its Wallet row (canvas 8a): "6 = 1 free drink", or the reward. */
 export function cardRule(card: WalletCard): string {
   const ready = card.rewards?.length ?? 0;
   if (ready === 1) return card.rewards![0]!.item;

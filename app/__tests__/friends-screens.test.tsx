@@ -196,7 +196,7 @@ describe("a friend's code", () => {
     ['7.3 Scanned: your 20 for the day', 'You added 20 friends in a day'],
     ['7.3 Scanned: their 20 for the day', 'They added 20 friends in a day'],
     ['7.3 Scanned: not a friend code', 'This is not a friend code'],
-    ['7.3 Scanned: a check-in code', 'This is a punch card code'],
+    ['7.3 Scanned: a card code', 'This is a punch card code'],
   ])('%s', async (label, title) => {
     await show(label);
     expect(screen.getByText(title)).toBeOnTheScreen();
@@ -269,7 +269,7 @@ describe("a friend's code", () => {
   });
 
   it('does not count a check-in code or a menu as a wrong try', async () => {
-    await show('7.3 Scanned: a check-in code');
+    await show('7.3 Scanned: a card code');
     expect(world().friends.tries).toEqual([]);
   });
 });

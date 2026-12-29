@@ -15,14 +15,14 @@ export type BrandTerms = {
   cafeIds: string[];
   /** Set by the café, 6 to 12. */
   slots: number;
-  /** What a full card gives, in the café's words: "1 standard drink". */
+  /** What a full card gives, in the café's words: "1 free drink". */
   rewardItem: string;
   rewardNote: string | null;
   /** Drinks one scan may carry (D23). */
   maxDrinks: number;
 };
 
-const STANDARD = '1 standard drink';
+const FREE = '1 free drink';
 
 /** The brands with words of their own; every other café is a brand of one, as the map says. */
 const NAMED: BrandTerms[] = [
@@ -32,10 +32,10 @@ const NAMED: BrandTerms[] = [
     shortName: 'Grove',
     cafeIds: [groveCoffee.id],
     slots: 6,
-    rewardItem: STANDARD,
+    rewardItem: FREE,
     // The canvas's own words (board 8c).
     rewardNote:
-      "A standard drink is any regular hot or iced drink on Grove's menu. Extras like a large size or syrup cost more.",
+      "A free drink is any regular hot or iced drink on Grove's menu. Extras like a large size or syrup cost more.",
     maxDrinks: 20,
   },
   {
@@ -63,7 +63,7 @@ export const BRANDS: readonly BrandTerms[] = [
       shortName: cafe.shortName,
       cafeIds: [cafe.id],
       slots: cafe.slots,
-      rewardItem: STANDARD,
+      rewardItem: FREE,
       rewardNote: null,
       maxDrinks: 20,
     })),
@@ -72,7 +72,7 @@ export const BRANDS: readonly BrandTerms[] = [
 export const brandOfCafe = (cafeId: string): BrandTerms | undefined =>
   BRANDS.find((brand) => brand.cafeIds.includes(cafeId));
 
-/** "6 punches = 1 standard drink". */
+/** "6 punches = 1 free drink". */
 export const rewardTextOf = (brand: Pick<BrandTerms, 'slots' | 'rewardItem'>) =>
   `${brand.slots} punches = ${brand.rewardItem}`;
 

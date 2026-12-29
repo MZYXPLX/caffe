@@ -50,6 +50,7 @@ const row: ExploreRow = {
   hours: GENERAL,
   hours_confirmed: false,
   visits_30_days: null,
+  reward_text: null,
   has_card: false,
   slots: null,
   punches: null,
@@ -138,7 +139,6 @@ describe('the screens there are', () => {
         cafe={cafe}
         now={at(18)}
         position={null}
-        events={[]}
         peekHeight={300}
         maxHeight={500}
         mapHeight={700}
@@ -146,7 +146,7 @@ describe('the screens there are', () => {
         reduceMotion
         onOpen={none}
         onClose={none}
-        onAction={none}
+        onTurnOnLocation={none}
       />,
     );
     expect(screen.getByText('Fernhouse')).toBeOnTheScreen();

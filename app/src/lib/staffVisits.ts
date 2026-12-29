@@ -9,7 +9,7 @@ import { maskE164 } from './phone';
 /** A reward ready to use. */
 export type CardReward = {
   id: string;
-  /** What it gives, in the café's words: "1 standard drink". */
+  /** What it gives, in the café's words: "1 free drink". */
   item: string;
   expiresAt: string;
 };
@@ -114,7 +114,7 @@ const whole = (value: unknown) =>
 const OTHER: CallError = { status: 'error', kind: 'other' };
 const NETWORK: CallError = { status: 'error', kind: 'network' };
 
-/** "1 standard drink" from the brand's "6 punches = 1 standard drink". */
+/** "1 free drink" from the brand's "6 punches = 1 free drink". */
 const rewardItem = (rewardText: string) => rewardText.split('=').pop()!.trim();
 
 function cardRewards(value: unknown): CardReward[] {

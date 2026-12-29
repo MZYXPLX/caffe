@@ -3,9 +3,9 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- tapOn: 'Show as a ranked list'
+- tapOn: 'Show as a list'
 - extendedWaitUntil:
-    visible: {id: ranked-list}
+    visible: {id: cafe-list}
     timeout: 15000
 - scrollUntilVisible:
     element: {id: list-row-fernhouse}

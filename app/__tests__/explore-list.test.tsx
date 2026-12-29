@@ -12,7 +12,7 @@ import type { CafeSearch, MapCafe } from '../src/data';
 import { setConnection } from '../src/data/sim/connection';
 import type { MissingCafeResult } from '../src/data/types/cafes';
 import { getAppEnv } from '../src/lib/appEnv';
-import { NO_FILTERS, subLine } from '../src/lib/map/cafes';
+import { NO_FILTERS, subLine, walkTime } from '../src/lib/map/cafes';
 import { cafeList, type ListOrder } from '../src/lib/cafeList';
 import { closeSearch, slips } from '../src/lib/closeNames';
 import {
@@ -23,7 +23,6 @@ import {
   rowMeta,
   scoreText,
   spokenRow,
-  walkText,
 } from '../src/lib/rankedList';
 import {
   cafeScore,
@@ -251,10 +250,10 @@ describe('what a row says (8.7 and 8.21)', () => {
     );
     const off = boardCity('locationOff').cafes.find((c) => c.id === 'oakline')!;
     expect(rowMeta(off, now, false)).toBe('Open until 11 pm');
-    expect(walkText(45)).toBe('45 min');
-    expect(walkText(60)).toBe('1 hr');
-    expect(walkText(91)).toBe('1 hr 31 min');
-    expect(walkText(null)).toBeNull();
+    expect(walkTime(45)).toBe('45 min');
+    expect(walkTime(60)).toBe('1 hr');
+    expect(walkTime(91)).toBe('1 hr 31 min');
+    expect(walkTime(null)).toBeNull();
   });
 
   it('gives every row a spoken label', () => {

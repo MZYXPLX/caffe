@@ -5,7 +5,16 @@
 import type { Explore, MapCafe, RankedCafes } from '../data/types';
 import { isRanked } from './cafe';
 import type { ListOrder } from './cafeList';
-import { cafesWord, rewardReady, statusText, subLine, type Filters } from './map/cafes';
+import {
+  cafesWord,
+  NOT_CONFIRMED,
+  rewardReady,
+  statusText,
+  subLine,
+  walkText,
+  walkTime,
+  type Filters,
+} from './map/cafes';
 
 /** "1 café", "1,204 cafés": a city has more than a thousand. */
 export const countWords = (n: number) => `${n.toLocaleString('en-GB')} ${cafesWord(n)}`;
@@ -60,21 +69,12 @@ export function placesIn(
 export const scoreText = (cafe: Pick<MapCafe, 'rating' | 'reviews'>): string | null =>
   isRanked(cafe) && cafe.rating !== null ? cafe.rating.toFixed(1) : null;
 
-/** "4 min", or "1 hr 30 min" across the city; nothing with location off. */
-export function walkText(minutes: number | null): string | null {
-  if (minutes === null) return null;
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  const left = minutes % 60;
-  return left === 0 ? `${hours} hr` : `${hours} hr ${left} min`;
-}
-
 type Hours = Pick<MapCafe, 'opens' | 'closes' | 'hoursConfirmed'>;
 
 /** The hours as the boards write them: "Open until 12 am", and "Not confirmed" for the general ones. */
 const hoursParts = (cafe: Hours, now: number): (string | null)[] => [
   statusText(cafe, now),
-  cafe.hoursConfirmed === false ? 'Not confirmed' : null,
+  cafe.hoursConfirmed === false ? NOT_CONFIRMED : null,
 ];
 
 /**
@@ -86,7 +86,7 @@ export const rowMeta = (
   now: number,
   withArea: boolean,
 ): string =>
-  [walkText(cafe.walkMinutes), withArea ? cafe.area : null, ...hoursParts(cafe, now)]
+  [walkTime(cafe.walkMinutes), withArea ? cafe.area : null, ...hoursParts(cafe, now)]
     .filter(Boolean)
     .join(' · ');
 
@@ -99,13 +99,12 @@ export function spokenRow(
   now: number,
   { withArea, place }: { withArea: boolean; place?: { number: number | null; of: string } },
 ): string {
-  const walk = walkText(cafe.walkMinutes);
   const score = scoreText(cafe);
   const number = place ? place.number : placeIn(cafe, 'area');
   return [
     cafe.name,
     rewardReady(cafe) ? 'reward ready' : cafe.punches !== null ? 'your card' : null,
-    walk && `${walk} walk`,
+    walkText(cafe.walkMinutes),
     withArea ? cafe.area : null,
     ...hoursParts(cafe, now).map((part) => part?.replace(' · ', ', ').toLowerCase()),
     score === null ? 'new, not ranked yet' : `rated ${score}`,

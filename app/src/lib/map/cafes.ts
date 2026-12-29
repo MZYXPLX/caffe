@@ -29,9 +29,28 @@ export function timeOfDay(minutes: number): string {
   return clock(new Date(2000, 0, 1, 0, minutes));
 }
 
+/** A café that never closes. */
+export const allDay = ({ opens, closes }: Pick<MapCafe, 'opens' | 'closes'>) =>
+  closes - opens >= DAY;
+
+/** Beside hours nobody confirmed: the general ones, until the café tells its own (5.15, 8.14, 8.16). */
+export const NOT_CONFIRMED = 'Not confirmed';
+
+/** "4 min", or "1 hr 30 min" across the city; nothing with location off. */
+export function walkTime(minutes: number | null): string | null {
+  if (minutes === null) return null;
+  if (minutes < 60) return `${minutes} min`;
+  const left = minutes % 60;
+  return `${Math.floor(minutes / 60)} hr${left === 0 ? '' : ` ${left} min`}`;
+}
+
+/** "4 min walk", or nothing with location off. */
+export const walkText = (minutes: number | null) =>
+  minutes === null ? null : `${walkTime(minutes)} walk`;
+
 /** "Open until 6 pm", "Open 24 hours" for a café that never closes, or "Closed · opens 8 am". */
 export function statusText(cafe: Pick<MapCafe, 'opens' | 'closes'>, now: number): string {
-  if (cafe.closes - cafe.opens >= DAY) return 'Open 24 hours';
+  if (allDay(cafe)) return 'Open 24 hours';
   return isOpen(cafe, now)
     ? `Open until ${timeOfDay(cafe.closes)}`
     : `Closed · opens ${timeOfDay(cafe.opens)}`;
@@ -149,7 +168,7 @@ export function labelText(
 ): string {
   const name = labelName(cafe);
   if (!isOpen(cafe, now)) return `${name} · Closed`;
-  const extra = when ?? (cafe.walkMinutes === null ? null : `${cafe.walkMinutes} min`);
+  const extra = when ?? walkTime(cafe.walkMinutes);
   return focus || !extra ? name : `${name} · ${extra}`;
 }
 
@@ -164,16 +183,18 @@ export function spokenCafe(cafe: MapCafe, now: number): string {
         ? `counts toward your challenge, ${cafe.challengeTitle}`
         : 'counts toward a challenge'
       : null,
-    cafe.walkMinutes === null ? null : `${cafe.walkMinutes} min walk`,
+    walkText(cafe.walkMinutes),
     statusText(cafe, now).replace(' · ', ', ').toLowerCase(),
-    cafe.hoursConfirmed === false ? 'not confirmed' : null,
+    cafe.hoursConfirmed === false ? NOT_CONFIRMED.toLowerCase() : null,
   ]
     .filter(Boolean)
     .join(', ');
 }
 
-const RANKED_FROM = 5;
-const ranked = (cafe: MapCafe) => cafe.reviews >= RANKED_FROM && cafe.rating !== null;
+/** A café is ranked from this many reviews; before that it shows "New" (CLAUDE.md, Ranking). */
+export const RANKED_FROM_REVIEWS = 5;
+export const isRanked = (cafe: Pick<MapCafe, 'reviews'>) => cafe.reviews >= RANKED_FROM_REVIEWS;
+const ranked = (cafe: MapCafe) => isRanked(cafe) && cafe.rating !== null;
 /** "#2 in Gulberg", "New" under 5 reviews, or null for a café that has a rating and no place yet. */
 const rankWords = (cafe: MapCafe): string | null =>
   !ranked(cafe) ? 'New' : cafe.rank ? `#${cafe.rank.inArea} in ${cafe.rank.area}` : null;
@@ -195,9 +216,9 @@ export function focusMeta(
   count: number,
   large = false,
 ): string[] {
-  const walk = cafe.walkMinutes === null ? null : `${cafe.walkMinutes} min walk`;
+  const walk = walkText(cafe.walkMinutes);
   const unsure = cafe.hoursConfirmed === false;
-  const hours = unsure ? `${statusText(cafe, now)} · Not confirmed` : statusText(cafe, now);
+  const hours = unsure ? `${statusText(cafe, now)} · ${NOT_CONFIRMED}` : statusText(cafe, now);
   const order = count > 1 && !large ? `${number(place)} of ${number(count)}` : null;
   const where = walk ?? rankWords(cafe);
   let lines: string[];
@@ -206,6 +227,13 @@ export function focusMeta(
   else lines = [walk ? line([walk, hours, order]) : line([hours, where, order])];
   return lines.filter(Boolean);
 }
+
+/**
+ * What a full card gives, as the café says it: "6 punches = 1 free drink". Null without a card. The words
+ * are missing only from a read that does not have them.
+ */
+export const cardGives = ({ slots, rewardText }: Pick<MapCafe, 'slots' | 'rewardText'>) =>
+  slots === null ? null : (rewardText ?? `${slots} punches = 1 reward`);
 
 /** What a full card gives, from the café's own words: "1 free drink" of "6 punches = 1 free drink". */
 const rewardOf = (text: string | null | undefined): string | null =>
@@ -241,10 +269,8 @@ export function focusNote(cafe: MapCafe): { text: string; tone: Tone } | null {
  * What the punch card here gives, plain white until the person holds one (5.14): "6 punches = 1 free
  * drink". Null at a café without a card, and once they hold it.
  */
-export function focusOffer(cafe: MapCafe): string | null {
-  if (cafe.slots === null || cafe.punches !== null) return null;
-  return cafe.rewardText ?? `${cafe.slots} punches = 1 reward`;
-}
+export const focusOffer = (cafe: MapCafe): string | null =>
+  cafe.punches === null ? cardGives(cafe) : null;
 
 /** "Gulberg III · 10 cafés nearby", or what else the map is showing. */
 export function subLine(explore: Explore, filters: Filters, shown: number): string {

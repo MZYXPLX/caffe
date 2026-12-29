@@ -265,9 +265,6 @@ export const explore = {
 
 /** The full café page (canvas 4e). */
 export const cafePage = {
-  /** Photo placeholders, side by side; the next one peeks in from the right. */
-  photoWidth: 300,
-  photoHeight: 210,
   /** Initials beside a review. */
   avatar: 40,
   /** The bars for coffee, atmosphere and service. */

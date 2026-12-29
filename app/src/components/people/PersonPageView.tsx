@@ -203,7 +203,7 @@ export function PersonPageView({
         {tick.open ? (
           <View style={styles.tickLine} accessibilityLiveRegion="polite" testID="tick-line">
             <Text variant="small">
-              {`A barista has scanned ${firstNameOf(page.name)} at a partner café`}
+              {`A barista has scanned ${firstNameOf(page.name)} at a café`}
             </Text>
           </View>
         ) : null}

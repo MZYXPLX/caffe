@@ -280,7 +280,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 
 /**
  * "Real data" (A1): the screens read the caffe-dev test server, and sign-in uses it, until it is
- * switched back. The app restarts on each change. With it on, the check-in code at each live café
+ * switched back. The app restarts on each change. With it on, Show my card at each live café
  * opens from here, as Explore and the café page do not read the server yet.
  */
 function RealDataControls({ onCheckIn }: { onCheckIn: (cafeId: string) => void }) {
@@ -313,7 +313,7 @@ function RealDataControls({ onCheckIn }: { onCheckIn: (cafeId: string) => void }
       </Row>
       <Body small color="textMuted">
         {on
-          ? 'Home, Wallet, cards and the check-in code read the caffe-dev test server, and sign-in uses it too. Other tabs show nothing yet.'
+          ? 'Home, Wallet, cards and Show my card read the caffe-dev test server, and sign-in uses it too. Other tabs show nothing yet.'
           : 'The screens read the simulated world. Real data reads the caffe-dev test server instead; the app restarts.'}
       </Body>
       {cafes.map((cafe) => (
@@ -321,7 +321,7 @@ function RealDataControls({ onCheckIn }: { onCheckIn: (cafeId: string) => void }
           key={cafe.id}
           variant="secondary"
           size="compact"
-          label={`Check-in code at ${cafe.name}`}
+          label={`Show my card at ${cafe.name}`}
           onPress={() => onCheckIn(cafe.id)}
         />
       ))}
@@ -557,7 +557,7 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
       <Part title="Simulated barista">
         <Body small color="textMuted">
           While a customer is on the phone, the café&apos;s first barista does these. Drinks scanned
-          when a check-in pass shows. 0: nobody scans.
+          when the code of a card shows. 0: nobody scans.
         </Body>
         <Row>
           {SCAN_DRINKS.map((drinks) => (

@@ -66,7 +66,7 @@ describe('Toast', () => {
 
 describe('Rules box and rating row', () => {
   it('shows the rule and your card in pink', async () => {
-    await render(<RulesBox rule="6 punches = 1 standard drink" progress="Your card 4 of 6" />);
+    await render(<RulesBox rule="6 punches = 1 free drink" progress="Your card 4 of 6" />);
     expect(flat(screen.getByText('Your card 4 of 6').props.style).color).toBe(colors.pink);
   });
 

@@ -25,8 +25,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import type { MapCafe, MapEvent, Place } from '../../data';
-import { hasCard, hoursLine, hoursStatus, type MainAction } from '../../lib/cafe';
+import type { MapCafe, Place } from '../../data';
+import { hasCard, hoursLine, hoursStatus } from '../../lib/cafe';
 import { haptics } from '../../lib/haptics';
 import { fadeTo, springConfig, stretch } from '../../lib/motion';
 import { colors, explore, radii, sheet, sheetShadow, space, tapTarget } from '../../theme';
@@ -55,11 +55,9 @@ export type CafeSheetProps = {
   onOpen: () => void;
   /** The sheet went away. */
   onClose: () => void;
-  /** Turning location on, which the map does. Its buttons work by themselves (useCafeActions). */
-  onAction: (action: MainAction) => void;
+  /** The map turns location on. The buttons work by themselves (useCafeActions). */
+  onTurnOnLocation: () => void;
   onLayout?: (event: LayoutChangeEvent) => void;
-  /** The map hands them over. The sheet shows none: an event is on the full page (flow 5). */
-  events?: readonly MapEvent[];
 };
 
 export type CafeSheetHandle = {
@@ -85,7 +83,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
     reduceMotion,
     onOpen,
     onClose,
-    onAction,
+    onTurnOnLocation,
     onLayout,
   },
   ref,
@@ -336,7 +334,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
             cafe={cafe}
             position={position}
             actions={actions}
-            onTurnOnLocation={() => onAction('turnOnLocation')}
+            onTurnOnLocation={onTurnOnLocation}
             one={large}
           />
         </Animated.View>
