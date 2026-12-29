@@ -99,8 +99,9 @@ describe('the map while it moves', () => {
     mockHuts.mockClear();
 
     await drag(96);
-    expect(focused()).toHaveAccessibleName(/^Juniper/);
+    expect(focused()).toHaveAccessibleName(/^Fernhouse/);
     await drag(192);
+    await drag(96);
     await drag(96);
     expect(focused()).toHaveAccessibleName(/^Saltbox/);
     await fireEvent.press(screen.getByRole('button', { name: 'Previous café, nearer' }));
@@ -128,7 +129,7 @@ describe('the map while it moves', () => {
       await act(async () => {
         jest.advanceTimersByTime(2000);
       });
-      expect(focused()).toHaveAccessibleName(/^Juniper/);
+      expect(focused()).toHaveAccessibleName(/^Fernhouse/);
       expect(getByGestureTestId('scroll-map-pan')).toBe(pan);
     } finally {
       jest.useRealTimers();

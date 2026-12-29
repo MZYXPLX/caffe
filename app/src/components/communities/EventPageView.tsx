@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { EventPage } from '../../data';
 import { clock } from '../../lib/dates';
+import { walkText } from '../../lib/cafe';
 import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { borderWidth, circle, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ScreenScroll } from '../ScreenScroll';
@@ -65,8 +66,7 @@ export function EventPageView({
   const cafe = page.cafeDetails;
   const live = page.phase === 'upcoming' || page.phase === 'now';
   const cancelled = page.phase === 'cancelled' || page.cancelled !== null;
-  const where =
-    page.walkMinutes === null ? cafe.area : `${cafe.area} · ${page.walkMinutes} min walk`;
+  const where = [cafe.area, walkText(page.walkMinutes)].filter(Boolean).join(' · ');
   const places = placesLine(page, waitlist);
   const cafeRow = <InfoRow icon={MapPin} text={`${cafe.name}, ${where}`} divider />;
 

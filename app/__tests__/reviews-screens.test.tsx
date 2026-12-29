@@ -27,10 +27,12 @@ describe('8.10 the main button', () => {
     // Without a punch card nobody can review yet: a check-in there comes with piece 3a.
     expect(writeButton({ kind: 'noVisit' }, false, false)).toBeNull();
     expect(writeButton({ kind: 'signedOut' }, false, false)).toBeNull();
-    expect(writeButton({ kind: 'staff' }, false, true).disabled).toBe(true);
-    expect(writeButton({ kind: 'open', visitedAt: '' }, false, true).label).toBe('Write a review');
-    expect(writeButton({ kind: 'open', visitedAt: '' }, true, true).label).toBe('Edit your review');
-    expect(writeButton({ kind: 'signedOut' }, false, true).signIn).toBe(true);
+    expect(writeButton({ kind: 'staff' }, false, true)?.disabled).toBe(true);
+    expect(writeButton({ kind: 'open', visitedAt: '' }, false, true)?.label).toBe('Write a review');
+    expect(writeButton({ kind: 'open', visitedAt: '' }, true, true)?.label).toBe(
+      'Edit your review',
+    );
+    expect(writeButton({ kind: 'signedOut' }, false, true)?.signIn).toBe(true);
   });
 
   test('Ayesha, 52 days since Grove, sees it locked, and Report under others', async () => {

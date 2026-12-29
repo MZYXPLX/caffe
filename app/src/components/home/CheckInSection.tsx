@@ -6,6 +6,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { CHECK_IN_RADIUS_METRES, type Home } from '../../data';
 import { daysBetween } from '../../lib/dates';
+import { walkText } from '../../lib/cafe';
 import { DIRECTIONS_ERROR, routeSpokenLabel, useWalkingDirections } from '../../lib/directions';
 import { colors, radii, screenGutter, space } from '../../theme';
 import { Button, Icon, MiniPunchRow, Text } from '../ui';
@@ -27,7 +28,7 @@ export function CheckInSection({
   const directions = useWalkingDirections();
   // A card started today already had its punch: say what another drink does instead.
   const startedToday = card?.joinedAt ? daysBetween(new Date(card.joinedAt), now) === 0 : false;
-  const walk = walkMinutes === null ? null : `${walkMinutes} min walk`;
+  const walk = walkText(walkMinutes);
 
   return (
     <View style={styles.section} testID={here ? 'home-check-in' : 'home-nearest'}>
