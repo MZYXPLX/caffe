@@ -11,8 +11,8 @@ insert into auth.users (id, phone) select pg_temp.uid(n), '92301130' || lpad(n::
 update public.users u set display_name = 'P' || lpad(n::text, 2, '0') || ' Example' from generate_series(1, 40) n where u.id = pg_temp.uid(n);
 insert into public.admins (user_id) values (pg_temp.uid(40));
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(101), 'Flag Brand', 6, 'One free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-values (pg_temp.uid(201), pg_temp.uid(101), 'Flag Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Flag Area', 'Flagville', 'live');
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+values (true, pg_temp.uid(201), pg_temp.uid(101), 'Flag Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Flag Area', 'Flagville', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role) values (pg_temp.uid(301), pg_temp.uid(201), 'Barista', 'barista');
 -- Only the record counts here, so the cards are left alone. d: days ago, at noon in Lahore; 0 is today.
 create function pg_temp.gave(a integer, b integer, d integer, n integer default 1) returns void language sql as $$

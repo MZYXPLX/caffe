@@ -78,8 +78,8 @@ insert into private.device_secrets (device_id, totp_secret)
 select pg_temp.id('d1', n), extensions.gen_random_bytes(20) from generate_series(1, 6) n;
 insert into public.brands (id, name, card_slots, reward_text) values
   (pg_temp.id('b1', 1), 'Notice Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.id('c1', n), pg_temp.id('b1', 1), 'Notice Café ' || n,
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.id('c1', n), pg_temp.id('b1', 1), 'Notice Café ' || n,
        extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Notice Area ' || n, 'Lahore',
        (case n when 3 then 'paused' else 'live' end)::public.cafe_status
   from generate_series(1, 3) n;

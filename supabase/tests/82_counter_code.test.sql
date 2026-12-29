@@ -29,8 +29,8 @@ end $$;
 
 insert into auth.users (id, created_at, raw_app_meta_data) select pg_temp.uid(n), now(), '{"provider": "apple"}' from generate_series(1, 3) n;
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.id('b1', 1), 'Counter Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.id('c1', n), pg_temp.id('b1', 1), 'Counter Café ' || n, extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Counter Area', 'Lahore', 'draft'
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.id('c1', n), pg_temp.id('b1', 1), 'Counter Café ' || n, extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Counter Area', 'Lahore', 'draft'
   from generate_series(1, 2) n;
 insert into public.cafe_staff (cafe_id, user_id, display_name, role) values
   (pg_temp.id('c1', 1), pg_temp.uid(1), 'Boss', 'owner'), (pg_temp.id('c1', 1), pg_temp.uid(2), 'Barista', 'barista'), (pg_temp.id('c1', 2), pg_temp.uid(3), 'Boss Two', 'owner');

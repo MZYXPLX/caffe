@@ -74,10 +74,10 @@ insert into public.admins (user_id) values ('62010000-0000-4000-8000-00000000000
 insert into public.brands (id, name, card_slots, reward_text) values
   ('b6200000-0000-4000-8000-000000000001', 'Counter Brand', 8, '8 punches = 1 free drink');
 
-insert into public.cafes (id, brand_id, name, location, area, status) values
-  ('c6200000-0000-4000-8000-000000000001', 'b6200000-0000-4000-8000-000000000001', 'Counter Café One',
+insert into public.cafes (has_card, id, brand_id, name, location, area, status) values
+  (true, 'c6200000-0000-4000-8000-000000000001', 'b6200000-0000-4000-8000-000000000001', 'Counter Café One',
    extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Gulberg III', 'live'),
-  ('c6200000-0000-4000-8000-000000000002', 'b6200000-0000-4000-8000-000000000001', 'Counter Café Two',
+  (true, 'c6200000-0000-4000-8000-000000000002', 'b6200000-0000-4000-8000-000000000001', 'Counter Café Two',
    extensions.st_point(74.35, 31.52, 4326)::extensions.geography, 'Gulberg III', 'live');
 
 -- Café one: Hina (owner, 5555), Bilal (1111), Sana (no PIN), Omar (removed, 2222),

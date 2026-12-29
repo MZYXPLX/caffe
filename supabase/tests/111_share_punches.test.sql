@@ -88,8 +88,8 @@ insert into auth.users (id, phone) select pg_temp.uid(n), '92301110' || lpad(n::
 update public.users u set display_name = 'P' || lpad(n::text, 2, '0') || ' Example' from generate_series(1, 40) n where u.id = pg_temp.uid(n);
 insert into public.brands (id, name, card_slots, reward_text) values
   (pg_temp.uid(101), 'Share Brand', 6, '6 punches = 1 free drink'), (pg_temp.uid(102), 'Other Brand', 8, 'One free cake');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.uid(200 + n), pg_temp.uid(case n when 3 then 102 else 101 end), 'Share Café ' || n,
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.uid(200 + n), pg_temp.uid(case n when 3 then 102 else 101 end), 'Share Café ' || n,
        extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Share Area', 'Shareville', 'live' from generate_series(1, 3) n;
 insert into public.cafe_staff (id, cafe_id, display_name, role)
 select pg_temp.uid(300 + n), pg_temp.uid(200 + n), 'Barista', 'barista' from generate_series(1, 3) n;

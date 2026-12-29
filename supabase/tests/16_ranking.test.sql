@@ -36,8 +36,8 @@ insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230016000' || lpad(n::text, 2, '0') from generate_series(1, 20) n;
 insert into public.brands (id, name, card_slots, reward_text)
 values ('b1600000-0000-4000-8000-000000000001', 'Rank Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.cafe(n), 'b1600000-0000-4000-8000-000000000001', name,
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.cafe(n), 'b1600000-0000-4000-8000-000000000001', name,
        extensions.st_point(74.34, 31.51, 4326)::extensions.geography, area, city, st::public.cafe_status
   from (values
     (1, 'One', 'North', 'Rankpur', 'live'), (2, 'Two', 'South', 'Rankpur', 'live'),

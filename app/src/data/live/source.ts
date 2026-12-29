@@ -138,7 +138,7 @@ type CafePlace = {
   card: CardRow | null;
 };
 
-/** A café with its brand, the brand's cafés and the person's card, in one request. */
+/** A café with its brand, the brand's cafés and the person's card, in one request. Null without a punch card. */
 async function cafeAndBrand(
   db: TypedSupabaseClient,
   userId: string,
@@ -151,6 +151,7 @@ async function cafeAndBrand(
       `${CAFE_COLUMNS}, brands(${BRAND_COLUMNS}, cafes(${PLACED_CAFE_COLUMNS}, status), cards(${CARD_COLUMNS}))`,
     )
     .eq('id', cafeId)
+    .eq('has_card', true)
     .eq('brands.cards.user_id', userId)
     .maybeSingle();
   if (error) throw error;
@@ -427,15 +428,15 @@ function takePosition(): Promise<Place | null> {
   });
 }
 
-/** Live cafés on the server, for the preview page's way to a real check-in code. */
+/** Live cafés with a punch card, for the preview page's way to a real check-in code. */
 export async function liveCafes(): Promise<{ id: string; name: string }[]> {
   const db = client();
   if (!db) return [];
-  return rows(await db.from('cafes').select('id, name').order('name'));
+  return rows(await db.from('cafes').select('id, name').eq('has_card', true).order('name'));
 }
 
 /** The cafés themselves; `withReviews` puts their ratings and ranks on, `withChallenges` the challenges. */
-const cafeReads = liveExplore({ client, rows, position, changed });
+const cafeReads = liveExplore({ client, position, changed });
 const rankedReads = withReviews(cafeReads, { client, signedInUser });
 const challenges = liveChallenges({ client, signedInUser, rows, city: rankedReads.explore });
 const leaderboard = liveLeaderboard({ client, signedInUser });
@@ -642,9 +643,9 @@ export const liveSource: DataSource = {
     const db = client();
     const userId = db && (await signedInUser(db));
     if (!db || !userId) return null;
-    // Every café the person may read: the live ones for the nearest, and any for their next event.
+    // Every café with a punch card the person may read; the live ones are for the nearest.
     const allCafes = Promise.resolve(
-      db.from('cafes').select(`${PLACED_CAFE_COLUMNS}, status`).then(rows),
+      db.from('cafes').select(`${PLACED_CAFE_COLUMNS}, status`).eq('has_card', true).then(rows),
     );
     const [user, cards, cafes, place, board, mine, nextEvent] = await Promise.all([
       db.from('users').select('display_name').eq('id', userId).maybeSingle(),

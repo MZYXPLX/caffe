@@ -10,8 +10,8 @@ $$;
 
 insert into auth.users (id, created_at, raw_app_meta_data) select pg_temp.id('00', n), now(), '{"provider": "apple"}' from generate_series(1, 5) n;
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.id('b1', 1), 'Pin Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.id('c1', n), pg_temp.id('b1', 1), 'Pin Café ' || n, extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Pin Area', 'Lahore', 'draft'
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.id('c1', n), pg_temp.id('b1', 1), 'Pin Café ' || n, extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Pin Area', 'Lahore', 'draft'
   from generate_series(1, 2) n;
 -- 1 Boss, 2 her co-owner, 3 a barista with an account, 4 the other café's owner, 5 an owner who left. Boss
 -- owns the other café as well: 6.

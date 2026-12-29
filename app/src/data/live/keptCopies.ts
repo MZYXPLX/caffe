@@ -4,6 +4,7 @@
 import { readSaved, savedRound, writeSaved } from '../../lib/savedReads';
 import { storedUserId } from '../../lib/savedSession';
 import { withoutPlaces } from '../copies';
+import { mapOrder } from '../../lib/map/cafes';
 import { endOfDay } from '../eventDay';
 import type { DataSource } from '../source';
 import type { CommunitiesTab, CommunityRow, Explore, Home, Wallet, WalletCard } from '../types';
@@ -49,6 +50,13 @@ const SINCE: Record<string, (data: never, at: number, now: Date) => unknown> = {
   },
 };
 
+/** The phone keeps no long texts (lib/savedReads), so of a big city's map the first cafés: they show first. */
+export const MAP_COPY_CAFES = 80;
+const shortEnough = (key: string, data: unknown): unknown =>
+  key === 'explore' && (data as Explore).cafes.length > MAP_COPY_CAFES
+    ? { ...(data as Explore), cafes: mapOrder(data as Explore).slice(0, MAP_COPY_CAFES) }
+    : data;
+
 export const liveSaved: NonNullable<DataSource['saved']> = {
   async ticket() {
     const asked = savedRound();
@@ -72,6 +80,7 @@ export const liveSaved: NonNullable<DataSource['saved']> = {
     // The wallet's copy holds each card.
     if (key.startsWith('card:') || who !== (await storedUserId())) return;
     // Where and when an event is never reaches the phone's storage.
-    if (Number(asked) === savedRound()) await writeSaved(key, who!, withoutPlaces(data));
+    if (Number(asked) === savedRound())
+      await writeSaved(key, who!, withoutPlaces(shortEnough(key, data)));
   },
 };

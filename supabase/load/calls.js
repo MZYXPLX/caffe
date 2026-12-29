@@ -150,7 +150,7 @@ export const home = (id) =>
 export const map = (id) =>
   timed('Map', () =>
     ask(
-      rpc('explore_cafes', {}, id),
+      rpc('explore_map', {}, id),
       read('cafe_scores', 'select=cafe_id,reviews,rating,coffee,atmosphere,service,rank_in_area,rank_in_city', id),
       rpc('my_challenge_cafes', CITY, id),
     ),

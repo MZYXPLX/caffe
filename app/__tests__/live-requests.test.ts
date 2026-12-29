@@ -57,6 +57,8 @@ const row = {
   lat: 31.51,
   lon: 74.35,
   hours: {},
+  has_card: true,
+  hours_confirmed: true,
   slots: 6,
   punches: 1,
   reward_ready: false,
@@ -140,7 +142,7 @@ const answers: Record<string, unknown> = {
     { cafe_id: CAFE, challenge_id: CHALLENGE, short_title: 'New', steps_left: 2 },
   ],
   'rpc/challenge_detail': { ...challenge, steps: [], cafes: [] },
-  'rpc/explore_cafes': [row],
+  'rpc/explore_map': [row],
   'rpc/cafe_page': { cafe: row, details: { reward_text: '6 punches = 1 tea' } },
   'rpc/cafe_reviews': {
     rating: null,

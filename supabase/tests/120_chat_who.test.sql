@@ -71,8 +71,8 @@ select pg_temp.uid(n), private.meeting_terms_version(), true from generate_serie
 -- 1 and 2 are friends, 1 and 3 too. 4 knows nobody. 5 is suspended and 6 banned, both friends of 1.
 -- 7 is a barista and 8 the owner of the café where 1 and 2 are customers. 9 is in the team.
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(701), 'Chat Brand', 6, 'One free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status) values
-  (pg_temp.uid(702), pg_temp.uid(701), 'Chat Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Chat Area', 'Chattown', 'live');
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status) values
+  (true, pg_temp.uid(702), pg_temp.uid(701), 'Chat Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Chat Area', 'Chattown', 'live');
 insert into public.cafe_staff (cafe_id, user_id, display_name, role) values
   (pg_temp.uid(702), pg_temp.uid(7), 'Barista', 'barista'), (pg_temp.uid(702), pg_temp.uid(8), 'Owner', 'owner');
 select pg_temp.befriend(1, n) from unnest(array[2, 3, 5, 6]) n;

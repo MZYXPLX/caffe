@@ -51,7 +51,7 @@ export default async function CafesPage() {
                 {cafes.map((cafe) => (
                   <tr key={cafe.id}>
                     <td>{cafe.name}</td>
-                    <td>{cafe.brands?.name}</td>
+                    <td>{cafe.brands?.name ?? 'None'}</td>
                     <td>
                       {cafe.area}
                       {cafe.city !== 'Lahore' ? `, ${cafe.city}` : ''}

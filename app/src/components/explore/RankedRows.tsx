@@ -98,7 +98,7 @@ export const RankedRow = memo(function RankedRow({
           width={ROW_ICON}
           tone={hutTone(cafe)}
           closed={hoursStatus(cafe, now) === 'closed'}
-          rewardReady={cardLine(cafe).ready}
+          rewardReady={card?.ready}
         />
         <View style={styles.words}>
           <View style={styles.nameLine}>
@@ -115,14 +115,16 @@ export const RankedRow = memo(function RankedRow({
           <Body small color="textMuted">
             {listMeta(cafe, now, city)}
           </Body>
-          <Text
-            variant="label"
-            weight="semibold"
-            color={card.ready ? 'onNeon' : 'pink'}
-            style={[styles.card, card.ready ? styles.cardReady : null]}
-          >
-            {card.text}
-          </Text>
+          {card ? (
+            <Text
+              variant="label"
+              weight="semibold"
+              color={card.ready ? 'onNeon' : 'pink'}
+              style={[styles.card, card.ready ? styles.cardReady : null]}
+            >
+              {card.text}
+            </Text>
+          ) : null}
         </View>
       </PressableScale>
     </Animated.View>

@@ -58,8 +58,8 @@ insert into auth.sessions (id, user_id) values (gen_random_uuid(), pg_temp.uid(1
 insert into public.devices (id, user_id, platform, push_token) values (pg_temp.id('d1', 1), pg_temp.uid(1), 'android', 'token-70-1');
 insert into private.device_secrets (device_id, totp_secret) values (pg_temp.id('d1', 1), extensions.gen_random_bytes(20));
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.id('b1', 1), 'Ban Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status) values
-  (pg_temp.id('c1', 1), pg_temp.id('b1', 1), 'Ban Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Ban Area', 'Lahore', 'live');
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status) values
+  (true, pg_temp.id('c1', 1), pg_temp.id('b1', 1), 'Ban Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Ban Area', 'Lahore', 'live');
 insert into public.communities (id, name, slug, kind, tag, area, often) values
   (pg_temp.id('a1', 1), 'Ban Readers', 'ban-readers-70', 'Book circle', 'Books', 'Ban Area', 'Every Thursday');
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status) values

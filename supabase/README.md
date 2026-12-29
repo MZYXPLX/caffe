@@ -728,26 +728,55 @@ select public.create_challenge('Lahore', 'early', '{"goal": 4, "before_minutes":
   'Check in before 9 am 4 times', 'Check in before 9 am 4 times', 80);
 ```
 
+## A café with or without a punch card
+
+Migration `20270119100000_cafe_card.sql`, tests 191 and 192. Every café in the city can be on the map; only some have a punch card. Two columns of `cafes` say so:
+
+- **`status = 'live'`: people can see it.** Map, lists, search, its page, reviews, ranks and popularity, somebody's home neighbourhood, and the place of a hangout.
+- **`has_card`: it has a punch card.** Punches, rewards, staff and owners, counter phones, challenges, seasons and events ask for it as well. `card_since` is the day it got the card: "New" on the map is the first 30 days from then.
+
+`brand_id` may be null without a card; with one the check `cafes_card_needs_brand` asks for it. `card_since` is stamped when the card is given, or when a café with a card goes live for the first time. Give it yourself in the same statement for another date. **A café is added without a card unless `has_card` is true in the insert.**
+
+Without a card:
+
+- A barista, an owner, a counter phone or a role link is refused with `55000 no_card`. An event there is `22023 not_partner`.
+- When a card is taken away, nothing is deleted. The counter phone answers `CF001` and an open shift `CF003`, the owner's area is closed to its owner, and an unused role link reads as withdrawn. All of it works again when the card is back. Cards people hold stay in their wallets, and events that were confirmed stay: cancel those first.
+- `private.names_place` and the check on a hangout's title know the café by its name, its short name and its street. **Join `brands` with a left join wherever a café may have no card:** an inner join gives no row, and then a title that names the café would reach people who may not know the place.
+- `private.area_tells` counts cafés with a card only: events are at those, so any others in the neighbourhood hide nothing.
+
 ## Explore and the café page (C2)
 
-Migration `20261222200000_explore.sql`. Every café has a `building` and a `paint` (types `cafe_building` and `cafe_paint`, with the app's own names); without one given it is a brick corner shop. `look_changed_at` is stamped when either changes, `live_at` when the café first goes live. Give `live_at` yourself to add a café that joined earlier.
+Migrations `20261222200000_explore.sql` and `20270119110000_explore_every_cafe.sql`. Every café has a `building` and a `paint` (types `cafe_building` and `cafe_paint`, with the app's own names); without one given it is a brick corner shop. `look_changed_at` is stamped when either changes, `live_at` when the café first goes live.
 
-Three functions, open to signed-out people too, who get no card, no reward and no events:
+Four functions, open to signed-out people too, who get no card, no reward and no events:
 
 | Function | Returns |
 |---|---|
 | `explore_cafes(p_city, p_area)` | One row per live café. `p_city` is Lahore unless given; without `p_area`, the whole city. The month's check-ins come from `private.cafe_month_check_ins`, kept by a trigger on `visits` in the transaction of the scan or undo. A café and month can have several rows, to be summed, so that two scans at one café never wait for each other. |
+| `explore_map(p_city, p_area)` | The rows of `explore_cafes` as one json list, by name and then id. **The app reads this one:** the API cuts rows off at 1,000 (`max_rows` in `config.toml`), and one value is never cut. `explore_cafes` stays for apps installed before. |
 | `search_cafes(p_query, p_city)` | `query`, `city`, `neighbourhoods`, `in_area`, `named`. The cafés inside are rows of `explore_cafes`. |
 | `cafe_page(p_cafe_id)` | `cafe` (its row of `explore_cafes`) and `details` (`description`, `address`, `phone`, `photos`, `reward_text`); null when the café is not live. |
 
 They count over everyone's visits and return numbers, never who. Undone visits do not count.
 
-- **Card:** `punches` is null without a card. A full card empties into a reward, so "reward ready" is `reward_ready`, never `punches` against `slots`.
+- **Punch card here:** `has_card`. Without it `slots`, `punches` and `days_since_joined` are null, `reward_ready` and `is_new` are false, and `reward_text` on the page is null. `brand_id` and `brand_name` are null for a café without a brand.
+- **Hours:** `hours` are always there to show. `hours_confirmed` is false when the café's own are not known, which means that no day has a time; `hours` are then the general ones. Say "Not confirmed" beside them, and never "closing soon".
+- **Your card:** `punches` is null while the person holds none. A full card empties into a reward, so "reward ready" is `reward_ready`, never `punches` against `slots`.
 - **Busy:** `check_ins_last_hour`; the app decides from 10.
-- **Popular:** `popular_place` is the place in the area by check-ins this calendar month, and `is_popular` applies the rule: top 3, in an area with 10 or more live cafés.
-- **New:** `is_new` for the first 30 days from `live_at`.
+- **Popular:** `popular_place` is the place in the area by check-ins this calendar month, and `is_popular` applies the rule: top 3, in an area with 10 or more live cafés, with a card or without.
+- **New:** `is_new` for the first 30 days from `card_since`.
 - **Events:** confirmed, not over, starting within 7 Lahore days counting today. `day` 0 is today, also for one that began last night and is still on.
 - **Rating and rank:** `rating`, `rank_in_area` and `rank_in_city` are null and `reviews` is 0 until C3 fills them.
+
+**General opening hours** are one row, `private.general_hours`: 12 pm to 12 am every day to begin with. The team changes them for every such café at once, for Ramadan for example, and no new app is needed. `team_general_hours()` gives `hours` and `changed_at`; `team_set_general_hours(p_hours)` takes a whole week in the shape of `cafes.hours` and refuses anything else (`22023 hours`). As `postgres` in the SQL editor:
+
+```
+select set_config('request.jwt.claims', '{"role": "service_role"}', true);
+select public.team_set_general_hours((select jsonb_object_agg(d, '[["18:00", "03:00"]]'::jsonb)
+  from unnest(array['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) d));
+```
+
+Events do not use them: an event is checked against the café's own hours, and unknown ones stand in nobody's way.
 
 ## The oldest app version accepted (18.10)
 
@@ -826,7 +855,7 @@ select private.sample_dress_cafes(1);   -- the seed number
 ```
 
 - **Look:** buildings and paints are given in turn, area by area, so all are used about equally often and up to six cafés of an area all differ in both. Cafés of one brand do not share a look. `look_changed_at` stays null.
-- **Opening date:** `live_at` is 2 to 14 months before the load, and 2 to 28 days for about one in eight, which show as new. It is always before the café's first visit; no visit is moved.
+- **Opening date:** `live_at`, and `card_since` with it, is 2 to 14 months before the load, and 2 to 28 days for about one in eight, which show as new. It is always before the café's first visit; no visit is moved.
 - **Short name:** the list's brand, where the café's name is the brand and something more and the brand has one café in that area. Descriptions and phone numbers stay empty: nothing is made up about a real café.
 - **It returns** `cafes`, `changed`, `new` and `short_names`. The same seed number a second time gives `changed` 0. It refuses when the world is not loaded, and never touches other cafés.
 

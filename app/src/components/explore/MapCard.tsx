@@ -242,7 +242,9 @@ function CafeInFocus({
           {meta}
         </Text>
         <View style={styles.noteRow}>
-          {punches !== null ? <Cups punches={punches} slots={cafe.slots} /> : null}
+          {punches !== null && cafe.slots !== null ? (
+            <Cups punches={punches} slots={cafe.slots} />
+          ) : null}
           <Text variant="label" weight="semibold" color={TONE[note.tone]} tabular>
             {note.text}
           </Text>

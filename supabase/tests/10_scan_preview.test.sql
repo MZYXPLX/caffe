@@ -71,10 +71,10 @@ select pg_temp.dev(n), extensions.gen_random_bytes(20) from generate_series(1, 1
 
 insert into public.brands (id, name, card_slots, reward_text, max_drinks_per_scan) values
   ('b7400000-0000-4000-8000-000000000001', 'Preview Chain', 6, '6 punches = 1 free drink', 20);
-insert into public.cafes (id, brand_id, name, location, area, city, status) values
-  (pg_temp.cafe(1), 'b7400000-0000-4000-8000-000000000001', 'Preview Gulberg',
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status) values
+  (true, pg_temp.cafe(1), 'b7400000-0000-4000-8000-000000000001', 'Preview Gulberg',
    extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Gulberg III', 'Lahore', 'live'),
-  (pg_temp.cafe(2), 'b7400000-0000-4000-8000-000000000001', 'Preview DHA',
+  (true, pg_temp.cafe(2), 'b7400000-0000-4000-8000-000000000001', 'Preview DHA',
    extensions.st_point(74.40, 31.46, 4326)::extensions.geography, 'DHA Phase 5', 'Lahore', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role) values
   (pg_temp.staff(1), pg_temp.cafe(1), 'Bilal', 'barista'),

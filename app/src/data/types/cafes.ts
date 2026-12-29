@@ -27,8 +27,13 @@ export type MapCafe = Cafe &
     /** Opening hours in minutes after midnight. */
     opens: number;
     closes: number;
-    /** Slots on this café's punch card. */
-    slots: number;
+    /**
+     * False: nobody has told us this café's hours, and `opens` and `closes` are the general ones the team
+     * sets for all such cafés ("Not confirmed"). Left out only by data written by hand: confirmed.
+     */
+    hoursConfirmed?: boolean;
+    /** Slots on this café's punch card; null for a café without one (lib/cafe `hasCard`). */
+    slots: number | null;
     /** Punches on the customer's card here; null if they hold none. */
     punches: number | null;
     /**
@@ -52,15 +57,16 @@ export type MapCafe = Cafe &
     activity?: CafeActivity;
   };
 
-/** What the map's additions read: check-ins, days since joining, partner cafés around it. */
+/** What the map's additions read: check-ins, days since it has a card, cafés around it. */
 export type CafeActivity = {
   checkInsLastHour: number;
   /** The simulated world's count, which ranks a café among its neighbours. */
   checkInsThisMonth?: number;
   /** The server's answer in place of that count: in the top 3 of an area with 10 or more cafés. */
   popular?: boolean;
-  daysSinceJoined: number;
-  /** Partner cafés in its neighbourhood: top rated and popular need 10 or more. */
+  /** Since the café has its punch card; null without one, which is never "new". */
+  daysSinceJoined: number | null;
+  /** Cafés in its neighbourhood, with a card or without: top rated and popular need 10 or more. */
   cafesInArea: number;
 };
 
@@ -129,10 +135,10 @@ export type CafeDetails = {
   phone?: string;
   /** Captions of marked placeholders, until the café supplies its own photos. */
   photos: string[];
-  /** Opening hours by days, as the café gives them; `today` marks the row for today. */
+  /** Opening hours by days, the general ones where `cafe.hoursConfirmed` is false; `today` marks today's row. */
   week: { days: string; hours: string; today: boolean }[];
-  /** The café's own words, for example "6 punches = 1 standard drink". */
-  rewardText: string;
+  /** The card in the café's own words, for example "6 punches = 1 standard drink"; null without a card. */
+  rewardText: string | null;
   /** Average stars for each part; null until it has reviews. */
   scores: { coffee: number; atmosphere: number; service: number } | null;
   /** Review tags and how many reviews chose each. */

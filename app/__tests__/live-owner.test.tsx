@@ -52,6 +52,8 @@ const cafeRow = () => ({
   lon: 74.35,
   ...look,
   hours: null,
+  has_card: true,
+  hours_confirmed: true,
   slots: 6,
   punches: null,
   reward_ready: false,
@@ -78,7 +80,7 @@ const lookNow = () => ({ cafe_id: CAFE, ...look, next_change_at: nextChange });
 function answer(name: string, args: Args) {
   const owns = owned.length > 0;
   switch (name) {
-    case 'explore_cafes':
+    case 'explore_map':
       return ok([cafeRow()]);
     case 'cafe_page':
       return ok({ cafe: cafeRow(), details: { address: 'MM Alam Road', reward_text: '' } });

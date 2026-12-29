@@ -59,8 +59,8 @@ update public.users set display_name = v.name
 insert into public.brands (id, name, card_slots, reward_text) values
   (pg_temp.brand(1), 'Review Brand', 6, '6 punches = 1 free drink'),
   (pg_temp.brand(2), 'Other Review Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.cafe(n), pg_temp.brand(b), 'Review Café ' || n,
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.cafe(n), pg_temp.brand(b), 'Review Café ' || n,
        extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Test Area', 'Reviewpur',
        st::public.cafe_status
   from (values (1, 1, 'live'), (2, 1, 'live'), (3, 2, 'live'), (4, 2, 'paused'), (5, 2, 'live')) t(n, b, st);

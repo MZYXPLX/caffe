@@ -46,7 +46,7 @@ select is((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p
   -- community_events and event_page are the events job's (docs/contracts/events-access.md): signed out, an
   -- event open to all shows its title, community, day and neighbourhood, and never its café.
   -- community_by_invite: an invite link says which community it is before anybody signs in.
-  'app_start cafe_page check_request community_by_invite community_events event_page explore_cafes is_admin is_owner_at is_staff_at is_test_database ranked_cafes search_cafes sign_in_options use_counter_code',
+  'app_start cafe_page check_request community_by_invite community_events event_page explore_cafes explore_map is_admin is_owner_at is_staff_at is_test_database ranked_cafes search_cafes sign_in_options use_counter_code',
   'what somebody signed out can call, besides what asks for a shift: add to this list on purpose only');
 select is((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p
             where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')
@@ -83,8 +83,8 @@ delete from public.admins;
 insert into public.admins (user_id) values (pg_temp.uid(8)), (pg_temp.uid(9));
 insert into private.verification_reviewers (user_id, scope) values (pg_temp.uid(7), 'women');
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(101), 'Joined Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status) values
-  (pg_temp.uid(201), pg_temp.uid(101), 'Joined Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Joined Area', 'Joinville', 'live');
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status) values
+  (true, pg_temp.uid(201), pg_temp.uid(101), 'Joined Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Joined Area', 'Joinville', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role) values (pg_temp.uid(301), pg_temp.uid(201), 'Barista', 'barista');
 insert into private.friends (person_a, person_b) values (pg_temp.uid(1), pg_temp.uid(2));
 

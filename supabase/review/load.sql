@@ -108,8 +108,8 @@ declare
   c_reviewer_email constant text := lower(current_setting('review.reviewer'));
   c_second_email constant text := lower(current_setting('review.second'));
   -- What the migrations fill in, and the mark itself. Everything else is emptied.
-  c_keep constant text[] := array['app_terms', 'app_versions', 'blocked_words', 'meeting_terms', 'notice_kinds',
-    'notice_switches', 'page_prompt_choices', 'push_words', 'review_terms', 'sign_in_settings', 'test_database',
+  c_keep constant text[] := array['app_terms', 'app_versions', 'blocked_words', 'general_hours', 'meeting_terms',
+    'notice_kinds', 'notice_switches', 'page_prompt_choices', 'push_words', 'review_terms', 'sign_in_settings', 'test_database',
     'verification_reasons'];
   c_names constant text[] := array['Hira Javed', 'Omar Farooq', 'Sana Malik', 'Zainab Qureshi', 'Bilal Ahmed',
     'Usman Tariq', 'Saad Khan', 'Rabia Anwar', 'Nida Shah', 'Mehwish Iqbal', 'Maryam Aslam', 'Maham Iqbal',
@@ -193,9 +193,9 @@ begin
     insert into public.brands (id, name, card_slots, reward_text, created_at)
     values (pg_temp.id('brand/' || r.n), r.name, r.slots, r.slots || ' punches = 1 free drink',
             now() - interval '120 days');
-    insert into public.cafes (id, brand_id, name, location, area, city, address, hours, status, building, paint,
+    insert into public.cafes (has_card, id, brand_id, name, location, area, city, address, hours, status, building, paint,
                               description, created_at)
-    values (pg_temp.id('cafe/' || r.n), pg_temp.id('brand/' || r.n), r.name,
+    values (true, pg_temp.id('cafe/' || r.n), pg_temp.id('brand/' || r.n), r.name,
             extensions.st_point(r.lon, r.lat, 4326)::extensions.geography, r.area, 'Lahore',
             'Example address, ' || r.area,
             (select jsonb_object_agg(d, '[["08:00", "02:00"]]'::jsonb)

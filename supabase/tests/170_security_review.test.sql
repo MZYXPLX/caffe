@@ -55,8 +55,8 @@ insert into private.verification_tries (user_id, turns, expires_at, state, says_
 select pg_temp.uid(n), array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from generate_series(1, 8) n;
 insert into public.admins (user_id) values (pg_temp.uid(8));
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.id('b1', 1), 'Look Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-values (pg_temp.id('c1', 1), pg_temp.id('b1', 1), 'Look Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Look Area', 'Looktown', 'live');
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+values (true, pg_temp.id('c1', 1), pg_temp.id('b1', 1), 'Look Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Look Area', 'Looktown', 'live');
 insert into public.cafe_staff (id, cafe_id, user_id, display_name, role) values
   (pg_temp.id('f1', 4), pg_temp.id('c1', 1), pg_temp.uid(4), 'Four', 'barista'),
   (pg_temp.id('f1', 5), pg_temp.id('c1', 1), pg_temp.uid(5), 'Five', 'owner');

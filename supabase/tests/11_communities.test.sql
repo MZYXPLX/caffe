@@ -50,8 +50,8 @@ insert into public.admins (user_id) values (pg_temp.uid(8));
 
 insert into public.brands (id, name, card_slots, reward_text) values
   ('b1100000-0000-4000-8000-000000000001', 'Test Brand', 8, '8 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, status) values
-  ('c1100000-0000-4000-8000-000000000001', 'b1100000-0000-4000-8000-000000000001', 'Test Café',
+insert into public.cafes (has_card, id, brand_id, name, location, area, status) values
+  (true, 'c1100000-0000-4000-8000-000000000001', 'b1100000-0000-4000-8000-000000000001', 'Test Café',
    extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Gulberg III', 'live');
 
 insert into public.communities (id, name, slug, kind, tag, area, often) values

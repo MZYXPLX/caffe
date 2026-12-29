@@ -3,6 +3,7 @@
 // of two cafés, whose reward expires in 5 days; Grove Coffee at 4 of 6, its history as board 8b
 // lists it; Oakline at 3 of 10; and Ferrow, started at the counter with nothing since. Hira was
 // added at the Grove counter a moment ago. Every café, person and number is invented.
+import { hasCard } from '../../lib/cafe';
 import { ferrow, groveCoffee, juniper, lantern, lanternModelTown, oakline } from './cafes';
 import { CITY_CAFES } from './explore';
 
@@ -54,16 +55,18 @@ const named = new Set(NAMED.flatMap((brand) => brand.cafeIds));
 
 export const BRANDS: readonly BrandTerms[] = [
   ...NAMED,
-  ...CITY_CAFES.filter((cafe) => !named.has(cafe.id)).map((cafe) => ({
-    id: cafe.id,
-    name: cafe.name,
-    shortName: cafe.shortName,
-    cafeIds: [cafe.id],
-    slots: cafe.slots,
-    rewardItem: STANDARD,
-    rewardNote: null,
-    maxDrinks: 20,
-  })),
+  ...CITY_CAFES.filter(hasCard)
+    .filter((cafe) => !named.has(cafe.id))
+    .map((cafe) => ({
+      id: cafe.id,
+      name: cafe.name,
+      shortName: cafe.shortName,
+      cafeIds: [cafe.id],
+      slots: cafe.slots,
+      rewardItem: STANDARD,
+      rewardNote: null,
+      maxDrinks: 20,
+    })),
 ];
 
 export const brandOfCafe = (cafeId: string): BrandTerms | undefined =>

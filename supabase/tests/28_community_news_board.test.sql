@@ -74,8 +74,8 @@ insert into private.verification_tries (user_id, turns, expires_at, state, says_
 select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 update public.users u set display_name = 'Person ' || n from generate_series(1, 29) n where u.id = pg_temp.uid(n);
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.id('b1', 1), 'Host Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.id('c1', n), pg_temp.id('b1', 1), name, extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Test Area', city, 'live'
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.id('c1', n), pg_temp.id('b1', 1), name, extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Test Area', city, 'live'
   from (values (1, 'Host One', 'Boardton'), (2, 'Host Two', 'Boardton'), (3, 'Else One', 'Elseton')) t(n, name, city);
 insert into public.cafe_staff (id, cafe_id, display_name, role) values (pg_temp.id('f1', 1), pg_temp.id('c1', 1), 'Bilal', 'barista');
 insert into public.communities (id, name, slug, kind, tag, area, often)

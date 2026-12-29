@@ -161,8 +161,8 @@ update public.users set hidden_from_boards = true where id = pg_temp.uid(1);
 select is(pg_temp.page(3, 1) -> 'season', 'null'::jsonb, 'neither when they hide from the leaderboard');
 
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(200), 'Page Brand', 6, 'One free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-values (pg_temp.uid(201), pg_temp.uid(200), 'Page Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Page Area', 'Pageville', 'live');
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+values (true, pg_temp.uid(201), pg_temp.uid(200), 'Page Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Page Area', 'Pageville', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role) values (pg_temp.uid(202), pg_temp.uid(201), 'Barista', 'barista');
 insert into public.visits (user_id, cafe_id, staff_id, drinks, method, code_window, undone_at, undone_staff_id)
 values (pg_temp.uid(1), pg_temp.uid(201), pg_temp.uid(202), 1, 'phone', null, null, null),

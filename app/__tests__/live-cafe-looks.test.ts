@@ -105,6 +105,8 @@ const explored = {
   ...place,
   ...look,
   hours: null,
+  has_card: true,
+  hours_confirmed: true,
   slots: 6,
   punches: 1,
   reward_ready: true,
@@ -119,7 +121,7 @@ const explored = {
   cafes_in_area: 1,
 };
 const functions: Record<string, unknown> = {
-  explore_cafes: [explored],
+  explore_map: [explored],
   my_challenge_cafes: [],
   my_challenges: { season: '2026-12', xp_earned: 0, challenges: [] },
   season_board: null,

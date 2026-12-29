@@ -27,7 +27,7 @@ export async function saveCafe(
     ...patch,
   });
 
-  const parsed = parseCafeForm(form);
+  const parsed = parseCafeForm(form, cafeId !== null);
   if (!parsed.ok) return fail({ errors: parsed.errors });
 
   const row = {
@@ -49,7 +49,12 @@ export async function saveCafe(
     return { attempt: prev.attempt + 1, values, notice: 'Café saved.' };
   }
 
-  const { data, error } = await supabase.from('cafes').insert(row).select('id').single();
+  // This form is for cafés with a punch card: it asks for the brand.
+  const { data, error } = await supabase
+    .from('cafes')
+    .insert({ ...row, has_card: true })
+    .select('id')
+    .single();
   if (error) return fail({ message: dbErrorMessage(error) });
   revalidatePath('/cafes');
   revalidatePath('/brands');

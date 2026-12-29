@@ -38,10 +38,10 @@ create function pg_temp.verify(n integer, p_woman boolean default false) returns
 $$;
 -- Two cafés 5.5 km apart, far from every other one. The secret place is 1.4 km from the first.
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(900), 'Corner Brand', 6, 'One free drink');
-insert into public.cafes (id, brand_id, name, short_name, location, area, city, address, status) values
-  (pg_temp.uid(901), pg_temp.uid(900), 'Café Quiet Corner', 'Quiet Corner', extensions.st_point(10, 10, 4326)::extensions.geography, 'North Side', 'Testville', 'Shop 5, Secret Street, North Side', 'live'),
-  (pg_temp.uid(902), pg_temp.uid(900), 'South Room', null, extensions.st_point(10, 10.05, 4326)::extensions.geography, 'South Side', 'Testville', null, 'live'),
-  (pg_temp.uid(903), pg_temp.uid(900), 'Not Yet', null, extensions.st_point(10, 10.01, 4326)::extensions.geography, 'Nowhere', 'Testville', null, 'draft');
+insert into public.cafes (has_card, id, brand_id, name, short_name, location, area, city, address, status) values
+  (true, pg_temp.uid(901), pg_temp.uid(900), 'Café Quiet Corner', 'Quiet Corner', extensions.st_point(10, 10, 4326)::extensions.geography, 'North Side', 'Testville', 'Shop 5, Secret Street, North Side', 'live'),
+  (true, pg_temp.uid(902), pg_temp.uid(900), 'South Room', null, extensions.st_point(10, 10.05, 4326)::extensions.geography, 'South Side', 'Testville', null, 'live'),
+  (true, pg_temp.uid(903), pg_temp.uid(900), 'Not Yet', null, extensions.st_point(10, 10.01, 4326)::extensions.geography, 'Nowhere', 'Testville', null, 'draft');
 create function pg_temp.start(
   n integer, title text default 'Board games', at timestamptz default now() + interval '1 day', people integer default 4,
   women boolean default false, place text default 'House 77, Hidden Lane', lat double precision default 10.0123,
@@ -282,8 +282,8 @@ select dblink_exec('a', $do$
   insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, woman, decided_at)
   select pg_temp.uid(n), array['straight', 'left', 'right'], now(), 'approved', false, 5, now(), false, now() from generate_series(1, 6) n;
   insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(101), 'Race Brand', 6, 'One free drink');
-  insert into public.cafes (id, brand_id, name, location, area, city, status)
-  values (pg_temp.uid(201), pg_temp.uid(101), 'Lock Room', extensions.st_point(20, 20, 4326)::extensions.geography, 'Race Area', 'Raceville', 'live');
+  insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+  values (true, pg_temp.uid(201), pg_temp.uid(101), 'Lock Room', extensions.st_point(20, 20, 4326)::extensions.geography, 'Race Area', 'Raceville', 'live');
   commit;
 $do$);
 -- "waited" when the second could not go on before the first was done, then what each of them got.

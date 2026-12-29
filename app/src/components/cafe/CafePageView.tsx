@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CafePage } from '../../data';
 import {
+  hasCard,
   hoursText,
   isHere,
   isRanked,
@@ -140,34 +141,36 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
           </View>
         </Section>
 
-        <Section
-          title={`${cafe.shortName}'s punch card`}
-          gutter={gutter}
-          link={
-            cafe.punches === null ? undefined : { label: 'Open my card', onPress: actions.onCard }
-          }
-        >
-          <View style={styles.card}>
-            <InnerBox>
-              <Text variant="small" weight="semibold">
-                {details.rewardText}
-              </Text>
-              <Text variant="small">{`Punches can only be redeemed at ${cafe.shortName}.`}</Text>
-            </InnerBox>
-            {cafe.punches === null ? (
-              <Text variant="small">You have no card here yet. Your first drink starts one.</Text>
-            ) : (
-              <View style={styles.yourCard}>
-                <Text variant="small">Your card</Text>
-                <MiniPunchRow
-                  punches={knownPunches(cafe)}
-                  slots={cafe.slots}
-                  testID="cafe-page-card"
-                />
-              </View>
-            )}
-          </View>
-        </Section>
+        {hasCard(cafe) ? (
+          <Section
+            title={`${cafe.shortName}'s punch card`}
+            gutter={gutter}
+            link={
+              cafe.punches === null ? undefined : { label: 'Open my card', onPress: actions.onCard }
+            }
+          >
+            <View style={styles.card}>
+              <InnerBox>
+                <Text variant="small" weight="semibold">
+                  {details.rewardText}
+                </Text>
+                <Text variant="small">{`Punches can only be redeemed at ${cafe.shortName}.`}</Text>
+              </InnerBox>
+              {cafe.punches === null ? (
+                <Text variant="small">You have no card here yet. Your first drink starts one.</Text>
+              ) : (
+                <View style={styles.yourCard}>
+                  <Text variant="small">Your card</Text>
+                  <MiniPunchRow
+                    punches={knownPunches(cafe)}
+                    slots={cafe.slots}
+                    testID="cafe-page-card"
+                  />
+                </View>
+              )}
+            </View>
+          </Section>
+        ) : null}
 
         <Section title="Rating and rank" gutter={gutter}>
           <Rating page={page} />

@@ -1,5 +1,5 @@
 // Explore and the café page from the server (C2): the map, the ranked lists, search and one café,
-// by explore_cafes, search_cafes and cafe_page. Signed-out people may read them too: the server
+// by explore_map, search_cafes and cafe_page. Signed-out people may read them too: the server
 // then gives no card, no reward and no events. What the server does not know yet (reviews, ranks,
 // challenges) is null or empty, never made up.
 import { distanceMetres, hoursText, walkMinutesTo } from '../../lib/cafe';
@@ -13,8 +13,18 @@ import { myRsvpOf, type MineJson } from './myRsvp';
 
 type Functions = Database['public']['Functions'];
 type Returned = Functions['explore_cafes']['Returns'][number];
-type Unset = 'punches' | 'popular_place' | 'rating' | 'rank_in_area' | 'rank_in_city';
-/** One row of explore_cafes. The generated types leave out that these columns can be null. */
+type Unset =
+  | 'punches'
+  | 'popular_place'
+  | 'rating'
+  | 'rank_in_area'
+  | 'rank_in_city'
+  // Null for a café without a punch card or a brand.
+  | 'brand_id'
+  | 'brand_name'
+  | 'slots'
+  | 'days_since_joined';
+/** One café of explore_map. The generated types leave out that these columns can be null. */
 export type ExploreRow = Omit<Returned, Unset> & { [K in Unset]: Returned[K] | null };
 
 type EventJson = {
@@ -45,7 +55,7 @@ type PageJson = {
     description: string | null;
     address: string | null;
     phone: string | null;
-    reward_text: string;
+    reward_text: string | null;
   };
 };
 
@@ -141,6 +151,8 @@ export function weekOf(hours: unknown, now: Date): CafeDetails['week'] {
  * slots is not full until the server says so: its next punch fills it.
  */
 function facePunches({ punches, slots, reward_ready }: ExploreRow): number | null {
+  // No punch card here.
+  if (slots === null) return null;
   if (reward_ready && !punches) return slots;
   return punches === null ? null : Math.min(punches, slots - 1);
 }
@@ -156,6 +168,7 @@ export function mapCafeOf(row: ExploreRow, position: Place | null, now: Date): M
     city: row.city,
     ...place,
     ...hoursNow(row.hours, now),
+    hoursConfirmed: row.hours_confirmed,
     slots: row.slots,
     punches: facePunches(row),
     rewardReady: row.reward_ready,
@@ -210,7 +223,6 @@ export const lahoreDays = (at: Date): number =>
 /** What the live source already has, handed over so the two files do not import each other. */
 export type ExploreTools = {
   client: () => TypedSupabaseClient | null;
-  rows: <T>(result: { data: T[] | null; error: unknown }) => T[];
   position: () => Promise<Place | null>;
   /** Every screen that shows the person's own data reads again. */
   changed: () => void;
@@ -218,7 +230,6 @@ export type ExploreTools = {
 
 export function liveExplore({
   client,
-  rows,
   position,
   changed,
 }: ExploreTools): Pick<
@@ -228,13 +239,20 @@ export function liveExplore({
   /** The live cafés of the city or one area, nearest first, or by name with location off. */
   async function read(db: TypedSupabaseClient, area?: string) {
     const [result, place] = await Promise.all([
-      db.rpc('explore_cafes', area === undefined ? {} : { p_area: area }),
+      // One list of any length; as rows, 1,000 would be all that comes.
+      db.rpc('explore_map', area === undefined ? {} : { p_area: area }),
       position(),
     ]);
-    const found: ExploreRow[] = rows(result);
+    if (result.error) throw result.error;
+    const found = (result.data ?? []) as unknown as ExploreRow[];
     const now = new Date();
-    const cafes = found.map((row) => mapCafeOf(row, place, now));
-    if (place) cafes.sort((a, b) => distanceMetres(place, a) - distanceMetres(place, b));
+    const all = found.map((row) => mapCafeOf(row, place, now));
+    const cafes = place
+      ? all
+          .map((cafe) => ({ cafe, metres: distanceMetres(place, cafe) }))
+          .sort((a, b) => a.metres - b.metres)
+          .map(({ cafe }) => cafe)
+      : all;
     return { found, cafes, place, now, clock: lahoreTime(now).minute };
   }
 
