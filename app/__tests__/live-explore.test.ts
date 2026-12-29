@@ -17,7 +17,6 @@ import {
   spokenCafe,
   subLine,
 } from '../src/lib/map/cafes';
-import { cardLine } from '../src/lib/rankedList';
 import { foundNothing } from '../src/lib/search';
 
 const NEAR = '22222222-2222-4222-8222-222222222222';
@@ -164,12 +163,12 @@ describe('the map', () => {
       row({ id: 'none' }),
     ]);
     const { cafes } = (await liveSource.explore())!;
-    expect(cafes.map((c) => [c.id, c.punches, rewardReady(c), cardLine(c)?.text])).toEqual([
-      ['ready', 6, true, 'Reward ready'],
-      ['kept', 2, true, 'Reward ready'],
-      ['begun', 0, false, 'Your card 0 of 6'],
-      ['over', 5, false, 'Your card 5 of 6'],
-      ['none', null, false, '6-punch card'],
+    expect(cafes.map((c) => [c.id, c.punches, rewardReady(c)])).toEqual([
+      ['ready', 6, true],
+      ['kept', 2, true],
+      ['begun', 0, false],
+      ['over', 5, false],
+      ['none', null, false],
     ]);
     expect(cafes.slice(0, 4).map((c) => focusNote(c)?.text)).toEqual([
       'Reward ready',

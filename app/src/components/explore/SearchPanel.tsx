@@ -1,31 +1,24 @@
-// Search on the ranked list (canvas 5b and 5c): the field with Clear and Cancel, then the
-// neighbourhoods found with their café counts, the cafés in the first of them, and cafés found by
-// name elsewhere. With nothing typed it lists the city and every neighbourhood, so Change can pick
-// one. When nothing matches, it says so and offers Clear search (5c).
-import { Check, Map as MapIcon, Search, X, ZoomOut } from 'lucide-react-native';
-import { useEffect, useRef, type ComponentRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+// Search (boards 8.8, 8.18 and 8.20): the field with Clear and Cancel; then the areas found, the cafés in
+// the best of them and the cafés found by name elsewhere. Without internet, a line that says so over the
+// last list. When nothing matches: MissingCafe.tsx.
+import { CircleAlert, MapPin, Search, WifiOff, X } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useRef, type ComponentRef } from 'react';
+import { FlatList, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import type { CafeSearch, MapCafe, Neighbourhood } from '../../data';
-import { hoursStatus } from '../../lib/cafe';
-import { cafesWord, hutTone } from '../../lib/map/cafes';
-import { listMeta, searchRank, spokenRow } from '../../lib/rankedList';
-import { foundNothing, matchParts } from '../../lib/search';
-import { borderWidth, colors, radii, space, tapTarget, typeScale } from '../../theme';
-import { Body, CafeIcon, Heading, Icon, Label, PressableScale, Text } from '../ui';
-import { rowEntering, rowExiting } from './listMotion';
+import type { CafeSearch, MapCafe } from '../../data';
+import { countWords } from '../../lib/rankedList';
+import { matchParts } from '../../lib/search';
+import { borderWidth, colors, duration, radii, space, tapTarget, typeScale } from '../../theme';
+import { Body, Icon, Label, PressableScale, Text } from '../ui';
+import { LONG_LIST, ROW_ICON, rowOf, styles as list, type RowsOf } from './RankedRows';
 
 /** The words on the field, for a screen reader and as its hint while it is empty. */
-export const SEARCH_LABEL = 'Search cafés or neighbourhoods';
+export const SEARCH_LABEL = 'Search cafés or areas';
+/** The way to 8.9 when only names like the one typed were found. */
+export const TELL_US = "Can't find your café? Tell us";
 
-/** A neighbourhood row (canvas 5b: 56) and a café row (64). */
-const HOOD_ROW = 56;
-const CAFE_ROW = 64;
-export const SEARCH_ICON = 40;
-
-/** What is picked now, so Change can mark it: a neighbourhood's name, or null for the city. */
-export type Picked = { area: string | null };
+/** An area picked, by its name, with the neighbourhoods in it and the cafés the search brought of them. */
+export type Area = { name: string; areas: string[]; found: MapCafe[] };
 
 export function SearchField({
   query,
@@ -40,13 +33,21 @@ export function SearchField({
 }) {
   const field = useRef<ComponentRef<typeof TextInput>>(null);
   useEffect(() => {
-    if (autoFocus) field.current?.focus();
+    if (!autoFocus) return;
+    field.current?.focus();
+    // Android gives no keyboard to a field on a screen that is still coming in: asked again once it is there.
+    const again = setTimeout(() => {
+      if (Keyboard.isVisible()) return;
+      field.current?.blur();
+      field.current?.focus();
+    }, duration.slow);
+    return () => clearTimeout(again);
   }, [autoFocus]);
 
   return (
     <View style={styles.bar}>
       <View style={styles.field}>
-        <Icon icon={Search} size="inline" color="textMuted" />
+        <Icon icon={Search} size="inline" />
         <TextInput
           ref={field}
           testID="search-field"
@@ -64,9 +65,9 @@ export function SearchField({
         />
         {query.length > 0 ? (
           <Pressable
+            testID="search-clear"
             accessibilityRole="button"
-            accessibilityLabel="Clear search"
-            hitSlop={4}
+            accessibilityLabel="Clear the search"
             onPress={() => {
               onQuery('');
               field.current?.focus();
@@ -78,10 +79,11 @@ export function SearchField({
         ) : null}
       </View>
       <Pressable
+        testID="search-cancel"
         accessibilityRole="button"
         accessibilityLabel="Cancel"
         onPress={onCancel}
-        style={({ pressed }) => [styles.cancel, pressed ? styles.pressed : null]}
+        style={({ pressed }) => [styles.cancel, pressed ? list.pressed : null]}
       >
         <Text variant="small" weight="semibold">
           Cancel
@@ -91,122 +93,187 @@ export function SearchField({
   );
 }
 
+type Item =
+  | { kind: 'title'; key: string; text: string; later: boolean }
+  | { kind: 'area'; key: string; area: Area; cafes: number; whole: boolean; first: boolean }
+  | { kind: 'cafe'; key: string; cafe: MapCafe; own: boolean; first: boolean }
+  | { kind: 'more'; key: string; text: string }
+  | { kind: 'tell'; key: string };
+
+/** Everything found, in the order it stands on the board. */
+export function foundItems(
+  search: CafeSearch,
+  /** Every café of the area found, in the list's order: the search itself brings the first 100. */
+  inArea: readonly MapCafe[],
+  tell: boolean,
+): Item[] {
+  const items: Item[] = [];
+  const title = (text: string) =>
+    items.push({ kind: 'title', key: `title ${text}`, text, later: items.length > 0 });
+  const areaOf = (name: string, areas: string[]): Area => ({
+    name,
+    areas,
+    found: search.inArea?.cafes.filter((cafe) => areas.includes(cafe.area)) ?? [],
+  });
+  const places: { area: Area; cafes: number; whole: boolean }[] = [
+    ...(search.city
+      ? [{ area: areaOf(search.city.name, []), cafes: search.city.cafes, whole: true }]
+      : []),
+    ...search.groups.map(({ name, areas, cafes }) => ({
+      area: areaOf(name, areas),
+      cafes,
+      whole: false,
+    })),
+    ...search.neighbourhoods.map(({ name, cafes }) => ({
+      area: areaOf(name, [name]),
+      cafes,
+      whole: false,
+    })),
+  ];
+  if (places.length > 0) title('Areas');
+  places.forEach((place, i) =>
+    items.push({ kind: 'area', key: `area ${i} ${place.area.name}`, first: i === 0, ...place }),
+  );
+  if (search.inArea) {
+    title(`Cafés in ${search.inArea.area}`);
+    const own = search.inArea.areas.length === 1;
+    inArea.forEach((cafe, i) =>
+      items.push({ kind: 'cafe', key: cafe.id, cafe, own, first: i === 0 }),
+    );
+  }
+  if (search.named.length > 0) {
+    title(search.inArea ? 'Other cafés' : 'Cafés');
+    search.named.forEach((cafe, i) =>
+      items.push({ kind: 'cafe', key: cafe.id, cafe, own: false, first: i === 0 }),
+    );
+    if (search.namedTotal > search.named.length)
+      items.push({
+        kind: 'more',
+        key: 'more',
+        text: `These are the first ${search.named.length} of ${countWords(search.namedTotal)}. Type more of the name to find yours.`,
+      });
+  }
+  if (tell) items.push({ kind: 'tell', key: 'tell' });
+  return items;
+}
+
+const keyOf = (item: Item) => item.key;
+
 export function SearchResults({
   search,
-  picked,
-  reduceMotion,
-  onPick,
-  onCafe,
-  onClear,
+  inArea,
+  rows,
+  gutter,
+  onArea,
+  onTell,
 }: {
   search: CafeSearch;
-  picked: Picked;
-  reduceMotion: boolean;
-  /** A neighbourhood picked: its ranked list; null for the whole city. */
-  onPick: (area: string | null) => void;
-  onCafe: (cafe: MapCafe) => void;
-  onClear: () => void;
+  inArea: readonly MapCafe[];
+  rows: Pick<RowsOf, 'now' | 'onOpen'>;
+  gutter: number;
+  /** An area picked: its list; null for the whole city. */
+  onArea: (area: Area | null) => void;
+  /** Only names like the one typed were found: the way to say that theirs is missing. */
+  onTell?: () => void;
 }) {
-  if (foundNothing(search)) {
-    return <NoResults query={search.query} onClear={onClear} />;
-  }
-  const hoods: (Neighbourhood & { city: boolean })[] = [
-    ...(search.city ? [{ ...search.city, city: true }] : []),
-    ...search.neighbourhoods.map((hood) => ({ ...hood, city: false })),
-  ];
-  const rows = (cafes: MapCafe[], withArea: boolean) =>
-    cafes.map((cafe) => (
-      <Animated.View
-        key={cafe.id}
-        entering={rowEntering(reduceMotion)}
-        exiting={rowExiting(reduceMotion)}
-      >
-        <CafeRow cafe={cafe} now={search.clock} withArea={withArea} onPress={onCafe} />
-      </Animated.View>
-    ));
-
+  const tell = onTell !== undefined;
+  const items = useMemo(() => foundItems(search, inArea, tell), [search, inArea, tell]);
+  const { now, onOpen } = rows;
+  const { query } = search;
+  const renderItem = useCallback(
+    ({ item }: { item: Item }) => {
+      switch (item.kind) {
+        case 'title':
+          return (
+            <Label
+              weight="semibold"
+              color="textMuted"
+              accessibilityRole="header"
+              style={item.later ? styles.later : null}
+            >
+              {item.text}
+            </Label>
+          );
+        case 'area':
+          return (
+            <AreaRow
+              name={item.area.name}
+              cafes={item.cafes}
+              query={query}
+              first={item.first}
+              onPress={() => onArea(item.whole ? null : item.area)}
+            />
+          );
+        case 'cafe':
+          // Under the name of its one area a café does not say it again.
+          return rowOf(
+            { now, home: item.own ? item.cafe.area : null, onOpen },
+            item.cafe,
+            item.first,
+          );
+        case 'more':
+          return (
+            <Body small color="textMuted" testID="search-more" style={styles.more}>
+              {item.text}
+            </Body>
+          );
+        case 'tell':
+          return (
+            <Pressable
+              testID="search-tell"
+              accessibilityRole="button"
+              accessibilityLabel={TELL_US}
+              onPress={onTell}
+              style={({ pressed }) => [list.showAll, styles.tell, pressed ? list.pressed : null]}
+            >
+              <Text weight="semibold">{TELL_US}</Text>
+            </Pressable>
+          );
+      }
+    },
+    [now, onOpen, query, onArea, onTell],
+  );
   return (
-    <ScrollView
+    <FlatList
+      {...LONG_LIST}
       testID="search-results"
-      keyboardShouldPersistTaps="handled"
+      style={list.scroll}
       automaticallyAdjustKeyboardInsets
-      keyboardDismissMode="on-drag"
-      contentContainerStyle={styles.results}
-    >
-      {hoods.length > 0 ? (
-        <View style={styles.section}>
-          <SectionTitle>Neighbourhoods</SectionTitle>
-          {hoods.map((hood) => {
-            const area = hood.city ? null : hood.name;
-            return (
-              <Animated.View
-                key={hood.city ? '(city)' : hood.name}
-                entering={rowEntering(reduceMotion)}
-                exiting={rowExiting(reduceMotion)}
-              >
-                <HoodRow
-                  name={hood.city ? `All of ${hood.name}` : hood.name}
-                  cafes={hood.cafes}
-                  query={search.query}
-                  picked={picked.area === area}
-                  onPress={() => onPick(area)}
-                />
-              </Animated.View>
-            );
-          })}
-        </View>
-      ) : null}
-
-      {search.inArea ? (
-        <View style={styles.section}>
-          <SectionTitle>{`Cafés in ${search.inArea.area}`}</SectionTitle>
-          {rows(search.inArea.cafes, false)}
-        </View>
-      ) : null}
-
-      {search.named.length > 0 ? (
-        <View style={styles.section}>
-          <SectionTitle>{search.inArea ? 'Other cafés' : 'Cafés'}</SectionTitle>
-          {rows(search.named, true)}
-        </View>
-      ) : null}
-    </ScrollView>
+      contentContainerStyle={[list.content, { paddingHorizontal: gutter }]}
+      data={items}
+      renderItem={renderItem}
+      keyExtractor={keyOf}
+    />
   );
 }
 
-function SectionTitle({ children }: { children: string }) {
-  return (
-    <Label weight="semibold" color="textMuted" accessibilityRole="header">
-      {children}
-    </Label>
-  );
-}
-
-function HoodRow({
+function AreaRow({
   name,
   cafes,
   query,
-  picked,
+  first,
   onPress,
 }: {
   name: string;
   cafes: number;
   query: string;
-  picked: boolean;
+  first: boolean;
   onPress: () => void;
 }) {
-  const count = `${cafes} ${cafesWord(cafes)}`;
+  const count = countWords(cafes);
   return (
     <PressableScale
+      testID={`search-area-${name}`}
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${count}`}
-      accessibilityState={{ selected: picked }}
-      accessibilityHint="Shows its cafés, best ranked first"
+      accessibilityHint="Shows its cafés"
       onPress={onPress}
-      style={styles.hood}
+      style={[styles.area, first ? list.rowFirst : null]}
     >
-      <Icon icon={MapIcon} size="inline" color="white" />
-      <Text style={styles.grow}>
+      <View style={styles.areaIcon}>
+        <Icon icon={MapPin} size="inline" />
+      </View>
+      <Text style={list.grow}>
         {matchParts(name, query).map((part, k) =>
           part.match ? (
             <Text key={k} weight="semibold">
@@ -217,7 +284,6 @@ function HoodRow({
           ),
         )}
       </Text>
-      {picked ? <Icon icon={Check} size="small" /> : null}
       <Body small color="textMuted" tabular>
         {count}
       </Body>
@@ -225,73 +291,31 @@ function HoodRow({
   );
 }
 
-function CafeRow({
-  cafe,
-  now,
-  withArea,
-  onPress,
-}: {
-  cafe: MapCafe;
-  now: number;
-  withArea: boolean;
-  onPress: (cafe: MapCafe) => void;
-}) {
+/** Over the last list when search has no answer: without internet (8.20), or from our side. */
+export function SearchDown({ offline, saved }: { offline: boolean; saved: boolean }) {
+  const strong = offline ? 'No connection.' : 'Search did not load.';
+  const text = offline ? 'Search needs the internet.' : 'The problem is on our side.';
   return (
-    <PressableScale
-      testID={`search-row-${cafe.id}`}
-      accessibilityRole="button"
-      accessibilityLabel={spokenRow(cafe, now, { scale: 'area', withArea, card: false })}
-      accessibilityHint="Opens the café page"
-      onPress={() => onPress(cafe)}
-      style={styles.cafe}
-    >
-      <CafeIcon
-        cafe={cafe}
-        width={SEARCH_ICON}
-        tone={hutTone(cafe)}
-        closed={hoursStatus(cafe, now) === 'closed'}
-      />
-      <View style={styles.grow}>
-        <Text weight="semibold">{cafe.name}</Text>
-        <Body small color="textMuted">
-          {listMeta(cafe, now, withArea)}
-        </Body>
-      </View>
-      <Body small color="white" tabular>
-        {searchRank(cafe)}
-      </Body>
-    </PressableScale>
-  );
-}
-
-/** Canvas 5c: nothing matches. */
-function NoResults({ query, onClear }: { query: string; onClear: () => void }) {
-  return (
-    <ScrollView
-      testID="search-empty"
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      contentContainerStyle={styles.empty}
-    >
-      <View style={styles.emptyIcon}>
-        <Icon icon={ZoomOut} size="regular" color="textMuted" />
-      </View>
-      <Heading level="section" accessibilityRole="header" style={styles.centred}>
-        {`No cafés match "${query.trim()}"`}
-      </Heading>
-      <Body color="textMuted" style={styles.centred}>
-        Check the spelling, or search by neighbourhood. Commotion adds partner cafés one at a time,
-        so yours may not be here yet.
-      </Body>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Clear search"
-        onPress={onClear}
-        style={({ pressed }) => [styles.clearSearch, pressed ? styles.pressed : null]}
+    <View>
+      <View
+        testID="search-down"
+        accessible
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={`${strong} ${text}`}
+        style={styles.down}
       >
-        <Text weight="semibold">Clear search</Text>
-      </Pressable>
-    </ScrollView>
+        <Icon icon={offline ? WifiOff : CircleAlert} size="inline" color="caution" />
+        <View style={list.grow}>
+          <Text weight="semibold">{strong}</Text>
+          <Body small>{text}</Body>
+        </View>
+      </View>
+      {saved ? (
+        <Label weight="semibold" color="textMuted" accessibilityRole="header">
+          Saved list
+        </Label>
+      ) : null}
+    </View>
   );
 }
 
@@ -303,12 +327,12 @@ export const styles = StyleSheet.create({
   },
   field: {
     flex: 1,
+    minWidth: 0,
     minHeight: tapTarget.regular,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingLeft: 14,
-    paddingRight: space[1],
     borderRadius: radii.inner,
     borderWidth: borderWidth.strong,
     borderColor: colors.text,
@@ -322,82 +346,45 @@ export const styles = StyleSheet.create({
     ...typeScale.body,
   },
   clear: {
-    width: 40,
-    height: 40,
+    width: tapTarget.regular,
+    height: tapTarget.regular,
+    marginVertical: -borderWidth.strong,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radii.iconTile,
   },
   cancel: {
+    minWidth: 60,
     minHeight: tapTarget.regular,
-    paddingLeft: space[2],
+    alignItems: 'flex-end',
     justifyContent: 'center',
   },
-  pressed: {
-    opacity: 0.88,
+  later: {
+    marginTop: space[4],
   },
-  results: {
-    gap: space[5],
-    paddingBottom: space[6],
-  },
-  section: {
-    gap: space[2],
-  },
-  grow: {
-    flex: 1,
-    minWidth: 0,
-  },
-  hood: {
-    minHeight: HOOD_ROW,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    paddingHorizontal: 14,
+  area: {
+    minHeight: 56,
     paddingVertical: space[2],
-    borderRadius: radii.inner,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  cafe: {
-    minHeight: CAFE_ROW,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: radii.inner,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  empty: {
-    marginTop: 72,
     alignItems: 'center',
     gap: 14,
-    paddingHorizontal: space[3],
-    paddingBottom: space[6],
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
   },
-  emptyIcon: {
-    width: 64,
-    height: 64,
+  // As wide as a café's icon, so the names stand under each other.
+  areaIcon: {
+    width: ROW_ICON,
     alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.card,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
   },
-  centred: {
-    textAlign: 'center',
+  more: {
+    paddingVertical: space[3],
   },
-  clearSearch: {
-    marginTop: space[2],
-    minHeight: tapTarget.regular,
-    paddingHorizontal: space[5],
-    justifyContent: 'center',
-    borderRadius: radii.button,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
+  tell: {
+    marginTop: space[4],
+  },
+  down: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    paddingBottom: space[3],
   },
 });

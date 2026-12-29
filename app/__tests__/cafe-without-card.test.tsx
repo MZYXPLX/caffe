@@ -12,7 +12,7 @@ import { mapCafeOf, weekOf, type ExploreRow } from '../src/data/live/explore';
 import { hasCard, hoursLine, hoursStatus } from '../src/lib/cafe';
 import { trueAdditions } from '../src/lib/map/additions';
 import { focusNote, spokenCafe } from '../src/lib/map/cafes';
-import { cardLine, spokenRow } from '../src/lib/rankedList';
+import { spokenRow } from '../src/lib/rankedList';
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: () => {}, navigate: () => {} }),
@@ -74,7 +74,6 @@ describe('what the app reads', () => {
     expect(cafe).toMatchObject({ slots: null, punches: null, rewardReady: false });
     expect(hasCard(cafe)).toBe(false);
     expect(hasCard({ slots: 6 })).toBe(true);
-    expect(cardLine(cafe)).toBeNull();
     expect(focusNote(cafe)).toEqual({ tone: 'white', text: 'New' });
   });
 
@@ -102,14 +101,15 @@ describe('what the app reads', () => {
 
   it('says nothing of a card aloud', () => {
     expect(spokenCafe(cafe, at(18))).not.toMatch(/card|null/);
-    expect(spokenRow(cafe, at(18), { scale: 'area', withArea: true })).not.toMatch(/card|null/);
+    expect(spokenRow(cafe, at(18), { withArea: true })).not.toMatch(/card|null/);
   });
 });
 
 describe('the screens there are', () => {
   it('shows the row in a list', async () => {
-    await render(<RankedRow cafe={cafe} now={at(18)} scale="area" reduceMotion onOpen={none} />);
+    await render(<RankedRow cafe={cafe} now={at(18)} onOpen={none} />);
     expect(screen.getByText('Fernhouse')).toBeOnTheScreen();
+    expect(screen.getByText(/Open until 12 am · Not confirmed$/)).toBeOnTheScreen();
     expect(screen.queryByText(/punch|card/)).toBeNull();
   });
 
