@@ -16,6 +16,7 @@ This is the brief for every Claude Code session on this project, whoever is runn
 | `docs/SESSIONS.md` | One entry per working session, newest first. |
 | `docs/ACCOUNTS.md` | Set-up of the owner's accounts (Google Play, Apple, the domain) and the list of what the app needs from the owner, with dates. No secrets go in it. |
 | `docs/SETUP-KEYS.md` | Click-by-click steps for the sign-in and push keys: Google Cloud, Firebase, Apple. No secrets go in it. |
+| `docs/STORE-RELEASE.md` | Releasing on Google Play and the App Store, start to end: builds, testing, review, launch day, updates. |
 | `docs/contracts/` | What the server answers, function by function, for the jobs that build on it. |
 | `spec/index.html` | The build spec: screen mockups, flows, rules, data model, API, plan. Open it in a browser. |
 | `design/BOARDS.md` | Every board on the approved design sheet by number (D64): its file, when it shows, what each tap does, its rules and odd cases, and whether it is safe to build. Find a screen here first. |
