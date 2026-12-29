@@ -29,7 +29,7 @@ jest.setTimeout(30_000);
 const app = {
   _layout: () => <Stack screenOptions={{ headerShown: false, animation: 'none' }} />,
   '(tabs)/_layout': TabsLayout,
-  '(tabs)/index': () => <Text>Home screen</Text>,
+  '(tabs)/home': () => <Text>Home screen</Text>,
   '(tabs)/explore/index': () => <Text>Explore</Text>,
   '(tabs)/wallet/index': () => <Text>Wallet</Text>,
   '(tabs)/leaderboard/index': () => <Text>Leaderboard</Text>,

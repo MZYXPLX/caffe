@@ -82,7 +82,7 @@ type Seed = {
   reply?: string;
 };
 
-/** Grove's reviews are the boards' own words; Juniper's are made up. Every person is invented. */
+/** Grove's reviews are the boards' own words; the others' are made up. Every person is invented. */
 const WRITTEN: Record<string, Seed[]> = {
   'grove-coffee': [
     {
@@ -139,6 +139,30 @@ const WRITTEN: Record<string, Seed[]> = {
       tags: ['Quiet'],
       text: 'Friendly and calm in the afternoon. Only a few plug sockets, so bring a charged laptop.',
       reply: 'Thanks, Omar. More sockets are on the way.',
+    },
+  ],
+  // It has no punch card, so nobody there answers.
+  fernhouse: [
+    {
+      name: 'Nida Hashmi',
+      daysAgo: 4,
+      stars: 5,
+      tags: ['Good for groups'],
+      text: 'Six of us sat in the garden until late and nobody hurried us. Order at the window and they bring it out.',
+    },
+    {
+      name: 'Hamid Rauf',
+      daysAgo: 9,
+      stars: 4,
+      tags: ['Quiet'],
+      text: 'A shady corner for an afternoon with a book. The cold brew is strong, so ask for extra ice.',
+    },
+    {
+      name: 'Sadia Noor',
+      daysAgo: 21,
+      stars: 3,
+      tags: ['Busy at weekends'],
+      text: 'Lovely garden, slow kitchen. On a Saturday the sandwiches took half an hour.',
     },
   ],
 };

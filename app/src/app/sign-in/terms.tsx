@@ -43,7 +43,7 @@ export default function SignInTermsScreen() {
     }, []),
   );
 
-  if (status === 'signedOut' && !busy) return <Redirect href={'/' as Href} />;
+  if (status === 'signedOut' && !busy) return <Redirect href={'/explore' as Href} />;
 
   const mine = signUp.status === 'ready' ? signUp.data : null;
   const isNew = first === '1' || mine?.finished === false;
@@ -65,7 +65,7 @@ export default function SignInTermsScreen() {
     setBusy(true);
     if (client && mine && !mine.finished) await leaveSignUp(client).catch(() => {});
     await signOut().catch(() => {});
-    router.dismissTo('/' as Href);
+    router.dismissTo('/explore' as Href);
   }
 
   return (

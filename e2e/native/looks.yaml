@@ -7,7 +7,7 @@ appId: app.thecommotion.staging
     clearState: true
     clearKeychain: true
 - extendedWaitUntil:
-    visible: {id: home-check-in}
+    visible: {id: map-card}
     timeout: 90000
 # A slow Mac sometimes gives up on a link, so each may try again.
 # The keyboard in a chat, with one line and with several.

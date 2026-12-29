@@ -9,7 +9,7 @@ import type { CafeRank, Explore, MapCafe, MapEvent, Place } from '../types';
 import { activityOf } from './activity';
 import { ferrow, groveCoffee, juniper, lantern, oakline } from './cafes';
 import { FARTHER } from './neighbourhoods';
-import { at, made, placeOnMap, rated } from './places';
+import { at, GENERAL_HOURS, made, placeOnMap, rated } from './places';
 
 export { walkMinutesTo };
 export { POSITION } from './places';
@@ -80,9 +80,10 @@ const ON_MAP_CAFES: MapCafe[] = [
     slots: 10,
     ...rated(4.7, 203),
   }),
+  // The one café without a punch card: no brand, no staff, and hours that nobody confirmed.
   placeOnMap(made('Fernhouse', 'Gulberg III'), -260, 520, {
-    opens: at(9),
-    closes: at(21),
+    ...GENERAL_HOURS,
+    slots: null,
     walkMinutes: 16,
     ...rated(4, 33),
   }),

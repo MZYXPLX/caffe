@@ -201,7 +201,7 @@ appId: app.thecommotion.staging
 - tapOn: 'Ayesha Rana'
 - openLink: caffe://
 - extendedWaitUntil:
-    visible: {id: home}
+    visible: {id: explore}
     timeout: 15000
 - openLink: caffe://explore/reviews/grove-coffee
 - extendedWaitUntil:

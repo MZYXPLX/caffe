@@ -88,7 +88,7 @@ export const SEASON_SECTIONS: BoardSection[] = [
         pathname: `/leaderboard/result/${lastSeasonId()}`,
       })),
       board('11.6 opens by itself on the 1st', skipToNextMonth, () => ({
-        pathname: '/',
+        pathname: '/home',
         tab: true,
       })),
     ],

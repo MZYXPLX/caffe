@@ -10,10 +10,10 @@ appId: app.thecommotion.staging
     env:
       TEXT: 'Hina Saleem'
 - tapOn: 'Hina Saleem'
-# Home first, so that the owner's page lies over Home and not over the preview page.
+# Off the preview page first, so that the owner's page lies over the map and not over it.
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home}
+    visible: {id: explore}
     timeout: 15000
 - openLink: caffe://owner/grove-coffee/counter
 - extendedWaitUntil:
@@ -29,7 +29,7 @@ appId: app.thecommotion.staging
 # Off the owner's page before she signs out: left open, it would ask for a sign-in, as it should.
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home}
+    visible: {id: explore}
     timeout: 15000
 # She types it on this same phone: it says what that does before anything happens, and she goes back.
 - openLink: caffe://counter-setup
@@ -50,7 +50,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home}
+    visible: {id: explore}
     timeout: 15000
 - runFlow: common/signed-out.yaml
 - openLink: caffe://counter-setup

@@ -227,7 +227,7 @@ describe('1c code', () => {
     mockParams = { phone: TEST_PHONE, sentAt: sentAgo(1), invite: HIRA_INVITE };
     await withAuth(<SignInCodeScreen />);
     await fireEvent.changeText(screen.getByTestId('code-input'), '482913');
-    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/'));
+    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/explore'));
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/sign-in/name',
       params: { invite: HIRA_INVITE },
@@ -273,16 +273,16 @@ describe('1d welcome', () => {
     expect(mockRouter.dismissTo).toHaveBeenLastCalledWith('/explore');
   });
 
-  it('goes home without an invite, and in production', async () => {
+  it('goes to Explore without an invite, and in production', async () => {
     mockParams = {};
     const view = await withAuth(<SignInWelcomeScreen />);
-    await waitFor(() => expect(redirectTarget()).toBe('/'));
+    await waitFor(() => expect(redirectTarget()).toBe('/explore'));
     await view.unmount();
 
     mockGetAppEnv.mockReturnValue('prod');
     mockParams = { invite: HIRA_INVITE };
     await withAuth(<SignInWelcomeScreen />);
-    await waitFor(() => expect(redirectTarget()).toBe('/'));
+    await waitFor(() => expect(redirectTarget()).toBe('/explore'));
     expect(screen.queryByText(/Grove/)).toBeNull();
   });
 });
@@ -320,7 +320,7 @@ describe('preview page', () => {
     for (const [i, [label, userId, place]] of states.entries()) {
       await fireEvent.press(screen.getByRole('button', { name: label }));
       await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledTimes(i + 1));
-      expect(mockRouter.dismissTo).toHaveBeenLastCalledWith('/');
+      expect(mockRouter.dismissTo).toHaveBeenLastCalledWith('/home');
       expect(currentWorld()).toMatchObject({
         auth: { session: { userId } },
         place: { location: { kind: place } },
@@ -333,7 +333,7 @@ describe('preview page', () => {
   it('is not there in production', async () => {
     mockGetAppEnv.mockReturnValue('prod');
     await render(<PreviewScreen />);
-    expect(redirectTarget()).toBe('/');
+    expect(redirectTarget()).toBe('/explore');
     expect(screen.queryByText(/Sign in/)).toBeNull();
   });
 });

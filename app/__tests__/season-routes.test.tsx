@@ -37,7 +37,7 @@ const app = {
     </>
   ),
   '(tabs)/_layout': TabsLayout,
-  '(tabs)/index': () => <Text>Home screen</Text>,
+  '(tabs)/home': () => <Text>Home screen</Text>,
   '(tabs)/leaderboard/_layout': LeaderboardLayout,
   '(tabs)/leaderboard/index': Leaderboard,
   '(tabs)/leaderboard/challenge/[id]': Challenge,
@@ -141,16 +141,16 @@ describe('the Leaderboard tab', () => {
 describe('the season result opens by itself', () => {
   it('once, on the first open after the month ends', async () => {
     await openBoard('11.6 opens by itself on the 1st');
-    const first = await renderRouter(app, { initialUrl: '/' });
+    const first = await renderRouter(app, { initialUrl: '/home' });
     await settle();
     await settle();
     expect(first.getPathname()).toBe('/leaderboard/result/2026-12');
     expect(screen.getByText('December is done')).toBeOnTheScreen();
     first.unmount();
 
-    const again = await renderRouter(app, { initialUrl: '/' });
+    const again = await renderRouter(app, { initialUrl: '/home' });
     await settle();
     await settle();
-    expect(again.getPathname()).toBe('/');
+    expect(again.getPathname()).toBe('/home');
   });
 });

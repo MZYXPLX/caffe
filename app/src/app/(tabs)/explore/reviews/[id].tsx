@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ReviewsView } from '../../../../components/cafe/ReviewsView';
+import { signInHref } from '../../../../components/SignInGate';
 import { ReviewsOutline } from '../../../../components/outlines/cafe';
 import { ReadFailed } from '../../../../components/states';
 import { useSwipeBack } from '../../../../components/SwipeBack';
@@ -60,7 +61,7 @@ export default function ReviewsScreen() {
           params: { id: reviewId },
         } as unknown as Href)
       }
-      onSignIn={() => router.push('/sign-in' as Href)}
+      onSignIn={() => router.push(signInHref(`/explore/reviews/${id}`))}
     />
   );
 }

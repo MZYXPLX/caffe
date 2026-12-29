@@ -6,6 +6,7 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
+- runFlow: common/home.yaml
 - assertVisible: {id: tab-bar}
 # Nobody scans, so the code stays up to be checked.
 - runFlow: common/preview-barista.yaml
@@ -72,11 +73,11 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: reward-ready}
     timeout: 15000
-# Back from there shows Home first, then the list, then the tab it was opened on. The stop at Home is the
+# Back from there shows Explore first, then the list, then the tab it was opened on. The stop at Explore is the
 # tabs' own rule as it is today, not one from the design sheet: change this step if the app changes.
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home-check-in}
+    visible: {id: explore}
     timeout: 15000
 - runFlow: common/back.yaml
 - extendedWaitUntil:
@@ -157,7 +158,7 @@ appId: app.thecommotion.staging
     element: {id: sign-out}
 - assertNotVisible: 'Manage.*'
 - assertNotVisible: {id: profile-help}
-# A link to a hidden screen lands on Home: the Leaderboard and what is in it, and Help.
+# A link to a hidden screen lands on Explore: the Leaderboard and what is in it, and Help.
 - runFlow:
     file: common/hidden-link.yaml
     env: {LINK: caffe://leaderboard}
@@ -165,7 +166,7 @@ appId: app.thecommotion.staging
     file: common/hidden-link.yaml
     env: {LINK: caffe://leaderboard/result/2026-11}
 # The question about notifications (18.3) is no hidden screen on Android: its link opens it, and Not
-# now goes back to Home. On the iPhone the link still shows Home.
+# now goes back to Explore. On the iPhone the link still shows Explore.
 - runFlow:
     when:
       platform: Android
@@ -173,7 +174,7 @@ appId: app.thecommotion.staging
       - openLink: caffe://ask-notifications
       - runFlow: common/ask-answer.yaml
       - extendedWaitUntil:
-          visible: {id: home-ticket}
+          visible: {id: explore}
           timeout: 15000
 - runFlow:
     when:
@@ -184,6 +185,7 @@ appId: app.thecommotion.staging
     file: common/hidden-link.yaml
     env: {LINK: caffe://profile/help}
 # The ticket, the card, its code.
+- runFlow: common/home.yaml
 - tapOn: {id: home-ticket}
 - extendedWaitUntil:
     visible: {id: wallet}

@@ -276,7 +276,7 @@ describe('counter mode routing', () => {
     // Nobody signs in on the counter phone.
     ['/sign-in', 'on', '/counter'],
     ['/l/K7P48QMX2RTN', 'on', '/counter'],
-    ['/counter', 'off', '/'],
+    ['/counter', 'off', '/explore'],
     ['/counter-setup', 'off', null],
     ['/', 'off', null],
     ['/profile', 'off', null],
@@ -304,7 +304,7 @@ describe('counter mode routing', () => {
   it('leaves the counter screen when the phone is not a counter', async () => {
     mockPathname = '/counter';
     await renderWithCounter(<CounterGate />);
-    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/'));
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/explore'));
   });
 
   it('stays out of the way on a normal phone', async () => {

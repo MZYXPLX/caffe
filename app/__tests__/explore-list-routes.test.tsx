@@ -22,7 +22,7 @@ jest.mock('../src/lib/useReduceMotion', () => ({ useReduceMotion: () => true }))
 
 const app = {
   '(tabs)/_layout': TabsLayout,
-  '(tabs)/index': () => <Text>Home screen</Text>,
+  '(tabs)/home': () => <Text>Home screen</Text>,
   '(tabs)/explore/_layout': ExploreLayout,
   '(tabs)/explore/index': Explore,
   '(tabs)/explore/list': CafeList,

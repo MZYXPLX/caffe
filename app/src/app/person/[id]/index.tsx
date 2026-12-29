@@ -64,7 +64,7 @@ export default function PersonScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
   const top = <PeopleTop onBack={back} />;
   const page = loaded.status === 'ready' ? loaded.data : null;
   const name = page?.state === 'open' ? page.name : '';

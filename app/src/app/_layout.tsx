@@ -9,7 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { OpeningScreen } from '../components/brand/OpeningScreen';
 import { WithPreviewBar } from '../components/PreviewBar';
 import { gateRootScreen } from '../components/FirstVersionGate';
-import { NameGate, StartOnMap } from '../components/NameGate';
+import { NameGate } from '../components/NameGate';
 import { ChatLine } from '../components/chats/ChatLine';
 import { Pushes } from '../components/Pushes';
 import { SampleDataFrame } from '../components/SampleDataFrame';
@@ -110,8 +110,6 @@ function App({ textScale }: { textScale: number }) {
               <CounterGate />
               {/* After the navigator: a name left unanswered is asked again at the start (6.10). */}
               <NameGate />
-              {/* Opened on its own with nobody signed in, the app starts on the map (6.1). */}
-              <StartOnMap />
               {/* After the navigator: a tapped push opens its screen, and one that arrives is a banner. */}
               <Pushes />
               {/* After the navigator: the chats' line, while somebody is signed in and the app is open. */}

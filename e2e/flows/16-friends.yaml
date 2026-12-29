@@ -4,6 +4,7 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
+- runFlow: common/home.yaml
 - tapOn: {id: home-profile}
 - extendedWaitUntil:
     visible: {id: profile}
@@ -56,8 +57,9 @@ appId: app.thecommotion.staging
 - tapOn: '3'
 - openLink: caffe://
 - extendedWaitUntil:
-    visible: {id: check-in}
+    visible: {id: explore}
     timeout: 15000
+- runFlow: common/home.yaml
 - tapOn: {id: check-in}
 - extendedWaitUntil:
     visible: {id: check-in-success}

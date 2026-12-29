@@ -12,7 +12,7 @@ appId: app.thecommotion.staging
 - tapOn: 'First version'
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home-ticket}
+    visible: {id: explore}
     timeout: 15000
 # From the café page to all its reviews.
 - openLink: caffe://explore/cafe/oakline

@@ -88,7 +88,7 @@ export default function ProfileScreen() {
       testID="profile"
       title="Profile"
       street
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/explore' as Href))}
     >
       <SignInGate title="Sign in to see your profile" next="/profile" outline={<ProfileOutline />}>
         <ProfileForm />
@@ -565,7 +565,7 @@ function SignOut() {
     await signOut();
     forgetPageChanges();
     setAsking(false);
-    router.dismissTo('/' as Href);
+    router.dismissTo('/explore' as Href);
   }
   return (
     <>

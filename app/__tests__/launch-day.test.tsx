@@ -11,7 +11,7 @@ import ExploreScreen from '../src/app/(tabs)/explore';
 import CafeScreen from '../src/app/(tabs)/explore/cafe/[id]';
 import CafeListScreen from '../src/app/(tabs)/explore/list';
 import ReviewsScreen from '../src/app/(tabs)/explore/reviews/[id]';
-import HomeScreen from '../src/app/(tabs)/index';
+import HomeScreen from '../src/app/(tabs)/home';
 import LeaderboardScreen from '../src/app/(tabs)/leaderboard';
 import ChallengeScreen from '../src/app/(tabs)/leaderboard/challenge/[id]';
 import SeasonsScreen from '../src/app/(tabs)/leaderboard/seasons';

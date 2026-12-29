@@ -47,7 +47,7 @@ const shared: [string, object][] = [...files('app'), ...files('components')]
   );
 
 const MAIN = [
-  '(tabs)/index',
+  '(tabs)/home',
   '(tabs)/explore/index',
   '(tabs)/explore/list',
   '(tabs)/explore/cafe/[id]',
@@ -257,7 +257,7 @@ const LEADERBOARD = ['(tabs)/leaderboard/index', '(tabs)/leaderboard/challenge/[
 
 /** With the Leaderboard on, Home, Profile and a person's page have their parts about it too. */
 const cases = (
-  LEADERBOARD_SHOWN ? ['(tabs)/index', 'profile', 'person/[id]/index', ...LEADERBOARD] : MAIN
+  LEADERBOARD_SHOWN ? ['(tabs)/home', 'profile', 'person/[id]/index', ...LEADERBOARD] : MAIN
 ).flatMap((page) =>
   OUTLINE_PAIRS[page]!.flatMap((pair) =>
     [1, 2].map((fontScale) => ({ page, fontScale, name: pair.name, label: outlineLabel(pair) })),

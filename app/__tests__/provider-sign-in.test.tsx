@@ -272,7 +272,7 @@ describe('the sign-in screen', () => {
     mockParams = { next: '/explore' };
     await open(fake);
     await pick('google');
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/explore'));
+    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/explore'));
     expect(fake.rpc).toHaveBeenCalledWith('finish_sign_up', { p_version: TERMS, p_adult: true });
     await waitFor(async () => expect((await getStoredDevice())?.userId).toBe(TEST_USER_ID));
     expect(fake.rpc).toHaveBeenCalledWith('register_device', { p_platform: 'ios' });
@@ -420,7 +420,7 @@ describe('the terms on their own screen', () => {
     await open(fake);
     await screen.findByTestId('terms-accept');
     await fireEvent.press(screen.getByTestId('terms-leave'));
-    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/'));
+    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/explore'));
     expect(fake.rpc).toHaveBeenCalledWith('leave_sign_up');
     expect(fake.auth.signOut).toHaveBeenCalled();
   });

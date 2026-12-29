@@ -77,7 +77,7 @@ describe('6.9 from the map', () => {
     await waitFor(() =>
       expect(mockRouter.push).toHaveBeenCalledWith('/check-in?cafe=grove-coffee'),
     );
-    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/explore');
     expect(me()).toMatchObject({ name: 'Mina Farooqi', phone: null });
     // Her phone is registered: it can show a code, and only it.
     expect(
@@ -89,7 +89,7 @@ describe('6.9 from the map', () => {
     mockParams = { next: '/explore' };
     await withAuth(<SignInScreen />);
     await pick('google');
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/explore'));
+    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/explore'));
     // The verification screens offer themselves once, over the screen the person came to.
     expect(mockRouter.push).not.toHaveBeenCalledWith(
       expect.objectContaining({ pathname: '/verify' }),
@@ -196,7 +196,7 @@ it('6.10 somebody with a name is not asked again', async () => {
   await resetWorld();
   mockParams = { next: '/explore' };
   await withAuth(<SignInNameScreen />);
-  expect(await screen.findByTestId('redirect')).toHaveTextContent('{"pathname":"/explore"}');
+  expect(await screen.findByTestId('redirect')).toHaveTextContent('"/explore"');
   expect(screen.queryByTestId('name-input')).toBeNull();
 });
 
