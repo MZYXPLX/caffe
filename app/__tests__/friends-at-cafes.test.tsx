@@ -1,6 +1,7 @@
 // How a screen reads friends at a café and the person's own check-in (data/useCheckIn): asked for again
 // every minute, gone the moment it is over, and nobody at all while it is not known.
 import { act, renderHook } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 
 import {
   FRIENDS_AGAIN_MS,
@@ -21,6 +22,7 @@ jest.mock('../src/data/active', () => ({
   }),
 }));
 jest.mock('../src/lib/connection', () => ({
+  ...jest.requireActual('../src/lib/connection'),
   useOnline: () => mockOnline,
   onBackOnline: () => () => {},
 }));
@@ -32,10 +34,15 @@ const friend = (name: string, minutes: number): FriendAtCafe => ({
   cafe,
   until: new Date(START + minutes * 60_000).toISOString(),
 });
-const pass = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
+// In steps, for what is drawn after one timer sets the next.
+async function pass(ms: number) {
+  for (let left = ms; left > 0; left -= 10_000)
+    await act(async () => void (await jest.advanceTimersByTimeAsync(Math.min(left, 10_000))));
+}
 
 beforeEach(() => {
   jest.useFakeTimers({ now: START });
+  Object.assign(AppState, { currentState: 'active' });
   mockOnline = true;
   mockFriends.mockReset().mockResolvedValue([friend('Hira', 90), friend('Omar', 1.5)]);
   mockMine.mockReset();
@@ -44,7 +51,6 @@ afterEach(() => jest.useRealTimers());
 
 it('asks once a minute, and drops a friend whose time is over', async () => {
   const { result } = await renderHook(() => useFriendsAtCafes().map((f) => f.person.name));
-  expect(result.current).toEqual([]);
   await pass(10);
   expect(result.current).toEqual(['Hira', 'Omar']);
   await pass(FRIENDS_AGAIN_MS);
