@@ -55,7 +55,8 @@ export function MapBuildingsOutline({
 
 /** How tall `MapCardOutline` is, before anything is drawn: the map stands its front café over it. */
 export function useMapCardHeight(): number {
-  const { paddingTop, paddingBottom } = card.card;
+  const { paddingTop } = card.card;
+  const { paddingBottom } = card.content;
   const name = Math.max(card.nameRow.minHeight, useLineHeight('cafeName'));
   // With large text the walk and the hours have a line each (5.11).
   const lines = useLargeText() ? 2 : 1;
@@ -73,16 +74,18 @@ export function MapCardOutline() {
   return (
     <Outline name={MAP} over style={card.card}>
       <View style={[card.handle, card.handleGap]} />
-      <View style={card.cafe}>
-        <View style={card.nameRow}>
-          <Line variant="cafeName" width="62%" />
-          {large ? null : <IconPlace size="regular" />}
-        </View>
-        <Line variant="small" width={large ? '52%' : '84%'} />
-        {large ? <Line variant="small" width="70%" /> : null}
-        <View style={card.noteRow}>
-          <CupRow words={0} />
-          <Line variant="label" width={150} />
+      <View style={card.content}>
+        <View style={card.cafe}>
+          <View style={card.nameRow}>
+            <Line variant="cafeName" width="62%" />
+            {large ? null : <IconPlace size="regular" />}
+          </View>
+          <Line variant="small" width={large ? '52%' : '84%'} />
+          {large ? <Line variant="small" width="70%" /> : null}
+          <View style={card.noteRow}>
+            <CupRow words={0} />
+            <Line variant="label" width={150} />
+          </View>
         </View>
       </View>
     </Outline>

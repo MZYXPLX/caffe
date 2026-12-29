@@ -79,7 +79,8 @@ const hoursParts = (cafe: Hours, now: number): (string | null)[] => [
 
 /**
  * "4 min · Open until 6 pm", or with location off only the hours. A café outside the area the list is
- * about says where it is: "12 min · Cantt · Open until 1 am". An hour never breaks before its am or pm.
+ * about says where it is: "12 min · Cantt · Open until 1 am". No line starts with a dot, and an hour
+ * never breaks before its am or pm.
  */
 export const rowMeta = (
   cafe: Pick<MapCafe, 'area' | 'walkMinutes'> & Hours,
@@ -89,7 +90,7 @@ export const rowMeta = (
   [walkTime(cafe.walkMinutes), withArea ? cafe.area : null, ...hoursParts(cafe, now)]
     .filter(Boolean)
     .join(' · ')
-    .replace(/ (am|pm)\b/g, '\u00a0$1');
+    .replace(/ (?=·|[ap]m\b)/g, '\u00a0');
 
 /**
  * What a screen reader says for a row: "Grove Coffee, your card, 4 min walk, open until 6 pm, rated 4.6,

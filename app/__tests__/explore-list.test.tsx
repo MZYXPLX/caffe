@@ -242,12 +242,16 @@ describe('what a row says (8.7 and 8.21)', () => {
 
   it('says the walk, the area where it is another one, and the hours', () => {
     const now = city().clock;
-    // The hour keeps its am or pm on its line.
-    expect(rowMeta(oakline(), now, false)).toBe('14 min · Open until 11\u00a0pm');
-    expect(rowMeta(cafe('saltbox'), now, false)).toBe('10 min · Closed · opens 8\u00a0am');
-    expect(rowMeta(oakline(), now, true)).toBe('14 min · Gulberg III · Open until 11\u00a0pm');
+    // The hour keeps its am or pm on its line, and a dot stays with what it follows.
+    expect(rowMeta(oakline(), now, false)).toBe('14 min\u00a0· Open until 11\u00a0pm');
+    expect(rowMeta(cafe('saltbox'), now, false)).toBe(
+      '10 min\u00a0· Closed\u00a0· opens 8\u00a0am',
+    );
+    expect(rowMeta(oakline(), now, true)).toBe(
+      '14 min\u00a0· Gulberg III\u00a0· Open until 11\u00a0pm',
+    );
     expect(rowMeta(cafe('fernhouse'), now, false)).toMatch(
-      /^\d+ min · Open until 12\u00a0am · Not confirmed$/,
+      /^\d+ min\u00a0· Open until 12\u00a0am\u00a0· Not confirmed$/,
     );
     const off = boardCity('locationOff').cafes.find((c) => c.id === 'oakline')!;
     expect(rowMeta(off, now, false)).toBe('Open until 11\u00a0pm');

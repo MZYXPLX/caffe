@@ -520,7 +520,6 @@ export const styles = StyleSheet.create({
     bottom: explore.cardGap,
     paddingTop: 10,
     paddingHorizontal: space[5],
-    paddingBottom: 18,
     borderRadius: radii.card,
     backgroundColor: colors.surface,
     boxShadow: sheetShadow,
@@ -535,8 +534,10 @@ export const styles = StyleSheet.create({
   handleGap: {
     marginBottom: space[2],
   },
+  // The room under the words scrolls with them: a box at its tallest cuts nothing that would fit.
   content: {
     gap: 6,
+    paddingBottom: 18,
   },
   eventsGap: {
     gap: space[3],

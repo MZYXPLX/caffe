@@ -979,11 +979,14 @@ describe('5.11 the map with the largest text', () => {
     expect(cardMaxHeight(560, false, 74)).toBe(cardMaxHeight(560));
   });
 
-  it('puts Turn on under the words of the banner, and the card under both', async () => {
+  it('says only that location is off, beside Turn on, and keeps the card under the banner', async () => {
     mockWindow = { ...mockWindow, width: 360, fontScale: 2 };
     await renderExplore('5.9 Explore, location off', 360);
     const banner = screen.getByTestId('location-off');
-    expect(banner).not.toHaveStyle({ flexDirection: 'row' });
+    expect(banner).toHaveStyle({ flexDirection: 'row' });
+    expect(
+      within(banner).getByLabelText('Location is off. Best ranked first, no walk times.'),
+    ).toHaveTextContent('Location is off.');
     await fireEvent(banner, 'layout', { nativeEvent: { layout: { width: 328, height: 158 } } });
     const { maxHeight } = StyleSheet.flatten(styleOf('map-card')) as { maxHeight: number };
     expect(8 + 158 + maxHeight + 16).toBeLessThan(560);
