@@ -167,7 +167,9 @@ export function WriteReviewView({
         <BlockTop />
         {header}
         <View style={[styles.locked, pad]}>
-          <Heading level="section">{writeButton(access, false, hasCard(cafe)).label}</Heading>
+          <Heading level="section">
+            {writeButton(access, false, hasCard(cafe))?.label ?? 'Reviews are not open here yet'}
+          </Heading>
           <Text color="textMuted">{why}</Text>
         </View>
       </View>

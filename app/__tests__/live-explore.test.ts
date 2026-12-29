@@ -174,8 +174,8 @@ describe('the map', () => {
       ['none', null, false],
     ]);
     expect(cafes.slice(0, 4).map((c) => focusNote(c)?.text)).toEqual([
-      'Reward ready',
-      'Reward ready',
+      'Reward ready · 1 free drink',
+      'Reward ready · 1 free drink',
       '6 more for your reward',
       '1 more for your reward',
     ]);

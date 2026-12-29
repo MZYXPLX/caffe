@@ -84,7 +84,7 @@ const ON_MAP_CAFES: MapCafe[] = [
   placeOnMap(made('Fernhouse', 'Gulberg III'), -260, 520, {
     ...GENERAL_HOURS,
     slots: null,
-    walkMinutes: 16,
+    walkMinutes: 5,
     ...rated(4, 33),
   }),
   placeOnMap(made('Tiller', 'Gulberg III'), 560, 140, {

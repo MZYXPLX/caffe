@@ -24,10 +24,9 @@ describe('8.10 the main button', () => {
       disabled: true,
     });
     // Without a punch card a check-in is enough.
-    expect(writeButton({ kind: 'noVisit' }, false, false)).toEqual({
-      label: 'Check in to review',
-      disabled: true,
-    });
+    // Without a punch card nobody can review yet: a check-in there comes with piece 3a.
+    expect(writeButton({ kind: 'noVisit' }, false, false)).toBeNull();
+    expect(writeButton({ kind: 'signedOut' }, false, false)).toBeNull();
     expect(writeButton({ kind: 'staff' }, false, true).disabled).toBe(true);
     expect(writeButton({ kind: 'open', visitedAt: '' }, false, true).label).toBe('Write a review');
     expect(writeButton({ kind: 'open', visitedAt: '' }, true, true).label).toBe('Edit your review');
@@ -57,7 +56,7 @@ describe('8.10 the main button', () => {
 describe('a café without a punch card, where a check-in is enough', () => {
   const fernhouse = cafePageOf(view, 'fernhouse')!;
 
-  test('says "Checked in" on each review and what the locked button needs', async () => {
+  test('says "Checked in" on each review, and has no button for what nobody can do yet', async () => {
     const data = cafeReviewsFrom(fernhouse, view.world, 'ayesha', BOARD_START, 'recent');
     await render(
       <ReviewsView
@@ -71,13 +70,13 @@ describe('a café without a punch card, where a check-in is enough', () => {
       />,
     );
     expect(screen.getByText('Only people who checked in here can review.')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Check in to review' })).toBeDisabled();
+    expect(screen.queryByTestId('reviews-write')).toBeNull();
     expect(screen.getAllByText(/^Checked in · \d{1,2} [A-Z][a-z]{2}$/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/verified visit|punch/i)).toBeNull();
   });
 
   test.each([
-    [{ kind: 'noVisit' } as const, 'Check in to review'],
+    [{ kind: 'noVisit' } as const, 'Reviews are not open here yet'],
     [{ kind: 'open', visitedAt: '2026-12-24T12:00:00Z' } as const, 'Checked in on 24 Dec'],
   ])('writes for %j', async (access, text) => {
     const draft = reviewDraftFrom(fernhouse, view.world, 'ayesha', BOARD_START);

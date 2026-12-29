@@ -24,11 +24,11 @@ it('is the only café without a card, and has no brand and nobody at a counter',
   expect(counterStaffAt(ID)).toBeUndefined();
 });
 
-it('is on the map like any other, near but not the nearest', async () => {
+it('is on the map like any other, the second nearest (5.1)', async () => {
   const { cafes } = await explore();
   const byWalk = [...cafes].sort((a, b) => a.walkMinutes! - b.walkMinutes!).map((cafe) => cafe.id);
   expect(byWalk[0]).toBe('grove-coffee');
-  expect(byWalk.indexOf(ID)).toBe(6);
+  expect(byWalk.indexOf(ID)).toBe(1);
   expect(await fernhouse()).toMatchObject({
     slots: null,
     punches: null,

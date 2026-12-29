@@ -80,12 +80,12 @@ describe('the order up the map', () => {
   it('stands the nearest café at the front with location on (canvas 3a)', () => {
     expect(ids(mapOrder(data))).toEqual([
       'grove-coffee',
+      'fernhouse',
       'juniper',
       'lantern',
       'saltbox',
       'nightjar',
       'oakline',
-      'fernhouse',
       'tiller',
       'sable',
       'marigold',
@@ -121,7 +121,13 @@ describe('filters', () => {
   it('takes closed cafés off with Open now, and the rest close up in order', () => {
     const open = ids(shownCafes(data, { ...NO_FILTERS, openNow: true }));
     expect(open).not.toContain('saltbox');
-    expect(open.slice(0, 4)).toEqual(['grove-coffee', 'juniper', 'lantern', 'nightjar']);
+    expect(open.slice(0, 5)).toEqual([
+      'grove-coffee',
+      'fernhouse',
+      'juniper',
+      'lantern',
+      'nightjar',
+    ]);
   });
 
   it('keeps only your cards with My cards', () => {

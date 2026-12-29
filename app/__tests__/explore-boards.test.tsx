@@ -229,6 +229,10 @@ describe('the largest text at 360 px (5.11, 5.17)', () => {
     expect(box().getByText('Open until 6 pm')).toBeOnTheScreen();
     expect(box().queryByText(/ of 11/)).toBeNull();
     expect(screen.getByTestId('map-card-cafe')).toHaveAccessibleName(/, 1 min walk · .+ · 1 of 11/);
+    // Fernhouse has no card: its hours are not confirmed, and nothing is said of a card.
+    await drag(96);
+    expect(box().getByText('Open until 12 am · Not confirmed')).toBeOnTheScreen();
+    expect(screen.getByTestId('map-card-cafe')).not.toHaveAccessibleName(/punch/);
     // Juniper has a card this person has not started: what it gives is spoken too, and on its page.
     await drag(96);
     expect(box().getByText(/^\d\.\d · #\d+ in Gulberg$/)).toBeOnTheScreen();
@@ -249,7 +253,7 @@ it('opens the full page, and steps to the next café, for a screen reader on the
   expect(inFront()).toBe('hut-grove-coffee');
   await act_('next');
   await act(async () => {});
-  expect(inFront()).toBe('hut-juniper');
+  expect(inFront()).toBe('hut-fernhouse');
   await act_('previous');
   await act(async () => {});
   expect(inFront()).toBe('hut-grove-coffee');

@@ -1,4 +1,5 @@
-// Small screens and large text: `node e2e/small-screens.mjs [--font 2] [--one] [board ...]`, with the
+// Small screens and large text: `node e2e/small-screens.mjs [--font 2] [--size 390x844/360x780]
+// [--one] [board ...]`, with the
 // emulator already up (`node e2e/run.mjs 01 --keep`). Opens every board of the preview page at 360
 // wide, scrolls it to its end and lists what looks wrong. It only points at places: look at the
 // pictures in e2e/.out/small/<font>/ before calling something broken. README.md has more.
@@ -23,7 +24,13 @@ const MAX_PAGES = 7;
 const args = process.argv.slice(2);
 const fontAt = args.indexOf('--font');
 const font = fontAt < 0 ? 2 : Number(args[fontAt + 1]);
-const wanted = args.filter((arg, i) => !arg.startsWith('--') && (fontAt < 0 || i !== fontAt + 1));
+const sizeAt = args.indexOf('--size');
+/** Another phone, in dp, and after a slash one for large text. Left out: this one, 360 wide. */
+const sizes = sizeAt < 0 ? [`${WIDTH_DP}`] : args[sizeAt + 1].split('/');
+const [wide, high] = sizes.at(font > 1 ? -1 : 0).split('x').map(Number);
+const wanted = args.filter(
+  (arg, i) => !arg.startsWith('--') && ![fontAt, sizeAt].some((at) => at >= 0 && i === at + 1),
+);
 /** Only the first board of each number: most of the others differ by a line. */
 const one = args.includes('--one');
 const OUT = path.join(E2E, '.out', 'small', String(font));
@@ -147,14 +154,19 @@ async function firstVersion(width, height) {
 }
 
 async function main() {
-  const before = { font: shell('settings get system font_scale'), density: shell('wm density') };
+  const before = {
+    font: shell('settings get system font_scale'),
+    density: shell('wm density'),
+    size: shell('wm size'),
+  };
   fs.mkdirSync(OUT, { recursive: true });
   const report = {};
   try {
+    if (high) shell(`wm size ${wide * 2}x${high * 2}`);
     const [width, height] = shell('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).map(Number);
-    shell(`wm density ${Math.round((width / WIDTH_DP) * 160)}`);
+    shell(`wm density ${Math.round((width / wide) * 160)}`);
     shell(`settings put system font_scale ${font}`);
-    const dp = width / WIDTH_DP;
+    const dp = width / wide;
     await firstVersion(width, height);
     const list = boards(wanted, one);
     const startedAt = Date.now();
@@ -220,6 +232,8 @@ async function main() {
     }
   } finally {
     shell(`settings put system font_scale ${/^[\d.]+$/.test(before.font) ? before.font : '1.0'}`);
+    const size = before.size.match(/Override size: (\S+)/)?.[1];
+    if (high) shell(size ? `wm size ${size}` : 'wm size reset');
     const density = before.density.match(/Override density: (\d+)/)?.[1];
     shell(density ? `wm density ${density}` : 'wm density reset');
   }

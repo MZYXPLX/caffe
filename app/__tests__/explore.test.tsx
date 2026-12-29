@@ -115,6 +115,7 @@ const focused = () => {
 };
 
 const GROVE = 'Grove Coffee, your card, 4 min walk, open until 6 pm';
+const FERNHOUSE = 'Fernhouse, 5 min walk, open until 12 am, not confirmed';
 // Juniper counts toward Ayesha's new cafés challenge (the map's cyan follows the real challenges).
 const JUNIPER =
   'Juniper, counts toward your challenge, Try 3 partner cafés you have not visited, 7 min walk, open until 10 pm';
@@ -203,7 +204,7 @@ describe('the café in focus, render by render', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 1500)));
     expect(commits.length).toBeGreaterThan(0);
     expect(without()).toEqual([]);
-    // Lantern was third; of the two cafés left, the second has closed up nearest its place, and
+    // Lantern was fourth; of the two cafés left, the second has closed up nearest its place, and
     // the map never names the first on the way.
     expect(new Set(commits.flat()).size).toBe(1);
     const name = String(focused().props.accessibilityLabel).split(',')[0]!;
@@ -241,11 +242,16 @@ describe('3a Explore, the scroll-up map', () => {
   it('moves one café per swipe, however long, and puts the next one in focus', async () => {
     await renderExplore();
     await drag(400);
+    expect(focused()).toHaveAccessibleName(FERNHOUSE);
+    expect(card().getByText('5 min walk · 2 of 11')).toBeOnTheScreen();
+    await drag(400);
     expect(focused()).toHaveAccessibleName(/^Juniper/);
-    expect(card().getByText('7 min walk · Open until 10 pm · 2 of 11')).toBeOnTheScreen();
+    expect(card().getByText('7 min walk · Open until 10 pm · 3 of 11')).toBeOnTheScreen();
     expect(card().getByText('Challenge: Try 3 partner cafés you have not visited')).toHaveStyle({
       color: colors.cyan,
     });
+    await drag(-20);
+    expect(focused()).toHaveAccessibleName(FERNHOUSE);
     await drag(-20);
     expect(focused()).toHaveAccessibleName(GROVE);
   });
@@ -259,7 +265,7 @@ describe('3a Explore, the scroll-up map', () => {
   it('moves one café on a fast flick too', async () => {
     await renderExplore();
     await drag(60, 9000);
-    expect(focused()).toHaveAccessibleName(/^Juniper/);
+    expect(focused()).toHaveAccessibleName(FERNHOUSE);
     expect(card().getByText(/· 2 of 11$/)).toBeOnTheScreen();
   });
 
@@ -286,8 +292,11 @@ describe('3a Explore, the scroll-up map', () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     await renderExplore();
     await press('Next café, further up the map');
+    expect(announce).toHaveBeenLastCalledWith(FERNHOUSE);
+    await press('Next café, further up the map');
     expect(focused()).toHaveAccessibleName(/^Juniper/);
     expect(announce).toHaveBeenLastCalledWith(JUNIPER);
+    await press('Previous café, nearer');
     await press('Previous café, nearer');
     expect(focused()).toHaveAccessibleName(GROVE);
     // There is nothing nearer than the nearest café.
@@ -310,6 +319,7 @@ describe('3a Explore, the scroll-up map', () => {
     await renderExplore();
     await drag(96);
     await drag(96);
+    await drag(96);
     expect(focused()).toHaveAccessibleName(/^Lantern/);
     await press('Back to the nearest café');
     await act(async () => {});
@@ -320,7 +330,7 @@ describe('3a Explore, the scroll-up map', () => {
 describe('the star of a waiting reward (5.15)', () => {
   it('stands by itself where the buttons can cover it, so that it can go beside the sign', async () => {
     await renderExplore('5.15 Explore, a café without a punch card');
-    expect(hut(/^Lantern.*reward ready/)).toBeOnTheScreen();
+    expect(hut(/^Lantern, your card, reward ready/)).toBeOnTheScreen();
     expect(screen.getByTestId('star-lantern')).toBeOnTheScreen();
     // No star where nothing waits.
     expect(screen.queryByTestId('star-grove-coffee')).toBeNull();
@@ -340,13 +350,14 @@ describe('filters', () => {
     await renderExplore();
     await drag(96);
     await drag(96);
+    await drag(96);
     expect(hut(/^Saltbox/)).toBeOnTheScreen();
     await press('Open now');
     expect(screen.getByRole('button', { name: 'Open now' })).toBeSelected();
     expect(hut(/^Saltbox/)).toBeNull();
     // Lantern stays in focus; Nightjar closes up behind it.
     expect(focused()).toHaveAccessibleName(/^Lantern/);
-    expect(card().getByText(/· 3 of 10$/)).toBeOnTheScreen();
+    expect(card().getByText(/· 4 of 10$/)).toBeOnTheScreen();
     await press('Next café, further up the map');
     expect(focused()).toHaveAccessibleName(/^Nightjar/);
   });
@@ -371,10 +382,10 @@ describe('filters', () => {
 });
 
 describe('3b a café further up in focus', () => {
-  it('opens with Lantern in focus, third up the map', async () => {
+  it('opens with Lantern in focus, fourth up the map', async () => {
     await renderExplore('5.2 Explore, Lantern in focus');
     expect(focused()).toHaveAccessibleName(/^Lantern/);
-    expect(card().getByText('9 min walk · Open until 11 pm · 3 of 11')).toBeOnTheScreen();
+    expect(card().getByText('9 min walk · Open until 11 pm · 4 of 11')).toBeOnTheScreen();
     expect(card().getByText('Reward ready · 1 free drink')).toHaveStyle({ color: colors.pink });
   });
 });
@@ -734,6 +745,7 @@ describe('8.1 the café sheet', () => {
 
   it('shows the cups to come and what a full card gives where you hold none', async () => {
     await renderExplore();
+    await press('Next café, further up the map');
     await press('Next café, further up the map');
     await fireEvent.press(screen.getByTestId('hut-juniper'));
     expect(sheet().getByText('8 punches = 1 free drink')).toHaveStyle({ color: colors.text });
