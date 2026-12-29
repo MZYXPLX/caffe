@@ -1,4 +1,4 @@
-// The card over the bottom of the map (canvas 3a to 3f, C1a to C1c): the café in focus, or what
+// The box over the bottom of the map (5.1 to 5.15): the café in focus, or what
 // to do when nothing is open, or with Events on the events at the café in focus. Tapping the
 // café's card raises its sheet to peek; swiping the card up goes straight to the full page.
 import {
@@ -22,6 +22,7 @@ import {
   eventListWhen,
   focusMeta,
   focusNote,
+  focusOffer,
   goingText,
   knownPunches,
   rewardReady,
@@ -76,6 +77,8 @@ export type MapCardProps = {
   onCafe: () => void;
   /** Swipe up on the café's card: its full page. */
   onCafePage: () => void;
+  /** The next café (1) or the one before (-1), for a screen reader. */
+  onStep: (by: 1 | -1) => void;
   onShowClosed: () => void;
   onEvent: (event: MapEvent) => void;
   onCommunities: () => void;
@@ -94,13 +97,11 @@ export function MapCard(props: MapCardProps) {
   const events =
     content.kind === 'event' || content.kind === 'events' || content.kind === 'noEvents';
   const label = content.kind === 'cafe' ? 'Café in focus' : events ? 'Events' : 'Nothing to show';
-  // The reward-ready card takes its accent as its edge (5.2).
-  const ready = content.kind === 'cafe' && rewardReady(content.cafe);
   return (
     <View
       testID="map-card"
       accessibilityLabel={label}
-      style={[styles.card, ready ? styles.ready : null, { maxHeight }]}
+      style={[styles.card, { maxHeight }]}
       onLayout={onLayout}
     >
       <View style={[styles.handle, events ? null : styles.handleGap]} />
@@ -118,6 +119,7 @@ function Body({
   content,
   onCafe,
   onCafePage,
+  onStep,
   onShowClosed,
   onEvent,
   onCommunities,
@@ -125,7 +127,7 @@ function Body({
 }: MapCardProps) {
   switch (content.kind) {
     case 'cafe':
-      return <CafeInFocus {...content} onCafe={onCafe} onCafePage={onCafePage} />;
+      return <CafeInFocus {...content} onCafe={onCafe} onCafePage={onCafePage} onStep={onStep} />;
     case 'nothingOpen':
       return (
         <Notice
@@ -175,7 +177,18 @@ function Body({
   }
 }
 
-/** The café in focus: its name, walk, hours, place in the order and its line in its colour. */
+const STEP_ACTIONS = [
+  { name: 'activate' },
+  { name: 'openPage', label: 'Open the full page' },
+  { name: 'next', label: 'Next café' },
+  { name: 'previous', label: 'Previous café' },
+];
+
+/**
+ * The café in focus: its name, its walk, hours and place in the order, its line in its colour, and what
+ * its punch card gives while the person has none (5.14). With large text it leaves out its place in the
+ * order, which is still spoken, the arrow and the offer (5.11).
+ */
 function CafeInFocus({
   cafe,
   now,
@@ -183,6 +196,7 @@ function CafeInFocus({
   count,
   onCafe,
   onCafePage,
+  onStep,
 }: {
   cafe: MapCafe;
   now: number;
@@ -190,9 +204,15 @@ function CafeInFocus({
   count: number;
   onCafe: () => void;
   onCafePage: () => void;
+  onStep: (by: 1 | -1) => void;
 }) {
-  const meta = focusMeta(cafe, now, place, count);
+  const large = useLargeText();
+  const meta = focusMeta(cafe, now, place, count, large);
   const note = focusNote(cafe);
+  const offer = focusOffer(cafe);
+  const spoken = [cafe.name, ...focusMeta(cafe, now, place, count), note?.text, offer]
+    .filter(Boolean)
+    .join(', ');
   const punches = knownPunches(cafe);
   // The config is made once: Gesture Handler re-sends it to the phone whenever it changes, and
   // the card re-renders with each café that comes into focus.
@@ -219,14 +239,13 @@ function CafeInFocus({
       <Pressable
         testID="map-card-cafe"
         accessibilityRole="button"
-        accessibilityLabel={`${cafe.name}, ${meta}, ${note.text}`}
+        accessibilityLabel={spoken}
         accessibilityHint="Shows the café. Swipe up for its full page."
-        accessibilityActions={[
-          { name: 'activate' },
-          { name: 'openPage', label: 'Open the full page' },
-        ]}
-        onAccessibilityAction={(event) => {
-          if (event.nativeEvent.actionName === 'openPage') onCafePage();
+        accessibilityActions={STEP_ACTIONS}
+        onAccessibilityAction={({ nativeEvent: { actionName } }) => {
+          if (actionName === 'openPage') onCafePage();
+          else if (actionName === 'next') onStep(1);
+          else if (actionName === 'previous') onStep(-1);
           else onCafe();
         }}
         onPress={onCafe}
@@ -236,19 +255,24 @@ function CafeInFocus({
           <Heading level="cafeName" style={styles.shrink} numberOfLines={2}>
             {cafe.name}
           </Heading>
-          <Icon icon={ChevronUp} />
+          {large ? null : <Icon icon={ChevronUp} />}
         </View>
-        <Text variant="small" color="textMuted">
-          {meta}
-        </Text>
-        <View style={styles.noteRow}>
-          {punches !== null && cafe.slots !== null ? (
-            <Cups punches={punches} slots={cafe.slots} />
-          ) : null}
-          <Text variant="label" weight="semibold" color={TONE[note.tone]} tabular>
-            {note.text}
+        {meta.map((words) => (
+          <Text key={words} variant="small" color="textMuted" tabular>
+            {words}
           </Text>
-        </View>
+        ))}
+        {note ? (
+          <View style={styles.noteRow}>
+            {punches !== null && cafe.slots !== null && !rewardReady(cafe) ? (
+              <Cups punches={punches} slots={cafe.slots} />
+            ) : null}
+            <Text variant="label" weight="semibold" color={TONE[note.tone]} tabular>
+              {note.text}
+            </Text>
+          </View>
+        ) : null}
+        {offer && !large ? <Text variant="small">{offer}</Text> : null}
       </Pressable>
     </GestureDetector>
   );
@@ -502,10 +526,6 @@ export const styles = StyleSheet.create({
     borderRadius: radii.card,
     backgroundColor: colors.surface,
     boxShadow: sheetShadow,
-  },
-  ready: {
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.pink,
   },
   handle: {
     alignSelf: 'center',

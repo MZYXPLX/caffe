@@ -34,6 +34,8 @@ export type MapCafe = Cafe &
     hoursConfirmed?: boolean;
     /** Slots on this café's punch card; null for a café without one (lib/cafe `hasCard`). */
     slots: number | null;
+    /** The card in the café's own words, "6 punches = 1 free drink". Left out where the read does not say. */
+    rewardText?: string | null;
     /** Punches on the customer's card here; null if they hold none. */
     punches: number | null;
     /**

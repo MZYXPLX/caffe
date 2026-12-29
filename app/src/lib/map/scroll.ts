@@ -15,10 +15,10 @@ export const WRONG_WAY = 0.15;
 /** The hint stays until the map has moved this far up. */
 export const HINT_GONE = 0.5;
 
-/** The front row's ground at the least this far above the bottom of the map (canvas 3a). */
-export const FRONT_LOWEST = 256;
-/** The front row's ground stays this far above the card over the map. */
-export const FRONT_OVER_CARD = 100;
+/** The front row's ground at the least this far above the bottom of the map (5.1). */
+export const FRONT_LOWEST = 226;
+/** The front row's ground stays this far above the box over the map (5.14, 5.15). */
+export const FRONT_OVER_CARD = 46;
 /** With the sheet up, the front row's ground sits this far above it (canvas 4a). */
 export const FRONT_OVER_SHEET = 30;
 /** Room above the front row for its label and community marks. */
@@ -95,6 +95,43 @@ export function labelStrength(ground: number, slot: number, pos: number, height:
   const passing = d < 0 ? Math.max(0, 1 + d * 1.4) : 1;
   const edge = ground < 70 ? Math.min(1, Math.max(0, (ground + 30) / 100)) : 1;
   return passing * edge;
+}
+
+/** A name fades out over this many px as it goes under "Location is off". */
+const UNDER_BANNER = 12;
+
+/**
+ * How much of a name shows by "Location is off", which reaches `banner` px down the map: none under it
+ * (5.9), all of it below. 0 is no banner.
+ */
+export function clearOfBanner(top: number, banner: number): number {
+  'worklet';
+  if (banner <= 0) return 1;
+  return Math.min(1, Math.max(0, (top - banner) / UNDER_BANNER + 1));
+}
+
+/** The two buttons on the map (5.1): how far in from its right edge, and how tall. */
+export const BUTTONS_WIDE = 104;
+export const BUTTONS_TALL = 48;
+/** A name stands this clear of them, and slides aside over this many px on its way past. */
+const BUTTONS_CLEAR = 12;
+const SLIDE_OVER = 24;
+
+/** How far a name has slid aside for the buttons, 0 to 1. `buttons`: their top, -1 for none. */
+export function asideAmount(top: number, tall: number, buttons: number): number {
+  'worklet';
+  if (buttons < 0) return 0;
+  const apart = Math.max(buttons - (top + tall), top - (buttons + BUTTONS_TALL));
+  return Math.min(1, Math.max(0, 1 - apart / SLIDE_OVER));
+}
+
+/** Where the room for a name ends beside the buttons. */
+export const besideButtons = (width: number) => width - BUTTONS_WIDE - BUTTONS_CLEAR;
+
+/** How far left a name goes to stand clear of the buttons, never past the map's own edge. */
+export function asideShift(left: number, wide: number, width: number, edge: number): number {
+  const over = left + wide - besideButtons(width);
+  return over <= 0 ? 0 : -Math.max(0, Math.min(over, left - edge));
 }
 
 /**

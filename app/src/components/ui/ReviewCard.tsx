@@ -78,7 +78,7 @@ export function LockedReview({ cafeName, testID }: LockedReviewProps) {
         Locked: Write a review
       </Text>
       <Text variant="label" color="textMuted">
-        {`Check in at ${cafeName} to review it. Only verified visits count.`}
+        {`Get a punch at ${cafeName} first.`}
       </Text>
     </View>
   );

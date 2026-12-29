@@ -57,29 +57,37 @@ export function MapBuildingsOutline({
 export function useMapCardHeight(): number {
   const { paddingTop, paddingBottom } = card.card;
   const name = Math.max(card.nameRow.minHeight, useLineHeight('cafeName'));
-  const meta = useLineHeight('small') * (useLargeText() ? 2 : 1);
+  // With large text the walk and the hours have a line each (5.11).
+  const lines = useLargeText() ? 2 : 1;
+  const meta = useLineHeight('small') * lines;
   const note = Math.max(punchCup.mini, useLineHeight('label'));
   const handle = card.handle.height + card.handleGap.marginBottom;
-  return Math.round(paddingTop + handle + name + meta + note + 2 * card.cafe.gap + paddingBottom);
+  return Math.round(
+    paddingTop + handle + name + meta + note + (1 + lines) * card.cafe.gap + paddingBottom,
+  );
 }
 
 /** The card of the café in focus, over the tab bar. */
-export const MapCardOutline = () => (
-  <Outline name={MAP} over style={card.card}>
-    <View style={[card.handle, card.handleGap]} />
-    <View style={card.cafe}>
-      <View style={card.nameRow}>
-        <Line variant="cafeName" width="62%" />
-        <IconPlace size="regular" />
+export function MapCardOutline() {
+  const large = useLargeText();
+  return (
+    <Outline name={MAP} over style={card.card}>
+      <View style={[card.handle, card.handleGap]} />
+      <View style={card.cafe}>
+        <View style={card.nameRow}>
+          <Line variant="cafeName" width="62%" />
+          {large ? null : <IconPlace size="regular" />}
+        </View>
+        <Line variant="small" width={large ? '52%' : '84%'} />
+        {large ? <Line variant="small" width="70%" /> : null}
+        <View style={card.noteRow}>
+          <CupRow words={0} />
+          <Line variant="label" width={150} />
+        </View>
       </View>
-      <Line variant="small" width="84%" large={2} />
-      <View style={card.noteRow}>
-        <CupRow words={0} />
-        <Line variant="label" width={150} />
-      </View>
-    </View>
-  </Outline>
-);
+    </Outline>
+  );
+}
 
 const LIST = 'the cafés';
 
