@@ -18,6 +18,7 @@
 //   Who may know of an event, and who may be at it, is in ./eventAccess. +30 XP once per event, at most 2 events a day; none for the organisers or the
 //   host café's staff. The café's double punch adds a punch for every drink.
 // Nothing here keeps state: each takes the part (and what else it reads) and returns it changed.
+import { hasCard } from '../../../lib/cafe';
 import { insideHours } from '../../../lib/eventHours';
 import type { PageInput } from '../../communityTypes';
 import { BRANDS, CITY_CAFES, STAFF } from '../../invented';
@@ -666,10 +667,10 @@ export type EventInput = {
   note: string;
 };
 
-/** Why a time cannot be picked at a café, or null when it can. Only partner cafés, in hours. */
+/** Why a time cannot be picked at a café, or null when it can. Only cafés with a punch card, in hours. */
 export function timeProblem(cafeId: string, startsAt: number, endsAt: number, now: number) {
   const cafe = CITY_CAFES.find((c) => c.id === cafeId);
-  if (!cafe) return 'not_partner';
+  if (!cafe || !hasCard(cafe)) return 'not_partner';
   if (endsAt <= startsAt) return 'ends_before_start';
   if (startsAt <= now) return 'in_the_past';
   // The hours rule lives in lib/eventHours, which the organiser's picker reads too.

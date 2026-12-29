@@ -130,11 +130,14 @@ const MORE_NAMES = [
   'Iqra Latif',
 ];
 
-/** Every café has someone at its counter: the named staff, and one barista at each other café. */
+/** Every café with a card has someone at its counter: the named staff, and one barista at each other. */
 export const STAFF: readonly StaffMember[] = [
   ...NAMED_STAFF,
-  ...CITY_CAFES.filter((cafe) => !NAMED_STAFF.some((s) => s.cafeId === cafe.id)).map((cafe, i) =>
-    barista(`${cafe.id}-barista`, cafe.id, MORE_NAMES[i % MORE_NAMES.length]!, '8888'),
+  ...CITY_CAFES.filter((cafe) => !NAMED_STAFF.some((s) => s.cafeId === cafe.id)).flatMap(
+    (cafe, i) =>
+      hasCard(cafe)
+        ? [barista(`${cafe.id}-barista`, cafe.id, MORE_NAMES[i % MORE_NAMES.length]!, '8888')]
+        : [],
   ),
   // Owners of the cafés that host community events, who answer event requests (14.3, 17.1).
   {

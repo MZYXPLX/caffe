@@ -75,7 +75,7 @@ import { CardOutline, RewardOutline, WalletOutline } from './wallet';
 const back = () => {};
 
 export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
-  '(tabs)/index': { Home: () => <HomeOutline /> },
+  '(tabs)/home': { Home: () => <HomeOutline /> },
   '(tabs)/explore/index': {
     'the map': () => <MapCardOutline />,
     'the café': () => <CafeSheetOutline height={320} />,
@@ -169,6 +169,7 @@ const SENT = 'It says that something was sent, and knows that already.';
 const SIGN_IN = 'A step of signing in: it reads for a moment and goes on by itself.';
 
 export const NO_OUTLINE: Record<string, string> = {
+  '(tabs)/index': 'It is no screen: it leads to Explore.',
   'ask-location': NOTHING_READ,
   'ask-notifications': NOTHING_READ,
   '+native-intent': 'It shows nothing: it sorts the links that open the app.',

@@ -24,7 +24,7 @@ export default function NotificationsScreen() {
     <FormScreen
       testID="notifications"
       street
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/explore' as Href))}
       action={
         notices?.some((notice) => !notice.read) ? (
           <Button

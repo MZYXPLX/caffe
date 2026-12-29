@@ -5,6 +5,7 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
+- runFlow: common/home.yaml
 - tapOn: {id: home-profile}
 - extendedWaitUntil:
     visible: {id: profile-name}
@@ -162,6 +163,10 @@ appId: app.thecommotion.staging
     visible: {id: sign-out-confirm}
     timeout: 15000
 - tapOn: {id: sign-out-confirm}
+- extendedWaitUntil:
+    visible: {id: explore}
+    timeout: 15000
+- tapOn: 'Home'
 - extendedWaitUntil:
     visible: {id: home-signed-out}
     timeout: 15000

@@ -81,7 +81,7 @@ appId: app.thecommotion.staging
 - tapOn: 'Ayesha Rana'
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home}
+    visible: {id: explore}
     timeout: 15000
 # What the counter did comes as banners, one after the other, over the top of the screen.
 - extendedWaitUntil:
@@ -133,7 +133,7 @@ appId: app.thecommotion.staging
 - tapOn: 'Hina Saleem'
 - openLink: caffe://
 - extendedWaitUntil:
-    visible: {id: home}
+    visible: {id: explore}
     timeout: 15000
 - openLink: caffe://owner/grove-coffee/reviews
 - extendedWaitUntil:
@@ -173,7 +173,7 @@ appId: app.thecommotion.staging
 - tapOn: 'Ayesha Rana'
 - openLink: caffe://
 - extendedWaitUntil:
-    visible: {id: home}
+    visible: {id: explore}
     timeout: 15000
 # The same words come as a banner first: once it is gone, only the list has them.
 - extendedWaitUntil:

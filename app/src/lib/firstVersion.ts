@@ -75,7 +75,7 @@ export const HIDDEN_SCREENS: Record<string, string> = {
 };
 
 /**
- * The root screens the first version opens. Any other route goes to Home instead, so that a new screen
+ * The root screens the first version opens. Any other route goes to Explore instead, so that a new screen
  * is hidden until it is put here. The owner's and the organiser's screens refuse anyone without the
  * role themselves.
  */
@@ -153,6 +153,7 @@ const PREVIEW_SCREENS = ['preview', 'gallery'];
 /** The wallet is not a tab, but its pages live in the tab group. */
 const TAB_GROUP_SCREENS = [
   'index',
+  'home',
   'explore',
   'communities',
   'hangouts',

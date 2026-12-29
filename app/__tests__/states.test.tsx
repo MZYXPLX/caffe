@@ -9,7 +9,7 @@ import { AppState, Dimensions, Linking } from 'react-native';
 import TabsLayout from '../src/app/(tabs)/_layout';
 import Communities from '../src/app/(tabs)/communities';
 import CommunitiesLayout from '../src/app/(tabs)/communities/_layout';
-import Home from '../src/app/(tabs)/index';
+import Home from '../src/app/(tabs)/home';
 import Explore from '../src/app/(tabs)/explore';
 import ExploreLayout from '../src/app/(tabs)/explore/_layout';
 import CafePage from '../src/app/(tabs)/explore/cafe/[id]';
@@ -55,7 +55,7 @@ const app = {
     </AuthProvider>
   ),
   '(tabs)/_layout': TabsLayout,
-  '(tabs)/index': Home,
+  '(tabs)/home': Home,
   '(tabs)/explore/_layout': ExploreLayout,
   '(tabs)/explore/index': Explore,
   '(tabs)/explore/list': List,
@@ -87,7 +87,7 @@ beforeEach(async () => {
 
 describe('no internet, with something saved (18.4)', () => {
   it.each([
-    ['/', 'Home'],
+    ['/home', 'Home'],
     ['/explore', 'the map'],
     ['/wallet', 'your cards'],
     ['/communities', 'communities'],
@@ -129,7 +129,7 @@ describe('no internet, with something saved (18.4)', () => {
 
 describe('nothing to show (18.6, 18.9)', () => {
   it.each([
-    '/',
+    '/home',
     '/explore',
     '/explore/list',
     '/wallet',
@@ -217,7 +217,7 @@ describe('the code with no internet (18.5)', () => {
 
   it('opens from a screen with nothing saved', async () => {
     await setConnection('nothingSaved');
-    const view = await open('/');
+    const view = await open('/home');
     await fireEvent.press(screen.getByTestId('my-code'));
     await settle();
     expect(view.getPathname()).toBe('/check-in');
@@ -327,7 +327,7 @@ describe('360px wide with the largest text', () => {
   });
   afterEach(() => size.mockRestore());
 
-  it.each(['/', '/explore', '/wallet', '/communities', '/leaderboard'])(
+  it.each(['/home', '/explore', '/wallet', '/communities', '/leaderboard'])(
     'keeps every word and button of %s with nothing saved',
     async (url) => {
       await setConnection('nothingSaved');

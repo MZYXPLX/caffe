@@ -19,7 +19,7 @@ export default function TypeLinkCodeScreen() {
   return (
     <FormScreen
       testID="link-code"
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/explore' as Href))}
       footer={
         <Button label="See what it does" onPress={open} disabled={!whole} testID="link-code-open" />
       }

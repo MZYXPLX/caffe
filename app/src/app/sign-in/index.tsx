@@ -45,7 +45,7 @@ export default function SignInScreen() {
       fill
       // The largest text leaves no room above the logo, and nothing sits behind it (6.16).
       street={!large}
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/explore' as Href))}
     >
       <SignInLogo onPress={() => void tapLogo()} />
       <Text variant="section" accessibilityRole="header" style={styles.title}>

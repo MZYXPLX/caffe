@@ -26,8 +26,9 @@ export type HomeLinks = {
 /** The paths, kept apart from the router so they are unit tested. */
 export const HOME_PATHS = {
   checkIn: (cafeId: string) => `/check-in?cafe=${encodeURIComponent(cafeId)}`,
-  wallet: '/wallet',
-  card: (cafeId: string) => cardHref(cafeId),
+  /** With the way back here (components/wallet/useBackTo). */
+  wallet: '/wallet?from=/home',
+  card: (cafeId: string) => `${cardHref(cafeId)}?from=/home`,
   event: (eventId: string) => `/communities/event/${encodeURIComponent(eventId)}`,
   challenges: '/leaderboard?show=challenges',
   challenge: (challengeId: string) => `/leaderboard/challenge/${encodeURIComponent(challengeId)}`,

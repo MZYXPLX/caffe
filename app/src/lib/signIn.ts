@@ -70,6 +70,8 @@ export function tripParams(trip: SignInTrip): Record<string, string> {
   return params;
 }
 
+const OPENS_AT = ['/', '/explore'];
+
 export type Onward =
   | { pathname: '/sign-in/welcome'; params: { invite: string } }
   | { pathname: '/communities/[id]'; params: { id: string } }
@@ -78,7 +80,8 @@ export type Onward =
 
 /**
  * Where a person goes once signed in and named (6.10): their new card from a counter invite (6.7),
- * the community that invited them (12.5), or back to what they tapped (6.9). Null is Home.
+ * the community that invited them (12.5), or back to what they tapped (6.9). Null is Explore, where
+ * the app opens.
  */
 export function onwardOf(trip: SignInTrip): Onward {
   if (trip.invite) return { pathname: '/sign-in/welcome', params: { invite: trip.invite } };
@@ -87,7 +90,7 @@ export function onwardOf(trip: SignInTrip): Onward {
     return { pathname: '/communities/[id]', params: { id: trip.community } };
   }
   const next = trip.next;
-  if (next && next.startsWith('/') && next !== '/' && !next.startsWith('/sign-in')) {
+  if (next && next.startsWith('/') && !OPENS_AT.includes(next) && !next.startsWith('/sign-in')) {
     return { pathname: next };
   }
   return null;
@@ -119,9 +122,4 @@ export function asksNameAtStart(input: {
   const { startedSignedIn, counter, hasName, pathname } = input;
   if (!startedSignedIn || counter || hasName !== false) return false;
   return !NAME_GATE_SKIPS.some((skip) => pathname === skip || pathname.startsWith(`${skip}/`));
-}
-
-/** 6.1, odd case: at launch, nobody signed in on Home starts on the map instead. */
-export function startsOnMap(input: { signedOut: boolean; counter: boolean; pathname: string }) {
-  return input.signedOut && !input.counter && input.pathname === '/';
 }

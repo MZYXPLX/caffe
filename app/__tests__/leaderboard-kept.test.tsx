@@ -31,7 +31,7 @@ const app = {
     </AuthProvider>
   ),
   '(tabs)/_layout': TabsLayout,
-  '(tabs)/index': () => <Text>Home screen</Text>,
+  '(tabs)/home': () => <Text>Home screen</Text>,
   '(tabs)/leaderboard/_layout': Pages,
   '(tabs)/leaderboard/index': () => <Text>Leaderboard screen</Text>,
   '(tabs)/wallet/index': Wallet,

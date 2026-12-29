@@ -3,7 +3,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking, StyleSheet } from 'react-native';
 
-import HomeScreen from '../src/app/(tabs)/index';
+import HomeScreen from '../src/app/(tabs)/home';
 import { dataSource } from '../src/data';
 import { currentWorld, simSendCode, simSignOut, simVerifyCode } from '../src/data/sim';
 import { getAppEnv } from '../src/lib/appEnv';
@@ -149,10 +149,10 @@ describe('7.1 Home, a returning customer', () => {
     const goes: [() => Promise<unknown>, string][] = [
       [() => press('Check in at Grove'), '/check-in?cafe=grove-coffee'],
       // Rewards ready opens all the cards (10.1); Oakline's card (10.3); the event page (12.6).
-      [() => fireEvent.press(screen.getByTestId('home-reward')), '/wallet'],
+      [() => fireEvent.press(screen.getByTestId('home-reward')), '/wallet?from=/home'],
       [() => fireEvent.press(screen.getByTestId('home-event')), '/communities/event/margin-notes'],
-      [() => fireEvent.press(screen.getAllByTestId('home-card')[2]!), '/wallet/oakline'],
-      [() => press('All 4 cards'), '/wallet'],
+      [() => fireEvent.press(screen.getAllByTestId('home-card')[2]!), '/wallet/oakline?from=/home'],
+      [() => press('All 4 cards'), '/wallet?from=/home'],
       // 11.3 Challenges.
       [() => fireEvent.press(screen.getByTestId('home-challenge')), '/leaderboard?show=challenges'],
       [() => press('All 3'), '/leaderboard?show=challenges'],
@@ -241,7 +241,7 @@ describe('7.2 Home, the first day', () => {
   it("opens the card the counter just started, in the first day's wallet", async () => {
     await renderHome(FIRST_DAY);
     await fireEvent.press(screen.getByTestId('home-card'));
-    expect(wentTo()).toBe('/wallet/grove-coffee');
+    expect(wentTo()).toBe('/wallet/grove-coffee?from=/home');
   });
 
   it('starts the challenge and joins the board from the leaderboard', async () => {
@@ -381,7 +381,7 @@ describe('Home with nobody signed in', () => {
     await openBoard('7.1 Home, nobody signed in');
     await render(<HomeScreen />);
     await press('Sign in');
-    expect(mockRouter.push).toHaveBeenCalledWith('/sign-in');
+    expect(mockRouter.push).toHaveBeenCalledWith('/sign-in?next=%2Fhome');
     await press('Explore cafés nearby');
     expect(wentTo()).toBe('/explore');
     expect(screen.queryByText(/Ayesha|Grove/)).toBeNull();

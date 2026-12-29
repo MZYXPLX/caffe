@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../lib/auth';
 import { useCounterMode } from '../lib/counterMode';
 import { useProfile } from '../lib/profile';
-import { asksNameAtStart, startsOnMap } from '../lib/signIn';
+import { asksNameAtStart } from '../lib/signIn';
 import { useSignUp } from '../lib/useSignUp';
 
 /**
@@ -50,32 +50,6 @@ export function NameGate() {
   useEffect(() => {
     if (banned) router.navigate('/sign-in' as Href);
   }, [banned, router]);
-
-  return null;
-}
-
-/**
- * 6.1, odd case: opened on its own with nobody signed in, the app starts on the map. Signing in is
- * asked for at the first thing that needs it. Only at launch, and only from Home: a link that
- * opened another screen stays there. Draw it after the navigator.
- */
-export function StartOnMap() {
-  const { status } = useAuth();
-  const counter = useCounterMode();
-  const pathname = usePathname();
-  const router = useRouter();
-  const decided = useRef(false);
-  // The path the app was opened at: a later one (the preview page moving on) does not count.
-  const [openedAt] = useState(pathname);
-
-  useEffect(() => {
-    if (decided.current || status === 'loading' || counter === 'loading') return;
-    decided.current = true;
-    const opened = { signedOut: status === 'signedOut', counter: counter !== 'off' };
-    if (startsOnMap({ ...opened, pathname: openedAt }) && pathname === openedAt) {
-      router.navigate('/explore' as Href);
-    }
-  }, [status, counter, pathname, openedAt, router]);
 
   return null;
 }

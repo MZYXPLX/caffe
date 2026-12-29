@@ -90,7 +90,7 @@ export default function SignInWelcomeScreen() {
       </View>
     );
   }
-  if (invited.status === 'error' || !invited.data) return <Redirect href={'/' as Href} />;
+  if (invited.status === 'error' || !invited.data) return <Redirect href={'/explore' as Href} />;
   const { card, xpEarned } = invited.data;
   const toCard = () => router.dismissTo(cardHref(card.cafe.id) as Href);
   const toExplore = () => router.dismissTo('/explore' as Href);

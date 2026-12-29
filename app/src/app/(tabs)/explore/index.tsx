@@ -41,6 +41,7 @@ import { useAskLocationOnce, useTurnOnLocation } from '../../../lib/askLocation'
 import type { MainAction } from '../../../lib/cafe';
 import { isRanked } from '../../../lib/cafe';
 import { haptics } from '../../../lib/haptics';
+import { setRewardReady } from '../../../lib/rewardDot';
 import {
   closedNearby,
   eventBrightness,
@@ -150,6 +151,12 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const loading = loaded.status === 'loading';
   useAskLocationOnce();
   const data = loaded.status === 'ready' ? loaded.data : null;
+
+  // The app opens here, so the ticket's dot is this answer's too (3.13). A kept copy does not know.
+  useEffect(() => {
+    if (!data?.cafes.every((cafe) => cafe.rewardReady !== null)) return;
+    setRewardReady(data.cafes.some(rewardReady));
+  }, [data]);
 
   const [focusId, setFocusId] = useState<string | null>(start.focus);
   // The café a person moved to on the kept copy: should the fresh answer put the cafés in another

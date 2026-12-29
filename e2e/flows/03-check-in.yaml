@@ -2,6 +2,7 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
+- runFlow: common/home.yaml
 - assertVisible: '4 of 6|(Grove Coffee, .*, )?4 of 6 punches, .*'
 # First with nobody scanning, so the code stays up to be checked.
 - runFlow: common/preview-barista.yaml

@@ -410,7 +410,7 @@ describe('code screen', () => {
         type: 'sms',
       }),
     );
-    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/'));
+    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/explore'));
     // The name comes next (6.10); it goes on to /profile when one is there.
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/sign-in/name',
@@ -537,7 +537,7 @@ describe('profile', () => {
     expect(fake.auth.signOut).not.toHaveBeenCalled();
     expect(screen.getByText(/kept with your account/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('sign-out-confirm'));
-    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/'));
+    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/explore'));
     expect(fake.rpc).toHaveBeenCalledWith('revoke_device', expect.anything());
     expect(fake.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });

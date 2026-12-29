@@ -494,7 +494,7 @@ describe('8a: Wallet', () => {
     // It is a page from the ticket: Back, and no bell of its own.
     expect(screen.queryByLabelText('Notifications')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
-    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/');
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/explore');
   });
 
   it('shows the first day’s one card', async () => {
