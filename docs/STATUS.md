@@ -28,7 +28,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 | The cut-off button, flows 08 and 09 | Fixed, [PR #275](https://github.com/MZYXPLX/caffe/pull/275), which also turns notifications on in the Android test app |
 | The first real notification | Sent on 29 Dec at 1:28 pm (UTC); Firebase accepted it. Whether the phone showed it, only the owner can say |
 
-**On the owner's phone:** update group `@@GROUP@@`, from `main`. No new build was needed.
+**On the owner's phone:** update group `c02d29df`, from `main`. No new build was needed.
 
 **Left for piece 1, the owner on their phone:** a new verification video (Profile, the row about their check, a new picture and video), sent without the app closing; and whether the notification came. If the video fails, the next opening of "Verify it's you" offers "Copy the report".
 
