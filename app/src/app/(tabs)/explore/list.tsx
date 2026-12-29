@@ -4,9 +4,17 @@
 // `type=1`. An area found becomes the list; a café nobody has goes to the team (8.9, 8.19). A row opens the
 // café's full page. Rank is never paid for: it comes from visitors' reviews.
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { BackHandler, Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, LayoutAnimationConfig, ReduceMotion } from 'react-native-reanimated';
+import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  BackHandler,
+  Keyboard,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ListTop, SearchBox } from '../../../components/explore/ListTop';
@@ -50,7 +58,8 @@ import { OnScreen } from '../../../lib/onScreen';
 import { previewOpenNow } from '../../../lib/preview';
 import { listLine, placesIn } from '../../../lib/rankedList';
 import { foundNothing, nameMatches, searchWords } from '../../../lib/search';
-import { colors, duration, screenGutter, space } from '../../../theme';
+import { fadeTo } from '../../../lib/motion';
+import { colors, screenGutter, space } from '../../../theme';
 
 /** Above this text size, or on a short screen, the top scrolls with the list to leave it room. */
 const FIXED_TOP_MAX_FONT_SCALE = 1.3;
@@ -169,8 +178,8 @@ function CafeList({ params }: { params: Params }) {
       const one = within?.areas.length === 1 ? within.areas[0]! : null;
       return {
         now: explore.clock,
-        // Top rated in the whole city, or in several areas, every café says where it is.
-        home: within ? one : order === 'nearest' ? explore.area : null,
+        // A café outside your area says where it is (8.7). With location off that is every café.
+        home: one ?? (explore.position ? explore.area : null),
         top:
           order === 'topRated'
             ? { placeOf: placesIn(cafes, within?.areas), of: within?.name ?? explore.city }
@@ -249,7 +258,7 @@ function CafeList({ params }: { params: Params }) {
     );
     return (
       <View testID="cafe-search" style={[styles.screen, { paddingTop: insets.top + space[2] }]}>
-        <Animated.View entering={FadeIn.duration(duration.fast)} style={styles.search}>
+        <Arrive style={styles.search}>
           <View style={{ paddingHorizontal: gutter }}>
             <SearchField
               query={query}
@@ -266,7 +275,13 @@ function CafeList({ params }: { params: Params }) {
                 cafes={offline && saved?.length ? saved : list.cafes}
                 rows={lastRows}
                 gutter={gutter}
-                header={offline ? <SearchDown offline saved /> : orderSwitch}
+                header={
+                  offline ? (
+                    <SearchDown offline saved />
+                  ) : (
+                    <OrderSwitch order={order} located={located} />
+                  )
+                }
               />
             ) : (
               <View style={[styles.grow, { paddingHorizontal: gutter }]}>
@@ -298,7 +313,7 @@ function CafeList({ params }: { params: Params }) {
               onSignIn={(missing) => router.push(signInHref(backTo(typed, missing)))}
             />
           )}
-        </Animated.View>
+        </Arrive>
       </View>
     );
   }
@@ -339,30 +354,24 @@ function CafeList({ params }: { params: Params }) {
 
   return (
     <View testID="cafe-list" style={[styles.screen, { paddingTop: insets.top }]}>
-      <Animated.View entering={FadeIn.duration(duration.fast)} style={styles.grow}>
+      <Arrive style={styles.grow}>
         {fixedTop ? top : null}
         {rows ? (
-          <LayoutAnimationConfig skipEntering>
-            <Animated.View
-              key={fixedTop ? which : 'one'}
-              entering={FadeIn.duration(duration.fast).reduceMotion(ReduceMotion.Never)}
-              style={styles.grow}
-            >
-              <CafeRows
-                cafes={shown}
-                rows={rows}
-                gutter={gutter}
-                header={header}
-                empty={
-                  list?.cafes.length ? (
-                    <NoneShown onShowAll={() => changeFilters(NO_FILTERS)} />
-                  ) : (
-                    <NoCafes />
-                  )
-                }
-              />
-            </Animated.View>
-          </LayoutAnimationConfig>
+          <Arrive key={fixedTop ? which : 'one'} style={styles.grow}>
+            <CafeRows
+              cafes={shown}
+              rows={rows}
+              gutter={gutter}
+              header={header}
+              empty={
+                list?.cafes.length ? (
+                  <NoneShown onShowAll={() => changeFilters(NO_FILTERS)} />
+                ) : (
+                  <NoCafes />
+                )
+              }
+            />
+          </Arrive>
         ) : (
           <>
             {fixedTop ? null : top}
@@ -377,7 +386,7 @@ function CafeList({ params }: { params: Params }) {
             </View>
           </>
         )}
-      </Animated.View>
+      </Arrive>
     </View>
   );
 }
@@ -409,6 +418,17 @@ function useRested<T>(value: T, ms: number): T {
     return () => clearTimeout(timer);
   }, [value, ms]);
   return rested;
+}
+
+/**
+ * What takes the old one's place comes in with a short fade. By its style, not as an entering animation:
+ * one of those that was cut short left the whole list unseen.
+ */
+function Arrive({ style, children }: { style: StyleProp<ViewStyle>; children: ReactNode }) {
+  const shown = useSharedValue(0);
+  useEffect(() => shown.set(fadeTo(1)), [shown]);
+  const look = useAnimatedStyle(() => ({ opacity: shown.value }));
+  return <Animated.View style={[style, look]}>{children}</Animated.View>;
 }
 
 /** What a search finds (8.8), or that nothing matches (8.9). The last answer stays until the next one. */
@@ -499,7 +519,11 @@ function Found({
     <SearchResults
       search={search}
       inArea={inArea}
-      rows={{ now: search.clock, onOpen: onCafe }}
+      rows={{
+        now: search.clock,
+        home: explore?.position ? explore.area : null,
+        onOpen: onCafe,
+      }}
       gutter={gutter}
       onArea={onArea}
       onTell={close ? () => setTelling(query) : undefined}

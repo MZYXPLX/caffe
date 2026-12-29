@@ -117,14 +117,6 @@ export const CAFE_SECTIONS: BoardSection[] = [
         () => fernhouse(),
       ),
       board(
-        '8.15 Full café page, asked for a card',
-        async () => {
-          await setLocation(SPOT);
-          await simCardAsks.ask(FERNHOUSE);
-        },
-        () => fernhouse(),
-      ),
-      board(
         '8.5 Café sheet, you are here',
         () => setLocation(AT_GROVE),
         () => explore('selected'),
@@ -141,6 +133,14 @@ export const CAFE_SECTIONS: BoardSection[] = [
           await simCardAsks.ask(FERNHOUSE);
         },
         () => explore('selected', FERNHOUSE),
+      ),
+      board(
+        '8.15 Full café page, asked for a card',
+        async () => {
+          await setLocation(SPOT);
+          await simCardAsks.ask(FERNHOUSE);
+        },
+        () => fernhouse(),
       ),
       board(
         '8.17 Café sheet, you are here, no punch card',

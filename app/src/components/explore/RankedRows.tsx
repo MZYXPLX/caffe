@@ -19,6 +19,7 @@ export const ROW_ICON = 60;
 /** More rows than the tallest phone shows, and as many again each time. */
 export const ROWS_AT_ONCE = 12;
 
+const RANKED_FROM = "Ranked from visitors' reviews";
 const ORDERS: Record<ListOrder, { label: string; other: string }> = {
   nearest: { label: 'Nearest first', other: 'Top rated' },
   topRated: { label: 'Top rated', other: 'Nearest first' },
@@ -33,11 +34,21 @@ export function OrderSwitch({
   order: ListOrder;
   /** With location off there is no nearest: the tap turns it on. */
   located: boolean;
-  onPress: () => void;
+  /** Left out under search, which only says the order (8.18). */
+  onPress?: () => void;
 }) {
   const { label, other } = ORDERS[order];
+  const large = useLargeText();
+  if (!onPress) {
+    return (
+      <View style={styles.order} testID="list-order-line">
+        <Label color="textMuted">{label}</Label>
+        <Label color="textMuted">{RANKED_FROM}</Label>
+      </View>
+    );
+  }
   return (
-    <View style={[styles.order, useLargeText() ? null : styles.orderOver]} pointerEvents="box-none">
+    <View style={[styles.order, large ? null : styles.orderOver]} pointerEvents="box-none">
       <Pressable
         testID="list-order"
         accessibilityRole="button"
@@ -54,7 +65,7 @@ export function OrderSwitch({
         </Text>
         <Icon icon={ChevronDown} size="small" />
       </Pressable>
-      <Label color="textMuted">{"Ranked from visitors' reviews"}</Label>
+      <Label color="textMuted">{RANKED_FROM}</Label>
     </View>
   );
 }

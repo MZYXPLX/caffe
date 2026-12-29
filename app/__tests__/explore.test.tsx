@@ -675,17 +675,16 @@ describe('8.1 the café sheet', () => {
     expect(mockRouter.push).toHaveBeenLastCalledWith('/explore/cafe/grove-coffee?at=rating');
   });
 
-  it('is about 40% of the screen, 24 round, borderless, 8 above the tab bar', async () => {
+  it('is as tall as what it says, 24 round, borderless, 8 above the tab bar', async () => {
     await renderExplore('8.1 Café sheet, open');
     expect(screen.getByTestId('cafe-sheet')).toHaveStyle({
-      minHeight: 312,
       borderRadius: 24,
       backgroundColor: colors.surface,
       bottom: 8,
       left: 16,
       right: 16,
     });
-    expect(JSON.stringify(styleOf('cafe-sheet'))).not.toContain('borderWidth');
+    expect(JSON.stringify(styleOf('cafe-sheet'))).not.toMatch(/borderWidth|minHeight/);
   });
 
   it('opens the full page from the handle and the name', async () => {

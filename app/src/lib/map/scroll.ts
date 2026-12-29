@@ -101,12 +101,11 @@ export function labelStrength(ground: number, slot: number, pos: number, height:
 const UNDER_BANNER = 12;
 
 /**
- * How much of a name shows by "Location is off", which reaches `banner` px down the map: none under it
- * (5.9), all of it below. 0 is no banner.
+ * How much of a name shows near the top: none of one that would be cut by the edge of the map, or that
+ * is under "Location is off", which reaches `banner` px down it (5.9). 0 is no banner.
  */
 export function clearOfBanner(top: number, banner: number): number {
   'worklet';
-  if (banner <= 0) return 1;
   return Math.min(1, Math.max(0, (top - banner) / UNDER_BANNER + 1));
 }
 

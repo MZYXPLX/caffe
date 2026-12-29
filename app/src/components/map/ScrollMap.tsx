@@ -827,8 +827,8 @@ const Row = memo(function Row({
         here.value,
     };
   });
-  // The label stays at full strength out of focus; only the building drops to half. Under "Location
-  // is off" it does not show until it has moved down (5.9).
+  // The label stays at full strength out of focus; only the building drops to half. One the top
+  // edge would cut, or under "Location is off", does not show until it has moved down (5.9).
   const labelLayer = useAnimatedStyle(() => {
     const ground = rowGround(front.value, slot.value, pos.value);
     return {

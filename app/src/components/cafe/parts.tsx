@@ -1,6 +1,14 @@
 // Pieces the café sheet and the full café page share (boards 8.1 to 8.27).
 import type { LucideIcon } from 'lucide-react-native';
-import { Check, ChevronRight, MapPin, Navigation, ScanLine, Star } from 'lucide-react-native';
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  MapPin,
+  Navigation,
+  ScanLine,
+  Star,
+} from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import type { MapCafe, Place } from '../../data';
@@ -41,7 +49,11 @@ import type { CafeActions } from './useCafeActions';
 /** Open, Closing soon or Closed; nothing on hours that nobody confirmed. */
 export function CafeChip({ cafe, now }: { cafe: MapCafe; now: number }) {
   const status = statusChip(cafe, now);
-  return status ? <StatusChip status={status} testID={`chip-${status}`} /> : null;
+  return status ? (
+    <View style={styles.chip}>
+      <StatusChip status={status} testID={`chip-${status}`} />
+    </View>
+  ) : null;
 }
 
 /** A line of small text after an 18px icon: hours, address. */
@@ -125,7 +137,7 @@ export function RatingLine({
     >
       <View style={styles.ratingRow}>
         <View style={styles.ratingPart}>
-          <Icon icon={Star} size="inline" color="white" />
+          <Icon icon={Star} size="inline" color="white" fill="white" />
           <Text variant="rating" weight="semibold" color="white" tabular>
             {cafe.rating.toFixed(1)}
           </Text>
@@ -144,7 +156,7 @@ export function RatingLine({
             <Text variant="small" color="textMuted" tabular>
               {reviewsText(cafe.reviews)}
             </Text>
-            <Icon icon={ChevronRight} size="small" color="textMuted" />
+            <Icon icon={ChevronDown} size="small" color="textMuted" />
           </View>
         )}
       </View>
@@ -291,7 +303,7 @@ export function CardHere({
             tabular
             style={styles.words}
           >
-            {card.gives}
+            {card.held && !large ? card.gives.replace(' punches', '') : card.gives}
           </Text>
         </View>
       ) : (
@@ -339,8 +351,9 @@ export function AskForCard({
   /** The page has a card with a title; the sheet one box to tap. */
   page?: boolean;
 }) {
-  if (hasCard(cafe)) return null;
   const { onAsk, asked, askError } = actions;
+  const large = useLargeText();
+  if (hasCard(cafe)) return null;
   const thanks = (
     <View style={styles.thanks} accessible testID="card-asked">
       <Icon icon={Check} size="inline" />
@@ -376,7 +389,8 @@ export function AskForCard({
       {error}
       {asked ? (
         <InnerBox style={styles.askBox}>
-          <Text variant="small">{NO_CARD_HERE}</Text>
+          {/* With the largest text the thanks alone fill the sheet. */}
+          {large ? null : <Text variant="small">{NO_CARD_HERE}</Text>}
           {thanks}
         </InnerBox>
       ) : (
@@ -399,6 +413,10 @@ export function AskForCard({
 const ASK = 'Ask for a punch card here';
 
 export const styles = StyleSheet.create({
+  // Level with the name as it looks: its letters stand low in their line.
+  chip: {
+    marginTop: space[2],
+  },
   line: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -8,6 +8,7 @@ import { columns } from '../../lib/map/scroll';
 import { streetMap } from '../../lib/map/streets';
 import { colors } from '../../theme';
 import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
+import { fadedAtTop } from '../map/streets/fade';
 import type { StreetScene } from '../map/streets/types';
 
 /** Half the lot and half the ring, across and down, in the map's own units. */
@@ -21,10 +22,11 @@ export type LotPlace = {
   lotY: number;
   /** How large the streets are against the map's. */
   scale: number;
+  quiet?: boolean;
 };
 
 /** The streets around the lot, cut to the picture. */
-export function lotScene({ width, height, lotY, scale }: LotPlace): StreetScene {
+export function lotScene({ width, height, lotY, scale }: Omit<LotPlace, 'quiet'>): StreetScene {
   const w = width / scale;
   const h = height / scale;
   const above = lotY / scale;
@@ -32,17 +34,29 @@ export function lotScene({ width, height, lotY, scale }: LotPlace): StreetScene 
   const mapWidth = Math.ceil(w) + 400;
   const lotX = columns(mapWidth)[1]!;
   const { bands } = streetMap(mapWidth, 1, Math.ceil(Math.max(above, h - above)));
-  return {
+  return fadedAtTop({
     view: [lotX - w / 2, -above, w, h],
     shapes: bands.flatMap((band) => [...band.scene.shapes]),
-  };
+  });
 }
 
-export function EmptyLot({ width, height, lotY, scale }: LotPlace) {
+/**
+ * The streets around a lot, for behind an empty one and behind the café of "Show my card". `quiet`: at
+ * half their strength, where words stand on them (8.19, 9.1).
+ */
+export function LotStreets({ width, height, lotY, scale, quiet = false }: LotPlace) {
   const scene = useMemo(
     () => lotScene({ width, height, lotY, scale }),
     [width, height, lotY, scale],
   );
+  return (
+    <View style={[StyleSheet.absoluteFill, quiet ? styles.quiet : null]}>
+      <StreetCanvasLoader scene={scene} width={width} height={height} />
+    </View>
+  );
+}
+
+export function EmptyLot({ width, height, lotY, scale, quiet }: LotPlace) {
   const x = width / 2;
   const [across, down] = [LOT.x * scale, LOT.y * scale];
   return (
@@ -53,7 +67,7 @@ export function EmptyLot({ width, height, lotY, scale }: LotPlace) {
       pointerEvents="none"
       style={[styles.picture, { width, height }]}
     >
-      <StreetCanvasLoader scene={scene} width={width} height={height} />
+      <LotStreets width={width} height={height} lotY={lotY} scale={scale} quiet={quiet} />
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
         <Path
           d={`M${x} ${lotY - down}L${x + across} ${lotY}L${x} ${lotY + down}L${x - across} ${lotY}Z`}
@@ -80,5 +94,8 @@ const styles = StyleSheet.create({
   picture: {
     overflow: 'hidden',
     backgroundColor: colors.bg,
+  },
+  quiet: {
+    opacity: 0.5,
   },
 });

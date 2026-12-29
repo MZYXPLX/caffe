@@ -169,7 +169,8 @@ export function SearchResults({
 }: {
   search: CafeSearch;
   inArea: readonly MapCafe[];
-  rows: Pick<RowsOf, 'now' | 'onOpen'>;
+  /** `home`: the area you are in, which a café in it does not say. */
+  rows: Pick<RowsOf, 'now' | 'home' | 'onOpen'>;
   gutter: number;
   /** An area picked: its list; null for the whole city. */
   onArea: (area: Area | null) => void;
@@ -178,7 +179,7 @@ export function SearchResults({
 }) {
   const tell = onTell !== undefined;
   const items = useMemo(() => foundItems(search, inArea, tell), [search, inArea, tell]);
-  const { now, onOpen } = rows;
+  const { now, home, onOpen } = rows;
   const { query } = search;
   const renderItem = useCallback(
     ({ item }: { item: Item }) => {
@@ -207,7 +208,7 @@ export function SearchResults({
         case 'cafe':
           // Under the name of its one area a café does not say it again.
           return rowOf(
-            { now, home: item.own ? item.cafe.area : null, onOpen },
+            { now, home: item.own ? item.cafe.area : home, onOpen },
             item.cafe,
             item.first,
           );
@@ -231,7 +232,7 @@ export function SearchResults({
           );
       }
     },
-    [now, onOpen, query, onArea, onTell],
+    [now, home, onOpen, query, onArea, onTell],
   );
   return (
     <FlatList

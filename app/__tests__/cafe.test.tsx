@@ -306,7 +306,7 @@ describe('8.6 the full café page', () => {
     expect(card.getByText('Punch card')).toBeOnTheScreen();
     expect(card.getByText('4 of 6')).toHaveStyle({ color: colors.pink });
     expect(card.getByText('2 more for your reward')).toHaveStyle({ color: colors.pink });
-    expect(card.getByText('6 punches = 1 free drink')).toBeOnTheScreen();
+    expect(card.getByText('6 = 1 free drink')).toBeOnTheScreen();
     await press(
       'Your Grove punch card, 4 of 6 punches, 2 more for your reward. 6 punches is 1 free drink. Opens the card',
     );

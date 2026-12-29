@@ -44,8 +44,6 @@ export const colors = {
 
   /** Closing soon, reward ending, waiting on someone. */
   caution: '#F2B66D',
-  /** Fill behind `caution` text in the Closing soon chip. 7.3:1. */
-  cautionBg: '#3A2E1F',
   /** Errors, and buttons that delete or cancel. Always icon plus words. 7.8:1 on surface. */
   danger: '#FF8F8F',
   /** Text of the Open chip. */

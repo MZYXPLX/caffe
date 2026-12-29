@@ -93,8 +93,13 @@ const STATUS: Record<
   // Board 3.1 draws Open plain, surface-inner with text white, so status colour is kept for
   // states that need attention.
   open: { label: 'Open', text: 'text', fill: 'surfaceInner', border: 'surfaceInner' },
-  closingSoon: { label: 'Closing soon', text: 'caution', fill: 'cautionBg', border: 'cautionBg' },
-  closed: { label: 'Closed', text: 'textMuted', fill: 'surfaceInner', border: 'line' },
+  closingSoon: {
+    label: 'Closing soon',
+    text: 'caution',
+    fill: 'surfaceInner',
+    border: 'surfaceInner',
+  },
+  closed: { label: 'Closed', text: 'textMuted', fill: 'surfaceInner', border: 'surfaceInner' },
   new: { label: 'New', text: 'white', border: 'white' },
 };
 

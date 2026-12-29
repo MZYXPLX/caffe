@@ -262,7 +262,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
             setHeight((before) => (Math.abs(before - measured) < 1 ? before : measured));
             onLayout?.(event);
           }}
-          style={[styles.sheet, { minHeight: Math.min(peekHeight, maxHeight), maxHeight }, move]}
+          style={[styles.sheet, { maxHeight }, move]}
         >
           <Animated.View
             pointerEvents="none"

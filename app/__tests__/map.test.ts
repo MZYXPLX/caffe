@@ -2,6 +2,7 @@
 // the map guide): the order up the map with location on and off, the filters, hut colours,
 // labels and the card's lines, and how a drag, a flick and the ends move the map.
 import type { MapEvent } from '../src/data';
+import { lotScene } from '../src/components/explore/EmptyLot';
 import { POSITION } from '../src/data/invented/explore';
 import {
   closedNearby,
@@ -664,8 +665,28 @@ describe('names near the top of the map', () => {
 
   it('do not show under "Location is off" (5.9)', () => {
     expect(clearOfBanner(40, 0)).toBe(1);
+    // Without a banner the top edge of the map: a name it would cut does not show.
+    expect(clearOfBanner(0, 0)).toBe(1);
+    expect(clearOfBanner(-12, 0)).toBe(0);
     expect(clearOfBanner(40, 74)).toBe(0);
     expect(clearOfBanner(68, 74)).toBeCloseTo(0.5);
     expect(clearOfBanner(80, 74)).toBe(1);
+  });
+});
+
+describe('the streets at the top of a screen', () => {
+  it('come up out of the dark, with no hard edge, at any height', () => {
+    const scene = lotScene({ width: 390, height: 844, lotY: 560, scale: 1.35 });
+    const top = scene.view[1];
+    const at = (from: number, to: number) =>
+      scene.shapes
+        .filter(([d]) => {
+          const y = Number(d.split(/[ ,L]/)[1]) - top;
+          return y >= from && y < to;
+        })
+        .map((shape) => shape[4]);
+    expect(at(0, 15).length).toBeGreaterThan(0);
+    expect(Math.max(...at(0, 15))).toBeLessThan(0.55);
+    expect(Math.max(...at(80, 200))).toBe(1);
   });
 });

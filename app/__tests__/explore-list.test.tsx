@@ -242,14 +242,15 @@ describe('what a row says (8.7 and 8.21)', () => {
 
   it('says the walk, the area where it is another one, and the hours', () => {
     const now = city().clock;
-    expect(rowMeta(oakline(), now, false)).toBe('14 min · Open until 11 pm');
-    expect(rowMeta(cafe('saltbox'), now, false)).toBe('10 min · Closed · opens 8 am');
-    expect(rowMeta(oakline(), now, true)).toBe('14 min · Gulberg III · Open until 11 pm');
+    // The hour keeps its am or pm on its line.
+    expect(rowMeta(oakline(), now, false)).toBe('14 min · Open until 11\u00a0pm');
+    expect(rowMeta(cafe('saltbox'), now, false)).toBe('10 min · Closed · opens 8\u00a0am');
+    expect(rowMeta(oakline(), now, true)).toBe('14 min · Gulberg III · Open until 11\u00a0pm');
     expect(rowMeta(cafe('fernhouse'), now, false)).toMatch(
-      /^\d+ min · Open until 12 am · Not confirmed$/,
+      /^\d+ min · Open until 12\u00a0am · Not confirmed$/,
     );
     const off = boardCity('locationOff').cafes.find((c) => c.id === 'oakline')!;
-    expect(rowMeta(off, now, false)).toBe('Open until 11 pm');
+    expect(rowMeta(off, now, false)).toBe('Open until 11\u00a0pm');
     expect(walkTime(45)).toBe('45 min');
     expect(walkTime(60)).toBe('1 hr');
     expect(walkTime(91)).toBe('1 hr 31 min');
@@ -587,9 +588,10 @@ describe('8.21 the café list, top rated', () => {
     expect(rows()).toEqual(top);
     expect(screen.getByTestId('list-line')).toHaveTextContent(`Lahore · ${top.length} cafés`);
     expect(row('oakline').getByText('#1')).toHaveStyle({ color: colors.white, fontSize: 24 });
-    // The number stands in front only, and every café says where it is.
+    // The number stands in front only, and a café outside your area says where it is.
     expect(row('oakline').getByText('4.7')).toBeOnTheScreen();
-    expect(row('oakline').getByText('14 min · Gulberg III · Open until 11 pm')).toBeOnTheScreen();
+    expect(row('oakline').getByText('14 min · Open until 11 pm')).toBeOnTheScreen();
+    expect(row('ferrow').getByText('45 min · Model Town · Open until 10 pm')).toBeOnTheScreen();
     await press('Order: Top rated. Tap for Nearest first');
     expect(rows()).toEqual(all('nearest'));
   });
@@ -675,10 +677,8 @@ describe('search', () => {
       fontFamily: 'AtkinsonHyperlegibleNext_600SemiBold',
     });
     expect(screen.getByRole('header', { name: 'Cafés in Gulberg' })).toBeOnTheScreen();
-    // Two areas in one: each café says its own.
-    expect(
-      row('grove-coffee').getByText('4 min · Gulberg III · Open until 6 pm'),
-    ).toBeOnTheScreen();
+    // Two areas in one: only a café outside yours says where it is.
+    expect(row('grove-coffee').getByText('4 min · Open until 6 pm')).toBeOnTheScreen();
     const both = inCity('nearest', ['Gulberg II', 'Gulberg III']);
     expect((await scrollThrough('search-results')).sort()).toEqual([...both].sort());
   });

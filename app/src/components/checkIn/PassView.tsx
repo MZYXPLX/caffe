@@ -22,13 +22,15 @@ import { easing, timeTo } from '../../lib/motion';
 import { useSecondsLeft, type PassWindow } from '../../lib/usePassWindow';
 import { colors, screenGutter, space, tapTarget } from '../../theme';
 import { CafeOnGround } from '../cafe/CafeHero';
+import { LotStreets } from '../explore/EmptyLot';
 import { ScreenScroll } from '../ScreenScroll';
 import { Button, formatSeconds, Icon, PressableScale, PunchCups, QrCode, Text } from '../ui';
 import { passFrame as frame } from './frame';
+import { useLargeText } from '../ui/textScale';
 import { ChangingCode } from './PassCode';
 
-/** The board draws its street 1.35 times the size of board 3.11, on a phone 390 wide. */
-const STREET = { scale: 1.35 / 390, icon: 96, ground: 88 / 112 };
+/** The board draws its street 1.35 times the map's size, on a phone 390 wide; smaller under large text. */
+const STREET = { scale: 1.35 / 390, icon: 96, ground: 88 / 112, underLarge: 0.65 };
 /** The words over the dimmed code have the tile's room; the line over the frame says it at full size. */
 const ON_CODE_MAX = 1.4;
 
@@ -68,7 +70,7 @@ export function PassPage({
             accessibilityRole="button"
             accessibilityLabel="Close the code"
             onPress={onClose}
-            style={styles.close}
+            style={[styles.close, useLargeText() ? styles.closeLarge : null]}
             testID="pass-close"
           >
             <Icon icon={X} />
@@ -98,6 +100,8 @@ export function PassView({
   const { expired } = clock;
   const { width } = useWindowDimensions();
   const pad = { paddingHorizontal: screenGutter(width) };
+  /** With large text the café is smaller, so that the card under it stays in view. */
+  const size = useLargeText() ? STREET.underLarge : 1;
   // Brighter while a live code shows; back as it expires, closes or the app goes away.
   useBrightScreen(!expired);
   const { cafe, card } = pass;
@@ -111,14 +115,14 @@ export function PassView({
       under={<Under pass={pass} />}
       behind={
         streetTop === null ? null : (
-          <Street cafe={cafe} pink={card !== null} top={streetTop} width={width} />
+          <Street cafe={cafe} pink={card !== null} top={streetTop} width={width} size={size} />
         )
       }
     >
       <PassTimer clock={clock} width={passFrameSize(width)} />
       <PassFrame pass={pass} clock={clock} size={passFrameSize(width)} />
       <View
-        style={styles.street}
+        style={[styles.street, { minHeight: frame.street * size }]}
         onLayout={(event) => setStreetTop(event.nativeEvent.layout.y)}
         pointerEvents="none"
       />
@@ -166,13 +170,17 @@ function Street({
   pink,
   top,
   width,
+  size,
 }: {
   cafe: CheckInPass['cafe'];
   pink: boolean;
   top: number;
   width: number;
+  /** How large the café is against the board's. */
+  size: number;
 }) {
-  const scale = width * STREET.scale;
+  const [height, setHeight] = useState(0);
+  const scale = width * STREET.scale * size;
   const icon = STREET.icon * scale;
   // Clear of the frame's point.
   const under = top + frame.pointOut;
@@ -182,16 +190,26 @@ function Street({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={StyleSheet.absoluteFill}
+      onLayout={(event) => setHeight(Math.round(event.nativeEvent.layout.height))}
       testID="pass-street"
     >
-      <CafeOnGround
-        cafe={cafe}
-        tone={pink ? 'pink' : 'white'}
-        closed={false}
-        ground={{ x: width / 2, y: under + STREET.ground * icon }}
-        scale={scale}
-        icon={{ width: icon, left: (width - icon) / 2, top: under }}
-      />
+      {height > 0 ? (
+        <LotStreets
+          width={width}
+          height={height}
+          lotY={Math.round(under + STREET.ground * icon)}
+          scale={scale}
+          quiet
+        />
+      ) : null}
+      {cafe ? (
+        <CafeOnGround
+          cafe={cafe}
+          tone={pink ? 'pink' : 'white'}
+          closed={false}
+          icon={{ width: icon, left: (width - icon) / 2, top: under }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -356,6 +374,10 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Clear of the title, which fills its line then.
+  closeLarge: {
+    left: 0,
+  },
   heading: {
     marginTop: 10,
     marginHorizontal: space[10],
@@ -433,7 +455,6 @@ export const styles = StyleSheet.create({
   street: {
     alignSelf: 'stretch',
     flexGrow: 1,
-    minHeight: frame.street,
   },
   bottom: {
     alignSelf: 'stretch',

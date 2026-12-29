@@ -17,6 +17,7 @@ import { WORDS_REFUSED } from '../../lib/pageRefusal';
 import { colors, radii, screenGutter, space } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { Button, Text, TextField } from '../ui';
+import { useLargeText } from '../ui/textScale';
 import { EmptyLot } from './EmptyLot';
 import { TELL_US } from './SearchPanel';
 
@@ -154,12 +155,14 @@ export function TellUs({
 }
 
 const SENT_SCALE = 1.9;
-/** The lot is this far down the picture. */
+/** The lot is this far down the picture, and the words this far under it. */
 const SENT_LOT = 0.37;
+const SENT_WORDS = { usual: 137, large: 96 };
 
 /** 8.19: it was sent. Nothing shows on the map before the team has added the café. */
 export function MissingSent({ name, onMap }: { name: string; onMap: () => void }) {
   const { width } = useWindowDimensions();
+  const large = useLargeText();
   const [height, setHeight] = useState(0);
   const thanks = `Thanks. Our team will look for ${name}.`;
   useEffect(() => AccessibilityInfo.announceForAccessibility(thanks), [thanks]);
@@ -174,14 +177,17 @@ export function MissingSent({ name, onMap }: { name: string; onMap: () => void }
     >
       {height > 0 ? (
         <View style={StyleSheet.absoluteFill}>
-          <EmptyLot width={width} height={height} lotY={lotY} scale={SENT_SCALE} />
+          <EmptyLot width={width} height={height} lotY={lotY} scale={SENT_SCALE} quiet />
         </View>
       ) : null}
       <ScrollView
         style={styles.grow}
         contentContainerStyle={[
           styles.thanks,
-          { paddingTop: lotY + 24 * SENT_SCALE + space[8], paddingHorizontal: screenGutter(width) },
+          {
+            paddingTop: lotY + SENT_WORDS[large ? 'large' : 'usual'],
+            paddingHorizontal: screenGutter(width),
+          },
         ]}
       >
         <Text variant="cafeName" style={styles.centred}>
