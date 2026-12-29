@@ -3,5 +3,5 @@
 import { Redirect, type Href } from 'expo-router';
 
 export default function NotFoundScreen() {
-  return <Redirect href={'/' as Href} />;
+  return <Redirect href={'/explore' as Href} />;
 }

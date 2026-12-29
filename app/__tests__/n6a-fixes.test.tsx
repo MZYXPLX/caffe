@@ -9,7 +9,7 @@ import TabsLayout from '../src/app/(tabs)/_layout';
 import CommunitiesLayout from '../src/app/(tabs)/communities/_layout';
 import Communities from '../src/app/(tabs)/communities/index';
 import EventPage from '../src/app/communities/event/[id]';
-import Home from '../src/app/(tabs)/index';
+import Home from '../src/app/(tabs)/home';
 import Help from '../src/app/profile/help';
 import Preview from '../src/app/preview';
 import { MESSAGE_MS, SimBanner } from '../src/components/SimBanner';
@@ -26,7 +26,7 @@ describe('N6a fixes in the router', () => {
       {
         _layout: () => <Stack screenOptions={{ headerShown: false }} />,
         '(tabs)/_layout': TabsLayout,
-        '(tabs)/index': Home,
+        '(tabs)/home': Home,
         '(tabs)/communities/_layout': CommunitiesLayout,
         '(tabs)/communities/index': Communities,
         'communities/event/[id]': EventPage,
@@ -37,7 +37,7 @@ describe('N6a fixes in the router', () => {
         '(tabs)/wallet': () => <Text>Wallet</Text>,
         '(tabs)/leaderboard': () => <Text>Leaderboard</Text>,
       },
-      { initialUrl: '/' },
+      { initialUrl: '/home' },
     );
     await settle();
     await fireEvent.press(screen.getByTestId('home-event'));

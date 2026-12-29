@@ -21,7 +21,7 @@ export default function SignInInviteScreen() {
   const { code } = useLocalSearchParams<{ code?: string }>();
   const { status } = useAuth();
   const [tries, setTries] = useState(0);
-  if (!code) return <Redirect href={(status === 'signedIn' ? '/' : '/sign-in') as Href} />;
+  if (!code) return <Redirect href={(status === 'signedIn' ? '/explore' : '/sign-in') as Href} />;
   return <Invite key={`${code} ${tries}`} code={code} onRetry={() => setTries(tries + 1)} />;
 }
 
@@ -93,7 +93,7 @@ function Invite({ code, onRetry }: { code: string; onRetry: () => void }) {
 /** The invite does not work any more, or (with `again`) nothing answered. */
 function NotOpened({ again }: { again?: () => void }) {
   const router = useRouter();
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
   return (
     <FormScreen
       testID="invite-problem"

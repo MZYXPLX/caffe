@@ -71,7 +71,7 @@ function ConfirmCode() {
       .catch(() => null);
     if (result?.ok) {
       // The account is gone and the phone signed out: nothing of it stays behind this screen.
-      router.dismissTo('/' as Href);
+      router.dismissTo('/explore' as Href);
       router.push('/profile/delete/done' as Href);
       return;
     }

@@ -11,7 +11,7 @@ import { Text } from 'react-native';
 
 import TabsLayout from '../src/app/(tabs)/_layout';
 import Hangouts from '../src/app/(tabs)/hangouts';
-import Home from '../src/app/(tabs)/index';
+import Home from '../src/app/(tabs)/home';
 import Wallet from '../src/app/(tabs)/wallet';
 import Card from '../src/app/(tabs)/wallet/[cafe]';
 import { gateRootScreen } from '../src/components/FirstVersionGate';
@@ -70,7 +70,7 @@ const stubApp = { ...stubs, ...layouts };
 /** Home, the wallet and a card for real; the rest say their name. */
 const realApp = {
   ...stubApp,
-  '(tabs)/index': Home,
+  '(tabs)/home': Home,
   '(tabs)/hangouts': Hangouts,
   '(tabs)/wallet/index': Wallet,
   '(tabs)/wallet/[cafe]/index': Card,
@@ -84,6 +84,7 @@ const OPEN = [
   '(tabs)/explore/list',
   '(tabs)/explore/reviews/[id]',
   '(tabs)/hangouts',
+  '(tabs)/home',
   '(tabs)/index',
   '(tabs)/wallet/index',
   '(tabs)/wallet/[cafe]/index',
@@ -152,15 +153,15 @@ const OPEN = [
 ];
 const HIDDEN = ROUTES.filter((route) => !OPEN.includes(route));
 
-/** Where each of them lands. Home for what is hidden with the leaderboard: an old push may still name it. */
+/** Where each of them lands. Explore for what is hidden with the leaderboard: an old push may still name it. */
 const LANDS: Record<NoticeTarget['screen'], string> = {
   card: '(tabs)/wallet/[cafe]/index',
   reward: '(tabs)/wallet/[cafe]/reward',
   reviews: '(tabs)/explore/reviews/[id]',
   cafe: '(tabs)/explore/cafe/[id]',
-  leaderboard: '(tabs)/index',
-  challenges: '(tabs)/index',
-  season: '(tabs)/index',
+  leaderboard: '(tabs)/explore/index',
+  challenges: '(tabs)/explore/index',
+  season: '(tabs)/explore/index',
   event: 'communities/event/[id]',
   community: '(tabs)/communities/[id]/index',
   communityRequest: 'communities/request',
@@ -280,10 +281,10 @@ describe('routes', () => {
     expect(screen.getByText(`Screen ${route}`)).toBeOnTheScreen();
   });
 
-  it.each(HIDDEN)('goes to Home in place of %s', async (route) => {
+  it.each(HIDDEN)('goes to Explore in place of %s', async (route) => {
     const view = await renderRouter(stubApp, { initialUrl: urlOf(route) });
-    await waitFor(() => expect(view.getPathname()).toBe('/'));
-    expect(screen.getByText('Screen (tabs)/index')).toBeOnTheScreen();
+    await waitFor(() => expect(view.getPathname()).toBe('/explore'));
+    expect(screen.getByText('Screen (tabs)/explore/index')).toBeOnTheScreen();
     expect(screen.queryByText(`Screen ${route}`)).toBeNull();
   });
 
@@ -307,7 +308,7 @@ describe('routes', () => {
       '/leaderboard/result/2026-11',
     ]) {
       const view = await renderRouter(stubApp, { initialUrl: url });
-      await waitFor(() => expect(view.getPathname()).toBe('/'));
+      await waitFor(() => expect(view.getPathname()).toBe('/explore'));
       await screen.unmount();
     }
   });
@@ -316,7 +317,7 @@ describe('routes', () => {
     const href = noticeHref(target)!;
     const view = await renderRouter(stubApp, { initialUrl: href });
     const lands = LANDS[target.screen];
-    const path = lands === '(tabs)/index' ? '/' : href.split('?')[0];
+    const path = lands === '(tabs)/explore/index' ? '/explore' : href.split('?')[0];
     await waitFor(() => expect(view.getPathname()).toBe(path));
     // The screen itself: an address nothing answers to keeps its path as well.
     expect(screen.getByText(`Screen ${lands}`)).toBeOnTheScreen();
@@ -334,11 +335,11 @@ describe('tabs', () => {
   const FOUR = ['Home', 'Explore', 'Communities', 'Hangouts'];
 
   it('has the same four with the switch on and off, and no bar on the wallet', async () => {
-    const view = await renderRouter(stubApp, { initialUrl: '/' });
+    const view = await renderRouter(stubApp, { initialUrl: '/home' });
     for (const on of [true, false]) {
       await act(async () => {
         setFirstVersion(on);
-        router.navigate('/');
+        router.navigate('/home');
       });
       expect(tabs()).toEqual(FOUR);
       for (const name of FOUR.slice(1)) {
@@ -355,7 +356,7 @@ describe('tabs', () => {
 describe('Home', () => {
   it('shows the check-in and her cards, with the ticket, its dot and the bell', async () => {
     await openBoard('7.1 Home, a returning customer');
-    const view = await renderRouter(realApp, { initialUrl: '/' });
+    const view = await renderRouter(realApp, { initialUrl: '/home' });
     const ticket = await screen.findByRole('button', { name: 'Wallet, reward ready' });
     expect(screen.getByTestId('ticket-dot')).toBeOnTheScreen();
     expect(screen.getByTestId('check-in')).toBeOnTheScreen();
@@ -369,7 +370,7 @@ describe('Home', () => {
     expect(screen.queryByTestId('wallet-leaderboard')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Notifications' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
-    expect(view.getPathname()).toBe('/');
+    expect(view.getPathname()).toBe('/home');
   });
 
   it('opens the wallet from another tab, and Back goes there again', async () => {
@@ -399,7 +400,7 @@ describe('Home', () => {
       suggestion: null,
       season: null,
     });
-    await renderRouter(realApp, { initialUrl: '/' });
+    await renderRouter(realApp, { initialUrl: '/home' });
     expect(await screen.findByRole('button', { name: 'Wallet' })).toBeOnTheScreen();
     expect(screen.queryByTestId('ticket-dot')).toBeNull();
     expect(screen.getByTestId('wallet-empty')).toBeOnTheScreen();

@@ -70,6 +70,7 @@ const DAY = 24 * 60 * MINUTE;
 const LOCATIONS: { label: string; location: Location }[] = [
   { label: 'At Grove', location: { kind: 'cafe', cafeId: 'grove-coffee' } },
   { label: 'At Juniper', location: { kind: 'cafe', cafeId: 'juniper' } },
+  { label: 'At Fernhouse', location: { kind: 'cafe', cafeId: 'fernhouse' } },
   { label: 'At Lantern', location: { kind: 'cafe', cafeId: 'lantern' } },
   { label: 'At Lantern Model Town', location: { kind: 'cafe', cafeId: 'lantern-model-town' } },
   { label: 'In Gulberg III', location: { kind: 'spot' } },
@@ -182,11 +183,11 @@ export default function PreviewScreen() {
     void asked.board.open().then(go);
   }, [asked.board, go]);
 
-  if (!allowed) return <Redirect href={'/' as Href} />;
+  if (!allowed) return <Redirect href={'/explore' as Href} />;
   const back = () => {
-    if (overCounter && mode !== 'on') startAt(router, '/' as Href);
+    if (overCounter && mode !== 'on') startAt(router, '/explore' as Href);
     else if (router.canGoBack()) router.back();
-    else router.replace('/' as Href);
+    else router.replace('/explore' as Href);
   };
 
   return (

@@ -121,7 +121,7 @@ export function VerifyFlow({
   const leave = useCallback(() => {
     drop();
     if (router.canGoBack()) router.back();
-    else router.replace('/' as Href);
+    else router.replace('/explore' as Href);
   }, [drop, router]);
   const toVideo = useCallback(
     (words: string | null = null) => {

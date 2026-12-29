@@ -16,7 +16,7 @@ function hiraInvite(): string {
   return invite?.id ?? '';
 }
 
-const home = (): BoardRoute => ({ pathname: '/', tab: true });
+const home = (): BoardRoute => ({ pathname: '/home', tab: true });
 
 /** Signed out, so the invite's sign-in runs as it would on Hira's own phone. */
 const signedOut = () => simSignOut();

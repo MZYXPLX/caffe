@@ -552,9 +552,9 @@ describe('a production build', () => {
     expect(saved()).toEqual([]);
   });
 
-  it('opens Home instead of the preview page, and shows no banner', async () => {
+  it('opens Explore instead of the preview page, and shows no banner', async () => {
     await render(<PreviewScreen />);
-    expect(screen.getByTestId('redirect')).toHaveTextContent('/');
+    expect(screen.getByTestId('redirect')).toHaveTextContent('/explore');
     await render(<SimBanner />);
     await act(async () => {});
     expect(screen.queryByTestId('sim-banner')).toBeNull();

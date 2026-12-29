@@ -1,5 +1,5 @@
 // The ticket in the top bar (3.13), the way to the wallet from every tab. Its pink
-// dot is Home's or the wallet's last answer (lib/rewardDot), so a bar asks the server nothing.
+// dot is Explore's, Home's or the wallet's last answer (lib/rewardDot), so a bar asks the server nothing.
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { Ticket } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';

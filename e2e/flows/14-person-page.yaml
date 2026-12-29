@@ -4,6 +4,7 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
+- runFlow: common/home.yaml
 - tapOn: {id: home-profile}
 - extendedWaitUntil:
     visible: {id: profile-page}

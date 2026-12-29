@@ -1,4 +1,4 @@
-# From Home, someone who is not in Second Draft joins it, opens its next event and taps Going.
+# From any tab, someone who is not in Second Draft joins it, opens its next event and taps Going.
 # Checks the member count goes from 26 to 27. Ends on the event page, just after the tap.
 appId: app.thecommotion.staging
 ---

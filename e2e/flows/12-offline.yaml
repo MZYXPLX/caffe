@@ -4,6 +4,7 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
+- runFlow: common/home.yaml
 - runFlow: common/preview.yaml
 - runFlow:
     file: common/preview-find.yaml

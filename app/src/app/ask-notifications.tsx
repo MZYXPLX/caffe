@@ -29,7 +29,7 @@ function Example({ mark, title, line }: { mark: ReactNode; title: string; line: 
 const pink = (icon: LucideIcon) => <Icon icon={icon} color="pink" />;
 
 export default function AskNotificationsScreen() {
-  return PUSHES_WORK ? <AskNotifications /> : <Redirect href={'/' as Href} />;
+  return PUSHES_WORK ? <AskNotifications /> : <Redirect href={'/explore' as Href} />;
 }
 
 function AskNotifications() {
@@ -42,7 +42,7 @@ function AskNotifications() {
       .catch(() => {});
   }, []);
 
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
   const turnOn = async () => {
     setBusy(true);
     await accountData()

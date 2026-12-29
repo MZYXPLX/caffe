@@ -54,7 +54,7 @@ function Stub() {
 }
 const app = {
   _layout: () => <Stack screenOptions={{ headerShown: false, animation: 'none' }} />,
-  index: Stub,
+  explore: Stub,
   'f/[code]': FriendLinkScreen,
   'friends/index': FriendsScreen,
   'friends/code': MyFriendCodeScreen,
@@ -210,7 +210,7 @@ describe("a friend's code", () => {
       await show(ASKS);
       expect(friends()).toBe(false);
       await tap('friend-ask-not-now');
-      expect(screen.getByText('At /')).toBeOnTheScreen();
+      expect(screen.getByText('At /explore')).toBeOnTheScreen();
       expect(friends()).toBe(false);
       expect(world().friends.tries).toEqual([]);
     });

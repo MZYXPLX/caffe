@@ -26,7 +26,7 @@ jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
 const app = {
   _layout: () => <Stack screenOptions={{ headerShown: false }} />,
   '(tabs)/_layout': TabsLayout,
-  '(tabs)/index': () => <Text>Home screen</Text>,
+  '(tabs)/home': () => <Text>Home screen</Text>,
   '(tabs)/explore/_layout': ExploreLayout,
   '(tabs)/explore/index': Explore,
   '(tabs)/explore/cafe/[id]': CafePage,

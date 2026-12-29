@@ -26,7 +26,7 @@ export default function CounterSetupScreen() {
   const [warning, setWarning] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
   // Until it is known whether somebody is signed in, nobody can be warned.
   const ready = code.length === COUNTER_CODE_LENGTH && status !== 'loading';
 

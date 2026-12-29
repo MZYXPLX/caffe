@@ -298,12 +298,16 @@ async function visit(apk) {
   console.log('      commits', JSON.stringify(starts[2].commits.slice(0, 14)));
   console.log('      slow modules', JSON.stringify(starts[2].slow));
 
-  await part('Home at rest', () => keep('Home, 10 s at rest', async () => {}, { wait: 10_000 }));
   let tabs;
   await part('', async () => {
     tabs = {};
     for (const name of ['Home', 'Explore', 'Communities', 'Hangouts'])
       tabs[name] = await find(new RegExp(`^${name}(,.*)?$`));
+  });
+  // The app opens on Explore. Until 29 Dec 2026 it opened on Home, where this tap does nothing.
+  await part('Home at rest', async () => {
+    tap(tabs.Home);
+    await keep('Home, 10 s at rest', async () => {}, { wait: 10_000 });
   });
   await part('the map', async () => {
     await keep('Open the map', async () => tap(tabs.Explore), { wait: 5000 });

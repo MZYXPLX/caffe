@@ -1,5 +1,5 @@
-// Asking for a punch card in the simulated world. Every invented café on the map has a card, so a screen
-// is tried with one that has none (lib/cafe `hasCard`); any other id is a café nobody can see.
+// Asking for a punch card in the simulated world. Fernhouse is the café without
+// one (lib/cafe `hasCard`); an id that no café has is a café nobody can see.
 import { hasCard } from '../../lib/cafe';
 import type { CardAskAnswer, CardAsksSource } from '../types/cardAsks';
 import { cafeById } from './read/view';

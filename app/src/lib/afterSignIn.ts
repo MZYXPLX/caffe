@@ -11,7 +11,7 @@ import { communitiesData } from '../data';
 import { onwardOf, tripParams, type SignInTrip } from './signIn';
 import type { SignUpStep } from './signUp';
 
-/** The path a trip goes on to, as a link; null is Home. */
+/** The path a trip goes on to, as a link; null is Explore. */
 export function onwardPath(trip: SignInTrip): string | null {
   const onward = onwardOf(trip);
   if (!onward) return null;
@@ -26,7 +26,7 @@ export function onwardPath(trip: SignInTrip): string | null {
 export type AfterTrip = SignInTrip & { first?: string };
 
 /**
- * Goes on from Home with whatever is next, so Back never returns to a sign-in screen. Call it once
+ * Goes on from Explore with whatever is next, so Back never returns to a sign-in screen. Call it once
  * the person is signed in, and again from the terms and name screens with what is still missing.
  */
 export function useGoOn() {
@@ -45,7 +45,7 @@ export function useGoOn() {
           : `/i/${encodeURIComponent(from.community)}`;
         trip = { ...from, community: undefined, next };
       }
-      router.dismissTo('/' as Href);
+      router.dismissTo('/explore' as Href);
       if (needs) {
         const params = { ...tripParams(trip), ...(first ? { first: '1' } : {}) };
         router.push({ pathname: `/sign-in/${needs}`, params } as unknown as Href);

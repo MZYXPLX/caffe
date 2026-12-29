@@ -11,6 +11,7 @@ import { AnotherPhoneView } from '../components/account/AnotherPhoneView';
 import { PassView } from '../components/checkIn/PassView';
 import { FormScreen } from '../components/FormScreen';
 import { PassOutline } from '../components/outlines/pass';
+import { signInHref } from '../components/SignInGate';
 import { MY_CODE, ReadFailed } from '../components/states';
 import { SuccessView } from '../components/checkIn/SuccessView';
 import {
@@ -22,6 +23,7 @@ import {
   type CheckInVisit,
 } from '../data';
 import { useAskNotifications } from '../lib/askNotifications';
+import { useAuthIfAny } from '../lib/auth';
 import { useAccountMoved } from '../lib/device';
 import { canShareNow, sharePath } from '../lib/friends';
 import { OnScreen } from '../lib/onScreen';
@@ -41,6 +43,7 @@ export default function CheckInScreen() {
   }>();
   // How this pass opened stays fixed for as long as it is showing.
   const [startExpired] = useState(() => previewExpired(preview));
+  const signedOut = useAuthIfAny()?.status === 'signedOut';
   const pass = useCheckInPass(cafe, Boolean(own));
   const moved = useAccountMoved();
   const [visit, setVisit] = useState<CheckInVisit | null>(null);
@@ -80,7 +83,7 @@ export default function CheckInScreen() {
   }, [clock.expired, visit, moved]);
 
   const askNotifications = useAskNotifications();
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
 
   if (moved && !visit) {
     return (
@@ -97,7 +100,11 @@ export default function CheckInScreen() {
       </FormScreen>
     );
   }
-  if (!pass.data) return <Redirect href={'/' as Href} />;
+  if (!pass.data) {
+    // Nobody signed in: sign-in, and then back here with the code.
+    const here = cafe ? `/check-in?cafe=${encodeURIComponent(cafe)}` : MY_CODE;
+    return <Redirect href={signedOut ? signInHref(here, 'checkIn') : ('/explore' as Href)} />;
+  }
 
   if (visit && atEvent.status === 'loading') return <View style={styles.loading} />;
   const check = atEvent.status === 'ready' ? atEvent.data : null;

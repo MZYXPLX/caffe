@@ -32,7 +32,7 @@ function FriendLink({ code, signedIn }: { code: string; signedIn: boolean }) {
     look(code);
   }, [signedIn, code, look]);
 
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
   const top = <PeopleTop close title="Add a friend" onBack={leave} />;
   if (outcome) {
     return (

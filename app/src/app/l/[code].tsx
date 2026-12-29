@@ -101,7 +101,7 @@ export default function RoleLinkScreen() {
 
   if (status === 'signedOut') return <Redirect href={signInHref(`/l/${code}`, 'link')} />;
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
 
   async function accept() {
     setAccepting(true);
@@ -133,7 +133,7 @@ export default function RoleLinkScreen() {
 
   if (done) {
     const place = placeHref(done);
-    const home = () => router.dismissTo('/' as Href);
+    const toExplore = () => router.dismissTo('/explore' as Href);
     return (
       <FormScreen
         testID="link-done"
@@ -143,7 +143,7 @@ export default function RoleLinkScreen() {
               <Button
                 label={place.label}
                 onPress={() => {
-                  home();
+                  toExplore();
                   router.push(place.href);
                 }}
                 testID="link-open"
@@ -152,7 +152,7 @@ export default function RoleLinkScreen() {
             <Button
               variant={place ? 'secondary' : 'primary'}
               label="Go to Home"
-              onPress={home}
+              onPress={toExplore}
               testID="link-home"
             />
           </>

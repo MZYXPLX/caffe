@@ -3,7 +3,7 @@ import { setConnection, setOldVersion } from '../connection';
 import { AT_GROVE, board, explore, fresh, none, type BoardSection } from './kit';
 import { setLocation } from '../actions';
 
-const home = () => ({ pathname: '/', params: { at: fresh() }, tab: true });
+const home = () => ({ pathname: '/home', params: { at: fresh() }, tab: true });
 
 export const STATES_SECTIONS: BoardSection[] = [
   {

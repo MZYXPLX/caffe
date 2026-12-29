@@ -2,6 +2,7 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
+- runFlow: common/home.yaml
 - assertVisible: '1 free drink at Lantern.*'
 # First with the barista not redeeming, so the code stays up to be checked.
 - runFlow: common/preview-barista.yaml
@@ -37,7 +38,8 @@ appId: app.thecommotion.staging
     timeout: 30000
 - openLink: caffe://
 - extendedWaitUntil:
-    visible: {id: home}
+    visible: {id: explore}
     timeout: 15000
+- runFlow: common/home.yaml
 - assertNotVisible: {id: home-reward}
 - assertNotVisible: '1 free drink at Lantern.*'
