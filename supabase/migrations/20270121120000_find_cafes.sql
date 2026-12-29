@@ -52,7 +52,16 @@ begin
   return 2;
 end;
 $$;
-drop function private.name_matches(text, text[]);
+
+-- Only whether it fits: the admin's list of cafés (team_cafes) finds what the app's search finds.
+create or replace function private.name_matches(p_name text, p_words text[])
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select private.search_match(p_name, p_words) is not null
+$$;
 
 revoke all on function private.search_words(text), private.search_match(text, text[]) from public, anon, authenticated;
 

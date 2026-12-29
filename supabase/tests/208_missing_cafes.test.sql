@@ -47,6 +47,9 @@ select is(pg_temp.tell(2, 'Quietfern', 'Gulberg') || pg_temp.tell(3, '  Quiet   
 select is(pg_temp.open(), 'Quietfern 4: Gulberg 3, Juniper 1: Model Town 1', 'the most asked first, with where');
 select is(pg_temp.tell(4, 'QUIET-FERN', 'DHA') || pg_temp.open(), 'Quietfern 4: Gulberg 3 DHA 1, Juniper 1: Model Town 1', 'the same person again counts once, and may add where');
 select is((select string_agg(name || ' ' || coalesce(area, '-'), ', ' order by name) from private.missing_cafe_asks where user_id = pg_temp.uid(3)), 'Quiet Fern gulberg', 'spaces are tidied');
+select is(pg_temp.act(3, $$select string_agg(concat_ws(' ', x ->> 'name', x ->> 'area', (x ->> 'at')::timestamptz = now()), ', ') from jsonb_array_elements(public.my_data() -> 'missing_cafes') x$$),
+  'Quiet Fern gulberg t', 'a person''s own copy of their data has what they named, where and when, and nobody else''s');
+select is(pg_temp.act(1, $$select public.my_data() -> 'missing_cafes'$$), '[]', 'or an empty list');
 select is(private.cafe_key('Café Ünder'), 'cafeunder', 'accents do not make another name');
 select ok(private.cafe_key('چائے خانہ') <> '' and private.cafe_key('چائے خانہ') = private.cafe_key('چائےخانہ'), 'nor does another alphabet stand in the way');
 select is(pg_temp.team() -> 'open' -> 0 ->> 'key', 'quietfern', 'the team answers by this');

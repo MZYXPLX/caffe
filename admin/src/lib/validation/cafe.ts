@@ -63,7 +63,7 @@ export const PAKISTAN_BOUNDS = { latMin: 23.5, latMax: 37.5, lngMin: 60.5, lngMa
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type CafeInput = {
-  /** Null for a café without a punch card. */
+  /** Null for a café without a brand. The database asks for one with a punch card. */
   brand_id: string | null;
   name: string;
   short_name: string | null;
@@ -98,14 +98,13 @@ export function publicPhone(raw: string): string | null {
   return /^[1-9]\d{8,9}$/.test(digits) ? `+92${digits}` : null;
 }
 
-/** `mayLackBrand`: a café that is there already may have none; the database asks for one with a punch card. */
-export function parseCafeForm(form: FormSource, mayLackBrand = false): Parsed<CafeInput> {
+export function parseCafeForm(form: FormSource): Parsed<CafeInput> {
   const errors: FieldErrors = {};
   const L = CAFE_LIMITS;
   const B = PAKISTAN_BOUNDS;
 
   const brandId = text(form, 'brand_id');
-  if (!UUID.test(brandId) && !(mayLackBrand && brandId === '')) errors.brand_id = 'Choose a brand.';
+  if (brandId !== '' && !UUID.test(brandId)) errors.brand_id = 'Choose a brand.';
 
   const name = text(form, 'name');
   const nameError = requiredText(name, 'a name', L.nameMax);

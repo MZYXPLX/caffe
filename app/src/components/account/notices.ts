@@ -13,6 +13,7 @@ import {
   Sparkle,
   Store,
   Target,
+  Ticket,
   Undo2,
   Users,
 } from 'lucide-react-native';
@@ -32,6 +33,7 @@ export const NOTICE_LOOK: Record<NoticeKind, Look> = {
   reward_ending: { icon: Clock, tone: 'pink' },
   reward_used: { icon: Sparkle, tone: 'pink' },
   visit_undone: { icon: Undo2, tone: 'pink' },
+  card_here: { icon: Ticket, tone: 'pink' },
   challenge: { icon: Target, tone: 'cyan' },
   season: { icon: Clock, tone: 'cyan' },
   review_reply: { icon: MessageSquare, tone: 'white' },
@@ -60,6 +62,8 @@ export function noticeHref(target: NoticeTarget): string | null {
       return rewardHref(target.cafeId);
     case 'reviews':
       return `/explore/reviews/${id(target.cafeId)}`;
+    case 'cafe':
+      return `/explore/cafe/${id(target.cafeId)}`;
     case 'leaderboard':
       return '/leaderboard';
     case 'challenges':

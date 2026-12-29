@@ -744,6 +744,26 @@ Without a card:
 - `private.names_place` and the check on a hangout's title know the café by its name, its short name and its street. **Join `brands` with a left join wherever a café may have no card:** an inner join gives no row, and then a title that names the café would reach people who may not know the place.
 - `private.area_tells` counts cafés with a card only: events are at those, so any others in the neighbourhood hide nothing.
 
+## Asking for a punch card, and giving one
+
+Migration `20270120100000_card_requests.sql`, tests 200 to 202.
+
+| Who | Function | What it does |
+|---|---|---|
+| Signed-in person | `ask_for_card(p_cafe_id)` | Asks, once per person and café. A second tap gives the same answer. Verification is not needed. |
+| Signed-in person | `my_card_asks()` | Every café they asked for, as `uuid[]`. `ask_for_card` answers with the same list, the new café in it: the app keeps it as a set. |
+| Owner | `owner_cafe(p_cafe_id)` | Also `asked_for_card`: how many people ever asked. |
+| Team | `team_card_asks(p_cafe_ids, p_offset, p_limit)` | `total`, `people` and `cafes`: `id`, `name`, `area`, `city`, `status`, `has_card`, `asked`, `waiting` and `months` (`month` as `2026-12`, `asked`), the most asked first. Without `p_cafe_ids`, every café somebody asked for. `waiting` is who would be told, and `people` counts them once each over all the cafés. |
+| Team | `team_give_card(p_cafe_ids, p_brand_id, p_brand_name, p_card_slots, p_reward_text)` | Gives 1 to 100 cafés their card, all or none, with a brand there is or with a new one. Answers `brand_id`, `cafes` and `told`. |
+| Team | `team_cafes(p_search, p_card, p_offset, p_limit)` | The list of cafés by name, in pages: `total` and `cafes`. |
+
+Refusals: `P0002 not_found`, `55000 has_card` (it has a card already), `22023 cafes` and `22023 brand` (what `team_give_card` was given), `23514` (a new brand outside the limits of `brands`).
+
+- **Telling.** The trigger `cafes_tell_card_asks` tells everybody who asked and was not told yet, whichever way `has_card` goes on: the function, the admin or SQL by hand. A café that is not live tells them on the day it goes live. `private.card_asks.told_at` is set once, so a card taken away and given again tells only whoever asked in between.
+- **Names and numbers.** `private.card_asks` says who asked and goes with the account. `private.card_ask_months` has the number per month and stays. Nobody can read who asked, the team neither.
+- **Old visits.** `private.cafe_visit_months` keeps a café's visits per month without names, for the team, also after it joins and after the check-ins behind them are deleted. The check-in of piece 3a calls `private.add_cafe_visit(p_cafe_id, p_at)` in its own transaction, once for each check-in at a café without a card. Nothing calls it yet. It is not `cafe_month_check_ins`, which follows `visits` down as well as up.
+- **Taking a card away** is SQL only: `update public.cafes set has_card = false where id = '<id>';`.
+
 ## Explore and the café page (C2)
 
 Migrations `20261222200000_explore.sql`, `20270119110000_explore_every_cafe.sql`, `20270121110000_cafe_visits.sql` and `20270121120000_find_cafes.sql`. Every café has a `building` and a `paint` (types `cafe_building` and `cafe_paint`, with the app's own names); without one given it is a brick corner shop. `look_changed_at` is stamped when either changes, `live_at` when the café first goes live.
@@ -762,7 +782,7 @@ They count over everyone's visits and return numbers, never who. Undone visits d
 - **Punch card here:** `has_card`. Without it `slots`, `punches` and `days_since_joined` are null, `reward_ready` and `is_new` are false, and `reward_text` on the page is null. `brand_id` and `brand_name` are null for a café without a brand.
 - **Hours:** `hours` are always there to show. `hours_confirmed` is false when the café's own are not known, which means that no day has a time; `hours` are then the general ones. Say "Not confirmed" beside them, and never "closing soon".
 - **Your card:** `punches` is null while the person holds none. A full card empties into a reward, so "reward ready" is `reward_ready`, never `punches` against `slots`.
-- **Visits:** `visits_30_days`, for everybody and signed out too. Null below 10: the number itself is never sent. What a visit is stands in one place, the view `private.cafe_visits` (`cafe_id`, `at`): at a café with a card, an order where the barista gave punches, one visit whatever its number of drinks, not undone and not from before `card_since`. The window is 30 days to the moment. A café without a card has none until check-ins exist: **add those to the view, with `union all`, and everything below follows.** The index `visits_counted_idx` holds all the view reads.
+- **Visits:** `visits_30_days`, for everybody and signed out too. Null below 10: the number itself is never sent. What a visit is stands in one place, the view `private.cafe_visits` (`cafe_id`, `at`): at a café with a card, an order where the barista gave punches, one visit whatever its number of drinks, not undone and not from before `card_since`. The window is 30 days to the moment. A café without a card has none until check-ins exist: **add those to the view, with `union all`, and everything below follows.** The team's totals by month are another count: the same check-in also calls `private.add_cafe_visit` (Asking for a punch card, and giving one). The index `visits_counted_idx` holds all the view reads.
 - **Busy:** `check_ins_last_hour`, from the same visits; the app decides from 10.
 - **Popular:** `popular_place` is the place in the area by visits in the last 30 days, and `is_popular` applies the rule: top 3, in an area with 10 or more live cafés, with a card or without.
 - **New:** `is_new` for the first 30 days from `card_since`.
@@ -779,7 +799,7 @@ select public.team_set_general_hours((select jsonb_object_agg(d, '[["18:00", "03
 
 Events do not use them: an event is checked against the café's own hours, and unknown ones stand in nobody's way.
 
-`private.cafe_month_check_ins` still counts the visits of every calendar month, by a trigger on `visits`. The map no longer reads it.
+`private.cafe_month_check_ins` still counts the visits of every calendar month, by a trigger on `visits`. The map no longer reads it, and the totals the team keeps are in `private.cafe_visit_months`.
 
 ### Groups of neighbourhoods
 
@@ -798,14 +818,14 @@ select public.team_set_area_group('Cavalry Ground', 'Cantt');
 
 Migration `20270121120000_find_cafes.sql`, test 207. It chooses the cafés by name first and only then reads those in full.
 
-- **What fits:** every word typed starts a word of the name, whatever the case or accents. Gulberg III is also Gulberg 3, and Fernhouse is also Fern House. `private.search_match` gives 0 for the name itself, 1 for a name that starts with it, 2 for the rest, and lists go in that order. After that a place goes by its number of cafés and a café by its rank in the city, then by name.
+- **What fits:** every word typed starts a word of the name, whatever the case or accents. Gulberg III is also Gulberg 3, and Fernhouse is also Fern House. `private.search_match` gives 0 for the name itself, 1 for a name that starts with it, 2 for the rest, and lists go in that order. `private.name_matches` says only whether it fits: the admin's list of cafés (`team_cafes`) finds what the app finds. After that a place goes by its number of cafés and a café by its rank in the city, then by name.
 - `groups` are `{name, cafes, areas}`, of two or more neighbourhoods. `neighbourhoods` are single ones, `{name, cafes}`, found by their own name or their group's.
 - `in_area` is the best place found: `{area, areas, total, cafes}`. "Gulberg" gives the group, "Gulberg III" only that. `total` is how many cafés it has, `cafes` the first 100. **The rest are in `explore_map`, where `area` is one of `areas`:** the phone has that already, so no part can be missed or come twice.
 - `named` holds up to 50 cafés outside those neighbourhoods, and `named_total` how many match.
 
 ### A missing café
 
-Migration `20270121130000_missing_cafes.sql`, test 208.
+Migrations `20270121130000_missing_cafes.sql` and `20270121140000_missing_cafes_my_data.sql`, test 208.
 
 | Function | Who | Returns |
 |---|---|---|
@@ -813,7 +833,7 @@ Migration `20270121130000_missing_cafes.sql`, test 208.
 | `team_missing_cafes()` | admins | `open` (up to 200, the most asked first), `open_total`, `answered` (the last 50). Never who asked |
 | `team_answer_missing_cafe(p_key, p_answer, p_cafe_id)` | admins | nothing. `added`, with a café to point to if there is one, or `not_a_cafe`; `open` takes an answer back |
 
-A name is known by `private.cafe_key`, without spaces, signs, capitals and accents, so "Fern House" and "fernhouse " are one and each person counts once. The rows are in `private.missing_cafe_asks` and go with the account; answers are in `private.missing_cafe_answers`. After "added" a name comes back when somebody names it again, and `people` then counts those who did since. After "not a café" it does not.
+A name is known by `private.cafe_key`, without spaces, signs, capitals and accents, so "Fern House" and "fernhouse " are one and each person counts once. The rows are in `private.missing_cafe_asks`, are in a person's own copy of their data (`my_data`, `missing_cafes`) and go with the account; answers are in `private.missing_cafe_answers`. After "added" a name comes back when somebody names it again, and `people` then counts those who did since. After "not a café" it does not.
 
 ## The oldest app version accepted (18.10)
 

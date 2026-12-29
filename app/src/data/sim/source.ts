@@ -33,6 +33,7 @@ import {
   type View,
 } from './read';
 import { simAccount } from './accountSource';
+import { simCardAsks } from './cardAsksSource';
 import { simRoleLinks } from './roleLinks';
 import { simCommunities } from './communitySource';
 import { simOwner, withSavedLooks } from './ownerSource';
@@ -65,6 +66,7 @@ const PARTS: Record<Topic, PartName[]> = {
   people: ['pages', 'friends'],
   verification: ['verification'],
   hangouts: ['hangouts'],
+  cardAsks: ['person'],
 };
 
 /** The last time the phone was asked where it is, and for which setting of the world. */
@@ -246,6 +248,7 @@ const world: DataSource = withSavedLooks({
   chats: simChats,
   hangouts: simHangouts,
   payments: simPayments,
+  cardAsks: simCardAsks,
 
   now: () => {
     const world = currentWorld();

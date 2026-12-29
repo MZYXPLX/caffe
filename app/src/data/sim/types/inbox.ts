@@ -21,6 +21,8 @@ export type PushKind =
   | 'expiring'
   | 'redeemed'
   | 'undone'
+  /** A café the person asked for has its punch card. */
+  | 'card_here'
   | 'challenge'
   | 'season'
   /** A place, a change or an answer about an event the person asked to be at. */

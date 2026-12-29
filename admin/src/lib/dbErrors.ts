@@ -40,6 +40,7 @@ const REFUSAL_COPY: Record<string, string> = {
   last_on_team: 'This is the only person on the team. Add somebody else first.',
   cafe: 'This café is not there any more. Reload the page.',
   no_card: 'This café has no punch card, so it has no staff and no counter phone.',
+  has_card: 'Somebody gave one of these cafés a punch card in the meantime. Go back to the list.',
 };
 
 function constraintOf(error: NonNullable<DbErrorLike>): string | undefined {

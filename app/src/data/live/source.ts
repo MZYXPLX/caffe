@@ -29,6 +29,7 @@ import type {
   Wallet,
 } from '../types';
 import { liveAccount } from './account';
+import { liveCardAsks } from './cardAsks';
 import { liveRoleLinks } from './roleLinks';
 import { homeChallengeOf, liveChallenges, withChallenges } from './challenges';
 import { liveChats } from './chats';
@@ -125,6 +126,9 @@ const verificationChanged = () =>
 /** Only the hangouts, and the pages opened from them, read again. */
 const hangoutsChanged = () =>
   [...listeners].forEach(([listener, topics]) => topics.includes('hangouts') && listener());
+/** Only what shows whether the person asked for a card reads again. */
+const cardAsksChanged = () =>
+  [...listeners].forEach(([listener, topics]) => topics.includes('cardAsks') && listener());
 /** The person changed their own row outside this source: their name, or hiding from the boards. */
 export const personChanged = changed;
 const PERSONAL_TOPICS: readonly Topic[] = ['account', 'cards'];
@@ -539,6 +543,7 @@ export const liveSource: DataSource = {
   },
   hangouts: liveHangouts({ client, signedInUser, hangoutsChanged }),
   payments: livePayments({ client, signedInUser, changed }),
+  cardAsks: liveCardAsks({ client, signedInUser, cardAsksChanged }),
   season: { ...leaderboard.season, ...challenges.season },
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),

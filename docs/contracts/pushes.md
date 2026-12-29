@@ -73,6 +73,7 @@ values ('walk_in', null, 'work', true, '30 minutes');
 | `punches`, `visit_undone` | punches | cards | yes | 1 hour |
 | `reward_ready`, `reward_used` | rewards | cards | yes | 6 hours |
 | `reward_ending` | rewards | cards | no | 12 hours |
+| `card_here` | rewards | cards | no | 12 hours |
 | `challenge` (not sent) | challenges | xp | no | 6 hours |
 | `season` (not sent) | season | xp | no | 12 hours |
 | `event` | events | events | yes | 3 hours |
@@ -87,6 +88,8 @@ values ('walk_in', null, 'work', true, '30 minutes');
 | `team` | none | work | yes | 12 hours |
 
 Nothing about challenges or seasons is sent, listed or counted on the icon while `private.leaderboard_shown()` answers false (migration `20270117110000_quiet_xp.sql`): the Leaderboard is hidden at the launch, and XP is still counted.
+
+`card_here` is "Juniper now has a punch card", with the brand's reward as its line, to everybody who asked for a card there. It opens the café (`{"screen": "cafe", "cafeId": "..."}`). A trigger on `cafes` sends it: never call it yourself (`supabase/README.md`, "Asking for a punch card, and giving one"). An app from before shows it with a bell, and a tap only marks it as read.
 
 `team` is for `private.tell_team`: something waits for the Commotion team.
 

@@ -89,6 +89,7 @@ const KIND: Record<PushKind, NoticeKind> = {
   expiring: 'reward_ending',
   redeemed: 'reward_used',
   undone: 'visit_undone',
+  card_here: 'card_here',
   challenge: 'challenge',
   season: 'season',
   event: 'event',
@@ -126,6 +127,7 @@ export function targetOf(link: string | null): NoticeTarget | null {
   if (area === 'explore' && first === 'reviews' && second) {
     return { screen: 'reviews', cafeId: second };
   }
+  if (area === 'explore' && first === 'cafe' && second) return { screen: 'cafe', cafeId: second };
   if (area === 'leaderboard' && first === 'result' && second) {
     return { screen: 'season', seasonId: second };
   }

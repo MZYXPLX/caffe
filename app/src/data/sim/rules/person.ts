@@ -52,6 +52,7 @@ export const SWITCH_OF: Record<PushKind, NoticeSwitch | null> = {
   reward: 'rewards',
   expiring: 'rewards',
   redeemed: 'rewards',
+  card_here: 'rewards',
   challenge: 'challenges',
   event: 'events',
   walk_in: null,

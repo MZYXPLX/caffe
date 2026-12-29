@@ -8,6 +8,8 @@ export type NoticeKind =
   | 'reward_ending'
   | 'reward_used'
   | 'visit_undone'
+  /** A café the person asked for has its punch card. */
+  | 'card_here'
   | 'challenge'
   | 'season'
   | 'review_reply'
@@ -35,7 +37,7 @@ export type NoticeKind =
  * for a push. How to add a kind or a screen: docs/contracts/pushes.md.
  */
 export type NoticeTarget =
-  | { screen: 'card' | 'reward' | 'reviews'; cafeId: string }
+  | { screen: 'card' | 'reward' | 'reviews' | 'cafe'; cafeId: string }
   | { screen: 'leaderboard' | 'challenges' }
   /** A finished season, "2026-11". */
   | { screen: 'season'; seasonId: string }
