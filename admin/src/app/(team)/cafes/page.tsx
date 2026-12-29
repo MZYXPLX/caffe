@@ -114,7 +114,9 @@ function Cafes({ cafes }: { cafes: TeamCafe[] }) {
                     />
                   )}
                 </td>
-                <td>{cafe.name}</td>
+                <td>
+                  <Link href={`/cafes/${cafe.id}`}>{cafe.name}</Link>
+                </td>
                 <td>{cafe.has_card ? cafe.brand : <span className="chip">None</span>}</td>
                 <td className="num">{cafe.asked}</td>
                 <td>
