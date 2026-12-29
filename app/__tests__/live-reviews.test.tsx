@@ -814,9 +814,16 @@ describe('ratings and ranks on the café reads (withReviews)', () => {
         searchCafes: async (query) => ({
           query,
           city: null,
+          groups: [],
           neighbourhoods: [],
-          inArea: { area: 'Gulberg III', cafes },
+          inArea: {
+            area: query === 'gulberg' ? 'Gulberg' : 'Gulberg III',
+            areas: query === 'gulberg' ? ['Gulberg III', 'Gulberg II'] : ['Gulberg III'],
+            total: cafes.length,
+            cafes,
+          },
           named: cafes,
+          namedTotal: cafes.length,
           clock: 600,
         }),
         cafePage: async (cafeId) => (cafeId === CAFE ? page(cafe()) : null),
@@ -869,7 +876,12 @@ describe('ratings and ranks on the café reads (withReviews)', () => {
     ]);
     const found = await source.searchCafes('a');
     expect(order(found!.inArea!.cafes)).toEqual(['Alpha', 'Beta', 'Delta', 'Gamma']);
-    expect(order(found!.named)).toEqual(['Beta', 'Alpha', 'Delta', 'Gamma']);
+    // Named ones stay as the server sent them: the best matches first.
+    expect(order(found!.named)).toEqual(order((await source.explore())!.cafes));
+    expect(found!.named.map((c) => c.reviews)).toEqual([0, 3, 8, 8]);
+    // In a group each neighbourhood has a first place of its own, so the city's order counts.
+    const group = await source.searchCafes('gulberg');
+    expect(order(group!.inArea!.cafes)).toEqual(['Beta', 'Alpha', 'Delta', 'Gamma']);
   });
 
   it('gives the café page its scores, tags and latest two reviews', async () => {

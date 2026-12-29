@@ -8,7 +8,15 @@ import { rankOrder } from '../../lib/rankedList';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import { turnOnLocation } from '../location';
 import type { DataSource } from '../source';
-import type { CafeDetails, EventAudience, MapCafe, MapEvent, Neighbourhood, Place } from '../types';
+import type {
+  AreaGroup,
+  CafeDetails,
+  EventAudience,
+  MapCafe,
+  MapEvent,
+  Neighbourhood,
+  Place,
+} from '../types';
 import { myRsvpOf, type MineJson } from './myRsvp';
 
 type Functions = Database['public']['Functions'];
@@ -23,7 +31,9 @@ type Unset =
   | 'brand_id'
   | 'brand_name'
   | 'slots'
-  | 'days_since_joined';
+  | 'days_since_joined'
+  // Null below 10.
+  | 'visits_30_days';
 /** One café of explore_map. The generated types leave out that these columns can be null. */
 export type ExploreRow = Omit<Returned, Unset> & { [K in Unset]: Returned[K] | null };
 
@@ -45,9 +55,11 @@ type EventJson = {
 type SearchJson = {
   query: string;
   city: Neighbourhood | null;
+  groups: AreaGroup[];
   neighbourhoods: Neighbourhood[];
-  in_area: { area: string; cafes: ExploreRow[] } | null;
+  in_area: { area: string; areas: string[]; total: number; cafes: ExploreRow[] } | null;
   named: ExploreRow[];
+  named_total: number;
 };
 type PageJson = {
   cafe: ExploreRow;
@@ -175,6 +187,7 @@ export function mapCafeOf(row: ExploreRow, position: Place | null, now: Date): M
     // The server has no challenges yet.
     challenge: false,
     walkMinutes: position ? walkMinutesTo(position, place) : null,
+    visits30Days: row.visits_30_days,
     rating: row.rating,
     reviews: row.reviews,
     rank:
@@ -317,12 +330,11 @@ export function liveExplore({
       return {
         query: found.query,
         city: found.city,
+        groups: found.groups,
         neighbourhoods: found.neighbourhoods,
-        inArea: found.in_area && {
-          area: found.in_area.area,
-          cafes: cafes(found.in_area.cafes),
-        },
+        inArea: found.in_area && { ...found.in_area, cafes: cafes(found.in_area.cafes) },
         named: cafes(found.named),
+        namedTotal: found.named_total,
         clock: lahoreTime(now).minute,
       };
     },

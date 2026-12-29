@@ -2133,7 +2133,7 @@ export type Database = {
         Returns: Json
       }
       explore_cafes: {
-        Args: { p_area?: string; p_city?: string }
+        Args: { p_area?: string; p_city?: string; p_ids?: string[] }
         Returns: {
           area: string
           brand_id: string
@@ -2163,6 +2163,7 @@ export type Database = {
           reward_ready: boolean
           short_name: string
           slots: number
+          visits_30_days: number
         }[]
       }
       explore_map: { Args: { p_area?: string; p_city?: string }; Returns: Json }
@@ -2672,6 +2673,10 @@ export type Database = {
         Args: { p_answer: string; p_flag_id: string; p_note?: string }
         Returns: undefined
       }
+      team_answer_missing_cafe: {
+        Args: { p_answer: string; p_cafe_id?: string; p_key: string }
+        Returns: undefined
+      }
       team_approve_community_request: {
         Args: {
           p_about: string
@@ -2686,6 +2691,7 @@ export type Database = {
         }
         Returns: string
       }
+      team_area_groups: { Args: { p_city?: string }; Returns: Json }
       team_ban_person: {
         Args: { p_person_id: string; p_reason: string; p_report_ids?: string[] }
         Returns: undefined
@@ -2776,6 +2782,7 @@ export type Database = {
         }
         Returns: Json
       }
+      team_missing_cafes: { Args: never; Returns: Json }
       team_open_chat_report: { Args: { p_report_id: string }; Returns: Json }
       team_paid_organisers: { Args: { p_search?: string }; Returns: Json }
       team_paid_stops: { Args: never; Returns: Json }
@@ -2813,6 +2820,10 @@ export type Database = {
         Returns: Json
       }
       team_roles: { Args: never; Returns: Json }
+      team_set_area_group: {
+        Args: { p_area: string; p_city?: string; p_group: string }
+        Returns: undefined
+      }
       team_set_general_hours: { Args: { p_hours: Json }; Returns: undefined }
       team_show_community: {
         Args: { p_community_id: string }
@@ -2824,6 +2835,10 @@ export type Database = {
       }
       team_withdraw_role_link: {
         Args: { p_link_id: string }
+        Returns: undefined
+      }
+      tell_missing_cafe: {
+        Args: { p_area?: string; p_name: string }
         Returns: undefined
       }
       test_set_my_verification: {

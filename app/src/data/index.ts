@@ -61,6 +61,8 @@ export type {
   ShownPerson,
   Cafe,
   CafeSearch,
+  AreaGroup,
+  MissingCafeResult,
   ListScope,
   Neighbourhood,
   RankedCafes,
@@ -136,6 +138,10 @@ export const dataNow = (): Date => dataSource().now();
 export const turnOnLocation = (): Promise<void> => dataSource().turnOnLocation();
 
 export const locationState = () => dataSource().locationState();
+
+/** "Can't find your café? Tell us". */
+export const tellMissingCafe = (name: string, area?: string) =>
+  dataSource().tellMissingCafe(name, area);
 
 /** What the customer's own reads depend on. */
 const PERSONAL: Topic[] = ['account', 'cards', 'location', 'clock', 'reviews'];

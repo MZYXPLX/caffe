@@ -42,6 +42,7 @@ const row: ExploreRow = {
   paint: 'cream',
   hours: GENERAL,
   hours_confirmed: false,
+  visits_30_days: null,
   has_card: false,
   slots: null,
   punches: null,

@@ -213,21 +213,22 @@ select ok(not exists (select 1 from public.notifications where source_key like '
   'join: the notice does not say who asked');
 
 -- Check-ins of the month ---------------------------------------------------------------------------
--- The places as they were worked out before, from every visit of the month.
+-- The places as every visit of the last 30 days gives them. Since 20270121110000 the map counts those visits
+-- itself, from the day of the card on, and no longer reads the counts by month.
 create function pg_temp.places_from_visits(p_city text) returns table (id uuid, place int, popular boolean) language sql as $$
   with counted as (
-    select c.id, n.this_month,
+    select c.id, n.last_30_days,
            count(*) over (partition by c.area)::integer as in_area,
-           row_number() over (partition by c.area order by n.this_month desc, c.id)::integer as place
+           row_number() over (partition by c.area order by n.last_30_days desc, c.id)::integer as place
       from public.cafes c
       cross join lateral (
-        select count(*)::integer as this_month from public.visits v
-         where v.cafe_id = c.id and v.undone_at is null
-           and v.created_at >= date_trunc('month', now() at time zone 'Asia/Karachi') at time zone 'Asia/Karachi'
+        select count(*)::integer as last_30_days from public.visits v
+         where v.cafe_id = c.id and v.undone_at is null and v.drinks > 0 and c.has_card
+           and v.created_at > now() - interval '30 days' and v.created_at >= c.card_since
       ) n
      where c.status = 'live' and c.city = p_city
   )
-  select k.id, case when k.this_month > 0 then k.place end, k.this_month > 0 and k.place <= 3 and k.in_area >= 10
+  select k.id, case when k.last_30_days > 0 then k.place end, k.last_30_days > 0 and k.place <= 3 and k.in_area >= 10
     from counted k order by k.id
 $$;
 create function pg_temp.places(p_city text) returns table (id uuid, place int, popular boolean) language sql as $$
@@ -250,13 +251,14 @@ create function pg_temp.visits(p_cafe int, p_count int, p_at timestamptz) return
   select pg_temp.uid(4), pg_temp.id('c1', p_cafe), pg_temp.id('f1', 1), 1, nextval('pg_temp.windows'), p_at from generate_series(1, p_count)
 $$;
 
-select pg_temp.visits(2, 5, now()), pg_temp.visits(3, 7, now()), pg_temp.visits(4, 6, pg_temp.month_start()),
-       pg_temp.visits(5, 9, pg_temp.month_start() - interval '1 second'), pg_temp.visits(12, 2, now());
+update public.cafes set card_since = now() - interval '90 days' where city = 'Followton';
+select pg_temp.visits(2, 5, now()), pg_temp.visits(3, 7, now()), pg_temp.visits(4, 6, now() - interval '30 days' + interval '1 second'),
+       pg_temp.visits(5, 9, now() - interval '30 days'), pg_temp.visits(12, 2, now());
 select is(pg_temp.wrong(), 0::bigint, 'month: every count is that of the visits');
 select results_eq($$ select * from pg_temp.places('Followton') $$, $$ select * from pg_temp.places_from_visits('Followton') $$,
   'month: the map says the same places as counting the visits');
 select is((select string_agg(right(id::text, 2) || ' ' || place, ', ' order by place) from pg_temp.places('Followton') where popular), '03 1, 04 2, 02 3',
-  'month: by check-ins, from the first moment of the month in Lahore');
+  'month: by visits, for 30 days and not a moment longer');
 
 -- A scan and its undo.
 select pg_temp.login_anon();
@@ -284,7 +286,7 @@ select results_eq($$ select * from pg_temp.places('Lahore') $$, $$ select * from
 insert into private.cafe_month_check_ins (cafe_id, month, check_ins)
 values (pg_temp.id('c1', 9), (pg_temp.month_start() at time zone 'Asia/Karachi')::date, 40),
        (pg_temp.id('c1', 9), (pg_temp.month_start() at time zone 'Asia/Karachi')::date, 2);
-select is((select place from pg_temp.places('Followton') where id = pg_temp.id('c1', 9)), 1, 'month: the map reads the counts, all rows of a café together');
+select is((select place from pg_temp.places('Followton') where id = pg_temp.id('c1', 9)), null, 'month: the map counts the visits, not the counts by month');
 
 select ok(not has_table_privilege(r, 'private.cafe_month_check_ins', 'select') and not has_table_privilege(r, 'private.cafe_month_check_ins', 'insert'),
   r || ' cannot use the counts') from (values ('anon'), ('authenticated')) x(r);

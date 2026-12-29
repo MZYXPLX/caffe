@@ -300,8 +300,18 @@ describe('search (canvas 5b and 5c)', () => {
       { name: 'Gulberg III', cafes: 10 },
       { name: 'Gulberg II', cafes: 5 },
     ]);
-    expect(found.inArea?.area).toBe('Gulberg III');
-    expect(names(found.inArea!.cafes).slice(0, 4)).toEqual([
+    expect(found.groups).toEqual([
+      { name: 'Gulberg', cafes: 15, areas: ['Gulberg III', 'Gulberg II'] },
+    ]);
+    expect(found.inArea).toMatchObject({
+      area: 'Gulberg',
+      areas: ['Gulberg III', 'Gulberg II'],
+      total: 15,
+    });
+    expect(found.inArea!.cafes).toHaveLength(15);
+    expect(boardSearch('Gulberg 3').inArea).toMatchObject({ area: 'Gulberg III', total: 10 });
+    expect(boardSearch('Gulberg 3').groups).toEqual([]);
+    expect(names(boardSearch('Gulberg III').inArea!.cafes).slice(0, 4)).toEqual([
       'Oakline',
       'Grove Coffee',
       'Lantern',
@@ -586,7 +596,7 @@ describe('5b and 5c search', () => {
     expect(screen.getAllByText('Gulb')[0]).toHaveStyle({
       fontFamily: 'AtkinsonHyperlegibleNext_600SemiBold',
     });
-    expect(screen.getByRole('header', { name: 'Cafés in Gulberg III' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Cafés in Gulberg' })).toBeOnTheScreen();
     const oakline = within(screen.getByTestId('search-row-oakline'));
     expect(oakline.getByText('14 min walk · Open until 11 pm')).toBeOnTheScreen();
     expect(oakline.getByText('#1 · 4.7')).toHaveStyle({ color: colors.white });

@@ -50,7 +50,7 @@ export function trueAdditions(cafe: MapCafe, { now, events, cafes }: AdditionCon
       .filter((other) => other.area === cafe.area)
       .sort(
         (a, b) =>
-          (b.activity?.checkInsThisMonth ?? 0) - (a.activity?.checkInsThisMonth ?? 0) ||
+          (b.activity?.checkIns30Days ?? 0) - (a.activity?.checkIns30Days ?? 0) ||
           a.id.localeCompare(b.id),
       )
       .slice(0, TOP_PLACES)
@@ -69,7 +69,7 @@ export function trueAdditions(cafe: MapCafe, { now, events, cafes }: AdditionCon
     // The string of lights is lit only while the café is open (4.2, 8.3).
     popular:
       open &&
-      (activity?.popular ?? (big && (activity?.checkInsThisMonth ?? 0) > 0 && amongMostVisited())),
+      (activity?.popular ?? (big && (activity?.checkIns30Days ?? 0) > 0 && amongMostVisited())),
     new: activity?.daysSinceJoined != null && activity.daysSinceJoined < NEW_DAYS,
   };
   return ADDITIONS.filter((kind) => facts[kind]);

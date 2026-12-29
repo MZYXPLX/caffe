@@ -4,6 +4,7 @@
 import { AppState } from 'react-native';
 
 import { cardCheckInAt } from '../../lib/cafe';
+import { normalise } from '../../lib/search';
 import { brandOfCafe } from '../invented/people';
 import { phoneLocationState, phonePosition, positionIfAllowed, turnOnLocation } from '../location';
 import { withConnection } from './connection';
@@ -119,6 +120,14 @@ const world: DataSource = withSavedLooks({
   explore: async () => exploreOf(await viewNow()),
   rankedCafes: async (scope) => rankedOf(await viewNow(), scope),
   searchCafes: async (query) => searchOf(await viewNow(), query),
+  // Nobody reads it here, so nothing is kept.
+  async tellMissingCafe(name, area) {
+    const { auth } = await loadWorld();
+    if (!auth.session) return { ok: false, reason: 'signed_out' };
+    if (!normalise(name) || name.trim().length > 80) return { ok: false, reason: 'name' };
+    if ((area ?? '').trim().length > 60) return { ok: false, reason: 'area' };
+    return { ok: true };
+  },
   cafePage: async (id) => cafePageOf(await viewNow(), id),
   async cardCheckIn(cafeId) {
     const view = await viewNow();

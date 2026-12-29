@@ -12,6 +12,7 @@ import type {
   Explore,
   Home,
   ListScope,
+  MissingCafeResult,
   RankedCafes,
   RedeemPass,
   SeasonSource,
@@ -71,6 +72,8 @@ export type DataSource = {
   rankedCafes(scope: ListScope): Promise<RankedCafes | null>;
   /** Cafés and neighbourhoods whose names match the search (canvas 5b and 5c). */
   searchCafes(query: string): Promise<CafeSearch | null>;
+  /** "Can't find your café? Tell us": for anybody signed in. The same name again counts once. */
+  tellMissingCafe(name: string, area?: string): Promise<MissingCafeResult>;
   /** One café's full page, or null when there is no such café. */
   cafePage(id: string): Promise<CafePage | null>;
   /**
@@ -155,6 +158,7 @@ export const emptySource: DataSource = {
   explore: async () => null,
   rankedCafes: async () => null,
   searchCafes: async () => null,
+  tellMissingCafe: async () => ({ ok: false, reason: 'not_saved' }),
   cafePage: async () => null,
   checkInPass: async () => null,
   watchCheckIns: () => () => {},
