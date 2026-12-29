@@ -19,13 +19,22 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Current task
 
-**Handover from PM 12 to the next PM, 29 Dec 2026.** No helper is running and nothing is half built. `main` holds everything up to the removals of 26 Dec ([PR #284](https://github.com/MZYXPLX/caffe/pull/284)), and the same code, with the notifications switch, is on the owner's phone as update group `ff19df82`.
+**PM 13, since 29 Dec 2026. Piece 1 is merged and on the owner's phone; the owner's test and one small gap are left.**
 
-**In one line:** the owner approved the launch screens (D151); the rest of the app is built in nine pieces, one at a time, and piece 1 has not started.
+| Piece 1 | Where it stands |
+|---|---|
+| The verification video | Fixed, [PR #288](https://github.com/MZYXPLX/caffe/pull/288). The cause was the player that showed the video back, not the filming; proven on an emulator with the real camera code, not yet on a real phone. `AUDIT-FINDINGS.md` 1 |
+| Counter mode | Built, [PR #287](https://github.com/MZYXPLX/caffe/pull/287), D156. Migration `20270118100000_counter_off.sql` is on the test database |
+| The cut-off button, flows 08 and 09 | Fixed, [PR #275](https://github.com/MZYXPLX/caffe/pull/275), which also turns notifications on in the Android test app |
+| The first real notification | Sent on 29 Dec at 1:28 pm (UTC); Firebase accepted it. Whether the phone showed it, only the owner can say |
 
-**Read before piece 1:** `LAUNCH-FLOWS.md` (every flow, the pieces, the rules that change), `LAUNCH-DECISIONS-2026-12-26.md`, `LAUNCH-CHANGES.md` (what the code does today), `AUDIT-FINDINGS.md`.
+**On the owner's phone:** update group `dd8d678e`, from `main`. No new build was needed.
 
-**How the pieces come.** The owner's brainstorm session, called "Brainstorm", sends one piece at a time on the owner's word (D151). Report to it when a piece is merged and on the phone, then wait for the next. It cannot say yes for the owner: production, spending, stores, anything public, and changes to `CLAUDE.md` need the owner's own word.
+**Left for piece 1, the owner on their phone:** a new verification video (Profile, the row about their check, a new picture and video), sent without the app closing; and whether the notification came. If the video fails, the next opening of "Verify it's you" offers "Copy the report".
+
+**One gap in counter mode, being built** (branch `counter-pin-first`): the owner has no PIN on the test database, so on their one phone the counter could still not be turned off there. Manage café will say so before the code is used. Until a PIN is set (`set_staff_pin`, `supabase/README.md`), they should not make their own phone the counter.
+
+**How the pieces come.** The owner's brainstorm session, called "Brainstorm", sends one piece at a time on the owner's word (D151). Report to it when a piece is merged and on the phone, then wait for the next. It cannot say yes for the owner: production, spending, stores, anything public, and changes to `CLAUDE.md` need the owner's own word in the PM's chat.
 
 | Piece | What, in short | The PM's time |
 |---|---|---|
@@ -41,13 +50,11 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 Working time with checks, not counting the owner's answers and tests, usage limits or the design. Piece 2 waits for the design session's pull request with the new boards; piece 1 does not.
 
-**Start here: piece 1, when it is sent**
-1. **The video crash.** What is known and where to look first: `AUDIT-FINDINGS.md` 1. In short: the app probably stops before the sending or in its first moment, the first suspect is the real camera filming and reading faces at once, and no flow or test uses the real camera.
-2. **If the fault is in the native part,** make one new build and put everything native in it: [PR #279](https://github.com/MZYXPLX/caffe/pull/279), `/c/` out of `LINK_PATHS` in `app/app.config.ts` (with its test), and the submit settings in `app/eas.json` and `version` from [PR #285](https://github.com/MZYXPLX/caffe/pull/285). Any of these sooner stops preview updates from reaching the installed app.
-3. **Counter mode** (default): a warning before a phone somebody is signed in on becomes the counter, and an owner's PIN on the counter phone turns it off.
-4. **The first real notification,** [PR #275](https://github.com/MZYXPLX/caffe/pull/275). Flows 08 and 09 must first expect the notifications question. When `public.devices.push_token` of the one Google account is filled, send one with `private.tell(user, 'community', title, line, null, 'first_push:1')` and read `private.push_outbox` (`docs/contracts/pushes.md`).
+**Start here:** read `LAUNCH-FLOWS.md` (every flow, the pieces, the rules that change), `LAUNCH-DECISIONS-2026-12-26.md` and `LAUNCH-CHANGES.md`; then piece 2, when it is sent.
 
-**The owner, on their phone, for piece 1:** before it, the phone's model and Android version, and whether the app closed or froze. After the update: Profile, the row about their check, a new picture and video (they stay approved while it waits); then Profile, Notifications, "Turn on in phone settings", and allow.
+**For the next build that changes the native part** (piece 7, unless one is needed sooner; any of these sooner stops preview updates from reaching the installed app): [PR #279](https://github.com/MZYXPLX/caffe/pull/279), `/c/` out of `LINK_PATHS` in `app/app.config.ts` (with its test), the submit settings in `app/eas.json` and `version` described in [PR #285](https://github.com/MZYXPLX/caffe/pull/285), and `expo-video`, to play the verification video on Android again (D157).
+
+**Noted in piece 1, not done:** a first "Going" that asks "Show your name?" skips the notifications question, which then comes at the next Going, though board 12.14 says it waits for the next punch (piece 6). No flow uses the real camera, so nothing would catch a new fault in it; a lasting check needs the saved test phone made again with a front camera (piece 7). `CLAUDE.md` and the spec do not name D156 yet.
 
 **Until tickets exist** (5b) nobody can be marked as attending an event, the double punch does not apply, and the community ranking is not shown.
 
@@ -74,7 +81,7 @@ Working time with checks, not counting the owner's answers and tests, usage limi
 - **iPhone** ([PR #258](https://github.com/MZYXPLX/caffe/pull/258), [PR #267](https://github.com/MZYXPLX/caffe/pull/267)): it builds, starts and goes back by a swipe on a simulated iPhone, and the keyboard, sheets and lists of times stay clear of the island and the home bar. All 25 flows have passed there since 24 Dec, see below. Apple's review rules are compared with the app in `STORE-LISTINGS.md`.
 - **Chat stays at the newest message** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): closing the keyboard could leave the list one keyboard too high. The cause is proved by tests that run the library's own code, and flow 17 passed 3 of 3. Not tried on an iPhone.
 
-**The test database, `caffe-dev`,** has every migration up to `20270117110000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. The two Vault secrets and the owner's word list are in since 25 Dec.
+**The test database, `caffe-dev`,** has every migration up to `20270118100000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. The two Vault secrets and the owner's word list are in since 25 Dec.
 
 **The owner's phone** has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
 
@@ -82,14 +89,13 @@ Working time with checks, not counting the owner's answers and tests, usage limi
 
 | Work | Job | Where it stands |
 |---|---|---|
-| Notifications on in the Android test app | 5 | [PR #275](https://github.com/MZYXPLX/caffe/pull/275), draft; **piece 1**. With the switch on, 23 of 25 flows pass: 08 and 09 stop at the question about notifications, which they were written not to expect, and need changing before a merge |
-| The phone's own first picture (6.17) | design | [PR #279](https://github.com/MZYXPLX/caffe/pull/279), draft; changes the native part, so it goes in with the next build (**piece 1** if that needs one, else **piece 7**) |
+| The phone's own first picture (6.17) | design | [PR #279](https://github.com/MZYXPLX/caffe/pull/279), draft; changes the native part, so it goes in with the next build (**piece 7**, unless one is needed sooner) |
 | Store release guide | 14 | [PR #285](https://github.com/MZYXPLX/caffe/pull/285), by hadihssn. Read by PM 12: right as far as our own pages go. It adds a row to `CLAUDE.md`, so the owner says when it goes in |
 | Website drafts, printed QR card and counter sign | 9 | [PR #213](https://github.com/MZYXPLX/caffe/pull/213), clashes with `main`; not live, not printed. The owner reads them, then a lawyer. **Piece 7:** take out one-time cards and XP, and say what check in shares |
 
 **iPhone:** all 25 flows have passed on a simulated iPhone on the app of `24d02e98` (14 with the corrected script of [PR #272](https://github.com/MZYXPLX/caffe/pull/272)). On Android all 25 passed on that version, none at a second try.
 
-**Never checked anywhere:** a real Apple sign-in; a push; a real iPhone; two real phones scanning each other or chatting; a printed card read by a camera; a real photo sent through any of the three photo functions; the admin pages in a browser; people's pictures from the internet on an iPhone. The owner has only just begun with the screens of 23 and 24 Dec on a real phone.
+**Never checked anywhere:** a real Apple sign-in; a push seen on a phone; the verification video on a real phone; a real iPhone; two real phones scanning each other or chatting; a printed card read by a camera; a real photo sent through any of the three photo functions; the admin pages in a browser; people's pictures from the internet on an iPhone. The owner has only just begun with the screens of 23 and 24 Dec on a real phone.
 
 **Links wait for the domain.** `thecommotion.app` is not bought yet, and the name can be read in this repository. Until it is the owner's: send no invite, one-time role link or card link, and print no QR code, because whoever buys it would receive the codes in them.
 
