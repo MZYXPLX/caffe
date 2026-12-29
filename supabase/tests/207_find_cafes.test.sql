@@ -130,5 +130,19 @@ begin
   raise warning 'with 3,000 cafés and 100,000 visits in 30 days:%', rtrim(v_said, ',');
 end $$;
 
+-- TEMPORARY
+do $$
+declare
+  r record;
+  q text := (select prosrc from pg_proc where oid = 'public.explore_cafes(text, text, uuid[])'::regprocedure);
+begin
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.uid(1), 'role', 'authenticated')::text, true);
+  perform set_config('plan_cache_mode', 'force_generic_plan', true);
+  perform set_config('jit', 'off', true);
+  execute 'prepare plan_207(text, text, uuid[]) as ' || replace(replace(replace(q, 'p_city', '$1'), 'p_area', '$2'), 'p_ids', '$3');
+  for r in execute 'explain (analyze, costs off) execute plan_207(''Bigfind'', null, null)' loop
+    raise warning 'PLAN %', r."QUERY PLAN";
+  end loop;
+end $$;
 select * from finish();
 rollback;
