@@ -18,6 +18,15 @@ export function newRecordingPath(ending: 'mp4' | 'mov'): string {
 export const recordingUri = (path: string): string =>
   path.startsWith('file://') ? path : `file://${encodeURI(path)}`;
 
+/** For the test builds' report (trace.ts), in words. */
+export function recordingSize(uri: string): string {
+  try {
+    return `${Math.round(new File(uri).size / 1024)} KB`;
+  } catch {
+    return 'size not said';
+  }
+}
+
 export function deleteRecording(uri: string): void {
   try {
     const file = new File(uri);
