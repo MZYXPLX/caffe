@@ -2043,6 +2043,14 @@ export type Database = {
         }[]
       }
       counter_staff: { Args: { p_counter_secret: string }; Returns: Json }
+      counter_turn_off: {
+        Args: { p_counter_secret: string; p_pin: string; p_staff_id: string }
+        Returns: {
+          attempts_left: number
+          locked_until: string
+          status: string
+        }[]
+      }
       counter_unlock: {
         Args: { p_counter_secret: string; p_pin: string; p_staff_id: string }
         Returns: {

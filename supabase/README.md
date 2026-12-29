@@ -333,6 +333,7 @@ A café's shared counter phone works with no user session. An owner sets it up o
 - `revoke_counter_device(counter_device_id)`: an owner of the café, an admin or the service role. Deletes the secret and ends any open shift on that phone.
 - `counter_staff(counter_secret)`: the café name and its current staff (id, display name, role) for the name list. Nothing else.
 - `counter_unlock(counter_secret, staff_id, pin)`: checks the PIN with `private.check_staff_pin()`. Returns a status: `ok` with a shift token (12 hours at most, kept as a digest in `private.staff_shifts`), `wrong_pin` with attempts left, `locked` with when it opens again, or `no_pin`. Five wrong PINs in a row lock that person for 5 minutes (`private.staff_pin_failures`). One open shift per phone: a new unlock ends the last.
+- `counter_turn_off(counter_secret, staff_id, pin)`: an owner's PIN turns counter mode off on the phone itself. It checks the PIN with `counter_unlock`, so wrong ones count together, and then does what `revoke_counter_device` does. A barista gets `not_owner` and their PIN is not tried.
 - `counter_shift(shift_token)` and `counter_lock(shift_token)`: who holds a live shift, and End shift. M3 and M4 staff actions take the shift token and resolve it with `private.live_shift()`, which also records who gave each punch.
 - Errors the app tells apart by SQLSTATE: `CF001` the phone is not (or no longer) a counter, `CF002` not on this café's current staff, `CF003` the shift has ended, expired, or its staff member or phone was removed.
 

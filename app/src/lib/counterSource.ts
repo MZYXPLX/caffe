@@ -22,6 +22,7 @@ export type CounterFunction =
   | 'use_counter_code'
   | 'counter_staff'
   | 'counter_unlock'
+  | 'counter_turn_off'
   | 'counter_lock'
   | 'staff_scan'
   | 'staff_record_visit'

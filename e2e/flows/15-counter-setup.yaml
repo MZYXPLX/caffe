@@ -1,5 +1,6 @@
 # A counter phone is set up with a short code: the owner makes it in Manage café, and the phone takes it
-# with nobody signed in. A wrong code changes nothing. One phone plays both here.
+# with nobody signed in. Whoever is signed in is warned first, and going back leaves the code unused. A
+# wrong code changes nothing. Then her PIN turns it off again. One phone plays both here.
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
@@ -30,6 +31,27 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: home}
     timeout: 15000
+# She types it on this same phone: it says what that does before anything happens, and she goes back.
+- openLink: caffe://counter-setup
+- extendedWaitUntil:
+    visible: {id: counter-setup-code}
+    timeout: 15000
+- tapOn: {id: counter-setup-code}
+- inputText: ${output.code}
+- runFlow: common/keyboard-away.yaml
+- tapOn: {id: counter-setup-button}
+- extendedWaitUntil:
+    visible: {id: counter-setup-warning}
+    timeout: 15000
+- assertVisible: 'This phone will show only the counter'
+- tapOn: {id: counter-setup-no}
+- extendedWaitUntil:
+    visible: {id: counter-setup-code}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: home}
+    timeout: 15000
 - runFlow: common/signed-out.yaml
 - openLink: caffe://counter-setup
 - extendedWaitUntil:
@@ -51,3 +73,25 @@ appId: app.thecommotion.staging
     visible: {id: counter-names}
     timeout: 15000
 - assertVisible: 'Bilal.*'
+# The way out, on the phone itself. Grove has one owner, so it asks for her PIN at once. Bilal's is refused.
+- tapOn: {id: counter-turn-off}
+- extendedWaitUntil:
+    visible: {id: pin-pad}
+    timeout: 15000
+- assertVisible: 'Only an owner.s PIN turns counter mode off.*'
+- tapOn: {id: pin-pad-2}
+- tapOn: {id: pin-pad-2}
+- tapOn: {id: pin-pad-2}
+- tapOn: {id: pin-pad-2}
+- extendedWaitUntil:
+    visible: 'Wrong PIN. 4 tries left.*'
+    timeout: 15000
+- tapOn: {id: pin-pad-1}
+- tapOn: {id: pin-pad-1}
+- tapOn: {id: pin-pad-1}
+- tapOn: {id: pin-pad-1}
+# An ordinary phone again, with nobody signed in: it opens on the map.
+- extendedWaitUntil:
+    visible: {id: explore}
+    timeout: 15000
+- assertNotVisible: 'Staff mode.*'

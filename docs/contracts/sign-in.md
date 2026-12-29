@@ -125,6 +125,7 @@ Nobody signs in on it any more.
 |---|---|---|
 | `make_counter_code(p_cafe_id uuid)` | The café's owner, on their own phone, in Manage café | `{"code": "K7P4-8QMX", "expires_at": "..."}`. 10 minutes. A new code replaces the last one, so call it when they tap, not when the screen opens. `42501` for anybody else. |
 | `use_counter_code(p_code text)` | The counter phone, signed out | A status, see below. |
+| `counter_turn_off(p_counter_secret text, p_staff_id uuid, p_pin text)` | The counter phone, signed out | One row: `status`, `locked_until`, `attempts_left`. See "Turning it off" below. |
 
 | `status` | |
 |---|---|
@@ -137,6 +138,23 @@ Nobody signs in on it any more.
 - The owner's phone sees that it worked by a new row in `counter_devices` for the café (they can read it), newest `created_at` first.
 - `owner_cafes()` lists live cafés only. For a café that is not live yet, take the cafés from the owner's own rows in `cafe_staff`, as counter set-up does today.
 - `register_counter_device` still works for builds that are out now. New builds do not call it.
+- The app asks whoever is signed in before it sends the code. Going back sends nothing, so the code still works on another phone.
+
+#### Turning it off
+
+An owner turns it off from their own phone with `revoke_counter_device`, as before, or with their PIN on the counter phone itself.
+
+| `status` of `counter_turn_off` | |
+|---|---|
+| `ok` | The phone is no longer a counter: its secret is gone and every shift on it has ended. Clear the phone only on this answer. |
+| `wrong_pin` | `attempts_left` before a 5-minute lock. |
+| `locked` | Until `locked_until`. |
+| `no_pin` | No PIN is set for this owner. |
+| `not_owner` | A barista. Their PIN is not tried. |
+
+- The PIN goes through `counter_unlock`, so wrong ones count together with those at the start of a shift, for the person and for the phone.
+- `CF001`: not a counter, or turned off already. `CF002`: not on this café's current staff.
+- No answer: the phone stays as it is and asks again. If the first try had worked, the next one answers `CF001`.
 
 ### Delete account
 

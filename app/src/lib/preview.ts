@@ -46,7 +46,7 @@ export function previewExpired(param: string | undefined): boolean {
 /**
  * How the counter opens from the preview page (canvas 19 and 20): on one person's PIN, with a PIN
  * tried as if it had been typed; with the line that says why the phone locked; or on "Turn off
- * counter mode". Who is blocked, has no PIN or is signed in comes from the simulated world.
+ * counter mode". Who is blocked or has no PIN comes from the simulated world.
  */
 export type CounterPreview = {
   staffId?: string;

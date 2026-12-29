@@ -34,6 +34,7 @@ import {
   CounterError,
   counterLock,
   counterStaff,
+  counterTurnOff,
   counterUnlock,
   liveShift,
   makeCounterCode,
@@ -42,13 +43,14 @@ import {
   spendCounterCode,
   startCounter,
 } from '../src/data/sim/rules/counter';
+import { beforeNext } from '../src/data/sim/meanwhile';
 import { passPayload } from '../src/data/sim/rules/loyalty';
 import { forgetWorldForTests } from '../src/data/sim/store';
 import { windowOf } from '../src/data/sim/time';
 import type { CounterPart } from '../src/data/sim/types';
 import { getAppEnv } from '../src/lib/appEnv';
 import { AuthProvider, useAuth } from '../src/lib/auth';
-import { counterCopy, getCounterConfig } from '../src/lib/counter';
+import { counterCopy, getCounterConfig, turnOffCopy } from '../src/lib/counter';
 import { CounterProvider, useCounter } from '../src/lib/counterMode';
 import { BOARD_START, openBoard, punchesOf } from '../testing/world';
 
@@ -264,6 +266,33 @@ describe("the server's rules", () => {
     expect(code(() => tries(counter, 'mahnoor', ['4444']))).toBe('CF002');
   });
 
+  it("turns the phone off with an owner's PIN only, counted with the shifts' PINs", () => {
+    const off = (from: CounterPart, staffId: string, pin: string) =>
+      counterTurnOff(from, device.secret, staffId, pin, BOARD_START);
+    const refused = off(counter, 'bilal', '2222');
+    expect(refused.row.status).toBe('not_owner');
+    expect(refused.counter).toBe(counter);
+    expect(code(() => off(counter, 'hamza', '2222'))).toBe('CF002');
+    expect(code(() => off(counter, 'tariq', '9898'))).toBe('CF002');
+
+    // Two wrong ones here and two at the start of a shift: the fifth is the block.
+    const wrong = off(off(counter, 'hina', '0000').counter, 'hina', '0000');
+    expect(wrong.row).toMatchObject({ status: 'wrong_pin', attempts_left: 3 });
+    const more = tries(wrong.counter, 'hina', ['0000', '0000']);
+    expect(more.last.attempts_left).toBe(1);
+    const blocked = off(more.counter, 'hina', '0000');
+    expect(blocked.row.status).toBe('locked');
+    expect(off(blocked.counter, 'hina', '1111').row.status).toBe('locked');
+    expect(tries(blocked.counter, 'hina', ['1111']).last.status).toBe('locked');
+
+    const shift = tries(more.counter, 'bilal', ['2222']);
+    const done = off(shift.counter, 'hina', '1111');
+    expect(done.row).toEqual({ status: 'ok', locked_until: null, attempts_left: null });
+    expect(done.counter.shifts).toEqual([]);
+    expect(code(() => counterStaff(done.counter, device.secret))).toBe('CF001');
+    expect(code(() => off(done.counter, 'hina', '1111'))).toBe('CF001');
+  });
+
   it('keeps one open shift on a phone, for at most 12 hours', () => {
     const first = tries(counter, 'bilal', ['2222']);
     const second = tries(first.counter, 'sana', ['3333']);
@@ -475,6 +504,37 @@ describe('both sides on one phone', () => {
     expect(phoneSession(live())).toBeNull();
   });
 
+  it("is an ordinary phone again after an owner's PIN, with nobody signed in", async () => {
+    await playAsCounter(GROVE);
+    await render(<App />);
+    await fireEvent.press(await screen.findByTestId('counter-turn-off'));
+    await enterPin('2222');
+    expect(await screen.findByText(turnOffCopy.wrongPin(4))).toBeOnTheScreen();
+    await enterPin('1111');
+    await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('off, signedOut'));
+    expect(live().counter.phone).toBeNull();
+    expect(live().counter.devices.at(-1)!.revokedAt).not.toBeNull();
+    expect(live().settings.side).toBe('customer');
+  });
+
+  it('stays the counter when the phone is offline', async () => {
+    await playAsCounter(GROVE);
+    await render(<App />);
+    await fireEvent.press(await screen.findByTestId('counter-turn-off'));
+    beforeNext('counter_turn_off', 'offline');
+    await enterPin('1111');
+    expect(await screen.findByText(turnOffCopy.network)).toBeOnTheScreen();
+    expect(live().counter.devices.at(-1)!.revokedAt).toBeNull();
+    expect(live().counter.phone).not.toBeNull();
+    // The server did it and its answer was lost: the next try finds out.
+    beforeNext('counter_turn_off', 'answerLost');
+    await enterPin('1111');
+    expect(await screen.findByText(turnOffCopy.network)).toBeOnTheScreen();
+    expect(live().counter.phone).not.toBeNull();
+    await enterPin('1111');
+    expect(await screen.findByText('This phone is no longer the counter')).toBeOnTheScreen();
+  });
+
   it('is turned off by the owner from their own phone, and the counter finds out', async () => {
     await playAsCounter(GROVE);
     await playAsCustomer('hina');
@@ -563,7 +623,7 @@ describe('the boards on the preview page', () => {
     '15.11 Counter, too many wrong PINs': 'Too many wrong PINs. Try again in 4 minutes.',
     '15.11 Counter, no PIN set': 'No PIN is set for you yet. Ask the Commotion team to set one.',
     '15.10 Counter, shift ended': 'Shift ended.',
-    '15.2 Counter mode, how to turn it off': /^Only an owner of Grove Coffee can turn it off/,
+    '15.2 Counter mode, how to turn it off': turnOffCopy.ownersOnly,
     '15.5 Counter mode turned off elsewhere': 'This phone is no longer the counter',
   };
   const SCREENS: Record<string, () => React.ReactNode> = {

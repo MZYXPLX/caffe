@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
-import { counterCopy, type CounterStaffMember } from '../../lib/counter';
+import { counterCopy, turnOffCopy, type CounterStaffMember } from '../../lib/counter';
 import type { ShiftNotice } from '../../lib/counterShift';
 import { easing, timeTo } from '../../lib/motion';
 import {
@@ -42,6 +42,7 @@ const NOTICE: Record<ShiftNotice, string> = {
   ended: counterCopy.shiftEnded,
   idle: counterCopy.idle,
   notStaff: counterCopy.notStaff,
+  notOwner: turnOffCopy.notOwner,
 };
 
 export function NameList({
@@ -95,10 +96,7 @@ export function NameList({
       {list.status === 'loading' ? (
         <StaffListOutline />
       ) : list.status === 'error' ? (
-        <View style={styles.error}>
-          <ErrorLine text="Could not load the staff list. Check the connection and try again." />
-          <Button variant="secondary" label="Try again" onPress={onRetry} />
-        </View>
+        <StaffListFailed onRetry={onRetry} />
       ) : list.staff.length === 0 ? (
         <View style={[styles.card, styles.empty]}>
           <Icon icon={Users} color="textMuted" />
@@ -107,18 +105,40 @@ export function NameList({
           </Body>
         </View>
       ) : (
-        <View style={styles.card}>
-          {list.staff.map((member, i) => (
-            <NameRow
-              key={member.id}
-              member={member}
-              last={i === list.staff.length - 1}
-              onPress={() => onPick(member)}
-            />
-          ))}
-        </View>
+        <StaffRows staff={list.staff} onPick={onPick} />
       )}
     </CounterPage>
+  );
+}
+
+export function StaffListFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View style={styles.error}>
+      <ErrorLine text="Could not load the staff list. Check the connection and try again." />
+      <Button variant="secondary" label="Try again" onPress={onRetry} />
+    </View>
+  );
+}
+
+/** The names to tap: everybody here, and only the owners on "Turn off counter mode". */
+export function StaffRows({
+  staff,
+  onPick,
+}: {
+  staff: CounterStaffMember[];
+  onPick: (member: CounterStaffMember) => void;
+}) {
+  return (
+    <View style={styles.card}>
+      {staff.map((member, i) => (
+        <NameRow
+          key={member.id}
+          member={member}
+          last={i === staff.length - 1}
+          onPress={() => onPick(member)}
+        />
+      ))}
+    </View>
   );
 }
 

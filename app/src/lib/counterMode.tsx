@@ -19,9 +19,9 @@ import { useCounterSource, type CounterSource } from './counterSource';
 
 // Counter mode: whether this phone is a café's counter. The phone opens in counter mode on
 // launch while a counter set-up is stored, and nothing but the counter screen can be reached: no
-// sign-in either. An owner turns it off from their own phone, in Manage café. The set-up comes from
-// the counter's source (lib/counterSource): on the simulated world it is there only while the
-// counter is being played.
+// sign-in either. An owner turns it off with their PIN here, or from their own phone in Manage café.
+// The set-up comes from the counter's source (lib/counterSource): on the simulated world it is there
+// only while the counter is being played.
 
 /**
  * loading  not known yet
@@ -85,7 +85,10 @@ export type CounterContextValue = CounterState & {
    * is signed out, and the phone opens in counter mode from then on.
    */
   setUp(code: string): Promise<{ ok: true } | { ok: false; problem: SetUpProblem }>;
-  /** The server has refused the set-up (revoked): the phone forgets it and opens Home, or `to`. */
+  /**
+   * The server no longer takes the set-up (turned off, here or from elsewhere): the phone forgets
+   * everything about the counter and opens Home, or `to`. Never before the server has said so.
+   */
   leave(to?: string): Promise<void>;
   /** Where the phone goes instead of Home, once `leave` was given a place. */
   leftTo?: string;
@@ -160,14 +163,16 @@ export function CounterProvider({ children }: { children: ReactNode }) {
     if (someoneLeft) void signOutQuietly();
   }, [someoneLeft, signOutQuietly]);
 
+  const { forget } = shifts;
   const leave = useCallback(
     async (to?: string) => {
       if (!source) return;
       await source.clearSetUp();
+      forget();
       setLeftTo(to);
       keep(source, null);
     },
-    [source, keep],
+    [source, keep, forget],
   );
 
   const renameCafe = useCallback(
