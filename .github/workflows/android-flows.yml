@@ -217,6 +217,8 @@ jobs:
         if: ${{ !cancelled() && matrix.flows }}
         with:
           name: results ${{ matrix.name }}
+          # A repeat of a failed machine takes the place of its first answer.
+          overwrite: true
           path: e2e/.out/results.json
           include-hidden-files: true
           if-no-files-found: ignore
@@ -225,6 +227,7 @@ jobs:
         if: failure()
         with:
           name: failed ${{ matrix.name }}
+          overwrite: true
           path: |
             e2e/.out/fail
             e2e/.out/emulator.log

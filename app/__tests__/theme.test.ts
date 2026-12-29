@@ -51,7 +51,11 @@ describe('Theme tokens', () => {
       denim: '#5A7DB5',
       cream: '#DCCFB4',
     });
-    Object.values(paints).forEach((paint) => expect(Object.values(colors)).not.toContain(paint));
+    // The light on the ground under an open café is the warm one the board draws (2.1), under a name
+    // of its own: it says nothing, and is on no text, button or edge.
+    const { light, ...meanings } = colors;
+    expect(light).toBe(paints.mustard);
+    Object.values(paints).forEach((paint) => expect(Object.values(meanings)).not.toContain(paint));
   });
 
   it('sets codes and big numbers in Lora 24/30 and has two Atkinson weights only', () => {
@@ -82,8 +86,9 @@ describe('Theme tokens', () => {
     const big = sourceFiles(SRC).flatMap((file) =>
       [...readFileSync(file, 'utf8').matchAll(/[Rr]adius:\s*(\d+)/g)]
         .filter((m) => Number(m[1]) > 24)
-        .map((m) => `${relative(SRC, file)}: ${m[0]}`),
+        .map((m) => `${relative(SRC, file).replaceAll('\\', '/')}: ${m[0]}`),
     );
-    expect(big).toEqual([]);
+    // The one exception: the frame around the code, 300 square, as board 9.1 draws it.
+    expect(big).toEqual(['components/checkIn/frame.ts: radius: 28']);
   });
 });

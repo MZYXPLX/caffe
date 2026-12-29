@@ -2,6 +2,15 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 29 Dec 2026, PM 14 (piece 2: the server part)
+
+- **Merged:** the punch card switch ([PR #293](https://github.com/MZYXPLX/caffe/pull/293)), asking for a card and giving one ([PR #295](https://github.com/MZYXPLX/caffe/pull/295)), search, areas, visits and missing cafés ([PR #296](https://github.com/MZYXPLX/caffe/pull/296)), and the map that could lose its front café after a filter ([PR #294](https://github.com/MZYXPLX/caffe/pull/294)). Every one passed its checks and all Android flows. [PR #285](https://github.com/MZYXPLX/caffe/pull/285), the store release guide, was merged by Brainstorm on the owner's word.
+- **Test database:** eight migrations, `20270119100000` to `20270121140000`. Checked before and after: 43 cafés, all with a card, and the same visits, punches, people, events and reviews.
+- **Preview:** update group `25817f7f`, from `9a0aa377`. Little to see yet: the map's data and its front café.
+- **Changed by Brainstorm:** the screens no longer wait for Design's pull request, the pieces follow each other without the owner in between, and small choices go on one list in `STATUS.md` for the owner's final review.
+- **Cost:** about 610,000 helper tokens (switch 103,000, card requests 309,000, search 116,000, map 114,000), as the tool counted them.
+- **Next:** the screens of piece 2. See `STATUS.md`, "Current task".
+
 ## 29 Dec 2026, PM 13 (handover before piece 2)
 
 - **Brainstorm accepted piece 1** and sent piece 2, the server part first. PM 13 hands over instead of starting it: its steps had grown to about 246,000 tokens each.

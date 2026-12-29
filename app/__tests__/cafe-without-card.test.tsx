@@ -1,8 +1,9 @@
 // A café without a punch card or a brand, with general hours, as the server gives it since 20270119110000:
-// what the app reads, and that no screen that shows a café needs a card. The new boards come later.
-import { render, screen } from '@testing-library/react-native';
+// what the app reads, and how each screen shows it (8.14 to 8.16).
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { CafePageView } from '../src/components/cafe/CafePageView';
+import type { CafeActions } from '../src/components/cafe/useCafeActions';
 import { CafeSheet } from '../src/components/cafe/CafeSheet';
 import { MapCard } from '../src/components/explore/MapCard';
 import { RankedRow } from '../src/components/explore/RankedRows';
@@ -21,6 +22,12 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
+
+// A phone 390 wide at the normal text size: Jest's own window has the largest one.
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
+}));
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const GENERAL = Object.fromEntries(DAYS.map((day) => [day, [['12:00', '00:00']]]));
@@ -74,7 +81,7 @@ describe('what the app reads', () => {
     expect(cafe).toMatchObject({ opens: at(12), closes: at(24), hoursConfirmed: false });
     expect(hoursStatus(cafe, at(11, 59))).toBe('closed');
     expect(hoursStatus(cafe, at(23, 45))).toBe('open');
-    expect(hoursLine(cafe, at(23, 45))).toBe('Open until 12 am');
+    expect(hoursLine(cafe, at(23, 45))).toBe('Open until 12 am · Not confirmed');
     expect(hoursStatus({ ...cafe, hoursConfirmed: true }, at(23, 45))).toBe('closingSoon');
     expect(weekOf(row.hours, NOW)).toEqual([
       { days: 'Every day', hours: '12 pm to 12 am', today: true },
@@ -142,10 +149,24 @@ describe('the screens there are', () => {
       />,
     );
     expect(screen.getByText('Fernhouse')).toBeOnTheScreen();
-    expect(screen.queryByText(/punch|Your card|null/)).toBeNull();
+    expect(screen.getByText('No punch card here yet')).toBeOnTheScreen();
+    expect(screen.getByText('Open until 12 am · Not confirmed')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Open')).toBeNull();
+    expect(screen.getByText('Turn on location to see how far it is')).toBeOnTheScreen();
+    expect(screen.queryByText(/partner|Your card|null/)).toBeNull();
   });
 
-  it('shows the full page', async () => {
+  const actions: CafeActions = {
+    onShowCard: none,
+    onPlan: none,
+    planError: null,
+    onAsk: jest.fn(),
+    asked: false,
+    askError: null,
+    onCard: none,
+    sheets: null,
+  };
+  const showPage = (facts: Partial<CafeActions> = {}, onIsYours: (() => void) | null = null) => {
     const page: CafePage = {
       cafe,
       clock: at(18),
@@ -162,19 +183,54 @@ describe('the screens there are', () => {
       },
       events: [],
     };
-    await render(
+    return render(
       <CafePageView
         page={page}
+        cafeActions={{ ...actions, ...facts }}
         onBack={none}
         onShare={none}
-        onCard={none}
         onReviews={none}
         onWriteReview={none}
-        onAction={none}
+        onTurnOnLocation={none}
         onEvent={none}
+        onIsYours={onIsYours}
       />,
     );
-    expect(screen.getByText('12 pm to 12 am')).toBeOnTheScreen();
-    expect(screen.queryByText(/punch|null/)).toBeNull();
+  };
+
+  it('shows the full page, with the question for a card', async () => {
+    await showPage();
+    expect(screen.getByText('12 pm to 12 am · Not confirmed')).toBeOnTheScreen();
+    expect(screen.getByText('Today 12 pm to 12 am · Not confirmed')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'No punch card here yet' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask for a punch card here' }));
+    expect(actions.onAsk).toHaveBeenCalledTimes(1);
+    // Nothing on it that is not there: no photos, no card, no button to write a review.
+    expect(screen.queryByTestId('cafe-photo')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Write a review' })).toBeNull();
+    expect(screen.queryByText(/verified|partner|null/)).toBeNull();
+  });
+
+  it('keeps the button under the line that says it was not sent', async () => {
+    await showPage({ askError: 'No internet. Try again when you are back online.' });
+    expect(screen.getByTestId('ask-card-error')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Ask for a punch card here' })).toBeEnabled();
+  });
+
+  it('thanks them in the button’s place once they asked (8.15)', async () => {
+    await showPage({ asked: true });
+    expect(
+      screen.getByText("Thanks for asking. We'll tell you if Fernhouse gets one."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId('ask-card')).toBeNull();
+  });
+
+  it('has "Is this your café?" only with a WhatsApp number to send it to', async () => {
+    await showPage();
+    expect(screen.queryByText('Is this your café?')).toBeNull();
+    const yours = jest.fn();
+    await showPage({}, yours);
+    await fireEvent.press(screen.getByRole('button', { name: 'Is this your café?' }));
+    expect(yours).toHaveBeenCalledTimes(1);
   });
 });

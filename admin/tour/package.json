@@ -1,0 +1,11 @@
+{
+  "name": "commotion-admin-tour",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "tour": "node tour.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.57.0"
+  }
+}

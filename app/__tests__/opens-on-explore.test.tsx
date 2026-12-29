@@ -132,7 +132,7 @@ describe('after signing in', () => {
     expect(view.getPathname()).toBe('/sign-in');
     expect(view.getSearchParams()).toEqual({
       next: '/check-in?cafe=grove-coffee',
-      why: 'checkIn',
+      why: 'card',
     });
   });
 });

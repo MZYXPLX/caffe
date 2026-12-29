@@ -1,4 +1,5 @@
 // Boards of page 8: the café sheet and page, the ranked list and search.
+import { simCardAsks } from '../cardAsksSource';
 import { setLocation, setTimeOfDay } from '../actions';
 import { setConnection } from '../connection';
 import { worldNow } from '../counter';
@@ -42,6 +43,13 @@ async function cardHere() {
 /** Hira Javed's review of Grove, the one boards 8.12 and 8.13 report. */
 const HIRA_REVIEW = 'rv-grove-coffee-3';
 
+const FERNHOUSE = 'fernhouse';
+const fernhouse = (): BoardRoute => ({
+  pathname: `/explore/cafe/${FERNHOUSE}`,
+  params: { afresh: fresh() },
+  tab: true,
+});
+
 const reviews = (): BoardRoute => ({
   pathname: '/explore/reviews/grove-coffee',
   params: { at: fresh() },
@@ -65,7 +73,7 @@ const list = (params: Record<string, string>): BoardRoute => ({
 export const CAFE_SECTIONS: BoardSection[] = [
   {
     title: 'Café',
-    note: 'Grove at 5 pm, at 5:35 pm when it is closing soon, and at 7 pm when it has closed. On the map, tap the café in focus or its card for its sheet, and swipe the sheet up for its page.',
+    note: 'Grove at 5 pm, at 5:35 pm when it is closing soon, and at 7 pm when it has closed. Fernhouse has no punch card, and hours nobody confirmed. On the map, tap the café in focus or its card for its sheet, and swipe the sheet up for its page.',
     boards: [
       board(
         '8.1 Café sheet, open',
@@ -100,6 +108,19 @@ export const CAFE_SECTIONS: BoardSection[] = [
         '8.6 Full café page',
         () => setLocation(SPOT),
         () => explore('page'),
+      ),
+      board(
+        '8.14 Full café page, no punch card yet',
+        () => setLocation(SPOT),
+        () => fernhouse(),
+      ),
+      board(
+        '8.15 Full café page, asked for a card',
+        async () => {
+          await setLocation(SPOT);
+          await simCardAsks.ask(FERNHOUSE);
+        },
+        () => fernhouse(),
       ),
       board(
         '8.5 Café sheet, you are here',

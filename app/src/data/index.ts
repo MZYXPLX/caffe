@@ -119,6 +119,7 @@ export * from './useAccount';
 export * from './types/people';
 export * from './usePeople';
 export * from './types/verification';
+export * from './useCardAsks';
 export * from './useVerification';
 export * from './types/friends';
 export * from './useFriends';

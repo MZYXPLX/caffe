@@ -86,7 +86,7 @@ describe('7.1 Home, a returning customer', () => {
   it('offers check-in at the café in reach, as the one primary button', async () => {
     await renderHome();
     expect(screen.getByText('You are at Grove Coffee')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Check in at Grove' })).toHaveStyle({
+    expect(screen.getByRole('button', { name: 'Show my card' })).toHaveStyle({
       backgroundColor: colors.action,
     });
   });
@@ -147,7 +147,7 @@ describe('7.1 Home, a returning customer', () => {
   it('leads each part to its place', async () => {
     await renderHome();
     const goes: [() => Promise<unknown>, string][] = [
-      [() => press('Check in at Grove'), '/check-in?cafe=grove-coffee'],
+      [() => press('Show my card'), '/check-in?cafe=grove-coffee'],
       // Rewards ready opens all the cards (10.1); Oakline's card (10.3); the event page (12.6).
       [() => fireEvent.press(screen.getByTestId('home-reward')), '/wallet?from=/home'],
       [() => fireEvent.press(screen.getByTestId('home-event')), '/communities/event/margin-notes'],
@@ -191,7 +191,7 @@ describe('7.2 Home, the first day', () => {
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeOnTheScreen();
     expect(screen.queryByTestId('bell-dot')).toBeNull();
     expect(
-      screen.getByText('Ordering another drink? Check in and it adds a punch.'),
+      screen.getByText('Ordering another drink? Show your card and it adds a punch.'),
     ).toBeOnTheScreen();
     expect(screen.getAllByTestId('home-card')).toHaveLength(1);
     expect(screen.getByText('Gulberg III · joined today')).toBeOnTheScreen();

@@ -205,8 +205,8 @@ appId: app.thecommotion.staging
     visible: {id: check-in-pass}
     timeout: 15000
 - assertVisible: {id: pass-qr}
-- assertVisible: 'Grove card 4 of 6'
 - assertVisible: {id: pass-timer}
+- assertVisible: 'Your Grove Coffee card'
 - tapOn: {id: pass-close}
 - extendedWaitUntil:
     visible: {id: card-detail}

@@ -3,7 +3,7 @@
 import { hoursNow, weekOf, type ExploreRow } from '../src/data/live/explore';
 import { forgetPositionForTests, liveSource } from '../src/data/live/source';
 import { positionIfAllowed, turnOnLocation } from '../src/data/location';
-import { hoursLine, mainAction } from '../src/lib/cafe';
+import { cafeButtons, hoursLine } from '../src/lib/cafe';
 import { cafeAdditions } from '../src/lib/map/additions';
 import {
   eventHours,
@@ -134,7 +134,7 @@ describe('the map', () => {
       rank: null,
     });
     expect(focusNote(explore.cafes[0]!)).toEqual({ tone: 'white', text: 'New, not ranked yet' });
-    expect(mainAction(located, explore.cafes[0]!, explore.clock)).toBe('checkIn');
+    expect(cafeButtons(located, explore.cafes[0]!)).toEqual(['showCard', 'plan']);
     expect(mockRpc).toHaveBeenCalledWith('explore_map', {});
   });
 
@@ -453,13 +453,13 @@ describe('opening hours', () => {
   it.each([
     [22, '01:00', true, 'Open until 2 am'],
     [22, '03:00', false, 'Closed now · opens 8 am'],
-    [22, '11:45', true, 'Closing at 12 pm, in 15 min'],
+    [22, '11:45', true, 'Closes at 12 pm, in 15 min'],
     [22, '13:00', false, 'Closed now · opens 2 pm'],
     [22, '21:00', false, 'Closed now · opens 9 am tomorrow'],
     // Thursday closes at 1:30 am on Friday; the night before Thursday it was closed.
     [24, '01:00', false, 'Closed now · opens 9 am'],
     [24, '23:00', true, 'Open until 1:30 am'],
-    [25, '15:00', true, 'Open until 12 am'],
+    [25, '15:00', true, 'Open 24 hours'],
   ])('on the %i at %s', (day, time, open, line) => {
     expect(says(day, time)).toEqual([open, line]);
   });
@@ -470,7 +470,7 @@ describe('opening hours', () => {
       { days: 'Tuesday', hours: '8 am to 12 pm, 2 pm to 8 pm', today: false },
       { days: 'Wednesday', hours: 'Closed', today: false },
       { days: 'Thursday', hours: '9 am to 1:30 am', today: false },
-      { days: 'Friday', hours: '12 am to 12 am', today: false },
+      { days: 'Friday', hours: 'Open 24 hours', today: false },
       { days: 'Saturday and Sunday', hours: 'Closed', today: true },
     ]);
   });

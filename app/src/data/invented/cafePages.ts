@@ -94,7 +94,8 @@ function plain(cafe: MapCafe): CafeDetails {
   return {
     description: null,
     address: `${cafe.area}, ${cafe.city}`,
-    photos: ['inside', 'counter'],
+    // A café without a card has sent the team nothing, so it has no photos either (8.14).
+    photos: hasCard(cafe) ? ['inside', 'counter'] : [],
     week: [{ days: 'Every day', hours: hoursText(cafe.opens, cafe.closes), today: true }],
     rewardText: hasCard(cafe) ? `${cafe.slots} punches = 1 standard drink` : null,
     scores:

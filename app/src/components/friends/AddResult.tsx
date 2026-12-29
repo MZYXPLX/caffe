@@ -169,7 +169,7 @@ export function addWords(outcome: AddOutcome, now: Date): Words {
     case 'check_in':
       return {
         icon: ScanLine,
-        title: 'This is a check-in code',
+        title: 'This is a punch card code',
         line: 'It is for the barista. Your friend code is in Profile, under Friends, My code.',
       };
     case 'not_ours':

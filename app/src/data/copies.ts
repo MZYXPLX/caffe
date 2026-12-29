@@ -43,6 +43,8 @@ export type Kept = {
    * somebody who was taken out must not find it on their phone.
    */
   hangouts: HangoutsTab;
+  /** The cafés they asked for a punch card at (8.15): asking cannot be taken back, so it stays true. */
+  cardAsks: string[];
   /** From the wallet's copy. */
   card: WalletCard;
   /** This launch only, as `community`. An event's page has no copy: it is all places and buttons. */
