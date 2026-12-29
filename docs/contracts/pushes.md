@@ -77,6 +77,10 @@ values ('walk_in', null, 'work', true, '30 minutes');
 | `season` (not sent) | season | xp | no | 12 hours |
 | `event` | events | events | yes | 3 hours |
 | `community` | none | events | no | 12 hours |
+| `hangout` | none | events | yes | 12 hours |
+| `payment` | none | events | yes | 12 hours |
+| `message` | none | messages | yes | 12 hours |
+| `walk_in` | none | work | yes | 30 minutes |
 | `review_reply` | none | events | no | 12 hours |
 | `organiser` | none | work | yes | 12 hours |
 | `owner` | none | work | yes | 12 hours |

@@ -78,6 +78,7 @@ The sheet and the page have the same two buttons:
 | Checked in | Show my card, Start a hangout | Start a hangout |
 | Your own hangout is on | Show my card, Open your hangout | Open your hangout |
 
+- A tap on the café's name or on the handle opens the full page too, at every text size. Screen readers say "Open the full page".
 - The rating is one line under the name: 4.6, #2 in Gulberg, 128 reviews.
 - A friend who is there: "Sana is here".
 - Location off: Route and Plan a hangout, with one line to turn location on.
@@ -191,7 +192,7 @@ As built, with "Going" fixed at the bottom of the page and the line "You get a t
 
 ## 17. The ticket and the door (J to S)
 **Guest**
-1. "Open my ticket" is on the event page, on Home and in the wallet. The code is made when the ticket opens and is replaced every 2 minutes. It works once. It is white, never pink.
+1. "Open my ticket" is on the event page and on Home. It is not in the wallet, which is for punch cards. The code is made when the ticket opens and is replaced every 2 minutes. It works once. It is white, never pink.
 2. After the scan their phone says "You're in".
 
 **Host or co-host, on their own phone.** Never the barista, never the counter phone.
@@ -248,6 +249,19 @@ Below it: rewards, your event, your cards. Nothing about XP, challenges or ranks
 
 ## 22. Notifications
 New ones: a friend started a hangout; somebody asks to join yours; a café you asked for has a punch card; the host's reminder to scan; marking by hand is open; for the team, an event at a café without a card. Gone: XP, seasons, challenges. A check-in never sends one.
+
+**Not on the server yet** (checked on 29 Dec 2026 against the test database; board 7.9 will have the full list):
+
+| Notification | Piece |
+|---|---|
+| "Juniper now has a punch card", to everybody who asked | 2 |
+| "Your hangout is in 2 hours" (only events have a reminder today, `event_soon`) | 4 |
+| A friend started a hangout | 4 |
+| A hangout ended because its starter left. Ending one by hand already tells the people in it (`end_hangout`); "I've left" does not exist yet | 4 |
+| The host's two reminders: to scan, and to mark by hand | 5b |
+| For the team: an event at a café without a card | 5a |
+
+Somebody asking to join a hangout is already told (`ask_hangout`).
 
 ## 23. The counter phone and staff
 - Stays: names and PINs, scan, drinks, redeem, undo, event requests for the owner. Adding a customer by phone number stays switched off.
