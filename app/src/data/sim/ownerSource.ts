@@ -14,7 +14,7 @@ import {
   setReply,
 } from './owner';
 import { cafeById, placeOf, type View } from './read';
-import { isOwnerAt, makeCounterCode, revokeCounterDevice } from './rules/counter';
+import { isOwnerAt, makeCounterCode, myOwnerPinIsSet, revokeCounterDevice } from './rules/counter';
 import { actOnWorld, currentWorld, loadWorld } from './store';
 import { groupShortCode } from '../../lib/shortCode';
 
@@ -80,11 +80,16 @@ export const simOwner: OwnerSource = {
   async counter(cafeId) {
     const { counter, auth } = await loadWorld();
     const cafe = cafeById(cafeId);
-    if (!cafe || !isOwnerAt(counter, auth.session?.userId ?? null, cafeId)) return null;
+    const me = auth.session?.userId ?? null;
+    if (!cafe || me === null || !isOwnerAt(counter, me, cafeId)) return null;
     const phones = counter.devices
       .filter((d) => d.cafeId === cafeId && d.revokedAt === null)
       .map((d) => ({ id: d.id, since: d.createdAt, lastUsedAt: null }));
-    return { cafeName: cafe.name, phones: phones.reverse() };
+    return {
+      cafeName: cafe.name,
+      phones: phones.reverse(),
+      myPinIsSet: myOwnerPinIsSet(counter, me, cafeId),
+    };
   },
   makeCounterCode: (cafeId) =>
     actOnWorld<OwnerResult<CounterCode>>((world) => {

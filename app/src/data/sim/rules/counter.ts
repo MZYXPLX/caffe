@@ -49,6 +49,12 @@ export const isOwnerAt = (counter: CounterPart, userId: string | null, cafeId: s
   userId !== null &&
   staffAt(counter, cafeId).some((s) => s.role === 'owner' && s.userId === userId);
 
+/** my_owner_pin_is_set, for a current owner of the café. */
+export const myOwnerPinIsSet = (counter: CounterPart, userId: string, cafeId: string): boolean =>
+  staffAt(counter, cafeId).some(
+    (s) => s.role === 'owner' && s.userId === userId && counter.staff[s.id]!.pin !== null,
+  );
+
 /** A new counter phone for a café, with nobody asked: the preview page's, or an owner's below. */
 export function addCounterDevice(
   counter: CounterPart,

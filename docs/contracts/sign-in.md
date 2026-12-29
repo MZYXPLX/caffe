@@ -124,6 +124,7 @@ Nobody signs in on it any more.
 | Function | Who | |
 |---|---|---|
 | `make_counter_code(p_cafe_id uuid)` | The café's owner, on their own phone, in Manage café | `{"code": "K7P4-8QMX", "expires_at": "..."}`. 10 minutes. A new code replaces the last one, so call it when they tap, not when the screen opens. `42501` for anybody else. |
+| `my_owner_pin_is_set(p_cafe_id uuid)` | The café's owner, on their own phone, in Manage café | `true` or `false`: whether the caller has a PIN of their own at this café. Another owner's does not count, nor their own at another café. `42501` for anybody else. On `false` the page says not to use the code on this phone, because their PIN is what turns counter mode off there. |
 | `use_counter_code(p_code text)` | The counter phone, signed out | A status, see below. |
 | `counter_turn_off(p_counter_secret text, p_staff_id uuid, p_pin text)` | The counter phone, signed out | One row: `status`, `locked_until`, `attempts_left`. See "Turning it off" below. |
 

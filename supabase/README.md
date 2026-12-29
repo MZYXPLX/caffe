@@ -959,6 +959,7 @@ Migration `20261223110000_owner_area.sql`, for "Manage café" (14.1, 14.2, 14.8,
 |---|---|
 | `owner_cafes()` | `id`, `name` of the live cafés they own; none means no "Manage café" |
 | `owner_cafe(cafe)` | first week or the week's numbers, reviews, look, punch card, staff names |
+| `my_owner_pin_is_set(cafe)` | `true` or `false`: whether the caller has a PIN of their own at this café. For the page that makes the counter code |
 | `owner_look(cafe)` | the look and `next_change_at`, null when it may change now |
 | `owner_save_look(cafe, building, paint)` | the same; `CF031` within 30 days of the owner's last change, `CF032` for the same look |
 | `owner_event_perk(event)`, `owner_set_event_perk(event, perk)` | `none` or `double_punch`; `CF033` once the event has started or is not waiting or confirmed |

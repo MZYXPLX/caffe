@@ -62,6 +62,17 @@ async function bilalHas(change: (now: number) => Partial<SimStaff>) {
   });
 }
 
+/** Hina on her own phone, making the counter code before the team has given her a PIN. */
+async function hinaWithoutPin() {
+  await playAsCustomer(HINA.id);
+  updateWorld(({ counter }) => {
+    const hina = counter.staff.hina;
+    return hina
+      ? { counter: { ...counter, staff: { ...counter.staff, hina: { ...hina, pin: null } } } }
+      : null;
+  });
+}
+
 /** Nobody on Grove's staff yet. */
 async function noStaff() {
   await atCounter();
@@ -232,6 +243,10 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
         () => playAsCustomer(HINA.id),
         () => ({ pathname: '/owner/[cafeId]/counter', params: { cafeId: GROVE } }),
       ),
+      board('15.1 Counter phone, the owner has no PIN', hinaWithoutPin, () => ({
+        pathname: '/owner/[cafeId]/counter',
+        params: { cafeId: GROVE },
+      })),
       board('15.6 Counter, tap your name', atCounter, () => counter()),
       board('15.7 Counter, locked after 10 minutes', atCounter, () => counter({ preview: 'idle' })),
       board('15.8 Counter, no staff yet', noStaff, () => counter()),
