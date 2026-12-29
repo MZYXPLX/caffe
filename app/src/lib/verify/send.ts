@@ -8,6 +8,7 @@ import type {
   VerificationTry,
 } from '../../data/types/verification';
 import type { ReadyPhoto } from '../../data/types/people';
+import { trace } from './trace';
 
 export type Parcel = {
   attempt: VerificationTry;
@@ -34,21 +35,26 @@ export async function sendParcel(
   // was sent already and only the answer was lost.
   if (!arrived.picture) {
     onProgress(0);
+    trace(`Picture going, ${Math.round((picture.bytes?.length ?? 0) / 1024)} KB`);
     const done = await source.sendPicture(attempt, picture);
+    trace(`Picture: ${done.ok ? 'arrived' : done.reason}`);
     if (!done.ok && done.reason !== 'closed') return done;
     arrived.picture = true;
   }
   onProgress(PICTURE_SHARE);
   if (!arrived.video) {
+    trace('Video going');
     const done = await source.sendVideo(attempt, video, (share) =>
       onProgress(PICTURE_SHARE + share * (1 - PICTURE_SHARE)),
     );
+    trace(`Video: ${done.ok ? 'arrived' : done.reason}`);
     if (!done.ok && done.reason !== 'closed') return done;
     arrived.video = true;
   }
   onProgress(1);
   const { minSeconds, maxSeconds } = attempt.video;
   const sent = await source.send(attempt, woman, within(video.seconds, minSeconds, maxSeconds));
+  trace(`Request: ${sent.ok ? 'taken' : sent.reason}`);
   // The server has no such file after all: the next try sends it again.
   if (!sent.ok && sent.reason === 'no_picture') arrived.picture = false;
   if (!sent.ok && sent.reason === 'no_video') arrived.video = false;

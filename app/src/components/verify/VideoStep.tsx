@@ -13,6 +13,7 @@ import {
 } from '../../data';
 import { getAppEnv } from '../../lib/appEnv';
 import { cameraAllowed } from '../../lib/verify/cameraAllowed';
+import { trace } from '../../lib/verify/trace';
 import { failedText } from '../../lib/connection';
 import { haptics } from '../../lib/haptics';
 import {
@@ -178,10 +179,14 @@ export function VideoStep({
       if (timed !== null && !reads.current) at = { ...at, hint: null };
       if (attempt || at.hint !== before.hint) setTick({ now: at, time });
       if (!attempt || at.state === 'going') {
-        if (at.index !== before.index) haptics.light();
+        if (at.index !== before.index) {
+          trace(`Turn ${at.index} of ${attempt?.turns.length ?? 0} done`);
+          haptics.light();
+        }
         return;
       }
       clearInterval(timer);
+      trace(at.state === 'missed' ? 'A turn was missed' : 'Every turn done');
       if (at.state === 'missed') return stop('missed');
       haptics.success();
       ending.current = true;
@@ -352,6 +357,7 @@ export function VideoStep({
                 setLive(true);
               }}
               onFaces={(faces) => {
+                if (!reads.current) trace('First word about faces');
                 reads.current = true;
                 seen.current = { faces, at: Date.now() };
                 if (phone && getAppEnv() !== 'prod') setAngle(faces[0]?.yaw ?? null);

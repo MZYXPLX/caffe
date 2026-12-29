@@ -67,7 +67,7 @@ Drawing a QR code needs nothing new: `src/components/ui/QrCode.tsx` does it. Sca
 - Which way is positive can differ between the platforms, and the front camera's picture is mirrored. Check left and right on a real phone of each kind before trusting them.
 - **Not proven yet:** no simulator or CI machine has a camera, so recording and detecting together is what both packages are built for, not something we have seen. Try it first on the owner's two phones. If a weak Android phone cannot do both, record while asking for the turns on a timer, and let the reviewer judge: the reviewer decides anyway.
 - Do not use `expo-camera` and this camera on screen at the same time.
-- Watching the video back in the app is not included (`expo-video` is left out).
+- Playing the video back in the app is not included (`expo-video` is left out). Do not use Skia's `useVideo` or `Skia.Video` on Android: the app is made for Android 24 and up, Skia's player needs 26, and asking for it closes the app (`docs/AUDIT-FINDINGS.md`, finding 1). Android shows one picture out of the video, which React Native's own `Image` reads from the file.
 
 ## Chat
 

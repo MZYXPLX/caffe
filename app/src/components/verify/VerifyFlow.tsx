@@ -17,6 +17,7 @@ import { haptics } from '../../lib/haptics';
 import { afterVerify } from '../../lib/verify/gate';
 import { deleteRecording } from '../../lib/verify/recordings';
 import type { Parcel } from '../../lib/verify/send';
+import { endTrace, forgetTrace, lastTrace, trace } from '../../lib/verify/trace';
 import { VerifyOutline } from '../outlines/verify';
 import { PeopleScreen, PeopleTop } from '../people/parts';
 import { ReadFailed } from '../states';
@@ -25,6 +26,7 @@ import { say } from './parts';
 import { PictureStep } from './PictureStep';
 import { ChangeScreen, OfferScreen, StandingScreen, WomanStep } from './screens';
 import { LookStep, SendStep } from './SendStep';
+import { VideoReport } from './VideoReport';
 import { VideoStep } from './VideoStep';
 
 export type Step = 'picture' | 'woman' | 'video' | 'look' | 'send';
@@ -59,6 +61,8 @@ export function VerifyFlow({
   const [byItself, setByItself] = useState(board?.go ?? false);
   /** What the server said to the video just sent, until the next read has it too. */
   const [answer, setAnswer] = useState<{ mine: MyVerification; over: unknown } | null>(null);
+  /** Test builds: how far the last video came, when it never ended. */
+  const [report, setReport] = useState(lastTrace);
   const read = loaded.status === 'ready' && loaded.asOf === undefined ? loaded.data : null;
   const mine = answer && answer.over === read ? answer.mine : read;
 
@@ -87,6 +91,7 @@ export function VerifyFlow({
   // The answer may have come while the app was away.
   useEffect(() => {
     const watch = AppState.addEventListener('change', (state) => {
+      trace(`The app is ${state}`);
       if (state === 'active') verificationData().refresh();
     });
     return () => watch.remove();
@@ -107,6 +112,7 @@ export function VerifyFlow({
   useEffect(
     () => () => {
       if (held.current) deleteRecording(held.current);
+      endTrace();
       afterVerify(verified.current);
     },
     [],
@@ -171,6 +177,17 @@ export function VerifyFlow({
   );
 
   const content = () => {
+    if (report && step === null) {
+      return (
+        <VideoReport
+          text={report}
+          onDone={() => {
+            forgetTrace();
+            setReport(null);
+          }}
+        />
+      );
+    }
     if (step !== null && scene) {
       if (step === 'picture') {
         return (
@@ -220,6 +237,7 @@ export function VerifyFlow({
             parcel={parcel}
             onSent={(sent) => {
               drop();
+              endTrace(true);
               haptics.success();
               say('Your video is sent');
               setAnswer({ mine: sent, over: read });
