@@ -15,7 +15,8 @@ concurrency:
 jobs:
   tour:
     name: Click through the admin
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.57 has no browser for the newer runner.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
