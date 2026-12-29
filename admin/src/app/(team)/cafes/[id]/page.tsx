@@ -90,9 +90,6 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
             {cafe.brands?.name} · {cafe.area} <StatusChip status={cafe.status} />
           </p>
         </div>
-        <Link href={`/cafes/${cafe.id}/cards`} className="button secondary">
-          Printed cards
-        </Link>
       </div>
 
       <section className="card" aria-labelledby="staff-title">

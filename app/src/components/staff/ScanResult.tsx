@@ -13,13 +13,12 @@ import {
   previewLine,
   punchCount,
   rewardLine,
-  xpLine,
-  xpPreview,
 } from '../../lib/staffCopy';
 import type { CardReward, CardState, ScanOk } from '../../lib/staffVisits';
 import { colors, radii, space } from '../../theme';
 import { InitialsCircle } from '../counter/InitialsCircle';
 import { useCounterBack } from '../counter/useCounterBack';
+import { PHONE_CODES } from '../../lib/phoneCodes';
 import { ErrorLine } from '../ErrorLine';
 import { Body, Button, Card, Heading, Icon, PunchCups, Sparkle, Stepper, Text } from '../ui';
 import { FadeIn, NoteBox, StaffPage, type StaffScreen } from './StaffFrame';
@@ -84,7 +83,6 @@ export function ScanResult({
   const retrying = useRef(false);
   const reward = used ? undefined : card.rewards[0];
   const cups = cardCups(card, used ? 0 : drinks);
-  const xp = xpPreview(drinks, scan.xpDrinksLeft, scan.firstVisit);
 
   // Once Add or Redeem is sent it cannot be taken back here, so Back waits too.
   useCounterBack(working ? () => {} : null);
@@ -202,7 +200,7 @@ export function ScanResult({
           <View style={styles.flex}>
             <Heading level="cafeName">{scan.customerName}</Heading>
             <Body small color="textMuted" tabular>
-              {customerLine(scan.phoneMasked, scan.memberSince)}
+              {customerLine(PHONE_CODES ? scan.phoneMasked : null, scan.memberSince)}
             </Body>
           </View>
         </View>
@@ -240,10 +238,7 @@ export function ScanResult({
               }}
             />
             <Body small color="textMuted" tabular testID="scan-preview">
-              {previewLine(card, drinks)}{' '}
-              <Text variant="small" color="cyan" tabular>
-                {xpLine(scan.customerName, xp)}
-              </Text>
+              {previewLine(card, drinks)}
             </Body>
           </View>
         </>

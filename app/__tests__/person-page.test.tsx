@@ -85,7 +85,7 @@ describe("somebody's page", () => {
   it('shows their page, and never a phone number', async () => {
     await show('7.12 Person page');
     expect(screen.getByLabelText('Omar Farooq')).toBeOnTheScreen();
-    expect(screen.getByLabelText('1,240 XP this season, rank: #31 in Lahore')).toBeOnTheScreen();
+    expect(screen.queryByTestId('page-season')).toBeNull();
     expect(screen.getByText('You are both in Margin Notes')).toBeOnTheScreen();
     expect(screen.getByLabelText('On Commotion since: June 2026')).toBeOnTheScreen();
     expect(screen.getByLabelText('Photo 6 of 6, placeholder')).toBeOnTheScreen();
@@ -96,7 +96,7 @@ describe("somebody's page", () => {
     await show('7.13 Person page, little added');
     expect(screen.queryByTestId('page-tick')).toBeNull();
     expect(screen.queryByText('Communities')).toBeNull();
-    expect(screen.getByText('Not ranked yet')).toBeOnTheScreen();
+    expect(screen.queryByText('Not ranked yet')).toBeNull();
     await show('7.14 Person page, no photo');
     expect(screen.getByText('MI', { includeHiddenElements: true })).toBeOnTheScreen();
   });

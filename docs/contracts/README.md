@@ -10,7 +10,6 @@ What the server answers, for whoever builds a screen or another server job on it
 | [`pushes.md`](pushes.md) | How any job tells a person something, and what a locked screen may say |
 | [`verification.md`](verification.md) | Verifying people: the app's part, the reviewers' page, and the files that have to go |
 | [`friends.md`](friends.md) | Friends by a code, and sharing an order's punches with them |
-| [`one-time-cards.md`](one-time-cards.md) | Printed cards for bills paid at the table: the counter, the customer and the team |
 | [`chat.md`](chat.md) | Chats between two friends and in a hangout: messages, photos, reactions, reports, and what is kept for how long |
 | [`hangouts.md`](hangouts.md) | Hangouts: starting, asking and answering, who gets the place, leaving, reports, and the group chat |
 | [`communities.md`](communities.md) | Following a community and its alerts, its photos and mark, invite links, where it meets, its past events |

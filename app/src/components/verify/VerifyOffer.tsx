@@ -14,7 +14,7 @@ import { resultMayOpenOver } from '../season/SeasonResultOpener';
 const isSignIn = (path: string) => path === '/sign-in' || path.startsWith('/sign-in/');
 /** Not over sign-in, the counter, the preview page, a question about the phone, or a link on its way. */
 const mayOfferOver = (path: string): boolean =>
-  resultMayOpenOver(path) && !path.startsWith('/ask-') && !path.startsWith('/c/');
+  resultMayOpenOver(path) && !path.startsWith('/ask-');
 
 export function VerifyOffer() {
   const { status, userId } = useAuth();

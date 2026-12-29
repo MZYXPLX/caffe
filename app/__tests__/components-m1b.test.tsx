@@ -72,16 +72,10 @@ describe('Text scaling', () => {
 });
 
 describe('TabBar', () => {
-  it('has the five tabs in order', async () => {
+  it('has the four tabs in order', async () => {
     await render(<TabBar active="explore" />);
-    expect(TABS.map((t) => t.label)).toEqual([
-      'Home',
-      'Explore',
-      'Communities',
-      'Hangouts',
-      'Leaderboard',
-    ]);
-    expect(screen.getAllByRole('tab')).toHaveLength(5);
+    expect(TABS.map((t) => t.label)).toEqual(['Home', 'Explore', 'Communities', 'Hangouts']);
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
   });
 
   it('marks the active tab selected, with a white 600 label, not filled', async () => {
@@ -111,8 +105,8 @@ describe('TabBar', () => {
   it('calls onSelect with the tab key', async () => {
     const onSelect = jest.fn();
     await render(<TabBar active="home" onSelect={onSelect} />);
-    await fireEvent.press(screen.getByRole('tab', { name: 'Leaderboard' }));
-    expect(onSelect).toHaveBeenCalledWith('leaderboard');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Hangouts' }));
+    expect(onSelect).toHaveBeenCalledWith('hangouts');
   });
 });
 

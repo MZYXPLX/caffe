@@ -71,7 +71,7 @@ describe('6.9 from the map', () => {
     mockParams = { why: 'checkIn', next: '/check-in?cafe=grove-coffee' };
     await withAuth(<SignInScreen />);
     expect(screen.getByText('Sign in to check in')).toBeOnTheScreen();
-    expect(screen.getByText(/you are 18 or over and agree to the/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/you are 18 or over and agree to the/)).toBeOnTheScreen();
     expect(screen.queryByTestId('phone-input')).toBeNull();
     await pick('google');
     await waitFor(() =>
@@ -101,7 +101,9 @@ describe('6.9 from the map', () => {
     await setConnection('offline');
     await withAuth(<SignInScreen />);
     await pick('google');
-    expect(await screen.findByTestId('sign-in-error')).toHaveTextContent(/connection/i);
+    expect(await screen.findByTestId('sign-in-error')).toHaveTextContent(
+      'That did not work. Check your internet and try again.',
+    );
     expect(mockRouter.push).not.toHaveBeenCalled();
     expect(currentWorld()!.auth.session).toBeNull();
     await setConnection('online');

@@ -23,6 +23,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { CheckInVisit } from '../../data';
 import { landPunches, type PunchLanding } from '../../lib/checkIn';
 import { clock } from '../../lib/dates';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { haptics } from '../../lib/haptics';
 import { easing, fadeTo, springTo, timeTo } from '../../lib/motion';
 import { useReduceMotion } from '../../lib/useReduceMotion';
@@ -258,7 +259,7 @@ export function SuccessView({
           </View>
           <Heading level="cafeName">{headline}</Heading>
           <Body small color="textMuted">
-            {`${visit.printed ? 'From a printed card' : `Confirmed by ${visit.confirmedBy} at the counter`} · ${clock(new Date(visit.at))}`}
+            {`Confirmed by ${visit.confirmedBy} at the counter · ${clock(new Date(visit.at))}`}
           </Body>
         </View>
 
@@ -266,7 +267,9 @@ export function SuccessView({
 
         {land.rewards > 0 ? <RewardReady visit={visit} land={land} motion={motion} /> : null}
 
-        <XpEarned visit={visit} start={motion.landed} reduceMotion={motion.reduceMotion} />
+        {LEADERBOARD_SHOWN ? (
+          <XpEarned visit={visit} start={motion.landed} reduceMotion={motion.reduceMotion} />
+        ) : null}
 
         {onShare ? (
           <Button

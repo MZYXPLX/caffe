@@ -28,7 +28,17 @@ This is the brief for every Claude Code session on this project, whoever is runn
 
 The design sheet is the app's default spec for screens, flows, copy and behaviour (D72). When it and this file disagree on how something looks, the sheet wins. When they disagree on a rule, this file wins; record the conflict in `docs/DECISIONS.md` and ask the project owner. Where an older board copy in `design/canvas/` says Caffe, the app says Commotion (D1).
 
-Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (version `1797715639-3fa3` on 20 Dec 2026, which is also the copy in `design/`; it holds the changes of 19 and 20 Dec 2026, see `design/README.md` and D98). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
+Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (version `1798143293-275a` on 25 Dec 2026, which is also the copy in `design/`; it holds the changes since 19 Dec 2026, see `design/README.md` and D98). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
+
+## Launch changes of 26 Dec 2026 (D144 to D150)
+
+The owner changed what the launch holds. Where this section and a rule below disagree, this section wins; each rule is rewritten when its part is built. Details for the builders: `docs/LAUNCH-CHANGES.md`.
+
+- **The test for every feature:** it makes it easier for people to meet, or gives them a reason to come to a café.
+- **Out for good:** one-time cards (D145).
+- **Hidden at launch, code kept (D146):** the Leaderboard tab with the ranking of people, challenges and season results, and every mention of XP, seasons and challenges, also in notices and on the map (no cyan rings). Four tabs: Home, Explore, Communities, Hangouts. The server keeps counting. Café rankings stay. Everything below about XP, seasons, challenges and the leaderboard describes the kept code.
+- **Baristas do not handle event guests (D148):** the counter phone has no event check-in, walk-ins or full events. The host scans people's tickets, at any café. Not built yet.
+- **Decided, not built yet:** opening on Explore, every café on the map and the line above it (D147), the community ranking in the Communities tab (D149), "Check in" as its own button and friends at a café (D150).
 
 ## The product
 
@@ -64,9 +74,9 @@ Punches and XP come from the same visit but are separate currencies. Never merge
 
 - **Customers:** see cafés on a map, check in, collect punches, redeem rewards, review cafés, follow their season rank and challenges, join communities and go to their events, start and join hangouts, and add friends, share punches and chat with them.
 - **Baristas:** use staff mode on the café's shared counter phone (D44).
-  - The counter phone is set up once for the café, with a code the owner shows on their own phone (D120). At the start of a shift a barista taps their name and enters their 4-digit PIN; the phone locks back to the name list at the end of the shift or after idle time. Every punch records the barista who gave it.
+  - The counter phone is set up once for the café, with a code the owner shows on their own phone: Profile, Manage café, then Counter phone (D120). The code is typed, not scanned: 8 letters and numbers, good once, for 10 minutes, and dead after five wrong tries. At the start of a shift a barista taps their name and enters their 4-digit PIN; the phone locks back to the name list at the end of the shift or after idle time. Every punch records the barista who gave it.
   - Scan the customer's code, set the number of drinks and confirm. That is two taps.
-  - Redeem rewards, and switch on one-time cards for bills paid at the table (D131).
+  - Redeem rewards.
   - Undo the last punch within 10 minutes.
   - A barista's PIN unlocks counter jobs only, never owner actions.
 - **Café owners:** one role, `owner`, with the same counter jobs plus owner actions: accept or decline event requests, set event perks, reply to and report reviews, and see the café's numbers.
@@ -83,7 +93,6 @@ Everyone signs in with Google or Apple. One line under the buttons says 18 or ov
 **At the café (D131):**
 1. A printed QR code on the tables and the counter opens the right store.
 2. The customer signs in, and the barista scans them as usual, often when they pay on leaving.
-3. When the bill is paid at the table, staff switch on a one-time card and the customer scans it that day.
 
 Adding a customer by phone number is switched off.
 
@@ -96,7 +105,7 @@ Adding a customer by phone number is switched off.
 
 ### Check-in
 - The pass is a TOTP-style code from a per-device secret, with a 30-second window, and works offline.
-- Staff scan the customer; customers never scan the café. The one exception is a one-time card.
+- Staff scan the customer; customers never scan the café.
 - Each code window is accepted once. A repeat scan returns the first result.
 - Max drinks per scan: 20 (per-café setting), so one scan covers a group order. A full card turns into a reward and the rest of the drinks go on a new card.
 - Group orders: the barista either scans the payer for all the drinks, or scans each friend who has the app for their own drinks. The payer can share the punches with friends afterwards.
@@ -114,10 +123,6 @@ Adding a customer by phone number is switched off.
 - After an order, the payer can share its punches with chosen friends, within 24 hours of the punch and once only. Punches on the new card go first. Punches in a full card can be shared until the reward is collected, with a warning that the reward goes away.
 - Only the punch moves; XP and the visit stay with the payer. Every share is recorded.
 - A barista's undo still works and takes a shared punch back from the friend. Staff cannot receive shared punches from their own café.
-
-### One-time cards (D131)
-- Staff switch a printed card on with the number of drinks. The customer scans it once, that day only. The app records who switched it on.
-- The same limits and flags as a scan. It never counts as attending an event.
 
 ### XP
 - 10 XP per drink.
@@ -226,7 +231,7 @@ Adding a customer by phone number is switched off.
 - Help is answered on WhatsApp, 12 to 8 pm every day, within a day. Until there is a real number the button is hidden in production, and launch needs one. The support email, hello@thecommotion.app, shows nowhere until the owner says it works (D132).
 
 ### Server-side only
-Every change to punches, rewards, XP or attendance, including shared punches and one-time cards, runs in one database transaction on the server. So do verification decisions and paid places. The app never writes these tables directly.
+Every change to punches, rewards, XP or attendance, including shared punches, runs in one database transaction on the server. So do verification decisions and paid places. The app never writes these tables directly.
 
 ## Architecture
 
@@ -260,7 +265,7 @@ Tables from D120 to D131 are the plan; `docs/contracts/` has the exact ones once
 - `communities`, `community_roles`, `community_members`, `invites`, `announcements`
 - `events` (price, refund rule, women only, walk-ins), `event_rsvps`, `event_payments`, `event_attendance`, `community_season_totals`
 - `verifications` and its counts; private storage for the videos, emptied after each decision
-- `friendships`, `punch_shares`, `one_time_cards`
+- `friendships`, `punch_shares`
 - `hangouts` and their requests; `chats`, `chat_members`, `chat_messages`
 
 ## Design rules
@@ -280,7 +285,7 @@ The app is dark only in Phase 1: an isometric night map of quiet streets, where 
 | pink | `#FF7ABF` | Punch cards, rewards and the check-in pass timer. Nothing else. |
 | white | `#DDE3E7` | Cafés, ratings, ranks, reviews. Nothing else. |
 | cyan | `#74E4DF` | XP, leaderboard, challenges. Nothing else. |
-| action | `#962D4F` | Burgundy. The one primary button on a screen (white text) and the staff mode band |
+| action | `#962D4F` | Burgundy. The one primary button on a screen (white text), the staff mode band and the logo |
 | caution | `#F2B66D` | Closing soon, reward ending, waiting on someone |
 | danger | `#FF8F8F` | Errors, and buttons that delete or cancel |
 | open | `#61B8B2` on `#29342D` | Not used now: the "Open" chip is plain, white text on surface-inner (3.1) |
@@ -292,6 +297,13 @@ Lime is gone (D66). Building paints, used only on a café's building and never f
 - **Status never touches the building.** It shows on the cup sign, the name label and the ring: pink where you hold a card, cyan for the nearest cafés you still need for a challenge, as many as are left to do (D107), white for every other café.
 - Closed dims the whole café and turns its lights off. What is going on (a reward waiting, for example) is drawn into the scene, never stuck on as a badge. At most two additions on one café, the first two that are true in this order: reward ready, event tonight (verified people only, D125), closing soon (30 minutes), busy (10 or more check-ins in the last hour), top rated (top 3 in the neighbourhood by score, 5 or more reviews), popular (top 3 in the neighbourhood by check-ins this month), new (first 30 days). Top rated and popular show only in neighbourhoods with 10 or more partner cafés.
 - The same icon is used on the map, in lists, on cards and in headers, at any size.
+
+### Logo (D137)
+Board 2.5 has the versions and the sizes; `design/logo/README.md` has the files.
+- **Centred logo:** on the opening screen (6.17), its name about two thirds of the screen wide, and at the same size on sign-in and its states (6.9, 6.12 to 6.16). When the screen is short the logo shrinks first, so the buttons never leave it. No logo on 6.8, 6.10 and 6.11.
+- From the opening screen to sign-in the logo moves up from the middle to its place without changing size: 400 ms, in-out (default), and a cut with reduced motion.
+- **Icon alone:** 24px and white beside "Explore cafés" in the top bar (3.13). It stays when the text is at its largest.
+- Use the files as they are, with a clear space of at least one o around the logo and nothing behind it. Every other cup in the app is a coffee or a punch, never the logo.
 
 ### Punch cards
 - Each slot is a coffee cup (D53): full and grey (`text-muted` outline, coffee `#5C6670`, steam at card size) until punched, empty and pink once punched. The next cup to fill is drawn in `text` white with a 2px ring at card size. Slots never name a drink.
@@ -333,7 +345,7 @@ Board 19.1 lists every interaction with its token, interruption, haptic and redu
 - **Springs (response, damping ratio):** sheet 0.38 s, 0.9; camera 0.5 s, 1; page 0.36 s, 1; snap (small controls) 0.26 s, 0.92.
 - **Press:** scale 0.97 and opacity 0.88 within one frame; 8px of movement cancels it. Flick: 500 px/s moves the sheet one stop. A swipe on the map, once it has moved 12px, moves the map exactly one café however long or fast it is, on the camera spring, the same move as tapping a café further away; a new swipe while it moves goes one café on from where it is heading. Ends stretch (sheet 0.3; map 0.35 up to half a row, following the finger only there, and springing back on release).
 - **Set moments:** a punch lands at 240 ms per cup, 80 ms apart; XP counts up over 400 ms.
-- **Haptics:** light (sheet to peek, toggle, stepper, banner, pull to refresh), medium (staff Undo), success (punch, reward ready, check-in, redeem, staff Confirm), warning (refused scan, wrong code, expired pass). None on scrolling, swiping, panning or ordinary taps.
+- **Haptics:** light (sheet to peek, toggle, stepper, banner, pull to refresh), medium (staff Undo), success (punch, reward ready, check-in, redeem, staff Confirm), warning (refused scan, wrong PIN or counter code, expired pass). None on scrolling, swiping, panning or ordinary taps.
 - **Reduced motion:** cuts and 120 ms fades only; the map cuts from café to café; the pass timer still runs.
 - **Never:** confetti, parallax, scroll-triggered animation, cursor effects, or a new accent colour for motion. Staff mode is faster and plainer: no stagger, no overshoot.
 - **Accessibility:** every café has a spoken label, for example "Grove Coffee, your card, 4 min walk, open until 6 pm". The map offers Next café and Previous café actions.
@@ -363,7 +375,7 @@ Sixteen milestones, about 25 weeks for one developer: setup, design system in co
 
 **Screens first (D51).** After the loyalty backend, every remaining screen is built in the real app with invented data (S0 to S5 in `docs/MILESTONES.md`) and checked by the owner on their phone through preview updates (D52), before its server work and before costly integrations (WhatsApp and SMS for real numbers, push, invite links, monitoring). Screens read data through the app's data layer, so connecting them later swaps the source, not the screen. Invented data appears only in dev and staging builds, never in production. Server work already built stays connected.
 
-**Build order since 23 Dec 2026 (D119).** Fourteen jobs, in `docs/MILESTONES.md`: speed; sign-in and iPhone; notifications; verification; events; friends, shared punches and chat; hangouts; one-time cards. Verification, friends, chat, paid events and one-time cards are not on the design sheet: build them from existing parts and rules, and show the owner each new screen in a preview.
+**Build order since 23 Dec 2026 (D119).** Fourteen jobs, in `docs/MILESTONES.md`: speed; sign-in and iPhone; notifications; verification; events; friends, shared punches and chat; hangouts; one-time cards (dropped, D145). Verification, friends, chat and paid events are not on the design sheet: build them from existing parts and rules, and show the owner each new screen in a preview.
 
 **Phase 1 is complete** four weeks after launch, when all five of these hold:
 - crash-free sessions above 99.5%;

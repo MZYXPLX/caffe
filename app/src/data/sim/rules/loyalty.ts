@@ -298,7 +298,6 @@ export function staffScan(
   const phone = people.accounts.find((a) => a.id === pass.userId)?.phone ?? null;
   return {
     status: 'ok',
-    // The id lets the counter ask what this scan means at an event on now (17.2 to 17.4).
     customer: { id: pass.userId, display_name: customerName(people, pass.userId) },
     card: cardState(loyalty, pass.userId, brand, now),
     is_staff_here: isBrandStaff(pass.userId, brand),

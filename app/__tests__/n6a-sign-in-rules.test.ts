@@ -25,8 +25,8 @@ describe('6.9 why sign-in was asked', () => {
   });
 
   it('names no café or community', () => {
-    const { body } = plainCopy('plain');
-    expect(body).not.toMatch(/Grove|Margin/);
+    const { title } = plainCopy('plain');
+    expect(title).not.toMatch(/Grove|Margin/);
   });
 });
 

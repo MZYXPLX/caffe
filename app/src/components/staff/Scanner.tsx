@@ -11,7 +11,6 @@ import {
   FlashlightOff,
   LogOut,
   ScanLine,
-  Tickets,
   Undo2,
   UserPlus,
 } from 'lucide-react-native';
@@ -32,7 +31,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAppEnv } from '../../lib/appEnv';
 import { COUNTER_PATH } from '../../lib/counterMode';
 import { PHONE_CODES } from '../../lib/phoneCodes';
-import { checkInOnly, type LastVisit } from '../../lib/staffCopy';
+import type { LastVisit } from '../../lib/staffCopy';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { InitialsCircle } from '../counter/InitialsCircle';
 import { IconTile } from '../counter/CounterPage';
@@ -49,15 +48,13 @@ export type ScannerProps = StaffScreen & {
   displayName: string;
   /** The last visit this phone recorded, offered for undo while it is recent. */
   lastVisit: LastVisit | null;
-  /** Said once under the camera, after an undo or a check-in without a drink. */
+  /** Said once under the camera, after an undo or an answered event request. */
   notice?: ScannerNotice;
   /** Opens as if the phone had refused the camera (board 12 of the preview page). */
   cameraOff?: boolean;
   /** Called once with the text of the code read. */
   onScanned: (payload: string) => void;
   onAddCustomer: () => void;
-  /** The printed cards that are on or were used. */
-  onPrintedCards?: () => void;
   onOpenUndo: () => void;
   onEndShift: () => void;
   /** Opens the codes to scan without a camera. On the simulated world only. */
@@ -77,7 +74,6 @@ export function Scanner({
   cameraOff = false,
   onScanned,
   onAddCustomer,
-  onPrintedCards,
   onOpenUndo,
   onEndShift,
   onSimulate,
@@ -157,23 +153,7 @@ export function Scanner({
               onPress={onAddCustomer}
             />
           ) : null}
-          {/* Above the printed cards: it is only there for ten minutes, so it is never below the fold. */}
-          {minutesLeft > 0 ? (
-            <UndoLink
-              what={lastVisit && checkInOnly(lastVisit) ? 'check-in' : 'punch'}
-              minutesLeft={minutesLeft}
-              onPress={onOpenUndo}
-            />
-          ) : null}
-          {onPrintedCards ? (
-            <Button
-              testID="scanner-printed"
-              variant="secondary"
-              icon={Tickets}
-              label="Printed cards"
-              onPress={onPrintedCards}
-            />
-          ) : null}
+          {minutesLeft > 0 ? <UndoLink minutesLeft={minutesLeft} onPress={onOpenUndo} /> : null}
           <Button
             testID="counter-end-shift"
             variant="secondary"
@@ -239,8 +219,7 @@ function LiveCamera({
             {"Scan the customer's code"}
           </Heading>
           <Body small color="textMuted" style={styles.centre}>
-            It is on their Check in screen and changes every 30 seconds. Printed cards scan here
-            too.
+            It is on their Check in screen and changes every 30 seconds.
           </Body>
         </View>
       </>
@@ -399,21 +378,13 @@ function Corners() {
   );
 }
 
-function UndoLink({
-  what,
-  minutesLeft,
-  onPress,
-}: {
-  what: 'punch' | 'check-in';
-  minutesLeft: number;
-  onPress: () => void;
-}) {
+function UndoLink({ minutesLeft, onPress }: { minutesLeft: number; onPress: () => void }) {
   const { focused, focusHandlers } = useFocusRing();
   return (
     <Pressable
       testID="scanner-undo"
       accessibilityRole="button"
-      accessibilityLabel={`Undo last ${what}, ${minutesLeft} min left`}
+      accessibilityLabel={`Undo last punch, ${minutesLeft} min left`}
       onPress={onPress}
       {...focusHandlers}
       style={({ pressed }) => [
@@ -424,7 +395,7 @@ function UndoLink({
     >
       <Icon icon={Undo2} size="inline" />
       <Text weight="semibold" tabular style={styles.undoText}>
-        {`Undo last ${what} `}
+        {'Undo last punch '}
         <Text color="textMuted">{`· ${minutesLeft} min left`}</Text>
       </Text>
     </Pressable>

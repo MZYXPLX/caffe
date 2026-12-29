@@ -57,7 +57,7 @@ import {
 import { getAppEnv } from '../lib/appEnv';
 import { COUNTER_PATH, startAt, useCounterMode } from '../lib/counterMode';
 import { clock, longDay } from '../lib/dates';
-import { setFirstVersion, useFirstVersion } from '../lib/firstVersion';
+import { LEADERBOARD_SHOWN, setFirstVersion, useFirstVersion } from '../lib/firstVersion';
 import { formatE164, normalisePkMobile, pkMobileError } from '../lib/phone';
 import { PHONE_CODES } from '../lib/phoneCodes';
 import { reloadApp } from '../lib/updates';
@@ -118,7 +118,9 @@ function counterLine(result: JsonObject | null): string {
   if (!result) return 'Nothing to do.';
   switch (result.status) {
     case 'undone':
-      return `Undone: ${punchCount(Number(result.punches_removed))} and ${String(result.xp_removed)} XP taken off.`;
+      return LEADERBOARD_SHOWN
+        ? `Undone: ${punchCount(Number(result.punches_removed))} and ${String(result.xp_removed)} XP taken off.`
+        : `Undone: ${punchCount(Number(result.punches_removed))} taken off.`;
     case 'added':
       return result.invite_sent
         ? 'Added. The invite went by WhatsApp: it shows on the banner.'
@@ -410,8 +412,7 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
           />
         </Row>
         <Body small color="textMuted">
-          Launch day starts the world again with 4 cafés, none ranked, 5 people with XP, one
-          challenge and one community. Hina owns Grove Coffee and Hira runs Margin Notes.
+          {`Launch day starts the world again with 4 cafés, none ranked, 5 people${LEADERBOARD_SHOWN ? ' with XP, one challenge' : ''} and one community. Hina owns Grove Coffee and Hira runs Margin Notes.`}
         </Body>
       </Part>
 

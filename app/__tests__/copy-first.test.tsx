@@ -21,6 +21,8 @@ import { SLOW_ANSWER_MS } from '../src/data/sim/connection';
 import type { Wallet as WalletData } from '../src/data/types';
 import { AuthProvider } from '../src/lib/auth';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
 
 const routes = {

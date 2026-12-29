@@ -21,6 +21,9 @@ import {
   type PastJson,
 } from '../src/data/live/leaderboard';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
+
 const ME = '11111111-1111-4111-8111-111111111111';
 
 let mockUser: string | null;

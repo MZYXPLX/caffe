@@ -8,20 +8,22 @@ import { AndroidImportance, type DevicePushToken } from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { devicePlatform, ensureDeviceRegistered, getStoredDevice } from './device';
-import { PUSHES_WORK } from './firstVersion';
+import { LEADERBOARD_SHOWN, PUSHES_WORK } from './firstVersion';
 import type { TypedSupabaseClient } from './supabase';
 
 /**
  * Android's groups, by the name the server sends (private.notice_kinds). A push to one the phone
  * does not have is never shown, so a new one needs an app update first.
  */
-const CHANNELS = [
+const ALL_CHANNELS = [
   { id: 'cards', name: 'Punch cards and rewards', importance: AndroidImportance.DEFAULT },
   { id: 'events', name: 'Communities and events', importance: AndroidImportance.HIGH },
   { id: 'xp', name: 'Challenges and season', importance: AndroidImportance.DEFAULT },
   { id: 'messages', name: 'Messages', importance: AndroidImportance.HIGH },
   { id: 'work', name: 'Waiting for your answer', importance: AndroidImportance.HIGH },
 ];
+/** The server sends nothing to 'xp' while the leaderboard is hidden (private.leaderboard_shown). */
+const CHANNELS = ALL_CHANNELS.filter(({ id }) => LEADERBOARD_SHOWN || id !== 'xp');
 
 /** Longer than this and the next try, when the app comes to the front, does it. */
 const WAIT_MS = 10_000;

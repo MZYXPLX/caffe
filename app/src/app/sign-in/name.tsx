@@ -10,6 +10,7 @@ import { FormScreen } from '../../components/FormScreen';
 import { Body, Button, Heading, TextField } from '../../components/ui';
 import { useGoOn, type AfterTrip } from '../../lib/afterSignIn';
 import { useAuth } from '../../lib/auth';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { WORDS_REFUSED } from '../../lib/pageRefusal';
 import { useProfile } from '../../lib/profile';
 import { cleanName, NAME_MAX, onwardOf } from '../../lib/signIn';
@@ -72,7 +73,9 @@ export default function SignInNameScreen() {
       <View style={styles.intro}>
         <Heading>What is your name?</Heading>
         <Body color="textMuted">
-          Baristas see it when they scan you. It also shows on your reviews and on the leaderboard.
+          {LEADERBOARD_SHOWN
+            ? 'Baristas see it when they scan you. It also shows on your reviews and on the leaderboard.'
+            : 'Baristas see it when they scan you. It also shows on your reviews.'}
         </Body>
       </View>
       <TextField
@@ -80,7 +83,11 @@ export default function SignInNameScreen() {
         label="Name"
         value={name}
         onChangeText={setName}
-        helper="You can change it, or hide from the leaderboard, in Profile."
+        helper={
+          LEADERBOARD_SHOWN
+            ? 'You can change it, or hide from the leaderboard, in Profile.'
+            : 'You can change it in Profile.'
+        }
         maxLength={NAME_MAX}
         autoFocus
         autoCapitalize="words"

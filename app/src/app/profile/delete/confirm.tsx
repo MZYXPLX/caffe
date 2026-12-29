@@ -29,6 +29,7 @@ const REFUSED: Record<Extract<DeleteResult, { ok: false }>['reason'], string> = 
   wrong: NOT_YET,
   tooMany: NOT_YET,
 };
+const NO_SIGN_IN = 'That did not work. Nothing was deleted. Check your internet and try again.';
 const FAILED =
   'Could not delete your account. Nothing was deleted. Check your connection and try again.';
 
@@ -87,7 +88,11 @@ function Confirm() {
     if (result.ok) setConfirmed(true);
     else if (typeof proof === 'object' && result.reason === 'failed') {
       setError('That password is wrong. Nothing was deleted.');
-    } else setError(problemText(result.reason, provider ?? 'google'));
+    } else if (result.reason === 'network' || result.reason === 'failed') setError(NO_SIGN_IN);
+    // They closed Google's or Apple's sheet: nothing is said.
+    else if (result.reason !== 'cancelled') {
+      setError(problemText(result.reason, provider ?? 'google'));
+    }
   }
 
   async function onDelete() {

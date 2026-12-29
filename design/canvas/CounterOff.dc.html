@@ -27,15 +27,15 @@
   <div style="flex: 1; box-sizing: border-box; padding: 16px 20px 32px; display: flex; flex-direction: column; gap: 20px;">
     <span aria-hidden="true" style="width: 72px; height: 72px; border-radius: 24px; background: #161C22; border: 1px solid #384048; display: flex; align-items: center; justify-content: center;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"></path></svg></span>
     <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">Turn off counter mode</h1>
-    <sc-if value="{{signin}}" hint-placeholder-val="{{true}}"><p style="margin: 0; font-size: 16px; line-height: 24px; color: #8B96A0;">Only an owner of Grove Coffee can turn off counter mode. Sign in with your own number; you are signed out again when you finish.</p></sc-if>
+    <sc-if value="{{signin}}" hint-placeholder-val="{{true}}"><p style="margin: 0; font-size: 16px; line-height: 24px; color: #8B96A0;">Only an owner of Grove Coffee can turn it off, on their own phone: Profile, Manage café, then Counter phone. Nobody signs in here.</p><p style="margin: 0; font-size: 16px; line-height: 24px; color: #8B96A0;">This phone notices as soon as it is used again.</p></sc-if>
     <sc-if value="{{confirm}}" hint-placeholder-val="{{false}}"><p style="margin: 0; font-size: 16px; line-height: 24px; color: #8B96A0;">This phone stops being the counter for Grove Coffee. Baristas will not be able to unlock it, and you will be signed out.</p></sc-if>
     <sc-if value="{{notOwner}}" hint-placeholder-val="{{false}}">
       <p role="alert" style="margin: 0; display: flex; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #161C22; border: 1px solid #FF8F8F; font-size: 16px; line-height: 24px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF8F8F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5M12 16.5h.01"></path></svg>This account cannot turn off counter mode.</p>
     </sc-if>
     <div style="flex: 1;"></div>
     <div style="display: flex; flex-direction: column; gap: 10px;">
-      <sc-if value="{{askSignIn}}" hint-placeholder-val="{{true}}"><a href="CounterOffConfirm.dc.html" style="min-height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 18px; font-weight: 600; text-decoration: none;">Sign in as owner</a></sc-if>
-      <sc-if value="{{confirm}}" hint-placeholder-val="{{false}}"><a href="SignInPhone.dc.html" style="min-height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 18px; font-weight: 600; text-decoration: none;">Turn off counter mode</a></sc-if>
+      <sc-if value="{{askSignIn}}" hint-placeholder-val="{{false}}"><a href="CounterOffConfirm.dc.html" style="min-height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 18px; font-weight: 600; text-decoration: none;">Sign in as owner</a></sc-if>
+      <sc-if value="{{confirm}}" hint-placeholder-val="{{false}}"><a href="SignInPlain.dc.html" style="min-height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 18px; font-weight: 600; text-decoration: none;">Turn off counter mode</a></sc-if>
       <a href="CounterNames.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">Keep counter mode</a>
     </div>
   </div>
@@ -45,7 +45,7 @@
 class Component extends DCLogic {
   renderVals() {
     const s = this.props.state || 'signin';
-    return { signin: s === 'signin', confirm: s === 'confirm', notOwner: s === 'notOwner', askSignIn: s !== 'confirm' };
+    return { signin: s === 'signin', confirm: s === 'confirm', notOwner: s === 'notOwner', askSignIn: s === 'notOwner' };
   }
 }
 </script>

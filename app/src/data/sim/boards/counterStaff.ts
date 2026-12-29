@@ -1,10 +1,9 @@
 // Boards of pages 15 (Counter phone), 16 (Staff scan) and 17 (Staff events).
 import { PHONE_CODES } from '../../../lib/phoneCodes';
 import type { StaffPreview } from '../../../lib/preview';
-import { cardCodeOf } from '../../../lib/printedCard';
 import { lastVisitFrom, type LastVisit } from '../../../lib/staffCopy';
 import { parseRecord } from '../../../lib/staffVisits';
-import { AYESHA, BOOK_SWAP_EVENT, HINA, HIRA, MARGIN_NOTES_EVENT, STAFF } from '../../invented';
+import { AYESHA, BOOK_SWAP_EVENT, HINA, HIRA, STAFF } from '../../invented';
 import {
   playAsCounter,
   playAsCustomer,
@@ -15,10 +14,8 @@ import {
 import { recordAt, redeemAt, worldNow } from '../counter';
 import { forLater } from '../counterPhone';
 import { beforeNext } from '../meanwhile';
-import { staffSwitchOnCard } from '../printedCards';
-import { usedCard } from '../printedScans';
 import { newUuid } from '../rules/auth';
-import { answerEvent, placesLeft } from '../rules/communities';
+import { answerEvent } from '../rules/communities';
 import { NOT_STARTED } from '../seed/verification';
 import { passPayload, readyRewardsOf, type Shift } from '../rules/loyalty';
 import { simulatedCodes } from '../scans';
@@ -153,7 +150,7 @@ const BILAL_PIN = { staff: 'bilal', pin: '0000' };
 
 const JUNIPER = 'juniper';
 
-/** Juniper's barista, the counter during Margin Notes tonight (17.2 to 17.4). */
+/** Juniper's barista, at the counter during Margin Notes tonight. */
 const JUNIPER_BARISTA = { staff: `${JUNIPER}-barista`, pin: '8888' };
 
 /** Juniper's owner, who answers event requests on the counter phone (17.1). */
@@ -177,25 +174,6 @@ function requestBoard(
   } satisfies Board;
 }
 
-/** Margin Notes 40 minutes in, as the boards draw it: 9 of those going in, and 2 walk-ins. */
-function marginNotesUnderway(world: World): Partial<World> | null {
-  const part = world.communities;
-  const events = part.events.map((e) =>
-    e.id === MARGIN_NOTES_EVENT ? { ...e, others: { ...e.others, checkedIn: 9, walkIns: 2 } } : e,
-  );
-  return { communities: { ...part, events } };
-}
-
-/** Margin Notes with no places left: its capacity down to those going and the walk-ins. */
-function marginNotesFull(world: World): Partial<World> | null {
-  const part = world.communities;
-  const event = part.events.find((e) => e.id === MARGIN_NOTES_EVENT);
-  if (!event) return null;
-  const capacity = event.capacity - placesLeft(part, event);
-  const events = part.events.map((e) => (e === event ? { ...e, capacity } : e));
-  return { communities: { ...part, events } };
-}
-
 const hiraNotVerified = ({ verification }: World): Partial<World> => ({
   verification: {
     ...verification,
@@ -204,10 +182,10 @@ const hiraNotVerified = ({ verification }: World): Partial<World> => ({
 });
 
 /**
- * Juniper's counter phone at 9.40 pm, with Margin Notes on and its barista on shift, and a scan
- * of this person: the screen the scan opens.
+ * A scan of this person at Juniper's counter at 9.40 pm, with Margin Notes on upstairs: the same screen
+ * as any other scan.
  */
-function eventBoard(label: string, who: string, set?: (world: World) => Partial<World> | null) {
+function duringEventBoard(label: string, who: string, set?: (world: World) => Partial<World>) {
   return {
     number: numberOf(label),
     label,
@@ -215,22 +193,11 @@ function eventBoard(label: string, who: string, set?: (world: World) => Partial<
       await resetWorld();
       await playAsCounter(JUNIPER);
       await setTimeOfDay(minutes(21, 40));
-      updateWorld(marginNotesUnderway);
       if (set) updateWorld(set);
       const scan = await codeFor(who);
       return counter({ ...JUNIPER_BARISTA, shift: JSON.stringify({ scan }) });
     },
   } satisfies Board;
-}
-
-/** Card 1 switched on for 3 drinks by a barista there, as another phone's scan would. */
-async function cardOn(): Promise<string> {
-  const scan = await codeFor('Printed card 1');
-  await actOnWorld((world) => ({
-    patch: staffSwitchOnCard(world, BILAL, cardCodeOf(scan)!, 3, worldNow(world)).patch,
-    result: null,
-  }));
-  return scan;
 }
 
 /** Adding a customer by number: switched off with phone codes (lib/phoneCodes). */
@@ -253,33 +220,6 @@ const ADD_CUSTOMER_BOARDS: Board[] = [
 ];
 
 export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
-  {
-    title: 'Printed cards, the counter',
-    note: "Not on the design sheet. Grove's counter phone with Bilal on shift. A printed card goes to the table with the bill; the same scanner reads it. Cards 1 and 2 are for playing with: switch one on, then play a customer, open Wallet and scan it there.",
-    boards: [
-      shiftBoard('16.20 Printed card, new', async () => ({
-        scan: await codeFor('Printed card 1'),
-        drinks: 3,
-      })),
-      shiftBoard('16.21 Printed card, switched on', async () => ({
-        scan: await codeFor('Printed card 1'),
-        drinks: 3,
-        then: 'add',
-      })),
-      shiftBoard('16.22 Printed card, on already', async () => ({ scan: await cardOn() })),
-      problemBoard('16.23 Printed card, used', 'Printed card, used'),
-      problemBoard('16.23 Printed card, out of date', 'Printed card, out of date'),
-      problemBoard('16.23 Printed card, withdrawn', 'Printed card, withdrawn'),
-      problemBoard("16.23 Printed card, another café's", "Printed card, another café's"),
-      problemBoard('16.23 Printed card, no connection', 'Printed card, no connection'),
-      shiftBoard('16.24 Printed cards, none', () => ({ cards: true })),
-      shiftBoard('16.24 Printed cards, on and used', async () => {
-        await cardOn();
-        await usedCard(GROVE, AYESHA.id);
-        return { cards: true };
-      }),
-    ],
-  },
   {
     title: 'Counter phone',
     note: "Grove's counter phone. The PINs are invented: Hina Saleem 1111, Bilal Ahmed 2222, Sana Javed 3333. The Staff scan boards (16) follow on. Pushes and the invite reach the customer when you play them again. The Preview bar under the counter leads back here.",
@@ -385,7 +325,7 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
   },
   {
     title: 'Staff events',
-    note: "Juniper's counter phone. 17.1: its owner Nadia Karim (PIN 9999) on shift, with Margin Notes asking to hold Book swap evening. 17.2 to 17.4: 9.40 pm, Margin Notes on upstairs with a double punch for those who come, and the barista (PIN 8888) on shift.",
+    note: "Juniper's counter phone. 17.1: its owner Nadia Karim (PIN 9999) on shift, with Margin Notes asking to hold Book swap evening. 16.3: 9.40 pm, Margin Notes on upstairs, and the barista (PIN 8888) on shift.",
     boards: [
       requestBoard('17.1 Event request'),
       requestBoard('17.1 Event request, already answered', (world) => {
@@ -405,11 +345,9 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
       }),
       // The scanner of an owner on shift, with the request waiting above it.
       requestBoard('17.1 Event request on the scanner', undefined, {}),
-      eventBoard('17.2 Event scan, on the list', AYESHA.name),
-      eventBoard('17.3 Event scan, walk-in', HIRA.name),
-      eventBoard('17.4 Event scan, event full', HIRA.name, marginNotesFull),
-      // The barista reads the same words, and never why.
-      eventBoard('17.4 Event scan, a person who is not verified', HIRA.name, hiraNotVerified),
+      duringEventBoard('16.3 Scan result, while an event is on', AYESHA.name),
+      // The barista reads nothing of the event, nor that this person is not verified.
+      duringEventBoard('16.3 Scan during an event, not verified', HIRA.name, hiraNotVerified),
     ],
   },
 ];

@@ -4,6 +4,7 @@ import { failedText } from '../../lib/connection';
 import type { EventCard, EventPage, ManagedNeed } from '../../data';
 import { clock, dayMonth, daysBetween, longDay } from '../../lib/dates';
 import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import type { EventButtonState as ButtonLook } from '../ui/EventButton';
 
 const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -188,7 +189,7 @@ export function buttonLook(page: EventPage, waitlist = true): ButtonLook | null 
     return {
       kind: 'over',
       attended: page.myAttendance !== null,
-      xp: page.myAttendance?.xp,
+      xp: LEADERBOARD_SHOWN ? page.myAttendance?.xp : undefined,
     };
   }
   if (page.button?.kind === 'walkIn') {

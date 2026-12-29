@@ -12,7 +12,6 @@ import {
   eventPageOf,
   eventRequestOf,
   eventRequestsAt,
-  eventScanViewOf,
   joinRequestsOf,
   managedNeedsOf,
   marksOf,
@@ -219,8 +218,4 @@ export const simCommunities: CommunitiesSource = {
         result,
       };
     }),
-  eventScan: async (cafeId, userId) => {
-    const world = await loadWorld();
-    return eventScanViewOf(world, cafeId, userId, worldNow(world));
-  },
 };

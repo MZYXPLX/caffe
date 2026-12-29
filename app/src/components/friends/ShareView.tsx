@@ -23,6 +23,7 @@ import {
   wishesOf,
 } from '../../lib/friends';
 import { haptics } from '../../lib/haptics';
+import { STAYS_WITH_YOU } from '../../lib/xpWords';
 import { borderWidth, colors, radii, space } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { RowsCard } from '../people/parts';
@@ -139,12 +140,7 @@ export function ShareView({
           {`${orderText(options, now)}. You can share ${punchesText(options.canShare)} until ${momentText(options.until, now)}.`}
         </Body>
       </View>
-      <NoticeBox
-        icon={Check}
-        strong="Only punches move."
-        text="The XP from this order stays with you."
-        testID="share-xp"
-      />
+      <NoticeBox icon={Check} strong="Only punches move." text={STAYS_WITH_YOU} testID="share-xp" />
       <SharedSoFar options={options} />
 
       <View style={styles.group}>

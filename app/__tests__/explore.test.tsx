@@ -23,6 +23,8 @@ import { colors } from '../src/theme';
 import { colourUses } from '../testing/screenJson';
 import { boardExplore, openBoard } from '../testing/world';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 let mockReduceMotion = true;
 jest.mock('../src/lib/useReduceMotion', () => ({ useReduceMotion: () => mockReduceMotion }));
@@ -846,7 +848,6 @@ describe('5.11 the map with the largest text', () => {
           filters={{ openNow: false, myCards: false, events: false }}
           located
           onFilters={() => {}}
-          onList={() => {}}
           onLocate={() => {}}
           onNotifications={() => {}}
         />

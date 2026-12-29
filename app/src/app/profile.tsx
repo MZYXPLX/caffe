@@ -1,6 +1,6 @@
 // Profile and settings (7.3), and the café owner's variant (7.4). A switch changes at once; the
-// name has its own Save. The first version leaves out Help, and the push switches wait for pushes
-// (lib/firstVersion.ts).
+// name has its own Save. The first version leaves out Help, the push switches wait for pushes, and
+// hiding from the leaderboard waits for the leaderboard (lib/firstVersion.ts).
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import {
   Ban,
@@ -61,7 +61,7 @@ import {
   type Retryable,
 } from '../data';
 import { useAuth } from '../lib/auth';
-import { PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
+import { LEADERBOARD_SHOWN, PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
 import { FRIENDS_PATH } from '../lib/friends';
 import { forgetPageChanges } from '../lib/pageChanges';
 import { WORDS_REFUSED } from '../lib/pageRefusal';
@@ -77,6 +77,7 @@ import {
 import { missingProviders } from '../lib/signInMethods';
 import { initials } from '../lib/staffCopy';
 import { CHANGE_PICTURE } from '../lib/verify/gate';
+import { AND_REWARDS } from '../lib/xpWords';
 import { borderWidth, circle, colors, radii, space, tapTarget } from '../theme';
 
 export default function ProfileScreen() {
@@ -200,7 +201,6 @@ function ProfileEditor({
       </View>
       <SignIns />
       <YourCafeCard />
-      <CafesAndCommunities />
       <Privacy profile={profile} save={save} />
       {/* The push switches, once there are pushes to switch (D111). */}
       {PUSHES_WORK ? <Notifications {...account} /> : null}
@@ -376,15 +376,17 @@ function Privacy({
   };
   return (
     <>
-      <Group title="Leaderboard">
-        <ToggleRow
-          testID="toggle-hide-boards"
-          label="Hide me from the leaderboard"
-          help={'You keep earning XP. Others see "A Commotion member".'}
-          value={shown.hidden_from_boards}
-          onValueChange={(on) => void change({ hidden_from_boards: on })}
-        />
-      </Group>
+      {LEADERBOARD_SHOWN ? (
+        <Group title="Leaderboard">
+          <ToggleRow
+            testID="toggle-hide-boards"
+            label="Hide me from the leaderboard"
+            help={'You keep earning XP. Others see "A Commotion member".'}
+            value={shown.hidden_from_boards}
+            onValueChange={(on) => void change({ hidden_from_boards: on })}
+          />
+        </Group>
+      ) : null}
       <Group title="Communities">
         <ToggleRow
           testID="toggle-show-name"
@@ -406,6 +408,10 @@ const SWITCH_ROWS: Record<NoticeSwitch, { label: string; help: string }> = {
   events: { label: 'Your events', help: 'Reminders, changes and waitlist places' },
   season: { label: 'Season updates', help: 'Your position and season ending' },
 };
+const shownSwitches = () =>
+  NOTICE_SWITCHES.filter(
+    (which) => LEADERBOARD_SHOWN || (which !== 'challenges' && which !== 'season'),
+  );
 
 /** Which notifications come. With the phone's own switch off they are grey, and a line opens it. */
 function Notifications({ loaded, retry }: Retryable<AccountSettings | null>) {
@@ -416,7 +422,7 @@ function Notifications({ loaded, retry }: Retryable<AccountSettings | null>) {
           <ReadState
             status={loaded.status}
             outline={
-              <NoticeSwitchesOutline rows={NOTICE_SWITCHES.map((which) => SWITCH_ROWS[which])} />
+              <NoticeSwitchesOutline rows={shownSwitches().map((which) => SWITCH_ROWS[which])} />
             }
             part
             onRetry={retry}
@@ -447,7 +453,7 @@ function NoticeSwitches({ settings }: { settings: AccountSettings }) {
   return (
     <View style={styles.field}>
       <Group title="Notifications">
-        {NOTICE_SWITCHES.map((which, i) => (
+        {shownSwitches().map((which, i, all) => (
           <ToggleRow
             key={which}
             testID={`toggle-${which}`}
@@ -455,7 +461,7 @@ function NoticeSwitches({ settings }: { settings: AccountSettings }) {
             value={switches[which]}
             disabled={!phoneAllows}
             onValueChange={(on) => run(accountData().setSwitch(which, on))}
-            divider={i < NOTICE_SWITCHES.length - 1}
+            divider={i < all.length - 1}
           />
         ))}
       </Group>
@@ -504,10 +510,11 @@ function HelpAndData() {
           />
         </Group>
       ) : null}
+      <CafesAndCommunities />
       <View style={styles.field}>
         <Group
           title="Your data"
-          note="Deleting signs you out at once and takes away your punch cards, rewards and XP at every café. After 30 days your account is erased for good. You cannot undo it."
+          note={`Deleting takes your account, punch cards${AND_REWARDS} out of sight at once. After 30 days they are erased for good.`}
         >
           <LinkRow
             icon={Download}
@@ -577,8 +584,7 @@ function SignOut() {
         testID="sign-out-sheet"
       >
         <Body small>
-          Your punches, rewards and XP are kept in your account. You cannot check in until you sign
-          in again.
+          {`Your punches${AND_REWARDS} are kept with your account. You cannot check in until you sign in again.`}
         </Body>
         <View style={styles.answers}>
           <Button

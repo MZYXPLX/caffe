@@ -5,11 +5,8 @@
 import type { CounterFunction } from '../../lib/counterSource';
 import type { World } from './types';
 
-/**
- * The calls a counter phone makes: the server's functions, and staff-add-customer. And the one a
- * customer's phone makes with a printed card.
- */
-export type CallName = CounterFunction | 'add_customer' | 'use_card';
+/** The calls a counter phone makes: the server's functions, and staff-add-customer. */
+export type CallName = CounterFunction | 'add_customer';
 
 export type Meanwhile =
   | 'offline'

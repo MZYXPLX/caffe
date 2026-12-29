@@ -73,14 +73,16 @@ values ('walk_in', null, 'work', true, '30 minutes');
 | `punches`, `visit_undone` | punches | cards | yes | 1 hour |
 | `reward_ready`, `reward_used` | rewards | cards | yes | 6 hours |
 | `reward_ending` | rewards | cards | no | 12 hours |
-| `challenge` | challenges | xp | no | 6 hours |
-| `season` | season | xp | no | 12 hours |
+| `challenge` (not sent) | challenges | xp | no | 6 hours |
+| `season` (not sent) | season | xp | no | 12 hours |
 | `event` | events | events | yes | 3 hours |
 | `community` | none | events | no | 12 hours |
 | `review_reply` | none | events | no | 12 hours |
 | `organiser` | none | work | yes | 12 hours |
 | `owner` | none | work | yes | 12 hours |
 | `team` | none | work | yes | 12 hours |
+
+Nothing about challenges or seasons is sent, listed or counted on the icon while `private.leaderboard_shown()` answers false (migration `20270117110000_quiet_xp.sql`): the Leaderboard is hidden at the launch, and XP is still counted.
 
 `team` is for `private.tell_team`: something waits for the Commotion team.
 

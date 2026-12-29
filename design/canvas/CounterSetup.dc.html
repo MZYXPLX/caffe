@@ -2,19 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Counter, set up this phone</title>
+<title>Set up this phone</title>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
-<style>body{margin:0;background:#090C10}button,input{font:inherit;color:inherit}</style>
+<style>body{margin:0;background:#090C10}button,input,textarea{font:inherit;color:inherit}input:focus,textarea:focus{outline:2px solid #F3F5F6;outline-offset:1px}</style>
 </helmet>
 <div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column;">
   <div style="height: 44px;"></div>
   <div style="height: 56px; padding: 0 20px 0 8px; display: flex; align-items: center; gap: 4px;">
-    <a href="ProfileOwner.dc.html" aria-label="Back" style="width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;">
+    <a href="Profile.dc.html" aria-label="Back" style="width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
     </a>
     <span style="font-size: 18px; line-height: 24px; font-weight: 600;">Counter phone</span>
@@ -22,19 +22,33 @@
 
   <div style="flex: 1; box-sizing: border-box; padding: 16px 20px 32px; display: flex; flex-direction: column; gap: 20px;">
     <span aria-hidden="true" style="width: 72px; height: 72px; border-radius: 24px; background: #161C22; border: 1px solid #384048; display: flex; align-items: center; justify-content: center;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01"></path></svg></span>
-    <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">Set up as the counter for Grove Coffee</h1>
-    <p style="margin: 0; font-size: 16px; line-height: 24px; color: #8B96A0;">Baristas at Grove Coffee will tap their name and enter their PIN on this phone. You will be signed out here, so owner actions stay on your own phone.</p>
-    <div style="flex: 1;"></div>
-    <div style="display: flex; flex-direction: column; gap: 10px;">
-      <a href="CounterNames.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none;">Continue</a>
-      <a href="ProfileOwner.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">Back</a>
+    <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">Make this the counter phone</h1>
+    <p style="margin: 0; font-size: 16px; line-height: 24px; color: #8B96A0;">The café's owner makes a code on their own phone: Profile, Manage café, then Counter phone. Type it here within 10 minutes.</p>
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <label for="ccode" style="font-size: 14px; line-height: 20px; font-weight: 600;">Code</label>
+      <input id="ccode" type="text" autocapitalize="characters" autocomplete="off" value="{{code}}" style="width: 100%; height: 64px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 1px solid {{edge}}; background: #242C31; font-size: 24px; line-height: 30px; font-variant-numeric: tabular-nums;">
+      <sc-if value="{{bad}}" hint-placeholder-val="{{false}}"><p role="alert" style="margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 20px; color: #FF8F8F;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF8F8F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg><span>{{error}}</span></p></sc-if>
+      <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">8 letters and numbers, like K7P4-8QMX.</span>
     </div>
+    <div style="flex: 1;"></div>
+    <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">You are signed in here. Setting this up signs you out on this phone, and it opens at the counter from then on.</p>
+    <sc-if value="{{ready}}" hint-placeholder-val="{{true}}"><a href="CounterNames.dc.html" style="min-height: 56px; box-sizing: border-box; padding: 8px 16px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; border-radius: 16px; font-size: 16px; line-height: 24px; font-weight: 600; text-decoration: none; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF;">Set up this phone</a></sc-if>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{false}}"><button type="button" disabled style="min-height: 56px; border: 1px solid #384048; border-radius: 16px; background: transparent; color: #8B96A0; font-size: 16px; font-weight: 600;">Set up this phone</button></sc-if>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["typed","wrong","tooMany","expired"],"default":"typed"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  renderVals() {
+    const s = this.props.state || 'typed';
+    const errors = {
+      wrong: "That code is not right. Check it on the owner's phone and try again.",
+      tooMany: "Too many wrong tries. That code no longer works. Make a new one on the owner's phone.",
+      expired: "That code has run out. Make a new one on the owner's phone."
+    };
+    const code = { typed: 'K7P4-8QMX', wrong: 'K7P4-8QNX' }[s] || '';
+    return { code, error: errors[s] || '', bad: s in errors, edge: s in errors ? '#FF8F8F' : '#384048', ready: code !== '', empty: code === '' };
+  }
 }
 </script>
 </body>

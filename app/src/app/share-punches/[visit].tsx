@@ -12,6 +12,7 @@ import { SignInGate } from '../../components/SignInGate';
 import { ReadFailed } from '../../components/states';
 import { Button } from '../../components/ui';
 import { dataNow, useShareOptions, type ShareDone } from '../../data';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { namesText, punchesText, sharePath } from '../../lib/friends';
 import { cardHref } from '../../lib/wallet';
 
@@ -50,7 +51,7 @@ export default function SharePunchesScreen() {
         bottom={<Button label="See my card" onPress={toCard} testID="share-see-card" />}
       >
         <Middle icon={Check} title={`${punchesText(made.punches)} shared`}>
-          {`${namesText(got)}. Your card is at ${made.card.punches} of ${made.card.slots}. Your XP stays with you.`}
+          {`${namesText(got)}. Your card is at ${made.card.punches} of ${made.card.slots}.${LEADERBOARD_SHOWN ? ' Your XP stays with you.' : ''}`}
         </Middle>
       </MessageScreen>
     );

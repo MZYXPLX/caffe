@@ -12,11 +12,9 @@ import type {
   Explore,
   Home,
   ListScope,
-  PrintedCardResult,
   RankedCafes,
   RedeemPass,
   SeasonSource,
-  SimulatedCard,
   Wallet,
   WalletCard,
 } from './types';
@@ -82,13 +80,6 @@ export type DataSource = {
    * records. Returns a function that stops following.
    */
   watchCheckIns(cafeId: string, onScan: (visit: CheckInVisit) => void): () => void;
-  /**
-   * Uses a printed card (docs/contracts/one-time-cards.md). Always asks the server, never a kept copy.
-   * Throws when no answer comes: the same code again is safe, and gives the first answer again.
-   */
-  takePrintedCard(code: string): Promise<PrintedCardResult>;
-  /** The printed cards to scan with no camera. Only the simulated world has any. */
-  simulatedCards?(): SimulatedCard[];
   /** Every punch card the customer holds. */
   wallet(): Promise<Wallet | null>;
   /** The customer's card at the brand a café belongs to, or null if they hold none there. */
@@ -162,9 +153,6 @@ export const emptySource: DataSource = {
   cafePage: async () => null,
   checkInPass: async () => null,
   watchCheckIns: () => () => {},
-  takePrintedCard: async () => {
-    throw new Error('No server to ask');
-  },
   wallet: async () => null,
   walletCard: async () => null,
   cardCheckIn: async () => null,

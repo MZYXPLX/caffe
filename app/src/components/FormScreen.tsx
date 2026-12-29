@@ -32,6 +32,8 @@ export type FormScreenProps = {
   bottomSpace?: number;
   /** A faded piece of the night map behind the top (board 3.10), as the sign-in boards draw. */
   street?: boolean;
+  /** The content takes the height the screen has left, for a part of it that grows (6.9). */
+  fill?: boolean;
   /** How far down a picture at the top reaches, on a screen that opens with one (9.3). */
   headerHeight?: number;
   testID?: string;
@@ -49,6 +51,7 @@ export function FormScreen({
   action,
   bottomSpace = space[8],
   street = false,
+  fill = false,
   headerHeight,
   testID,
 }: FormScreenProps) {
@@ -96,8 +99,8 @@ export function FormScreen({
             {action ? <View style={styles.action}>{action}</View> : null}
           </View>
         ) : null}
-        <View style={styles.body}>{children}</View>
-        <View style={styles.spacer} />
+        <View style={[styles.body, fill ? styles.fill : null]}>{children}</View>
+        {fill ? null : <View style={styles.spacer} />}
         {footer ? <View style={styles.footer}>{footer}</View> : null}
       </ScreenScroll>
     </KeyboardAvoidingView>
@@ -132,6 +135,9 @@ export const styles = StyleSheet.create({
   },
   body: {
     gap: space[6],
+  },
+  fill: {
+    flexGrow: 1,
   },
   spacer: {
     flex: 1,

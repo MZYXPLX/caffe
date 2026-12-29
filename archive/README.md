@@ -13,4 +13,5 @@ Superseded material kept for history. **Do not build from anything here.** Where
 | `screenshots-m1-m2/` | 72 screenshots of the old look from M1 and M2. | The look was replaced by the approved sheet (D64). `docs/SESSIONS.md` still mentions them by name. |
 | `status-2026-12-24.md` | `docs/STATUS.md` as it stood from the evening of 23 Dec to the morning of 24 Dec 2026. | The server jobs, speed, sign-in and the logo were merged; the page was written again. |
 | `status-2026-12-23.md` | `docs/STATUS.md` as it was before the handover of 23 Dec 2026, with every job of 21 to 23 Dec. | Too long to steer by; replaced by a short handover. |
+| `one-time-cards.md` | What the server answered for one-time cards, for bills paid at the table (D131), from `docs/contracts/`. | The owner took them out on 26 Dec 2026; `20270117100000_cards_out.sql` drops them. The printed QR code that opens the right store stays. |
 | `meta-whatsapp-setup-2026-12.md` | Step-by-step set-up of Meta and WhatsApp for sign-in codes and card invites, from `docs/ACCOUNTS.md`. | Sign-in is with Google and Apple since 23 Dec 2026; no WhatsApp or SMS (D120). |

@@ -3,6 +3,7 @@
 // simulated loyalty server. What the customer would be sent follows: pushes, and a WhatsApp invite
 // with its link. A refusal leaves a note from the counter on the banner. While the counter phone
 // is played, the owner is the barista (counterPhone.ts) and this one stays out of the way.
+import { PUNCHES_OR_XP } from '../../lib/xpWords';
 import { counterStaffAt } from '../invented';
 import { createAccount } from './rules/auth';
 import {
@@ -76,7 +77,7 @@ export function refusalText(result: JsonObject): string {
     case 'undone':
       return 'That visit was undone. Waiting for the next code.';
     case 'staff_here':
-      return 'Staff cannot earn punches or XP at their own café.';
+      return `Staff cannot earn ${PUNCHES_OR_XP} at their own café.`;
     case 'too_many_drinks':
       return `At most ${String(result.max_drinks)} drinks in one scan.`;
     case 'not_found':
@@ -130,17 +131,21 @@ export type CounterAct = {
   result: JsonObject;
 };
 
-/** staff_record_visit, and the pushes its customer is sent. Throws as the server raises. */
+/**
+ * staff_record_visit, and the pushes its customer is sent. Throws as the server raises. As there, being
+ * at an event counts only when the scan is made for it (`atEvent`), and the counter phone's never is.
+ */
 export function recordAt(
   world: World,
   shift: Shift,
   payload: string,
   drinks: number,
   now: number,
+  atEvent = false,
 ): CounterAct {
   const people = peopleOf(world);
-  // No drinks only for a check-in at an event that is on (17.2): being there is the visit.
-  const pass = drinks === 0 ? verifyPass(payload, people.devices, now) : null;
+  // No drinks only for a check-in at an event that is on (9.4): being there is the visit.
+  const pass = atEvent && drinks === 0 ? verifyPass(payload, people.devices, now) : null;
   const checksIn =
     pass?.problem === null &&
     eventScanOf(world.communities, shift.cafeId, pass.userId, now, (e) =>
@@ -163,7 +168,7 @@ export function recordAt(
       : undefined;
   // Being there, with the visit and in the same change: attendance, event XP and the perk.
   let communities = world.communities;
-  if (visit) {
+  if (visit && atEvent) {
     const done = attendWithVisit(world.communities, loyalty, visit.id, now, (e, userId) =>
       mayAttend(world, e, userId),
     );
@@ -278,7 +283,8 @@ function tryAct(
 
 /**
  * The barista scans the pass showing on the customer's phone and records `drinks`. The customer is
- * on the pass screen, which shows the result itself, so its pushes are stored without a banner.
+ * on the pass screen, which shows the result itself, so its pushes are stored without a banner. During
+ * an event it checks them in too, so that the customer's own screen (9.4) can still be seen.
  */
 export function counterScanPass(cafeId: string, drinks: number): Promise<JsonObject | null> {
   return actOnWorld((world) => {
@@ -287,7 +293,7 @@ export function counterScanPass(cafeId: string, drinks: number): Promise<JsonObj
     const pass = passOnScreen(world, now);
     if (!shift || !pass) return { patch: null, result: null };
     const { patch, result } = tryAct(world, cafeId, 'recorded', now, () =>
-      recordAt(world, shift, pass, drinks, now),
+      recordAt(world, shift, pass, drinks, now, true),
     );
     const inbox = markNewPushes(world.inbox, patch.inbox, { bannered: true });
     return { patch: { ...patch, inbox }, result };

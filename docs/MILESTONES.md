@@ -16,7 +16,21 @@ Weeks count from the start of M0. Overlapping milestones (for example the pilot 
   *Exit: tests cover every punch, reward and undo rule; repeat scans never double count.*
 - [ ] **M4 Staff mode** (weeks 5 to 6): scanner, scan result with stepper, redeem, add customer, undo with confirmation. Built and merged with S2, 15 Dec 2026 ([PR #22](https://github.com/MZYXPLX/caffe/pull/22)), connected to the server; its exit check is part of S5 (D63).
   *Exit: scan to done takes two taps on a mid-range Android phone.*
-### Build order from 23 Dec 2026 (D119): the plan now
+### The launch pieces, from 29 Dec 2026 (D151): the plan now
+
+One at a time. What each holds and when it is done: `LAUNCH-FLOWS.md`, "The pieces".
+
+- [ ] 1 What is broken: the video, counter mode, the cut-off button, the first real notification
+- [ ] 2 Cafés with or without a punch card
+- [ ] 3a Check in and friends at a café
+- [ ] 3b Home, Your page, Settings
+- [ ] 4 Hangouts
+- [ ] 5a Posting events at any café
+- [ ] 5b Tickets and the door
+- [ ] 6 Punch card screens, notifications, staff
+- [ ] 7 Everything together, then the owner's one audit
+
+### Build order from 23 Dec 2026 (D119)
 
 The owner's order. It replaces what was still open in J5 to J9, A4 to A6, B4, B6 and M11b below; all WhatsApp and SMS work is dropped (D120). Jobs that do not depend on each other run side by side (D134). One job, one pull request; it merges on green checks and a passing tap-through. New screens that are not on the design sheet are shown to the owner in a preview.
 
@@ -48,9 +62,9 @@ A day is one working day of a helper, with tests and a preview. The days are the
   *Exit: two friends chat with text and photos on both platforms; block, report and removing a friend close it as they should.*
 - [ ] **Job 12 Hangouts** (2) (D130): the server and screens of J6 and J7. The person page is built (PR #205, #206); all of it is on `main` since 24 Dec 2026 (PR #252, #257).
   *Exit: two verified test people arrange a hangout end to end (request, accept, the place shown only after acceptance, chat), and a report and a block work.*
-- [ ] **Job 13 One-time cards** (1) (D131).
+- **Job 13 One-time cards:** dropped on 26 Dec 2026 (D145).
   *Exit: a card switched on by a barista gives its punches once, that day only.*
-- [ ] **Job 14 Before launch** (2): a last security review, speed on a cheap phone, production, the store listings.
+- [ ] **Job 14 Before launch** (2): a last security review, speed on a cheap phone, production, the store listings. The last thing before the store pictures: every point in `FINAL-POLISH.md` checked and ticked (the owner, 26 Dec 2026).
   *Exit: M13 and M14 below.*
 
 Beside the jobs: Google's 14-day closed test starts as soon as the Play account is verified and sign-in works; it needs the production set-up of A5 first. All fourteen come to 18.5 days.

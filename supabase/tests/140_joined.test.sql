@@ -55,7 +55,7 @@ select is((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p
 select ok(not has_table_privilege(r::name, 'private.' || t, 'select, insert, update, delete'), r || ' cannot touch private.' || t)
   from unnest(array['anon', 'authenticated']) r, unnest(array['account_bans', 'banned_identities', 'app_terms_acceptances',
     'role_links', 'counter_codes', 'push_outbox', 'verification_reviewers', 'verification_tries', 'friends', 'friend_codes',
-    'punch_shares', 'one_time_cards', 'card_batches', 'removed_roles', 'archived_accounts', 'files_to_erase']) t;
+    'punch_shares', 'removed_roles', 'archived_accounts', 'files_to_erase']) t;
 
 -- What more than one job wrote to -------------------------------------------------------------------------
 create function pg_temp.words(p_table text, p_name text) returns text[] language sql as $$
@@ -63,8 +63,13 @@ create function pg_temp.words(p_table text, p_name text) returns text[] language
    where c.conrelid = p_table::regclass and c.conname = p_name
 $$;
 select ok(pg_temp.words('public.flags', 'flags_kind_check') @> array['large_order', 'review_burst', 'same_customer', 'late_scans',
-    'organiser_staff', 'share_kept', 'share_ring', 'share_receiver', 'card_customer'], 'every kind of flag is allowed');
-select ok(pg_temp.words('public.visits', 'visits_method_check') @> array['pass', 'phone', 'card'], 'every way a visit is recorded');
+    'organiser_staff', 'share_kept', 'share_ring', 'share_receiver'], 'every kind of flag is allowed');
+select ok(pg_temp.words('public.visits', 'visits_method_check') @> array['pass', 'phone'], 'every way a visit is recorded');
+-- One-time cards are gone (20270117100000), and nothing of them is left to call or to fill.
+select ok(not pg_temp.words('public.flags', 'flags_kind_check') @> array['card_customer']
+  and not pg_temp.words('public.visits', 'visits_method_check') @> array['card'], 'no flag and no visit by a one-time card');
+select is((select count(*) from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+             and p.prosrc ~ 'one_time_card|card_batch|card_tries|card_customer'), 0::bigint, 'no function reads one');
 select ok(pg_temp.words('public.punch_ledger', 'punch_ledger_reason_check') @> array['visit', 'event_perk', 'card_full', 'undo',
     'share_out', 'share_in', 'card_open'], 'every reason in the ledger');
 select ok(pg_temp.words('private.people_reports', 'people_reports_status_check') @> array['open', 'dismissed', 'photo_removed',

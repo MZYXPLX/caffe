@@ -1,6 +1,7 @@
-// Keeps the first version to its own screens, and every version away from the phone number screens
-// while phone codes are off. It wraps every screen of a navigator, so a deep link,
-// a typed route or a tap left over somewhere never draws a hidden screen: it goes to Home.
+// Keeps the first version to its own screens, and every version away from the screens that are switched
+// off: the phone number's while phone codes are off, and the Leaderboard's while it is hidden. It wraps
+// every screen of a navigator, so a deep link, a typed route or a tap left over somewhere never draws a
+// hidden screen: it goes to Home.
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, type ReactElement, type ReactNode } from 'react';
 
@@ -46,7 +47,7 @@ export const gateRootScreen = ({ route, navigation, children }: LayoutProps) => 
 );
 
 export const gateTabScreen = ({ route, navigation, children }: LayoutProps) => (
-  <Gate allowed={inFirstVersion('tabs', route.name)}>
+  <Gate allowed={inFirstVersion('tabs', route.name)} off={switchedOff(route.name)}>
     <TrackScreen navigation={navigation}>{children}</TrackScreen>
   </Gate>
 );

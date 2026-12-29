@@ -4,6 +4,7 @@ import { styles as own } from '../../app/profile/page';
 import { styles as answer } from '../../app/profile/page/answer';
 import { styles as pick } from '../../app/profile/page/prompt';
 import { PERSON_REPORT_REASONS } from '../../data';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { PHOTO_SHAPE } from '../../lib/photoCrop';
 import { space } from '../../theme';
 import { styles as edit } from '../people/EditPageView';
@@ -25,13 +26,15 @@ export const PersonOutline = ({ name = 'the page' }: { name?: string }) => (
           <IconPlace size="small" on="inner" />
           <Line variant="small" width={128} on="inner" />
         </View>
-        <View style={page.chips}>
-          {[52, 86].map((words) => (
-            <View key={words} style={page.chip}>
-              <Line variant="label" width={words} on="inner" />
-            </View>
-          ))}
-        </View>
+        {LEADERBOARD_SHOWN ? (
+          <View style={page.chips}>
+            {[52, 86].map((words) => (
+              <View key={words} style={page.chip}>
+                <Line variant="label" width={words} on="inner" />
+              </View>
+            ))}
+          </View>
+        ) : null}
       </View>
     </View>
     <View style={parts.prompt}>

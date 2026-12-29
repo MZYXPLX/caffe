@@ -3,9 +3,10 @@ import { Stack, usePathname, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { OpeningScreen } from '../components/brand/OpeningScreen';
 import { WithPreviewBar } from '../components/PreviewBar';
 import { gateRootScreen } from '../components/FirstVersionGate';
 import { NameGate, StartOnMap } from '../components/NameGate';
@@ -27,7 +28,8 @@ import { CounterGate, CounterProvider } from '../lib/counterMode';
 import { colors } from '../theme/colors';
 import { fontAssets } from '../theme/fonts';
 
-// Keep the splash up until the fonts are ready, so no screen draws in a fallback face.
+// The phone's own splash stays until the opening screen (6.17) is drawn, which is up until the fonts
+// are ready: no screen draws in a fallback face.
 SplashScreen.preventAutoHideAsync();
 // Crash reports to the team: off until app.config.ts has an address for them.
 startCrashReports();
@@ -67,12 +69,16 @@ export default function RootLayout() {
   const [loaded, error] = useFonts(fontAssets);
   const [textScale] = useState(initialTextScale);
 
-  useEffect(() => {
-    if (loaded || error) SplashScreen.hide();
-  }, [loaded, error]);
+  const ready = loaded || Boolean(error);
+  return (
+    <View style={styles.app}>
+      {ready ? <App textScale={textScale} /> : null}
+      <OpeningScreen ready={ready} />
+    </View>
+  );
+}
 
-  if (!loaded && !error) return null;
-
+function App({ textScale }: { textScale: number }) {
   return (
     <TextScalePreviewContext.Provider value={textScale}>
       <AuthProvider>

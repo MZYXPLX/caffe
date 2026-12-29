@@ -4,7 +4,6 @@
 export * from './cafes';
 export * from './signInHome';
 export * from './wallet';
-export * from './printedCard';
 export * from './season';
 export * from './communities';
 export * from './reviews';

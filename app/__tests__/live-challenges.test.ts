@@ -8,6 +8,9 @@ import { clock } from '../src/lib/dates';
 import type { MapCafe } from '../src/data/types';
 import { hutTone, mapOrder } from '../src/lib/map/cafes';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
+
 const ID = '11111111-1111-4111-8111-111111111111';
 const NOW = new Date('2026-12-22T07:00:00Z'); // Tuesday noon in Lahore.
 

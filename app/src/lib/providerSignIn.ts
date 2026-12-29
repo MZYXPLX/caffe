@@ -24,6 +24,24 @@ const wordOf = (link: string, name: string): string | null => {
   return found ? decodeURIComponent(found[1]!.replace(/\+/g, ' ')) : null;
 };
 
+/** How long the server may take once Google or Apple has answered (6.13). */
+export const SERVER_WAIT_MS = 20_000;
+
+/**
+ * Work that opens a company's sheet, then asks our server. It counts as failed when the server is
+ * still going `SERVER_WAIT_MS` after `answered`; the sheet itself may stay open for as long as the
+ * person needs.
+ */
+export function withServerWait<T>(work: (answered: () => void) => Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return new Promise<T>((resolve, reject) => {
+    const answered = () => {
+      timer ??= setTimeout(() => reject(new SignInProblem('network')), SERVER_WAIT_MS);
+    };
+    work(answered).then(resolve, reject);
+  }).finally(() => clearTimeout(timer));
+}
+
 /** Opens Apple's page and trades what it brings back for a session. */
 async function appleInBrowser(
   client: TypedSupabaseClient,
@@ -31,6 +49,7 @@ async function appleInBrowser(
     data: { url?: string | null } | null;
     error: unknown;
   }>,
+  onAnswered?: () => void,
 ): Promise<FreshSession> {
   const { data, error } = await start({ redirectTo: RETURN_LINK, skipBrowserRedirect: true });
   if (error) throw error;
@@ -45,6 +64,7 @@ async function appleInBrowser(
     }
     throw { message, code: wordOf(back.url, 'error_code') };
   }
+  onAnswered?.();
   const traded = await client.auth.exchangeCodeForSession(code);
   if (traded.error) throw traded.error;
   const { session } = traded.data;
@@ -57,16 +77,21 @@ async function withProvider(
   provider: Provider,
   adding: boolean,
   onSheet?: (answer: SheetAnswer) => Promise<void>,
+  onAnswered?: () => void,
 ): Promise<FreshSession> {
   if (!phoneConnected()) throw new SignInProblem('network');
   if (provider === 'apple' && !HAS_APPLE_SHEET) {
-    return appleInBrowser(client, (options) =>
-      adding
-        ? client.auth.linkIdentity({ provider, options })
-        : client.auth.signInWithOAuth({ provider, options }),
+    return appleInBrowser(
+      client,
+      (options) =>
+        adding
+          ? client.auth.linkIdentity({ provider, options })
+          : client.auth.signInWithOAuth({ provider, options }),
+      onAnswered,
     );
   }
   const answer = await (provider === 'apple' ? appleSheet() : googleSheet());
+  onAnswered?.();
   await onSheet?.(answer);
   const given = { provider, token: answer.token, nonce: answer.nonce };
   const { data, error } = await (adding
@@ -89,12 +114,16 @@ const plainly = <T>(work: Promise<T>): Promise<T> =>
     throw new SignInProblem(reason);
   });
 
-/** `onSheet` runs before the server is asked: Apple's name comes once, and must not be lost. */
+/**
+ * `onSheet` runs before the server is asked: Apple's name comes once, and must not be lost.
+ * `onAnswered` says that Google or Apple is done, in its sheet or in the browser.
+ */
 export const signInWithProvider = (
   client: TypedSupabaseClient,
   provider: Provider,
   onSheet?: (answer: SheetAnswer) => Promise<void>,
-): Promise<FreshSession> => plainly(withProvider(client, provider, false, onSheet));
+  onAnswered?: () => void,
+): Promise<FreshSession> => plainly(withProvider(client, provider, false, onSheet, onAnswered));
 
 export const linkProvider = (
   client: TypedSupabaseClient,

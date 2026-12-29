@@ -110,7 +110,7 @@ What the file cannot see, and people forget: see "Only on the hosted side" below
 Production has **no** test login, no email sign-in and no password. The store build signs reviewers in to a **second project**, `commotion-review` (the app's hidden form, [sign-in.md](contracts/sign-in.md) "The hidden test login").
 
 - Set it up as above with these differences: invented cafés and people only, never real names; one row in `private.test_database` (the "Sample data" mark shows); the Email provider on, Phone off, the hook on first; two accounts made under Authentication, Users, "Add user" (`reviewer@example.com` and `second@example.com`, confirmed), passwords kept by the owner. Do not run `supabase/seed.sql`.
-- Then run [supabase/review/load.sql](../supabase/review/load.sql) in the SQL editor. It leaves `test_logins` at `customer` and lists the six printed cards' links. Run it again before each submission and every ten days while a review is open.
+- Then run [supabase/review/load.sql](../supabase/review/load.sql) in the SQL editor. It leaves `test_logins` at `customer`. Run it again before each submission and every ten days while a review is open.
 - It must not reach: production's address or data, the team, the admin, or verification checking (the database refuses those roles to a test login).
 - The project does not exist yet. It is needed before the first store review.
 

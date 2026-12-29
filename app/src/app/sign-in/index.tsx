@@ -1,21 +1,21 @@
 // Sign in with Google or Apple (6.9): one screen for every way in. The title names what was tapped,
 // and the person goes back to it. There is no other step: the line under the buttons is the consent
-// to the terms, with 18 or over. Seven taps on the name open the test login, where there is one.
+// to the terms, with 18 or over. Seven taps on the logo open the test login, where there is one.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { Coffee } from 'lucide-react-native';
 import { useMemo, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { ErrorLine } from '../../components/ErrorLine';
 import { FormScreen } from '../../components/FormScreen';
 import { LegalLine } from '../../components/LegalLine';
 import { ProviderButtons } from '../../components/signIn/ProviderButtons';
+import { SignInLogo } from '../../components/signIn/SignInLogo';
 import { useProviderSignIn } from '../../components/signIn/useProviderSignIn';
-import { Body, Heading, Icon, Text } from '../../components/ui';
+import { Text } from '../../components/ui';
+import { useLargeText } from '../../components/ui/textScale';
 import { useAuth } from '../../lib/auth';
 import { plainCopy, whyOf } from '../../lib/signIn';
 import { testLoginThere } from '../../lib/testLogin';
-import { space, tapTarget } from '../../theme';
 
 const TAPS = 7;
 /** Taps further apart than this start again. */
@@ -27,10 +27,10 @@ export default function SignInScreen() {
   const trip = useMemo(() => ({ next }), [next]);
   const { pick, busy, error } = useProviderSignIn(trip);
   const { client, simulated } = useAuth();
-  const { title, body } = plainCopy(whyOf(why, next));
+  const large = useLargeText();
 
   const taps = useRef({ count: 0, at: 0 });
-  async function tapName() {
+  async function tapLogo() {
     const now = Date.now();
     const count = now - taps.current.at < TAP_GAP_MS ? taps.current.count + 1 : 1;
     taps.current = { count: count === TAPS ? 0 : count, at: now };
@@ -42,45 +42,24 @@ export default function SignInScreen() {
   return (
     <FormScreen
       testID="sign-in"
-      street
-      bottomSpace={space[4]}
+      fill
+      // The largest text leaves no room above the logo, and nothing sits behind it (6.16).
+      street={!large}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
-      footer={
-        <>
-          {error ? <ErrorLine text={error} testID="sign-in-error" /> : null}
-          <ProviderButtons onPick={(provider) => void pick(provider)} disabled={busy} />
-          <LegalLine />
-        </>
-      }
     >
-      <View style={styles.brand}>
-        <Icon icon={Coffee} />
-        <Text
-          variant="section"
-          accessibilityRole="text"
-          suppressHighlighting
-          onPress={() => void tapName()}
-          testID="sign-in-brand"
-        >
-          Commotion
-        </Text>
-      </View>
-      <View style={styles.intro}>
-        <Heading accessibilityRole="header">{title}</Heading>
-        <Body color="textMuted">{body}</Body>
-      </View>
+      <SignInLogo onPress={() => void tapLogo()} />
+      <Text variant="section" accessibilityRole="header" style={styles.title}>
+        {plainCopy(whyOf(why, next)).title}
+      </Text>
+      <ProviderButtons onPick={(provider) => void pick(provider)} disabled={busy} />
+      {error ? <ErrorLine text={error} testID="sign-in-error" /> : null}
+      <LegalLine />
     </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  brand: {
-    minHeight: tapTarget.regular,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  intro: {
-    gap: space[3],
+  title: {
+    textAlign: 'center',
   },
 });

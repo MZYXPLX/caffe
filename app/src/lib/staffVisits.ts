@@ -2,7 +2,6 @@
 // pass, record a visit, redeem a reward, undo a visit, add a customer by number. Every server
 // status comes back as a typed result; anything that is not one is an 'error' with the counter's
 // error kind (CF003 is 'shiftEnded').
-import type { EventScanView } from '../data/types';
 import { counterErrorKind, type CounterErrorKind } from './counter';
 import type { AddCustomerRequest, CounterSource } from './counterSource';
 import { maskE164 } from './phone';
@@ -26,38 +25,15 @@ export type CardState = {
   rewards: CardReward[];
 };
 
-/**
- * An event on now at the café, for the person scanned (17.2 to 17.4). The server sends no counts
- * and does not say beforehand what event XP they will get: those are null.
- */
-export type ScanEvent = Omit<
-  EventScanView,
-  'community' | 'xp' | 'going' | 'checkedIn' | 'walkIns' | 'placesLeft'
-> & {
-  /** Null for one the counter may not name: an event for women, for someone not on its list. */
-  community: { name: string | null };
-  xp: number | null;
-  going: number | null;
-  checkedIn: number | null;
-  walkIns: number | null;
-  placesLeft: number | null;
-};
-
 export type ScanOk = {
   status: 'ok';
   customerName: string;
-  /** Who it is, to ask what the scan means at an event on now. Null when the server sends none. */
-  customerId: string | null;
-  /** The events on now, the likeliest first. Null when the answer says nothing of events. */
-  events: ScanEvent[] | null;
   card: CardState;
   isStaffHere: boolean;
   alreadyRecorded: boolean;
   maxDrinks: number;
   phoneMasked: string | null;
   memberSince: string | null;
-  xpDrinksLeft: number;
-  firstVisit: boolean;
 };
 
 export type PassProblem =
@@ -80,38 +56,11 @@ export type Recorded = {
   /** Slots of the card the visit began on, when it filled that card and the new one has others. */
   slotsBefore?: number;
   card: CardState;
-  xpAdded: number;
-  /** The event this visit checked them in to, when it did (17.2, 17.3). */
-  checkedIn: CheckedIn | null;
 };
-
-export type CheckedIn = {
-  eventId: string;
-  walkIn: boolean;
-  communityName: string | null;
-  /** The event XP it gave, and why when it gave none. */
-  xp: number;
-  noXp: EventScanView['noXp'];
-  /** An earlier scan had checked them in already: this visit only added the drinks. */
-  already: boolean;
-};
-
-export const EVENT_REFUSALS = [
-  'event_not_here',
-  'event_not_confirmed',
-  'not_on_list',
-  'already_attended',
-] as const;
-
-/** Why a visit with a check-in was not recorded. Nothing was written. */
-export type EventRefusal =
-  | { status: (typeof EVENT_REFUSALS)[number] }
-  | { status: 'event_outside_window'; opensAt: string | null; endsAt: string | null };
 
 export type RecordResult =
   | Recorded
   | PassProblem
-  | EventRefusal
   | { status: 'staff_here' }
   | { status: 'too_many_drinks'; maxDrinks: number }
   | CallError;
@@ -211,69 +160,23 @@ function passProblem(data: Json): PassProblem | null {
   }
 }
 
-/** Who is likeliest to be meant when two events are on: the one they said they are going to. */
-const KIND_ORDER: ScanEvent['kind'][] = ['listed', 'already', 'walkIn', 'notOnList'];
-
-function scanEvents(value: unknown): ScanEvent[] | null {
-  if (!Array.isArray(value)) return null;
-  const events = value.flatMap((event): ScanEvent[] => {
-    if (!isObject(event)) return [];
-    const eventId = text(event.id);
-    const community = text(event.community_name);
-    const notListed = event.reason === 'not_on_list';
-    if (!eventId || (!community && !notListed)) return [];
-    const kind =
-      event.attended === true
-        ? 'already'
-        : event.can_check_in === false || notListed
-          ? 'notOnList'
-          : event.going === true
-            ? 'listed'
-            : 'walkIn';
-    const checksIn = kind === 'listed' || kind === 'walkIn';
-    return [
-      {
-        eventId,
-        title: text(event.title) ?? '',
-        community: { name: community },
-        kind,
-        checksIn,
-        // The perk is only for someone this scan checks in.
-        perk: checksIn && event.perk === 'double_punch' ? 'double_punch' : 'none',
-        xp: null,
-        noXp: null,
-        going: null,
-        checkedIn: null,
-        walkIns: null,
-        placesLeft: null,
-      },
-    ];
-  });
-  return events.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
-}
-
 export function parseScan(data: unknown): ScanResult {
   if (!isObject(data)) return OTHER;
   const problem = passProblem(data);
   if (problem) return problem;
   const card = cardState(data.card);
   const maxDrinks = whole(data.max_drinks);
-  const xpDrinksLeft = whole(data.xp_drinks_left);
-  if (data.status !== 'ok' || !card || !maxDrinks || xpDrinksLeft === null) return OTHER;
+  if (data.status !== 'ok' || !card || !maxDrinks) return OTHER;
   const newSlots = whole(data.new_card_slots);
   return {
     status: 'ok',
     customerName: customerName(data.customer),
-    customerId: isObject(data.customer) ? text(data.customer.id) : null,
-    events: scanEvents(data.events),
     card: newSlots && newSlots !== card.slots ? { ...card, newSlots } : card,
     isStaffHere: data.is_staff_here === true,
     alreadyRecorded: data.already_recorded === true,
     maxDrinks,
     phoneMasked: text(data.phone_masked),
     memberSince: text(data.member_since),
-    xpDrinksLeft,
-    firstVisit: data.first_visit === true,
   };
 }
 
@@ -282,34 +185,12 @@ function tooMany(data: Json): { status: 'too_many_drinks'; maxDrinks: number } |
   return maxDrinks ? { status: 'too_many_drinks', maxDrinks } : OTHER;
 }
 
-/** The check-in in an answer: the server's names, or the simulated world's. */
-function checkedIn(event: unknown): CheckedIn | null {
-  if (!isObject(event)) return null;
-  const eventId = text(event.id) ?? text(event.event_id);
-  if (!eventId) return null;
-  const reason = text(event.no_xp_reason) ?? text(event.no_xp);
-  // The drinks are in and nobody was checked in: a normal visit.
-  if (reason === 'not_on_list') return null;
-  return {
-    eventId,
-    walkIn: event.walk_in === true,
-    communityName: text(event.community_name),
-    xp: whole(event.xp) ?? 0,
-    noXp: reason === 'organiser' || reason === 'staff' || reason === 'daily_limit' ? reason : null,
-    already: event.attendance === false,
-  };
-}
-
 /** The visit in an answer to a scan ('recorded') or an add by number ('added'). */
 function recordedVisit(data: Json, name: string): Recorded | null {
   const card = cardState(data.card);
   const visitId = text(data.visit_id);
   const punchesAdded = whole(data.punches_added);
-  const xpAdded = whole(data.xp_added);
-  // No punches only when the visit checked someone in to an event without a drink (17.2).
-  const event = checkedIn(data.event);
-  if (!card || !visitId || punchesAdded === null || xpAdded === null) return null;
-  if (punchesAdded === 0 && !event) return null;
+  if (!card || !visitId || !punchesAdded) return null;
   const rewards: unknown[] = Array.isArray(data.rewards_created) ? data.rewards_created : [];
   const slotsBefore = isObject(rewards[0]) ? whole(rewards[0].slots) : null;
   return {
@@ -321,8 +202,6 @@ function recordedVisit(data: Json, name: string): Recorded | null {
     rewardsCreated: rewards.length,
     ...(slotsBefore && slotsBefore !== card.slots ? { slotsBefore } : null),
     card,
-    xpAdded,
-    checkedIn: event,
   };
 }
 
@@ -332,11 +211,6 @@ export function parseRecord(data: unknown): RecordResult {
   if (problem) return problem;
   if (data.status === 'staff_here') return { status: 'staff_here' };
   if (data.status === 'too_many_drinks') return tooMany(data);
-  const refusal = EVENT_REFUSALS.find((status) => status === data.status);
-  if (refusal) return { status: refusal };
-  if (data.status === 'event_outside_window') {
-    return { status: data.status, opensAt: text(data.opens_at), endsAt: text(data.ends_at) };
-  }
   if (data.status !== 'recorded') return OTHER;
   return recordedVisit(data, customerName(data.customer)) ?? OTHER;
 }
@@ -402,7 +276,7 @@ export function parseUndo(data: unknown): UndoResult {
 
 type Answer = { data: unknown; error: { code?: string | null } | null };
 
-export async function call<T>(
+async function call<T>(
   request: () => PromiseLike<Answer>,
   parse: (data: unknown) => T,
 ): Promise<T | CallError> {
@@ -426,16 +300,12 @@ export function scanPass(
   );
 }
 
-/**
- * Records one visit, with the check-in when an event is named: 0 drinks only then. The same code a
- * second time returns the first result (`repeat`).
- */
+/** Records one visit. The same code a second time returns the first result (`repeat`). */
 export function recordVisit(
   source: CounterSource,
   shiftToken: string,
   payload: string,
   drinks: number,
-  eventId?: string,
 ): Promise<RecordResult> {
   return call(
     () =>
@@ -443,7 +313,6 @@ export function recordVisit(
         p_shift_token: shiftToken,
         p_payload: payload,
         p_drinks: drinks,
-        ...(eventId ? { p_event_id: eventId } : null),
       }),
     parseRecord,
   );

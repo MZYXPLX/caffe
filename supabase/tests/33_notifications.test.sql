@@ -4,6 +4,9 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
+-- The leaderboard's notices as they are once it shows; 190_quiet_xp.test.sql has them hidden.
+create or replace function private.leaderboard_shown() returns boolean language sql stable set search_path = '' as 'select true';
+
 create function pg_temp.id(kind text, n integer) returns uuid language sql immutable as $$
   select (kind || '330000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
 $$;

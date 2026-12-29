@@ -20,7 +20,6 @@ import type {
   EventCheckIn,
   EventPage,
   EventRequest,
-  EventScanView,
   JoinRequest,
   LockedEvent,
   MapCafe,
@@ -41,7 +40,6 @@ import {
   communityBoard,
   communityOf,
   eventOf,
-  eventScanOf,
   eventState,
   inviteLink,
   inviteOf,
@@ -604,7 +602,7 @@ export function communityBoardOf(view: View): CommunityBoard {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Being scanned (9.4) and the counter (14.3, 17.1 to 17.4)
+// Being scanned (9.4) and the counter (14.3, 17.1)
 
 /** What a visit's scan at an event gave; null when the visit did not check in. */
 export function eventCheckInOf(world: World, visitId: string, now: number): EventCheckIn | null {
@@ -670,34 +668,6 @@ export function eventRequestsAt(world: World, cafeId: string, now: number): Even
   return openRequestsAt(world.communities, cafeId, now).flatMap(
     (e) => eventRequestOf(world, e.id, now) ?? [],
   );
-}
-
-export function eventScanViewOf(
-  world: World,
-  cafeId: string,
-  userId: string,
-  now: number,
-): EventScanView | null {
-  const part = world.communities;
-  const scan = eventScanOf(part, cafeId, userId, now, (e) => mayAttend(world, e, userId));
-  const community = scan && communityOf(part, scan.event.communityId);
-  if (!scan || !community) return null;
-  // The barista is not told what an event for women is over somebody who is not on its list.
-  const unnamed = scan.event.audience === 'women' && scan.kind === 'notOnList';
-  return {
-    eventId: scan.event.id,
-    title: unnamed ? '' : scan.event.title,
-    community: unnamed ? { name: null } : markOf(community),
-    kind: scan.kind,
-    checksIn: scan.checksIn,
-    perk: scan.perk,
-    xp: scan.xp,
-    noXp: scan.noXp,
-    going: scan.going,
-    checkedIn: scan.checkedIn,
-    walkIns: scan.walkIns,
-    placesLeft: scan.placesLeft,
-  };
 }
 
 // ---------------------------------------------------------------------------------------------

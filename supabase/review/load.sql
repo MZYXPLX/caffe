@@ -432,34 +432,10 @@ begin
   perform public.send_chat_message(v_chat, pg_temp.id('message/walk/2'), 'See you there.');
   perform pg_temp.act_as(null);
 
-  -- 11. Printed cards, switched on -------------------------------------------------------------------
-  -- A reviewer has no barista. These cards are used like a real one, with the camera, but work for 60
-  -- days: a real card works only on the day it is switched on (D131). The codes are fixed, so the
-  -- pictures in the review notes stay good from one run to the next.
-  for r in
-    select * from (values (1, 1, 1, 2), (2, 1, 2, 1), (3, 3, 1, 1), (4, 2, 1, 1), (5, 5, 1, 1), (6, 8, 1, 1))
-      c(k, cafe, number, drinks)
-  loop
-    insert into private.card_batches (id, cafe_id) values (pg_temp.id('batch/' || r.cafe), pg_temp.id('cafe/' || r.cafe))
-    on conflict (id) do nothing;
-    insert into private.one_time_cards (batch_id, cafe_id, number, code_hash, drinks, staff_id, switched_on_at,
-                                        works_until)
-    values (pg_temp.id('batch/' || r.cafe), pg_temp.id('cafe/' || r.cafe), r.number,
-            private.secret_digest(md5('commotion review card ' || r.k)), r.drinks,
-            pg_temp.id('barista/' || r.cafe), now(), now() + interval '60 days');
-  end loop;
-
-  -- 12. No pushes to nobody, no flags for a team that is not there, and the door closed -------------
+  -- 11. No pushes to nobody, no flags for a team that is not there, and the door closed -------------
   truncate private.push_outbox, public.flags;
   update private.sign_in_settings set test_logins = 'customer';
 end;
 $$;
 
 select pg_temp.load_review();
-
--- The six printed cards: make each link into a QR picture for the review notes, once.
-select c.name as cafe, case when k.k = 1 then 2 else 1 end as drinks,
-       'https://thecommotion.app/c/' || md5('commotion review card ' || k.k) as link
-  from (values (1, 1), (2, 1), (3, 3), (4, 2), (5, 5), (6, 8)) k(k, cafe)
-  join public.cafes c on c.id = pg_temp.id('cafe/' || k.cafe)
- order by k.k;

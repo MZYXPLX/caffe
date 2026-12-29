@@ -89,16 +89,15 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: event-page}
     timeout: 15000
-# The counter: not on the list, never why, and the drinks still go on.
-- openLink: caffe://preview?board=17.4&n=2
+# The counter while the event is on: somebody who is not verified is scanned as anybody is, with no word of
+# that or of the event.
+- openLink: caffe://preview?board=16.3&n=3
 - extendedWaitUntil:
-    visible: {id: event-scan}
+    visible: {id: scan-result}
     timeout: 60000
-- assertVisible: '.*Not on the list for this event\..*'
 - assertNotVisible: '.*[Vv]erif.*'
-- scrollUntilVisible:
-    element: {id: event-add}
-- tapOn: {id: event-add}
+- assertNotVisible: '.*Margin Notes.*'
+- tapOn: {id: scan-add, text: 'Add 1 punch'}
 - extendedWaitUntil:
     visible: {id: punches-added}
     timeout: 15000

@@ -14,7 +14,7 @@ import { SignInGate } from '../../../components/SignInGate';
 import { Body, Button, Card, EmptyState, Heading, Icon, Text } from '../../../components/ui';
 import { useAccountLosses, type AccountLosses } from '../../../data';
 import { useAuth } from '../../../lib/auth';
-import { useFirstVersion } from '../../../lib/firstVersion';
+import { LEADERBOARD_SHOWN, useFirstVersion } from '../../../lib/firstVersion';
 import { PHONE_CODES } from '../../../lib/phoneCodes';
 import { colors, space } from '../../../theme';
 
@@ -32,7 +32,9 @@ export function lossLines(losses: AccountLosses): string[] {
     rewards.count > 0
       ? `${some(rewards.count, 'reward', 'rewards')} ready${rewards.cafe ? ` at ${rewards.cafe}` : ''}`
       : null,
-    xp > 0 ? `${xp.toLocaleString('en-GB')} XP${ranked ? ' and your season rank' : ''}` : null,
+    LEADERBOARD_SHOWN && xp > 0
+      ? `${xp.toLocaleString('en-GB')} XP${ranked ? ' and your season rank' : ''}`
+      : null,
     reviews > 0
       ? `Your ${reviews === 1 ? 'review' : 'reviews'}${communities > 0 ? `, and ${place}` : ''}`
       : communities > 0
@@ -131,8 +133,8 @@ function WhatGoes() {
   return (
     <>
       <Body small>
-        You are signed out on every phone and out of sight at once. After 30 days your account is
-        erased for good. You cannot undo this.
+        Your account is hidden at once, and erased for good after 30 days. Until then the Commotion
+        team can bring it back.
       </Body>
       <Body small>
         Café totals still count your visits, without your name. If your account was banned, we keep

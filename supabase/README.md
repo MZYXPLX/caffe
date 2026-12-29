@@ -230,10 +230,10 @@ A second Supabase project with invented cafés and people only. **Never the samp
 2. Email provider on, Phone provider off, the hook set. No team, no Google or Apple keys.
 3. `insert into private.test_database default values;` in the SQL editor. The app then shows its "Sample data" mark.
 4. Under Authentication, Users, "Add user", make `reviewer@example.com` and `second@example.com`, confirmed. The owner keeps the passwords. Other addresses go in the two settings at the top of the file.
-5. Run all of [`review/load.sql`](review/load.sql) in the SQL editor. It fills the project, sets `phone_codes` false and `test_logins` `customer`, and lists the links of six printed cards, for the QR pictures in the review notes.
+5. Run all of [`review/load.sql`](review/load.sql) in the SQL editor. It fills the project, and sets `phone_codes` false and `test_logins` `customer`.
 6. Put the project's address and publishable key in the production build as `EXPO_PUBLIC_REVIEW_SUPABASE_URL` and `EXPO_PUBLIC_REVIEW_SUPABASE_ANON_KEY`, and the address, password and the seven taps in the review notes of both stores.
 
-**Run the file again** before each submission and every ten days while a review is open: it empties the project's tables and writes everything with fresh dates. Events run four weeks ahead, hangouts two (the server allows no more), the printed cards 60 days, and XP and challenges start again with each month. If a reviewer deleted an account, the file says which one to add again. It refuses a database that is not marked, holds the sample world, or has any other account.
+**Run the file again** before each submission and every ten days while a review is open: it empties the project's tables and writes everything with fresh dates. Events run four weeks ahead, hangouts two (the server allows no more), and XP and challenges start again with each month. If a reviewer deleted an account, the file says which one to add again. It refuses a database that is not marked, holds the sample world, or has any other account.
 
 The first account is verified and runs one invented community; the file writes that one role and then closes the door again. The server refuses it every other role. The second account is not verified.
 
@@ -489,18 +489,6 @@ After merge:
 2. **Deploy the function:** `npx supabase functions deploy staff-add-customer --no-verify-jwt` (the counter phone has no user session; the shift token authorises it). Redeploy `send-sms` too, since its code now imports `_shared/messaging.ts`: `npx supabase functions deploy send-sms --no-verify-jwt`. Its behaviour is unchanged.
 3. **Set the invite link:** `npx supabase secrets set INVITE_LINK_URL=https://...` (the store listing or a landing page until deep links in M9). The WhatsApp secrets set for `send-sms` are reused. Until the template is approved, invites fail and `invite_sent` is false; customers are still added.
 4. **Template:** submit `caffe_card_invite` as above.
-
-## One-time cards
-
-Migrations `20270103100000` to `20270103130000`, tests 130 to 132. Every function, answer and error: `docs/contracts/one-time-cards.md`.
-
-A printed card of one café with a code in a link. A barista switches it on with a number of drinks (`staff_switch_on_card`), a customer scans it with their own phone (`use_card`), and the visit goes through `private.record_visit_core` like a scan, with `visits.method` `card`.
-
-- **One card, one day, one use.** `works_until` is set the first time a card is switched on: the end of the café's day (`private.cafe_day_end`), and at least an hour. A used or finished card is never on again.
-- **Codes:** 16 random bytes. Only the SHA-256 digest is stored, so `team_make_cards` is the only time a sheet can be printed.
-- **Two people, one card:** `use_card` takes the customer's visit lock, then the card's row. The second waits and finds it used.
-- **Tries:** 10 refused ones an hour for each person (`private.card_tries`).
-- **Trust:** `large_order` and `same_customer` as for a scan, and `card_customer`: 3 cards of one barista used by one person within 7 days. It is looked for when a card is used, not at night.
 
 ## Leaderboard and seasons (C4)
 

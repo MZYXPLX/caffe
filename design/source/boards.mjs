@@ -10,25 +10,28 @@ const GUIDE = /^(1|2|19)\.|^5\.1[23]$|^7\.9$/;
 
 const all = pages.flatMap((p) => (p.groups ?? []).flatMap((g) => g.items));
 const byName = Object.fromEntries(all.map((i) => [i.n, i]));
-// Boards drawn on 19 and 20 Dec 2026 carry the sheet's own tag, New screen or Changed (D98).
+// Boards drawn since 19 Dec 2026 carry the sheet's own tag: New screen, Changed or Switched off.
 const state = (i) =>
   WAIT.has(i.no)
     ? 'wait'
-    : i.st === 'new'
-      ? 'proposed'
-      : i.st === 'changed'
-        ? 'changed'
-        : GUIDE.test(i.no)
-          ? 'guide'
-          : 'build';
+    : i.st === 'off'
+      ? 'off'
+      : i.st === 'new'
+        ? 'proposed'
+        : i.st === 'changed'
+          ? 'changed'
+          : GUIDE.test(i.no)
+            ? 'guide'
+            : 'build';
 const NOTE = {
-  proposed: 'New on 19 or 20 Dec 2026 (D98). ',
-  changed: 'Changed on 19 or 20 Dec 2026 (D98). ',
+  proposed: 'New since 19 Dec 2026. ',
+  changed: 'Changed since 19 Dec 2026. ',
+  off: 'Switched off: a record, not in the app. ',
 };
-const link = (s) => {
-  const named = (n) => (byName[n] ? `${byName[n].no} ${byName[n].t}` : n);
-  return s.replace(/\{(\w+)\}/g, (_, n) => named(n)).trim().replace(/^\w+$/, named);
-};
+const named = (n) => (byName[n] ? `${byName[n].no} ${byName[n].t}` : n);
+const link = (s) => s.replace(/\{(\w+)\}/g, (_, n) => named(n)).trim();
+// Where a tap goes may be a board's file name alone. Words on a screen never are: "Reviews" stays.
+const goes = (s) => link(s).replace(/^\w+$/, named);
 const line = (s) => (s.startsWith('~') ? `(Proposed) ${link(s.slice(1))}` : link(s));
 const list = (label, items) =>
   items?.length ? [`- ${label}:`, ...items.map((s) => `  - ${line(s)}`)] : [];
@@ -39,7 +42,8 @@ const md = [
   'Every board on the approved design sheet, by number, with its note. Written by `design/source/boards.mjs` from `design/source/sheetdata.json`: do not edit by hand.',
   '',
   '- **build**: approved and safe to build. **wait**: later work, not part of this build; do not build it. **guide**: rules, not a screen.',
-  '- **proposed**: a board new on 19 or 20 Dec 2026 (tagged "New screen" on the sheet). **changed**: an older board changed on those days (tagged "Changed"). Both are in Phase 1 by D98, but no milestone covers them yet and the questions on board 1.4 are defaults: ask the owner before building on one.',
+  '- **proposed**: a board new since 19 Dec 2026 (tagged "New screen" on the sheet). **changed**: an older board changed since then (tagged "Changed"). `docs/MILESTONES.md` says which job builds them. The questions on board 1.4 are defaults: ask the owner before building on one.',
+  '- **off**: switched off (tagged "Switched off"). It is not in the app and no live screen leads to it. It keeps its number as a record: do not build it.',
   '- Layout, copy and colours are in `design/canvas/<File>.dc.html`; a picture is in `design/images/<File>.webp`.',
   '- "(Proposed)" lines are built as written and may change.',
   '- Old numbers are the ones used before 17 Dec 2026, in the session log and on `/preview`.',
@@ -58,7 +62,7 @@ for (const p of pages) {
       ...(i.when ? [`- When: ${line(i.when)}`] : []),
       ...list('On it', i.on),
       ...(i.act?.length
-        ? ['- Taps:', ...i.act.map(([a, b]) => `  - ${line(a)}: ${link(b)}`)]
+        ? ['- Taps:', ...i.act.map(([a, b]) => `  - ${line(a)}: ${goes(b)}`)]
         : []),
       ...list('Rules', i.rules),
       ...list('Odd cases', i.edge),
@@ -91,5 +95,5 @@ if (spec.includes(a)) {
 }
 const count = (s) => all.filter((i) => state(i) === s).length;
 console.log(
-  `${count('build')} build, ${count('proposed')} proposed, ${count('changed')} changed, ${count('wait')} wait, ${count('guide')} guide`,
+  `${count('build')} build, ${count('proposed')} proposed, ${count('changed')} changed, ${count('off')} off, ${count('wait')} wait, ${count('guide')} guide`,
 );

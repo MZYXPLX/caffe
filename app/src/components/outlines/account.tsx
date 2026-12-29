@@ -8,6 +8,7 @@ import { styles as blocked } from '../../app/profile/blocked';
 import { styles as goes } from '../../app/profile/delete';
 import { styles as confirm } from '../../app/profile/delete/confirm';
 import { useAuth } from '../../lib/auth';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { Group, LinkRow } from '../account/parts';
 import { styles as form } from '../FormScreen';
 import { RowsCard } from '../people/parts';
@@ -235,12 +236,14 @@ export function ProfileOutline() {
         />
         <LinkRow icon={Smartphone} label="Make this a café's counter phone" onPress={nothing} />
       </Group>
-      <Group title="Leaderboard">
-        <TogglePlace
-          label="Hide me from the leaderboard"
-          help={'You keep earning XP. Others see "A Commotion member".'}
-        />
-      </Group>
+      {LEADERBOARD_SHOWN ? (
+        <Group title="Leaderboard">
+          <TogglePlace
+            label="Hide me from the leaderboard"
+            help={'You keep earning XP. Others see "A Commotion member".'}
+          />
+        </Group>
+      ) : null}
       <Group title="Communities">
         <TogglePlace
           label="Show my name"

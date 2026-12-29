@@ -2,6 +2,36 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 29 Dec 2026, PM 12 (the launch flows read; handover)
+
+- **Merged after the entry below:** [PR #284](https://github.com/MZYXPLX/caffe/pull/284), the removals.
+- **The owner approved the launch screens** and has the rest built one piece at a time (D151). PM 12 read every flow against the code; the clashes are settled in `LAUNCH-FLOWS.md` and D152 to D155. One is open with the owner: how many drinks get double punches.
+- **Into the repo:** the flows, the decisions behind them, the owner's findings and the final polish list. [PR #280](https://github.com/MZYXPLX/caffe/pull/280) is closed; a newer update replaced it.
+- **Handed over** because this session's steps had grown to about 312,000 tokens each.
+- **Next:** piece 1. See `STATUS.md`, "Current task".
+
+## 26 Dec 2026, PM 12 (the owner's launch changes; the removals)
+
+- **The hold on merging is lifted.** Merged on the owner's word: [PR #272](https://github.com/MZYXPLX/caffe/pull/272), [#273](https://github.com/MZYXPLX/caffe/pull/273), [#277](https://github.com/MZYXPLX/caffe/pull/277) and [#278](https://github.com/MZYXPLX/caffe/pull/278).
+- **The launch changes** are recorded as D144 to D150. What the code says about each is in `LAUNCH-CHANGES.md`, with seven questions the owner has not answered.
+- **The removals, asked for first:** one-time cards and the barista's event screens out, the Leaderboard and XP hidden ([PR #284](https://github.com/MZYXPLX/caffe/pull/284), which joins #282 and #283). All flows pass. On the test database, and on the owner's phone as update group `ff19df82`, with the notifications switch of [PR #275](https://github.com/MZYXPLX/caffe/pull/275) on.
+- **Next:** see `STATUS.md`, "Start here".
+
+## 25 Dec 2026, PM 12 (the app matched to the owner's design changes)
+
+- **Built by two helpers, nothing merged:** [PR #277](https://github.com/MZYXPLX/caffe/pull/277) (deleting an account, Profile, Help, the counter phone) and [PR #278](https://github.com/MZYXPLX/caffe/pull/278) (the logo on Explore, sign-in and the opening screen), 25 of 25 flows each; [PR #279](https://github.com/MZYXPLX/caffe/pull/279) (the phone's own first picture) waits for the next build. About 405,000 helper tokens.
+- **On the owner's phone, on their word:** an update of the two joined with the notifications switch ([PR #280](https://github.com/MZYXPLX/caffe/pull/280), update group `e98bdde9`). In that joined version flows 08 and 09 stop at the question about notifications; the other 23 pass.
+- **Seen only on a computer and an emulator:** the real Google sheet, smoothness and the opening screen on a real phone are for the owner to judge.
+- **Next:** see `STATUS.md`, "Start here".
+
+## 25 Dec 2026, PM 11 (the new test app, first real sign-in, tidying; handover)
+
+- **Tests on the audit version `24d02e98`:** 25 of 25 flows on Android, none at a second try; 25 of 25 on a simulated iPhone, over several runs because GitHub had few Macs free.
+- **The new test app** (EAS build `6bde56e1`) is on the owner's phone. The first real Google sign-in worked, and the server's sign-up check ran with it. The owner did Firebase and Supabase C1 to C7; their account is the owner of one sample café and a reviewer.
+- **Notifications** are on in that app by an update from [PR #275](https://github.com/MZYXPLX/caffe/pull/275), not merged. No real one has been sent yet.
+- **Tidied, on the owner's word:** 65 stale branches on GitHub, 221 on the laptop and 137 helpers' folders deleted, after looking at what each held. [PR #274](https://github.com/MZYXPLX/caffe/pull/274) merged (records only).
+- **Next:** see `STATUS.md`, "Start here".
+
 ## 24 Dec 2026, PM 11 (day: speed, load, iPhone and pictures; ready for the owner's audit)
 
 - **Merged:** the iPhone's back swipe, keyboard and sheets (#258, #267), production plan and check (#262), limits in plain words (#263), the reviewers' set (#265), the load test and its corrections (#266), speed on a cheap phone (#261), `expo-image` (#268), people's pictures in memory only (#269), the chat that stays at the newest message (#270).

@@ -19,6 +19,9 @@ import { HOME_PATHS } from '../src/components/home/links';
 import { SeasonResultOpener } from '../src/components/season/SeasonResultOpener';
 import { openBoard } from '../testing/world';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
+
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
 jest.mock('../src/lib/useReduceMotion', () => ({ useReduceMotion: () => true }));
 jest.mock(

@@ -7,7 +7,6 @@ import { formatE164 } from '../../lib/phone';
 import { CITY_CAFES, STAFF } from '../invented';
 import { recordAt, shiftAt, undoAt, worldNow } from './counter';
 import { beforeNext, lastCode } from './meanwhile';
-import { counterCards } from './printedScans';
 import { createAccount, newSecret, newUuid, registerDevice } from './rules/auth';
 import { brandOfCafe, cardOf, isBrandStaff, passPayload, readyRewardsOf } from './rules/loyalty';
 import { actOnWorld, currentWorld } from './store';
@@ -77,7 +76,6 @@ export function simulatedCodes(): SimulatedCode[] {
   const staffHere = STAFF.find((s) => s.userId && !s.left && brand.cafeIds.includes(s.cafeId));
   const elsewhere = CITY_CAFES.find((c) => !brand.cafeIds.includes(c.id))!;
   const last = lastCode();
-  const printed = counterCards(cafeId);
 
   return [
     ...customers.map((account) => ({
@@ -96,7 +94,6 @@ export function simulatedCodes(): SimulatedCode[] {
           },
         ]
       : []),
-    ...printed.filter((card) => !card.problem),
     {
       label: 'Not a Commotion code',
       problem: true,
@@ -167,6 +164,5 @@ export function simulatedCodes(): SimulatedCode[] {
         return simulatedCodes()[0]!.read();
       },
     },
-    ...printed.filter((card) => card.problem),
   ];
 }

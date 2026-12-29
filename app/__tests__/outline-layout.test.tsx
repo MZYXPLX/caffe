@@ -3,7 +3,8 @@
 // 200%, and compared. The outlines use the screens' own style objects, so a box is found by its style.
 // How many lines a name takes and how many rows there are is up to the data, and not compared: every
 // text is laid out on one line, and a box with more or fewer of the same rows only by its width. Only
-// the first screen counts: nobody sees the rest move.
+// the first screen counts: nobody sees the rest move. The Leaderboard's pages are hidden
+// (lib/leaderboardShown): outline-layout-leaderboard.test runs this file for them.
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
@@ -18,6 +19,7 @@ import { GROVE } from '../src/data/sim/boards/kit';
 import { OUTLINE_PAIRS, outlineLabel } from '../src/data/sim/boards/outlines';
 import { SLOW_ANSWER_MS } from '../src/data/sim/connection';
 import { AuthProvider } from '../src/lib/auth';
+import { LEADERBOARD_SHOWN } from '../src/lib/firstVersion';
 import { find, layOut, wears, type Box, type Json, type Phone } from '../testing/layout';
 import { openBoard } from '../testing/world';
 
@@ -59,8 +61,6 @@ const MAIN = [
   'communities/event/[id]',
   '(tabs)/hangouts',
   'hangouts/[id]/index',
-  '(tabs)/leaderboard/index',
-  '(tabs)/leaderboard/challenge/[id]',
   'profile',
   'notifications',
   'person/[id]/index',
@@ -253,7 +253,12 @@ function differences([before, after]: [Box[], Box[]], phone: Phone): string[] {
   });
 }
 
-const cases = MAIN.flatMap((page) =>
+const LEADERBOARD = ['(tabs)/leaderboard/index', '(tabs)/leaderboard/challenge/[id]'];
+
+/** With the Leaderboard on, Home, Profile and a person's page have their parts about it too. */
+const cases = (
+  LEADERBOARD_SHOWN ? ['(tabs)/index', 'profile', 'person/[id]/index', ...LEADERBOARD] : MAIN
+).flatMap((page) =>
   OUTLINE_PAIRS[page]!.flatMap((pair) =>
     [1, 2].map((fontScale) => ({ page, fontScale, name: pair.name, label: outlineLabel(pair) })),
   ),

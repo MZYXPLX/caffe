@@ -240,7 +240,7 @@ describe('1d welcome', () => {
     mockParams = { invite: HIRA_INVITE };
   });
 
-  it('shows the new card, one punch on it, and the XP apart from it', async () => {
+  it('shows the new card and one punch on it', async () => {
     await withAuth(<SignInWelcomeScreen />);
     expect(await screen.findByText('Your Grove Coffee card is ready.')).toBeOnTheScreen();
     expect(screen.getByText('1 punch already added.')).toHaveStyle({ color: colors.pink });
@@ -259,8 +259,8 @@ describe('1d welcome', () => {
     expect(screen.getByLabelText('1 of 6 punches, 5 more for your reward')).toBeOnTheScreen();
     expect(screen.queryByText('1 of 6 punches')).toBeNull();
     expect(screen.getByText('6 punches = 1 standard drink')).toBeOnTheScreen();
-    // 10 for the drink and 40 for a first visit to a new café.
-    expect(screen.getByText('+50 XP')).toHaveStyle({ color: colors.cyan });
+    // The leaderboard is hidden (lib/leaderboardShown).
+    expect(screen.queryByText(/XP/)).toBeNull();
   });
 
   it('opens the card in Wallet, and cafés nearby on Explore', async () => {

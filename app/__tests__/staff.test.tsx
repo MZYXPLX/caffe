@@ -36,8 +36,6 @@ import {
   undoneNotice,
   undoRefusalCopy,
   undoTitle,
-  xpLine,
-  xpPreview,
   type LastVisit,
 } from '../src/lib/staffCopy';
 import {
@@ -153,7 +151,6 @@ const VISIT_HELD: LastVisit = {
   punchesAfter: 0,
   punchesAdded: 2,
   rewardsCreated: 1,
-  xpAdded: 20,
   recordedAt: 0,
   by: 'Bilal',
 };
@@ -167,38 +164,6 @@ beforeEach(async () => {
 
 afterEach(() => {
   jest.useRealTimers();
-});
-
-// ---------------------------------------------------------------------------
-describe('XP preview', () => {
-  it.each<[number, number, boolean, number, number]>([
-    // drinks, XP drinks left today, first visit, total XP, of it for the first visit
-    [1, 3, false, 10, 0],
-    [3, 3, false, 30, 0],
-    [5, 3, false, 30, 0],
-    [2, 1, false, 10, 0],
-    [2, 0, false, 0, 0],
-    [2, 3, true, 60, 40],
-    [20, 0, true, 40, 40],
-  ])('%i drinks with %i left, first visit %s', (drinks, left, first, total, bonus) => {
-    expect(xpPreview(drinks, left, first)).toEqual({
-      total,
-      firstVisitXp: bonus,
-      capped: drinks > left,
-    });
-  });
-
-  it('says whose XP it is, never a gender', () => {
-    expect(xpLine('Ayesha Rana', xpPreview(2, 3, false))).toBe('+20 XP for Ayesha.');
-    expect(xpLine('Ayesha Rana', xpPreview(2, 3, true))).toBe(
-      '+60 XP for Ayesha, including 40 for a first visit.',
-    );
-    expect(xpLine('Ayesha Rana', xpPreview(2, 0, false))).toBe('No more XP for Ayesha here today.');
-    expect(xpLine('Commotion member', xpPreview(1, 3, false))).toBe('+10 XP for this customer.');
-    expect(xpLine('Ayesha Rana', xpPreview(5, 3, false))).toBe(
-      '+30 XP for Ayesha, 3 drinks a day count.',
-    );
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -296,12 +261,9 @@ describe('undo preview', () => {
   it('uses the customer name and says everything the undo takes back', () => {
     expect(undoTitle(VISIT_HELD)).toBe('Undo 2 punches for Ayesha?');
     expect(undoBody(VISIT_HELD)).toBe(
-      "Ayesha's Larkspur card goes back to 4 of 6, the reward is removed and the 20 XP from this visit is taken off. You cannot redo this.",
+      "Ayesha's Larkspur card goes back to 4 of 6 and the reward is removed. You cannot redo this.",
     );
     expect(undoBody({ ...VISIT_HELD, punchesAfter: 4, rewardsCreated: 0 })).toBe(
-      "Ayesha's Larkspur card goes back to 2 of 6 and the 20 XP from this visit is taken off. You cannot redo this.",
-    );
-    expect(undoBody({ ...VISIT_HELD, punchesAfter: 4, rewardsCreated: 0, xpAdded: 0 })).toBe(
       "Ayesha's Larkspur card goes back to 2 of 6. You cannot redo this.",
     );
     expect(undoBody({ ...VISIT_HELD, punchesAdded: 14, rewardsCreated: 2 })).toContain(
@@ -397,7 +359,6 @@ describe('reading the server answers', () => {
       status: 'ok',
       customerName: 'Commotion member',
       memberSince: null,
-      xpDrinksLeft: 3,
     });
   });
 
@@ -500,12 +461,12 @@ describe('a scan on the counter', () => {
     expect(screen.getByText(/\+92 300 ••• 4567 · member since 3 Sep/)).toBeOnTheScreen();
     expect(screen.getByText('Larkspur card 4 of 6 · 2 more for a reward')).toBeOnTheScreen();
     expect(screen.getByTestId('scan-preview')).toHaveTextContent(
-      'Adds 1 punch. Card goes to 5 of 6. +10 XP for Ayesha.',
+      'Adds 1 punch. Card goes to 5 of 6.',
     );
     expect(screen.getByRole('button', { name: 'Add 1 punch' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('drinks-more'));
     expect(screen.getByTestId('scan-preview')).toHaveTextContent(
-      'Adds 2 punches. Card goes to 6 of 6, a reward will be ready. +20 XP for Ayesha.',
+      'Adds 2 punches. Card goes to 6 of 6, a reward will be ready.',
     );
     expect(screen.getAllByTestId('cup-pending', HIDDEN)).toHaveLength(2);
 

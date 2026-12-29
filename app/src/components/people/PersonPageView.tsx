@@ -1,11 +1,12 @@
 // A person page as others see it (7.12 to 7.16, 7.22, 7.31, 7.32): the main photo with the name on
 // a flat band, their prompts, the communities they show, three facts and more photos. A part with
-// nothing in it is left out. The two chips are status only and cannot be tapped.
+// nothing in it is left out. The two chips of the season are status only and cannot be tapped.
 import { ChevronRight, CircleCheck, MapPin } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { OpenPage, PagePhoto } from '../../data';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { PHOTO_SHAPE } from '../../lib/photoCrop';
 import {
   borderWidth,
@@ -214,7 +215,7 @@ export function PersonPageView({
             </Text>
           </View>
         ) : null}
-        <SeasonChips season={page.season} city={page.city} />
+        {LEADERBOARD_SHOWN ? <SeasonChips season={page.season} city={page.city} /> : null}
       </MainPhoto>
       {afterPhoto}
       {first ? <PromptCard prompt={first} /> : null}

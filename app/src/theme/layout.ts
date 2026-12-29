@@ -78,6 +78,25 @@ export const iconSize = {
   tile: 32,
 } as const;
 
+/**
+ * The logo. The centred one is a square picture with empty space around it, and its sizes are shares
+ * of that picture (boards 6.9 and 6.15: 349 wide on a 390 phone, 322 on a 360 one).
+ */
+export const logo = {
+  /** The mark alone, beside "Explore cafés" (3.13), and the gap to the title. */
+  mark: 24,
+  markGap: 10,
+  /** The picture's share of the screen's width: the name in it is two thirds of the screen. */
+  share: 0.895,
+  /** The name's share of the picture's width. */
+  name: 760 / 1024,
+  /** The empty space over and under the logo. */
+  over: 75 / 349,
+  under: 83 / 349,
+  /** On 6.9 it shrinks to this for the words and the buttons; then the page scrolls. */
+  least: 160,
+} as const;
+
 /** Icon stroke: a 1.5px outline set, Lucide style. */
 export const ICON_STROKE = 1.5;
 
@@ -238,6 +257,9 @@ export const explore = {
   cardGap: 16,
   /** "Location is off" sits this far below the top of the map (canvas 3e). */
   bannerTop: 8,
+  /** The list button on the map, top right in line with the bell (5.1): the tile in its target. */
+  listTop: 8,
+  listTile: 40,
 } as const;
 
 /** The full café page (canvas 4e). */

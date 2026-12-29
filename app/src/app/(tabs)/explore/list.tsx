@@ -4,7 +4,7 @@
 // Change opens the same, listing every neighbourhood. A row opens the café's full page, where
 // Check in and Route are. Rank is never paid for: it comes from verified visitors' reviews.
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { Bell, CircleAlert, Coffee, Search, WifiOff } from 'lucide-react-native';
+import { Bell, CircleAlert, Search, WifiOff } from 'lucide-react-native';
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   BackHandler,
@@ -19,6 +19,7 @@ import {
 import Animated, { FadeIn, LayoutAnimationConfig } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LogoMark } from '../../../components/brand/LogoMark';
 import { rowEntering } from '../../../components/explore/listMotion';
 import { MiniMap } from '../../../components/explore/MiniMap';
 import { ListHeading, NewLine, NoneShown, RankedRow } from '../../../components/explore/RankedRows';
@@ -56,6 +57,7 @@ import {
   colors,
   duration,
   explore,
+  logo,
   radii,
   screenGutter,
   space,
@@ -435,8 +437,14 @@ function TopBar({ gutter, onNotifications }: { gutter: number; onNotifications?:
   return (
     <View style={[styles.bar, { paddingLeft: gutter }]}>
       <View style={styles.title}>
-        <Icon icon={Coffee} />
-        <Text variant="topBar" weight="regular" maxFontSizeMultiplier={explore.maxLabelScale}>
+        <LogoMark />
+        <Text
+          variant="topBar"
+          weight="regular"
+          numberOfLines={1}
+          maxFontSizeMultiplier={explore.maxLabelScale}
+          style={styles.titleText}
+        >
           Explore cafés
         </Text>
       </View>
@@ -478,7 +486,10 @@ const styles = StyleSheet.create({
   title: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: logo.markGap,
+    flexShrink: 1,
+  },
+  titleText: {
     flexShrink: 1,
   },
   icon: {

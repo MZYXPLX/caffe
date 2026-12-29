@@ -70,13 +70,12 @@ function Invite({ code, onRetry }: { code: string; onRetry: () => void }) {
     <FormScreen
       testID="sign-in-invite"
       street
-      bottomSpace={space[4]}
       footer={
-        <>
-          {error ? <ErrorLine text={error} testID="sign-in-error" /> : null}
+        <View style={styles.ways}>
           <ProviderButtons onPick={start} disabled={busy} />
+          {error ? <ErrorLine text={error} testID="sign-in-error" /> : null}
           <LegalLine />
-        </>
+        </View>
       }
     >
       <View style={styles.intro}>
@@ -133,6 +132,10 @@ const styles = StyleSheet.create({
   },
   intro: {
     gap: space[4],
+  },
+  /** As on 6.9: the buttons, what went wrong, and the line, apart. */
+  ways: {
+    gap: space[6],
   },
   mark: {
     marginTop: 48 - space[2],

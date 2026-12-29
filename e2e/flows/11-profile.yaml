@@ -21,12 +21,12 @@ appId: app.thecommotion.staging
     visible: {id: profile-saved}
     timeout: 15000
 - scrollUntilVisible:
-    element: {id: toggle-hide-boards}
+    element: {id: toggle-show-name}
     centerElement: true
-- assertVisible: {id: toggle-hide-boards, checked: false}
-- tapOn: {id: toggle-hide-boards}
+- assertVisible: {id: toggle-show-name, checked: true}
+- tapOn: {id: toggle-show-name}
 - extendedWaitUntil:
-    visible: {id: toggle-hide-boards, checked: true}
+    visible: {id: toggle-show-name, checked: false}
     timeout: 15000
 # Both are kept after leaving.
 - runFlow: common/back.yaml
@@ -38,9 +38,9 @@ appId: app.thecommotion.staging
     visible: {id: profile-name, text: 'Ayesha Malik'}
     timeout: 15000
 - scrollUntilVisible:
-    element: {id: toggle-hide-boards}
+    element: {id: toggle-show-name}
     centerElement: true
-- assertVisible: {id: toggle-hide-boards, checked: true}
+- assertVisible: {id: toggle-show-name, checked: false}
 - runFlow: common/back.yaml
 # A notification: unread, opens the reward it is about, and is read after that.
 - extendedWaitUntil:
@@ -189,6 +189,11 @@ appId: app.thecommotion.staging
       TEXT: 'Signed out'
 - tapOn: 'Signed out'
 - runFlow: common/back.yaml
+# Closing "Your account is deleted" left the app on the map (7.7), so back is the map.
+- extendedWaitUntil:
+    visible: {id: explore}
+    timeout: 15000
+- tapOn: 'Home'
 - extendedWaitUntil:
     visible: {id: home-signed-out}
     timeout: 15000

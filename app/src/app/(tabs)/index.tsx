@@ -28,6 +28,7 @@ import { dataNow, useHome, type Home } from '../../data';
 import { startsAfresh } from '../../lib/afresh';
 import { getAppEnv } from '../../lib/appEnv';
 import { useAuthIfAny } from '../../lib/auth';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { setRewardReady } from '../../lib/rewardDot';
 import { screenGutter, space } from '../../theme';
 
@@ -120,7 +121,7 @@ function Sections({
   links: HomeLinks;
   onFindCafe?: () => void;
 }) {
-  const { nearby, rewards, nextEvent, cards, firstReward, challenge, suggestion, season } = data;
+  const { nearby, rewards, nextEvent, cards, firstReward } = data;
   // Nothing yet and no café known nearby: what a card is (10.2), so Home is not blank.
   const bare = onFindCafe && !nearby && rewards?.length === 0 && !cards.length;
   return (
@@ -142,6 +143,16 @@ function Sections({
         />
       ) : null}
       {firstReward ? <FirstReward first={firstReward} /> : null}
+      {LEADERBOARD_SHOWN ? <SeasonSections data={data} now={now} links={links} /> : null}
+    </>
+  );
+}
+
+/** The challenge under way, or one to start, and the person's place this month. */
+function SeasonSections({ data, now, links }: { data: Home; now: Date; links: HomeLinks }) {
+  const { challenge, suggestion, season } = data;
+  return (
+    <>
       {challenge ? (
         <ChallengeSection
           challenge={challenge}

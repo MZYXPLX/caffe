@@ -3,6 +3,7 @@
 // is, and the words on its label, in the card and for a screen reader. No drawing here.
 import type { Explore, MapCafe, MapEvent } from '../../data';
 import { clock } from '../dates';
+import { LEADERBOARD_SHOWN } from '../firstVersion';
 
 export type Tone = 'pink' | 'cyan' | 'white';
 /** The three chips over the map. A filter takes cafés off the map; it never dims them. */
@@ -98,10 +99,13 @@ export function shownCafes(explore: Explore, filters: Filters): MapCafe[] {
 
 export const cafesWord = (count: number) => (count === 1 ? 'café' : 'cafés');
 
+/** A challenge you are doing still needs this café. Never while challenges are hidden. */
+const inChallenge = ({ challenge }: Pick<MapCafe, 'challenge'>) => LEADERBOARD_SHOWN && challenge;
+
 /** Pink where you hold a card, cyan where a challenge counts, white otherwise. */
 export function hutTone({ punches, challenge }: Pick<MapCafe, 'punches' | 'challenge'>): Tone {
   if (punches !== null) return 'pink';
-  return challenge ? 'cyan' : 'white';
+  return inChallenge({ challenge }) ? 'cyan' : 'white';
 }
 
 type Card = Pick<MapCafe, 'punches' | 'slots' | 'rewardReady'>;
@@ -117,7 +121,7 @@ export const knownPunches = ({ punches, rewardReady: said }: Card): number | nul
   said === null ? null : punches;
 
 /** A café where a challenge counts gets the small cyan diamond on its label (5.12). */
-export const hasDiamond = (cafe: Pick<MapCafe, 'challenge'>) => cafe.challenge;
+export const hasDiamond = (cafe: Pick<MapCafe, 'challenge'>) => inChallenge(cafe);
 
 /** The name a label has room for. */
 export const labelName = (cafe: Pick<MapCafe, 'name' | 'shortName'>) =>
@@ -143,7 +147,7 @@ export function spokenCafe(cafe: MapCafe, now: number): string {
     cafe.name,
     cafe.punches === null ? null : 'your card',
     rewardReady(cafe) ? 'reward ready' : null,
-    cafe.challenge
+    inChallenge(cafe)
       ? cafe.challengeTitle
         ? `counts toward your challenge, ${cafe.challengeTitle}`
         : 'counts toward a challenge'
