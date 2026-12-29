@@ -108,6 +108,11 @@ export type LookView = {
 export type CounterPhones = {
   cafeName: string;
   phones: { id: string; since: string; lastUsedAt: string | null }[];
+  /**
+   * Whether any owner of the café has a PIN, which turns a counter phone off on the phone itself.
+   * Null while the server has not said: nothing is claimed then.
+   */
+  ownerHasPin: boolean | null;
 };
 /** What the owner types on the counter phone, and until when: "K7P4-8QMX", 10 minutes. */
 export type CounterCode = { code: string; expiresAt: string };

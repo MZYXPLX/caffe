@@ -14,7 +14,7 @@ import {
   setReply,
 } from './owner';
 import { cafeById, placeOf, type View } from './read';
-import { isOwnerAt, makeCounterCode, revokeCounterDevice } from './rules/counter';
+import { isOwnerAt, makeCounterCode, ownerHasPin, revokeCounterDevice } from './rules/counter';
 import { actOnWorld, currentWorld, loadWorld } from './store';
 import { groupShortCode } from '../../lib/shortCode';
 
@@ -84,7 +84,11 @@ export const simOwner: OwnerSource = {
     const phones = counter.devices
       .filter((d) => d.cafeId === cafeId && d.revokedAt === null)
       .map((d) => ({ id: d.id, since: d.createdAt, lastUsedAt: null }));
-    return { cafeName: cafe.name, phones: phones.reverse() };
+    return {
+      cafeName: cafe.name,
+      phones: phones.reverse(),
+      ownerHasPin: ownerHasPin(counter, cafeId),
+    };
   },
   makeCounterCode: (cafeId) =>
     actOnWorld<OwnerResult<CounterCode>>((world) => {

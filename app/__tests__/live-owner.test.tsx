@@ -3,6 +3,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import ManageCafeScreen from '../src/app/owner/[cafeId]';
+import OwnerCounterScreen from '../src/app/owner/[cafeId]/counter';
 import CafeLookScreen from '../src/app/owner/[cafeId]/look';
 import OwnerEventRequestScreen from '../src/app/owner/[cafeId]/request/[eventId]';
 import ProfileScreen from '../src/app/profile';
@@ -32,6 +33,9 @@ let refuse: string | null;
 let waiting: Record<string, unknown>[];
 let answered: unknown;
 let run: string[];
+/** Whether any owner has a PIN, as the server says; a string is its refusal. */
+let ownerPin: boolean | string;
+let staffRows: unknown[];
 let calls: { name: string; args: Args }[];
 
 const ok = (data: unknown) => ({ data, error: null });
@@ -125,6 +129,10 @@ function answer(name: string, args: Args) {
       return ok(owns ? run : null);
     case 'my_events':
       return ok([]);
+    case 'owner_has_pin':
+      return typeof ownerPin === 'string' ? fail(ownerPin) : ok(ownerPin);
+    case 'make_counter_code':
+      return ok({ code: 'K7P4-8QMX', expires_at: new Date(Date.now() + 600_000).toISOString() });
     case 'owner_set_event_perk':
       return refuse !== null ? fail(refuse) : ok(args.p_perk);
   }
@@ -134,6 +142,7 @@ function answer(name: string, args: Args) {
 const table = (name: string): unknown[] =>
   ({
     users: [{ display_name: 'Hina' }],
+    cafe_staff: staffRows,
     cafes: [
       {
         ...cafeRow(),
@@ -231,6 +240,8 @@ beforeEach(() => {
   waiting = [];
   answered = null;
   run = [EVENT];
+  ownerPin = true;
+  staffRows = [];
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -481,5 +492,38 @@ describe('event requests (14.1, 14.3)', () => {
       p_accept: false,
     });
     expect(perks()).toEqual([]);
+  });
+});
+
+describe('making a counter code (14.10)', () => {
+  beforeEach(() => {
+    staffRows = [{ cafes: { name: 'Grove Coffee' } }];
+  });
+
+  it('says not to use it on this phone while no owner has a PIN, before there is a code', async () => {
+    ownerPin = false;
+    await show(OwnerCounterScreen, { cafeId: CAFE });
+    expect(calls).toContainEqual({ name: 'owner_has_pin', args: { p_cafe_id: CAFE } });
+    expect(screen.queryByTestId('counter-code')).toBeNull();
+    expect(screen.getByText('No owner has a PIN yet')).toBeOnTheScreen();
+    expect(screen.getByText(/^Use the code on another phone, not on this one\./)).toBeOnTheScreen();
+    // It still works, and the box stays over it.
+    await tap('counter-make-code');
+    expect(screen.getByTestId('counter-code')).toHaveTextContent('K7P4-8QMX');
+    const page = JSON.stringify(screen.toJSON());
+    expect(page.indexOf('counter-no-owner-pin')).toBeGreaterThan(-1);
+    expect(page.indexOf('counter-no-owner-pin')).toBeLessThan(page.indexOf('counter-code-card'));
+  });
+
+  it.each<[string, boolean | string]>([
+    ['an owner has a PIN', true],
+    ['the server does not know the question yet', 'PGRST202'],
+    ['there is no answer', ''],
+  ])('says nothing about a PIN when %s', async (_, said) => {
+    ownerPin = said;
+    await show(OwnerCounterScreen, { cafeId: CAFE });
+    await tap('counter-make-code');
+    expect(screen.getByTestId('counter-code')).toBeOnTheScreen();
+    expect(screen.queryByTestId('counter-no-owner-pin')).toBeNull();
   });
 });

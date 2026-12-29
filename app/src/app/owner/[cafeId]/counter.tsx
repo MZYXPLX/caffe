@@ -1,8 +1,9 @@
 // Counter phone (Manage café): the owner makes a short code here and types it on the phone at the
 // counter, which has no account on it. The code works for 10 minutes, once. The phones that are the
-// counter now are listed under it, and an owner turns one off here.
+// counter now are listed under it, and an owner turns one off here. On the counter phone itself that
+// takes an owner's PIN, so where no owner has one, this page says not to use the code on this phone.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { Check, Power, Smartphone } from 'lucide-react-native';
+import { Check, Power, Smartphone, TriangleAlert } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -137,6 +138,18 @@ export default function OwnerCounterScreen() {
         </Body>
       </View>
 
+      {read.ownerHasPin === false && !setUp ? (
+        <Card bordered="caution" style={styles.warning} testID="counter-no-owner-pin">
+          <Icon icon={TriangleAlert} color="caution" />
+          <View style={[styles.flex, styles.words]}>
+            <Text weight="semibold">No owner has a PIN yet</Text>
+            <Body small>
+              Use the code on another phone, not on this one. Without an owner’s PIN, a counter
+              phone can only be turned off here, in Manage café. Ask the Commotion team for a PIN.
+            </Body>
+          </View>
+        </Card>
+      ) : null}
       {showCode ? (
         <Card bordered style={styles.block} testID="counter-code-card">
           <Body small color="textMuted">
@@ -244,5 +257,12 @@ export const styles = StyleSheet.create({
   flex: {
     flex: 1,
     minWidth: 0,
+  },
+  warning: {
+    flexDirection: 'row',
+    gap: space[3],
+  },
+  words: {
+    gap: space[1],
   },
 });
