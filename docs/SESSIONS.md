@@ -2,6 +2,14 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 29 Dec 2026, PM 13 (piece 1: what was broken)
+
+- **Merged:** the verification video ([PR #288](https://github.com/MZYXPLX/caffe/pull/288)), the way out of counter mode ([PR #287](https://github.com/MZYXPLX/caffe/pull/287)), the cut-off button with flows 08 and 09 and notifications in the Android test app ([PR #275](https://github.com/MZYXPLX/caffe/pull/275)).
+- **The video's cause was not the first suspect.** Skia's video player is left out of an app made for Android 7 and up, and asking for it closed the app after every filming. Found by running the real camera code on GitHub's emulator; no flow uses it.
+- **Test database:** `20270118100000_counter_off.sql`. The first real notification was sent and Firebase accepted it.
+- **On the owner's phone:** update group `@@GROUP@@`. No new build. About 680,000 helper tokens.
+- **Left:** the owner's test of the video, and their word on whether the notification came. Then piece 2, when it is sent.
+
 ## 29 Dec 2026, PM 12 (the launch flows read; handover)
 
 - **Merged after the entry below:** [PR #284](https://github.com/MZYXPLX/caffe/pull/284), the removals.
