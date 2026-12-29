@@ -5,8 +5,8 @@ What the owner finds while trying the app on their phone. This page only notes t
 | No. | Found | Where | What happens | State |
 |---|---|---|---|---|
 | 1 | 26 Dec 2026, the owner | Verification, sending the video | The app keeps crashing | Cause found and fixed on 29 Dec 2026; the owner's phone has not tried it yet |
-| 2 | 25 Dec 2026, the PM | "Know when a reward is ready" (18.3) | On the small test phone (360 by 640) the main button is partly cut off at the bottom | Noted, cause not looked for |
-| 3 | 26 Dec 2026, the owner | Counter phone, "Turn off counter mode" | No way out of counter mode on the phone itself: an owner with one phone is stuck | Noted; the owner decides how it should work |
+| 2 | 25 Dec 2026, the PM | "Know when a reward is ready" (18.3) | On the small test phone (360 by 640) the main button is partly cut off at the bottom | Fixed on 29 Dec 2026 ([PR #275](https://github.com/MZYXPLX/caffe/pull/275)): the buttons sat inside the part that scrolls, and now stay below it. Seen whole on GitHub at 360 by 640, with normal and with the largest text |
+| 3 | 26 Dec 2026, the owner | Counter phone, "Turn off counter mode" | No way out of counter mode on the phone itself: an owner with one phone is stuck | Built on 29 Dec 2026 ([PR #287](https://github.com/MZYXPLX/caffe/pull/287)) as D156; the owner has not tried it yet |
 
 ## 1. The app crashes while the verification video is being sent
 
@@ -39,4 +39,5 @@ What the owner finds while trying the app on their phone. This page only notes t
 - **The owner's words:** the app "is not getting out of counter mode", and there is no button for it.
 - **What happened:** the owner made a code in Manage café and used it on the same phone at 6:23 am. Setting up signs the person out, and the only way to turn it off is Manage café on an owner's own phone. With one phone there is no way back.
 - **It works as drawn:** the screen says "Only an owner can turn it off, on their own phone", and offers only "Keep counter mode". So it needs a decision, not only a fix: a way out on the phone itself for an owner (their PIN, for example), a warning before a phone somebody is signed in on becomes the counter, or both.
-- **Way around it:** the counter phone was turned off on the test database at 6:26 am with `revoke_counter_device`.
+- **Built on 29 Dec 2026 (D156):** a warning before a phone somebody is signed in on becomes the counter, and an owner's PIN on the counter phone turns it off. With no internet nothing changes. An owner without a PIN learns it only after typing four digits, as at the start of a shift.
+- **Way around it, until then:** the counter phone was turned off on the test database at 6:26 am with `revoke_counter_device`.
