@@ -46,17 +46,17 @@ describe('parseCafeForm', () => {
     expect(result.ok && result.data.city).toBe('Lahore');
   });
 
-  it('lets a café that is there already go without a brand', () => {
-    const result = parseCafeForm(form({ ...valid, brand_id: '' }), true);
+  it('needs no brand, which only a café with a punch card has', () => {
+    const result = parseCafeForm(form({ ...valid, brand_id: '' }));
     expect(result.ok && result.data.brand_id).toBeNull();
-    expect(parseCafeForm(form({ ...valid, brand_id: 'x' }), true).ok).toBe(false);
+    const wrong = parseCafeForm(form({ ...valid, brand_id: 'x' }));
+    expect(!wrong.ok && wrong.errors.brand_id).toBe('Choose a brand.');
   });
 
-  it('needs a brand, a name and an area', () => {
-    const result = parseCafeForm(form({ ...valid, brand_id: '', name: '', area: '' }));
+  it('needs a name and an area', () => {
+    const result = parseCafeForm(form({ ...valid, name: '', area: '' }));
     expect(result.ok).toBe(false);
     if (result.ok) return;
-    expect(result.errors.brand_id).toBe('Choose a brand.');
     expect(result.errors.name).toBe('Enter a name.');
     expect(result.errors.area).toMatch(/^Enter the area/);
   });

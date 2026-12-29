@@ -396,6 +396,7 @@ describe('Notifications (7.8)', () => {
       '/communities/event/e1',
       '/communities/margin-notes',
       '/explore/reviews/lantern',
+      '/explore/cafe/lantern',
       '/leaderboard',
       '/leaderboard?show=challenges',
       '/leaderboard/result/2026-11',

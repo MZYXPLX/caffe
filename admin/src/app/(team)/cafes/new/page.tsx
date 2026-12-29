@@ -20,7 +20,9 @@ export default async function NewCafePage() {
             <Link href="/cafes">Cafés</Link>
           </p>
           <h1>Add café</h1>
-          <p className="muted">New cafés start as drafts. Add staff on the next page.</p>
+          <p className="muted">
+            A café needs no punch card to be on the map. New cafés start as drafts.
+          </p>
         </div>
       </div>
       <div className="card">

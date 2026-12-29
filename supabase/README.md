@@ -744,6 +744,26 @@ Without a card:
 - `private.names_place` and the check on a hangout's title know the café by its name, its short name and its street. **Join `brands` with a left join wherever a café may have no card:** an inner join gives no row, and then a title that names the café would reach people who may not know the place.
 - `private.area_tells` counts cafés with a card only: events are at those, so any others in the neighbourhood hide nothing.
 
+## Asking for a punch card, and giving one
+
+Migration `20270120100000_card_requests.sql`, tests 200 to 202.
+
+| Who | Function | What it does |
+|---|---|---|
+| Signed-in person | `ask_for_card(p_cafe_id)` | Asks, once per person and café. A second tap gives the same answer. Verification is not needed. |
+| Signed-in person | `my_card_asks()` | Every café they asked for, as `uuid[]`. `ask_for_card` answers with the same list, the new café in it: the app keeps it as a set. |
+| Owner | `owner_cafe(p_cafe_id)` | Also `asked_for_card`: how many people ever asked. |
+| Team | `team_card_asks(p_cafe_ids, p_offset, p_limit)` | `total`, `people` and `cafes`: `id`, `name`, `area`, `city`, `status`, `has_card`, `asked`, `waiting` and `months` (`month` as `2026-12`, `asked`), the most asked first. Without `p_cafe_ids`, every café somebody asked for. `waiting` is who would be told, and `people` counts them once each over all the cafés. |
+| Team | `team_give_card(p_cafe_ids, p_brand_id, p_brand_name, p_card_slots, p_reward_text)` | Gives 1 to 100 cafés their card, all or none, with a brand there is or with a new one. Answers `brand_id`, `cafes` and `told`. |
+| Team | `team_cafes(p_search, p_card, p_offset, p_limit)` | The list of cafés by name, in pages: `total` and `cafes`. |
+
+Refusals: `P0002 not_found`, `55000 has_card` (it has a card already), `22023 cafes` and `22023 brand` (what `team_give_card` was given), `23514` (a new brand outside the limits of `brands`).
+
+- **Telling.** The trigger `cafes_tell_card_asks` tells everybody who asked and was not told yet, whichever way `has_card` goes on: the function, the admin or SQL by hand. A café that is not live tells them on the day it goes live. `private.card_asks.told_at` is set once, so a card taken away and given again tells only whoever asked in between.
+- **Names and numbers.** `private.card_asks` says who asked and goes with the account. `private.card_ask_months` has the number per month and stays. Nobody can read who asked, the team neither.
+- **Old visits.** `private.cafe_visit_months` keeps a café's visits per month without names, for the team, also after it joins and after the check-ins behind them are deleted. The check-in of piece 3a calls `private.add_cafe_visit(p_cafe_id, p_at)` in its own transaction, once for each check-in at a café without a card. Nothing calls it yet. It is not `cafe_month_check_ins`, which follows `visits` down as well as up.
+- **Taking a card away** is SQL only: `update public.cafes set has_card = false where id = '<id>';`.
+
 ## Explore and the café page (C2)
 
 Migrations `20261222200000_explore.sql` and `20270119110000_explore_every_cafe.sql`. Every café has a `building` and a `paint` (types `cafe_building` and `cafe_paint`, with the app's own names); without one given it is a brick corner shop. `look_changed_at` is stamped when either changes, `live_at` when the café first goes live.

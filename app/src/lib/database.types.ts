@@ -1935,6 +1935,7 @@ export type Database = {
         Returns: Json
       }
       app_start: { Args: never; Returns: Json }
+      ask_for_card: { Args: { p_cafe_id: string }; Returns: string[] }
       ask_hangout: { Args: { p_hangout_id: string }; Returns: Json }
       block_person: { Args: { p_person_id: string }; Returns: undefined }
       cafe_page: { Args: { p_cafe_id: string }; Returns: Json }
@@ -2228,6 +2229,7 @@ export type Database = {
       }
       my_badge_count: { Args: never; Returns: number }
       my_blocked_people: { Args: never; Returns: Json }
+      my_card_asks: { Args: never; Returns: string[] }
       my_challenge_cafes: {
         Args: { p_city: string }
         Returns: {
@@ -2689,6 +2691,19 @@ export type Database = {
         Returns: undefined
       }
       team_bans: { Args: never; Returns: Json }
+      team_cafes: {
+        Args: {
+          p_card?: boolean
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+        }
+        Returns: Json
+      }
+      team_card_asks: {
+        Args: { p_cafe_ids?: string[]; p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
       team_challenges: { Args: never; Returns: Json }
       team_clear_page_prompt: {
         Args: {
@@ -2731,6 +2746,16 @@ export type Database = {
       }
       team_flags: { Args: never; Returns: Json }
       team_general_hours: { Args: never; Returns: Json }
+      team_give_card: {
+        Args: {
+          p_brand_id?: string
+          p_brand_name?: string
+          p_cafe_ids: string[]
+          p_card_slots?: number
+          p_reward_text?: string
+        }
+        Returns: Json
+      }
       team_hide_community: { Args: { p_community_id: string }; Returns: number }
       team_lift_ban: { Args: { p_person_id: string }; Returns: undefined }
       team_lift_paid_stop: {
