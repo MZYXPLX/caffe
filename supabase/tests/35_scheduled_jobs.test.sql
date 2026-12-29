@@ -55,6 +55,7 @@ select results_eq($$ select jobname::text, schedule::text, active from cron.job 
   $$ values ('commotion-chat-clean', '38 19 * * *', true), ('commotion-community-pictures', '35 19 * * *', true), ('commotion-daily-cafe-scores', '21 19 * * *', true), ('commotion-daily-close-seasons', '15 19 * * *', true),
     ('commotion-daily-erase-accounts', '36 19 * * *', true), ('commotion-daily-erase-files', '39 19 * * *', true),
     ('commotion-daily-find-flags', '33 19 * * *', true),
+    ('commotion-daily-old-check-ins', '48 19 * * *', true),
     ('commotion-daily-old-notifications', '24 19 * * *', true), ('commotion-daily-open-month', '18 19 * * *', true),
     ('commotion-daily-rewards-ending', '27 19 * * *', true), ('commotion-daily-season-ending', '30 19 * * *', true),
     ('commotion-pushes', '* * * * *', true),
@@ -78,7 +79,7 @@ insert into public.notifications (user_id, kind, title, body, source_key, create
   (pg_temp.uid(10), 'punches', 'Old', '', 'old', now() - interval '30 days'),
   (pg_temp.uid(10), 'punches', 'Recent', 'Kept.', 'recent', now() - interval '29 days');
 
-select is(pg_temp.daily(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending, season_ending, find_flags, erase_accounts, erase_files',
+select is(pg_temp.daily(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending, season_ending, find_flags, erase_accounts, erase_files, old_check_ins',
   'every step of the daily job goes well');
 select is(pg_temp.news(1), 'reward_ending | Your reward at Job Café ends in 7 days | 1 free drink. Redeem at the counter. | reward',
   'a reward that ends in 7 days');
@@ -238,7 +239,7 @@ insert into public.notifications (user_id, kind, title, body, source_key, create
 values (pg_temp.uid(11), 'punches', 'Old', '', 'old', now() - interval '31 days');
 select is(pg_temp.quarter(), 'lapse_requests P0001 broken for the test', 'lapsing fails');
 select matches(pg_temp.news(1), '^event ', 'and the reminder still goes');
-select is(pg_temp.daily(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending P0001 broken for the test, season_ending, find_flags, erase_accounts, erase_files',
+select is(pg_temp.daily(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending P0001 broken for the test, season_ending, find_flags, erase_accounts, erase_files, old_check_ins',
   'the rewards'' step fails, the others go on');
 select is(pg_temp.news(11), 'nothing', 'the old notification is gone');
 select is((select count(*) from private.daily_job_log where error = 'P0001 broken for the test'), 2::bigint, 'both failures are in the log');

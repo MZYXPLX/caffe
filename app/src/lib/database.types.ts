@@ -1434,6 +1434,7 @@ export type Database = {
           atmosphere: number | null
           body: string
           cafe_id: string
+          checked_in: boolean
           coffee: number | null
           created_at: string
           edited_at: string
@@ -1444,13 +1445,14 @@ export type Database = {
           stars: number
           tags: string[]
           user_id: string
-          visit_id: string
+          visit_id: string | null
           visited_at: string
         }
         Insert: {
           atmosphere?: number | null
           body?: string
           cafe_id: string
+          checked_in?: boolean
           coffee?: number | null
           created_at?: string
           edited_at?: string
@@ -1461,13 +1463,14 @@ export type Database = {
           stars: number
           tags?: string[]
           user_id: string
-          visit_id: string
+          visit_id?: string | null
           visited_at: string
         }
         Update: {
           atmosphere?: number | null
           body?: string
           cafe_id?: string
+          checked_in?: boolean
           coffee?: number | null
           created_at?: string
           edited_at?: string
@@ -1478,7 +1481,7 @@ export type Database = {
           stars?: number
           tags?: string[]
           user_id?: string
-          visit_id?: string
+          visit_id?: string | null
           visited_at?: string
         }
         Relationships: [
@@ -1989,6 +1992,7 @@ export type Database = {
         Returns: Json
       }
       chat_typing: { Args: { p_chat_id: string }; Returns: undefined }
+      check_in: { Args: { p_cafe_id: string; p_id: string }; Returns: Json }
       check_pushes: { Args: { p_receipts: Json }; Returns: number }
       check_request: { Args: never; Returns: undefined }
       claim_pushes: { Args: { p_limit?: number }; Returns: Json }
@@ -2183,6 +2187,7 @@ export type Database = {
       }
       follow_community: { Args: { p_community_id: string }; Returns: Json }
       friend_chat: { Args: { p_person_id: string }; Returns: Json }
+      friends_at_cafes: { Args: never; Returns: Json }
       going_count: {
         Args: { "": Database["public"]["Tables"]["events"]["Row"] }
         Returns: {
@@ -2199,6 +2204,7 @@ export type Database = {
       is_test_database: { Args: never; Returns: boolean }
       is_verification_reviewer: { Args: never; Returns: boolean }
       lapse_event_requests: { Args: never; Returns: number }
+      leave_cafe: { Args: { p_id: string }; Returns: Json }
       leave_community: { Args: { p_community_id: string }; Returns: Json }
       leave_hangout: { Args: { p_hangout_id: string }; Returns: Json }
       leave_sign_up: { Args: never; Returns: boolean }
@@ -2243,6 +2249,7 @@ export type Database = {
       }
       my_challenges: { Args: { p_city: string }; Returns: Json }
       my_chats: { Args: never; Returns: Json }
+      my_check_in: { Args: never; Returns: Json }
       my_community_request: { Args: never; Returns: Json }
       my_data: { Args: never; Returns: Json }
       my_events: { Args: never; Returns: Json }
@@ -2542,6 +2549,10 @@ export type Database = {
       set_staff_pin: {
         Args: { p_cafe_staff_id: string; p_pin: string }
         Returns: undefined
+      }
+      share_check_in: {
+        Args: { p_id: string; p_share: boolean }
+        Returns: Json
       }
       share_options: { Args: { p_visit_id: string }; Returns: Json }
       share_preview: {
