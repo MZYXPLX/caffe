@@ -28,11 +28,13 @@ jest.mock('../src/data/sim/read/view', () => ({
 describe('on the server', () => {
   const rpc = jest.fn();
   const changed = jest.fn();
+  const cafes = jest.fn();
   let userId: string | null = 'me';
   const source = liveCardAsks({
     client: () => ({ rpc }) as unknown as TypedSupabaseClient,
     signedInUser: async () => userId,
     cardAsksChanged: changed,
+    cafesChanged: cafes,
   });
   beforeEach(() => {
     jest.clearAllMocks();
@@ -46,6 +48,7 @@ describe('on the server', () => {
     expect(await source.ask('b')).toEqual({ ok: true, cafeIds: ['a', 'b'] });
     expect(rpc.mock.calls).toEqual([['my_card_asks'], ['ask_for_card', { p_cafe_id: 'b' }]]);
     expect(changed).toHaveBeenCalledTimes(1);
+    expect(cafes).not.toHaveBeenCalled();
   });
 
   it('says why it did nothing', async () => {
@@ -58,6 +61,8 @@ describe('on the server', () => {
       expect(await source.ask('b')).toEqual({ ok: false, reason });
     }
     expect(changed).not.toHaveBeenCalled();
+    // It got its card in the meantime, or is gone: the café is read again.
+    expect(cafes).toHaveBeenCalledTimes(2);
   });
 
   it('asks nothing with nobody signed in, and throws what never got there', async () => {

@@ -39,6 +39,7 @@ export const SWATCHES: { token: ColorToken; use: string }[] = [
   { token: 'onNeon', use: 'Text on neon fills' },
   { token: 'scrim', use: 'Behind staff dialogs' },
   { token: 'pressedOverlay', use: 'Over a pressed primary button' },
+  { token: 'light', use: 'Light on the ground under an open café' },
   { token: 'shadow', use: 'Sheet shadow, at 50%' },
   { token: 'qrLight', use: 'QR code tile' },
   { token: 'qrDark', use: 'QR code modules' },

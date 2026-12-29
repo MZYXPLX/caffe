@@ -14,11 +14,14 @@ export function liveCardAsks({
   client,
   signedInUser,
   cardAsksChanged,
+  cafesChanged,
 }: {
   client: () => TypedSupabaseClient | null;
   signedInUser: (db: TypedSupabaseClient) => Promise<string | null>;
   /** The screens that show whether the person asked read again. */
   cardAsksChanged: () => void;
+  /** It got its card in the meantime, or is gone: the map and the page read the café again. */
+  cafesChanged: () => void;
 }): CardAsksSource {
   async function signedIn(): Promise<TypedSupabaseClient | null> {
     const db = client();
@@ -40,6 +43,7 @@ export function liveCardAsks({
       if (error) {
         const reason = REFUSALS[error.code];
         if (!reason) throw error;
+        if (reason !== 'signed_out') cafesChanged();
         return { ok: false, reason };
       }
       cardAsksChanged();

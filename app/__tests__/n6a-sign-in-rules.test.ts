@@ -11,13 +11,13 @@ import {
 
 describe('6.9 why sign-in was asked', () => {
   it('names what was tapped', () => {
-    expect(plainCopy(whyOf('checkIn', undefined)).title).toBe('Sign in to check in');
+    expect(plainCopy(whyOf('card', undefined)).title).toBe('Sign in to get your card');
     expect(plainCopy(whyOf('join', undefined)).title).toBe('Sign in to join');
     expect(plainCopy(whyOf('going', undefined)).title).toBe('Sign in to say you are going');
   });
 
   it('reads it from where the person was going when no reason is given', () => {
-    expect(whyOf(undefined, '/check-in?cafe=grove-coffee')).toBe('checkIn');
+    expect(whyOf(undefined, '/check-in?cafe=grove-coffee')).toBe('card');
     expect(whyOf(undefined, '/write-review/grove-coffee')).toBe('review');
     expect(whyOf(undefined, '/profile')).toBe('profile');
     expect(whyOf('nonsense', '/explore')).toBe('plain');

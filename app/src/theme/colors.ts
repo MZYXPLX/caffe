@@ -57,6 +57,11 @@ export const colors = {
   scrim: 'rgba(9, 12, 16, 0.72)',
   /** bg at 22% laid over a pressed primary button (board 3.1, Buttons). */
   pressedOverlay: 'rgba(9, 12, 16, 0.22)',
+  /**
+   * The warm light on the ground under a café that is open (board 2.1). Never on text, buttons or
+   * edges. It has the value of the mustard paint and a name of its own: paint is only for buildings.
+   */
+  light: '#C2A038',
   /** The one shadow: a sheet over the map, black at 50% (see `sheetShadow` in layout.ts). */
   shadow: '#000000',
   /** Light modules of a QR code, so scanners read it (board 3.8). */

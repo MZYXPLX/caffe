@@ -196,7 +196,7 @@ describe("a friend's code", () => {
     ['7.3 Scanned: your 20 for the day', 'You added 20 friends in a day'],
     ['7.3 Scanned: their 20 for the day', 'They added 20 friends in a day'],
     ['7.3 Scanned: not a friend code', 'This is not a friend code'],
-    ['7.3 Scanned: a check-in code', 'This is a check-in code'],
+    ['7.3 Scanned: a check-in code', 'This is a punch card code'],
   ])('%s', async (label, title) => {
     await show(label);
     expect(screen.getByText(title)).toBeOnTheScreen();

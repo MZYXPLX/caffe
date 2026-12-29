@@ -33,8 +33,8 @@ export function WalletEmpty({
         </View>
         <Heading level="section">Your first card starts with your first drink</Heading>
         <Body small color="textMuted">
-          Check in at a partner café and the barista adds a punch for every drink. Fill the card and
-          your reward is ready.
+          Show your card at a café with a punch card, and the barista adds a punch for every drink.
+          Fill the card and your reward is ready.
         </Body>
       </View>
       <View style={styles.steps} accessibilityRole="list">

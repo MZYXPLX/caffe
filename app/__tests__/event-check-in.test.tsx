@@ -1,8 +1,7 @@
 // Board 9.4: checked in at an event. The barista's scan at the host café during an event shows
 // the event, the punches (doubled by the café's perk), and the event's XP and the drinks' apart; a
 // scan with no drinks still counts; an organiser earns no event XP and the line says why. And
-// D73: within 150 m, from 30 minutes before the start to the end, "Check in" works even while the
-// café shows as closed.
+// D73: within 150 m the code works even while the café shows as closed.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 
@@ -11,18 +10,10 @@ import { eventHeadline, eventPunchLine, eventXpLine, noEventXpLine } from '../sr
 import { currentWorld } from '../src/data/sim';
 import { COUNTER_DELAY_MS } from '../src/data/sim/counter';
 import { exploreOf, type View } from '../src/data/sim/read';
-import { SCAN_FROM_MS } from '../src/data/sim/rules/communities';
 import { seedWorld } from '../src/data/sim/seed';
 import { POSITION, spotAt } from '../src/data/invented';
 import { getAppEnv } from '../src/lib/appEnv';
-import {
-  EVENT_CHECK_IN_FROM_MINUTES,
-  eventOnForCheckIn,
-  isHere,
-  mainAction,
-  mainActionLabel,
-} from '../src/lib/cafe';
-import { eventsAt } from '../src/lib/map/cafes';
+import { cafeButtons, hoursStatus, isHere } from '../src/lib/cafe';
 import { BOARD_START, openBoard } from '../testing/world';
 
 // The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
@@ -194,59 +185,23 @@ describe('9.4: the screen', () => {
   });
 });
 
-describe('D73: checking in at an event past the café hours', () => {
-  /** The world at a time on the board day, Ayesha at Juniper (closes 10 pm; the read is 9 to 11). */
+describe('D73: the code at an event past the café hours', () => {
+  /** The world at a time on the board day (Juniper closes 10 pm; the read is 9 to 11). */
   const at = (hour: number, minute = 0, place = spotAt('juniper')) => {
     const now = new Date(2026, 11, 15, hour, minute).getTime();
     const view: View = { world: seedWorld(BOARD_START, 0), now, position: place };
-    const explore = exploreOf(view);
-    const juniper = explore.cafes.find((c) => c.id === 'juniper')!;
-    const clock = hour * 60 + minute;
-    return {
-      action: mainAction(place, juniper, clock, eventsAt(explore, 'juniper')),
-      juniper,
-      clock,
-    };
+    return exploreOf(view).cafes.find((c) => c.id === 'juniper')!;
   };
 
-  it('keeps the window the world counts scans in', () => {
-    expect(EVENT_CHECK_IN_FROM_MINUTES * 60_000).toBe(SCAN_FROM_MS);
-  });
-
-  it('offers Check in while Juniper is closed and the event is on', () => {
-    const { action, juniper } = at(22, 15);
-    expect(action).toBe('checkIn');
-    expect(mainActionLabel(action, juniper)).toBe('Check in at Juniper');
-  });
-
-  it('waits for opening time after the event is over', () => {
-    expect(at(23, 0).action).toBe('checkInLater');
-    expect(at(23, 30).action).toBe('checkInLater');
-  });
-
-  it('counts from 30 minutes before the start, on today only', () => {
-    const events = [{ cafeId: 'juniper', day: 0, starts: 21 * 60, ends: 23 * 60 }];
-    expect(eventOnForCheckIn(events, 'juniper', 20 * 60 + 29)).toBe(false);
-    expect(eventOnForCheckIn(events, 'juniper', 20 * 60 + 30)).toBe(true);
-    expect(eventOnForCheckIn(events, 'juniper', 22 * 60 + 59)).toBe(true);
-    expect(eventOnForCheckIn(events, 'juniper', 23 * 60)).toBe(false);
-    expect(eventOnForCheckIn([{ ...events[0]!, day: 1 }], 'juniper', 22 * 60)).toBe(false);
-    expect(eventOnForCheckIn(events, 'grove-coffee', 22 * 60)).toBe(false);
+  it('shows the card while Juniper is closed and the event is on, and after it', () => {
+    const juniper = at(22, 15);
+    expect(hoursStatus(juniper, 22 * 60 + 15)).toBe('closed');
+    expect(cafeButtons(spotAt('juniper'), juniper)[0]).toBe('showCard');
+    expect(cafeButtons(spotAt('juniper'), at(23, 30))[0]).toBe('showCard');
   });
 
   it('still routes from further than 150 m, event or not', () => {
-    expect(isHere(POSITION, at(22, 15).juniper)).toBe(false);
-    expect(at(22, 15, POSITION).action).toBe('route');
-  });
-
-  it('leaves a closed café with no event waiting for opening time', () => {
-    const grove = spotAt('grove-coffee');
-    const now = new Date(2026, 11, 15, 19).getTime();
-    const view: View = { world: seedWorld(BOARD_START, 0), now, position: grove };
-    const explore = exploreOf(view);
-    const cafe = explore.cafes.find((c) => c.id === 'grove-coffee')!;
-    expect(mainAction(grove, cafe, 19 * 60, eventsAt(explore, 'grove-coffee'))).toBe(
-      'checkInLater',
-    );
+    expect(isHere(POSITION, at(22, 15))).toBe(false);
+    expect(cafeButtons(POSITION, at(22, 15))[0]).toBe('route');
   });
 });

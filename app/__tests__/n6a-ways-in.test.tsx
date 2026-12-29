@@ -68,9 +68,9 @@ const me = () => sessionAccount(currentWorld()!)!;
 
 describe('6.9 from the map', () => {
   it('says why, signs in with Google, and goes back to what was tapped', async () => {
-    mockParams = { why: 'checkIn', next: '/check-in?cafe=grove-coffee' };
+    mockParams = { why: 'card', next: '/check-in?cafe=grove-coffee' };
     await withAuth(<SignInScreen />);
-    expect(screen.getByText('Sign in to check in')).toBeOnTheScreen();
+    expect(screen.getByText('Sign in to get your card')).toBeOnTheScreen();
     expect(screen.getByLabelText(/you are 18 or over and agree to the/)).toBeOnTheScreen();
     expect(screen.queryByTestId('phone-input')).toBeNull();
     await pick('google');

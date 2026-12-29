@@ -32,6 +32,8 @@ export const typeScale = {
   section: { fontFamily: fontFamily.heading, fontSize: 20, lineHeight: 26 },
   /** Top bar title, 18/24 at 400 (board 2.2); a pushed screen's title is 600 (board 3.1). */
   topBar: { fontFamily: fontFamily.body, fontSize: 18, lineHeight: 24 },
+  /** The rating in the line under a café's name, 20/26 at 600 (8.1, 8.6). */
+  rating: { fontFamily: fontFamily.body, fontSize: 20, lineHeight: 26 },
   /** Body and buttons, 16/24. */
   body: { fontFamily: fontFamily.body, fontSize: 16, lineHeight: 24 },
   /** Small, 14/20. */

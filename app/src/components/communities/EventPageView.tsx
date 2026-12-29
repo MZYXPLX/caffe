@@ -311,7 +311,7 @@ function Action({
       />
       {codeNote ? (
         <Text variant="small" color="textMuted" style={styles.centred}>
-          At the event, show your check-in code to the barista.
+          At the event, show your card to the barista.
         </Text>
       ) : null}
     </View>

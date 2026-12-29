@@ -243,7 +243,7 @@ export function scanProblem(result: Refused): Problem {
         format: {
           kind: 'notCommotion' as const,
           title: 'Not a Commotion code',
-          message: 'Ask them to open Check in in the Commotion app and show that code.',
+          message: 'Ask them to tap Show my card in the Commotion app.',
         },
         device: {
           kind: 'signedOut' as const,
@@ -351,7 +351,7 @@ export function notAddedCopy(status: NotAdded, cafeName: string) {
     case 'has_app':
       return {
         title: 'Already on Commotion',
-        message: 'This number already uses Commotion. Scan their check-in code instead.',
+        message: 'This number already uses Commotion. Scan their card instead.',
       };
     case 'staff_here':
       return {
@@ -362,7 +362,7 @@ export function notAddedCopy(status: NotAdded, cafeName: string) {
       return {
         title: 'No more numbers today',
         message:
-          '50 customers were added by number here today, the most for one day. Ask them to download Commotion and show their check-in code.',
+          '50 customers were added by number here today, the most for one day. Ask them to download Commotion and show their card.',
       };
   }
 }

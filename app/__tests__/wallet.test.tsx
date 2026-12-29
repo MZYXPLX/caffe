@@ -180,8 +180,8 @@ function emptyGrove(): KnownCard {
 
 /** Google Maps walking directions to a café on the map: its coordinates and nothing else. */
 function mapsLink(id: string) {
-  const { lat, lon } = boardExplore().cafes.find((cafe) => cafe.id === id)!;
-  const at = `${lat.toFixed(6)},${lon.toFixed(6)}`;
+  const { lat, lon, name } = boardExplore().cafes.find((cafe) => cafe.id === id)!;
+  const at = encodeURIComponent(`${name}, ${lat.toFixed(6)},${lon.toFixed(6)}`);
   return `https://www.google.com/maps/dir/?api=1&destination=${at}&travelmode=walking`;
 }
 

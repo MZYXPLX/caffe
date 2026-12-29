@@ -20,6 +20,7 @@ const NAMES = [
   'ownPage',
   'myPage',
   'punchShares',
+  'cardAsks',
   'review',
   // What was typed on 12.17 and not sent yet.
   'communityDraft',
@@ -33,6 +34,7 @@ const AT_ONCE: readonly string[] = [
   'home',
   'wallet',
   'punchShares',
+  'cardAsks',
   'review',
   'communityDraft',
   'chatWaiting',

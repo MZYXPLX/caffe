@@ -38,6 +38,7 @@ const READS: { [N in KeptName]: () => Promise<Kept[N] | null> } = {
   myPage: () => simSource.people.myPage(),
   punchShares: () => simSource.friends.history(),
   hangouts: () => simSource.hangouts.tab(),
+  cardAsks: () => simSource.cardAsks.mine(),
   card: () => simSource.walletCard(id),
   cafe: () => simSource.cafePage(id),
   community: async () => {
