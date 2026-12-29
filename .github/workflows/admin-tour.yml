@@ -1,0 +1,69 @@
+name: Admin tour
+
+# A real browser clicks through the admin against a local Supabase stack (admin/README.md).
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'admin/**'
+      - '.github/workflows/admin-tour.yml'
+
+concurrency:
+  group: admin-tour-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tour:
+    name: Click through the admin
+    # Pinned: Playwright 1.57 has no browser for the newer runner.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: admin/.nvmrc
+          cache: npm
+          cache-dependency-path: |
+            admin/package-lock.json
+            admin/tour/package-lock.json
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.115.0
+      # config.toml reads the Send SMS hook secret from supabase/.env. CI makes a throwaway one.
+      - name: Local hook secret
+        run: |
+          cp supabase/.env.example supabase/.env
+          sed -i "s|^SEND_SMS_HOOK_SECRET=.*|SEND_SMS_HOOK_SECRET=v1,whsec_$(openssl rand -base64 32)|" supabase/.env
+      - name: Start the local stack, with the seed
+        run: supabase start -x studio,imgproxy,logflare,vector,mailpit,realtime,postgres-meta,edge-runtime,supavisor
+      - name: Build the admin
+        working-directory: admin
+        run: |
+          npm ci
+          npm run build
+      - name: Install the browser
+        working-directory: admin/tour
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      # Every key here is the local stack's own, made on this machine and gone with it.
+      - name: Start the admin and take the tour
+        run: |
+          eval "$(supabase status -o env)"
+          export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY DB_URL
+          (cd admin && env -u SERVICE_ROLE_KEY npm start -- -p 3000 > ../admin-server.log 2>&1 &)
+          timeout 60 sh -c 'until curl -sf http://localhost:3000/sign-in > /dev/null; do sleep 1; done'
+          node admin/tour/tour.mjs
+      - name: What the admin's server said
+        if: failure()
+        run: tail -n 60 admin-server.log || true
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-tour
+          path: |
+            admin/tour/shots
+            admin-server.log
+          if-no-files-found: ignore

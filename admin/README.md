@@ -80,3 +80,7 @@ CI runs the same in `.github/workflows/admin-ci.yml`.
 ## Hours
 
 Each day takes `08:00-23:00`, several ranges separated by commas, or blank for closed. A closing time at or before the opening time runs past midnight (`18:00-02:00`, or `08:00-00:00` for midnight). Stored as `{"mon": [["08:00", "23:00"]], ...}`: `{}` means hours not given yet; once any day has hours, closed days are stored as `[]`.
+
+## The tour in a real browser
+
+`tour/tour.mjs` signs in and clicks through the admin with Playwright, against a local Supabase stack with the seed and invented accounts. It runs on GitHub, not on the laptop: the workflow "Admin tour" starts on a pull request that changes `admin/`, or by hand (`gh workflow run admin-tour.yml --ref <branch>`). The pictures of every page, wide and at 390px, are in the run's artifact `admin-tour` (`gh run download <run id> -n admin-tour`). The tour has its own `package.json`, so the admin's packages stay as they are.

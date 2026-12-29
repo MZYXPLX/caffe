@@ -43,7 +43,13 @@ export default async function CafesPage({ searchParams }: PageProps<'/cafes'>) {
       <CardGiven told={query.told} />
       <div className="card">
         <form action="/cafes" className="form-actions" role="search">
-          <input type="search" name="find" defaultValue={find} aria-label="Name" />
+          <input
+            type="search"
+            name="find"
+            defaultValue={find}
+            aria-label="Name"
+            placeholder="Search by name"
+          />
           <select name="card" defaultValue={card} aria-label="Punch card">
             <option value="">With a punch card or without</option>
             <option value="with">With a punch card</option>
@@ -108,7 +114,9 @@ function Cafes({ cafes }: { cafes: TeamCafe[] }) {
                     />
                   )}
                 </td>
-                <td>{cafe.name}</td>
+                <td>
+                  <Link href={`/cafes/${cafe.id}`}>{cafe.name}</Link>
+                </td>
                 <td>{cafe.has_card ? cafe.brand : <span className="chip">None</span>}</td>
                 <td className="num">{cafe.asked}</td>
                 <td>
