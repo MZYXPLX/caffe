@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 29 Dec 2026, PM 13 (handover before piece 2)
+
+- **Brainstorm accepted piece 1** and sent piece 2, the server part first. PM 13 hands over instead of starting it: its steps had grown to about 246,000 tokens each.
+- **Written down for the next PM:** the order of the jobs, what does not fit yet, and which notifications the server lacks. Three points corrected in `LAUNCH-FLOWS.md`: the ticket is not in the wallet, the café's name and handle open the full page, the missing notifications.
+- **Still with the owner:** the test of the video, whether the first notification showed, and their own yes for `CLAUDE.md`, `spec/index.html` and [PR #285](https://github.com/MZYXPLX/caffe/pull/285).
+- **Next:** see `STATUS.md`, "Start here".
+
 ## 29 Dec 2026, PM 13 (piece 1: what was broken)
 
 - **Merged:** the verification video ([PR #288](https://github.com/MZYXPLX/caffe/pull/288)), the way out of counter mode ([PR #287](https://github.com/MZYXPLX/caffe/pull/287)), the cut-off button with flows 08 and 09 and notifications in the Android test app ([PR #275](https://github.com/MZYXPLX/caffe/pull/275)).

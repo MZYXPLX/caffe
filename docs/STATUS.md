@@ -19,7 +19,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Current task
 
-**PM 13, since 29 Dec 2026. Piece 1 is merged and on the owner's phone; only the owner's test of it is left.** No helper is running and nothing is half built.
+**Handover from PM 13 to the next PM, 29 Dec 2026,** because its steps had grown to about 246,000 tokens each. Piece 1 is merged and on the owner's phone; only the owner's test of it is left. No helper is running and nothing is half built. **Piece 2 has been sent by Brainstorm, its server part first, and has not started:** see "Start here".
 
 | Piece 1 | Where it stands |
 |---|---|
@@ -50,7 +50,23 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 Working time with checks, not counting the owner's answers and tests, usage limits or the design. Piece 2 waits for the design session's pull request with the new boards; piece 1 does not.
 
-**Start here:** read `LAUNCH-FLOWS.md` (every flow, the pieces, the rules that change), `LAUNCH-DECISIONS-2026-12-26.md` and `LAUNCH-CHANGES.md`; then piece 2, when it is sent.
+**Start here: piece 2, the server and data part.** Read `LAUNCH-FLOWS.md` ("Two kinds of café", flows 1, 2, 4, 5 and 24), `LAUNCH-DECISIONS-2026-12-26.md` and `LAUNCH-CHANGES.md` 3. The plan, sent to Brainstorm; no answer to it yet:
+
+| Order | Helper's job | Model |
+|---|---|---|
+| 1, alone | A café's own switch "has a punch card", with the day it got one. `status = 'live'` means it today in 28 functions on the test database (23 were counted on 26 Dec). With it: a café without a brand in `names_place` (else a title gives its place away), hangouts there (`hangout_where` refuses them), general hours with "Not confirmed" in one place, more than 1,000 cafés in `explore_cafes` | Opus |
+| 2, side by side | "Ask for a punch card here", the moment a café joins (count from zero, old totals kept as numbers), its notification, and the admin pages for it (flow 24) | Opus |
+| 2, side by side | Search for cafés and areas, the list by nearest or top rated, the table that groups areas, visits in the last 30 days (from 10), the missing café | Opus |
+| 2, side by side | The cause of the map test that failed once, see Known issues | Sonnet |
+
+**The screens of piece 2 wait** for Design's pull request with pages 5 and 8. Brainstorm checks it and writes; the PM merges it. If the server part is done first, stop and tell Brainstorm.
+
+**Does not fit yet, told to Brainstorm:**
+- "Check in" comes in piece 3a and "Start a hangout" in piece 4. Until then a café without a card has only Route and Plan a hangout, shows no visits, and nobody can review it.
+- "Top rated" and "popular" need 10 or more *partner* cafés in the neighbourhood today. Default: 10 or more cafés of either kind.
+- Cafés of one brand share a card. Default: the switch is for each café, so one branch can join before another.
+- "Is this your café?" needs only the WhatsApp number, so nothing on the server.
+- Tell Brainstorm before starting the next native build.
 
 **For the next build that changes the native part** (piece 7, unless one is needed sooner; any of these sooner stops preview updates from reaching the installed app): [PR #279](https://github.com/MZYXPLX/caffe/pull/279), `/c/` out of `LINK_PATHS` in `app/app.config.ts` (with its test), the submit settings in `app/eas.json` and `version` described in [PR #285](https://github.com/MZYXPLX/caffe/pull/285), and `expo-video`, to play the verification video on Android again (D157).
 
@@ -114,7 +130,7 @@ Working time with checks, not counting the owner's answers and tests, usage limi
 
 - **Rare crash at start on the Android 14 emulator:** Android's memory checker fell over while the JavaScript engine runs on a stack of its own. Switched off in the app ([PR #251](https://github.com/MZYXPLX/caffe/pull/251)): 0 of 40 starts crashed against 4 of 40 before. The old test app still has it.
 
-- **A map test that fails now and then:** `explore.test.tsx`, "Events on, floats the community over the hut", failed once on GitHub on 29 Dec 2026 and passed on the second run, in a change that does not touch the map. Cause not looked for.
+- **A map test that fails now and then:** `explore.test.tsx`, "Events on, floats the community over the hut", failed once on GitHub on 29 Dec 2026 and passed on the second run, in a change that does not touch the map. Seen in the log: line 325, `focused()` finds no selected café (0 instead of 1), although the line with the number of cafés was already right. Suspicion, not proven: after a filter there is a moment with no café in focus, which a slow machine catches. Find the cause in piece 2; do not only run it again.
 - **Chat, two rare leftovers** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): when the way to the newest message falls together with the keyboard opening, the list dips for a moment before it returns; and somebody who scrolls up after that and then closes the keyboard is moved too far, once.
 - **Pictures on a small Android phone:** about 160 faces fit in memory. Large page photos push out faces that are not on screen, and those download again.
 
