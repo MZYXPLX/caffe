@@ -307,7 +307,8 @@ await step('missing cafés', page, async () => {
   await tell();
   check(!(await (await onList()).count()), 'Not a café came back');
   await page.getByRole('button', { name: 'Put back on the list' }).click();
-  await (await list()).locator('tr', { hasText: 'Copper Spoon Test' }).waitFor();
+  // Waited for where it is: going to the page again could cut the tap off.
+  await page.locator('section').first().locator('tr', { hasText: 'Copper Spoon Test' }).waitFor();
 });
 
 await step('the next page of cafés', page, async () => {
