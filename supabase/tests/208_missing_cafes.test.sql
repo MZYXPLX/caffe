@@ -74,14 +74,14 @@ select is((select concat_ws(' ', a ->> 'name', a ->> 'people', a ->> 'answer', a
 update private.missing_cafe_answers set answered_at = now() - interval '1 hour';
 update private.missing_cafe_asks set asked_at = now() - interval '2 hours';
 select is(pg_temp.open(), 'Juniper 1: Model Town 1, Lantern 1', 'an hour later still');
-select is(pg_temp.tell(2, 'Quietfern') || pg_temp.open(), 'Quietfern 1: Gulberg 1, Juniper 1: Model Town 1, Lantern 1', 'somebody names it again: it is back, with who asked since');
-select is(pg_temp.team() #>> '{open,0,added_before,cafe,name}', 'Quiet Fern', 'and says what was added');
+select is(pg_temp.tell(2, 'Quietfern') || pg_temp.open(), 'Juniper 1: Model Town 1, Lantern 1, Quietfern 1: Gulberg 1', 'somebody names it again: it is back, with who asked since');
+select is(pg_temp.team() #>> '{open,2,added_before,cafe,name}', 'Quiet Fern', 'and says what was added');
 select is(pg_temp.team() -> 'answered', '[]'::jsonb, 'in one list at a time');
-select is(pg_temp.answer('juniper', 'not_a_cafe') || pg_temp.open(), 'Quietfern 1: Gulberg 1, Lantern 1', 'not a café');
+select is(pg_temp.answer('juniper', 'not_a_cafe') || pg_temp.open(), 'Lantern 1, Quietfern 1: Gulberg 1', 'not a café');
 update private.missing_cafe_answers set answered_at = now() - interval '1 hour' where key = 'juniper';
-select is(pg_temp.tell(3, 'Juniper') || pg_temp.open(), 'Quietfern 1: Gulberg 1, Lantern 1', 'stays off, whoever names it');
-select is(pg_temp.answer('juniper', 'open') || pg_temp.open(), 'Juniper 2: Model Town 1, Quietfern 1: Gulberg 1, Lantern 1', 'until the team takes that back');
-select is(pg_temp.answer('juniper', 'added') || pg_temp.open(), 'Quietfern 1: Gulberg 1, Lantern 1', 'added without saying which');
+select is(pg_temp.tell(3, 'Juniper') || pg_temp.open(), 'Lantern 1, Quietfern 1: Gulberg 1', 'stays off, whoever names it');
+select is(pg_temp.answer('juniper', 'open') || pg_temp.open(), 'Juniper 2: Model Town 1, Lantern 1, Quietfern 1: Gulberg 1', 'until the team takes that back');
+select is(pg_temp.answer('juniper', 'added') || pg_temp.open(), 'Lantern 1, Quietfern 1: Gulberg 1', 'added without saying which');
 select is(pg_temp.answer(k, a, c), e, concat_ws(' ', k, a, c)) from (values
   ('quietfern', 'maybe', null::uuid, '22023 answer'), ('quietfern', null, null, '22023 answer'), ('quietfern', 'not_a_cafe', pg_temp.uid(100), '22023 answer'),
   ('nobody', 'added', null, 'P0002 name'), ('quietfern', 'added', pg_temp.uid(999), 'P0002 cafe')) v(k, a, c, e);

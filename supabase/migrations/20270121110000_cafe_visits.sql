@@ -87,19 +87,22 @@ as $$
     select m.today, m.today at time zone 'Asia/Karachi' as day_starts,
            private.is_verified((select auth.uid())) as verified
       from (select date_trunc('day', now() at time zone 'Asia/Karachi') as today) m
-  ), counted as (
-    select c.*, n.last_hour, n.last_30_days,
-           count(*) over (partition by c.area)::integer as in_area,
-           row_number() over (partition by c.area order by n.last_30_days desc, c.id)::integer as place
-      from public.cafes c
-      cross join lateral (
-        select (count(*) filter (where v.at > now() - interval '1 hour'))::integer as last_hour, count(*)::integer as last_30_days
-          from private.cafe_visits v
-         where v.cafe_id = c.id and v.at > now() - interval '30 days'
-      ) n
+  ), live as materialized (
+    select c.* from public.cafes c
      where c.status = 'live' and c.city = p_city and (p_area is null or c.area = p_area)
        -- The places in an area need every café there.
        and (p_ids is null or c.area in (select w.area from public.cafes w where w.id = any (p_ids)))
+  ), visited as (
+    -- All at once, not café by café: most of thousands of cafés have no visit at all.
+    select v.cafe_id, (count(*) filter (where v.at > now() - interval '1 hour'))::integer as last_hour, count(*)::integer as last_30_days
+      from private.cafe_visits v
+     where v.at > now() - interval '30 days' and v.cafe_id in (select l.id from live l)
+     group by v.cafe_id
+  ), counted as (
+    select l.*, coalesce(v.last_hour, 0) as last_hour, coalesce(v.last_30_days, 0) as last_30_days,
+           count(*) over (partition by l.area)::integer as in_area,
+           row_number() over (partition by l.area order by coalesce(v.last_30_days, 0) desc, l.id)::integer as place
+      from live l left join visited v on v.cafe_id = l.id
   )
   select c.id, c.name, coalesce(c.short_name, c.name), b.id, b.name, c.area, c.city,
          extensions.st_y(c.location::extensions.geometry),

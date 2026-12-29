@@ -50,9 +50,10 @@ select is(pg_temp.act(1, $$select public.team_set_area_group('Cavalry Ground', '
 select is(pg_temp.groups(), 'Cantt: Cavalry Ground 1 corrected, North: North II 1, North: North III 2', 'which holds at once');
 select is(private.area_group('Cavalry Ground', 'Groupville'), 'Cantt', 'for whoever asks the one function');
 select is(private.area_group('Cavalry Ground'), 'Cavalry Ground', 'in that city only');
-select is(pg_temp.act(1, $$select public.team_set_area_group('Cavalry Ground', 'South', 'Groupville')$$) || private.area_group('Cavalry Ground', 'Groupville'), 'South', 'a second time');
-select is(pg_temp.act(1, $$select public.team_set_area_group('Cavalry Ground', ' ', 'Groupville')$$) || private.area_group('Cavalry Ground', 'Groupville'), 'Cavalry Ground',
-  'empty: by its name again');
+select is(pg_temp.act(1, $$select public.team_set_area_group('Cavalry Ground', 'South', 'Groupville')$$), '', 'the team changes its mind');
+select is(private.area_group('Cavalry Ground', 'Groupville'), 'South', 'and the last word counts');
+select is(pg_temp.act(1, $$select public.team_set_area_group('Cavalry Ground', ' ', 'Groupville')$$), '', 'an empty group');
+select is(private.area_group('Cavalry Ground', 'Groupville'), 'Cavalry Ground', 'is its name again');
 select is(pg_temp.act(1, $$select public.team_set_area_group('Nowhere', 'North', 'Groupville')$$), 'P0002 area', 'a neighbourhood without cafés');
 select is(pg_temp.act(1, format('select public.team_set_area_group(''North II'', %L, ''Groupville'')', repeat('n', 61))), '22023 group', 'too long');
 select is(pg_temp.act(2, q), '42501', 'only the team: ' || q) from unnest(array['select public.team_area_groups()', 'select public.team_set_area_group(''North II'', ''North'', ''Groupville'')']) q;
