@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CafeReviews, ReviewSort } from '../../data';
-import { isRanked, RANKED_FROM_REVIEWS } from '../../lib/cafe';
+import { hasCard, isRanked, RANKED_FROM_REVIEWS } from '../../lib/cafe';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
@@ -30,16 +30,20 @@ export type ReviewsViewProps = {
   onSignIn: () => void;
 };
 
-/** The main button's words and whether it works, from who may review (CLAUDE.md, Reviews). */
+/**
+ * The main button's words and whether it works, from who may review: a visit in the last 30 days, which is
+ * a barista's scan, or a check-in at a café without a punch card.
+ */
 export function writeButton(
   access: CafeReviews['access'],
   hasOwn: boolean,
+  card: boolean,
 ): { label: string; disabled: boolean; signIn?: boolean } {
   switch (access.kind) {
     case 'open':
       return { label: hasOwn ? 'Edit your review' : 'Write a review', disabled: false };
     case 'noVisit':
-      return { label: 'Check in to review', disabled: true };
+      return { label: card ? 'Get a punch here first' : 'Check in to review', disabled: true };
     case 'staff':
       return { label: 'Staff cannot review their own café', disabled: true };
     case 'signedOut':
@@ -66,7 +70,7 @@ export function ReviewsView({
     spread.reduce((a, b) => a + b, 0),
   );
   const hasOwn = reviews.some((r) => r.mine);
-  const button = writeButton(access, hasOwn);
+  const button = writeButton(access, hasOwn, hasCard(cafe));
   const count = `${cafe.reviews} ${cafe.reviews === 1 ? 'review' : 'reviews'}`;
   const rank = cafe.rank ? ` · #${cafe.rank.inArea} in ${cafe.rank.area}` : '';
   const pad = { paddingHorizontal: gutter };
@@ -79,7 +83,9 @@ export function ReviewsView({
         <View style={[styles.head, pad]}>
           <Heading>Reviews</Heading>
           <Text variant="small" color="textMuted">
-            Only people with a verified visit can review.
+            {hasCard(cafe)
+              ? 'Only people with a verified visit can review.'
+              : 'Only people who checked in here can review.'}
           </Text>
         </View>
 
@@ -151,6 +157,7 @@ export function ReviewsView({
               key={review.id}
               review={review}
               cafeName={cafe.name}
+              checkedIn={!hasCard(cafe)}
               bordered
               onReport={() => onReport(review.id)}
               onEdit={onWrite}

@@ -1,0 +1,45 @@
+# Finding a café by name (8.18, 8.8, 8.9, 8.19): search opens from the map with the keyboard up, an area
+# brings its cafés, a café opens and Back returns to what was found. A name nobody has goes to the team.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- tapOn: 'Search cafés'
+- extendedWaitUntil:
+    visible: {id: search-field}
+    timeout: 15000
+# Ready to type: no tap on the field first.
+- inputText: Gulb
+- extendedWaitUntil:
+    visible: {id: search-area-Gulberg II}
+    timeout: 15000
+- runFlow: common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: {id: list-row-juniper}
+- tapOn: {id: list-row-juniper}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 15000
+- assertVisible: {id: search-field, text: Gulb}
+- tapOn: {id: search-clear}
+- inputText: bluebird
+- extendedWaitUntil:
+    visible: {id: search-empty}
+    timeout: 15000
+- runFlow: common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: {id: missing-send}
+    centerElement: true
+- assertVisible: {id: missing-name, text: bluebird}
+- tapOn: {id: missing-send}
+- extendedWaitUntil:
+    visible: {id: missing-sent}
+    timeout: 15000
+- assertVisible: 'Thanks. Our team will look for bluebird.'
+- tapOn: {id: missing-map}
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 15000

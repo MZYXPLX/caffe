@@ -19,14 +19,19 @@ const page = cafePageOf(view, 'grove-coffee')!;
 
 describe('8.10 the main button', () => {
   test('follows who may review', () => {
-    expect(writeButton({ kind: 'noVisit' }, false)).toEqual({
+    expect(writeButton({ kind: 'noVisit' }, false, true)).toEqual({
+      label: 'Get a punch here first',
+      disabled: true,
+    });
+    // Without a punch card a check-in is enough.
+    expect(writeButton({ kind: 'noVisit' }, false, false)).toEqual({
       label: 'Check in to review',
       disabled: true,
     });
-    expect(writeButton({ kind: 'staff' }, false).disabled).toBe(true);
-    expect(writeButton({ kind: 'open', visitedAt: '' }, false).label).toBe('Write a review');
-    expect(writeButton({ kind: 'open', visitedAt: '' }, true).label).toBe('Edit your review');
-    expect(writeButton({ kind: 'signedOut' }, false).signIn).toBe(true);
+    expect(writeButton({ kind: 'staff' }, false, true).disabled).toBe(true);
+    expect(writeButton({ kind: 'open', visitedAt: '' }, false, true).label).toBe('Write a review');
+    expect(writeButton({ kind: 'open', visitedAt: '' }, true, true).label).toBe('Edit your review');
+    expect(writeButton({ kind: 'signedOut' }, false, true).signIn).toBe(true);
   });
 
   test('Ayesha, 52 days since Grove, sees it locked, and Report under others', async () => {
@@ -43,9 +48,44 @@ describe('8.10 the main button', () => {
         onSignIn={() => {}}
       />,
     );
-    expect(screen.getByText('Check in to review')).toBeOnTheScreen();
+    expect(screen.getByText('Get a punch here first')).toBeOnTheScreen();
     await fireEvent.press(screen.getByLabelText('Report the review by Zainab Qureshi'));
     expect(onReport).toHaveBeenCalledWith('rv-grove-coffee-1');
+  });
+});
+
+describe('a café without a punch card, where a check-in is enough', () => {
+  const fernhouse = cafePageOf(view, 'fernhouse')!;
+
+  test('says "Checked in" on each review and what the locked button needs', async () => {
+    const data = cafeReviewsFrom(fernhouse, view.world, 'ayesha', BOARD_START, 'recent');
+    await render(
+      <ReviewsView
+        data={data}
+        sort="recent"
+        onSort={() => {}}
+        onBack={() => {}}
+        onWrite={() => {}}
+        onReport={() => {}}
+        onSignIn={() => {}}
+      />,
+    );
+    expect(screen.getByText('Only people who checked in here can review.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Check in to review' })).toBeDisabled();
+    expect(screen.getAllByText(/^Checked in · \d{1,2} [A-Z][a-z]{2}$/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/verified visit|punch/i)).toBeNull();
+  });
+
+  test.each([
+    [{ kind: 'noVisit' } as const, 'Check in to review'],
+    [{ kind: 'open', visitedAt: '2026-12-24T12:00:00Z' } as const, 'Checked in on 24 Dec'],
+  ])('writes for %j', async (access, text) => {
+    const draft = reviewDraftFrom(fernhouse, view.world, 'ayesha', BOARD_START);
+    await render(
+      <WriteReviewView draft={{ ...draft, access }} onClose={() => {}} onPost={() => {}} />,
+    );
+    expect(screen.getByText(text)).toBeOnTheScreen();
+    expect(screen.queryByText(/verified visit|punch/i)).toBeNull();
   });
 });
 

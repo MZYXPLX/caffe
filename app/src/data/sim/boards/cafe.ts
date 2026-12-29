@@ -1,5 +1,8 @@
 // Boards of page 8: the café sheet and page, the ranked list and search.
 import { setLocation, setTimeOfDay } from '../actions';
+import { setConnection } from '../connection';
+import { worldNow } from '../counter';
+import { sendPush } from '../rules/inbox';
 import { loadWorld, updateWorld } from '../store';
 import { visitAgo } from './counterStaff';
 import {
@@ -18,6 +21,22 @@ import {
 async function newCafe(cafeId: string) {
   await loadWorld();
   updateWorld((world) => ({ catalogue: { ...world.catalogue, newCafes: [cafeId] } }));
+}
+
+/** Juniper, which Ayesha asked for a punch card, has one now. */
+async function cardHere() {
+  await loadWorld();
+  updateWorld((world) => {
+    if (!world.auth.session) return null;
+    const push = {
+      userId: world.auth.session.userId,
+      kind: 'card_here' as const,
+      title: 'Juniper now has a punch card',
+      body: '8 punches = 1 free drink',
+      link: '/explore/cafe/juniper',
+    };
+    return { inbox: sendPush(world.inbox, push, worldNow(world), true) };
+  });
 }
 
 /** Hira Javed's review of Grove, the one boards 8.12 and 8.13 report. */
@@ -98,36 +117,31 @@ export const CAFE_SECTIONS: BoardSection[] = [
     ],
   },
   {
-    title: 'Ranked list and search',
-    note: 'Ranked by the ranking rule, so a café has the same place on the map, its page and every list. The first 8.7 board opens with Open now on, as drawn. Thistle and Dovecote have under 5 reviews, so they show New.',
+    title: 'Café list and search',
+    note: 'The cafés of the map, nearest first or top rated by the ranking rule; search knows every one of the city. Fernhouse has no punch card. Thistle has under 5 reviews, so it shows New. Typing "grve" shows how search forgives a slip.',
     boards: [
       board(
-        '8.7 Ranked list, Gulberg III',
+        '8.7 Café list, nearest first',
         () => setLocation(SPOT),
-        () => list({ open: '1' }),
+        () => list({}),
       ),
       board(
-        '8.7 Ranked list, location off',
+        '8.7 Café list, location off',
         () => setLocation({ kind: 'off' }),
         () => list({}),
       ),
       board(
-        '8.7 Ranked list, all of Lahore',
+        '8.21 Café list, top rated',
         () => setLocation(SPOT),
-        () => list({ scope: 'city' }),
+        () => list({ order: 'topRated' }),
       ),
       board(
-        '8.7 Ranked list, Gulberg II with a new café',
+        '8.18 Search, ready to type',
         () => setLocation(SPOT),
-        () => list({ area: 'Gulberg II' }),
+        () => list({ type: '1' }),
       ),
       board(
-        '8.8 Search, nothing typed yet',
-        () => setLocation(SPOT),
-        () => list({ typing: 'yes' }),
-      ),
-      board(
-        '8.8 Search, a neighbourhood ("Gulb")',
+        '8.8 Search, an area ("Gulb")',
         () => setLocation(SPOT),
         () => list({ search: 'Gulb' }),
       ),
@@ -137,10 +151,26 @@ export const CAFE_SECTIONS: BoardSection[] = [
         () => list({ search: 'lantern' }),
       ),
       board(
-        '8.9 Search, no results ("bluebird")',
+        '8.9 Search, nothing found ("bluebird")',
         () => setLocation(SPOT),
         () => list({ search: 'bluebird' }),
       ),
+      board(
+        '8.19 Search, a missing café sent',
+        () => setLocation(SPOT),
+        () => list({ sent: 'bluebird' }),
+      ),
+      board(
+        '8.20 Search, no internet',
+        async () => {
+          await setLocation(SPOT);
+          await setConnection('offline');
+        },
+        () => list({ type: '1' }),
+      ),
+      board('7.8 Notifications, a café has a punch card now', cardHere, () => ({
+        pathname: '/notifications',
+      })),
     ],
   },
   {
@@ -149,6 +179,9 @@ export const CAFE_SECTIONS: BoardSection[] = [
     boards: [
       board('8.10 All reviews, locked', none, () => reviews()),
       board('8.10 All reviews, after a visit', groveVisit, () => reviews()),
+      board('8.10 All reviews, a café without a punch card', none, () => ({
+        pathname: '/explore/reviews/fernhouse',
+      })),
       board('8.11 Write a review', groveVisit, () => ({
         pathname: '/write-review/grove-coffee',
       })),

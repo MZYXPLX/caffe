@@ -419,10 +419,10 @@ describe('all reviews of a café', () => {
   });
 
   it.each([
-    [{ kind: 'noVisit' }, 'Check in to review'],
+    [{ kind: 'noVisit' }, 'Get a punch here first'],
     [{ kind: 'staff' }, 'Staff cannot review their own café'],
     // The team removed this person's review: closed, as without a visit.
-    [{ kind: 'removed' }, 'Check in to review'],
+    [{ kind: 'removed' }, 'Get a punch here first'],
   ])('closes writing for %j', async (given, label) => {
     access = given;
     await show(ReviewsScreen, { id: CAFE });
@@ -579,7 +579,7 @@ describe('writing a review', () => {
     refuse = 'CF021';
     access = { kind: 'noVisit' };
     await tap('review-post');
-    expect(screen.getByText('Check in to review')).toBeTruthy();
+    expect(screen.getByText('Get a punch here first')).toBeTruthy();
     expect(screen.queryByTestId('review-post')).toBeNull();
   });
 
