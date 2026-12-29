@@ -63,14 +63,14 @@ select is(pg_temp.give(1, array[201], 100), '42501', 'only the team gives a card
 select is(pg_temp.give(0, array[201], 100), '42501', 'nobody signed out');
 select is(pg_temp.give(9, null, 100), '22023 cafes', 'no café');
 select is(pg_temp.give(9, array[201], null), '22023 brand', 'no brand');
-select is(pg_temp.give(9, array[201], null, 'Juniper', 6), '22023 brand', 'half a brand');
-select is(pg_temp.give(9, array[201], 100, 'Juniper', 6, '6 punches = 1 free drink'), '22023 brand', 'two brands');
-select is(left(pg_temp.give(9, array[201], null, 'Juniper', 20, '6 punches = 1 free drink'), 5), '23514', 'more slots than a card can have');
+select is(pg_temp.give(9, array[201], null, 'Juniper of Giveville', 6), '22023 brand', 'half a brand');
+select is(pg_temp.give(9, array[201], 100, 'Juniper of Giveville', 6, '6 punches = 1 free drink'), '22023 brand', 'two brands');
+select is(left(pg_temp.give(9, array[201], null, 'Juniper of Giveville', 20, '6 punches = 1 free drink'), 5), '23514', 'more slots than a card can have');
 select is(pg_temp.give(9, array[201], 199), 'P0002 not_found', 'no such brand');
 select is(pg_temp.give(9, array[201, 299], 100), 'P0002 not_found', 'one café that does not exist stops them all');
 select is(pg_temp.give(9, array[201, 203], 100), '55000 has_card', 'and so does one that has a card');
 select is((select count(*) from public.cafes c where c.city = 'Giveville' and c.has_card), 1::bigint, 'none has a card');
-select is((select count(*) from public.brands b where b.name = 'Juniper'), 0::bigint, 'and no brand was made');
+select is((select count(*) from public.brands b where b.name = 'Juniper of Giveville'), 0::bigint, 'and no brand was made');
 select is(pg_temp.told(201), 'nobody', 'nobody was told');
 
 -- Two cafés of a new brand at once ----------------------------------------------------------------------------
