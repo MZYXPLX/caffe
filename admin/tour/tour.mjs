@@ -218,7 +218,9 @@ await step('give Fernhouse its card', page, async () => {
   await sees(page, '1 person was told.');
   await shot(page, 'fernhouse-after');
   check(await page.locator('#staff-title').count(), 'no staff part after the card');
-  const notices = await rest('/rest/v1/notifications?select=*', { token: asker });
+  const notices = await rest('/rest/v1/notifications?select=kind,title,body,target', {
+    token: asker,
+  });
   console.log(`      notices: ${JSON.stringify(notices)}`);
   check(JSON.stringify(notices).includes('Fernhouse'), 'no notice about Fernhouse');
   const queued = sql(`select count(*) from public.notifications where body like '%Fernhouse%'
