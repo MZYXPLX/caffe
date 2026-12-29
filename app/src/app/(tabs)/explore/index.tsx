@@ -385,11 +385,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
               onMore={nothing}
             />
             <MapBuildingsOutline width={view.width} height={view.height} front={loadingFront} />
-            {selection ? (
-              <CafeSheetOutline height={sheetPeek} most={sheetMax} />
-            ) : (
-              <MapCardOutline />
-            )}
+            {selection ? <CafeSheetOutline most={sheetMax} /> : <MapCardOutline />}
           </>
         ) : null}
         {data && view ? (

@@ -78,7 +78,7 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   '(tabs)/home': { Home: () => <HomeOutline /> },
   '(tabs)/explore/index': {
     'the map': () => <MapCardOutline />,
-    'the café': () => <CafeSheetOutline height={320} />,
+    'the café': () => <CafeSheetOutline most={320} />,
   },
   '(tabs)/explore/list': {
     'the cafés': () => <RankedListOutline />,
