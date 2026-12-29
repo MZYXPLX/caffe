@@ -6,10 +6,11 @@ import { useWindowDimensions } from 'react-native';
 import { verificationData, type MyVerification } from '../../data';
 import { failedText } from '../../lib/connection';
 import { sendParcel, type Arrived, type Parcel } from '../../lib/verify/send';
+import { traceFailure } from '../../lib/verify/trace';
 import { Body, Button, Label } from '../ui';
 import { ErrorLine } from '../ErrorLine';
 import { Bar, say, VerifyScreen } from './parts';
-import { VideoPlayer } from './VideoPlayer';
+import { playsVideo, VideoPlayer } from './VideoPlayer';
 
 export function LookStep({
   parcel,
@@ -25,7 +26,7 @@ export function LookStep({
   return (
     <VerifyScreen
       testID="verify-look"
-      title="Look at your video"
+      title={playsVideo() ? 'Look at your video' : 'Your video is ready'}
       onBack={onAgain}
       bottom={
         <>
@@ -41,8 +42,9 @@ export function LookStep({
     >
       <VideoPlayer video={parcel.video} height={Math.max(200, Math.round(height * 0.42))} />
       <Body>
-        Is your face clear in every turn? You see the video this once: it leaves your phone when it
-        is sent.
+        {playsVideo()
+          ? 'Is your face clear in every turn? You see the video this once: it leaves your phone when it is sent.'
+          : 'This is one picture from it. If your face was not clear in every turn, take it again. It leaves your phone when it is sent.'}
       </Body>
     </VerifyScreen>
   );
@@ -80,7 +82,10 @@ export function SendStep({
         if (done.reason === 'no_picture' || done.reason === 'no_video') return setFailed(true);
         latest.current.onRefused(done.reason);
       },
-      () => active && setFailed(true),
+      (error: unknown) => {
+        traceFailure('Not sent', error);
+        if (active) setFailed(true);
+      },
     );
     return () => {
       active = false;

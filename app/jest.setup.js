@@ -199,6 +199,12 @@ jest.mock('expo-file-system', () => {
     async bytes() {
       return files.get(this.uri) ?? new Uint8Array();
     }
+    writeSync(content) {
+      files.set(this.uri, content);
+    }
+    textSync() {
+      return String(files.get(this.uri) ?? '');
+    }
     delete() {
       files.delete(this.uri);
     }

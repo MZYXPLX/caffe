@@ -1,6 +1,7 @@
 // "Verify it's you" through the real router on the simulated world, with the drawn camera.
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Stack, useRouter, type Href } from 'expo-router';
+import { File, Paths } from 'expo-file-system';
 import { renderRouter } from 'expo-router/testing-library';
 import { Pressable, Text } from 'react-native';
 
@@ -114,6 +115,16 @@ it('goes from the offer to a sent video, and shows the reviewer\u2019s answer', 
   await settle();
   expect(screen.getByText(/^The turns do not match what was asked\./)).toBeOnTheScreen();
   expect(currentWorld()!.inbox.pushes.at(-1)).toMatchObject({ link: '/verify' });
+});
+
+it('shows how far a video came that closed the app, once, before anything else', async () => {
+  new File(Paths.document, 'verification-steps.txt').writeSync('0.0 s  Recording ended');
+  await show('V1 The offer');
+  expect(screen.getByText('0.0 s  Recording ended')).toBeTruthy();
+  expect(screen.queryByTestId('verify-offer')).toBeNull();
+  await tap('verify-report-done');
+  expect(screen.getByTestId('verify-offer')).toBeTruthy();
+  expect(new File(Paths.document, 'verification-steps.txt').exists).toBe(false);
 });
 
 it('counts one showing however often its first screen comes back', async () => {

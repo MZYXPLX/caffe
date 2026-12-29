@@ -17,13 +17,29 @@ import {
 } from 'react-native-vision-camera';
 
 import type { Recording } from '../../../data/types/verification';
-import { deleteRecording, newRecordingPath, recordingUri } from '../../../lib/verify/recordings';
+import {
+  deleteRecording,
+  newRecordingPath,
+  recordingSize,
+  recordingUri,
+} from '../../../lib/verify/recordings';
+import { startTrace, trace, traceFailure } from '../../../lib/verify/trace';
 import { createFaceOutput } from './faceOutput';
 import type { FaceCameraProps } from './types';
 
 const IOS = Platform.OS === 'ios';
 
 type Camera = { session: CameraSession; preview: CameraPreviewOutput; video: CameraVideoOutput };
+
+/** For the test builds' report: it must never stop the camera. */
+const sizeOf = (output: CameraOutput): string => {
+  try {
+    const size = output.currentResolution;
+    return size ? `${size.width}x${size.height}` : 'not said';
+  } catch {
+    return 'not said';
+  }
+};
 
 type Running = {
   recorder: Recorder;
@@ -46,6 +62,8 @@ export default function PhoneCamera(props: FaceCameraProps) {
   useEffect(() => {
     let gone = false;
     let made: CameraSession | null = null;
+    startTrace();
+    trace('Camera opening');
     const stops: ListenerSubscription[] = [];
     const preview = VisionCamera.createPreviewOutput();
     const video = VisionCamera.createVideoOutput({
@@ -70,8 +88,14 @@ export default function PhoneCamera(props: FaceCameraProps) {
       if (gone) return session.dispose();
       made = session;
       stops.push(
-        session.addOnErrorListener(() => latest.current.onStopped('failed')),
-        session.addOnInterruptionStartedListener(() => latest.current.onStopped('interrupted')),
+        session.addOnErrorListener((error) => {
+          traceFailure('The camera reported an error', error);
+          latest.current.onStopped('failed');
+        }),
+        session.addOnInterruptionStartedListener(() => {
+          trace('The camera was interrupted');
+          latest.current.onStopped('interrupted');
+        }),
       );
       try {
         const faces = createFaceOutput(
@@ -79,25 +103,31 @@ export default function PhoneCamera(props: FaceCameraProps) {
           () => latest.current.onBlind(),
         );
         await configure(session, faces);
-      } catch {
+        trace(`Camera open: preview ${sizeOf(preview)}, faces ${sizeOf(faces)}`);
+      } catch (error) {
         // Some phones cannot film and read faces at once. Film, and ask for the turns on a timer.
+        traceFailure('No filming and reading faces at once', error);
         await configure(session, null);
+        trace(`Camera open without faces: preview ${sizeOf(preview)}`);
         latest.current.onBlind();
       }
       // Every browser plays H.264, so a reviewer always sees it. Android records it by itself.
       if (IOS) await video.setOutputSettings({ codec: 'h264' }).catch(() => {});
       if (!gone) setCamera({ session, preview, video });
     };
-    open().catch(() => {
+    open().catch((error: unknown) => {
+      traceFailure('The camera did not open', error);
       if (!gone) latest.current.onStopped('failed');
     });
     return () => {
       gone = true;
       stops.forEach((stop) => stop.remove());
       const session = made;
+      trace('Camera closing');
       session
         ?.stop()
         .then(() => session.configure([]))
+        .then(() => trace('Camera closed'))
         .catch(() => {});
     };
   }, []);
@@ -107,8 +137,14 @@ export default function PhoneCamera(props: FaceCameraProps) {
     let gone = false;
     const { session } = camera;
     (active ? session.start() : session.stop()).then(
-      () => active && !gone && latest.current.onReady(),
-      () => active && !gone && latest.current.onStopped('failed'),
+      () => {
+        trace(active ? 'Camera running' : 'Camera paused');
+        if (active && !gone) latest.current.onReady();
+      },
+      (error: unknown) => {
+        traceFailure('The camera did not start', error);
+        if (active && !gone) latest.current.onStopped('failed');
+      },
     );
     return () => {
       gone = true;
@@ -129,6 +165,7 @@ export default function PhoneCamera(props: FaceCameraProps) {
         await cancel();
         if (!camera) throw new Error('No camera yet');
         const path = newRecordingPath(IOS ? 'mov' : 'mp4');
+        trace('Recording asked for');
         const recorder = await camera.video.createRecorder({
           filePath: path,
           maxDuration: seconds,
@@ -156,6 +193,7 @@ export default function PhoneCamera(props: FaceCameraProps) {
               resolve(file);
             },
             (error) => {
+              traceFailure('The recording broke', error);
               ended();
               reject(error);
             },
@@ -165,15 +203,18 @@ export default function PhoneCamera(props: FaceCameraProps) {
         now.file.catch(() => {});
         await started;
         now.startedAt = Date.now();
+        trace(`Recording started, video ${sizeOf(camera.video)}`);
       },
       async finish(): Promise<Recording> {
         const now = running.current;
         if (!now) throw new Error('Not recording');
         now.asked = true;
         const seconds = (Date.now() - now.startedAt) / 1000;
+        trace('Recording ending');
         await now.recorder.stopRecording();
         const uri = recordingUri(await now.file);
         running.current = null;
+        trace(`Recording ended: ${seconds.toFixed(1)} s, ${recordingSize(uri)}`);
         return { uri, seconds, type: IOS ? 'video/quicktime' : 'video/mp4' };
       },
       cancel,
