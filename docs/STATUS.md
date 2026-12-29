@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 26 Dec 2026
+Last updated: 29 Dec 2026
 
 Keep this page short and true. Only the PM edits it. Earlier versions: `archive/status-2026-12-24.md`, `archive/status-2026-12-23.md` and `archive/status-2026-12-17.md`.
 
@@ -19,17 +19,39 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Current task
 
-**26 Dec 2026, PM 12.** The owner changed what the launch holds (D144 to D150, `LAUNCH-CHANGES.md`). The hold on merging is lifted. They audit once, when all of it is on their phone, before Google's 14-day test.
+**Handover from PM 12 to the next PM, 29 Dec 2026.** No helper is running and nothing is half built. `main` holds everything up to the removals of 26 Dec ([PR #284](https://github.com/MZYXPLX/caffe/pull/284)), and the same code, with the notifications switch, is on the owner's phone as update group `ff19df82`.
 
-**In one line:** the design changes of 25 Dec are merged, and the removals (one-time cards, the barista's event screens, the Leaderboard and XP) are on the owner's phone since 26 Dec (update group `ff19df82`); tickets, the host's scan, every café on the map and friends at a café are not started.
+**In one line:** the owner approved the launch screens (D151); the rest of the app is built in nine pieces, one at a time, and piece 1 has not started.
 
-**Start here**
-1. **Seven questions wait for the owner** (top of `LAUNCH-CHANGES.md`). Ask before building the part each one belongs to.
-2. **The order (D144):** the removals; then opening on Explore, "Show my card", "Start a hangout" and the line above the map; then tickets, the host's scan, events at any café and the community ranking; then every café on the map; then check in and friends at a café.
-3. **Until tickets exist** nobody can be marked as attending an event, the double punch does not apply, and the community ranking is not shown.
-   With the next build, take `/c/` out of `LINK_PATHS` in `app/app.config.ts` and join [PR #279](https://github.com/MZYXPLX/caffe/pull/279); changing it sooner would stop preview updates from reaching the installed app.
-4. **The app crashes while sending the verification video** on the owner's phone. Noted on 26 Dec, not looked into: the owner said not to start on it yet. Their account is approved by hand on the test database.
-5. **The first real notification.** [PR #275](https://github.com/MZYXPLX/caffe/pull/275) turns notifications on in the Android test app only. Flows 08 and 09 must expect the notifications question before it is merged. The owner turns them on when they are ready.
+**Read before piece 1:** `LAUNCH-FLOWS.md` (every flow, the pieces, the rules that change), `LAUNCH-DECISIONS-2026-12-26.md`, `LAUNCH-CHANGES.md` (what the code does today), `AUDIT-FINDINGS.md`.
+
+**How the pieces come.** The owner's brainstorm session, called "Brainstorm", sends one piece at a time on the owner's word (D151). Report to it when a piece is merged and on the phone, then wait for the next. It cannot say yes for the owner: production, spending, stores, anything public, and changes to `CLAUDE.md` need the owner's own word.
+
+| Piece | What, in short | The PM's time |
+|---|---|---|
+| 1 | The verification video, the way out of counter mode, the cut-off button on 18.3, the first real notification | 1.5 to 3 hours |
+| 2 | Cafés with or without a punch card, opening on Explore, page, search, list, "Show my card" | 4 to 5 |
+| 3a | Check in, friends at a café, reviews and visits at a café without a card | 3 |
+| 3b | Home, Your page, Settings | 2 to 3 |
+| 4 | Hangouts now and planned, the line above the map | 4 to 5 |
+| 5a | Posting events at any café, the Communities tab | 3 |
+| 5b | Tickets, the door, by hand, double punch, the ranking | 4 to 5 |
+| 6 | Punch card screens, notifications and staff in the new look | 2 to 3 |
+| 7 | Everything together, Android and iPhone, the store build | 3 to 4 |
+
+Working time with checks, not counting the owner's answers and tests, usage limits or the design. Piece 2 waits for the design session's pull request with the new boards; piece 1 does not.
+
+**Start here: piece 1, when it is sent**
+1. **The video crash.** What is known and where to look first: `AUDIT-FINDINGS.md` 1. In short: the app probably stops before the sending or in its first moment, the first suspect is the real camera filming and reading faces at once, and no flow or test uses the real camera.
+2. **If the fault is in the native part,** make one new build and put everything native in it: [PR #279](https://github.com/MZYXPLX/caffe/pull/279), `/c/` out of `LINK_PATHS` in `app/app.config.ts` (with its test), and the submit settings in `app/eas.json` and `version` from [PR #285](https://github.com/MZYXPLX/caffe/pull/285). Any of these sooner stops preview updates from reaching the installed app.
+3. **Counter mode** (default): a warning before a phone somebody is signed in on becomes the counter, and an owner's PIN on the counter phone turns it off.
+4. **The first real notification,** [PR #275](https://github.com/MZYXPLX/caffe/pull/275). Flows 08 and 09 must first expect the notifications question. When `public.devices.push_token` of the one Google account is filled, send one with `private.tell(user, 'community', title, line, null, 'first_push:1')` and read `private.push_outbox` (`docs/contracts/pushes.md`).
+
+**The owner, on their phone, for piece 1:** before it, the phone's model and Android version, and whether the app closed or froze. After the update: Profile, the row about their check, a new picture and video (they stay approved while it waits); then Profile, Notifications, "Turn on in phone settings", and allow.
+
+**Until tickets exist** (5b) nobody can be marked as attending an event, the double punch does not apply, and the community ranking is not shown.
+
+**Rules not rewritten yet.** The list is in `LAUNCH-FLOWS.md`, "Rules that change". `CLAUDE.md` and the spec say that the launch changes win, and each rule is rewritten in both when its piece is built. `CLAUDE.md` does not name `LAUNCH-FLOWS.md` yet.
 
 **What the owner did on 24 and 25 Dec:** Google Cloud (parts A and E1), Firebase (B), and Supabase C1 to C7. Checked from here: both Vault secrets are there and right, the sign-up check runs (seen at the first real sign-in), public Realtime channels are refused, only `thecommotion.app` may ask for a deletion, 310 refused words are in (English; the Urdu list comes later). C4 cannot be seen from here. C8 waits for a running admin.
 
@@ -60,11 +82,10 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 | Work | Job | Where it stands |
 |---|---|---|
-| Notifications on in the Android test app | 5 | [PR #275](https://github.com/MZYXPLX/caffe/pull/275), draft; waits for the first real one. With the switch on, 23 of 25 flows pass: 08 and 09 stop at the question about notifications, which they were written not to expect, and need changing before a merge |
-| The phone's own first picture (6.17) | design | [PR #279](https://github.com/MZYXPLX/caffe/pull/279), draft; changes the native part, so it goes in with the next build |
-| The three joined for the phone | design | [PR #280](https://github.com/MZYXPLX/caffe/pull/280), draft, never merged; close it when 275, 277 and 278 are in |
-| The design sheet's copy of 25 Dec, with rule changes | design | [PR #273](https://github.com/MZYXPLX/caffe/pull/273), from the owner's design session; the same as the live sheet, file by file. They look first. Its text lists six decisions to record. The three places where the app did not match are built in [PR #278](https://github.com/MZYXPLX/caffe/pull/278) and [PR #279](https://github.com/MZYXPLX/caffe/pull/279) |
-| Website drafts, printed QR card and counter sign | 9 | [PR #213](https://github.com/MZYXPLX/caffe/pull/213), clashes with `main`; not live, not printed. The owner reads them, then a lawyer |
+| Notifications on in the Android test app | 5 | [PR #275](https://github.com/MZYXPLX/caffe/pull/275), draft; **piece 1**. With the switch on, 23 of 25 flows pass: 08 and 09 stop at the question about notifications, which they were written not to expect, and need changing before a merge |
+| The phone's own first picture (6.17) | design | [PR #279](https://github.com/MZYXPLX/caffe/pull/279), draft; changes the native part, so it goes in with the next build (**piece 1** if that needs one, else **piece 7**) |
+| Store release guide | 14 | [PR #285](https://github.com/MZYXPLX/caffe/pull/285), by hadihssn. Read by PM 12: right as far as our own pages go. It adds a row to `CLAUDE.md`, so the owner says when it goes in |
+| Website drafts, printed QR card and counter sign | 9 | [PR #213](https://github.com/MZYXPLX/caffe/pull/213), clashes with `main`; not live, not printed. The owner reads them, then a lawyer. **Piece 7:** take out one-time cards and XP, and say what check in shares |
 
 **iPhone:** all 25 flows have passed on a simulated iPhone on the app of `24d02e98` (14 with the corrected script of [PR #272](https://github.com/MZYXPLX/caffe/pull/272)). On Android all 25 passed on that version, none at a second try.
 
@@ -76,10 +97,10 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Next
 
-1. The first real notification, the owner's audit and their words about the new app: see "Start here" above.
+1. The nine pieces of `LAUNCH-FLOWS.md`, one at a time; then the owner's one audit and its fixes.
 2. Run the admin for the owner, on a computer first, so that they can join the team (C8) and approve a verification.
 3. With a second phone: a scan at the counter, friends, a shared punch, a chat.
-4. Preview updates again from `main`, with a short list of what to try. The store listings' pictures.
+4. Preview updates again from `main`, with a short list of what to try. The store listings' pictures. Before those pictures, the final polish in `FINAL-POLISH.md` (the owner, 26 Dec 2026).
 5. Production needs the owner's word: about US$25 to US$35 a month for Supabase, and a host for the admin website (for example US$20 a month at Vercel).
 6. Open questions for the owner: may events be held outside a café's opening hours (D73 is a default; rule in `app/src/lib/eventHours.ts`); the gaps in the website pages; the store category; whether evidence in a child safety report is kept longer than the 30 days (the page promises it, the code does not do it; for the lawyer).
 
