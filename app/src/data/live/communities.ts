@@ -243,6 +243,7 @@ export function liveCommunities({
       const byNext = (a: CommunityRow, b: CommunityRow) =>
         soonest(a) === soonest(b) ? 0 : soonest(a) - soonest(b);
       return {
+        top: null,
         week: events.filter(
           (e) =>
             daysBetween(now, new Date(e.startsAt)) < 7 &&

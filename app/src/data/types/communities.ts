@@ -85,6 +85,8 @@ export type EventCard = {
   title: string;
   community: CommunityMark;
   cafe: Cafe;
+  /** The café has a Commotion punch card. Absent where that is not known: locked, or a copy. */
+  cafeHasCard?: boolean;
   startsAt: string;
   endsAt: string;
   /** Both null in a copy (../copies.ts): there is no Going and no Join waitlist without them. */
@@ -132,7 +134,7 @@ export type EventPage = KnownEvent & {
   walkMinutes: number | null;
   /** Within 150 m of the café: Check in; elsewhere Route. */
   near: boolean;
-  /** The button; null once it has started or is over. */
+  /** The button; null once it has started or is over, and for whoever runs it: hosts take no place. */
   button: EventButtonState | null;
   /** Only people who chose to show their name, the customer first if they do. */
   shown: ShownPerson[];
@@ -155,7 +157,10 @@ export type EventPage = KnownEvent & {
   organiser: boolean;
   /** First names of who answers a request: "Zara or Omar". */
   organisers: string[];
-  /** Who cancelled it, when, and why if they said; null where that is not kept. */
+  /**
+   * Who cancelled it, when, and why if they said; null where that is not kept. `by` is "Commotion"
+   * when the team did it.
+   */
   cancelled: { by: string; at: string; reason?: string | null } | null;
   signedIn: boolean;
 };
@@ -225,7 +230,12 @@ export type CommunityRow = {
 
 /** The Communities tab (12.1, 12.2). Parts with nothing in them are empty and left out. */
 export type CommunitiesTab = {
-  /** Events this week from communities the customer is in, follows or has a place at. */
+  /**
+   * The event on top: today's, else that of the first day that has one. The person's own first, then
+   * the next to start (../eventsTab.ts). It stays until it is over.
+   */
+  top: EventCard | null;
+  /** Every other event of the next 7 days, of all communities, soonest first. */
   week: EventCard[];
   /** Theirs: joined or followed, then by next event. */
   mine: CommunityRow[];
@@ -342,11 +352,17 @@ export type EventRequest = {
 /** One event in the organiser's list (13.6). */
 export type OrganiserEvent = KnownEvent & {
   state: 'requested' | 'lapsed' | 'confirmed' | 'declined' | 'cancelled' | 'done';
+  /**
+   * Whether the café was asked. Confirmed without being asked is "Posted", with it "Accepted". A café
+   * that got its card later does not change it.
+   */
+  asked: boolean;
   /** People waiting for the organiser's answer. */
   pending: number;
   waitlist: number;
   change: { cafe: Cafe; startsAt: string; endsAt: string; answerBy: string } | null;
-  answerBy: string;
+  /** Until when the café may answer; null where nobody was asked. */
+  answerBy: string | null;
   locked: boolean;
   attended: number;
   /** What the organiser wrote about it; changed in 13.8. */
@@ -374,6 +390,9 @@ export type OrganiserView = {
   inviteLink?: string | null;
   /** The organiser on the phone, as the page names them: "Zara Iqbal". */
   you?: string;
-  /** The partner cafés an event can be at, with their hours. */
+  /**
+   * Every active café, with its hours: an event can be at any of them. One with a card (`hasCard`) is
+   * asked first. There can be some hundreds.
+   */
   cafes: (MapCafe & Pick<CafeHours, 'week'>)[];
 };
