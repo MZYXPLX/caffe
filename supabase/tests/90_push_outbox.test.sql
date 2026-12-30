@@ -79,7 +79,7 @@ insert into private.notice_kinds (kind, switch, channel, urgent) values ('chat',
 select is(pg_temp.act(2, 'select public.my_settings()')::jsonb -> 'switches' -> 'chats', 'true'::jsonb, 'a switch another job adds is there');
 select pg_temp.act(2, $$select public.set_notice_switch('chats', false)$$);
 select is(pg_temp.act(2, 'select public.my_settings()')::jsonb -> 'switches',
-  '{"punches": false, "rewards": true, "challenges": true, "events": true, "season": false, "chats": false}'::jsonb, 'and kept beside the others');
+  '{"punches": false, "rewards": true, "challenges": true, "events": true, "season": false, "chats": false, "hangouts": true, "friend_hangouts": true}'::jsonb, 'and kept beside the others');
 select private.push_only(pg_temp.uid(2), 'chat', 'A', 'B', null, 'chat:1');
 select is(pg_temp.queued(2), 'nothing', 'and stops its kind');
 
