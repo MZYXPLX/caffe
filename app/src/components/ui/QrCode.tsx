@@ -141,8 +141,8 @@ export function CodeTimer({
         )}
       </View>
       <View style={styles.timerRow}>
-        <Text variant="small" color={expired ? 'danger' : 'textMuted'} tabular>
-          {expired ? 'Expired' : 'New code in'}
+        <Text variant="small" color="textMuted" tabular>
+          {expired ? 'This code ran out' : 'New code in'}
         </Text>
         <Text variant="small" weight="semibold" tabular>
           {formatSeconds(left)}

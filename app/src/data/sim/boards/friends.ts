@@ -40,6 +40,26 @@ async function codeOf(userId: string, left = CODE_LIFE_MS) {
   }));
 }
 
+/** Both with a long first name, for what stands on the two prints. */
+const longNames = async () => {
+  updateWorld(({ auth, pages }) => ({
+    auth: {
+      ...auth,
+      accounts: auth.accounts.map((a) =>
+        a.id === AYESHA.id ? { ...a, name: 'Muhammad Abdullah' } : a,
+      ),
+    },
+    pages: {
+      ...pages,
+      met: {
+        ...pages.met,
+        [MAHAM_PAGE]: { ...pages.met[MAHAM_PAGE]!, name: 'Muhammad-Abdullah Khan' },
+      },
+    },
+  }));
+  await codeOf(MAHAM_PAGE);
+};
+
 /** Maham scans the code on Ayesha's screen, if it is still there by then. */
 const SCANNED_AFTER_MS = 3000;
 async function mahamScans() {
@@ -163,6 +183,7 @@ export const FRIENDS_SECTIONS: BoardSection[] = [
         scanned,
       ),
       board('7.45 You are friends now', () => codeOf(MAHAM_PAGE), scanned),
+      board('7.45 You are friends now, long names', longNames, scanned),
       board('7.44 Scanned: friends already', () => codeOf(OMAR_PAGE), scanned),
       board('7.44 Scanned: out of date', () => codeOf(MAHAM_PAGE, -CODE_LAST_MS), scanned),
       board(
