@@ -35,6 +35,7 @@ const mockRouter = {
   push: jest.fn(),
   back: jest.fn(),
   replace: jest.fn(),
+  dismissTo: jest.fn(),
   canGoBack: () => true,
 };
 let mockParams: Record<string, string> = {};
@@ -75,8 +76,7 @@ async function show(label: string, Page: Screen = PostScreen, params: Record<str
   await settle();
 }
 const world = () => currentWorld()!;
-const eventsCalled = (title: string) =>
-  world().communities.events.filter((e) => e.title === title);
+const eventsCalled = (title: string) => world().communities.events.filter((e) => e.title === title);
 
 const WITH_CARD = '13.5 Post an event, at a café with a card';
 const WITHOUT = '13.14 Post an event, at a café without a card';
@@ -99,7 +99,7 @@ describe('the button changes with the café, and nothing else', () => {
       /^Juniper has until \w{3} \d{1,2} \w{3}, \d.* [ap]m to answer\.$/,
     );
     await tap('posted-events');
-    expect(mockRouter.replace).toHaveBeenLastCalledWith({
+    expect(mockRouter.dismissTo).toHaveBeenLastCalledWith({
       pathname: '/organiser/[communityId]',
       params: { communityId: 'margin-notes' },
     });
@@ -194,7 +194,7 @@ describe('any café', () => {
     await type('search-field', 'Nowhere to be found');
     await settle();
     expect(screen.queryByTestId(/^cafe-(?!picker)/)).toBeNull();
-    expect(screen.getByTestId('missing-cafe')).toBeOnTheScreen();
+    expect(screen.getByTestId('search-empty')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('search-cancel'));
     await settle();
     expect(screen.getByTestId('post-title').props.value).toBe('November read, first half');
@@ -273,8 +273,8 @@ describe('when something goes wrong', () => {
     // Two quick taps are one, and they give the event that is there.
     const send = screen.getByTestId('post-send');
     await act(async () => {
-      fireEvent.press(send);
-      fireEvent.press(send);
+      send.props.onClick();
+      send.props.onClick();
     });
     await settle();
     expect(eventsCalled('Quiet hour')).toHaveLength(1);

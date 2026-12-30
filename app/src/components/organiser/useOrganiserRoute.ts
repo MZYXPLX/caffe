@@ -29,13 +29,19 @@ export function useOrganiserRoute<P extends Record<string, string>>() {
       pathname: '/communities/[id]',
       params: { id: communityId },
     } as unknown as Href);
+  /** Your events, from further in: back to them where they are under this, so that they never lie double. */
+  const events = () =>
+    router.dismissTo({
+      pathname: '/organiser/[communityId]',
+      params: { communityId },
+    } as unknown as Href);
   /** Back, or the screen under this one when there is none: Your events, or the page. */
   const back = (under: 'events' | 'page' = 'events') => {
     if (router.canGoBack()) router.back();
     else if (under === 'page') community();
     else swap('/organiser/[communityId]');
   };
-  return { router, params, communityId, loaded, view, now, go, swap, back, community };
+  return { router, params, communityId, loaded, view, now, go, swap, back, events, community };
 }
 
 /** What a screen says when it cannot show the organiser's tools. */

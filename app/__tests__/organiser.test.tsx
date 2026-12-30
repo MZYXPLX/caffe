@@ -32,6 +32,7 @@ const mockRouter = {
   push: jest.fn(),
   back: jest.fn(),
   replace: jest.fn(),
+  dismissTo: jest.fn(),
   canGoBack: () => true,
 };
 let mockParams: Record<string, string> = {};
@@ -326,7 +327,7 @@ describe('13.7 and 13.9 Manage one event and cancel it', () => {
     expect(part().events.find((e) => e.id === 'margin-notes')!.status).toBe('cancelled');
     const pushes = world().inbox.pushes.filter((p) => p.about === 'margin-notes');
     expect(pushes.some((p) => p.body === 'Juniper lost power')).toBe(true);
-    expect(mockRouter.replace).toHaveBeenCalledWith({
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith({
       pathname: '/organiser/[communityId]',
       params: { communityId: 'margin-notes' },
     });

@@ -36,7 +36,7 @@ const KEPT = 'That did not go through. What you wrote is kept. Try again.';
 const KEPT_OFFLINE = 'No internet. What you wrote is kept. Try again when you are back online.';
 
 export default function PostEventScreen() {
-  const { view, loaded, now, params, communityId, go, swap, back } = useOrganiserRoute<{
+  const { view, loaded, now, params, communityId, go, back, events } = useOrganiserRoute<{
     from?: string;
     title?: string;
     description?: string;
@@ -91,7 +91,7 @@ export default function PostEventScreen() {
           )
         }
         onPage={() => go('/communities/event/[id]', { id: posted.id })}
-        onEvents={() => swap('/organiser/[communityId]')}
+        onEvents={events}
       />
     );
   }

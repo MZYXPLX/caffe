@@ -20,7 +20,7 @@ import ManageScreen from '../src/app/organiser/[communityId]/event/[eventId]';
 import ChangeScreen from '../src/app/organiser/[communityId]/event/[eventId]/change';
 import RequestsScreen from '../src/app/organiser/[communityId]/event/[eventId]/requests';
 import PostedScreen from '../src/app/organiser/[communityId]/posted';
-import ProposeScreen from '../src/app/organiser/[communityId]/propose';
+import PostEventScreen from '../src/app/organiser/[communityId]/post';
 import Profile from '../src/app/profile';
 import { dataSource } from '../src/data';
 import { HIRA } from '../src/data/invented';
@@ -58,7 +58,7 @@ const app = {
   'organiser/[communityId]/index': EventsScreen,
   'organiser/[communityId]/announce': AnnounceScreen,
   'organiser/[communityId]/posted': PostedScreen,
-  'organiser/[communityId]/propose': ProposeScreen,
+  'organiser/[communityId]/post': PostEventScreen,
   'organiser/[communityId]/event/[eventId]/index': ManageScreen,
   'organiser/[communityId]/event/[eventId]/change': ChangeScreen,
   'organiser/[communityId]/event/[eventId]/requests': RequestsScreen,

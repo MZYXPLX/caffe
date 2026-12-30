@@ -10,6 +10,7 @@ import { ErrorLine } from '../ErrorLine';
 import { eventLine } from '../organiser/ManageEventView';
 import { Notice, OrganiserScreen, Segments, useStepBack } from '../organiser/parts';
 import { Button, Heading, Text } from '../ui';
+import { TERMS_PROBLEM } from './copy';
 import { SheetButtons, styles } from './parts';
 import { PriceFields, usePriceDraft } from './PriceFields';
 
@@ -44,6 +45,12 @@ export function NewEventPriceView({
       </Notice>
       <PriceFields draft={price.draft} onChange={price.setDraft} problem={price.problem} />
       <View style={styles.stack}>
+        {/* Here too: the field that is wrong can be far up. */}
+        {price.problem ? (
+          <Text variant="small" color="danger" accessibilityRole="alert" testID="price-problem">
+            {`The price is not ready. ${TERMS_PROBLEM[price.problem]}`}
+          </Text>
+        ) : null}
         <Button
           label="Use this price"
           onPress={() => {
