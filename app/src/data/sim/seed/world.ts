@@ -161,7 +161,7 @@ export function seedWorld(
       {
         userId: reward.userId,
         kind: 'reward',
-        ...rewardReadyWords(reward.cafeId, reward.item),
+        ...rewardReadyWords(reward.cafeId, reward.item, reward.id),
         about: reward.id,
       },
       Date.parse(reward.earnedAt),

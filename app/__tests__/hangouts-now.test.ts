@@ -489,7 +489,9 @@ describe('how it ends', () => {
     return after(world, answerRequest(world, me, MADE, BILAL_PAGE, true, NOW));
   };
   const about = (world: World, id: string, at: number) =>
-    noticesOf(world, id, at).filter((n) => n.kind === 'hangout' && /is over/.test(n.title));
+    noticesOf(world, id, at).filter(
+      (n) => n.kind === 'hangout' && n.title === 'The hangout has ended',
+    );
 
   it('after two hours by itself: nobody is told, and the place is gone for all but the starter', () => {
     const world = withTwo();
@@ -516,6 +518,15 @@ describe('how it ends', () => {
       expect(JSON.stringify(told)).not.toMatch(/Fernhouse|Gulberg|left/);
       expect(everything(world, id, at)).not.toContain('Fernhouse');
     }
+    // Who was in it has its chat for the rest of the day. Who only waited has none: the hangout's page.
+    expect(about(world, BILAL_PAGE, at)[0]).toMatchObject({
+      body: expect.stringMatching(/^Coffee and a chat\. The chat stays open until /),
+      target: { screen: 'chat', chatId: hangoutPageFor(world, BILAL_PAGE, MADE, at)!.chatId },
+    });
+    expect(about(world, HIRA.id, at)[0]).toMatchObject({
+      body: 'Coffee and a chat. There are others in the app.',
+      target: { screen: 'hangout', hangoutId: MADE },
+    });
     expect(checkInOf(world, me, at)).toBeNull();
     const { chatId } = hangoutPageFor(world, BILAL_PAGE, MADE, at)!;
     const chat = world.chats.chats.find((c) => c.id === chatId);

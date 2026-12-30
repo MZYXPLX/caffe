@@ -103,7 +103,7 @@ export function askDue(world: World, userId: string): boolean {
   );
   return (
     world.loyalty.visits.some((v) => v.userId === userId && !v.undoneAt && v.drinks > 0) ||
-    (said.length === 1 && said[0]!.status !== 'cancelled')
+    (said.length === 1 && said[0]!.status !== 'cancelled' && !said[0]!.again)
   );
 }
 

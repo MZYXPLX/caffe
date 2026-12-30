@@ -138,7 +138,7 @@ export function First({
           rewardReady
           title={title}
           label={`${spoken(title, 'reward ready', walk)}. Opens the reward`}
-          onPress={() => links.reward(reward.cafe.id)}
+          onPress={() => links.reward(reward.cafe.id, reward.id)}
           testID="home-first-reward"
         >
           <SceneLine pink="Reward ready" parts={[walk]} />

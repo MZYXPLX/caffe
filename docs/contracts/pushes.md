@@ -109,8 +109,8 @@ The list the owner approved (board 7.9), beside what the server sends. Checked o
 | When | Sent by, key | Kind | Switch | Locked screen | Opens |
 |---|---|---|---|---|---|
 | The barista confirms | `tell_visit`, `visit:` | `punches` | punches | 2 punches at Grove Coffee. 4 more for your reward. | `card`, 10.3 |
-| A card fills | `tell_visit` or `receive_share`, `reward:` | `reward_ready` | rewards | Your reward is ready at Lantern. 1 free drink. Get it at the counter. | `reward`, 10.4 |
-| 7 days before a reward ends, at noon | `tell_rewards_ending`, `reward_ending:` | `reward_ending` | rewards | Your reward at Lantern ends in 7 days. 1 free drink. Get it at the counter. | `reward`, 10.4 |
+| A card fills | `tell_visit` or `receive_share`, `reward:` | `reward_ready` | rewards | Your reward is ready at Lantern. 1 free drink. Get it at the counter. | `reward` with its `rewardId`, 10.4 |
+| 7 days before a reward ends, at noon | `tell_rewards_ending`, `reward_ending:` | `reward_ending` | rewards | Your reward at Lantern ends in 7 days. 1 free drink. Get it at the counter. | `reward` with its `rewardId`, 10.4 |
 | The barista gives the free drink | `tell_reward_used`, `used:` | `reward_used` | rewards | You used your reward at Lantern. 1 free drink. Your card is at 1 of 6. | `card`, 10.3 |
 | The barista takes an order back: the payer | `tell_undone`, `undone:` | `visit_undone` | punches | A visit was undone at Grove Coffee. 2 punches from that visit were taken off. | `card`, 10.3 |
 | The same, a friend whose card lost shared punches | `staff_undo_visit`, `share_undone:` | `visit_undone` | punches | A visit was undone at Grove Coffee. 2 punches from a friend went off your card, because the order was undone at the counter. | `card`, 10.3 |
@@ -153,10 +153,10 @@ Not sent yet: the host's two reminders, "You can scan tickets now" and "2 guests
 | Starter: somebody left | `take_out_of_hangout`, `hangout_left:` | `hangout` | your hangouts | Someone left your hangout. | `hangout`, 21.10 |
 | The starter accepts | `answer_hangout_request`, `hangout_in:` | `hangout` | your hangouts | You are going to a hangout. Open the app to see where it is. | `hangout`, 21.9 |
 | The starter declines or removes | the same, `hangout_no:` | `hangout` | your hangouts | There is no place for you in this hangout. | `hangout`, 21.6 |
-| It changed | `change_hangout`, `hangout_moved:` | `hangout` | your hangouts | The time has changed, or the place, or both. | `hangout`, 21.9 |
+| It changed | `change_hangout`, `hangout_moved:` | `hangout` | your hangouts | A hangout has changed. Its title and time, and what changed, are in the list only; the place is in neither. | `hangout`, 21.9 |
 | It is cancelled | `end_hangout`, `hangout_off:` | `hangout` | your hangouts | A hangout is cancelled. | `hangout` |
 | 2 hours before | `tell_hangouts_soon`, `hangout_soon:` | `hangout_soon` | your hangouts | Your hangout is in 2 hours. | `hangout`, 21.9 |
-| The starter left one that is on | `end_hangout`, `hangout_over:` | `hangout` | your hangouts | A hangout is over. | `hangout` |
+| One that is on ended early | `end_hangout`, `hangout_over:` | `hangout` | your hangouts | The hangout has ended. Never why. | who was in it: `chat`, 21.14, or `hangout` when the team ended it, which closes the chat; who waited: `hangout` |
 | New messages in its chat | `push_chat`, `chat:` (no row in the list) | `hangout_message` | your hangouts | Board games after work. 3 new messages | `chat`, 21.14 |
 
 ### From the team
@@ -169,7 +169,7 @@ Nothing goes out about XP, seasons, challenges or a check-in.
 
 ### When the app asks for notifications (18.3)
 
-`notice_ask_due()` answers true after the first punch or the first Going, once more after the first full card since, and then never. A first Going that asked "Show your name?" (12.14) does not ask this as well, and a second Going does not either: it waits for the next punch. The app calls it when the moment is over (`lib/askNotifications.ts`) and `mark_notice_asked()` when the screen shows.
+`notice_ask_due()` answers true after the first punch or the first Going, once more after the first full card since, and then never. A first Going that asked "Show your name?" (12.14) does not ask this as well, and a second Going does not either: it waits for the next punch. Going again after cancelling is not a first Going (`event_rsvps.again`). The app calls it when the moment is over (`lib/askNotifications.ts`) and `mark_notice_asked()` when the screen shows.
 
 ## How it goes out
 
