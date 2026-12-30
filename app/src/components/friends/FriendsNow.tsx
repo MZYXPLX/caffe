@@ -68,6 +68,7 @@ export function FriendsNow({
         <Arrive style={styles.mine}>
           <PhotoPrint
             turn="-6deg"
+            covered={COVERED}
             person={{
               name: me ? firstNameOf(me.name) : 'You',
               initials: me?.initials ?? '',
@@ -94,6 +95,8 @@ export function FriendsNow({
 /** The board's own places: 38 and 182 across, 190 and 208 down. */
 const ACROSS = 144;
 const DOWN = 18;
+/** Of the first print, beside its name: what the second covers, and a little for how both lean. */
+const COVERED = PHOTO_PRINT.width - ACROSS + space[2];
 const styles = StyleSheet.create({
   actions: { gap: space[1] },
   pair: {
