@@ -100,6 +100,12 @@ export function openCafeOnMap(router: Goes, cafeId: string): void {
   router.navigate('/explore' as Href);
 }
 
+/** The map with this café in front, and its box: no sheet, and Back is what it always is (21.29). */
+export function showCafeOnMap(router: Goes, cafeId: string | null): void {
+  if (where().pages.length > 0) router.dismissAll();
+  router.navigate(`/explore${cafeId ? `?focus=${encodeURIComponent(cafeId)}` : ''}` as Href);
+}
+
 /** For Explore: the café asked for, until it takes it. */
 export const useAskedCafe = () => useSyncExternalStore(subscribe, asked, asked);
 export const takeAskedCafe = () => set({ asked: null });

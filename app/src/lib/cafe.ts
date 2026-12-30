@@ -205,7 +205,7 @@ export function isHere(position: Place | null, cafe: Place): boolean {
 }
 
 /** A button of a café's sheet and page. */
-export type CafeButton = 'showCard' | 'checkIn' | 'route' | 'plan' | 'start';
+export type CafeButton = 'showCard' | 'checkIn' | 'route' | 'plan' | 'start' | 'openHangout';
 
 /**
  * The buttons of a café, the same on the sheet and on the page, the main one first
@@ -217,15 +217,19 @@ export type CafeButton = 'showCard' | 'checkIn' | 'route' | 'plan' | 'start';
  * | Within 150 m | Show my card, Check in | Check in, Plan a hangout |
  * | Checked in here | Show my card, Start a hangout | Start a hangout |
  *
- * Checked in counts wherever the phone thinks it is: until they leave, they are here. Open your hangout
- * adds its row of that table with piece 4.
+ * Checked in counts wherever the phone thinks it is: until they leave, they are here. `hangoutOn`: they
+ * started one here and it is still on.
  */
 export function cafeButtons(
   position: Place | null,
   cafe: Pick<MapCafe, 'lat' | 'lon' | 'slots'>,
   checkedIn = false,
+  hangoutOn = false,
 ): [CafeButton] | [CafeButton, CafeButton] {
-  if (checkedIn) return hasCard(cafe) ? ['showCard', 'start'] : ['start'];
+  if (checkedIn) {
+    const second = hangoutOn ? 'openHangout' : 'start';
+    return hasCard(cafe) ? ['showCard', second] : [second];
+  }
   if (!isHere(position, cafe)) return ['route', 'plan'];
   return hasCard(cafe) ? ['showCard', 'checkIn'] : ['checkIn', 'plan'];
 }

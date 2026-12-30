@@ -61,14 +61,15 @@ const PARTS: Record<Topic, PartName[]> = {
   // A café's saved look (14.8) is in the owner part: the map and lists read it again.
   events: ['catalogue', 'communities', 'owner', 'payments'],
   inbox: ['inbox'],
-  notices: ['inbox', 'auth', 'person'],
+  notices: ['inbox', 'auth', 'person', 'hangouts'],
   reviews: ['reviews'],
   season: ['season'],
   people: ['pages', 'friends'],
   verification: ['verification'],
-  hangouts: ['hangouts'],
+  hangouts: ['hangouts', 'friends'],
   cardAsks: ['person'],
-  checkIn: ['checkIns'],
+  // A hangout that is on now is in a check-in, and shows friends where its starter is.
+  checkIn: ['checkIns', 'hangouts'],
 };
 
 /** The last time the phone was asked where it is, and for which setting of the world. */

@@ -1,56 +1,46 @@
 // "Check in" and friends at a café for the screens (docs/LAUNCH-FLOWS.md, flow 7). None of it has a
 // copy on the phone, and none of it is in another read: a check-in ends by itself, and a friend may
 // leave, or stop being one, at any moment.
-import { useCallback, useContext, useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { useCallback, useMemo } from 'react';
 
 import { useOnline } from '../lib/connection';
-import { OnScreen } from '../lib/onScreen';
 import { dataSource } from './active';
+import type { Topic } from './source';
 import type { CheckIn, CheckInSource, FriendAtCafe } from './types/checkIn';
 import { useFresh, type Fresh } from './useFriends';
+import { dataTime, NOW_AGAIN_MS, NOW_OLD_MS, useEachMinute, useTimeAt } from './useTimeAt';
 
 /** Checking in, the answer about friends, and leaving. */
 export const checkInData = (): CheckInSource => dataSource().checkIn;
 
 /** How often friends at a café are asked for again while a screen shows them. */
-export const FRIENDS_AGAIN_MS = 60_000;
+export const FRIENDS_AGAIN_MS = NOW_AGAIN_MS;
 /** An answer older than this is not shown any more: the next one is late, or did not come. */
-export const FRIENDS_OLD_MS = 2.5 * FRIENDS_AGAIN_MS;
+export const FRIENDS_OLD_MS = NOW_OLD_MS;
 
-const dataTime = () => dataSource().now().getTime();
+/** Also when somebody asks to join their hangout: how many wait is in it. */
+const CHECK_IN: Topic[] = ['account', 'checkIn', 'hangouts', 'clock'];
 
-/** The time now, and again at each of these times and when the app comes to the front. */
-function useTimeAt(times: number[]): number {
-  const [now, setNow] = useState(dataTime);
-  const next = Math.min(...times.filter((t) => t > now));
-  useEffect(() => {
-    const front = AppState.addEventListener('change', (state) => {
-      if (state === 'active') setNow(dataTime());
-    });
-    return () => front.remove();
-  }, []);
-  useEffect(() => {
-    if (next === Infinity) return;
-    // A step at a time: the clock of the invented world can be moved.
-    const wait = Math.min(Math.max(next - dataTime(), 0) + 1, FRIENDS_AGAIN_MS);
-    const timer = setTimeout(() => setNow(dataTime()), wait);
-    return () => clearTimeout(timer);
-  }, [next, now]);
-  return now;
-}
-
-/** Where this person is checked in now; null when nowhere, and from the moment it is over. */
+/**
+ * Where this person is checked in now; null when nowhere, and from the moment it is over. Their hangout
+ * there is asked for again every minute, for who waits, and is not in it without internet.
+ */
 export function useCheckIn(): { loaded: Fresh<CheckIn | null>; retry: () => void } {
   const load = useCallback(() => checkInData().mine(), []);
-  const { loaded, retry } = useFresh(load, ['account', 'checkIn', 'clock']);
+  const { loaded, retry, refresh } = useFresh(load, CHECK_IN);
+  const online = useOnline();
   const mine = loaded.status === 'ready' ? loaded.data : null;
+  useEachMinute(Boolean(mine?.hangout), refresh);
   const until = mine ? Date.parse(mine.until) : null;
   const now = useTimeAt(until === null ? [] : [until]);
-  return {
-    loaded: until !== null && until <= now ? { status: 'ready', data: null } : loaded,
-    retry,
-  };
+  const over = until !== null && until <= now;
+  const shown = useMemo<Fresh<CheckIn | null>>(() => {
+    if (over) return { status: 'ready', data: null };
+    return !online && mine?.hangout
+      ? { status: 'ready', data: { ...mine, hangout: null } }
+      : loaded;
+  }, [over, online, mine, loaded]);
+  return { loaded: shown, retry };
 }
 
 const NOBODY: FriendAtCafe[] = [];
@@ -67,20 +57,7 @@ export function useFriendsAtCafes(on = true): FriendAtCafe[] {
   }, [on]);
   const { loaded, refresh } = useFresh(load, ['account', 'people', 'checkIn', 'clock']);
   const online = useOnline();
-  const screen = useContext(OnScreen);
-
-  useEffect(() => {
-    if (!on) return;
-    const look = () => {
-      if (AppState.currentState === 'active' && (!screen || screen.isFocused())) refresh();
-    };
-    const timer = setInterval(look, FRIENDS_AGAIN_MS);
-    const front = AppState.addEventListener('change', look);
-    return () => {
-      clearInterval(timer);
-      front.remove();
-    };
-  }, [on, screen, refresh]);
+  useEachMinute(on, refresh);
 
   const { friends, at } = loaded.status === 'ready' ? loaded.data : { friends: NOBODY, at: 0 };
   const old = at + FRIENDS_OLD_MS;

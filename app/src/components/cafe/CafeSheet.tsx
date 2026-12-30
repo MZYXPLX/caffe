@@ -4,6 +4,7 @@
 // from peek puts it away. A tap on the name or the handle opens the full page too, at every text
 // size. Hut, sheet and page are one surface (canvas Motion, "Bottom sheet"). Checked in here, it asks
 // about friends (9.5), says what the yes did (9.6), and after that has its line under the name (9.7 to 9.9).
+// "Start a hangout" opens in its place (21.27).
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { Clock } from 'lucide-react-native';
 import {
@@ -15,7 +16,14 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import {
+  BackHandler,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -36,6 +44,8 @@ import { FLICK_SPEED, rubberBand, SHEET_GO_ON } from '../../theme/motion';
 import { Heading } from '../ui';
 import { useLargeText } from '../ui/textScale';
 import type { BeingHere } from '../checkIn/useBeingHere';
+import { sheetIsUp, stopStarting, useStarting } from '../../lib/startingHangout';
+import { useStartForm } from '../hangouts/now/useStartForm';
 import { AskAnswers, AskFriends, FriendsSeeYou, HereLine } from './BeingHere';
 import { AskForCard, CafeButtons, CafeChip, CardHere, DetailLine, RatingLine } from './parts';
 import { cafePath } from './cafePath';
@@ -105,8 +115,18 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
   ref,
 ) {
   const [height, setHeight] = useState(Math.min(peekHeight, maxHeight));
+  const { id } = cafe;
+  /**
+   * "Start a hangout" is open in the café's place, until theirs is on. It goes no further up: there is no
+   * page of it.
+   */
+  const asked = useStarting(id);
+  const opening = at.mine?.hangout ? null : asked;
+  const starting = opening !== null;
   // How far the sheet travels from peek to the full page, and to below the screen.
-  const full = -Math.max(0, mapHeight - explore.sheetGap - height - sheet.fullTopGap);
+  const full = starting
+    ? 0
+    : -Math.max(0, mapHeight - explore.sheetGap - height - sheet.fullTopGap);
   const away = height + explore.sheetGap + space[5];
 
   const y = useSharedValue(reduceMotion ? 0 : away);
@@ -115,7 +135,26 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
   const ends = useSharedValue({ full, away });
   const opened = useRef(false);
   const router = useRouter();
-  const actions = useCafeActions(cafe);
+  const buttons = useCafeActions(cafe, true);
+  // Back from their hangout is the map with its box (21.29), so the sheet goes.
+  const actions = {
+    ...buttons,
+    onOpenHangout: () => {
+      onClose();
+      buttons.onOpenHangout();
+    },
+  };
+  const form = useStartForm({ n: asked, cafe, at, here, position, onClose });
+  useEffect(() => sheetIsUp(id), [id]);
+  // Android back leads to the café again, not away from it.
+  useEffect(() => {
+    if (!starting) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      stopStarting(id);
+      return true;
+    });
+    return () => back.remove();
+  }, [starting, id]);
 
   useEffect(() => {
     ends.set({ full, away });
@@ -123,14 +162,13 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
 
   /** The check-in friends may see since this sheet came up: it says what that did (9.6), once. */
   const [allowed, setAllowed] = useState<string | null>(justSaidYes ? ANY : null);
-  const asking = at.mine?.share === null;
-  const justSeen = isSeen(at) && (allowed === ANY || at.mine!.id === allowed);
+  const asking = at.mine?.share === null && !at.mine.hangout;
+  const justSeen = isSeen(at) && !at.mine?.hangout && (allowed === ANY || at.mine!.id === allowed);
   const allow = async () => {
     setAllowed(at.mine!.id);
     if (!(await here.answer(true))) setAllowed(null);
   };
 
-  const { id } = cafe;
   const open = useCallback(
     (part?: 'rating') => {
       opened.current = true;
@@ -236,14 +274,15 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
         const v = event.velocityY;
         const at = y.value;
         const top = ends.value.full;
-        const fromPeek = grab.value > top / 2;
+        const fromPeek = top === 0 || grab.value > top / 2;
         if (at >= 0 && fromPeek && (event.translationY > CLOSE_DRAG || v > FLICK_SPEED)) {
           scheduleOnRN(away, v);
           return;
         }
         const flick = Math.abs(v) > FLICK_SPEED;
         const share = top === 0 ? 0 : at / top;
-        const up = flick ? v < 0 : fromPeek ? share > SHEET_GO_ON : share > 1 - SHEET_GO_ON;
+        const up =
+          top !== 0 && (flick ? v < 0 : fromPeek ? share > SHEET_GO_ON : share > 1 - SHEET_GO_ON);
         if (up) {
           scheduleOnRN(onward, v);
           return;
@@ -297,8 +336,8 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
           <GestureDetector gesture={handlePan}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={openLabel}
-              onPress={() => toFull()}
+              accessibilityLabel={starting ? `Back to ${cafe.name}` : openLabel}
+              onPress={() => (starting ? stopStarting(id) : toFull())}
               hitSlop={{
                 top: (tapTarget.regular - sheet.handleAreaHeight) / 2,
                 bottom: (tapTarget.regular - sheet.handleAreaHeight) / 2,
@@ -323,21 +362,25 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
               setSizes((s) => (s.content === content ? s : { ...s, content }))
             }
           >
-            <View style={styles.nameRow}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={openLabel}
-                onPress={() => toFull()}
-                hitSlop={NAME_SLOP}
-                style={styles.name}
-                testID="cafe-sheet-name"
-              >
-                <Heading level="cafeName">{cafe.name}</Heading>
-              </Pressable>
-              {large || asking || justSeen ? null : <CafeChip cafe={cafe} now={now} />}
-            </View>
+            {starting ? null : (
+              <View style={styles.nameRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={openLabel}
+                  onPress={() => toFull()}
+                  hitSlop={NAME_SLOP}
+                  style={styles.name}
+                  testID="cafe-sheet-name"
+                >
+                  <Heading level="cafeName">{cafe.name}</Heading>
+                </Pressable>
+                {large || asking || justSeen ? null : <CafeChip cafe={cafe} now={now} />}
+              </View>
+            )}
 
-            {asking ? (
+            {starting ? (
+              form.details
+            ) : asking ? (
               <AskFriends cafe={cafe} />
             ) : justSeen ? (
               <FriendsSeeYou at={at} here={here} />
@@ -366,7 +409,9 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
             )}
           </ScrollView>
 
-          {asking ? (
+          {starting ? (
+            form.foot
+          ) : asking ? (
             <AskAnswers cafe={cafe} here={here} onAllow={() => void allow()} />
           ) : (
             <CafeButtons
@@ -383,6 +428,8 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
         </Animated.View>
       </GestureDetector>
       {actions.sheets}
+      {form.sheets}
+      {here.sheets}
     </>
   );
 });

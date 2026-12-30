@@ -55,12 +55,14 @@ function setUp(answers: Record<string, unknown> = {}, error: object | null = nul
   }));
   const from = jest.fn((_bucket: string) => ({ createSignedUrls }));
   const hangoutsChanged = jest.fn();
+  const nowChanged = jest.fn();
   const hangouts = liveHangouts({
     client: () => ({ rpc, storage: { from } }) as unknown as TypedSupabaseClient,
     signedInUser: async () => ME,
     hangoutsChanged,
+    nowChanged,
   });
-  return { hangouts, rpc, from, createSignedUrls, hangoutsChanged };
+  return { hangouts, rpc, from, createSignedUrls, hangoutsChanged, nowChanged };
 }
 
 describe('the place', () => {
@@ -185,6 +187,11 @@ it('says why it was refused, and throws what is no refusal', async () => {
     [{ code: 'CF185', details: 'who' }, { reason: 'who' }],
     [{ code: 'CF186' }, { reason: 'place_in_title' }],
     [
+      { code: 'CF187', details: 'hangout_on', hint: ID },
+      { reason: 'hangout_on', hangoutId: ID },
+    ],
+    [{ code: 'CF188', details: 'not_here' }, { reason: 'not_here' }],
+    [
       { code: 'CF122', hint: '2027-01-04T09:00:00Z' },
       { reason: 'day', until: '2027-01-04T09:00:00Z' },
     ],
@@ -254,4 +261,129 @@ it('knows whether somebody still waits (7.15)', async () => {
   expect(joinAskOf(requests, 'maham')).toMatchObject({ state: 'gone' });
   expect(joinAskOf({ ...requests!, status: 'on' }, 'omar')).toBeNull();
   expect(joinAskOf(null, 'omar')).toBeNull();
+});
+
+describe('one that is on now', () => {
+  const UNTIL = '2027-01-03T15:30:00Z';
+  const on = (status: MyPlace, rest: Partial<HangoutPageJson> = {}) =>
+    pageJson(status, { now: true, status: 'on', until: UNTIL, where: SECRET, ...rest });
+
+  it('says where to the starter, who was accepted, and a friend who asks for it', async () => {
+    for (const status of ['starter', 'going', 'none', 'asked'] as const) {
+      const { hangouts } = setUp({ hangout_page: on(status) });
+      expect(await hangouts.page(ID)).toMatchObject({
+        now: true,
+        until: UNTIL,
+        where: SECRET,
+        place: { kind: 'elsewhere', name: SECRET },
+        chatId: status === 'starter' || status === 'going' ? 'chat-1' : null,
+      });
+    }
+  });
+
+  it('says who is going only to who is in it, whatever an answer holds', async () => {
+    for (const status of ['starter', 'going', 'none', 'asked', 'declined'] as const) {
+      const { hangouts } = setUp({ hangout_page: on(status, { guests: [person('bilal')] }) });
+      const names = (await hangouts.page(ID))!.guests.map((guest) => guest.id);
+      expect(names).toEqual(status === 'starter' || status === 'going' ? ['bilal'] : []);
+    }
+  });
+
+  it.each([
+    ['somebody who was declined', on('declined')],
+    ['somebody who sees the area alone', on('none', { verify: true })],
+    ['anybody else once it is over', on('none', { status: 'over' })],
+    ['anybody else while it is planned', on('none', { now: false, status: 'coming' })],
+  ])('says it not to %s, whatever is in the answer', async (_, json) => {
+    const { hangouts } = setUp({
+      hangout_page: json,
+      my_hangouts: { access: 'ok', own: null, own_now: null, on_now: [json], yours: [], open: [] },
+    });
+    expect(JSON.stringify(await hangouts.page(ID))).not.toContain(SECRET);
+    expect(JSON.stringify(await hangouts.tab())).not.toContain(SECRET);
+  });
+
+  it('names who is coming to the starter alone', async () => {
+    const coming = ['Bilal'];
+    const read = async (status: MyPlace) =>
+      setUp({ hangout_page: on(status, { coming }) }).hangouts.page(ID);
+    expect(await read('starter')).toMatchObject({ coming });
+    expect(await read('going')).toMatchObject({ coming: null });
+  });
+
+  it('starts from the check-in, once, and what is on now is read again', async () => {
+    const { hangouts, rpc, nowChanged } = setUp({ start_hangout_now: on('starter') });
+    const start = { id: 'new', checkInId: 'here', title: 'Tea', people: 3, womenOnly: false };
+    expect(await hangouts.startNow(start)).toMatchObject({ ok: true, data: { status: 'on' } });
+    expect(rpc.mock.calls).toEqual([
+      [
+        'start_hangout_now',
+        {
+          p_id: 'new',
+          p_check_in_id: 'here',
+          p_title: 'Tea',
+          p_people: 3,
+          p_women_only: false,
+        },
+      ],
+    ]);
+    expect(nowChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('is first in the tab, and in what is on around here', async () => {
+    const { hangouts } = setUp({
+      my_hangouts: {
+        access: 'ok',
+        own: null,
+        own_now: ID,
+        on_now: [on('starter')],
+        yours: [],
+        open: [],
+      },
+      hangouts_near: {
+        access: 'verify',
+        groups: [{ group: 'Gulberg', areas: ['Gulberg II', 'Gulberg III'] }],
+        hangouts: [{ ...on('none'), group: 'Gulberg' }],
+        events: [
+          {
+            id: 'e1',
+            title: 'Quiet reading',
+            day: '2027-01-04',
+            area: null,
+            group: null,
+            community: { id: 'c1', name: 'Margin Notes', mark: 'c1/mark.jpg' },
+            cafe: SECRET,
+          },
+        ],
+      },
+    });
+    expect(await hangouts.tab()).toMatchObject({ ownNow: ID, onNow: [{ id: ID, now: true }] });
+    const near = await hangouts.near();
+    expect(near).toMatchObject({
+      access: 'verify',
+      hangouts: [{ id: ID, group: 'Gulberg', starter: { photo: 'https://files/omar/check.jpg' } }],
+    });
+    expect(near!.events).toEqual([
+      {
+        id: 'e1',
+        title: 'Quiet reading',
+        day: '2027-01-04',
+        area: null,
+        group: null,
+        community: { id: 'c1', name: 'Margin Notes', mark: true },
+      },
+    ]);
+  });
+
+  it('is waited in while it is on (7.15)', async () => {
+    const answer = { id: ID, title: '', people: 3, going: 0, full: false, guests: [] };
+    const requests = (status: string, rest: object = { now: true, until: UNTIL }) =>
+      setUp({
+        hangout_requests: { ...answer, status, waiting: [person('omar')], ...rest },
+      }).hangouts.requests(ID);
+    expect(joinAskOf(await requests('on'), 'omar')).toMatchObject({ state: 'waiting' });
+    // Also from a server that says neither.
+    expect(joinAskOf(await requests('on', {}), 'omar')).toMatchObject({ state: 'waiting' });
+    expect(joinAskOf(await requests('over'), 'omar')).toBeNull();
+  });
 });

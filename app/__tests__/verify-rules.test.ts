@@ -268,8 +268,8 @@ it('knows the server\u2019s refusal of someone who was not checked', () => {
 });
 
 it('says the hours as people do', () => {
-  expect(hoursWords({ from: '12:00', to: '22:00' })).toBe('12 to 10 pm');
-  expect(hoursWords({ from: '10:30', to: '14:00' })).toBe('10:30 am to 2 pm');
+  expect(hoursWords({ from: '12:00', to: '22:00' })).toBe('12 to 10\u00a0pm');
+  expect(hoursWords({ from: '10:30', to: '14:00' })).toBe('10:30\u00a0am to 2\u00a0pm');
 });
 
 test('the offer is made once to each person, and a deleted account leaves nothing of it', async () => {

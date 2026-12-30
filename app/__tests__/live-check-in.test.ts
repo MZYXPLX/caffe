@@ -17,6 +17,7 @@ const MINE: CheckIn = {
   until: '2027-01-24T12:00:00Z',
   share: null,
   on: true,
+  hangout: null,
 };
 const omar = { id: 'omar', name: 'Omar', initials: 'OF', picture: 'omar/one.jpg' };
 const FRIEND = { person: omar, cafe: CAFE, until: '2027-01-24T11:30:00Z' };
@@ -30,26 +31,32 @@ function setUp(answers: Record<string, unknown>, error: object | null = null, me
     data: paths.map((path) => ({ path, signedUrl: `https://files/${path}`, error: null })),
   }));
   const checkInChanged = jest.fn();
+  const nowChanged = jest.fn();
   const cafesChanged = jest.fn();
   const source = liveCheckIn({
     client: () =>
       ({ rpc, storage: { from: () => ({ createSignedUrls }) } }) as unknown as TypedSupabaseClient,
     signedInUser: async () => (me ? 'ayesha' : null),
     checkInChanged,
+    nowChanged,
     cafesChanged,
   });
-  return { source, rpc, createSignedUrls, checkInChanged, cafesChanged };
+  return { source, rpc, createSignedUrls, checkInChanged, nowChanged, cafesChanged };
 }
 
 it('tells the server which café, and nothing of where the phone is', async () => {
-  const { source, rpc, checkInChanged } = setUp({ check_in: MINE });
+  const { source, rpc, nowChanged } = setUp({ check_in: MINE });
   expect(await source.checkIn('cafe-1', 'one')).toEqual({ ok: true, checkIn: MINE });
-  expect(rpc.mock.calls).toEqual([['check_in', { p_cafe_id: 'cafe-1', p_id: 'one' }]]);
-  expect(checkInChanged).toHaveBeenCalledTimes(1);
+  expect(rpc.mock.calls).toEqual([
+    ['check_in', { p_cafe_id: 'cafe-1', p_id: 'one', p_end_hangout: false }],
+  ]);
+  expect(nowChanged).toHaveBeenCalledTimes(1);
 });
 
 it('answers about friends, leaves, and reads where the person is', async () => {
-  const { source, rpc, checkInChanged } = setUp({ share_check_in: { ...MINE, share: true } });
+  const { source, rpc, checkInChanged, nowChanged } = setUp({
+    share_check_in: { ...MINE, share: true },
+  });
   expect(await source.share('one', true)).toMatchObject({ ok: true, checkIn: { share: true } });
   expect(await source.leave('one')).toBeNull();
   expect(await source.mine()).toBeNull();
@@ -58,7 +65,9 @@ it('answers about friends, leaves, and reads where the person is', async () => {
     ['leave_cafe', { p_id: 'one' }],
     ['my_check_in'],
   ]);
-  expect(checkInChanged).toHaveBeenCalledTimes(2);
+  expect(checkInChanged).toHaveBeenCalledTimes(1);
+  // Leaving ends a hangout that is on there, so the hangouts are read again too.
+  expect(nowChanged).toHaveBeenCalledTimes(1);
 });
 
 it.each([
@@ -68,6 +77,7 @@ it.each([
   [{ code: 'CF220', details: 'day_limit' }, 'day_limit'],
   [{ code: 'CF220', details: 'too_often' }, 'too_often'],
   [{ code: '55000', details: 'over' }, 'over'],
+  [{ code: 'CF187', details: 'hangout_on' }, 'hangout_on'],
 ])('words %j as %s', async (error, reason) => {
   expect(checkInRefusalOf(error)).toBe(reason);
   expect(await setUp({}, error).source.checkIn('cafe-1', 'one')).toEqual({ ok: false, reason });
@@ -227,4 +237,23 @@ describe('what the phone keeps', () => {
     };
     expect(fromCopy(page, true)).toEqual({ reviewAccess: null });
   });
+});
+
+it('asks before their hangout ends, and says so when they know it', async () => {
+  const on = setUp({}, { code: 'CF187', details: 'hangout_on', hint: 'mine' });
+  expect(await on.source.checkIn('cafe-2', 'two')).toEqual({
+    ok: false,
+    reason: 'hangout_on',
+    hangoutId: 'mine',
+  });
+  expect(on.nowChanged).toHaveBeenCalledTimes(1);
+  const { source, rpc } = setUp({ check_in: MINE });
+  await source.checkIn('cafe-2', 'two', { endHangout: true });
+  expect(rpc.mock.calls[0]?.[1]).toMatchObject({ p_end_hangout: true });
+});
+
+it('has the hangout that is on in the check-in', async () => {
+  const hangout = { id: 'mine', title: 'Coffee and a chat', waiting: 2 };
+  const { source } = setUp({ my_check_in: { ...MINE, hangout: { ...hangout, people: 3 } } });
+  expect((await source.mine())?.hangout).toEqual(hangout);
 });

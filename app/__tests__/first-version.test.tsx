@@ -112,6 +112,7 @@ const OPEN = [
   'hangouts/[id]/index',
   'hangouts/[id]/report',
   'hangouts/[id]/requests',
+  'hangouts/now',
   'hangouts/start',
   'i/[code]',
   'l/[code]',
@@ -324,7 +325,7 @@ describe('routes', () => {
   });
 
   it('knows every kind of notification the server sends, and every screen it names', () => {
-    expect([...SERVER_KINDS].sort()).toEqual(Object.keys(NOTICE_LOOK).sort());
+    expect([...new Set(SERVER_KINDS)].sort()).toEqual(Object.keys(NOTICE_LOOK).sort());
     expect([...new Set(SERVER_SCREENS)].sort()).toEqual(Object.keys(NOTICES).sort());
   });
 });

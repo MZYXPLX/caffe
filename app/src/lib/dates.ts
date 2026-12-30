@@ -42,12 +42,12 @@ export const shortDay = (date: Date) => `${DAYS[date.getDay()]!.slice(0, 3)} ${d
 /** "Thursday 29 Oct". */
 export const longDay = (date: Date) => `${DAYS[date.getDay()]} ${dayMonth(date)}`;
 
-/** "9 pm", "8:30 am". */
+/** "9 pm", "8:30 am". The space does not break: "pm" never stands alone on the next line. */
 export function clock(date: Date): string {
   const hour = date.getHours() % 12 || 12;
   const minutes = date.getMinutes();
   const half = date.getHours() < 12 ? 'am' : 'pm';
-  return `${hour}${minutes ? `:${String(minutes).padStart(2, '0')}` : ''} ${half}`;
+  return `${hour}${minutes ? `:${String(minutes).padStart(2, '0')}` : ''}\u00a0${half}`;
 }
 
 /** Calendar days from `from` to `to`: 0 on the same day. */

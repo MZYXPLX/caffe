@@ -34,9 +34,9 @@ export function againText(at: string, now: number): string {
   const tomorrow = new Date(now);
   tomorrow.setDate(tomorrow.getDate() + 1);
   const sameDay = next.toDateString() === tomorrow.toDateString();
-  const time = clock(next);
+  const isMidnight = next.getHours() === 0 && next.getMinutes() === 0;
   return sameDay
-    ? `You can post again tomorrow${time === '12 am' ? '' : ` from ${time}`}`
+    ? `You can post again tomorrow${isMidnight ? '' : ` from ${clock(next)}`}`
     : `You can post again on ${shortDay(at)}`;
 }
 

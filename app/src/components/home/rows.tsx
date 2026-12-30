@@ -84,8 +84,7 @@ export function whenText(event: HomeEvent, now: Date): string {
       : days === 1
         ? 'Tomorrow'
         : shortDay(start);
-  // "9 pm" never breaks across two lines.
-  return `${day}, ${clock(start).replace(' ', '\u00a0')}`;
+  return `${day}, ${clock(start)}`;
 }
 
 function RewardRow({

@@ -131,8 +131,8 @@ insert into private.hangout_people (hangout_id, user_id) values (pg_temp.uid(701
 create temp table exported as select pg_temp.act(n, 'select public.my_data()')::jsonb as d, n from generate_series(1, 2) n;
 delete from public.event_rsvps where event_id in (pg_temp.uid(601), pg_temp.uid(602));
 delete from private.hangouts where id = pg_temp.uid(701);
-select is((select string_agg(concat_ws(' ', n, d #>> '{hangouts,started,0,title}', d #>> '{hangouts,asked,0,area}'), ', ' order by n) from exported),
-  '1 Example walk, 2 Test area', 'export: the hangouts they started, and only the area of the ones they asked for');
+select is((select string_agg(concat_ws(' ', n, d #>> '{hangouts,started,0,title}', d #>> '{hangouts,asked,0,area}', d #>> '{hangouts,asked,0,city}'), ', ' order by n) from exported),
+  '1 Example walk, 2 Test city', 'export: the hangouts they started, and of the ones they asked for only what a stranger reads: no neighbourhood where it would say which café');
 select ok(d::text not like '%Example walk%', 'and not the title of somebody else''s') from exported where n = 2;
 select is(d -> 'sign_ins', jsonb_build_array(jsonb_build_object('kind', 'google', 'since', now())), 'export: which sign-ins') from exported where n = 1;
 select ok(d -> 'terms' @> '[{"adult": true}]' and jsonb_array_length(d -> 'terms') = 1 and d -> 'review_terms' = '[]', 'export: the terms accepted') from exported where n = 1;

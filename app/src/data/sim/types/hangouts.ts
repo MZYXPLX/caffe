@@ -10,6 +10,11 @@ export type SimHangout = {
   by: string;
   title: string;
   startsAt: string;
+  /**
+   * Started at a café from this check-in, and on at once (LAUNCH-FLOWS.md, flow 9). `until`: two hours
+   * later, or when its starter left. Null for a planned one.
+   */
+  now: { checkInId: string; until: string } | null;
   people: number;
   womenOnly: boolean;
   place: SimHangoutPlace;
@@ -21,10 +26,23 @@ export type SimHangout = {
   waiting: string[];
   /** Declined, or taken out: they cannot ask again. */
   declined: string[];
+  /** Somebody else gets the last place at the moment the person on the phone asks for it. */
+  lastPlaceGoes?: true;
+};
+
+/**
+ * An invented hangout that is on whenever somebody looks: a new one every two hours, `from` this many
+ * milliseconds past. It is in `hangouts` once somebody did something with it (../rules/hangoutTie).
+ */
+export type SimRegular = Pick<SimHangout, 'by' | 'title' | 'people' | 'womenOnly' | 'guests'> & {
+  id: string;
+  cafeId: string;
+  from: number;
 };
 
 export type HangoutsPart = {
   hangouts: SimHangout[];
+  regulars: SimRegular[];
   reports: {
     hangoutId: string;
     by: string;

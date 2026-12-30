@@ -3,10 +3,21 @@
 // in lib/profile. A read answers null where its source cannot answer yet, and the screen says so.
 import type { SignInMethods } from '../../lib/signInMethods';
 import type { Provider, SignInReason } from '../../lib/signInProblem';
-import type { Notice } from './notifications';
+import type { Notice, NoticeTarget } from './notifications';
 
-/** The five switches of 7.3, in its order. */
-export const NOTICE_SWITCHES = ['punches', 'rewards', 'challenges', 'events', 'season'] as const;
+/**
+ * The switches of 7.3, in its order. `hangouts`: the person's own and the ones they are in, with their
+ * messages. `friend_hangouts`: a friend started one at a café.
+ */
+export const NOTICE_SWITCHES = [
+  'punches',
+  'rewards',
+  'challenges',
+  'events',
+  'hangouts',
+  'friend_hangouts',
+  'season',
+] as const;
 export type NoticeSwitch = (typeof NOTICE_SWITCHES)[number];
 export type NoticeSwitches = Record<NoticeSwitch, boolean>;
 
@@ -61,8 +72,11 @@ export type AccountSource = {
   notices(): Promise<Notice[] | null>;
   markNoticeRead(id: string): Promise<void>;
   markAllNoticesRead(): Promise<void>;
-  /** A push came while the app is open: the list has something new. */
-  noticeArrived(): void;
+  /**
+   * A push came while the app is open: the list has something new, and so has what it is about when
+   * that is a hangout.
+   */
+  noticeArrived(about?: NoticeTarget | null): void;
   settings(): Promise<AccountSettings | null>;
   setPhoto(uri: string): Promise<void>;
   setArea(area: string): Promise<void>;

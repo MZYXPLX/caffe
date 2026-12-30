@@ -26,6 +26,8 @@ const DOOR = { side: 41, top: -40, size: 1 };
  * The boards draw the scene 390 wide: how tall it is, where the café stands, how much larger than on the
  * map, where the words may begin, and how strong the street is at the top. `here` has the name alone, `first`
  * is the first day's (7.2). `door`: from where the café stands to the bubble at its door, and how large that is.
+ * The two short ones are for a short phone, where the buttons under them have to show without scrolling: less
+ * street over the café, and the café a little smaller.
  */
 const SCENES = {
   here: { height: 316, ground: 168, zoom: 1.5, words: 242, top: 0.4, door: DOOR },
@@ -38,17 +40,40 @@ const SCENES = {
     top: 1,
     door: { side: 49, top: -42, size: 1.16 },
   },
+  hereShort: {
+    height: 232,
+    ground: 116,
+    zoom: 1.3,
+    words: 176,
+    top: 0.4,
+    door: { side: 36, top: -35, size: 0.9 },
+  },
+  firstShort: {
+    height: 252,
+    ground: 132,
+    zoom: 1.5,
+    words: 252,
+    top: 1,
+    door: DOOR,
+  },
 } as const;
-export type SceneSize = keyof typeof SCENES;
+type Drawn = keyof typeof SCENES;
+export type SceneSize = 'here' | 'out' | 'first';
+
+/** A screen this tall has room for the boards' scenes with the buttons under them. */
+const ROOM = 720;
+/** Which of them is drawn on a screen this tall. */
+export const sceneOn = (height: number, size: SceneSize): Drawn =>
+  height >= ROOM || size === 'out' ? size : `${size}Short`;
 
 /** From where the café stands to the mark over it, with its pole. */
 const MARK = { top: -146, pole: { width: 2, end: -80 } };
 
 /** Where the piece of street in a scene begins on the map it is cut from. */
-const topOf = ({ ground, zoom }: (typeof SCENES)[SceneSize]) => STREET.ground.y - ground / zoom;
+const topOf = ({ ground, zoom }: (typeof SCENES)[Drawn]) => STREET.ground.y - ground / zoom;
 
 /** Where everything stands on a screen this wide: for the drawing and for its outline. */
-export function sceneAt(width: number, size: SceneSize) {
+export function sceneAt(width: number, size: Drawn) {
   const board = SCENES[size];
   const scale = width / 390;
   const zoom = board.zoom * scale;
@@ -75,8 +100,8 @@ export function sceneAt(width: number, size: SceneSize) {
 }
 
 /** Each piece of street is made once: it is the same on every phone. */
-const streets = new Map<SceneSize, StreetScene>();
-function streetOf(size: SceneSize): StreetScene {
+const streets = new Map<Drawn, StreetScene>();
+function streetOf(size: Drawn): StreetScene {
   const made = streets.get(size);
   if (made) return made;
   const board = SCENES[size];
@@ -94,7 +119,7 @@ function streetOf(size: SceneSize): StreetScene {
   return street;
 }
 
-export function StreetOf({ width, size }: { width: number; size: SceneSize }) {
+export function StreetOf({ width, size }: { width: number; size: Drawn }) {
   return (
     <View style={styles.street}>
       <StreetCanvasLoader
@@ -107,7 +132,7 @@ export function StreetOf({ width, size }: { width: number; size: SceneSize }) {
 }
 
 /** Another café comes up in its place: a fade, also with reduced motion. */
-function Appears({ children }: { children: ReactNode }) {
+export function Appears({ children }: { children: ReactNode }) {
   const shown = useSharedValue(0);
   useEffect(() => {
     shown.set(fadeTo(1));
@@ -147,8 +172,9 @@ export function ScenePicture({
   size = 'out',
   runsOn = false,
 }: Omit<HomeSceneProps, 'title' | 'children'>) {
-  const { width } = useWindowDimensions();
-  const at = sceneAt(width, size);
+  const { width, height } = useWindowDimensions();
+  const drawn = sceneOn(height, size);
+  const at = sceneAt(width, drawn);
   return (
     <View
       pointerEvents="none"
@@ -157,7 +183,7 @@ export function ScenePicture({
       style={[styles.picture, runsOn ? { height: at.street } : styles.clipped]}
       testID="home-street"
     >
-      <StreetOf width={width} size={size} />
+      <StreetOf width={width} size={drawn} />
       <Appears key={cafe?.id}>
         {cafe ? (
           <CafeOnGround
@@ -213,9 +239,9 @@ export function HomeScene({
   onPress: () => void;
   testID: string;
 }) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const gutter = screenGutter(width);
-  const at = sceneAt(width, size);
+  const at = sceneAt(width, sceneOn(height, size));
   return (
     <PressableScale
       accessibilityRole="button"

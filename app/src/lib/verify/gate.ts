@@ -14,6 +14,8 @@ import { failedText } from '../connection';
 export const VERIFY = '/verify' as Href;
 /** A new profile picture, which needs a new video. */
 export const CHANGE_PICTURE = '/verify?why=picture' as Href;
+/** From "Start a hangout", checked in: it says that this comes first, and takes a while. */
+export const BEFORE_HANGOUT = '/verify?why=hangout' as Href;
 
 /** What the person was doing. It runs on the way back, and only once they are verified. */
 let next: (() => void) | null = null;
@@ -26,9 +28,9 @@ export const needsVerification = (refusal: unknown): boolean => {
 
 export type VerifyGate = {
   /** Runs `then` at once for someone who is verified; opens /verify for anyone else. */
-  run: (then: () => void) => Promise<void>;
+  run: (then: () => void, where?: Href) => Promise<void>;
   /** Opens /verify without asking first. */
-  open: (then?: () => void) => void;
+  open: (then?: () => void, where?: Href) => void;
   checking: boolean;
   /** The question got no answer: words to show under the button. */
   error: string | null;
@@ -41,14 +43,14 @@ export function useVerifyGate(): VerifyGate {
   const [error, setError] = useState<string | null>(null);
 
   const open = useCallback(
-    (then?: () => void) => {
+    (then?: () => void, where: Href = VERIFY) => {
       next = then ?? null;
-      router.push(VERIFY);
+      router.push(where);
     },
     [router],
   );
   const run = useCallback(
-    async (then: () => void) => {
+    async (then: () => void, where?: Href) => {
       // A second tap while the first one is asked about.
       if (asking.current) return;
       asking.current = true;
@@ -62,7 +64,7 @@ export function useVerifyGate(): VerifyGate {
       setChecking(false);
       if (verified === null) setError(failedText('Could not check. Try again.'));
       else if (verified) then();
-      else open(then);
+      else open(then, where);
     },
     [open],
   );

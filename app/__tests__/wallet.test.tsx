@@ -218,8 +218,8 @@ describe('Rewards expire (CLAUDE.md "Rewards")', () => {
     expect(notice(new Date(2026, 11, 22, 10, 1))).toBeNull();
     expect(notice(new Date(2026, 11, 22, 10, 0))).toBe('Expires in 7 days, on 22 Dec');
     expect(notice(new Date(2026, 11, 20, 18, 10))).toBe('Expires in 5 days, on 20 Dec');
-    expect(notice(new Date(2026, 11, 16, 18, 10))).toBe('Expires tomorrow at 6:10 pm');
-    expect(notice(new Date(2026, 11, 15, 18, 10))).toBe('Expires today at 6:10 pm');
+    expect(notice(new Date(2026, 11, 16, 18, 10))).toBe('Expires tomorrow at 6:10\u00a0pm');
+    expect(notice(new Date(2026, 11, 15, 18, 10))).toBe('Expires today at 6:10\u00a0pm');
     // Once expired it is gone from Wallet, so it says nothing.
     expect(notice(new Date(2026, 11, 15, 9, 0))).toBeNull();
     expect(expiryNotice(new Date(2026, 11, 20, 18, 10), NOW, 'Reward expires')).toBe(
@@ -257,8 +257,12 @@ describe('Where a reward is used (D48)', () => {
       joined: false,
       cafe: lanternModelTown,
     };
-    expect(visitDetail(visit, LANTERN)).toBe('24 Oct, 8:40 am · Lantern Model Town · by Bilal');
-    expect(visitDetail({ ...visit, cafe: groveCoffee }, GROVE)).toBe('24 Oct, 8:40 am · by Bilal');
+    expect(visitDetail(visit, LANTERN)).toBe(
+      '24 Oct, 8:40\u00a0am · Lantern Model Town · by Bilal',
+    );
+    expect(visitDetail({ ...visit, cafe: groveCoffee }, GROVE)).toBe(
+      '24 Oct, 8:40\u00a0am · by Bilal',
+    );
   });
 });
 
@@ -370,7 +374,7 @@ describe('Wallet words (canvas 8a to 8d)', () => {
     expect(redeemLabel('Any slice of cake')).toBe('Redeem reward');
     expect(sinceText(new Date(grove!.joinedAt))).toBe('since 3 Sep');
     expect(visitTitle(grove!.history[0]!)).toBe('1 punch');
-    expect(visitDetail(grove!.history[0]!, grove!.brand)).toBe('24 Oct, 8:40 am · by Bilal');
+    expect(visitDetail(grove!.history[0]!, grove!.brand)).toBe('24 Oct, 8:40\u00a0am · by Bilal');
     expect(visitTitle(ferrowCard!.history[0]!)).toBe('1 punch · joined at the counter');
     expect(filledText(NOW, NOW)).toBe('Card full today');
     expect(filledText(new Date(2026, 11, 14, 18), NOW)).toBe('Card full yesterday');
@@ -578,9 +582,9 @@ describe('8b: a card', () => {
     expect(screen.getByTestId('no-rewards')).toBeTruthy();
     const visits = screen.getAllByTestId('card-visit');
     expect(visits.map((visit) => visit.props.accessibilityLabel)).toEqual([
-      '1 punch, 24 Oct, 8:40 am · by Bilal',
-      '2 punches, 12 Oct, 8:05 am · by Hamza',
-      '1 punch, 3 Sep, 4:30 pm · by Bilal',
+      '1 punch, 24 Oct, 8:40\u00a0am · by Bilal',
+      '2 punches, 12 Oct, 8:05\u00a0am · by Hamza',
+      '1 punch, 3 Sep, 4:30\u00a0pm · by Bilal',
     ]);
   });
 
@@ -634,7 +638,7 @@ describe('8b: a card', () => {
       color: colors.caution,
     });
     expect(screen.getAllByTestId('card-visit')[0]).toHaveAccessibleName(
-      '2 punches, 21 Sep, 6:10 pm · Lantern · by Mahnoor',
+      '2 punches, 21 Sep, 6:10\u00a0pm · Lantern · by Mahnoor',
     );
     await fireEvent.press(row);
     expect(mockRouter.push).toHaveBeenLastCalledWith(
@@ -646,7 +650,7 @@ describe('8b: a card', () => {
     await show(CardScreen, { cafe: 'ferrow' });
     const visits = screen.getAllByTestId('card-visit');
     expect(visits).toHaveLength(1);
-    expect(visits[0]).toHaveAccessibleName('1 punch · joined at the counter, 9 Dec, 11:20 am');
+    expect(visits[0]).toHaveAccessibleName('1 punch · joined at the counter, 9 Dec, 11:20\u00a0am');
   });
 
   it('says so where the customer holds no card', async () => {

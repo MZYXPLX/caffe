@@ -1,6 +1,7 @@
 # Home (7.1, 7.2, 7.35 to 7.39): one thing first, each on its own board: here, a friend, an event, a reward,
 # the nearest café, the first day. The café opens on the map with its sheet up and Back leads here again, and
-# "I've left" goes on to the next thing. A friend's café in the list of friends opens the same way.
+# "I've left" goes on to the next thing. A friend's café in the list of friends opens the same way. While your
+# hangout is on (7.37) it is the first thing, and leads to it.
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
@@ -9,14 +10,25 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: home-first-here}
     timeout: 60000
-- assertVisible: "You're here · until .* pm"
-# On a short phone the buttons are under the tab bar until it scrolls.
-- scrollUntilVisible:
-    element: 'Show my card'
-- assertVisible: 'Start a hangout.*'
-- scrollUntilVisible:
-    element: {id: home-profile}
-    direction: UP
+- assertVisible: "You're here · until .*.pm"
+# Both buttons stand over the tab bar without scrolling, also on this short phone: the lower one is tapped.
+- assertVisible: 'Show my card'
+- tapOn: 'Start a hangout.*'
+- extendedWaitUntil:
+    visible: {id: meeting-terms-accept}
+    timeout: 15000
+- tapOn: {id: meeting-terms-accept}
+- extendedWaitUntil:
+    visible: {id: start-now}
+    timeout: 15000
+- tapOn: {id: cafe-sheet-handle}
+- extendedWaitUntil:
+    notVisible: {id: start-now}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: home-first-here}
+    timeout: 15000
 - tapOn: {id: home-first-here}
 - extendedWaitUntil:
     visible: {id: cafe-sheet-name}
@@ -38,6 +50,28 @@ appId: app.thecommotion.staging
     timeout: 60000
 - assertVisible: 'Start a hangout.*'
 - assertNotVisible: 'Show my card'
+# Your own hangout is on: its page, then the map, and "I've left" on Home ends it.
+- openLink: caffe://preview?board=7.37
+- extendedWaitUntil:
+    visible: 'Your hangout is on · until .*.pm'
+    timeout: 60000
+- tapOn: 'Open your hangout.*'
+- extendedWaitUntil:
+    visible: {id: hangout-now-title, text: 'Your hangout is on'}
+    timeout: 15000
+- tapOn: {id: hangout-now-close}
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 15000
+- runFlow: common/home.yaml
+- extendedWaitUntil:
+    visible: {id: home-first-here}
+    timeout: 15000
+- tapOn: {id: ive-left}
+- extendedWaitUntil:
+    notVisible: {id: home-first-here}
+    timeout: 15000
+- assertNotVisible: 'Your hangout is on.*'
 # A friend is out.
 - openLink: caffe://preview?board=7.35
 - extendedWaitUntil:
@@ -110,6 +144,15 @@ appId: app.thecommotion.staging
     visible: {id: home-first-day}
     timeout: 60000
 - assertVisible: 'Your first coffee is .* away'
+# Its button too stands over the tab bar.
+- tapOn: {id: home-see-cafe}
+- extendedWaitUntil:
+    visible: {id: cafe-sheet-name}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: home-first-day}
+    timeout: 15000
 - scrollUntilVisible:
     element: {id: home-add-friend}
 - tapOn: {id: home-add-friend}

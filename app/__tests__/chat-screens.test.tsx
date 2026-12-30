@@ -3,7 +3,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Stack, usePathname } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { Text } from 'react-native';
+import { AppState, Text } from 'react-native';
 
 import ChatScreen from '../src/app/chats/[id]';
 import ChatsScreen from '../src/app/chats';
@@ -12,7 +12,7 @@ import FriendsScreen from '../src/app/friends';
 import { ChatLine } from '../src/components/chats/ChatLine';
 import { noticeHref } from '../src/components/account/notices';
 import type { FriendAtCafe } from '../src/components/friends/useFriendsAtCafes';
-import { chatEngine } from '../src/data';
+import { chatEngine, dataSource } from '../src/data';
 import { OMAR_PAGE } from '../src/data/invented';
 import { CHATS_SECTIONS } from '../src/data/sim/boards/chats';
 import { setConnection } from '../src/data/sim/connection';
@@ -104,6 +104,23 @@ describe('the list', () => {
   it('has the group of a hangout with who wrote last', async () => {
     await show('7.46 Messages');
     expect(screen.getByTestId(`chat-row-${GROUP_CHAT}`)).toHaveTextContent(/Bilal: /);
+  });
+
+  it('asks for the hangouts of all its groups once a minute, together', async () => {
+    Object.assign(AppState, { currentState: 'active' });
+    const { pathname } = await openBoard('7.46 Messages');
+    updateWorld(({ chats }) => {
+      const group = chats.chats.find((c) => c.id === GROUP_CHAT)!;
+      const more = ['group-2', 'group-3'].map((id) => ({ ...group, id }));
+      return { chats: { ...chats, chats: [...chats.chats, ...more] } };
+    });
+    await renderRouter(app, { initialUrl: pathname });
+    await settle();
+    expect(screen.getAllByText(/^Bilal: /)).toHaveLength(3);
+    const spy = jest.spyOn(dataSource().hangouts, 'page');
+    await settle(60_000);
+    expect(spy).toHaveBeenCalledTimes(3);
+    spy.mockRestore();
   });
 
   it('drops the group of a hangout when it closes', async () => {
@@ -239,7 +256,10 @@ describe('a chat', () => {
 describe('where nobody can write', () => {
   it.each([
     ['21.15 Chat closed, no longer friends', /are not friends now/],
-    ['21.15 Chat closed, the hangout is over', /The hangout is over, or was cancelled/],
+    [
+      '21.15 Chat closed, the hangout is over',
+      /It closed on \w{3} \d+ \w{3} at .+, a day after the hangout started/,
+    ],
     ['21.15 Chat closed, the account was deleted', /Nobody can write here any more/],
     ['21.15 Chat, stopped by the team', /broke the rules/],
   ])('%s', async (label, words) => {

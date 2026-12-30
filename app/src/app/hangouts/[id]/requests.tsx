@@ -3,25 +3,27 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { NoHangout, SureSheet } from '../../../components/hangouts/parts';
+import { whenText } from '../../../components/hangouts/onNow';
 import { RequestsView, styles } from '../../../components/hangouts/RequestsView';
-import { useHangoutAct } from '../../../components/hangouts/useHangoutAct';
+import { useHangoutAct, useToHangouts } from '../../../components/hangouts/useHangoutAct';
 import { RequestsOutline } from '../../../components/outlines/hangouts';
 import { PeopleTop } from '../../../components/people/parts';
 import { signInHref } from '../../../components/SignInGate';
 import {
   dataNow,
   hangoutsData,
+  useAnswered,
   useHangoutPage,
   useHangoutRequests,
   type HangoutAnswer,
   type HangoutPerson,
+  type HangoutRequests,
 } from '../../../data';
 import { useAuthIfAny } from '../../../lib/auth';
 import { chatPath } from '../../../lib/chats';
 import {
   changePath,
   HANGOUTS_PATH,
-  hangoutWhen,
   NOT_AVAILABLE,
   NOT_WAITING,
   personPath,
@@ -36,8 +38,9 @@ export default function RequestsScreen() {
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const { act, busy, error, setError } = useHangoutAct();
   const [removing, setRemoving] = useState<HangoutPerson | null>(null);
-  const requests = loaded.status === 'ready' ? loaded.data : null;
+  const { requests, answered } = useAnswered(loaded.status === 'ready' ? loaded.data : null);
   const chatId = page.status === 'ready' ? page.data?.chatId : null;
+  const toTab = useToHangouts();
   const back = () => (router.canGoBack() ? router.back() : router.replace(HANGOUTS_PATH as Href));
 
   if (!requests) {
@@ -48,13 +51,13 @@ export default function RequestsScreen() {
         outline={<RequestsOutline />}
         gap={styles.page.gap}
         missing={NOT_AVAILABLE}
+        onHangouts={toTab}
         top={<PeopleTop title="Your hangout" onBack={back} />}
         onSignIn={signedOut ? () => router.push(signInHref(requestsPath(id))) : undefined}
         signInText="Sign in to answer the requests."
       />
     );
   }
-  const nothing = () => {};
   /** They took it back, or left, a moment before. */
   const gone = ({ reason }: Extract<HangoutAnswer<unknown>, { ok: false }>) => {
     if (reason !== 'not_found') return false;
@@ -66,13 +69,13 @@ export default function RequestsScreen() {
       <RequestsView
         loaded={loaded}
         requests={requests}
-        when={page.status === 'ready' && page.data ? hangoutWhen(page.data, dataNow()) : null}
+        when={page.status === 'ready' && page.data ? whenText(page.data, dataNow()) : null}
         busy={busy}
         error={removing ? null : error}
         onBack={back}
         onPerson={(person, asked) => router.push(personPath(person, id, asked) as Href)}
         onAnswer={(person, accept) =>
-          void act(() => hangoutsData().answer(id, person, accept), nothing, gone)
+          void act(() => hangoutsData().answer(id, person, accept), answered, gone)
         }
         onRemove={(person) => {
           setError(null);
@@ -93,7 +96,10 @@ export default function RequestsScreen() {
         onYes={() =>
           void act(
             () => hangoutsData().remove(id, removing!.id),
-            () => setRemoving(null),
+            (after: HangoutRequests) => {
+              answered(after);
+              setRemoving(null);
+            },
           )
         }
         onNo={() => {

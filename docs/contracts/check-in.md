@@ -1,6 +1,6 @@
 # Contract: check in, and friends at a café
 
-The server half of `docs/LAUNCH-FLOWS.md`, flow 7. Migrations `20270123100000` to `20270123130000`, tests 215 to 222.
+The server half of `docs/LAUNCH-FLOWS.md`, flow 7. Migrations `20270123100000` to `20270123130000`, and `20270125110000` and `20270125120000` for a hangout that is on. Tests 215 to 222 and 240 to 244.
 
 **What the server is told is which café, and nothing else.** The phone checks that it is within 150 m. No function here takes a place, no table has one, and nothing writes one in a log.
 
@@ -20,25 +20,27 @@ Four functions, and one shape:
   "until": "2027-01-24T12:00:00+00:00",
   "share": null,
   "answer": 0,
-  "on": true
+  "on": true,
+  "hangout": null
 }
 ```
 
-- `until`: the visit ends two hours after the check-in. Showing it to friends ends then too, without a job.
+- `until`: the visit ends two hours after the check-in, or with the hangout that was started in it. Showing it to friends ends then too, without a job.
 - `share`: null until they answered "Allow friends to see you're here", then true or false. It belongs to this check-in, so it is asked again at the next.
 - `answer`: the number of the last answer, 0 before any. The next one is sent with one more.
 - `on`: not left, and not over.
+- `hangout`: `{"id", "title", "waiting"}` of their own hangout that is on now (`hangouts.md`), with how many wait for an answer; else null. Only ever the caller's own.
 
 | Function | What it does |
 |---|---|
-| `check_in(p_cafe_id uuid, p_id uuid)` | Checks in. `p_id` is made on the phone for each tap that means "Check in"; the same call again gives the same check-in, also after they left. Still checked in here, from this phone or another: that one, with its own id. Elsewhere: that one ends. |
+| `check_in(p_cafe_id uuid, p_id uuid, p_end_hangout boolean default false)` | Checks in. `p_id` is made on the phone for each tap that means "Check in"; the same call again gives the same check-in, also after they left. Still checked in here, from this phone or another: that one, with its own id. Elsewhere: that one ends, and with it their hangout there, which has to be said: without `p_end_hangout` it is refused with `CF187 hangout_on`, after every other reason to refuse. Ask, and call it again with the same `p_id` and `true`. |
 | `share_check_in(p_id uuid, p_share boolean, p_answer integer)` | The answer, or a change of it. `p_answer` counts the answers to this check-in, from 1. One that arrives after a newer one changes nothing and gets what stands, so a yes that hung on a bad connection cannot undo the no tapped since. Two phones can send the same number: then the no stands. |
-| `leave_cafe(p_id uuid default null)` | "I've left". Answers as `my_check_in()`: null, or the check-in another phone made since. Without an id it ends the one that is on. |
+| `leave_cafe(p_id uuid default null)` | "I've left". Ends their hangout that is on now too, and never asks. Answers as `my_check_in()`: null, or the check-in another phone made since. Without an id it ends the one that is on. |
 | `my_check_in()` | The one that is on, or null. |
 
 The app counts the answers itself (`app/src/data/live/checkIn.ts`): a screen calls `share(id, on)` and no more. It sends them one after the other, and one that hangs holds the next up for 2 seconds at most.
 
-**Signing out leaves the café.** Before the phone goes on without the account, also when somebody else signs in on it, the app calls `leave_cafe()` and waits 1.5 seconds at most (`app/src/lib/leaveCafe.ts`). Signed out without internet, friends see the person until the two hours are over.
+**Signing out leaves the café.** Before the phone goes on without the account, also when somebody else signs in on it, the app calls `leave_cafe()` and waits 1.5 seconds at most (`app/src/lib/leaveCafe.ts`). Signed out without internet, friends see the person, and their hangout goes on, until the two hours are over.
 
 ### Limits
 
@@ -51,6 +53,7 @@ The app counts the answers itself (`app/src/data/live/checkIn.ts`): a screen cal
 |---|---|---|
 | `CF071` | `suspended` | The team suspended them from hangouts, photos and messages. They can still leave and say no |
 | `P0002` | `not_found` | No such café that people can see, or no such check-in of theirs |
+| `CF187` | `hangout_on` | Their hangout is on at another café. `hint` is its id. Nothing was changed |
 | `CF220` | `day_limit` | Five other cafés today already |
 | `CF220` | `too_often` | Twenty check-ins today already |
 | `55000` | `over` | The check-in is over, so there is nothing to show |
@@ -77,6 +80,8 @@ Somebody is in it only when all of this is true at the moment of the call:
 - they said yes to this check-in, have not left, and `until` is still to come;
 - they and the caller are friends now, and neither blocked the other;
 - neither of the two is suspended or banned, and their account is not deleted.
+
+**While their own hangout is on now, a "Not now" or no answer does not hide them from the friends who see where that hangout is.** Those are the ones to whom `private.hangout_place` gives the café: every friend, or for a women-only one the friends who are verified women. For no second longer than the hangout, and nothing in this answer says that there is one. A yes works as always, for all friends; but somebody who may not see the hangout reads `until` as two hours after the check-in, and does not see the person after that, so a longer visit does not give a women-only one away.
 
 So it ends at once with "I've left", a no, a check-in elsewhere, removing the friend, a block, a suspension and deleting the account.
 
@@ -117,7 +122,7 @@ At a café without a card its check-ins are its visits: for "busy", "popular", `
 
 Do not add a count of today, or one below 10, to an answer.
 
-**Test 222 holds all of this.** It takes every function and table that the app's roles may use from the catalogue, and asks each one before and after a check-in with "Not now": signed out, and as a stranger, a friend with a chat and a hangout, somebody blocked either way, the café's barista and owner, the organiser of her event, and the team. No answer may differ. After a review only the review and the café's score may, with the day alone. A new function is asked by itself, or fails the test until its arguments have a value there or it has a reason to be left out.
+**Test 222 holds all of this.** It takes every function and table that the app's roles may use from the catalogue, and asks each one before and after a check-in with "Not now": signed out, and as a stranger, a friend with a chat and a hangout, somebody blocked either way, the café's barista and owner, the organiser of her event, and the team. No answer may differ. After a review only the review and the café's score may, with the day alone. A new function is asked by itself, or fails the test until its arguments have a value there or it has a reason to be left out. Test 243 does the same for a hangout. What the two share is in `supabase/tests/who_can_tell.inc`.
 
 ## What is kept
 

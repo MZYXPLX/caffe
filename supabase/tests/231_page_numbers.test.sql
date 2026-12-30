@@ -196,7 +196,8 @@ select pg_temp.uid(509), pg_temp.uid(401), pg_temp.uid(206), 'This week', pg_tem
 insert into public.event_attendance (event_id, user_id, visit_id, created_at)
 select pg_temp.uid(509), pg_temp.uid(1), pg_temp.scan(6, pg_temp.on_day(monday, '1 hour'), p_event => 509), pg_temp.on_day(monday, '1 hour') from week;
 insert into private.hangouts (id, starter_id, title, starts_at, people, city) select pg_temp.uid(604), pg_temp.uid(3), 'This week', pg_temp.on_day(monday, '3 hours'), 4, 'Lahore' from week;
-insert into private.hangout_people (hangout_id, user_id, state, accepted_at) values (pg_temp.uid(604), pg_temp.uid(1), 'accepted', pg_temp.day(10));
+-- Let in before it began, also when it is a week earlier below: only who was going at the start is counted.
+insert into private.hangout_people (hangout_id, user_id, state, accepted_at) select pg_temp.uid(604), pg_temp.uid(1), 'accepted', pg_temp.on_day(monday - 8, '12 hours') from week;
 select is(pg_temp.page(3), (select others from week), 'out this week: a friend reads the page she read before');
 select is(pg_temp.more(1), case when monday < private.lahore_date(now()) then '2 visits, 1 events, 1 hangouts' else '0 visits, 0 events, 0 hangouts' end, 'she reads it herself the day after') from week;
 -- A week later, which is the same as all of it a week earlier.

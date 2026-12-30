@@ -44,6 +44,8 @@ export function RequestsView({
   const large = useLargeText();
   const { waiting, guests, people, going, full, status } = requests;
   const coming = status === 'coming';
+  // One that is on now takes requests until it ends.
+  const taking = coming || (requests.now && status === 'on');
   const none = waiting.length === 0;
   // An answer needs the list as it is now.
   const old = loaded.status === 'ready' && loaded.asOf !== undefined;
@@ -69,7 +71,11 @@ export function RequestsView({
         <StandsBox
           icon={Info}
           title="Your hangout is full"
-          text="To accept someone else, raise the number of people or wait for a place to open."
+          text={
+            coming
+              ? 'To accept someone else, raise the number of people or wait for a place to open.'
+              : 'You can accept someone else once a place opens.'
+          }
           testID="requests-full"
         />
       ) : null}
@@ -78,8 +84,10 @@ export function RequestsView({
         <View style={styles.none} testID="requests-none">
           <Text weight="semibold">Nobody is waiting</Text>
           <Text variant="small" color="textMuted">
-            {!coming
-              ? 'It has started. Requests that were still waiting have lapsed.'
+            {!taking
+              ? requests.now
+                ? 'This hangout is over.'
+                : 'It has started. Requests that were still waiting have lapsed.'
               : PUSHES_WORK
                 ? 'New requests show here, and you get a push for each one.'
                 : 'New requests show here.'}
@@ -118,7 +126,7 @@ export function RequestsView({
           ))}
         </View>
       )}
-      {full && !none ? (
+      {full && !none && coming ? (
         <Button
           variant="secondary"
           size="compact"
