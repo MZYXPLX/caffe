@@ -3,6 +3,7 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PeopleScreen, PeopleTop } from '../../../components/people/parts';
 import { PILES } from '../../../components/people/PersonPageView';
@@ -16,7 +17,7 @@ import { addPagePhoto } from '../../../lib/pageChanges';
 import { pageRefusal } from '../../../lib/pageRefusal';
 import { CENTRED, coverSize, cropOf, largeEnough, PHOTO_SHAPE } from '../../../lib/photoCrop';
 import { keepPicked, pickedPhoto, pickPhoto, type PickedPhoto } from '../../../lib/pickPhoto';
-import { space } from '../../../theme';
+import { printToAdd, space } from '../../../theme';
 
 /** The middle of the photo, when it was not moved. */
 const middleOf = (photo: PickedPhoto) => {
@@ -48,7 +49,8 @@ export default function AddPhotoScreen() {
   const [chosen, setChosen] = useState<PhotoPile | null>(asked ?? null);
   // What was picked, or else the first pile with room.
   const pile = [chosen, 'coffee' as const, 'activities' as const].find((one) => one && !full(one));
-  const { width } = useWindowDimensions();
+  const screen = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/profile/page' as Href));
 
@@ -119,7 +121,7 @@ export default function AddPhotoScreen() {
       }
     >
       <View style={styles.frame}>
-        <Polaroid width={Math.round(Math.min(width * 0.815, 420))}>
+        <Polaroid width={printToAdd(screen, insets)}>
           <PhotoFrame inPolaroid photo={photo} onCrop={setCrop} />
         </Polaroid>
       </View>
