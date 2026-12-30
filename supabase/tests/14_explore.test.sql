@@ -105,6 +105,7 @@ update public.cafes set status = 'draft', live_at = null where id = pg_temp.cafe
 
 update public.cafes set live_at = now() - interval '29 days 23 hours', card_since = now() - interval '29 days 23 hours' where id = pg_temp.cafe(1);
 update public.cafes set live_at = now() - interval '30 days', card_since = now() - interval '30 days' where id = pg_temp.cafe(2);
+update public.cafes set live_at = now() - interval '20 days', card_since = now() - interval '20 days' where id in (pg_temp.cafe(4), pg_temp.cafe(7), pg_temp.cafe(21));
 
 -- Cards, rewards, visits, events ---------------------------------------------------
 insert into public.cards (user_id, brand_id, punches) values
@@ -145,6 +146,9 @@ select pg_temp.visits(5, 30, pg_temp.last_month());
 select pg_temp.visits(6, 30, pg_temp.last_month());
 select pg_temp.visits(11, 40, now());
 select pg_temp.visits(21, 9, now());
+-- What was yesterday. 3 has its card since today, 7 has one too few.
+select pg_temp.visits(c, n, now() - interval '1 day') from (values (1, 14), (2, 12), (3, 30), (4, 11), (7, 9), (11, 40), (21, 10)) v(c, n);
+select pg_temp.visits(4, 20, now() - interval '1 day', true);
 
 insert into public.communities (id, name, slug, kind, tag, area, often, mark) values
   ('a1400000-0000-4000-8000-000000000001', 'Test Readers', 'test-readers-14', 'Book circle', 'Books',
@@ -190,14 +194,14 @@ select is((select string_agg(name, ', ' order by name) from one where reward_rea
 
 select results_eq(
   $$select name, check_ins_last_hour from one where check_ins_last_hour > 0 order by name$$,
-  $$values ('Grove Café', 10), ('Place 02', 5), ('Place 03', 3), ('Place 04', 3), ('Place 05', 1), ('Place 21', 9)$$,
-  'check-ins in the last hour, leaving out older and undone ones');
+  $$values ('Grove Café', 10)$$,
+  'ten in the last hour, leaving out older and undone ones; of fewer nothing is said');
 select results_eq(
   $$select name, popular_place from one where popular_place is not null order by area, popular_place$$,
-  $$values ('Grove Café', 1), ('Place 02', 2), ('Place 03', 3), ('Place 04', 4), ('Place 05', 5), ('Place 21', 1)$$,
-  'places by visits: none from before the café had its card, and not a draft café''s');
+  $$values ('Grove Café', 1), ('Place 02', 2), ('Place 04', 3), ('Place 21', 1)$$,
+  'places by visits up to yesterday, from ten on: none from before the café had its card, and not a draft café''s');
 select is((select string_agg(name, ', ' order by name) from one where is_popular),
-  'Grove Café, Place 02, Place 03', 'popular is the top three, and only in an area with 10 cafés');
+  'Grove Café, Place 02, Place 04', 'popular is the top three, and only in an area with 10 cafés');
 select results_eq('select distinct area, cafes_in_area from one order by area',
   $$values ('Canal View III', 10), ('Old Café Road', 9)$$, 'live cafés in each area');
 select is((select popular_place from public.explore_cafes('Testpur', 'Canal View III') where name = 'Place 02'), 2,

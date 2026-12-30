@@ -1,6 +1,7 @@
 // Friends and shared punches, from the server (docs/contracts/friends.md). Every rule is the
 // server's: this file only words the question and reads the answer.
 import type { TypedSupabaseClient } from '../../lib/supabase';
+import { friendPhotos, tagOf, type PhotoOf } from './friendPhotos';
 import { rewardItemOf } from './map';
 import type {
   AddFriendResult,
@@ -69,15 +70,7 @@ export type LookJson = {
   try_again_at?: string;
 };
 
-type PhotoOf = (path: string | null) => string | null;
 const NO_PHOTOS: PhotoOf = () => null;
-
-const tagOf = ({ id, name, initials, photo }: FriendTag, photoOf: PhotoOf): FriendTag => ({
-  id,
-  name,
-  initials,
-  photo: photoOf(photo),
-});
 
 export const orderOf = (json: OrderJson): ShareOrder => ({
   visitId: json.visit_id,
@@ -155,11 +148,6 @@ export function shareRefusalOf(error: DbError): ShareRefusal | null {
 const wishesJson = (wishes: ShareWish[]) =>
   wishes.map(({ personId, punches }) => ({ person_id: personId, punches }));
 
-const PHOTOS = 'person-photos';
-const LINK_SECONDS = 60;
-/** A link is used again while it has this long left, so a list read twice does not load twice. */
-const SPARE_MS = 10_000;
-
 export function liveFriends({
   client,
   signedInUser,
@@ -173,33 +161,13 @@ export function liveFriends({
   /** Everything reads again: a share moves punches and rewards. */
   changed: () => void;
 }): FriendsSource {
-  const links = new Map<string, { uri: string; until: number }>();
+  const photosFor = friendPhotos();
   /** Who was in the list when it was last read; null when this phone has changed it since. */
   let known: string | null = null;
 
   async function signedIn(): Promise<TypedSupabaseClient | null> {
     const db = client();
     return db && (await signedInUser(db)) ? db : null;
-  }
-
-  /** The photos of these people. One that got no link shows the initials. */
-  async function photosFor(
-    db: TypedSupabaseClient,
-    people: (CodePerson | null | undefined)[],
-  ): Promise<PhotoOf> {
-    const paths = [...new Set(people.flatMap((p) => p?.photo ?? []))];
-    const missing = paths.filter((path) => (links.get(path)?.until ?? 0) < Date.now());
-    if (missing.length > 0) {
-      const until = Date.now() + LINK_SECONDS * 1000 - SPARE_MS;
-      const { data } = await db.storage
-        .from(PHOTOS)
-        .createSignedUrls(missing, LINK_SECONDS)
-        .catch(() => ({ data: null }));
-      data?.forEach(({ path, signedUrl }) => {
-        if (path && signedUrl) links.set(path, { uri: signedUrl, until });
-      });
-    }
-    return (path) => (path ? (links.get(path)?.uri ?? null) : null);
   }
 
   async function answer<J, T>(

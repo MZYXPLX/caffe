@@ -387,6 +387,7 @@ describe('all reviews of a café', () => {
       name: 'Reviewer 1',
       initials: 'RV',
       visitedAt: VISIT,
+      checkedIn: false,
       stars: 5,
       tags: ['Quiet'],
       text: 'Words 1',
@@ -600,14 +601,27 @@ describe('writing a review', () => {
   });
 
   it('knows every answer of the server about who may review', () => {
-    expect(accessOf(OPEN as { kind: 'open'; visited_at: string })).toEqual({
-      kind: 'open',
-      visitedAt: VISIT,
+    const open = { kind: 'open', visited_at: VISIT } as const;
+    // A server from before check-ins says no more than this.
+    const plain = { kind: 'open', visitedAt: VISIT, checkedIn: false, terms: null };
+    expect(accessOf(open)).toEqual(plain);
+    expect(accessOf({ ...open, checked_in: true, terms: 'v2' })).toEqual({
+      ...plain,
+      checkedIn: true,
+      terms: 'v2',
     });
-    for (const kind of ['noVisit', 'staff', 'signedOut'] as const) {
+    for (const kind of ['staff', 'signedOut'] as const)
       expect(accessOf({ kind })).toEqual({ kind });
-    }
-    expect(accessOf({ kind: 'removed' })).toEqual({ kind: 'noVisit' });
+    const none = { kind: 'noVisit', needs: 'scan', lastVisitAt: null };
+    expect(accessOf({ kind: 'noVisit' })).toEqual(none);
+    expect(accessOf({ kind: 'noVisit', needs: 'scan', last_visit_at: VISIT })).toEqual({
+      ...none,
+      lastVisitAt: VISIT,
+    });
+    const checkIn = { kind: 'noVisit', needs: 'check_in', last_visit_at: null } as const;
+    expect(accessOf(checkIn)).toEqual({ ...none, needs: 'checkIn' });
+    // The team removed theirs: nothing opens it.
+    expect(accessOf({ kind: 'removed' })).toEqual({ ...none, needs: null });
   });
 });
 
@@ -895,6 +909,7 @@ describe('ratings and ranks on the café reads (withReviews)', () => {
       },
     });
     expect(found!.details.reviews.map((r) => r.name)).toEqual(['Reviewer 1', 'Reviewer 2']);
+    expect(found!.reviewAccess).toEqual(accessOf(access as Parameters<typeof accessOf>[0]));
     expect(await joined().cafePage(OTHER_CAFE)).toBeNull();
   });
 

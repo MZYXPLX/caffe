@@ -56,6 +56,8 @@ export type OwnerReview = {
   name: string;
   initials: string;
   visitedAt: string;
+  /** From a check-in at a café without a punch card ("Checked in"), not from a barista's scan. It stays. */
+  checkedIn: boolean;
   stars: number;
   text: string;
   /** The café's reply, if it wrote one. */

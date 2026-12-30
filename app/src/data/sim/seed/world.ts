@@ -208,5 +208,6 @@ export function seedWorld(
     chats: seedChats(start),
     hangouts: seedHangouts(start),
     payments: seedPayments(),
+    checkIns: { checkIns: [] },
   };
 }

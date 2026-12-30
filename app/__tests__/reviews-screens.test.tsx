@@ -16,22 +16,23 @@ jest.mock(
 
 const view = boardView();
 const page = cafePageOf(view, 'grove-coffee')!;
+const NO_VISIT = { kind: 'noVisit', needs: 'scan', lastVisitAt: null } as const;
+const openOn = (visitedAt: string) =>
+  ({ kind: 'open', visitedAt, checkedIn: false, terms: null }) as const;
 
 describe('8.10 the main button', () => {
   test('follows who may review', () => {
-    expect(writeButton({ kind: 'noVisit' }, false, true)).toEqual({
+    expect(writeButton(NO_VISIT, false, true)).toEqual({
       label: 'Get a punch here first',
       disabled: true,
     });
     // Without a punch card a check-in is enough.
     // Without a punch card nobody can review yet: a check-in there comes with piece 3a.
-    expect(writeButton({ kind: 'noVisit' }, false, false)).toBeNull();
+    expect(writeButton(NO_VISIT, false, false)).toBeNull();
     expect(writeButton({ kind: 'signedOut' }, false, false)).toBeNull();
     expect(writeButton({ kind: 'staff' }, false, true)?.disabled).toBe(true);
-    expect(writeButton({ kind: 'open', visitedAt: '' }, false, true)?.label).toBe('Write a review');
-    expect(writeButton({ kind: 'open', visitedAt: '' }, true, true)?.label).toBe(
-      'Edit your review',
-    );
+    expect(writeButton(openOn(''), false, true)?.label).toBe('Write a review');
+    expect(writeButton(openOn(''), true, true)?.label).toBe('Edit your review');
     expect(writeButton({ kind: 'signedOut' }, false, true)?.signIn).toBe(true);
   });
 
@@ -78,8 +79,8 @@ describe('a café without a punch card, where a check-in is enough', () => {
   });
 
   test.each([
-    [{ kind: 'noVisit' } as const, 'Reviews are not open here yet'],
-    [{ kind: 'open', visitedAt: '2026-12-24T12:00:00Z' } as const, 'Checked in on 24 Dec'],
+    [NO_VISIT, 'Reviews are not open here yet'],
+    [openOn('2026-12-24T12:00:00Z'), 'Checked in on 24 Dec'],
   ])('writes for %j', async (access, text) => {
     const draft = reviewDraftFrom(fernhouse, view.world, 'ayesha', BOARD_START);
     await render(
@@ -96,7 +97,7 @@ describe('8.11 write a review', () => {
     const onPost = jest.fn();
     await render(
       <WriteReviewView
-        draft={{ ...draft, access: { kind: 'open', visitedAt: new Date().toISOString() } }}
+        draft={{ ...draft, access: openOn(new Date().toISOString()) }}
         onClose={() => {}}
         onPost={onPost}
       />,
@@ -114,7 +115,7 @@ describe('8.11 write a review', () => {
     const onClose = jest.fn();
     await render(
       <WriteReviewView
-        draft={{ ...draft, access: { kind: 'open', visitedAt: new Date().toISOString() } }}
+        draft={{ ...draft, access: openOn(new Date().toISOString()) }}
         onClose={onClose}
         onPost={() => {}}
       />,

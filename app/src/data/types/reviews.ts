@@ -5,8 +5,10 @@ export type CafeReview = {
   id: string;
   name: string;
   initials: string;
-  /** The verified visit the review belongs to (ISO). */
+  /** The visit the review belongs to (ISO). With `checkedIn` only its day is true. */
   visitedAt: string;
+  /** From a check-in at a café without a punch card ("Checked in"), not from a barista's scan. It stays. */
+  checkedIn: boolean;
   /** Overall, 1 to 5. */
   stars: number;
   text: string;

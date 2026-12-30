@@ -16,6 +16,8 @@ export type ReviewItem = {
   initials: string;
   /** The verified visit the review belongs to (ISO). */
   visitedAt: string;
+  /** From a check-in at a café without a punch card ("Checked in"), not from a barista's scan. It stays. */
+  checkedIn: boolean;
   /** Overall, 1 to 5. */
   stars: number;
   tags: string[];
@@ -26,10 +28,18 @@ export type ReviewItem = {
   mine: boolean;
 };
 
-/** Whether the customer may write (or edit) a review here, and if not, why. */
+/**
+ * Whether the person may write (or edit) a review here, and if not, why:
+ * - `open`: they may. `checkedIn`: for a check-in, at a café without a punch card. `terms`: the review
+ *   terms to accept first, by their version; null for none;
+ * - `noVisit`: not in the last 30 days. `needs` is what opens it, a barista's scan or, at a café
+ *   without a punch card, a check-in; null when nothing does, for the team removed their review.
+ *   `lastVisitAt` is the last one before that: they have been here, only too long ago;
+ * - `staff`: they work here.
+ */
 export type ReviewAccess =
-  | { kind: 'open'; visitedAt: string }
-  | { kind: 'noVisit' }
+  | { kind: 'open'; visitedAt: string; checkedIn: boolean; terms: string | null }
+  | { kind: 'noVisit'; needs: 'scan' | 'checkIn' | null; lastVisitAt: string | null }
   | { kind: 'staff' }
   | { kind: 'signedOut' };
 

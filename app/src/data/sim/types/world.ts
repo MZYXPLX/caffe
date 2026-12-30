@@ -4,6 +4,7 @@ import type { CataloguePart } from './catalogue';
 import type { ChatsPart } from './chats';
 import type { CommunitiesPart } from './communities';
 import type { CounterPart } from './counter';
+import type { CheckInsPart } from './checkIns';
 import type { FriendsPart } from './friends';
 import type { HangoutsPart } from './hangouts';
 import type { InboxPart } from './inbox';
@@ -94,6 +95,7 @@ export type World = {
   chats: ChatsPart;
   hangouts: HangoutsPart;
   payments: PaymentsPart;
+  checkIns: CheckInsPart;
 };
 
 export type PartName = keyof World;
@@ -118,6 +120,7 @@ export const PART_NAMES: readonly PartName[] = [
   'chats',
   'hangouts',
   'payments',
+  'checkIns',
 ];
 
 /**
@@ -135,8 +138,8 @@ export const PART_VERSIONS: Record<PartName, number> = {
   loyalty: 3,
   inbox: 2,
   catalogue: 3,
-  // 2: who accepted the review terms.
-  reviews: 2,
+  // 2: who accepted the review terms. 3: which are from a check-in.
+  reviews: 3,
   // 2: approval and walk-ins on every event. 3: a community's photos one by one, and one answer about
   // showing your name.
   communities: 3,
@@ -151,6 +154,7 @@ export const PART_VERSIONS: Record<PartName, number> = {
   chats: 1,
   hangouts: 1,
   payments: 1,
+  checkIns: 1,
 };
 
 /** JSON, as the server's functions answer. */
