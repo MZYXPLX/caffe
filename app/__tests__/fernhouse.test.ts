@@ -72,8 +72,8 @@ it('has the person at its door when the preview page puts them there', async () 
   const { position } = await explore();
   const cafe = await fernhouse();
   expect(isHere(position, cafe)).toBe(true);
-  // No card to show here: the same two buttons as further away.
-  expect(cafeButtons(position, cafe)).toEqual(['route', 'plan']);
+  // No card to show here: checking in comes first.
+  expect(cafeButtons(position, cafe)).toEqual(['checkIn', 'plan']);
 });
 
 it('takes no events yet, as on the server', () => {
