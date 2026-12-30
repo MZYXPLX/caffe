@@ -4,14 +4,14 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 ## 31 Dec 2026, PM 16 (piece 4: hangouts)
 
-- **Merged:** [#334](https://github.com/MZYXPLX/caffe/pull/334), with the server [#331](https://github.com/MZYXPLX/caffe/pull/331), the app's data [#329](https://github.com/MZYXPLX/caffe/pull/329), starting one [#332](https://github.com/MZYXPLX/caffe/pull/332), the page and the chat [#330](https://github.com/MZYXPLX/caffe/pull/330), the tab and the form [#333](https://github.com/MZYXPLX/caffe/pull/333), the line above the map and Settings [#335](https://github.com/MZYXPLX/caffe/pull/335). All 31 flows passed at the first try on the last commit, with the app, database and admin checks. Repairs from the pictures: @@PICS@@.
+- **Merged:** [#334](https://github.com/MZYXPLX/caffe/pull/334), with the server [#331](https://github.com/MZYXPLX/caffe/pull/331), the app's data [#329](https://github.com/MZYXPLX/caffe/pull/329), starting one [#332](https://github.com/MZYXPLX/caffe/pull/332), the page and the chat [#330](https://github.com/MZYXPLX/caffe/pull/330), the tab and the form [#333](https://github.com/MZYXPLX/caffe/pull/333), the line above the map and Settings [#335](https://github.com/MZYXPLX/caffe/pull/335). All 31 flows passed at the first try on the last commit, with the app, database and admin checks. Repairs from the pictures: [#337](https://github.com/MZYXPLX/caffe/pull/337) and [#338](https://github.com/MZYXPLX/caffe/pull/338).
 - **The second look paid off again:** a helper who had not built the server found that friends of the starter could read which café a guest was at, that a block with a guest made the hangout vanish for that person, and that "the city" can mean one café. Another found twelve faults in the joined app. All are closed but one, a phone with a wrong clock (piece 7).
 - **What the flows found in the app:** in the test build the clock went back after 5 pm, so nobody was out in the evening; and the banner "asks to join" lay over the start screen.
 - **Lost time:** GitHub started none of our checks from about 17:00 to 19:40 UTC on 30 Dec, a fault on their side.
 - **Test database:** `20270125100000` to `20270125130000`; counts the same before and after; start, ask, accept, chat and leave tried with three invented people, rolled back.
 - **Preview:** update group `7992c35f`, from `9049baec`.
 - **iPhone:** @@IOSSHORT@@
-- **Cost:** about @@TOK@@ helper tokens (server 289,000, data 334,000, start 180,000, page and chat 302,000, tab and form 302,000, line and Settings 344,000, leak review 338,000, its repairs 254,000, joining 331,000, app review 188,000, its repairs 246,000, database tests 147,000, flows 207,000, pictures @@TOKP@@), as the tool counted them.
+- **Cost:** about 4,020,000 helper tokens (server 289,000, data 334,000, start 180,000, page and chat 302,000, tab and form 302,000, line and Settings 344,000, leak review 338,000, its repairs 254,000, joining 331,000, app review 188,000, its repairs 246,000, database tests 147,000, flows 207,000, pictures 554,000), as the tool counted them.
 - **Next:** pieces 5a and 6 run beside each other (PM 17 and PM 18). See `STATUS.md`, "Current task", and `pm-16-handover.md` in the shared notes.
 
 ## 30 Dec 2026, PM 15 (piece 3b: Home, Your page and Settings)
