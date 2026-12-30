@@ -279,10 +279,10 @@ describe('undo preview', () => {
   it('uses the customer name and says everything the undo takes back', () => {
     expect(undoTitle(VISIT_HELD)).toBe('Undo 2 punches for Ayesha?');
     expect(undoBody(VISIT_HELD)).toBe(
-      "Ayesha's Larkspur card goes back to 4 of 6, and the reward is removed. You cannot redo this.",
+      "Ayesha's Larkspur card goes back to 4 of 6, and the reward is removed. Punches they shared from this order go too. You cannot redo this.",
     );
     expect(undoBody({ ...VISIT_HELD, punchesAfter: 4, rewardsCreated: 0 })).toBe(
-      "Ayesha's Larkspur card goes back to 2 of 6. You cannot redo this.",
+      "Ayesha's Larkspur card goes back to 2 of 6. Punches they shared from this order go too. You cannot redo this.",
     );
     expect(undoBody({ ...VISIT_HELD, punchesAdded: 14, rewardsCreated: 2 })).toContain(
       'the 2 rewards are removed',
@@ -1087,9 +1087,13 @@ describe('a shift that ends while the server is asked', () => {
     expect(screen.queryByText('Ayesha Rana')).toBeNull();
   });
 
-  it('keeps a visit recorded as the shift ended: the next shift can undo it', async () => {
+  it('tells the next shift of an Add that was never answered, though its answer comes in the end', async () => {
     const slow = later({ data: RECORDED });
-    await onShift({ staff_record_visit: slow.ask });
+    const scans = [SCAN, { ...SCAN, last_visit: { at: '2026-12-13T20:00:00Z', drinks: 1 } }];
+    await onShift({
+      staff_scan: () => ({ data: scans.shift() ?? SCAN }),
+      staff_record_visit: slow.ask,
+    });
     await scan();
     await fireEvent.press(await screen.findByTestId('scan-add'));
     await tenMinutes();
@@ -1097,8 +1101,12 @@ describe('a shift that ends while the server is asked', () => {
     await slow.arrive();
     expect(screen.getByTestId('counter-names')).toBeOnTheScreen();
     await unlockAgain();
-    await fireEvent.press(screen.getByTestId('scanner-undo'));
-    expect(screen.getByText('2 punches added for Ayesha Rana')).toBeOnTheScreen();
+    // The request was stopped after 10 seconds, so the phone asks the card.
+    expect(screen.getByTestId('scanner-notice')).toHaveTextContent(/^No answer yet for Ayesha\./);
+    await scan();
+    expect(await screen.findByTestId('scan-earlier')).toHaveTextContent(
+      /^The last try went through/,
+    );
   });
 
   it('keeps a customer added as the shift ended', async () => {

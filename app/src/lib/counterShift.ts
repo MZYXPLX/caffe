@@ -23,9 +23,9 @@ export type CounterShift = {
   /** The last visit this phone recorded. It outlives the shift, so the next barista can undo it. */
   lastVisit: LastVisit | null;
   setLastVisit(next: SetStateAction<LastVisit | null>): void;
-  /** An Add or a Redeem that got no answer. It outlives the shift too, until a scan settles it. */
-  unanswered: Unanswered | null;
-  setUnanswered(next: Unanswered | null): void;
+  /** The tries that got no answer, one for each customer. They outlive the shift too. */
+  unanswered: readonly Unanswered[];
+  setUnanswered(next: readonly Unanswered[]): void;
   openShift(shift: Shift): void;
   /** Locks the phone: on the server too, and back to the name list with a line saying why. */
   endShift(why: ShiftNotice): void;
@@ -45,8 +45,10 @@ type Held = {
   endsAt: number | null;
   notice: ShiftNotice | null;
   lastVisit: LastVisit | null;
-  unanswered: Unanswered | null;
+  unanswered: readonly Unanswered[];
 };
+
+const NONE: readonly Unanswered[] = [];
 
 /**
  * The open shift on the counter phone. It lives above the screens, so the shift stays open when
@@ -76,7 +78,7 @@ export function useCounterShift(
                 endsAt: null,
                 notice: null,
                 lastVisit: null,
-                unanswered: null,
+                unanswered: NONE,
               };
         return { ...from, ...next(from) };
       });
@@ -110,7 +112,7 @@ export function useCounterShift(
     [change],
   );
   const setUnanswered = useCallback(
-    (unanswered: Unanswered | null) => change(() => ({ unanswered })),
+    (unanswered: readonly Unanswered[]) => change(() => ({ unanswered })),
     [change],
   );
   const openShift = useCallback(
@@ -130,7 +132,7 @@ export function useCounterShift(
       notice: mine?.notice ?? null,
       lastVisit: mine?.lastVisit ?? null,
       setLastVisit,
-      unanswered: mine?.unanswered ?? null,
+      unanswered: mine?.unanswered ?? NONE,
       setUnanswered,
       openShift,
       endShift: lock,

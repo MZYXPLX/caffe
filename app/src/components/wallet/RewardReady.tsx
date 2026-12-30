@@ -146,13 +146,14 @@ export function RewardReady({
   const directions = useWalkingDirections();
   const ends = new Date(reward.expiresAt);
   const anywhere = worksAt(brand);
-  const closed = card.open === false;
+  // The hours are only what is listed. Somebody who is there can be served.
+  const closed = card.open === false && !card.here;
   const label = getLabel(reward.item);
   const route = !card.here && place;
   const why = saved
     ? offline
       ? `No internet. You need it to get your ${rewardName(reward.item)}.`
-      : null
+      : 'Checking that your reward is still there.'
     : closed
       ? `${brand.name} is closed now. Get your ${rewardName(reward.item)} when it opens.`
       : null;

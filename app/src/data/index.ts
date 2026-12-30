@@ -20,6 +20,7 @@ import type {
   ListScope,
   RankedCafes,
   RedeemPass,
+  RewardEnd,
   Wallet,
   WalletCard,
 } from './types';
@@ -84,6 +85,7 @@ export type {
   PunchCard,
   ReadyReward,
   RedeemPass,
+  RewardEnd,
   Season,
   SeasonPeople,
   SeasonChallenges,
@@ -344,6 +346,18 @@ export function useRewardDigits(rewardId: string | undefined, watching: boolean)
     };
   }, [rewardId, watching]);
   return digits;
+}
+
+/**
+ * What became of a reward that has left the card. The server is asked now: a kept copy of the card, or one read
+ * before the counter did anything, cannot say.
+ */
+export function useRewardEnd(rewardId: string | undefined): Loaded<RewardEnd | null> {
+  const load = useCallback(
+    () => (rewardId ? dataSource().rewardEnd(rewardId) : Promise.resolve(null)),
+    [rewardId],
+  );
+  return useData(load, ['account', 'cards']);
 }
 
 /** While a reward's code shows: the counter may redeem it. */

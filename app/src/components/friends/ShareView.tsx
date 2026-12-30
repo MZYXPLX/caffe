@@ -38,6 +38,7 @@ export const SHARE_CUPS = 44;
 
 export function ShareView({
   order,
+  held,
   now,
   backTo,
   onBack,
@@ -50,6 +51,8 @@ export function ShareView({
   error,
 }: {
   order: ShareOptions;
+  /** Their card as it is; null while it is not known, and then it is worked out from the order. */
+  held: ShareAfter['card'] | null;
   now: Date;
   /** Beside the arrow: where Back leads. */
   backTo: string | undefined;
@@ -71,7 +74,7 @@ export function ShareView({
   const chosen = wishes.reduce((sum, wish) => sum + wish.punches, 0);
   const left = order.canShare - chosen;
   const after = chosen > 0 ? order.after[chosen - 1] : undefined;
-  const card = after?.card ?? cardNow(order.after);
+  const card = after?.card ?? held ?? cardNow(order.after);
   const loses = after?.loses ?? [];
   const goes = loses.length > 0 ? <GoesAway text={goesAwayText(loses, order.cafe.name)} /> : null;
   const wrong = online ? error : SHARE_OFFLINE;

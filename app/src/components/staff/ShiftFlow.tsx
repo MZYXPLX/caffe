@@ -33,8 +33,10 @@ import {
   recordedProblem,
   redeemFailed,
   redeemProblem,
+  samePerson,
   scanProblem,
   settle,
+  stillOpen,
   tooManyDrinks,
   unansweredNotice,
   undoFailed,
@@ -104,25 +106,24 @@ type View =
 /** Where the flow opens: on the scanner, or where a board of the preview page puts it. */
 function firstView(
   { scan, last, show, add, send, request, typing, digits, then }: StaffPreview,
-  unanswered: Unanswered | null,
+  unanswered: readonly Unanswered[],
 ): View {
   if (scan || send || request || show === 'undo' || (digits && then)) return { name: 'checking' };
   if (typing || digits) return { name: 'digits', typed: digits };
   if (last && show) return { name: 'added', visit: last, confirm: show === 'confirm' };
   if (add && PHONE_CODES) return { name: 'addCustomer', phone: add, error: pkMobileError(add) };
-  return { name: 'scanner', notice: unanswered ? noAnswer(unanswered) : undefined };
+  return { name: 'scanner', notice: noAnswer(unanswered) };
 }
 
-const noAnswer = (tried: Unanswered): ScannerNotice => ({
-  text: unansweredNotice(tried),
-  tone: 'caution',
-});
+const noAnswer = (tries: readonly Unanswered[]): ScannerNotice | undefined =>
+  tries.length > 0 ? { text: unansweredNotice(tries), tone: 'caution' } : undefined;
 
-/** The person of a scan and their card then, to tell later what became of a try. */
-const whose = ({ customerName, memberSince, card }: ScanOk) => ({
+/** The person of a scan and what was on their card then, to tell later what became of a try. */
+const whose = ({ customerName, memberSince, card, lastVisit }: ScanOk) => ({
   customerName,
   memberSince,
   card,
+  lastVisit,
 });
 
 export type ShiftFlowProps = {
@@ -136,9 +137,9 @@ export type ShiftFlowProps = {
   /** The last visit this phone recorded. Kept above the shift, so a new shift can undo it. */
   lastVisit: LastVisit | null;
   onLastVisit: Dispatch<SetStateAction<LastVisit | null>>;
-  /** An Add or a Redeem that got no answer, kept above the shift as well. */
-  unanswered: Unanswered | null;
-  onUnanswered: (tried: Unanswered | null) => void;
+  /** The tries that got no answer, one for each customer, kept above the shift as well. */
+  unanswered: readonly Unanswered[];
+  onUnanswered: (tries: readonly Unanswered[]) => void;
   onActivity: () => void;
   onEndShift: () => void;
   /** The server says the shift is over (CF003), and what that means for what was tapped. */
@@ -165,7 +166,9 @@ export function ShiftFlow({
   onStarted,
 }: ShiftFlowProps) {
   const [opening] = useState(start);
-  const [view, setView] = useState<View>(() => firstView(opening, unanswered));
+  const [view, setView] = useState<View>(() =>
+    firstView(opening, stillOpen(unanswered, source.now())),
+  );
   const moves = useReduceMotion() === false;
   // Bumped whenever the barista moves on, so a late answer cannot pull them back.
   const turn = useRef(0);
@@ -183,15 +186,17 @@ export function ShiftFlow({
 
   // Read by the next tap, which can come before the shift has drawn again.
   const tried = useRef(unanswered);
-  const setTried = (next: Unanswered | null) => {
-    tried.current = next;
-    onUnanswered(next);
+  type Holder = Parameters<typeof samePerson>[0];
+  const triedFor = (who: Holder) => tried.current.find((one) => samePerson(one, who));
+  /** What is known of a customer's try now: that it got no answer, or nothing any more. */
+  const setTried = (who: Holder, next: Unanswered | null) => {
+    const others = tried.current.filter((one) => !samePerson(one, who));
+    tried.current = next ? [...others, next] : others;
+    onUnanswered(tried.current);
   };
   useEffect(() => {
     tried.current = unanswered;
   }, [unanswered]);
-  /** The visit that shows, and since when: a late answer and a second try can both bring it. */
-  const showing = useRef<{ at: number; visitId: string } | null>(null);
   /** The code that typed digits led to: the barista has none to scan again. */
   const typed = useRef<string | null>(null);
   /** The visit whose undo got no answer. */
@@ -293,10 +298,15 @@ export function ShiftFlow({
 
   /** Off the scan result. A try of it that got no answer is not forgotten. */
   function leave(payload: string) {
-    toScanner(tried.current?.payload === payload ? noAnswer(tried.current) : undefined);
+    const open = stillOpen(tried.current, source.now());
+    toScanner(open.some((one) => one.payload === payload) ? noAnswer(open) : undefined);
   }
 
-  const shiftGone = () => onShiftGone(tried.current ? 'endedUnsure' : 'endedFirst');
+  /** The shift ended before what was tapped for this code. The scanner names older tries by itself. */
+  const shiftGone = (payload?: string) =>
+    onShiftGone(
+      tried.current.some((one) => one.payload === payload) ? 'endedUnsure' : 'endedFirst',
+    );
 
   /** A code or a visit the server refused: why, with the warning haptic. */
   function refuse(problem: Problem, retry?: () => void) {
@@ -313,8 +323,8 @@ export function ShiftFlow({
   }
 
   /** Shows a visit the server has. */
-  function added(at: number, result: Recorded, by: string | null, note?: string) {
-    const before = tried.current?.customerName === result.customerName ? tried.current : null;
+  function added(at: number, who: Holder, result: Recorded, by: string | null, note?: string) {
+    const before = triedFor(who);
     const visit = lastVisitFrom(
       { ...result, card: named(result.card) },
       by,
@@ -323,15 +333,13 @@ export function ShiftFlow({
     );
     // Kept even if the barista has moved on: it happened, and it can be undone.
     onLastVisit(visit);
-    if (before) setTried(null);
+    if (before) setTried(who, null);
     if (moved(at)) return;
-    if (showing.current?.at === at && showing.current.visitId === visit.visitId) return;
-    showing.current = { at, visitId: visit.visitId };
     haptics.success();
     // The drinks went on after a Redeem with no answer: their card now says what became of it.
     const redeemed =
       before?.what === 'redeem'
-        ? settle(before, { ...before, card: result.card }, before.at)
+        ? settle(before, { ...before, card: result.card }, source.now())
         : null;
     setView({ name: 'added', visit, repeat: result.repeat, note: note ?? redeemed?.text });
   }
@@ -353,7 +361,7 @@ export function ShiftFlow({
     if (moved(at)) return undefined;
 
     if (scan.status === 'error') {
-      if (scan.kind === 'shiftEnded') shiftGone();
+      if (scan.kind === 'shiftEnded') shiftGone(payload);
       else refuse(connectionProblem(scan.kind), retry);
       return undefined;
     }
@@ -363,12 +371,13 @@ export function ShiftFlow({
     }
     if (scan.alreadyRecorded) {
       // Recording a code that is already recorded writes nothing and returns the first result.
-      const mine = tried.current?.payload === payload;
+      const who = { ...scan, payload };
+      const mine = triedFor(who)?.payload === payload;
       const first = await recordVisit(source, shift.token, payload, 1);
-      if (first.status === 'recorded') added(at, first, mine ? shift.displayName : null);
+      if (first.status === 'recorded') added(at, who, first, mine ? shift.displayName : null);
       else if (moved(at)) return undefined;
       else if (first.status === 'error') {
-        if (first.kind === 'shiftEnded') shiftGone();
+        if (first.kind === 'shiftEnded') shiftGone(payload);
         else refuse(recordedProblem(first.kind), first.kind === 'network' ? retry : undefined);
       } else if (first.status === 'code_used' || first.status === 'undone') {
         refuse(scanProblem(first));
@@ -381,7 +390,9 @@ export function ShiftFlow({
     }
     haptics.success();
     const card = named(scan.card);
-    const earlier = tried.current ? settle(tried.current, scan, source.now()) : null;
+    const before = triedFor({ ...scan, payload });
+    const earlier = before ? settle(before, { ...scan, payload }, source.now()) : null;
+    if (before && earlier && !earlier.yet) setTried(before, { ...before, told: true });
     return { scan: { ...scan, card }, earlier };
   }
 
@@ -432,29 +443,26 @@ export function ShiftFlow({
     drinks: number,
   ): Promise<AddOutcome | undefined> {
     const at = turn.current;
-    const now = tried.current;
+    const who = { ...scan, payload };
+    const now = triedFor(who);
     const first = now?.what === 'add' && now.payload === payload ? now : null;
-    const result = await recordVisit(source, shift.token, payload, drinks, (late) => {
-      if (late.status === 'recorded') {
-        added(at, { ...late, repeat: false }, shift.displayName);
-      }
-    });
+    const result = await recordVisit(source, shift.token, payload, drinks);
     if (result.status === 'recorded') {
       // A second try whose first had gone through is an ordinary add, unless the number changed.
       const note =
         first && result.repeat && result.punchesAdded !== drinks
           ? firstTryCounted(result.punchesAdded, drinks)
           : undefined;
-      added(at, { ...result, repeat: result.repeat && !first }, shift.displayName, note);
+      added(at, who, { ...result, repeat: result.repeat && !first }, shift.displayName, note);
       return undefined;
     }
     if (result.status === 'error') {
       if (mayHaveHappened(result) && !first) {
-        setTried({ ...whose(scan), payload, at: source.now(), what: 'add', drinks });
+        setTried(who, { ...whose(scan), payload, at: source.now(), what: 'add', drinks });
       }
       if (moved(at)) return undefined;
       if (result.kind === 'shiftEnded') {
-        shiftGone();
+        shiftGone(payload);
         return undefined;
       }
       haptics.warning();
@@ -462,7 +470,7 @@ export function ShiftFlow({
     }
     const unsure = first !== null && result.status === 'invalid_pass';
     // Any other answer settles the first try: it added nothing.
-    if (first && !unsure) setTried(null);
+    if (first && !unsure) setTried(who, null);
     if (moved(at)) return undefined;
     if (result.status === 'too_many_drinks') {
       haptics.warning();
@@ -479,15 +487,16 @@ export function ShiftFlow({
     reward: CardReward,
   ): Promise<RedeemOutcome | undefined> {
     const at = turn.current;
-    const now = tried.current;
+    const who = { ...scan, payload };
+    const now = triedFor(who);
     const first =
       now?.what === 'redeem' && now.payload === payload && now.reward.id === reward.id ? now : null;
     const result = await redeemReward(source, shift.token, payload, reward.id);
     if (result.status === 'error' && mayHaveHappened(result) && !first) {
-      setTried({ ...whose(scan), payload, at: source.now(), what: 'redeem', reward });
+      setTried(who, { ...whose(scan), payload, at: source.now(), what: 'redeem', reward });
     }
     const unsure = first !== null && result.status === 'invalid_pass';
-    if (first && result.status !== 'error' && !unsure) setTried(null);
+    if (first && result.status !== 'error' && !unsure) setTried(who, null);
     if (moved(at)) return undefined;
     if (result.status === 'redeemed') {
       haptics.success();
@@ -504,7 +513,7 @@ export function ShiftFlow({
       return undefined;
     }
     if (result.status === 'error' && result.kind === 'shiftEnded') {
-      shiftGone();
+      shiftGone(payload);
       return undefined;
     }
     haptics.warning();

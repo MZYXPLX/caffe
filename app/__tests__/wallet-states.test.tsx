@@ -25,6 +25,7 @@ let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
+  usePathname: () => '/wallet',
   useFocusEffect: () => {},
   Redirect: ({ href }: { href: string }) => {
     mockRouter.replace(href);
@@ -36,6 +37,12 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn(() => 'staging') }));
+let mockAuth: { status: string } | null = null;
+jest.mock('../src/lib/auth', () => ({
+  ...jest.requireActual('../src/lib/auth'),
+  useAuth: () => mockAuth,
+  useAuthIfAny: () => mockAuth,
+}));
 let mockOffline = false;
 jest.mock('../src/lib/connection', () => ({
   ...jest.requireActual('../src/lib/connection'),
@@ -61,6 +68,7 @@ beforeEach(async () => {
   jest.clearAllMocks();
   mockParams = {};
   mockCard = null;
+  mockAuth = null;
   mockOffline = false;
   await openBoard(BOARD);
 });
@@ -140,6 +148,23 @@ describe('From a kept copy', () => {
     expect(screen.getByTestId('redeem')).toBeDisabled();
   });
 
+  it('the reward says why its button waits while the copy is checked', async () => {
+    const card = boardWallet()!.cards.find((one) => one.brand.id === 'lantern')!;
+    mockCard = {
+      status: 'ready',
+      data: fromCopy(card as WalletCard, false),
+      updating: true,
+      savedAt: READ_AT,
+    };
+    mockParams = { cafe: 'lantern' };
+    await render(<RewardScreen />);
+    await settle();
+    expect(screen.getByTestId('redeem')).toBeDisabled();
+    expect(screen.getByTestId('redeem-off')).toHaveTextContent(
+      'Checking that your reward is still there.',
+    );
+  });
+
   it('what was fresh a moment ago is saved too, once the internet is gone', async () => {
     mockOffline = true;
     const card = boardWallet()!.cards.find((one) => one.brand.id === 'lantern')!;
@@ -159,6 +184,39 @@ describe('From a kept copy', () => {
     await settle();
     expect(mockRouter.replace).not.toHaveBeenCalled();
     expect(screen.getByTestId('no-card')).toBeTruthy();
+  });
+});
+
+describe('Signed out', () => {
+  const signIn = async () => {
+    expect(screen.queryByText(/first card|no card here/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+  };
+
+  it('the wallet asks them to sign in, and does not say that they have no card', async () => {
+    mockAuth = { status: 'signedOut' };
+    await list({ status: 'ready', data: null });
+    await signIn();
+    expect(mockRouter.push).toHaveBeenCalledWith('/sign-in?next=%2Fwallet');
+  });
+
+  it('so do a card and a reward, as from an old link', async () => {
+    mockAuth = { status: 'signedOut' };
+    mockCard = { status: 'ready', data: null };
+    mockParams = { cafe: 'lantern' };
+    for (const Page of [CardScreen, RewardScreen]) {
+      const view = await render(<Page />);
+      await settle();
+      await signIn();
+      await view.unmount();
+    }
+    expect(mockRouter.push).toHaveBeenCalledTimes(2);
+  });
+
+  it('somebody signed in with no card reads that the first drink starts one', async () => {
+    mockAuth = { status: 'signedIn' };
+    await list({ status: 'ready', data: null });
+    expect(screen.getByTestId('wallet-empty')).toBeTruthy();
   });
 });
 

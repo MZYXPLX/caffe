@@ -8,6 +8,7 @@ import RewardScreen from '../src/app/(tabs)/wallet/[cafe]/reward';
 import CardScreen from '../src/app/(tabs)/wallet/[cafe]/index';
 import WalletScreen from '../src/app/(tabs)/wallet/index';
 import RedeemScreen from '../src/app/redeem';
+import { RewardReady } from '../src/components/wallet/RewardReady';
 import { dataSource, type KnownCard, type WalletReward } from '../src/data';
 import {
   ferrow,
@@ -18,6 +19,7 @@ import {
 } from '../src/data/invented/cafes';
 import { counterUndoLast, currentWorld, setCounter, setTimeOfDay } from '../src/data/sim';
 import { COUNTER_DELAY_MS } from '../src/data/sim/counter';
+import { updateWorld } from '../src/data/sim/store';
 import { LOOKS } from '../src/data/invented/looks';
 import type { Brand, CardVisit } from '../src/data/types';
 import { getAppEnv } from '../src/lib/appEnv';
@@ -31,6 +33,8 @@ import {
   expiryNotice,
   firstSight,
   isExpired,
+  NOWHERE,
+  placeCard,
   punchCard,
   readyRewards,
   redeemHref,
@@ -646,6 +650,30 @@ describe('Reward ready (10.4)', () => {
     expect(mockRouter.push).not.toHaveBeenCalled();
   });
 
+  it('is never turned off by the listed hours for somebody who is there', async () => {
+    await openBoard('10.4 Reward ready, the café closed');
+    const lanternCard = boardWallet()!.cards.find((c) => c.brand.id === 'lantern')!;
+    const placed = { ...placeCard(lanternCard, NOWHERE), open: false };
+    const [reward] = readyRewards(lanternCard.rewards ?? [], NOW);
+    const onGet = jest.fn();
+    const page = (here: boolean) => (
+      <RewardReady
+        one={{ card: { ...placed, here }, reward: reward!, saved: false }}
+        now={NOW}
+        savedAt={null}
+        offline={false}
+        onClose={() => {}}
+        onGet={onGet}
+      />
+    );
+    const view = await render(page(false));
+    expect(screen.getByTestId('redeem')).toBeDisabled();
+    await view.rerender(page(true));
+    expect(screen.queryByTestId('redeem-off')).toBeNull();
+    await fireEvent.press(screen.getByTestId('redeem'));
+    expect(onGet).toHaveBeenCalledTimes(1);
+  });
+
   it('closes to where they came from', async () => {
     await show(RewardScreen, { cafe: 'lantern' });
     await fireEvent.press(screen.getByTestId('reward-close'));
@@ -741,6 +769,52 @@ describe('Redeem (10.5)', () => {
     expect(card).toMatchObject({ punches: 0, rewards: [] });
     await fireEvent.press(screen.getByTestId('reward-used-done'));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  /** The order that filled the card is undone at the counter: the server takes the reward back. */
+  const takeBack = () =>
+    act(async () => {
+      const at = new Date().toISOString();
+      updateWorld(({ loyalty }) => ({
+        loyalty: {
+          ...loyalty,
+          rewards: loyalty.rewards.map((r) =>
+            r.brandId === 'grove' && !r.redeemedAt ? { ...r, voidedAt: at } : r,
+          ),
+        },
+      }));
+    });
+
+  it('never says "used" of one that was taken back, also when a friend had filled the card', async () => {
+    const success = jest.spyOn(haptics, 'success');
+    await redeeming('grove-coffee', 'grove', AT_GROVE);
+    // Nothing in the card's own history says so: the visit was the friend's.
+    await takeBack();
+    await pass(0);
+    await pass(0);
+    expect(screen.getByTestId('reward-gone')).toHaveTextContent(
+      'The order that filled this card was taken back at the counter',
+    );
+    expect(success).not.toHaveBeenCalled();
+  });
+
+  it('says no more than it knows while the server cannot say, and then what became of it', async () => {
+    const success = jest.spyOn(haptics, 'success');
+    await redeeming('grove-coffee', 'grove', AT_GROVE);
+    const asked = jest.spyOn(dataSource(), 'rewardEnd').mockRejectedValue(new Error('no answer'));
+    await takeBack();
+    await pass(0);
+    await pass(0);
+    expect(screen.getByTestId('reward-gone')).toHaveTextContent('It is not on your card any more');
+    expect(success).not.toHaveBeenCalled();
+    asked.mockResolvedValue({ how: 'used', at: new Date(OPENED_AT - 60_000).toISOString() });
+    await act(async () => {
+      await setTimeOfDay(10 * 60 + 5);
+      updateWorld(({ loyalty }) => ({ loyalty: { ...loyalty } }));
+    });
+    await pass(0);
+    expect(screen.getByTestId('reward-gone')).toHaveTextContent(/^Used today, .*9:59.am$/);
+    expect(success).toHaveBeenCalledTimes(1);
   });
 
   it('says that its time is over when it ends while the code is open', async () => {
