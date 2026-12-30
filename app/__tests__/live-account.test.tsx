@@ -302,3 +302,21 @@ it('exports the person’s data as text, with only the parts they have', () => {
   expect(text).toContain('1 Dec 2026, October read: attended');
   expect(text).not.toContain('Rewards');
 });
+
+it('reads what is on now again when a push about a hangout comes, and for no other push', () => {
+  const read = { hangouts: jest.fn(), checkIn: jest.fn(), notices: jest.fn(), home: jest.fn() };
+  const stops = [
+    liveSource.watch(['account', 'hangouts'], read.hangouts),
+    liveSource.watch(['account', 'checkIn'], read.checkIn),
+    liveSource.watch(['account', 'notices'], read.notices),
+    liveSource.watch(['account', 'cards'], read.home),
+  ];
+  const times = () => Object.values(read).map((one) => one.mock.calls.length);
+  account.noticeArrived({ screen: 'card', cafeId: CAFE });
+  account.noticeArrived();
+  expect(times()).toEqual([0, 0, 2, 0]);
+  account.noticeArrived({ screen: 'hangout', hangoutId: CAFE });
+  account.noticeArrived({ screen: 'hangoutRequests', hangoutId: CAFE });
+  expect(times()).toEqual([2, 2, 4, 0]);
+  stops.forEach((stop) => stop());
+});
