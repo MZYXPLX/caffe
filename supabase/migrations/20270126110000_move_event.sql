@@ -295,7 +295,9 @@ as $$
     case a.access when 'full' then 'You have a place at ' || e.title || '.' else 'Verify to see where, and to be let in.' end,
     jsonb_build_object('screen', 'event', 'eventId', e.id), 'event_soon:' || e.id,
     p_push_title => m.name || ', ' || split_part(private.when_text(e.starts_at), ', ', 2),
-    p_push_body => case a.access when 'full' then 'You have a place at ' || e.title || '.' else 'Open the app to read more.' end)
+    -- A title that names the café stays off a locked screen.
+    p_push_body => case a.access when 'full' then 'You have a place at ' || private.shown_title(e, 'locked') || '.'
+      else 'Open the app to read more.' end)
     from public.events e
     join public.communities m on m.id = e.community_id
     join public.cafes c on c.id = e.cafe_id
