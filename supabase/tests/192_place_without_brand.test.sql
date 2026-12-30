@@ -57,7 +57,8 @@ select is(pg_temp.start(1, title, 201), 'CF186 place_in_title', 'refused: ' || t
   from unnest(array['Coffee at Thistle House', 'thistle on Sunday', 'Meet in Bracken Street']) title;
 select matches(pg_temp.start(1, 'Coffee on Sunday', 201), '^\{', 'a café without a card can be the place');
 select is(pg_temp.page(1) -> 'place' -> 'cafe' ->> 'name', 'Thistle House', 'who started it reads the café');
-select is(pg_temp.page(3) ->> 'area', 'Fern Side', 'somebody else the neighbourhood');
+select is(pg_temp.page(1) ->> 'area', 'Fern Side', 'and the neighbourhood');
+select is((select concat_ws(' ', p ->> 'area', p ->> 'city') from pg_temp.page(3) p), 'Fernville', 'somebody else the city alone: it is the only café in its neighbourhood');
 select is(pg_temp.page(3)::text ~* 'thistle|bracken|19200000-0000-4000-8000-000000000201', false, 'and nothing of the place');
 select matches(pg_temp.act(2, format('select public.ask_hangout(%L)', pg_temp.page(1) ->> 'id')), '^\{', 'asking to join');
 select is(pg_temp.page(2)::text ~* 'thistle|bracken', false, 'does not show it either');
@@ -68,7 +69,7 @@ select is((select string_agg(n.title || ' ' || n.body, ' / ') from public.notifi
 select matches(pg_temp.act(1, format('select public.cancel_hangout(%L)', pg_temp.page(1) ->> 'id')), '^\{', 'that one is off');
 select is(pg_temp.start(1, 'Chess at home', 999), '22023 cafe', 'a café nobody has is refused');
 select matches(pg_temp.act(1, format('select public.start_hangout(%L, %L, 4, false, null, %L, 12.001, 12.001)', 'Chess at home', now() + interval '1 day', 'House 77, Hidden Lane')), '^\{', 'a place that is no café');
-select is(pg_temp.page(3) ->> 'area', 'Fern Side', 'is in the neighbourhood of the nearest café, with a card or not');
+select is(pg_temp.page(1) ->> 'area', 'Fern Side', 'is in the neighbourhood of the nearest café, with a card or not');
 
 select * from finish();
 rollback;

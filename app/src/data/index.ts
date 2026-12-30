@@ -127,6 +127,7 @@ export * from './useFriends';
 export * from './types/chats';
 export * from './types/hangouts';
 export * from './useHangouts';
+export * from './near';
 export * from './useChats';
 export * from './types/payments';
 export * from './types/cardAsks';

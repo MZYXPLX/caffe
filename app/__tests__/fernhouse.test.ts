@@ -43,14 +43,16 @@ it('is on the map like any other, the second nearest (5.1)', async () => {
 it('has the general hours, which nobody confirmed, so it is never closing soon', async () => {
   const cafe = await fernhouse();
   expect(cafe).toMatchObject({ opens: 12 * 60, closes: 24 * 60, hoursConfirmed: false });
-  expect(hoursLine(cafe, 17 * 60)).toBe('Open until 12 am · Not confirmed');
+  expect(hoursLine(cafe, 17 * 60)).toBe('Open until 12\u00a0am · Not confirmed');
   expect(hoursStatus(cafe, 23 * 60 + 50)).toBe('open');
 });
 
 it('has a page with a few reviews and no card on it', async () => {
   const { details } = (await simSource.cafePage(ID))!;
   expect(details.rewardText).toBeNull();
-  expect(details.week).toEqual([{ days: 'Every day', hours: '12 pm to 12 am', today: true }]);
+  expect(details.week).toEqual([
+    { days: 'Every day', hours: '12\u00a0pm to 12\u00a0am', today: true },
+  ]);
   // It has sent no photos, and the page draws no place for them.
   expect(details.photos).toEqual([]);
   expect(details.reviews).toHaveLength(2);

@@ -12,14 +12,17 @@ import { EVENT_ACCESS_SECTIONS } from './eventAccess';
 import { PAYMENT_SECTIONS } from './payments';
 import { FRIENDS_SECTIONS } from './friends';
 import { HANGOUTS_SECTIONS } from './hangouts';
+import { HANGOUTS_NOW_SECTIONS } from './hangoutsNow';
 import type { Board, BoardSection } from './kit';
 import { MAP_SECTIONS } from './map';
+import { NEAR_SECTIONS } from './nearLine';
 import { ORGANISER_OWNER_SECTIONS } from './organiserOwner';
 import { outlineSections } from './outlines';
 import { OWNER_SECTIONS } from './owner';
 import { PEOPLE_SECTIONS } from './people';
 import { SEASON_SECTIONS } from './season';
 import { SIGN_IN_HOME_SECTIONS } from './signInHome';
+import { START_HANGOUT_SECTIONS } from './startHangout';
 import { STATES_SECTIONS } from './states';
 import { VERIFY_SECTIONS } from './verify';
 
@@ -28,6 +31,7 @@ export type { Board, BoardRoute, BoardSection } from './kit';
 /** Every board, in the sheet's page order. */
 const SHEET_SECTIONS: BoardSection[] = [
   ...MAP_SECTIONS,
+  ...NEAR_SECTIONS,
   ...SIGN_IN_HOME_SECTIONS,
   ...PEOPLE_SECTIONS,
   ...CAFE_SECTIONS,
@@ -35,6 +39,8 @@ const SHEET_SECTIONS: BoardSection[] = [
   ...FRIENDS_SECTIONS,
   ...CHATS_SECTIONS,
   ...HANGOUTS_SECTIONS,
+  ...START_HANGOUT_SECTIONS,
+  ...HANGOUTS_NOW_SECTIONS,
   ...(LEADERBOARD_SHOWN ? SEASON_SECTIONS : []),
   ...COMMUNITIES_SECTIONS,
   ...ORGANISER_OWNER_SECTIONS,

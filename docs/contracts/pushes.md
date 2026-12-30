@@ -78,7 +78,10 @@ values ('walk_in', null, 'work', true, '30 minutes');
 | `season` (not sent) | season | xp | no | 12 hours |
 | `event` | events | events | yes | 3 hours |
 | `community` | none | events | no | 12 hours |
-| `hangout` | none | events | yes | 12 hours |
+| `hangout` | hangouts | events | yes | 12 hours |
+| `hangout_soon` | hangouts | events | no | 90 minutes |
+| `hangout_message` | hangouts | messages | yes | 12 hours |
+| `friend_hangout` | friend_hangouts | events | yes | 30 minutes |
 | `payment` | none | events | yes | 12 hours |
 | `message` | none | messages | yes | 12 hours |
 | `walk_in` | none | work | yes | 30 minutes |
@@ -88,6 +91,10 @@ values ('walk_in', null, 'work', true, '30 minutes');
 | `team` | none | work | yes | 12 hours |
 
 Nothing about challenges or seasons is sent, listed or counted on the icon while `private.leaderboard_shown()` answers false (migration `20270117110000_quiet_xp.sql`): the Leaderboard is hidden at the launch, and XP is still counted.
+
+`friend_hangout` is "Ayesha started a hangout", with the café, on a locked screen too: the owner's rule for this one, and the only kind that says where somebody is. It is in the list, on the icon and in the export only while the person may know the café, and a push that waits is dropped as `taken back` when they may not any more (`hangouts.md`, "Notices"). A kind like it needs its check in the same four places: the policy on `notifications`, `private.badge_count`, `my_data` and `claim_pushes`.
+
+`hangout_message` is `message` for the chat of a hangout, so that it can have the switch of the hangouts.
 
 `card_here` is "Juniper now has a punch card", with the brand's reward as its line, to everybody who asked for a card there. It opens the café (`{"screen": "cafe", "cafeId": "..."}`). A trigger on `cafes` sends it: never call it yourself (`supabase/README.md`, "Asking for a punch card, and giving one"). An app from before shows it with a bell, and a tap only marks it as read.
 

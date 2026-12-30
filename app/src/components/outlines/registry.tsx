@@ -30,6 +30,7 @@ import {
   HangoutsOutline,
   RequestsOutline,
 } from './hangouts';
+import { HangoutNowOutline, HangoutOnOutline } from './hangoutNow';
 import { HomeOutline } from './home';
 import {
   AnnounceOutline,
@@ -146,8 +147,12 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   notifications: { 'your notifications': () => <NotificationsOutline /> },
   'person/[id]/index': { 'the page': () => <PersonOutline /> },
   'person/[id]/report': { 'the report': () => <ReportPersonOutline /> },
+  'hangouts/now': { 'your hangout': () => <HangoutNowOutline /> },
   'hangouts/start': { 'your new hangout': () => <HangoutFormOutline /> },
-  'hangouts/[id]/index': { 'the hangout': () => <HangoutOutline /> },
+  'hangouts/[id]/index': {
+    'the hangout': () => <HangoutOutline />,
+    'the hangout that is on': () => <HangoutOnOutline />,
+  },
   'hangouts/[id]/requests': { 'who asked to join': () => <RequestsOutline /> },
   'hangouts/[id]/change': { 'your hangout': () => <HangoutFormOutline change /> },
   'hangouts/[id]/report': { 'what you can report': () => <HangoutReportOutline /> },

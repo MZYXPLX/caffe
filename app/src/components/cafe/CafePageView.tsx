@@ -244,6 +244,7 @@ export function CafePageView({
           onTurnOnLocation={actions.onTurnOnLocation}
         />
       </View>
+      {here.sheets}
     </View>
   );
 }

@@ -185,7 +185,7 @@ describe('the line under the title', () => {
       'Gulberg III · 3 cafés with your card',
     );
     expect(subLine(off, NO_FILTERS, off.cafes)).toBe('Gulberg III · location is off');
-    expect(subLine(night, { ...NO_FILTERS, openNow: true }, [])).toBe('Gulberg III · 3:10 am');
+    expect(subLine(night, { ...NO_FILTERS, openNow: true }, [])).toBe('Gulberg III · 3:10\u00a0am');
     expect(subLine(data, { ...NO_FILTERS, events: true }, some(2))).toBe(
       'Gulberg III · 2 cafés with events this week',
     );
@@ -203,12 +203,12 @@ describe('opening hours', () => {
   });
 
   it('says it as the board does', () => {
-    expect(statusText(cafe('grove-coffee'), at(17))).toBe('Open until 6 pm');
-    expect(statusText(cafe('saltbox'), at(17))).toBe('Closed · opens 8 am');
-    expect(statusText(cafe('nightjar'), at(17))).toBe('Open until 1 am');
+    expect(statusText(cafe('grove-coffee'), at(17))).toBe('Open until 6\u00a0pm');
+    expect(statusText(cafe('saltbox'), at(17))).toBe('Closed · opens 8\u00a0am');
+    expect(statusText(cafe('nightjar'), at(17))).toBe('Open until 1\u00a0am');
     expect(statusText({ opens: 0, closes: at(24) }, at(3))).toBe('Open 24 hours');
-    expect(timeOfDay(at(24))).toBe('12 am');
-    expect(timeOfDay(at(7, 30))).toBe('7:30 am');
+    expect(timeOfDay(at(24))).toBe('12\u00a0am');
+    expect(timeOfDay(at(7, 30))).toBe('7:30\u00a0am');
   });
 });
 
@@ -235,7 +235,9 @@ describe('huts and labels', () => {
     const now = at(17);
     expect(labelText(cafe('juniper'), { now, focus: true, when: null })).toBe('Juniper');
     expect(labelText(cafe('juniper'), { now, focus: false, when: null })).toBe('Juniper · 7 min');
-    expect(labelText(cafe('juniper'), { now, focus: false, when: '9 pm' })).toBe('Juniper · 9 pm');
+    expect(labelText(cafe('juniper'), { now, focus: false, when: '9\u00a0pm' })).toBe(
+      'Juniper · 9\u00a0pm',
+    );
     expect(labelText(cafe('saltbox'), { now, focus: true, when: null })).toBe('Saltbox · Closed');
     expect(
       labelText(
@@ -247,19 +249,19 @@ describe('huts and labels', () => {
 
   it('gives every hut spoken words, never colour alone', () => {
     expect(spokenCafe(cafe('grove-coffee'), at(17))).toBe(
-      'Grove Coffee, your card, 4 min walk, open until 6 pm',
+      'Grove Coffee, your card, 4 min walk, open until 6\u00a0pm',
     );
     expect(spokenCafe(cafe('juniper'), at(17))).toBe(
-      'Juniper, counts toward your challenge, Try 3 partner cafés you have not visited, 7 min walk, open until 10 pm',
+      'Juniper, counts toward your challenge, Try 3 partner cafés you have not visited, 7 min walk, open until 10\u00a0pm',
     );
     expect(spokenCafe({ ...cafe('juniper'), challenge: false }, at(17))).toBe(
-      'Juniper, 7 min walk, open until 10 pm',
+      'Juniper, 7 min walk, open until 10\u00a0pm',
     );
     expect(spokenCafe(cafe('lantern'), at(17))).toBe(
-      'Lantern, your card, reward ready, 9 min walk, open until 11 pm',
+      'Lantern, your card, reward ready, 9 min walk, open until 11\u00a0pm',
     );
     expect(spokenCafe({ ...cafe('saltbox'), challenge: false }, at(17))).toBe(
-      'Saltbox, 10 min walk, closed, opens 8 am',
+      'Saltbox, 10 min walk, closed, opens 8\u00a0am',
     );
   });
 });
@@ -267,38 +269,43 @@ describe('huts and labels', () => {
 describe('the card over the map', () => {
   it('says the walk, the hours and the place in the order', () => {
     expect(focusMeta(cafe('grove-coffee'), at(17), 1, 10)).toEqual([
-      '4 min walk · Open until 6 pm · 1 of 10',
+      '4 min walk · Open until 6\u00a0pm · 1 of 10',
     ]);
     const oakline = off.cafes.find((c) => c.id === 'oakline')!;
     expect(focusMeta(oakline, at(17), 1, 11)).toEqual([
-      'Open until 11 pm · #1 in Gulberg · 1 of 11',
+      'Open until 11\u00a0pm · #1 in Gulberg · 1 of 11',
     ]);
     // On its own there is no order to have a place in.
-    expect(focusMeta(cafe('grove-coffee'), at(17), 1, 1)).toEqual(['4 min walk · Open until 6 pm']);
+    expect(focusMeta(cafe('grove-coffee'), at(17), 1, 1)).toEqual([
+      '4 min walk · Open until 6\u00a0pm',
+    ]);
   });
 
   it('gives hours nobody confirmed a line of their own (5.15)', () => {
     const general = { ...cafe('juniper'), hoursConfirmed: false };
     expect(focusMeta(general, at(17), 2, 10)).toEqual([
       '7 min walk · 2 of 10',
-      'Open until 10 pm · Not confirmed',
+      'Open until 10\u00a0pm · Not confirmed',
     ]);
     expect(focusMeta(general, at(17), 1, 1, true)).toEqual([
       '7 min walk',
-      'Open until 10 pm · Not confirmed',
+      'Open until 10\u00a0pm · Not confirmed',
     ]);
     expect(spokenCafe({ ...general, challenge: false }, at(17))).toBe(
-      'Juniper, 7 min walk, open until 10 pm, not confirmed',
+      'Juniper, 7 min walk, open until 10\u00a0pm, not confirmed',
     );
   });
 
   it('gives the walk and the hours a line each with large text, and leaves the order out (5.11)', () => {
     expect(focusMeta(cafe('grove-coffee'), at(17), 1, 10, true)).toEqual([
       '4 min walk',
-      'Open until 6 pm',
+      'Open until 6\u00a0pm',
     ]);
     const oakline = off.cafes.find((c) => c.id === 'oakline')!;
-    expect(focusMeta(oakline, at(17), 1, 11, true)).toEqual(['Open until 11 pm', '#1 in Gulberg']);
+    expect(focusMeta(oakline, at(17), 1, 11, true)).toEqual([
+      'Open until 11\u00a0pm',
+      '#1 in Gulberg',
+    ]);
   });
 
   it('says what the punch card gives until the person holds one (5.14)', () => {
@@ -350,12 +357,12 @@ describe('events', () => {
   const boards = eventsAt(data, 'nightjar')[0]!;
 
   it('says when: the time today, the day later this week', () => {
-    expect(eventWhen(margin, MONDAY)).toBe('9 pm');
+    expect(eventWhen(margin, MONDAY)).toBe('9\u00a0pm');
     expect(eventWhen(boards, MONDAY)).toBe('Thu');
     expect(eventDay(margin, MONDAY)).toBe('tonight');
     expect(weekday(5, MONDAY)).toBe('Sat');
-    expect(eventHours(margin)).toBe('9 to 11 pm');
-    expect(eventHours({ starts: at(11), ends: at(13) })).toBe('11 am to 1 pm');
+    expect(eventHours(margin)).toBe('9 to 11\u00a0pm');
+    expect(eventHours({ starts: at(11), ends: at(13) })).toBe('11\u00a0am to 1\u00a0pm');
   });
 
   it('counts against the places only when few are left', () => {

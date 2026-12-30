@@ -1,15 +1,6 @@
-// The menu of a whole chat: who is in it, mute, delete, report and block.
-import {
-  Ban,
-  Bell,
-  BellOff,
-  Flag,
-  LogOut,
-  Trash2,
-  UserMinus,
-  UserRound,
-  Users,
-} from 'lucide-react-native';
+// The menu of a whole chat: with a friend, mute, delete, report and block; of a hangout, mute, report and
+// leave (21.43), with who is in it behind its title.
+import { Ban, Bell, BellOff, Flag, Trash2, UserRound } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import type { Chat } from '../../data';
@@ -48,7 +39,7 @@ export function ChatMenu({
   onClear: () => void;
   onReportPerson: () => void;
   onBlock: () => void;
-  /** Only in the chat of a hangout: what its menu has more (21.14). */
+  /** Only in the chat of a hangout: what its menu has (21.43). */
   hangout?: {
     /** Null: they are not going any more, or it is over. */
     onLeave: (() => void) | null;
@@ -63,16 +54,51 @@ export function ChatMenu({
   const wrong = error ? <ErrorLine text={error} testID="chat-menu-error" /> : null;
   return (
     <>
-      <AskSheet visible={step === 'menu'} title={title} onClose={close} testID="chat-menu">
-        <View>
-          {chat.kind === 'group' ? (
+      <AskSheet
+        visible={step === 'menu' && chat.kind === 'group'}
+        untitled
+        title={title}
+        onClose={close}
+        testID="chat-menu"
+      >
+        <View style={styles.rows}>
+          <Choice
+            label={muted ? 'Turn its notifications on' : 'Mute this chat'}
+            disabled={busy}
+            onPress={onMute}
+            testID="chat-menu-mute"
+          />
+          {hangout ? (
+            <Choice label="Report" divider onPress={hangout.onReport} testID="chat-menu-report" />
+          ) : null}
+          {hangout?.onRemove ? (
             <Choice
-              icon={Users}
-              label="Who is here"
-              onPress={() => onStep('people')}
-              testID="chat-menu-people"
+              label="Remove someone"
+              divider
+              onPress={hangout.onRemove}
+              testID="chat-menu-remove"
             />
-          ) : person ? (
+          ) : null}
+          {hangout?.onLeave ? (
+            <Choice
+              label="Leave"
+              danger
+              divider
+              onPress={hangout.onLeave}
+              testID="chat-menu-leave"
+            />
+          ) : null}
+        </View>
+        {wrong}
+      </AskSheet>
+      <AskSheet
+        visible={step === 'menu' && chat.kind === 'friends'}
+        title={title}
+        onClose={close}
+        testID="chat-menu"
+      >
+        <View>
+          {person ? (
             <Choice
               icon={UserRound}
               label={`Open the page of ${person.name}`}
@@ -105,25 +131,6 @@ export function ChatMenu({
             onPress={() => onStep('report')}
             testID="chat-menu-report"
           />
-          {hangout?.onRemove ? (
-            <Choice
-              icon={UserMinus}
-              label="Remove someone"
-              divider
-              onPress={hangout.onRemove}
-              testID="chat-menu-remove"
-            />
-          ) : null}
-          {hangout?.onLeave ? (
-            <Choice
-              icon={LogOut}
-              label="Leave"
-              note="You leave the hangout and its chat."
-              divider
-              onPress={hangout.onLeave}
-              testID="chat-menu-leave"
-            />
-          ) : null}
           {person ? (
             <Choice
               icon={Ban}
@@ -225,22 +232,7 @@ export function ChatMenu({
               onPress={onReportPerson}
               testID="chat-report-person"
             />
-          ) : hangout ? (
-            <Button
-              variant="secondary"
-              icon={Flag}
-              label="Report the hangout or a person"
-              onPress={hangout.onReport}
-              testID="chat-report-hangout"
-            />
-          ) : (
-            <Button
-              variant="secondary"
-              label="See who is here"
-              onPress={() => onStep('people')}
-              testID="chat-report-people"
-            />
-          )}
+          ) : null}
           <Button
             variant="secondary"
             size="compact"
@@ -293,6 +285,8 @@ export function ChatMenu({
 }
 
 const styles = StyleSheet.create({
+  // The rows have their own room, over the first and under the last.
+  rows: { marginTop: -space[2], marginBottom: -space[3] },
   answers: { gap: 10 },
   person: {
     minHeight: tapTarget.regular + space[2],

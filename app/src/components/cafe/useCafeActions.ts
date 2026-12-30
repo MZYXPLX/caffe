@@ -2,7 +2,7 @@
 // show my card, plan or start a hangout here, ask for a punch card here, open the card. Each asks for sign-in
 // where it needs an account, and comes back to the café's page with the action done.
 import { useRouter, type Href } from 'expo-router';
-import { useRef, useState, type ReactNode } from 'react';
+import { createElement, Fragment, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 import { cardAsksData, hangoutsData, useCardAsks, type MapCafe } from '../../data';
@@ -11,6 +11,7 @@ import { hasCard, thanksForAsking } from '../../lib/cafe';
 import { failedText } from '../../lib/connection';
 import { hangoutPath, planPath } from '../../lib/hangouts';
 import { cardHref } from '../../lib/wallet';
+import { useStartHangout } from '../hangouts/now/useStartHangout';
 import { useHangoutAct } from '../hangouts/useHangoutAct';
 import { signInHref } from '../SignInGate';
 import { cafePath } from './cafePath';
@@ -18,11 +19,13 @@ import { cafePath } from './cafePath';
 export type CafeActions = {
   /** The code the barista scans (9.1). */
   onShowCard: () => void;
-  /**
-   * The form with this café filled in (21.3), after the Hangouts tab's own checks. "Start a hangout" too,
-   * until piece 4 brings its own.
-   */
+  /** The form with this café filled in (21.3), after the Hangouts tab's own checks. */
   onPlan: () => void;
+  /** Start one now, where they are checked in (21.27). */
+  onStart: () => void;
+  /** Their own that is on (21.28). */
+  onOpenHangout: () => void;
+  /** Why the form, or the sheet that starts one, did not open. */
   planError: string | null;
   /** Ask for a punch card here: once per person and café (8.15). */
   onAsk: () => void;
@@ -34,10 +37,15 @@ export type CafeActions = {
   sheets: ReactNode;
 };
 
-export function useCafeActions(cafe: Pick<MapCafe, 'id' | 'name' | 'slots'>): CafeActions {
+/** `onMap`: these are the buttons of the café's sheet over the map, where "Start a hangout" opens. */
+export function useCafeActions(
+  cafe: Pick<MapCafe, 'id' | 'name' | 'slots'>,
+  onMap = false,
+): CafeActions {
   const router = useRouter();
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const hangout = useHangoutAct();
+  const now = useStartHangout(cafe, onMap);
   const asks = useCardAsks(!hasCard(cafe));
   /** Asked a moment ago, before the list is read again. */
   const [sent, setSent] = useState(false);
@@ -74,7 +82,9 @@ export function useCafeActions(cafe: Pick<MapCafe, 'id' | 'name' | 'slots'>): Ca
         else hangout.first(() => router.push(planPath(cafe.id) as Href));
       });
     },
-    planError: hangout.error,
+    onStart: now.onStart,
+    onOpenHangout: now.onOpenHangout,
+    planError: hangout.error ?? now.error,
     onAsk: () => {
       if (signedOut) return signIn('ask');
       once(async () => {
@@ -94,6 +104,6 @@ export function useCafeActions(cafe: Pick<MapCafe, 'id' | 'name' | 'slots'>): Ca
       !signedOut && (sent || (asks.status === 'ready' && asks.data?.includes(cafe.id) === true)),
     askError,
     onCard: () => router.navigate(cardHref(cafe.id) as Href),
-    sheets: hangout.sheets,
+    sheets: createElement(Fragment, null, hangout.sheets, now.sheets),
   };
 }

@@ -120,8 +120,8 @@ select is((select string_agg(a.n || ' ' || a.what, ', ') from asked a
 select cmp_ok((select count(*) from asked a where a.answer !~ '^[0-9A-Z]{5}( |$)' and a.answer <> 'null'), '>', 40::bigint, 'most of them did answer');
 select is((select string_agg(p.oid::regprocedure::text, ', ' order by p.proname) from pg_proc p
             where p.pronamespace = 'public'::regnamespace and p.prosrc like '%private.check_ins%'
-              and p.proname not in ('check_in', 'share_check_in', 'leave_cafe', 'my_check_in', 'friends_at_cafes', 'my_data', 'my_home')), null,
-  'and no other public function reads the check-ins at all: my_home only asks whether the caller has one');
+              and p.proname not in ('check_in', 'share_check_in', 'leave_cafe', 'my_check_in', 'friends_at_cafes', 'my_data', 'my_home', 'start_hangout_now')), null,
+  'and no other public function reads the check-ins at all: my_home and start_hangout_now only ask for the caller''s own');
 select is((select count(*) from pg_publication_tables t where t.tablename = 'check_ins'), 0::bigint, 'they are not sent out live either');
 
 -- ---------------------------------------------------------------------------

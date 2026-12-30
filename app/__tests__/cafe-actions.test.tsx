@@ -123,15 +123,15 @@ describe('Ask for a punch card here', () => {
 });
 
 describe('Plan a hangout', () => {
-  it('opens the form with this café filled in, and Close comes back to it', async () => {
+  it('opens the form with this café filled in, and Back comes back to it', async () => {
     const view = await show('grove-coffee', '21.2 Hangouts tab, nothing open');
     await tap('cafe-second-action');
     // The Hangouts tab's own checks: the rules come before a first hangout.
     if (screen.queryByTestId('meeting-terms-accept')) await tap('meeting-terms-accept');
     expect(view.getPathname()).toBe('/hangouts/start');
     expect(screen.getByRole('header', { name: 'Plan a hangout' })).toBeOnTheScreen();
-    expect(screen.getByText(/^Grove Coffee, /)).toBeOnTheScreen();
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Close' }).at(-1)!);
+    expect(screen.getByLabelText(/^Where, Grove Coffee, /)).toBeOnTheScreen();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Back' }).at(-1)!);
     await settle();
     expect(view.getPathname()).toBe('/explore/cafe/grove-coffee');
   });
@@ -141,7 +141,7 @@ describe('Plan a hangout', () => {
     await tap('cafe-second-action');
     if (screen.queryByTestId('meeting-terms-accept')) await tap('meeting-terms-accept');
     expect(view.getPathname()).toBe('/hangouts/start');
-    expect(screen.getByText(/^Fernhouse, /)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Where, Fernhouse, /)).toBeOnTheScreen();
   });
 
   it('opens the hangout they have already, one at a time', async () => {

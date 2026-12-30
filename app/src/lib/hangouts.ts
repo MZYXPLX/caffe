@@ -21,8 +21,8 @@ export const personPath = (personId: string, hangoutId?: string, asked = false) 
     hangoutId ? `?hangout=${encodeURIComponent(hangoutId)}${asked ? '&ask=1' : ''}` : ''
   }`;
 
-/** The same for one that is not there, one for women, and one that is over: never why. */
-export const NOT_AVAILABLE = "This hangout isn't available to you.";
+/** The same for one that is not there, is not for them, or is over without them: never which. */
+export const NOT_AVAILABLE = "This hangout isn't available. It may be over.";
 
 /** "2027-01-03" as that day on the phone. */
 export function dayOfHangout(day: string): Date {
@@ -42,7 +42,7 @@ export function hangoutWhen(
   return startsAt ? `${name}, ${clock(date)}` : name;
 }
 
-/** The neighbourhood, or the city where it is far from every one with a partner café. */
+/** The neighbourhood, or the city where that would say too much. */
 export const hangoutArea = ({ area, city }: Pick<Hangout, 'area' | 'city'>): string => area ?? city;
 
 /** Null while it is not known. */
@@ -56,21 +56,16 @@ export function placesText({ placesLeft }: Pick<Hangout, 'placesLeft'>): string 
 export const openText = (h: Pick<Hangout, 'placesLeft' | 'starter'>): string | null =>
   [placesText(h), h.starter && `Started by ${h.starter.name}`].filter(Boolean).join(' · ') || null;
 
-/** What a row of Yours says about it, and whether it waits for the person. */
-export function yoursText(h: Hangout): { text: string | null; caution: boolean } {
-  if (h.status === 'on') return { text: 'Started', caution: false };
-  if (h.mine === 'starter' && h.waiting) {
-    return { text: `${h.waiting} waiting`, caution: true };
-  }
-  const text =
-    h.mine === 'starter'
-      ? `${h.going} of ${h.people} going`
-      : h.mine === 'going'
-        ? 'Going'
-        : h.mine === 'asked'
-          ? 'Request sent'
-          : null;
-  return { text, caution: false };
+/**
+ * "Hira is coming", "Hira and 1 other are coming" (21.31, 21.41). `going` is how many there are: somebody
+ * the starter hid is coming as well, and has no name here.
+ */
+export function comingText(names: readonly string[], going = names.length): string {
+  const [first] = names;
+  if (!first) return going === 1 ? '1 person is coming' : `${going} people are coming`;
+  const others = going - 1;
+  if (others < 1) return `${first} is coming`;
+  return `${first} and ${others} ${others === 1 ? 'other' : 'others'} are coming`;
 }
 
 export const waitingText = (n: number) =>
@@ -100,6 +95,8 @@ const REFUSED: Record<HangoutRefusal, string> = {
   contact: 'The title cannot have a phone number or a link in it.',
   day: ENOUGH_FOR_TODAY,
   one_open: 'You have a hangout to come already. One at a time.',
+  hangout_on: 'Your hangout is on already. One at a time.',
+  not_here: 'You are not checked in here any more. Check in again to start one.',
   full: 'Every place is taken.',
   declined: 'You cannot ask again for this hangout.',
   cancelled: 'This hangout is cancelled.',

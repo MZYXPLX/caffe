@@ -19,6 +19,9 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: 'Omar is here'
     timeout: 15000
+# A hangout for later can be planned from anywhere; one now is started once checked in.
+- assertVisible: 'Plan a hangout'
+- assertNotVisible: 'Start a hangout'
 # The question comes over the map, with nobody told yet.
 - tapOn: {id: cafe-main-action}
 - extendedWaitUntil:
@@ -35,7 +38,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: check-in-seen}
     timeout: 15000
-- assertVisible: {id: check-in-until, text: 'Until .* [ap]m'}
+- assertVisible: {id: check-in-until, text: 'Until .*.[ap]m'}
 - assertVisible: 'Start a hangout'
 - tapOn: {id: ive-left}
 - extendedWaitUntil:

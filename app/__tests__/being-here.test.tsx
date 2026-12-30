@@ -49,6 +49,7 @@ const mineAt = (cafeId: string, share: boolean | null) => ({
   until: '2026-12-15T11:30:00Z',
   share,
   on: true,
+  hangout: null,
 });
 
 describe('the words', () => {
@@ -222,10 +223,34 @@ describe('on the sheet over the map', () => {
     expect(mine()).toMatchObject([{ share: false, leftAt: null }]);
     expect(sheet().getByTestId('cafe-checked-in')).toBeOnTheScreen();
     expect(sheet().queryByTestId('check-in-ask')).toBeNull();
-    expect(bubbles('fernhouse')).toBeNull();
+    // They see themselves on their own map; what friends see is the server's to say.
+    expect(bubbles('fernhouse')).not.toBeNull();
     await tap('let-friends-see');
     expect(mine()).toMatchObject([{ share: true }]);
     expect(sheet().getByTestId('check-in-seen')).toBeOnTheScreen();
+  });
+
+  it('is gone with the account that signs out, also without internet', async () => {
+    await board(AT_FERNHOUSE);
+    await tap('cafe-main-action');
+    await tap('allow-friends');
+    expect(bubbles('fernhouse')).toBeOnTheScreen();
+    // Nobody can be asked any more: what this phone knew is all there is.
+    const spy = jest
+      .spyOn(dataSource().checkIn, 'mine')
+      .mockRejectedValue(new Error('No internet'));
+    mockAuth = { status: 'signedOut' };
+    await act(async () => setConnection('offline'));
+    await settle();
+    expect(bubbles('fernhouse')).toBeNull();
+    expect(sheet().queryByTestId('check-in-seen')).toBeNull();
+    expect(sheet().getByTestId('cafe-main-action')).toHaveTextContent('Check in');
+    // Nor does whoever signs in next see it.
+    mockAuth = { status: 'signedIn' };
+    await act(async () => setConnection('online'));
+    await settle();
+    expect(bubbles('fernhouse')).toBeNull();
+    spy.mockRestore();
   });
 
   it('is not made without internet, and nothing is sent later (9.11)', async () => {
@@ -251,7 +276,7 @@ describe('on the sheet over the map', () => {
     expect(sheet().getByTestId('cafe-second-action')).toHaveTextContent('Start a hangout');
   });
 
-  it('opens the hangout form with the café filled in', async () => {
+  it('starts one where they are checked in, on the same sheet', async () => {
     await openBoard('21.2 Hangouts tab, nothing open');
     await setLocation({ kind: 'cafe', cafeId: 'fernhouse' });
     await checkedIn('fernhouse', false);
@@ -259,8 +284,19 @@ describe('on the sheet over the map', () => {
     await fireEvent.press(sheet().getByText('Start a hangout'));
     await settle();
     if (screen.queryByTestId('meeting-terms-accept')) await tap('meeting-terms-accept');
+    expect(view.getPathname()).toBe('/explore');
+    expect(sheet().getByText('Start now')).toBeOnTheScreen();
+  });
+
+  it('plans one with the café filled in, before checking in', async () => {
+    await openBoard('21.2 Hangouts tab, nothing open');
+    await setLocation({ kind: 'cafe', cafeId: 'fernhouse' });
+    const view = await show('/explore?preview=selected&focus=fernhouse&at=1');
+    await fireEvent.press(sheet().getByText('Plan a hangout'));
+    await settle();
+    if (screen.queryByTestId('meeting-terms-accept')) await tap('meeting-terms-accept');
     expect(view.getPathname()).toBe('/hangouts/start');
-    expect(screen.getByText(/^Fernhouse, /)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Where, Fernhouse, /)).toBeOnTheScreen();
   });
 });
 

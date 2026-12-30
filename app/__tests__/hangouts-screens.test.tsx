@@ -1,6 +1,6 @@
 // Hangouts (21.1 to 21.20) through the real router on the simulated world: who sees what, starting one,
 // asking, answering, leaving, cancelling, reporting, and every board on the smallest phone.
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text, View } from 'react-native';
@@ -11,15 +11,25 @@ import ChangeHangoutScreen from '../src/app/hangouts/[id]/change';
 import HangoutScreen from '../src/app/hangouts/[id]/index';
 import ReportHangoutScreen from '../src/app/hangouts/[id]/report';
 import HangoutRequestsScreen from '../src/app/hangouts/[id]/requests';
-import StartHangoutScreen from '../src/app/hangouts/start';
+import PlanHangoutScreen from '../src/app/hangouts/start';
+import { closedAt } from '../src/components/hangouts/FormView';
+import { dataSource, type MapCafe } from '../src/data';
 import NotificationsScreen from '../src/app/notifications';
 import PersonScreen from '../src/app/person/[id]/index';
 import { AYESHA, BILAL_PAGE, MAHAM_PAGE, OMAR_PAGE } from '../src/data/invented';
-import { HANGOUTS_SECTIONS, MINE } from '../src/data/sim/boards/hangouts';
+import { HANGOUTS_SECTIONS, MINE, MINE_NOW, theirId } from '../src/data/sim/boards/hangouts';
 import { ASKS_MS } from '../src/data/sim/hangoutsSource';
 import { setConnection } from '../src/data/sim/connection';
 import { worldNow } from '../src/data/sim/counter';
-import { CHESS, SKETCHING, WALK } from '../src/data/sim/seed/hangouts';
+import {
+  CHESS,
+  FRIEND_NOW,
+  READING,
+  SKETCHING,
+  STRANGER_NOW,
+  WALK,
+  WOMEN_NOW,
+} from '../src/data/sim/seed/hangouts';
 import { hangoutById, tell } from '../src/data/sim/rules/hangouts';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { find, layOut, type Json, type Phone } from '../testing/layout';
@@ -58,7 +68,8 @@ const app = {
   index: Stub,
   '(tabs)/hangouts': HangoutsTab,
   'chats/[id]': ChatScreen,
-  'hangouts/start': StartHangoutScreen,
+  'hangouts/start': PlanHangoutScreen,
+  'hangouts/now': Stub,
   'hangouts/[id]/index': HangoutScreen,
   'hangouts/[id]/requests': HangoutRequestsScreen,
   'hangouts/[id]/change': ChangeHangoutScreen,
@@ -93,6 +104,11 @@ const off = (testID: string) => expect(screen.queryByTestId(testID)).toBeNull();
 const hangout = (id: string) => hangoutById(currentWorld()!, id)!;
 const own = () => currentWorld()!.hangouts.hangouts.find((h) => h.by === AYESHA.id);
 const written = () => JSON.stringify(screen.toJSON());
+/** The rows of a group in the tab, from the top, by what is said of each. */
+const rows = (group: string): string[] =>
+  within(screen.getByTestId(group))
+    .getAllByRole('button')
+    .map((row) => row.props.accessibilityLabel as string);
 
 beforeEach(() => {
   mockSignedOut = false;
@@ -100,30 +116,129 @@ beforeEach(() => {
 });
 
 describe('the tab', () => {
-  it('has yours first with who waits, then the open ones, and never a place', async () => {
+  it('has what is on now, then yours with who waits, then the ones to join', async () => {
     const view = await show('21.1 Hangouts tab');
-    on(`hangout-${MINE}`);
-    expect(
-      screen.getByLabelText(/^Coffee on Sunday.*You started it, 2 waiting$/),
-    ).toBeOnTheScreen();
-    on(`hangout-${WALK}`);
-    expect(written()).not.toMatch(/Grove Coffee|banyan/);
-    await tap('chip-Women only');
-    on(`hangout-${SKETCHING}`);
-    off(`hangout-${WALK}`);
-    // One at a time: Start opens the one she has.
+    const all = written();
+    const at = ['hangouts-now', 'hangouts-yours', 'hangouts-open'].map((id) =>
+      all.indexOf(`"${id}"`),
+    );
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(at[0]).toBeGreaterThan(0);
+    expect(rows('hangouts-yours')).toContainEqual(
+      expect.stringMatching(/^Coffee on Sunday, .* · Grove Coffee, 2 people want to join$/),
+    );
+    expect(rows('hangouts-yours')).toContainEqual(
+      expect.stringMatching(/^Coffee and chess, Tomorrow, 4\spm · Grove Coffee, You're going$/),
+    );
+    // Somebody else's: the area, and the place never.
+    expect(rows('hangouts-open')[0]).toMatch(
+      /^A walk after work, .* · Gulberg III, \d places left · Started by Omar$/,
+    );
+    expect(all).not.toContain('banyan');
     await tap('hangouts-start');
+    // One at a time: the button opens the one she has.
     expect(view.getPathname()).toBe(`/hangouts/${MINE}`);
     on('hangout-one');
   });
 
-  it('shows somebody who is not checked the day and the area, and the way to be checked', async () => {
+  it('gives the café of a friend who has one on now, and the area of everybody else', async () => {
+    const view = await show('21.1 Hangouts tab');
+    const now = rows('hangouts-now');
+    expect(now).toContainEqual(
+      expect.stringMatching(/^Coffee and bad films, on now, Until .* · Fernhouse, 3 places left/),
+    );
+    expect(now.join()).not.toMatch(/Larkspur|Brambling/);
+    await tap(`hangout-${theirId(FRIEND_NOW)}`);
+    expect(view.getPathname()).toBe(`/hangouts/${theirId(FRIEND_NOW)}`);
+  });
+
+  it.each([
+    ['21.40 Hangouts tab, your own is on now', 'You started it'],
+    ['21.40 Hangouts tab, somebody asks to join yours', '1 person wants to join'],
+    ['21.41 Hangouts tab, your own is on, one going', 'Hira is coming'],
+    ['21.41 Hangouts tab, your own is on, two going', 'Hira and 1 other are coming'],
+  ])('%s: it is the first of all, with its café', async (label, says) => {
+    const view = await show(label);
+    expect(rows('hangouts-now')[0]).toMatch(
+      new RegExp(`^Coffee and a chat, on now, Until .* · Grove Coffee, ${says}$`),
+    );
+    await tap(`hangout-${MINE_NOW}`);
+    expect(view.getPathname()).toBe('/hangouts/now');
+  });
+
+  it('can plan one while another of hers is on', async () => {
+    const view = await show('21.40 Hangouts tab, your own is on now');
+    await tap('hangouts-start');
+    expect(view.getPathname()).toBe('/hangouts/start');
+    on('form-title');
+  });
+
+  it('narrows every group with the chips, and shows no heading without a row', async () => {
+    await show('21.1 Hangouts tab');
+    await tap('chip-Women only');
+    on(`hangout-${SKETCHING}`);
+    on(`hangout-${theirId(WOMEN_NOW)}`);
+    off(`hangout-${WALK}`);
+    off(`hangout-${theirId(STRANGER_NOW)}`);
+    off('hangouts-yours');
+    expect(screen.queryByText('Yours')).toBeNull();
+    // Both: nothing for women is planned for today, and one is on.
+    await tap('chip-Today');
+    off('hangouts-open');
+    on(`hangout-${theirId(WOMEN_NOW)}`);
+  });
+
+  it('shows somebody who is not checked the day and the area, and one way to be checked', async () => {
     const view = await show('21.1 Hangouts tab, not verified');
-    on('hangouts-verify');
+    expect(screen.getAllByText('Verify to join')).toHaveLength(1);
     off(`hangout-${SKETCHING}`);
-    expect(written()).not.toContain('Omar');
+    off(`hangout-${theirId(WOMEN_NOW)}`);
+    off('chip-Women only');
+    expect(written()).not.toMatch(/Women only/);
+    // No time, no places and no name.
+    expect(screen.getByTestId(`hangout-${WALK}`).props.accessibilityLabel).toMatch(
+      /^A walk after work, [^,·]+ · Gulberg III$/,
+    );
+    expect(screen.getByTestId(`hangout-${theirId(STRANGER_NOW)}`).props.accessibilityLabel).toMatch(
+      /^Best of three, Now · [^,·]+$/,
+    );
+    await tap('hangouts-verify-button');
+    expect(view.getPathname()).toBe('/verify');
+  });
+
+  it('checks somebody before the form opens', async () => {
+    const view = await show('21.1 Hangouts tab, not verified');
     await tap('hangouts-start');
     expect(view.getPathname()).toBe('/verify');
+    off('form-title');
+  });
+
+  it('says that the team is looking, with nothing to do', async () => {
+    await show('21.1 Hangouts tab, the team is checking you');
+    on('hangouts-verify');
+    off('hangouts-verify-button');
+  });
+
+  it('has the last list without internet: no place, nothing on now and no places left', async () => {
+    await show('21.1 Hangouts tab');
+    on('hangouts-now');
+    await act(async () => setConnection('offline'));
+    await settle();
+    on('saved-line');
+    off('hangouts-now');
+    on(`hangout-${WALK}`);
+    expect(written()).not.toMatch(/Grove Coffee|Fernhouse|places? left|want to join/);
+  });
+
+  it('follows the list while it is open', async () => {
+    await show('21.1 Hangouts tab');
+    on(`hangout-${READING}`);
+    updateWorld(({ hangouts }) => ({
+      hangouts: { ...hangouts, hangouts: hangouts.hangouts.filter((h) => h.id !== READING) },
+    }));
+    await settle();
+    off(`hangout-${READING}`);
+    on(`hangout-${WALK}`);
   });
 
   it('says why when the team has stopped somebody, with nothing to start', async () => {
@@ -132,10 +247,17 @@ describe('the tab', () => {
     off('hangouts-start');
   });
 
-  it('has one line and Start while there is none', async () => {
+  it('has the empty street and Plan while there is none, and no chips', async () => {
     await show('21.2 Hangouts tab, nothing open');
     on('hangouts-none');
+    expect(screen.getByTestId('hangout-scene', { includeHiddenElements: true })).toBeTruthy();
+    off('chip-Today');
     on('hangouts-start');
+  });
+
+  it('does not say that there is none while it cannot know', async () => {
+    await show('21.2 Hangouts tab, nothing open and no internet');
+    off('hangouts-none');
   });
 
   it('asks somebody signed out to sign in, and brings them back', async () => {
@@ -179,7 +301,7 @@ describe('one hangout, from outside', () => {
 
   it('gives one for women the same sentence as one that is not there', async () => {
     await show('21.6 Hangout page, not available to you');
-    expect(screen.getByText("This hangout isn't available to you.")).toBeOnTheScreen();
+    expect(screen.getByText("This hangout isn't available. It may be over.")).toBeOnTheScreen();
     expect(written()).not.toMatch(/women/i);
   });
 
@@ -235,7 +357,7 @@ describe('going', () => {
   });
 });
 
-describe('starting one', () => {
+describe('planning one', () => {
   it('goes from the tab to a yes: the form, the place, a request and the chat', async () => {
     const view = await show('21.1 Hangouts tab, none of your own');
     await tap('hangouts-start');
@@ -257,9 +379,12 @@ describe('starting one', () => {
     expect(screen.getByText(/The title says where it is/)).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByTestId('form-title'), 'Coffee and a book');
     await tap('form-send');
-    on('posted-hidden');
+    expect(screen.getByText("It's planned")).toBeOnTheScreen();
+    expect(screen.getByTestId('posted-when')).toHaveTextContent(/, at Grove Coffee$/);
     const { id } = own()!;
-    await tap('posted-see');
+    await tap('posted-done');
+    expect(view.getPathname()).toBe('/hangouts');
+    await tap(`hangout-${id}`);
     expect(view.getPathname()).toBe(`/hangouts/${id}`);
     on('hangout-place');
     await settle(ASKS_MS * 2);
@@ -282,35 +407,78 @@ describe('starting one', () => {
 
   it('takes another place with its area, and says only the area to the rest', async () => {
     await show('21.4 Pick the place');
-    expect(screen.getByTestId('place-use')).toBeDisabled();
+    // Typing a place clears the café that was picked.
+    expect(screen.getByTestId('place-use')).toBeEnabled();
     await fireEvent.changeText(screen.getByTestId('place-name'), 'My roof, house 12');
     await settle();
     expect(screen.getByTestId('place-use')).toBeDisabled();
     await tap('place-area');
     await tap('area-0');
     await tap('place-use');
-    expect(screen.getByText(/^My roof, house 12, ./)).toBeOnTheScreen();
+    expect(screen.getByTestId('form-place').props.accessibilityLabel).toMatch(
+      /^Where, My roof, house 12, ./,
+    );
     await tap('form-send');
-    on('posted-hidden');
+    expect(screen.getByTestId('posted-when')).toHaveTextContent(/, at My roof, house 12$/);
     expect(own()!.place).toMatchObject({ kind: 'elsewhere', name: 'My roof, house 12' });
   });
 
   it('offers women only to women, and no time that has passed', async () => {
-    await show('21.3 Start a hangout, as a woman');
+    await show('21.3 Plan a hangout, as a woman');
     on('form-who-women');
-    await show('21.3 Start a hangout, as a man');
+    await show('21.3 Plan a hangout, as a man');
     off('form-who-women');
-    await show('21.3 Start a hangout, a time that has passed');
+    await show('21.3 Plan a hangout, a time that has passed');
     expect(screen.getByText('Pick a time that is still to come')).toBeOnTheScreen();
     expect(screen.getByTestId('form-send')).toBeDisabled();
   });
 
   it('keeps what was typed when it did not get there', async () => {
-    await show('21.3 Start a hangout, filled in');
+    await show('21.3 Plan a hangout, filled in');
     await act(async () => setConnection('offline'));
     await tap('form-send');
     on('form-error');
     expect(screen.getByTestId('form-title').props.value).toBe('Coffee on Sunday');
+    expect(screen.getByTestId('form-place').props.accessibilityLabel).toContain('Grove Coffee');
+  });
+
+  it('has the café it was opened from filled in, and its name beside the arrow back', async () => {
+    await show('21.3 Plan a hangout, from a café');
+    expect(screen.getByTestId('form-place').props.accessibilityLabel).toMatch(
+      /^Where, Fernhouse, /,
+    );
+    expect(screen.getAllByText('Fernhouse')).toHaveLength(2);
+    expect(screen.getByText('Only people you accept see the café.')).toBeOnTheScreen();
+  });
+
+  it('opens the one she has when she comes by a link, and never the form', async () => {
+    const view = await show('21.3 Plan a hangout, you have one already');
+    expect(view.getPathname()).toBe(`/hangouts/${MINE}`);
+    on('hangout-one');
+    off('form-title');
+  });
+
+  it('sends somebody who is not checked to the check, and never to the form', async () => {
+    const view = await show('21.3 Plan a hangout, not verified');
+    expect(view.getPathname()).toBe('/verify');
+    off('form-title');
+  });
+
+  it('asks somebody signed out to sign in', async () => {
+    mockSignedOut = true;
+    const view = await renderRouter(app, { initialUrl: '/hangouts/start' });
+    await settle();
+    await fireEvent.press(screen.getByText('Sign in'));
+    await settle();
+    expect(view.getPathname()).toBe('/sign-in');
+  });
+
+  it('says how much of a long title is left, and takes no more', async () => {
+    await show('21.3 Plan a hangout, filled in');
+    expect(screen.queryByText(/of 60/)).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('form-title'), 'x'.repeat(58));
+    expect(screen.getByText('58 of 60')).toBeOnTheScreen();
+    expect(screen.getByTestId('form-title').props.maxLength).toBe(60);
   });
 });
 
@@ -323,6 +491,20 @@ describe('your own', () => {
     await tap('ask-accept');
     expect(view.getPathname()).toBe(`/hangouts/${MINE}/requests`);
     expect(hangout(MINE).guests).toEqual([BILAL_PAGE, OMAR_PAGE]);
+  });
+
+  it('has no buttons for somebody who was answered, before anything is read again', async () => {
+    await show('21.11 Requests');
+    const { hangouts } = dataSource();
+    const spy = jest.spyOn(hangouts, 'answer').mockImplementation(async (id, person) => {
+      const is = (await hangouts.requests(id))!;
+      return { ok: true, data: { ...is, waiting: is.waiting.filter((one) => one.id !== person) } };
+    });
+    await tap(`decline-${OMAR_PAGE}`);
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+    off(`accept-${OMAR_PAGE}`);
+    off(`decline-${OMAR_PAGE}`);
   });
 
   it('cannot take more than it has room for, and says so', async () => {
@@ -370,12 +552,44 @@ describe('your own', () => {
   });
 });
 
+describe('a café that is closed then', () => {
+  const NOON = new Date(2026, 11, 21, 12).getTime();
+  const cafe = { opens: 9 * 60, closes: 22 * 60 } as MapCafe;
+  it.each([
+    ['open', 21, cafe, false],
+    ['closed', 23, cafe, true],
+    // General hours are not its own.
+    ['not known to be closed', 23, { ...cafe, hoursConfirmed: false }, false],
+    // The phone knows today's hours only.
+    ['tomorrow, which it does not know', 47, cafe, false],
+  ])('is %s', (_, hour, which, closed) => {
+    const at = new Date(2026, 11, 21, hour).getTime();
+    expect(closedAt(which, at, NOON)).toBe(closed);
+  });
+});
+
+/** Omar's, on now at Fernhouse. */
+const omars = () => theirId(FRIEND_NOW);
+/** Only the hangouts change: nothing else in the world is told. */
+const over = (id: string) =>
+  updateWorld((world) => {
+    const is = hangoutById(world, id)!;
+    const until = new Date(worldNow(world) - 1000).toISOString();
+    const hangouts = world.hangouts.hangouts.filter((h) => h.id !== id);
+    return {
+      hangouts: {
+        ...world.hangouts,
+        hangouts: [...hangouts, { ...is, now: { ...is.now!, until } }],
+      },
+    };
+  });
+
 describe('a notice', () => {
   it.each([
     ['who asks', '/requests', '/requests'],
     ['the hangout', undefined, ''],
   ])('opens %s', async (_, path, opened) => {
-    await openBoard('21.5 Hangout posted');
+    await openBoard('21.5 Hangout planned');
     const told = { title: 'Something about it', path, from: OMAR_PAGE, list: 'asks to join' };
     updateWorld((world) => ({
       inbox: tell(world.inbox, hangoutById(world, MINE)!, [AYESHA.id], told, worldNow(world)),
@@ -401,6 +615,54 @@ describe('a report', () => {
     await tap('hide-part-yes');
     expect(hangout(CHESS).guests).toEqual([MAHAM_PAGE]);
     expect(view.getPathname()).toBe('/hangouts');
+  });
+
+  const NOTE = 'He was not at the table';
+  async function writeAboutNow() {
+    await openBoard('21.1 Hangouts tab');
+    await renderRouter(app, { initialUrl: `/hangouts/${omars()}/report` });
+    await settle();
+    await fireEvent.changeText(screen.getByTestId('report-note'), NOTE);
+  }
+
+  it('stays when the hangout is over while it is written, and is sent', async () => {
+    await writeAboutNow();
+    await act(async () => over(omars()));
+    await settle();
+    expect(screen.getByTestId('report-note')).toHaveProp('value', NOTE);
+    await tap('report-send');
+    on('person-report-sent');
+    expect(currentWorld()!.hangouts.reports).toMatchObject([{ hangoutId: omars(), note: NOTE }]);
+  });
+
+  it('keeps what was written while there is no internet', async () => {
+    await writeAboutNow();
+    await act(async () => setConnection('offline'));
+    await settle();
+    expect(screen.getByTestId('report-note')).toHaveProp('value', NOTE);
+    await act(async () => setConnection('online'));
+    await settle(3000);
+    expect(screen.getByTestId('report-note')).toHaveProp('value', NOTE);
+  });
+
+  it('is about somebody who left while it was written', async () => {
+    await show('21.19 Report a hangout');
+    await tap('report-person');
+    await tap(`report-who-${MAHAM_PAGE}`);
+    await act(async () =>
+      updateWorld(({ hangouts }) => ({
+        hangouts: {
+          ...hangouts,
+          hangouts: hangouts.hangouts.map((h) =>
+            h.id === CHESS ? { ...h, guests: h.guests.filter((id) => id !== MAHAM_PAGE) } : h,
+          ),
+        },
+      })),
+    );
+    await settle();
+    expect(screen.getByText('Maham is not told who reported it.')).toBeOnTheScreen();
+    await tap('report-send');
+    on('person-report-sent');
   });
 
   it('is about somebody in it once one is picked', async () => {

@@ -91,6 +91,8 @@ A `CF` code has one meaning. A new job takes numbers that are not in this table 
 | `CF184` | `women` | Only a verified woman can make a hangout women-only | `hangouts.md` |
 | `CF185` | `going`, `who` | Fewer people than are going already, or who can ask is fixed | `hangouts.md` |
 | `CF186` | `place_in_title` | The title says where the hangout is | `hangouts.md` |
+| `CF187` | `hangout_on` | Their hangout is on now; `hint` is its id | `hangouts.md`, `check-in.md` |
+| `CF188` | `not_here` | They are not checked in there any more, so no hangout starts | `hangouts.md` |
 | `CF210` | `changed` | Another organiser changed the photos meanwhile | `communities.md` |
 | `CF211` | `organiser` | Whoever runs a community cannot leave it | `communities.md` |
 | `CF212` | `not_in` | No alerts without joining or following | `communities.md` |

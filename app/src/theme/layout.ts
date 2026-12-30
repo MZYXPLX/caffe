@@ -195,6 +195,8 @@ export const communityMarkSize = {
   list: 40,
   /** On Home, beside the next event. */
   card: 44,
+  /** In the list behind the line above the map (5.19). */
+  near: 36,
   page: 72,
 } as const;
 
@@ -262,6 +264,29 @@ export const explore = {
   listTop: 8,
   buttonsUnderBanner: 6,
   listTile: 40,
+} as const;
+
+/** The list behind the line above the map (5.18 to 5.21), and how much of the map it takes. */
+export const nearList = {
+  /** The circle in front of a row. */
+  mark: 36,
+  paddingTop: 10,
+  /** Whole, it stops this far under the top of the map. */
+  topGap: 16,
+  /** At its peek: at most this share of the map, and on a short one at least this. */
+  peekMost: 0.72,
+  peekLeast: 0.6,
+  /** A list this much taller than that shows all of itself. The front café has 30 to spare. */
+  slack: 24,
+  /** From this height on its title and its buttons stand still while the rows scroll, and with large text
+   * the button at its foot. */
+  staysFrom: 300,
+  staysFromLarge: 420,
+  /** Usual heights, until its parts are measured: a row, the head, the head with Verify, the foot. */
+  row: 76,
+  head: 66,
+  headLocked: 158,
+  foot: 80,
 } as const;
 
 /** The full café page (canvas 4e). */

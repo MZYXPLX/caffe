@@ -539,6 +539,8 @@ The 15-minute job:
 
 1. `lapse_requests`: `lapse_event_requests()`, the requests a café did not answer in 48 hours. The organisers and co-hosts are told, once per request (`20261223220000_lapsed_request_notice.sql`), unless it lapsed more than a day ago. A new time or café that lapses leaves the event as it was.
 2. `events_soon`: reminds the people going, 3 hours before an event, once per event. Who got a place in those 3 hours is not reminded, but is told of the place as always.
+3. `hangouts_soon`: reminds the starter and who is going, 2 hours before a planned hangout, once for each day it stands on.
+4. `friend_notices`: deletes "started a hangout" of hangouts that are over. Nobody reads those any more already.
 
 Days are days in Lahore. A late run still tells, with the days that are left ("ends in 6 days"). The notices are rows of `notifications`, whatever the person's switches say; the daily ones are written just after midnight, so a sender of pushes should wait for the morning. Rewards need no step to expire: every read compares `expires_at` with the time.
 
@@ -825,6 +827,23 @@ Migration `20270121100000_area_groups.sql`, test 205. Gulberg II and Gulberg III
 select set_config('request.jwt.claims', '{"role": "service_role"}', true);
 select public.team_set_area_group('Cavalry Ground', 'Cantt');
 ```
+
+**Before the launch, and whenever cafés are added or closed: look for a city that stands alone for one or two cafés.** Somebody who may not know where a hangout is reads the city alone when fewer than three cafés stand behind the neighbourhood and its group (`private.hangout_shown_area`). Everybody can work out from the list of cafés which ones those are. With fewer than three of them in a city, "Lahore" says which café it is. This has to find nothing:
+
+```
+select c.city, count(*) from public.cafes c
+ where c.status = 'live' and private.hangout_shown_area(c.area, c.city) is null
+ group by c.city having count(*) < 3;
+```
+
+If it finds a city, these are the neighbourhoods:
+
+```
+select distinct c.area, c.city from public.cafes c
+ where c.status = 'live' and private.hangout_shown_area(c.area, c.city) is null;
+```
+
+Give each of them the group of a neighbour with `team_set_area_group`, as above, so that the small neighbourhoods of that group have three cafés together or more, and ask the first question again. Neighbourhoods with three cafés or more of their own do not count for that: they say their own name.
 
 ### Search
 
@@ -1200,9 +1219,13 @@ Migrations `20270101100000_chat_tables.sql` to `20270101150000_chat_keeping.sql`
 
 ## Hangouts
 
-Migrations `20270102100000_hangout_tables.sql` to `20270102130000_hangout_safety.sql`, tests 125 to 129. The contract is `docs/contracts/hangouts.md`. Nothing to set up on a hosted project beyond the migrations.
+Migrations `20270102100000_hangout_tables.sql` to `20270102130000_hangout_safety.sql`, and `20270125100000_hangouts_now.sql` to `20270125130000_hangout_notices.sql` for one that starts now, tests 125 to 129 and 240 to 244. The contract is `docs/contracts/hangouts.md`. Nothing to set up on a hosted project beyond the migrations.
 
-**Where a hangout is** is in `private.hangout_places` and nowhere else, and `private.hangout_place(hangout, person)` is the only function that gives it to somebody. A new function, notice, export or page asks that one, and never the table. Tests 125 and 126 look for the place in everything a person who is not going can call.
+**Where a hangout is** is in `private.hangout_places` and nowhere else, and `private.hangout_place(hangout, person)` is the only function that gives it to somebody. A new function, notice, export or page asks that one, and never the table. Tests 125, 126 and 243 look for the place in everything a person who is not going can call.
+
+**One that is on now** has `ends_at`; a planned one has none. Every question about it goes by that time and by nothing a job writes: `private.hangout_is_now`. `private.hangouts.start_key` is the number the phone made for the call, and not the id.
+
+**Locks,** in this order, so that nobody waits in a circle: the people by their id (`private.lock_person` for the one who acts, `private.lock_hangout` for the others), then the check-in and the hangout, then who is in it, the chat and the notices. `private.lock_person` is `for no key update`: with `for update` two friends who start one at the same moment would wait to tell each other. Test 244 runs it from three connections.
 
 **When the team needs the place**, for example because somebody is in danger, it is in the SQL editor and not in the admin: `select h.title, h.starts_at, p.name, p.lat, p.lon, c.name as cafe from private.hangouts h join private.hangout_places p on p.hangout_id = h.id left join public.cafes c on c.id = p.cafe_id where h.id = '<id>'`. The id is in the report: `select thing, snapshot from private.people_reports where kind = 'hangout'`. It is deleted 30 days after the start.
 

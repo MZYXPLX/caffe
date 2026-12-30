@@ -198,7 +198,7 @@ function Bubble({
   );
 }
 
-const Shape = ({ size, children }: { size: BubbleSize; children: ReactNode }) => (
+export const Shape = ({ size, children }: { size: BubbleSize; children: ReactNode }) => (
   <Svg
     width={(BUBBLE.width + 2 * EDGE) * LARGER[size]}
     height={(BUBBLE.height + 2 * EDGE) * LARGER[size]}

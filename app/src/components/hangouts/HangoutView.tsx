@@ -36,7 +36,15 @@ import {
   Text,
   useLargeText,
 } from '../ui';
-import { HangoutFact, peopleText, PersonRow, SectionHead, styles as parts, Tag } from './parts';
+import {
+  HangoutFact,
+  peopleText,
+  PersonRow,
+  SectionHead,
+  styles as parts,
+  Tag,
+  VERIFY_ONCE,
+} from './parts';
 
 export type HangoutActions = {
   onBack: () => void;
@@ -74,7 +82,7 @@ export function HangoutView({
   waiting?: string[] | null;
   /** The person who looks: their picture, in their own row among who is going. */
   you: ReactNode;
-  /** Opened from Start a hangout: one at a time. */
+  /** Plan a hangout was tapped: one at a time. */
   one?: boolean;
   busy: boolean;
   error: string | null;
@@ -145,7 +153,7 @@ export function HangoutView({
         <NoticeBox
           icon={Clock}
           strong="One at a time."
-          text="This hangout of yours is still to come. You can start another one after it."
+          text="This hangout of yours is still to come. You can plan another one after it."
           testID="hangout-one"
         />
       ) : null}
@@ -358,9 +366,9 @@ function State({ page, check, busy, ...act }: Foot & { check: MyVerification['st
         />
       ) : (
         <>
-          <Note>Only people our team has checked can join a hangout, or see when it starts.</Note>
+          <Note>{VERIFY_ONCE}</Note>
           <Button
-            label="Verify it's you"
+            label="Verify to join"
             disabled={busy}
             onPress={act.onVerify}
             testID="hangout-verify"
@@ -370,9 +378,7 @@ function State({ page, check, busy, ...act }: Foot & { check: MyVerification['st
     case 'ask':
       return (
         <>
-          <Note>
-            {`${name} sees your first name, your photo and the communities you show, and answers each request. Phone numbers are never shared.`}
-          </Note>
+          <Note>{`${name} answers each request. Phone numbers are never shared.`}</Note>
           <Button label="Ask to join" disabled={busy} onPress={act.onAsk} testID="hangout-ask" />
         </>
       );
@@ -388,7 +394,8 @@ function State({ page, check, busy, ...act }: Foot & { check: MyVerification['st
           <Button
             variant="secondary"
             size="compact"
-            label="Withdraw"
+            label="Take it back"
+            accessibilityLabel="Take my request back"
             disabled={busy}
             onPress={act.onWithdraw}
             testID="hangout-withdraw"

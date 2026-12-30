@@ -30,6 +30,8 @@ type Tools = {
   signedInUser: (db: TypedSupabaseClient) => Promise<string | null>;
   /** The list or the settings changed: only the screens that show them read again. */
   noticesChanged: () => void;
+  /** The hangouts, and what is on now: who is at a café with them. */
+  hangoutsChanged: () => void;
   /** Something about the account itself changed. */
   changed: () => void;
 };
@@ -167,6 +169,7 @@ export function liveAccount({
   client,
   signedInUser,
   noticesChanged,
+  hangoutsChanged,
   changed,
 }: Tools): AccountSource {
   /** Runs `call` for the signed-in person and throws its error; `none` when nobody is. */
@@ -253,7 +256,10 @@ export function liveAccount({
     // When these do not reach the server the dots stay, which says it already.
     markNoticeRead: (id) => read((db) => db.rpc('mark_notification_read', { p_id: Number(id) })),
     markAllNoticesRead: () => read((db) => db.rpc('mark_all_notifications_read')),
-    noticeArrived: noticesChanged,
+    noticeArrived(about) {
+      noticesChanged();
+      if (about?.screen === 'hangout' || about?.screen === 'hangoutRequests') hangoutsChanged();
+    },
 
     async settings() {
       const [kept, allows] = await Promise.all([

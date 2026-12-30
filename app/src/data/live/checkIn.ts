@@ -11,7 +11,7 @@ import type {
 } from '../types/checkIn';
 import { friendPhotos, tagOf } from './friendPhotos';
 
-type DbError = { code?: string; details?: string | null };
+type DbError = { code?: string; details?: string | null; hint?: string | null };
 /** As the server gives it: `answer` is the number of the last answer about friends, 0 before any. */
 type CheckInJson = CheckIn & { answer?: number };
 
@@ -24,6 +24,7 @@ const REFUSALS: Record<string, CheckInRefusal> = {
   CF071: 'suspended',
   P0002: 'not_found',
   '55000': 'over',
+  CF187: 'hangout_on',
 };
 /** Null for an error that is not a refusal: it did not get there, and may be tried again. */
 export function checkInRefusalOf({ code = '', details }: DbError): CheckInRefusal | null {
@@ -31,25 +32,29 @@ export function checkInRefusalOf({ code = '', details }: DbError): CheckInRefusa
   return REFUSALS[code] ?? null;
 }
 
-const checkInOf = ({ id, cafe, at, until, share, on }: CheckIn): CheckIn => ({
+const checkInOf = ({ id, cafe, at, until, share, on, hangout }: CheckIn): CheckIn => ({
   id,
   cafe: { id: cafe.id, name: cafe.name, area: cafe.area },
   at,
   until,
   share,
   on,
+  hangout: hangout ? { id: hangout.id, title: hangout.title, waiting: hangout.waiting } : null,
 });
 
 export function liveCheckIn({
   client,
   signedInUser,
   checkInChanged,
+  nowChanged,
   cafesChanged,
 }: {
   client: () => TypedSupabaseClient | null;
   signedInUser: (db: TypedSupabaseClient) => Promise<string | null>;
   /** The screens that show where the person is read again, and whether they may review the café. */
   checkInChanged: () => void;
+  /** The same, and the hangouts: leaving a café ends the one that is on there. */
+  nowChanged: () => void;
   /** The café is gone: the map and the page read again. */
   cafesChanged: () => void;
 }): CheckInSource {
@@ -73,6 +78,7 @@ export function liveCheckIn({
   async function write(
     run: (db: TypedSupabaseClient) => PromiseLike<{ data: unknown; error: DbError | null }>,
     refused: (reason: CheckInRefusal) => void,
+    written: () => void = checkInChanged,
   ): Promise<CheckInResult> {
     const db = await signedIn();
     if (!db) return { ok: false, reason: 'signed_out' };
@@ -81,9 +87,10 @@ export function liveCheckIn({
       const reason = checkInRefusalOf(error);
       if (!reason) throw error;
       refused(reason);
-      return { ok: false, reason };
+      const hangoutId = (reason === 'hangout_on' && error.hint) || null;
+      return { ok: false, reason, ...(hangoutId ? { hangoutId } : {}) };
     }
-    checkInChanged();
+    written();
     return { ok: true, checkIn: heard(data as CheckInJson) };
   }
 
@@ -121,10 +128,20 @@ export function liveCheckIn({
       if (error) throw error;
       return data ? heard(data as CheckInJson) : null;
     },
-    checkIn: (cafeId, id) =>
+    checkIn: (cafeId, id, how) =>
       write(
-        (db) => db.rpc('check_in', { p_cafe_id: cafeId, p_id: id }),
-        (reason) => reason === 'not_found' && cafesChanged(),
+        (db) =>
+          db.rpc('check_in', {
+            p_cafe_id: cafeId,
+            p_id: id,
+            p_end_hangout: how?.endHangout ?? false,
+          }),
+        (reason) => {
+          if (reason === 'not_found') cafesChanged();
+          // Started on another phone: this one did not know of it.
+          if (reason === 'hangout_on') nowChanged();
+        },
+        nowChanged,
       ),
     share: answerInTurn,
     async leave(id) {
@@ -132,7 +149,7 @@ export function liveCheckIn({
       if (!db) return null;
       const { data, error } = await db.rpc('leave_cafe', { p_id: id });
       if (error) throw error;
-      checkInChanged();
+      nowChanged();
       return data ? heard(data as CheckInJson) : null;
     },
     async friends() {

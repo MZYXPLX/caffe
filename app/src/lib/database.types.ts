@@ -1999,7 +1999,10 @@ export type Database = {
         Returns: Json
       }
       chat_typing: { Args: { p_chat_id: string }; Returns: undefined }
-      check_in: { Args: { p_cafe_id: string; p_id: string }; Returns: Json }
+      check_in: {
+        Args: { p_cafe_id: string; p_end_hangout?: boolean; p_id: string }
+        Returns: Json
+      }
       check_pushes: { Args: { p_receipts: Json }; Returns: number }
       check_request: { Args: never; Returns: undefined }
       claim_pushes: { Args: { p_limit?: number }; Returns: Json }
@@ -2203,6 +2206,7 @@ export type Database = {
       }
       hangout_page: { Args: { p_hangout_id: string }; Returns: Json }
       hangout_requests: { Args: { p_hangout_id: string }; Returns: Json }
+      hangouts_near: { Args: never; Returns: Json }
       hide_person: { Args: { p_person_id: string }; Returns: undefined }
       hide_review_author: { Args: { p_review_id: string }; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
@@ -2648,6 +2652,16 @@ export type Database = {
           p_starts_at: string
           p_title: string
           p_women_only?: boolean
+        }
+        Returns: Json
+      }
+      start_hangout_now: {
+        Args: {
+          p_check_in_id: string
+          p_id: string
+          p_people: number
+          p_title: string
+          p_women_only: boolean
         }
         Returns: Json
       }
