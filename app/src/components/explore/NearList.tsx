@@ -122,7 +122,8 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
   const isLocked = access === 'verify';
   const isEmpty = rows.length === 0;
   // On a short map, and with large text, what stands still would leave the rows no room: it scrolls too.
-  const isPinned = !large && most.whole >= size.pinFrom;
+  const headStays = !large && most.whole >= size.staysFrom;
+  const footStays = most.whole >= (large ? size.staysFromLarge : size.staysFrom);
 
   // As tall as what is in it, until that is measured by the usual height of its parts.
   const [parts, setParts] = useState<{ head?: number; body?: number; foot?: number }>({});
@@ -132,7 +133,7 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
   const natural =
     size.paddingTop +
     (parts.head ?? (isLocked ? size.headLocked : size.head)) +
-    (parts.body ?? rows.length * size.row + (isPinned ? foot : size.head + foot));
+    (parts.body ?? rows.length * size.row + (headStays ? 0 : size.head) + foot);
   const tall = Math.min(Math.ceil(natural), most.whole);
   // A few pixels more than its peek are no reason to pull it up: then it is all there from the start.
   const peek = tall - most.peek <= size.slack ? tall : most.peek;
@@ -334,8 +335,8 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
                 >
                   <View style={styles.handle} />
                 </Pressable>
-                {isPinned ? title : null}
-                {isPinned ? toVerify : null}
+                {headStays ? title : null}
+                {headStays ? toVerify : null}
               </View>
             </GestureDetector>
             <ScrollView
@@ -344,10 +345,10 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
               showsVerticalScrollIndicator={scrolls}
               bounces={false}
               style={styles.scroller}
-              contentContainerStyle={{ paddingBottom: isPinned && plan ? foot : 0 }}
+              contentContainerStyle={{ paddingBottom: plan && footStays ? foot : 0 }}
               onContentSizeChange={(_, height) => measured('body', Math.ceil(height))}
             >
-              {isPinned ? null : (
+              {headStays ? null : (
                 <View style={styles.head}>
                   {title}
                   {toVerify}
@@ -372,15 +373,9 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
                   />
                 ),
               )}
-              {isPinned ? (
-                plan ? null : (
-                  <View style={styles.end} />
-                )
-              ) : (
-                (plan ?? <View style={styles.end} />)
-              )}
+              {plan ? footStays ? null : plan : <View style={styles.end} />}
             </ScrollView>
-            {isPinned && plan ? (
+            {plan && footStays ? (
               <Animated.View style={[styles.stays, still]}>{plan}</Animated.View>
             ) : null}
           </Animated.View>

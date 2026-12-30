@@ -278,8 +278,10 @@ export const nearList = {
   peekLeast: 0.6,
   /** A list this much taller than that shows all of itself. The front café has 30 to spare. */
   slack: 24,
-  /** From this height on its title and its buttons stand still while the rows scroll. */
-  pinFrom: 340,
+  /** From this height on its title and its buttons stand still while the rows scroll, and with large text
+   * the button at its foot. */
+  staysFrom: 300,
+  staysFromLarge: 420,
   /** Usual heights, until its parts are measured: a row, the head, the head with Verify, the foot. */
   row: 76,
   head: 66,
