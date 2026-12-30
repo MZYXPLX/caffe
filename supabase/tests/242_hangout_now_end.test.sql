@@ -297,7 +297,7 @@ select pg_temp.later(interval '8 days');
 select is(pg_temp.counted(28) || ', ' || pg_temp.counted(29) || ', ' || pg_temp.counted(28, 3), '1 1, 1 0, 1 1', 'which counts for both, started by one of them, and for others from the next week on');
 select is((select concat_ws(' | ', jsonb_array_length(d -> 'started'), d #>> '{started,0,title}', d #>> '{started,0,place}', (d #>> '{started,0,ends_at}') is not null) from (select private.my_hangouts_data(pg_temp.uid(28)) as d) x), '2 | Coffee and a chat | Paper Lantern | t', 'their export has them, with the end');
 select unalike(private.my_hangouts_data(pg_temp.uid(29))::text, '%Paper Lantern%', 'and that of who came does not say where');
-select pg_temp.short(pg_temp.act(29, format('select public.report_hangout(%L, ''Something else'')', pg_temp.h(28))));
+select is(pg_temp.short(pg_temp.act(29, format('select public.report_hangout(%L, ''Something else'')', pg_temp.h(28)))), 'ok', 'who came reports it');
 select unalike(coalesce((select string_agg(r.snapshot::text, ' ') from private.people_reports r), 'none'), '%Paper Lantern%', 'nor does the copy a report keeps');
 select isnt((select count(*)::integer from private.people_reports r where r.reporter_id = pg_temp.uid(29)), 0, 'which there is');
 select pg_temp.later(interval '22 days');

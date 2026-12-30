@@ -36,6 +36,7 @@ select is(pg_temp.mine(1), 'at Paper Lantern not asked for 120', 'and the check-
 
 -- Starting ------------------------------------------------------------------------------------------
 select pg_temp.later(interval '50 minutes');
+create temporary table ledgers as select (select count(*) from public.xp_ledger) as xp, (select count(*) from public.punch_ledger) as punches;
 create temporary table first as select pg_temp.start(1, 1, 1) as r;
 select is((select string_agg(k, ' ' order by k) from first, jsonb_object_keys(first.r::jsonb) k),
   'area button chat_id city coming day going guests id mine now people place places_left starter starts_at status title until verify waiting where women_only', 'it answers as hangout_page');
@@ -48,7 +49,7 @@ select is(pg_temp.mine(1), 'at Paper Lantern not asked for 120 Coffee and a chat
 select isnt((select r::jsonb ->> 'id' from first), pg_temp.uid(4001)::text, 'its id is its own: a call with the id of somebody else''s says nothing about it');
 select is((select concat_ws(' | ', c.title, c.closes_at = now() + interval '24 hours') from private.chats c where c.hangout_id = pg_temp.h(1)), 'Coffee and a chat | t', 'its chat closes 24 hours after the start');
 select is(pg_temp.chat(pg_temp.h(1)), '1', 'with the starter in it');
-select is((select count(*)::integer from public.xp_ledger) + (select count(*)::integer from public.punch_ledger), 0, 'no XP and no punches');
+select is((select concat_ws(' ', count(*), (select count(*) from public.punch_ledger)) from public.xp_ledger), (select concat_ws(' ', l.xp, l.punches) from ledgers l), 'no XP and no punches');
 
 -- The same call again
 select is(pg_temp.start(1, 1, 1, title => 'Something else', people => 8)::jsonb, (select r::jsonb from first), 'the same number again: the same hangout, whatever else is in the call');
@@ -96,7 +97,7 @@ select is(pg_temp.short(pg_temp.start(1, 101, 3)), 'ok', 'and start another');
 
 -- The limit is one for both kinds: 1 started three.
 select pg_temp.act(1, 'select public.leave_cafe()');
-select pg_temp.do_(1, 'cancel_hangout', pg_temp.p(1));
+select is(pg_temp.do_(1, 'cancel_hangout', pg_temp.p(1)), 'ok', 'the planned one is cancelled');
 select is(pg_temp.plan(1, 3), 'ok', 'the fourth, planned');
 select is(pg_temp.go(1, 2, 102) || ' ' || pg_temp.short(pg_temp.start(1, 102, 4)), 'ok ok', 'the fifth, now');
 select pg_temp.act(1, 'select public.leave_cafe()');
