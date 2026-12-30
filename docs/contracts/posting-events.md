@@ -25,7 +25,7 @@ For a verified organiser or co-host of the community. Answers:
 - `live` true: posted, people are told. False: the café is asked, and `answer_by` is until when.
 - `event_ids`: one, or the whole run (4 weekly, 3 monthly), the soonest first. The first is `p_id`.
 - `warnings`: `cafe`, `street`, both or nothing, when the title or the description names the café. Nothing is blocked.
-- **`p_id`** is made by the phone, once for each form it opens. The same id again gives the first answer, whatever the rest says and whatever has happened since, also when both come at the same moment.
+- **`p_id`** is made by the phone, once for each form it opens. The same id again gives the first answer, whatever the rest says and whatever has happened since, also when both come at the same moment. Only events of this community are looked at: with an id of another one the form is checked like any other, and the answer is `P0002` at its end.
 - **`p_note`** is for the café. Without a card nobody reads it, and it is not kept.
 - **`p_price`**: `{"price": 1500, "refund_rule": "until_24h", "refund_text": "", "method": "jazzcash", "account_name": "...", "account_number": "...", "bank": null}`, the arguments of `set_event_price` with the same checks. It holds for the whole run. Null is a free event. A price that is refused means that nothing is posted.
 
@@ -76,13 +76,15 @@ An error with the code, and the word in `details`.
 
 | What | Who | Notice |
 |---|---|---|
-| Live at once, or the café said yes | Members and followers, once for a run | "Margin Notes has a new event" |
+| Live at once, or the café said yes | Members and followers, once for a run. Live at once: the other hosts too | "Margin Notes has a new event" |
 | Live at once, or moved to another café without a card | The team, once for a run and café. Kind `team`, key `team_event:<run>:<café>`, target `{"screen": "event", "eventId": "..."}`: the admin finds the event by that id | "An event at a café without a punch card". A locked screen does not say which. |
-| Moved at once | Everybody going, waiting or asking | "October read has moved" |
+| Moved at once | Everybody going, waiting or asking, and the other hosts | "October read has moved" |
 | Posted with a price | The hosts | "October read has a price", and who set where people pay |
-| Three hours before | Everybody going | "Margin Notes at Fernhouse, 7 pm", "You have a place at October read." At every café: the counter has no part in it. |
+| The café answered, or did not in time | The hosts. Kind `organiser`, opens their events | "Juniper accepted October read", in the push too. A host who is not verified reads "The café accepted", in the list only |
+| Somebody walks in | The hosts, opens the event among theirs (`organiserEvent`) | "Ayesha is walking in"; the push says "Someone" |
+| Three hours before | Everybody going who is verified | "Margin Notes at Fernhouse, 7 pm", "You have a place at October read.", in the push too. At every café: the counter has no part in it. |
 
-The café's requests, its answers and what lapsed are as before. A co-host is told nothing when another host posts or moves an event at once: no café answers, and that is where it used to come from.
+The café's requests are as before. Who posts or moves an event is not told of it. Where a café is asked, the other hosts hear its answer and not "has a new event" as well.
 
 A time or café that changed at once counts as a change for `post_announcement`: the message about it is not the announcement of the day.
 

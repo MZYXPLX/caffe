@@ -21,7 +21,7 @@ select is(pg_temp.short(pg_temp.post(1, 1, 2, 'Paid read', 6, 18, pg_temp.price(
 select is((select count(*) || ' ' || string_agg(distinct concat_ws(' ', t.rs, t.refund_rule, t.refund_text, t.method, t.account_name, t.account_number, pg_temp.n(t.set_by), t.current), '; ') from private.event_terms t),
   '4 1500 until_24h Money back jazzcash Host Example 03001234567 1 t', 'the whole run has it');
 select is(pg_temp.act(8, format('select public.event_page(%L) -> ''price'' ->> ''rs''', pg_temp.e(1))), '1500', 'and people read it on the page');
-select is(pg_temp.who('new_event') || ', ' || pg_temp.who('team_event'), '4 5 6 7, 30', 'they are told once');
+select is(pg_temp.who('new_event') || ', ' || pg_temp.who('team_event'), '2 4 5 6 7, 30', 'they are told once');
 select is(pg_temp.told('pay_details'), '1: Paid read has a price / Person1 set where people pay. If that is not right, tell us at once. + 2: Paid read has a price / Person1 set where people pay. If that is not right, tell us at once.', 'the hosts hear who set where people pay');
 select is(pg_temp.pushed(2, 'pay_details'), 'About one of your events / Open the app to read it.', 'on a locked screen not a word of it');
 select is((select count(*) from public.notifications x where x::text ~ '03001234567|Host Example'), 0::bigint, 'the number is in no notice');

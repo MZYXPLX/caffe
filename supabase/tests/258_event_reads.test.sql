@@ -28,7 +28,7 @@ create function pg_temp.locked(e integer, area text) returns jsonb language sql 
 $$;
 select is(pg_temp.page(w.n, 1), pg_temp.locked(1, 'Model Town'), 'at a café without a card: ' || w.who)
   from (values (0, 'signed out'), (1, 'not verified'), (5, 'a host who is not verified'), (6, 'staff of another café, not verified'), (10, 'who worked at a café that lost its card')) w(n, who);
-select is(pg_temp.page(w.n, 2), pg_temp.locked(2, 'Gulberg III'), 'at a café with one: ' || w.who) from (values (0, 'signed out'), (1, 'not verified'), (5, 'a host who is not verified')) w(n, who);
+select is(pg_temp.page(w.n, 2), pg_temp.locked(2, 'Lahore'), 'at a café with one, where there are only two: ' || w.who) from (values (0, 'signed out'), (1, 'not verified'), (5, 'a host who is not verified')) w(n, who);
 select is(pg_temp.page(2, 1), pg_temp.locked(1, 'Model Town') || jsonb_build_object('verify', false, 'button', '{"kind": "going", "places_left": 10}'::jsonb,
     'starts_at', pg_temp.at(19), 'ends_at', pg_temp.at(21), 'going', 0, 'capacity', 10, 'places_left', 10, 'audience', 'open', 'approval', false, 'perk', 'none',
     'walk_ins', false, 'walk_in_open', false, 'price', null, 'payment', null, 'description', 'Bring a mug.', 'organiser', false, 'staff', false, 'here', null,
