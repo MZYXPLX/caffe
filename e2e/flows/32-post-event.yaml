@@ -13,7 +13,7 @@ appId: app.thecommotion.staging
     visible: {id: post-title}
     timeout: 15000
 - tapOn: {id: post-title}
-- inputText: 'An hour in the garden'
+- inputText: 'A page in the shade'
 - runFlow: common/hide-keyboard.yaml
 # Any café, found by its name.
 - scrollUntilVisible:
@@ -63,7 +63,7 @@ appId: app.thecommotion.staging
     visible: {id: event-page}
     timeout: 15000
 - scrollUntilVisible:
-    element: 'An hour in the garden'
+    element: 'A page in the shade'
     direction: UP
 - runFlow: common/back.yaml
 - extendedWaitUntil:
@@ -103,8 +103,8 @@ appId: app.thecommotion.staging
 - assertVisible: 'Waiting for Juniper, until .*'
 # Cancel the first one: it asks before, and it stays in the list as cancelled.
 - scrollUntilVisible:
-    element: 'An hour in the garden'
-- tapOn: 'An hour in the garden'
+    element: 'A page in the shade'
+- tapOn: 'A page in the shade'
 - extendedWaitUntil:
     visible: {id: manage-going}
     timeout: 15000
@@ -121,4 +121,5 @@ appId: app.thecommotion.staging
 - scrollUntilVisible:
     element: 'Over and cancelled'
 - scrollUntilVisible:
-    element: 'Cancelled'
+    element: 'A page in the shade'
+- assertVisible: 'Cancelled'

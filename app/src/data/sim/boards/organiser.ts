@@ -7,6 +7,7 @@ import { uuid } from 'expo';
 import {
   AYESHA,
   BOOK_SWAP_EVENT,
+  GARDEN_EVENT,
   HIRA,
   MARGIN_NOTES,
   MARGIN_NOTES_EVENT,
@@ -72,13 +73,13 @@ const at = (path: string, params: Record<string, string> = {}): BoardRoute => ({
 const manage = (eventId: string, path = '', params: Record<string, string> = {}) =>
   at(`/event/[eventId]${path}`, { eventId, ...params });
 
-/** Tonight's event a week later, 8 to 10 pm: what 13.8 draws after the start time is touched. */
-async function movedTime(): Promise<Record<string, string>> {
+/** An event a week later, from `hour` for two hours: what 13.8 draws after the start time is touched. */
+async function movedTime(id: string, hour: number): Promise<Record<string, string>> {
   const world = await loadWorld();
-  const event = world.communities.events.find((e) => e.id === MARGIN_NOTES_EVENT)!;
+  const event = world.communities.events.find((e) => e.id === id)!;
   const start = new Date(event.startsAt);
   start.setDate(start.getDate() + 7);
-  start.setHours(20, 0, 0, 0);
+  start.setHours(hour, 0, 0, 0);
   return {
     startsAt: String(start.getTime()),
     endsAt: String(start.getTime() + 2 * 3_600_000),
@@ -117,29 +118,27 @@ const GARDEN_HOUR = {
 };
 
 let sentId = '';
-/** Zara has just posted this one: from `starts` to `ends` o'clock, 12 days from today. */
-const justPosted =
-  (cafeId: string, words: { title: string; description: string }, starts: number, ends: number) =>
-  async () => {
-    await asZara();
-    const day = (await dayFrom(12)).getTime();
-    const done = await simCommunities.post({
-      ...words,
-      id: uuid.v4(),
-      communityId: MARGIN_NOTES,
-      cafeId,
-      startsAt: day + starts * 3_600_000,
-      endsAt: day + ends * 3_600_000,
-      capacity: 20,
-      audience: 'open',
-      approval: false,
-      walkIns: true,
-      repeat: 'none',
-      note: '',
-      price: null,
-    });
-    sentId = done.ok ? done.eventIds[0]! : '';
-  };
+/** Zara has just sent the November read to Juniper: 12 days from today, 7 to 9 pm. */
+async function justSent() {
+  await asZara();
+  const day = (await dayFrom(12)).getTime();
+  const done = await simCommunities.post({
+    ...NOVEMBER_READ,
+    id: uuid.v4(),
+    communityId: MARGIN_NOTES,
+    cafeId: JUNIPER,
+    startsAt: day + 19 * 3_600_000,
+    endsAt: day + 21 * 3_600_000,
+    capacity: 20,
+    audience: 'open',
+    approval: false,
+    walkIns: true,
+    repeat: 'none',
+    note: '',
+    price: null,
+  });
+  sentId = done.ok ? done.eventIds[0]! : '';
+}
 
 export const ORGANISER_SECTIONS: BoardSection[] = [
   {
@@ -194,12 +193,8 @@ export const ORGANISER_SECTIONS: BoardSection[] = [
       board('13.15 Who can come', asZara, () =>
         at('/post', { ...NOVEMBER_READ, cafe: JUNIPER, open: 'who' }),
       ),
-      board('13.16 It is on', justPosted(FERNHOUSE, GARDEN_HOUR, 16, 18), () =>
-        at('/post', { posted: sentId }),
-      ),
-      board('13.17 Sent to the café', justPosted(JUNIPER, NOVEMBER_READ, 19, 21), () =>
-        at('/post', { posted: sentId }),
-      ),
+      board('13.16 It is on', asZara, () => at('/post', { posted: GARDEN_EVENT })),
+      board('13.17 Sent to the café', justSent, () => at('/post', { posted: sentId })),
       board('13.6 Your events', asZara, () => at('')),
       board(
         '13.7 Manage one event, while it is on',
@@ -216,21 +211,17 @@ export const ORGANISER_SECTIONS: BoardSection[] = [
         '13.8 Change an event',
         async () => {
           await asZara();
-          moved = await movedTime();
+          moved = await movedTime(MARGIN_NOTES_EVENT, 20);
         },
         () => manage(MARGIN_NOTES_EVENT, '/change', moved),
       ),
       board(
         '13.8 Change an event, at a café without a card',
         async () => {
-          await justPosted(FERNHOUSE, GARDEN_HOUR, 16, 18)();
-          const day = (await dayFrom(13)).getTime();
-          moved = {
-            startsAt: String(day + 16 * 3_600_000),
-            endsAt: String(day + 18 * 3_600_000),
-          };
+          await asZara();
+          moved = await movedTime(GARDEN_EVENT, 17);
         },
-        () => manage(sentId, '/change', moved),
+        () => manage(GARDEN_EVENT, '/change', moved),
       ),
       board(
         '13.8 Change an event, less than 3 hours to go',

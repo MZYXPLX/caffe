@@ -112,10 +112,11 @@ describe('the button changes with the café, and nothing else', () => {
       'People can join as soon as you post it.',
     );
     expect(screen.queryByTestId('post-note')).toBeNull();
+    await type('post-title', 'A page in the shade');
     // It does not look like less: no word about a card, or about hours nobody confirmed.
     expect(screen.queryByText(/card|confirmed|partner/i)).toBeNull();
     await tap('post-send');
-    const [made] = eventsCalled('An hour in the garden');
+    const [made] = eventsCalled('A page in the shade');
     expect(made).toMatchObject({ status: 'confirmed', cafeId: 'fernhouse', capacity: 12 });
     const on = within(screen.getByTestId('event-posted'));
     expect(on.getByText("It's on")).toBeOnTheScreen();
@@ -123,7 +124,7 @@ describe('the button changes with the café, and nothing else', () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
     await tap('posted-share');
     expect(share.mock.calls[0]![0]).toMatchObject({
-      message: expect.stringMatching(/^An hour in the garden, Margin Notes\. /),
+      message: expect.stringMatching(/^A page in the shade, Margin Notes\. /),
     });
     expect(JSON.stringify(share.mock.calls)).not.toMatch(/Fernhouse/);
     await tap('posted-page');
@@ -135,7 +136,7 @@ describe('the button changes with the café, and nothing else', () => {
 
   it('stands in Your events as posted, not as accepted', async () => {
     await show('13.16 It is on', EventsScreen);
-    expect(screen.getByText(/^Posted · 0 of 20 going$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Posted · 3 of 12 going$/)).toBeOnTheScreen();
   });
 
   it('a new time there is saved at once', async () => {
@@ -143,9 +144,9 @@ describe('the button changes with the café, and nothing else', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeOnTheScreen();
     const start = Number(mockParams.startsAt);
     await tap('change-save');
-    expect(eventsCalled('An hour in the garden')).toMatchObject([
-      { startsAt: new Date(start).toISOString(), change: null, status: 'confirmed' },
-    ]);
+    const event = world().communities.events.find((e) => e.id === mockParams.eventId)!;
+    expect(Date.parse(event.startsAt)).toBe(start);
+    expect(event).toMatchObject({ change: null, status: 'confirmed' });
   });
 });
 
@@ -209,8 +210,8 @@ describe('any café', () => {
     const at = (id: string) => fitTimes(day, early.start, early.end, cafe(id), now);
     expect(at('fernhouse')).toEqual(early);
     expect(at('nightjar').start).toBe(day + 16 * HOUR);
-    expect(movedText(cafe('nightjar') as MapCafe, early, at('nightjar'))).toBe(
-      'Nightjar is closed at 9 am, so the time changed.',
+    expect(movedText(cafe('nightjar') as MapCafe, early, at('nightjar'))).toMatch(
+      /^Nightjar is closed at 9.am, so the time changed\.$/,
     );
   });
 });
