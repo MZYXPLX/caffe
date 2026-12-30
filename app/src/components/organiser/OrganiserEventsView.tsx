@@ -256,8 +256,10 @@ export const styles = StyleSheet.create({
     // The scale is about its middle: as wide as the row.
     alignSelf: 'stretch',
   },
+  /** The line with the people follows straight under it, however many lines either has. */
   eventShort: {
-    minHeight: tapTarget.regular,
+    marginTop: -space[1],
+    paddingTop: space[1],
     alignSelf: 'stretch',
   },
   /** Closer to the words over it than its tap area. */
@@ -273,7 +275,8 @@ export const styles = StyleSheet.create({
   },
   /** In the line right under the café: its tap area reaches over that one. */
   linkUp: {
-    marginTop: -18,
+    marginTop: -14,
+    paddingVertical: 14,
   },
   linkWords: {
     flexShrink: 1,

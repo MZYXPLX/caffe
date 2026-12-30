@@ -26,8 +26,11 @@ export type StepperProps = {
   min?: number;
   /** The café's limit per scan. Default 20 (D23). */
   max?: number;
-  /** 'large' is the staff scan result: 64 buttons around a Lora 34/40 number. */
-  size?: 'regular' | 'large';
+  /**
+   * 'large' is the staff scan result: 64 buttons around a Lora 34/40 number. 'small' is a row of a
+   * form (13.5): 48 buttons around a number of the size of its text.
+   */
+  size?: 'small' | 'regular' | 'large';
   /** What is being counted, read out with the value. */
   label?: string;
   /** Words for the buttons, read out by screen readers. */
@@ -37,6 +40,8 @@ export type StepperProps = {
   plain?: boolean;
   testID?: string;
 };
+
+const NUMBER = { small: 'body', regular: 'stepper', large: 'headline' } as const;
 
 /**
  * The drinks stepper in staff mode: two 56 buttons around the number, which is 22/28 with
@@ -65,19 +70,19 @@ export function Stepper({
   };
 
   return (
-    <View testID={testID} style={plain ? styles.plain : styles.box}>
+    <View testID={testID} style={[plain ? styles.plain : styles.box, size === 'small' ? styles.near : null]}>
       <StepButton
         icon="minus"
         label={decreaseLabel}
         disabled={atMin}
         plain={plain}
-        large={size === 'large'}
+        size={size}
         onPress={() => step(-1)}
         testID={testID ? `${testID}-less` : undefined}
       />
       {/* The number is also the adjustable control for screen readers: swipe up or down. */}
       <Text
-        variant={size === 'large' ? 'headline' : 'stepper'}
+        variant={NUMBER[size]}
         weight={plain ? 'semibold' : undefined}
         tabular
         accessible
@@ -100,7 +105,7 @@ export function Stepper({
         label={increaseLabel}
         disabled={atMax}
         plain={plain}
-        large={size === 'large'}
+        size={size}
         onPress={() => step(1)}
         testID={testID ? `${testID}-more` : undefined}
       />
@@ -112,7 +117,7 @@ function StepButton({
   icon,
   label,
   disabled,
-  large,
+  size,
   plain,
   onPress,
   testID,
@@ -120,7 +125,7 @@ function StepButton({
   icon: 'minus' | 'plus';
   label: string;
   disabled: boolean;
-  large: boolean;
+  size: NonNullable<StepperProps['size']>;
   plain: boolean;
   onPress: () => void;
   testID?: string;
@@ -137,8 +142,8 @@ function StepButton({
       {...focusHandlers}
       style={({ pressed }) => [
         styles.button,
-        large ? styles.large : null,
-        plain ? styles.outlined : null,
+        size === 'large' ? styles.large : size === 'small' ? styles.small : null,
+        plain && size !== 'small' ? styles.outlined : null,
         pressed ? styles.pressed : null,
         disabled ? styles.disabled : null,
         focused && !disabled ? focusRingStyle({ onBorder: true }) : null,
@@ -166,6 +171,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[3],
   },
+  near: {
+    gap: space[2],
+  },
   middle: {
     flex: 1,
   },
@@ -185,6 +193,10 @@ const styles = StyleSheet.create({
   large: {
     width: buttonHeight.staff,
     height: buttonHeight.staff,
+  },
+  small: {
+    width: tapTarget.regular,
+    height: tapTarget.regular,
   },
   pressed: {
     transform: [{ scale: PRESSED_SCALE }],
