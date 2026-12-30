@@ -25,6 +25,7 @@ import {
   notAddedCopy,
   previewLine,
   punchesBefore,
+  redeemLabel,
   redeemProblem,
   repeatNotice,
   rewardLine,
@@ -36,6 +37,7 @@ import {
   undoneNotice,
   undoRefusalCopy,
   undoTitle,
+  whenLine,
   type LastVisit,
 } from '../src/lib/staffCopy';
 import {
@@ -102,6 +104,7 @@ const reward = (id: string, expires = '2027-03-13T00:00:00+00:00') => ({
 const held = (punches: number, rewards: CardState['rewards'] = []): CardState => ({
   brandName: 'Larkspur',
   slots: 6,
+  gives: '1 free drink',
   punches,
   rewards,
 });
@@ -183,7 +186,7 @@ describe('card preview', () => {
     if (scan.status !== 'ok') throw new Error('not ok');
     expect(previewLine(scan.card, 1)).toBe('Adds 1 punch. Card goes to 5 of 6.');
     expect(previewLine(scan.card, 9)).toBe(
-      'Adds 9 punches. A reward will be ready and the card goes to 7 of 8.',
+      'Adds 9 punches. 1 free drink will be ready, and 7 punches go on a new card.',
     );
     expect(parseScan({ ...SCAN, new_card_slots: 6 })).toEqual(parseScan(SCAN));
   });
@@ -191,16 +194,16 @@ describe('card preview', () => {
   it('marks the cups punched and about to be', () => {
     expect(cardCups(held(4), 1)).toEqual({ have: 4, pending: 1 });
     expect(cardCups(held(4), 9)).toEqual({ have: 4, pending: 2 });
-    // A card that has just filled shows full while its reward waits: new punches start another.
-    expect(cardCups(held(0, [ready]), 2)).toEqual({ have: 6, pending: 0 });
+    // A card that filled is a reward and a new card at 0.
+    expect(cardCups(held(0, [ready]), 2)).toEqual({ have: 0, pending: 2 });
     expect(cardCups(held(1, [ready]), 2)).toEqual({ have: 1, pending: 2 });
   });
 
-  it('says when the punches go on a new card, after the reward', () => {
+  it('shows the new card beside a reward that waits', () => {
     const full = held(0, [ready]);
-    expect(cardLine(full)).toBe('Larkspur card full · 6 of 6');
-    expect(previewLine(full, 2)).toBe('Punches go on a new card after the reward.');
-    expect(previewLine(full, 6)).toMatch(/a reward will be ready/);
+    expect(cardLine(full)).toBe('Larkspur card 0 of 6');
+    expect(previewLine(full, 2)).toBe('Adds 2 punches. Card goes to 2 of 6.');
+    expect(previewLine(full, 6)).toMatch(/a free drink will be ready/);
     expect(rewardLine([ready])).toBe('Reward ready: 1 free drink');
     expect(rewardLine([ready, ready])).toBe('2 rewards ready: 1 free drink each');
   });
@@ -208,15 +211,30 @@ describe('card preview', () => {
   it.each<[number, number, string]>([
     [2, 2, 'Adds 2 punches. Card goes to 4 of 6.'],
     [4, 1, 'Adds 1 punch. Card goes to 5 of 6.'],
-    [4, 2, 'Adds 2 punches. Card goes to 6 of 6, a reward will be ready.'],
-    [4, 5, 'Adds 5 punches. A reward will be ready and the card goes to 3 of 6.'],
-    [4, 14, 'Adds 14 punches. 3 rewards will be ready and the card goes to 0 of 6.'],
+    [4, 2, 'Adds 2 punches. Card goes to 6 of 6, a free drink will be ready.'],
+    [4, 5, 'Adds 5 punches. 1 free drink will be ready, and 3 punches go on a new card.'],
+    [4, 3, 'Adds 3 punches. 1 free drink will be ready, and 1 punch goes on a new card.'],
+    [4, 14, 'Adds 14 punches. 3 free drinks will be ready.'],
   ])('from %i punches, adding %i', (punches, drinks, line) => {
     expect(previewLine(held(punches), drinks)).toBe(line);
   });
 
+  it("uses the café's own words for what a full card gives", () => {
+    const giving = (gives: string | null) => ({ ...held(4), gives });
+    expect(redeemLabel('1 free drink')).toBe('Redeem free drink');
+    expect(redeemLabel('1 slice of cake')).toBe('Redeem slice of cake');
+    expect(redeemLabel('Half off a cake')).toBe('Redeem reward');
+    expect(cardLine(giving('1 iced latte'))).toMatch(/· 2 more for an iced latte$/);
+    expect(cardLine(giving('Half off a cake'))).toMatch(/· 2 more for a reward$/);
+    expect(cardLine(giving(null))).toMatch(/· 2 more for a reward$/);
+    // It has no plural of its own to use.
+    expect(previewLine(giving('1 slice of cake'), 14)).toBe(
+      'Adds 14 punches. 3 rewards will be ready.',
+    );
+  });
+
   it('describes the card and the customer', () => {
-    expect(cardLine(held(4))).toBe('Larkspur card 4 of 6 · 2 more for a reward');
+    expect(cardLine(held(4))).toBe('Larkspur card 4 of 6 · 2 more for a free drink');
     expect(customerLine('+92 300 ••• 4567', '2026-09-03T10:00:00Z')).toMatch(
       /^\+92 300 ••• 4567 · member since 3 Sep/,
     );
@@ -261,7 +279,7 @@ describe('undo preview', () => {
   it('uses the customer name and says everything the undo takes back', () => {
     expect(undoTitle(VISIT_HELD)).toBe('Undo 2 punches for Ayesha?');
     expect(undoBody(VISIT_HELD)).toBe(
-      "Ayesha's Larkspur card goes back to 4 of 6 and the reward is removed. You cannot redo this.",
+      "Ayesha's Larkspur card goes back to 4 of 6, and the reward is removed. You cannot redo this.",
     );
     expect(undoBody({ ...VISIT_HELD, punchesAfter: 4, rewardsCreated: 0 })).toBe(
       "Ayesha's Larkspur card goes back to 2 of 6. You cannot redo this.",
@@ -275,7 +293,10 @@ describe('undo preview', () => {
   });
 
   it('describes the visit as added and the card after an undo', () => {
-    expect(addedLine(VISIT_HELD)).toBe('2 punches, 1 reward ready');
+    expect(addedLine(VISIT_HELD)).toBe('2 punches, card now 6 of 6, 1 reward ready');
+    expect(addedLine({ ...VISIT_HELD, punchesAdded: 12, rewardsCreated: 2 })).toBe(
+      '12 punches, 2 rewards ready',
+    );
     expect(addedLine({ ...VISIT_HELD, rewardsCreated: 0, punchesAfter: 4 })).toBe(
       '2 punches, card now 4 of 6',
     );
@@ -283,6 +304,17 @@ describe('undo preview', () => {
       '5 punches, 1 reward ready, new card at 3 of 6',
     );
     expect(undoneNotice('Ayesha Rana', 4, 6)).toBe("Undone. Ayesha's card is back to 4 of 6.");
+    expect(whenLine({ ...VISIT_HELD, by: 'Bilal Ahmed' })).toMatch(/ [ap]m by Bilal$/);
+    expect(whenLine({ ...VISIT_HELD, by: null })).toMatch(/ [ap]m$/);
+  });
+
+  it('says what became of the punches the payer had shared', () => {
+    expect(undoneNotice('Ayesha Rana', 4, 6, { back: 1, kept: 0 })).toBe(
+      "Undone. Ayesha's card is back to 4 of 6. The 1 punch they shared from this order is off the friend's card too.",
+    );
+    expect(undoneNotice('Ayesha Rana', 4, 6, { back: 0, kept: 2 })).toBe(
+      "Undone. Ayesha's card is back to 4 of 6. 2 punches they shared stay: the friend has used the reward.",
+    );
   });
 
   it('counts the 10 minutes down', () => {
@@ -314,19 +346,52 @@ describe('status copy', () => {
     scanProblem({ status: 'staff_here' }),
     connectionProblem('network'),
     connectionProblem('other'),
+    ...(['format', 'device', 'code'] as const).map((reason) =>
+      scanProblem({ status: 'invalid_pass', reason }, 'add'),
+    ),
+  ];
+  const rewards = [
+    redeemProblem({
+      status: 'already_redeemed',
+      redeemedAt: '2026-09-03T10:00:00Z',
+      cafeName: 'Elm',
+    }),
+    redeemProblem({ status: 'expired', expiresAt: '2026-09-03T10:00:00Z' }),
+    redeemProblem({ status: 'not_found' }),
+    redeemProblem({ status: 'not_this_customer' }),
+    redeemProblem({ status: 'other_brand' }),
   ];
 
   it('has a title and a message for every scan status', () => {
-    for (const problem of refusals) {
+    // Every one says that nothing was added, and none is a sentence that fits them all.
+    for (const problem of [...refusals, ...rewards]) {
       expect(problem.title).toBeTruthy();
-      expect(problem.message).toBeTruthy();
+      expect(problem.message).toMatch(/^Nothing was added\. \S/);
     }
-    expect(new Set(refusals.map((p) => p.message)).size).toBe(refusals.length);
+    const titles = refusals.slice(0, 8).map((p) => p.title);
+    expect(new Set(titles).size).toBe(titles.length);
+    expect(new Set(rewards.map((p) => p.title)).size).toBe(rewards.length);
+    for (const reason of ['format', 'device', 'code'] as const) {
+      expect(scanProblem({ status: 'invalid_pass', reason }, 'redeem').message).toMatch(
+        /^The reward was not used\. Ask them|^The reward was not used\. It changed/,
+      );
+    }
     expect(scanProblem({ status: 'undone' }).message).toContain('Ask them for the next code');
   });
 
+  it('says when a reward that was used just now was used', () => {
+    const now = new Date(2026, 11, 13, 20, 15);
+    const at = new Date(2026, 11, 13, 20, 14).toISOString();
+    expect(
+      redeemProblem({ status: 'already_redeemed', redeemedAt: at, cafeName: 'Larkspur' }, now)
+        .title,
+    ).toBe('Reward used today at 8:14 pm at Larkspur');
+  });
+
   it('has copy for every undo refusal', () => {
-    for (const status of UNDO_REFUSALS) expect(undoRefusalCopy[status]).toBeTruthy();
+    const lines = UNDO_REFUSALS.map((status) => undoRefusalCopy[status]);
+    expect(new Set(lines).size).toBe(UNDO_REFUSALS.length);
+    for (const line of lines) expect(line).toBeTruthy();
   });
 
   it('keeps to plain copy', () => {
@@ -339,7 +404,7 @@ describe('status copy', () => {
       noInviteLine,
       newCardLine(1),
       newCardLine(8),
-      redeemProblem({ status: 'other_brand' }),
+      ...rewards.flatMap((p) => [p.title, p.message]),
       tooManyDrinks(20),
       repeatNotice,
       undoBody(VISIT_HELD),
@@ -381,11 +446,11 @@ describe('reading the server answers', () => {
       expect(parseRedeem({ status })).toEqual({ status });
     }
     for (const bad of [null, {}, { status: 'ok' }, { status: 'surprise' }]) {
-      expect(parseScan(bad)).toEqual({ status: 'error', kind: 'other' });
-      expect(parseRecord(bad)).toEqual({ status: 'error', kind: 'other' });
-      expect(parseUndo(bad)).toEqual({ status: 'error', kind: 'other' });
-      expect(parseRedeem(bad)).toEqual({ status: 'error', kind: 'other' });
-      expect(parseAdd(bad)).toEqual({ status: 'error', kind: 'other' });
+      expect(parseScan(bad)).toEqual({ status: 'error', kind: 'unread' });
+      expect(parseRecord(bad)).toEqual({ status: 'error', kind: 'unread' });
+      expect(parseUndo(bad)).toEqual({ status: 'error', kind: 'unread' });
+      expect(parseRedeem(bad)).toEqual({ status: 'error', kind: 'unread' });
+      expect(parseAdd(bad)).toEqual({ status: 'error', kind: 'unread' });
     }
   });
 });
@@ -459,14 +524,14 @@ describe('a scan on the counter', () => {
     await scan();
     expect(await screen.findByText('Ayesha Rana')).toBeOnTheScreen();
     expect(screen.getByText(/\+92 300 ••• 4567 · member since 3 Sep/)).toBeOnTheScreen();
-    expect(screen.getByText('Larkspur card 4 of 6 · 2 more for a reward')).toBeOnTheScreen();
+    expect(screen.getByText('Larkspur card 4 of 6 · 2 more for a free drink')).toBeOnTheScreen();
     expect(screen.getByTestId('scan-preview')).toHaveTextContent(
       'Adds 1 punch. Card goes to 5 of 6.',
     );
     expect(screen.getByRole('button', { name: 'Add 1 punch' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('drinks-more'));
     expect(screen.getByTestId('scan-preview')).toHaveTextContent(
-      'Adds 2 punches. Card goes to 6 of 6, a reward will be ready.',
+      'Adds 2 punches. Card goes to 6 of 6, a free drink will be ready.',
     );
     expect(screen.getAllByTestId('cup-pending', HIDDEN)).toHaveLength(2);
 
@@ -475,7 +540,7 @@ describe('a scan on the counter', () => {
     expect(callsTo(fake, 'staff_record_visit')).toEqual([
       { p_shift_token: TOKEN, p_payload: PASS, p_drinks: 2 },
     ]);
-    expect(screen.getByText('2 punches, 1 reward ready')).toBeOnTheScreen();
+    expect(screen.getByText('2 punches, card now 6 of 6, 1 reward ready')).toBeOnTheScreen();
     expect(screen.getByText(/by Bilal$/)).toBeOnTheScreen();
     expect(screen.getByText('Undo is available for 10 more minutes')).toBeOnTheScreen();
 
@@ -574,10 +639,14 @@ describe('a scan on the counter', () => {
     await scan();
     await fireEvent.press(await screen.findByTestId('scan-add'));
     expect(await screen.findByTestId('scan-error')).toHaveTextContent(
-      'Could not reach Commotion. Tap Add again. The same code is never counted twice.',
+      'No answer from Commotion. Tap Add again: it is never added twice.',
     );
+    await fireEvent.press(screen.getByTestId('drinks-more'));
     await fireEvent.press(screen.getByTestId('scan-add'));
     expect(await screen.findByText('2 punches added for Ayesha Rana')).toBeOnTheScreen();
+    // It is the order that was asked for, not a code scanned twice.
+    expect(screen.queryByTestId('added-repeat')).toBeNull();
+    expect(screen.queryByTestId('added-note')).toBeNull();
     expect(callsTo(fake, 'staff_record_visit')).toHaveLength(2);
   });
 
@@ -616,7 +685,7 @@ describe('a scan on the counter', () => {
       await fireEvent.press(await screen.findByTestId('added-undo'));
       await fireEvent.press(screen.getByTestId('undo-yes'));
     }
-    expect(await screen.findByText(counterCopy.shiftEnded)).toBeOnTheScreen();
+    expect(await screen.findByText(counterCopy.shiftEndedFirst)).toBeOnTheScreen();
     expect(screen.getByTestId('counter-names')).toBeOnTheScreen();
   });
 
@@ -639,7 +708,9 @@ describe('a scan on the counter', () => {
     await fireEvent.press(await screen.findByTestId('scan-add'));
     await fireEvent.press(await screen.findByTestId('added-undo'));
     await fireEvent.press(screen.getByTestId('undo-yes'));
-    expect(await screen.findByTestId('undo-error')).toHaveTextContent(counterCopy.network);
+    expect(await screen.findByTestId('undo-error')).toHaveTextContent(
+      'No answer from Commotion. Tap Undo again: it never comes off twice.',
+    );
     expect(screen.getByTestId('added-undo')).toBeOnTheScreen();
   });
 
@@ -742,7 +813,7 @@ describe('the camera behind another screen', () => {
 
     mockPathname = '/counter';
     await again(fake);
-    expect(screen.getByTestId('scanner-camera').props.enableTorch).toBe(false);
+    expect(screen.getByTestId('scanner-camera').props.enableTorch).toBe(true);
     await scan();
     expect(await screen.findByTestId('scan-result')).toBeOnTheScreen();
   });
@@ -793,9 +864,10 @@ describe('a reward on the counter', () => {
   it('keeps the reward when the drinks are added instead', async () => {
     const fake = await onShift({ staff_scan: () => ({ data: FULL }) });
     await scan();
-    expect(await screen.findByText('Larkspur card full · 6 of 6')).toBeOnTheScreen();
+    expect(await screen.findByText('Larkspur card 0 of 6')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Redeem free drink' })).toBeOnTheScreen();
     expect(screen.getByTestId('scan-preview')).toHaveTextContent(
-      /^Punches go on a new card after the reward\./,
+      'Adds 1 punch. Card goes to 1 of 6.',
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Add 1 punch instead' }));
     expect(await screen.findByTestId('punches-added')).toBeOnTheScreen();
@@ -808,7 +880,9 @@ describe('a reward on the counter', () => {
       /^Reward used on 3 Sep( 2026)? at Elm Café$/,
     ],
     [{ status: 'expired', expires_at: '2026-09-03T10:00:00Z' }, /^This reward expired on 3 Sep/],
-    [{ status: 'other_brand' }, 'This reward cannot be used here'],
+    [{ status: 'other_brand' }, 'This reward is from another café'],
+    [{ status: 'not_found' }, 'This reward is gone'],
+    [{ status: 'not_this_customer' }, 'This reward is somebody else\u2019s'],
   ])('says why it could not be used, and still takes the order: %j', async (answer, words) => {
     const warning = jest.spyOn(haptics, 'warning');
     await onShift({
@@ -836,7 +910,7 @@ describe('a reward on the counter', () => {
     await scan();
     await fireEvent.press(await screen.findByTestId('scan-redeem'));
     expect(await screen.findByTestId('scan-error')).toHaveTextContent(
-      'Could not reach Commotion. Tap Redeem again. A reward is never used twice.',
+      'No answer from Commotion. Tap Redeem again: a reward is never used twice.',
     );
     await fireEvent.press(screen.getByTestId('scan-redeem'));
     expect(await screen.findByText('Reward redeemed: 1 free drink')).toBeOnTheScreen();
@@ -1073,7 +1147,7 @@ describe('a shift that ends while the server is asked', () => {
         await fireEvent.changeText(screen.getByTestId('add-phone'), '300 0000031');
         await fireEvent.press(screen.getByTestId('add-send'));
       }
-      expect(await screen.findByText(counterCopy.shiftEnded)).toBeOnTheScreen();
+      expect(await screen.findByText(counterCopy.shiftEndedFirst)).toBeOnTheScreen();
       expect(screen.getByTestId('counter-names')).toBeOnTheScreen();
       await unlockAgain();
       expect(screen.getByTestId('scanner-undo')).toBeOnTheScreen();

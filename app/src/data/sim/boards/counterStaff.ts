@@ -14,13 +14,15 @@ import {
 import { recordAt, redeemAt, worldNow } from '../counter';
 import { forLater } from '../counterPhone';
 import { beforeNext } from '../meanwhile';
-import { newUuid } from '../rules/auth';
+import { newSecret, newUuid } from '../rules/auth';
 import { answerEvent } from '../rules/communities';
+import { MAX_CODE_TRIES, makeCounterCode } from '../rules/counter';
 import { NOT_STARTED } from '../seed/verification';
 import { passPayload, readyRewardsOf, type Shift } from '../rules/loyalty';
+import { shareOptionsOf, sharePunches } from '../rules/shares';
 import { simulatedCodes } from '../scans';
 import { actOnWorld, resetWorld, updateWorld } from '../store';
-import { MINUTE_MS, windowOf } from '../time';
+import { MINUTE_MS, WINDOW_MS, windowOf } from '../time';
 import type { SimStaff, World } from '../types';
 import {
   GROVE,
@@ -87,6 +89,34 @@ async function noStaff() {
   });
 }
 
+/** Nobody signed in, and Hina's code for Grove as `change` leaves it: the code to type. */
+function setUpBoard(
+  label: string,
+  type: (code: string) => string,
+  change?: (now: number) => { tries?: number; expiresAt?: string },
+): Board {
+  return {
+    number: numberOf(label),
+    label,
+    open: async () => {
+      await resetWorld();
+      await playSignedOut();
+      const code = await actOnWorld((world) => {
+        const now = worldNow(world);
+        const { counter, made } = makeCounterCode(world.counter, HINA.id, GROVE, now);
+        const codes = (counter.codes ?? []).map((c) =>
+          c.code === made.code ? { ...c, ...change?.(now) } : c,
+        );
+        return { patch: { counter: { ...counter, codes } }, result: made.code };
+      });
+      return { pathname: '/counter-setup', params: { code: type(code) } };
+    },
+  };
+}
+
+/** One letter of it wrong, in the half that proves it. */
+const oneWrong = (code: string) => code.slice(0, 7) + (code.endsWith('A') ? 'B' : 'A');
+
 const BILAL: Shift = { cafeId: GROVE, staffId: 'bilal' };
 
 /** A number nobody in the world has: an invented customer, who has not used Commotion. */
@@ -112,6 +142,53 @@ export function visitAgo(
     return { patch, result: { scan, last: lastVisitFrom(record, 'Bilal Ahmed', null, at) } };
   });
 }
+
+/** Ayesha's code after the one she shows now. */
+const nextCode = (): Promise<string> =>
+  actOnWorld((world) => ({
+    patch: {},
+    result: ayeshaCode(world, worldNow(world) + WINDOW_MS),
+  }));
+
+/** Ayesha's phone has moved on: the code that was scanned is out of date. */
+const codeChanged = (world: World): Partial<World> => ({
+  auth: {
+    ...world.auth,
+    devices: world.auth.devices.map((d) =>
+      d.userId === AYESHA.id && d.revokedAt === null ? { ...d, secret: newSecret() } : d,
+    ),
+  },
+});
+
+/** Ayesha gives one punch of that order to a friend. */
+const shareOne = (visitId: string) =>
+  actOnWorld((world) => {
+    const now = worldNow(world);
+    const { friends } = shareOptionsOf(world, AYESHA.id, visitId, now)!;
+    const wishes = [{ personId: friends.find((f) => f.canReceive)!.id, punches: 1 }];
+    const { patch } = sharePunches(world, AYESHA.id, visitId, wishes, [], newUuid(), now);
+    return { patch: patch ?? {}, result: null };
+  });
+
+/** The reward goes with the order it came from, undone at another counter. */
+const rewardGone = (world: World): Partial<World> => ({
+  loyalty: {
+    ...world.loyalty,
+    rewards: world.loyalty.rewards.map((r) =>
+      r.userId === AYESHA.id && r.brandId === GROVE_BRAND && !r.redeemedAt
+        ? { ...r, voidedAt: new Date(worldNow(world)).toISOString() }
+        : r,
+    ),
+  },
+});
+
+/** Bilal's shift is over on the server, and his phone has not heard. */
+const shiftOver = (world: World, now: number): Partial<World> => ({
+  counter: {
+    ...world.counter,
+    shifts: world.counter.shifts.map((s) => ({ ...s, expiresAt: new Date(now).toISOString() })),
+  },
+});
 
 /** Ayesha's reward at Grove is used, there and then. */
 function useReward(world: World, now: number): Partial<World> {
@@ -239,6 +316,33 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
         pathname: '/counter-setup',
       })),
       board(
+        '15.1 Counter set-up, somebody is signed in',
+        () => playAsCustomer(HINA.id),
+        () => ({ pathname: '/counter-setup' }),
+      ),
+      board(
+        '15.1 Counter set-up, before they are signed out',
+        () => playAsCustomer(HINA.id),
+        () => ({ pathname: '/counter-setup', params: { code: 'K7P48QMX' } }),
+      ),
+      setUpBoard('15.12 Counter set-up, wrong code', oneWrong),
+      setUpBoard('15.12 Counter set-up, too many wrong tries', oneWrong, () => ({
+        tries: MAX_CODE_TRIES - 1,
+      })),
+      setUpBoard(
+        '15.12 Counter set-up, code out of date',
+        (code) => code,
+        (now) => ({ expiresAt: new Date(now - MINUTE_MS).toISOString() }),
+      ),
+      board(
+        '15.12 Counter set-up, no connection',
+        async () => {
+          await playSignedOut();
+          beforeNext('use_counter_code', 'offline');
+        },
+        () => ({ pathname: '/counter-setup', params: { code: 'K7P48QMX' } }),
+      ),
+      board(
         '15.1 Counter phone, the owner makes a code',
         () => playAsCustomer(HINA.id),
         () => ({ pathname: '/owner/[cafeId]/counter', params: { cafeId: GROVE } }),
@@ -248,6 +352,14 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
         params: { cafeId: GROVE },
       })),
       board('15.6 Counter, tap your name', atCounter, () => counter()),
+      board(
+        '15.6 Counter, the names did not load',
+        async () => {
+          await atCounter();
+          beforeNext('counter_staff', 'offline');
+        },
+        () => counter(),
+      ),
       board('15.7 Counter, locked after 10 minutes', atCounter, () => counter({ preview: 'idle' })),
       board('15.8 Counter, no staff yet', noStaff, () => counter()),
       board('15.9 Counter, enter your PIN', atCounter, () => counter({ staff: 'bilal' })),
@@ -265,6 +377,14 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
         '15.11 Counter, no PIN set',
         () => bilalHas(() => ({ pin: null })),
         () => counter(BILAL_PIN),
+      ),
+      board(
+        '15.11 Counter, PIN without a connection',
+        async () => {
+          await atCounter();
+          beforeNext('counter_unlock', 'offline');
+        },
+        () => counter({ staff: 'bilal', pin: '2222' }),
       ),
       board('15.10 Counter, shift ended', atCounter, () => counter({ preview: 'ended' })),
       board('15.2 Counter mode, how to turn it off', atCounter, () =>
@@ -287,7 +407,41 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
       shiftBoard('16.1 Scanner', async () => ({ last: (await visitAgo(3, 2)).last })),
       shiftBoard('16.2 Scanner, camera off', () => ({ cameraOff: true })),
       shiftBoard('16.3 Scan result', async () => ({ scan: await codeFor(AYESHA.name), drinks: 2 })),
+      shiftBoard('16.3 Scan result, past the end of the card', async () => ({
+        scan: await codeFor(AYESHA.name),
+        drinks: 5,
+      })),
+      shiftBoard('16.3 Scan result, two full cards', async () => ({
+        scan: await codeFor(AYESHA.name),
+        drinks: 14,
+      })),
+      shiftBoard('16.3 Add, no answer', async () => {
+        beforeNext('staff_record_visit', 'answerLost');
+        return { scan: await codeFor(AYESHA.name), drinks: 2, then: 'add' };
+      }),
+      shiftBoard('16.3 The next scan, after an Add with no answer', async () => {
+        beforeNext('staff_record_visit', 'answerLost');
+        return {
+          scan: await codeFor(AYESHA.name),
+          drinks: 2,
+          then: 'add',
+          next: await nextCode(),
+        };
+      }),
+      shiftBoard('16.1 Scanner, after an Add with no answer', async () => {
+        beforeNext('staff_record_visit', 'offline');
+        return { scan: await codeFor(AYESHA.name), drinks: 2, then: 'add', leave: true };
+      }),
       shiftBoard('16.4 Scan result, reward ready', async () => ({ scan: await rewardReady() })),
+      shiftBoard('16.4 Scan result, two rewards ready', async () => {
+        await visitAgo(60, 8);
+        return { scan: await codeFor(AYESHA.name) };
+      }),
+      shiftBoard('16.4 Redeem, no answer', async () => {
+        const scan = await rewardReady();
+        beforeNext('staff_redeem_reward', 'answerLost');
+        return { scan, then: 'redeem' };
+      }),
       shiftBoard('16.4 Reward redeemed', async () => ({
         scan: await rewardReady(),
         then: 'redeem',
@@ -296,10 +450,24 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
         last: (await visitAgo(3, 2)).last,
         show: 'last',
       })),
+      shiftBoard('16.9 Punches added, over the end of the card', async () => ({
+        last: (await visitAgo(3, 5)).last,
+        show: 'last',
+      })),
+      shiftBoard('16.9 Punches added, the first try counted', async () => {
+        beforeNext('staff_record_visit', 'answerLost');
+        return { scan: await codeFor(AYESHA.name), then: 'add', again: 3 };
+      }),
       shiftBoard('16.10 Undo, are you sure', async () => ({
         last: (await visitAgo(3, 2)).last,
         show: 'confirm',
       })),
+      shiftBoard('16.10 Undone', async () => ({ last: (await visitAgo(3, 2)).last, show: 'undo' })),
+      shiftBoard('16.10 Undone, with punches that were shared', async () => {
+        const { last } = await visitAgo(3, 1);
+        await shareOne(last.visitId);
+        return { last, show: 'undo' };
+      }),
       problemBoard('16.5 Not a Commotion code', 'Not a Commotion code'),
       problemBoard('16.5 Code out of date', 'Out of date'),
       problemBoard('16.5 Signed out of Commotion', 'Signed out'),
@@ -307,10 +475,24 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
       problemBoard('16.5 Punch undone', 'Undone'),
       problemBoard('16.5 They work here', 'Works here'),
       problemBoard('16.5 No connection', 'No connection'),
-      shiftBoard('16.8 Same code scanned twice', async () => {
-        const { scan } = await visitAgo(0, 2);
-        return { scan };
+      shiftBoard('16.5 The code changed before Add', async () => {
+        beforeNext('staff_record_visit', codeChanged);
+        return { scan: await codeFor(AYESHA.name), then: 'add' };
       }),
+      shiftBoard('16.5 It may have been added', async () => {
+        beforeNext('staff_record_visit', 'answerLost', codeChanged);
+        return { scan: await codeFor(AYESHA.name), drinks: 2, then: 'add', again: 2 };
+      }),
+      shiftBoard('16.5 The reward may have been used', async () => {
+        const scan = await rewardReady();
+        beforeNext('staff_redeem_reward', 'answerLost', codeChanged);
+        return { scan, then: 'redeem', again: 1 };
+      }),
+      shiftBoard('15.10 The shift ended before Add', async () => {
+        beforeNext('staff_record_visit', shiftOver);
+        return { scan: await codeFor(AYESHA.name), then: 'add' };
+      }),
+      shiftBoard('16.8 Same code scanned twice', () => visitAgo(0, 2)),
       shiftBoard('16.11 Undo refused, too late', async () => ({
         last: (await visitAgo(12, 2)).last,
         show: 'undo',
@@ -325,6 +507,11 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
         updateWorld((world) => useReward(world, worldNow(world)));
         return { last, show: 'undo' };
       }),
+      shiftBoard('16.11 Undo, no answer', async () => {
+        const { last } = await visitAgo(3, 2);
+        beforeNext('staff_undo_visit', 'offline');
+        return { last, show: 'undo' };
+      }),
       shiftBoard('16.6 Reward already used', async () => {
         const scan = await rewardReady();
         beforeNext('staff_redeem_reward', useReward);
@@ -333,6 +520,11 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
       shiftBoard('16.6 Reward expired', async () => {
         const scan = await rewardReady();
         beforeNext('staff_redeem_reward', rewardExpired);
+        return { scan, then: 'redeem' };
+      }),
+      shiftBoard('16.6 Reward gone with its order', async () => {
+        const scan = await rewardReady();
+        beforeNext('staff_redeem_reward', rewardGone);
         return { scan, then: 'redeem' };
       }),
       ...(PHONE_CODES ? ADD_CUSTOMER_BOARDS : []),

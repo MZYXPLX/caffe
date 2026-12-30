@@ -50,7 +50,7 @@ import { windowOf } from '../src/data/sim/time';
 import type { CounterPart } from '../src/data/sim/types';
 import { getAppEnv } from '../src/lib/appEnv';
 import { AuthProvider, useAuth } from '../src/lib/auth';
-import { counterCopy, getCounterConfig, turnOffCopy } from '../src/lib/counter';
+import { counterCopy, getCounterConfig, setUpProblemText, turnOffCopy } from '../src/lib/counter';
 import { CounterProvider, useCounter } from '../src/lib/counterMode';
 import { BOARD_START, openBoard, punchesOf } from '../testing/world';
 
@@ -615,9 +615,17 @@ describe('the way back to the preview page', () => {
 describe('the boards on the preview page', () => {
   const EXPECTED: Record<string, string | RegExp> = {
     '15.1 Counter set-up, type the code': 'Make this the counter phone',
+    '15.1 Counter set-up, somebody is signed in': /^You are signed in here\./,
+    '15.1 Counter set-up, before they are signed out': 'This phone will show only the counter',
+    '15.12 Counter set-up, wrong code': setUpProblemText.wrong,
+    '15.12 Counter set-up, too many wrong tries': setUpProblemText.tooMany,
+    '15.12 Counter set-up, code out of date': setUpProblemText.expired,
+    '15.12 Counter set-up, no connection': setUpProblemText.network,
     '15.1 Counter phone, the owner makes a code': 'Make a code',
     '15.1 Counter phone, the owner has no PIN': 'You have no PIN yet',
     '15.6 Counter, tap your name': 'Bilal Ahmed',
+    '15.6 Counter, the names did not load':
+      'Could not load the staff list. Check the connection and try again.',
     '15.7 Counter, locked after 10 minutes': 'Locked after 10 minutes without use.',
     '15.8 Counter, no staff yet':
       'No staff yet. The Commotion team adds staff and sets their PINs.',
@@ -625,6 +633,7 @@ describe('the boards on the preview page', () => {
     '15.11 Counter, wrong PIN': 'Wrong PIN. 3 tries left before a 5-minute lock.',
     '15.11 Counter, too many wrong PINs': 'Too many wrong PINs. Try again in 4 minutes.',
     '15.11 Counter, no PIN set': 'No PIN is set for you yet. Ask the Commotion team to set one.',
+    '15.11 Counter, PIN without a connection': counterCopy.network,
     '15.10 Counter, shift ended': 'Shift ended.',
     '15.2 Counter mode, how to turn it off': turnOffCopy.ownersOnly,
     '15.5 Counter mode turned off elsewhere': 'This phone is no longer the counter',
