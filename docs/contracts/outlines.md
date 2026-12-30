@@ -32,4 +32,4 @@ On an inner box (`surface-inner`) pass `on="inner"`, or a block does not show.
 
 ## What `Outline` does by itself
 
-It shows after 150 ms, fades in and out over 120 ms, cuts with reduced motion, takes no taps, and is one thing to a screen reader. When the read fails, `ReadFailed` and `PartFailed` take over and nothing is said to have loaded. Do not add a spinner, a shimmer, an accent colour or a delay of your own.
+It shows after 300 ms (18.7), fades in and out over 120 ms, cuts with reduced motion, takes no taps, and is one thing to a screen reader. When the read fails, `ReadFailed` and `PartFailed` take over and nothing is said to have loaded. Do not add a spinner, a shimmer, an accent colour or a delay of your own.

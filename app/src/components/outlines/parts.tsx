@@ -42,8 +42,8 @@ import { Cup } from '../ui/Cup';
 import { maxTextScale } from '../ui/Text';
 import { useLargeText } from '../ui/textScale';
 
-/** A read that answers before this never flashes an outline. */
-export const OUTLINE_AFTER_MS = 150;
+/** A read that answers before this never flashes an outline (18.7). */
+export const OUTLINE_AFTER_MS = 300;
 
 /** What a part lies on. Inside an inner box a block is one step lighter, or it would not show. */
 type On = 'surface' | 'inner';

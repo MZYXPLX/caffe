@@ -35,7 +35,7 @@ export type NoticeKind =
   | 'owner'
   /** Something waits for the Commotion team. */
   | 'team'
-  /** A chat message. Only ever a push: it has no row in the list. */
+  /** A chat message. Only ever a push: its row in the list is the app's own (useNoticeChats). */
   | 'message';
 
 /**

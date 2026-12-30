@@ -1,0 +1,72 @@
+# The notifications (7.8): one row for a chat, however many messages, which opens it and goes once it was
+# read; all marked as read; a tap on a row. Then the question about notifications (18.3) for Hira: once the
+# first punch is put away, never over it, and not again with the next punch.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- runFlow: common/home.yaml
+- tapOn: 'Notifications.*'
+- extendedWaitUntil:
+    visible: {id: notifications}
+    timeout: 15000
+- assertVisible: 'Unread, Omar.*, 2 new messages, .*'
+- tapOn: 'Unread, Omar.*, 2 new messages, .*'
+- extendedWaitUntil:
+    visible: '.*I can keep a table by the window.*'
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: notifications}
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible: '.*Omar.*, 2 new messages, .*'
+    timeout: 15000
+# A row that was not read, then all of them. The words stay, only the dots go.
+- scrollUntilVisible:
+    element: 'Unread, Your reward at Lantern ends in .*'
+    centerElement: true
+- scrollUntilVisible:
+    element: {id: mark-all-read}
+    direction: UP
+- tapOn: {id: mark-all-read}
+- extendedWaitUntil:
+    notVisible: {id: mark-all-read}
+    timeout: 15000
+- assertNotVisible: 'Unread, .*'
+- scrollUntilVisible:
+    element: 'Your reward at Lantern ends in .*'
+    centerElement: true
+- tapOn: 'Your reward at Lantern ends in .*'
+- extendedWaitUntil:
+    visible: {id: reward-ready}
+    timeout: 15000
+# Hira was never asked, and her card is new.
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Hira Javed'
+- tapOn: 'Hira Javed'
+- runFlow: common/preview-barista.yaml
+- tapOn: '1'
+- openLink: caffe://check-in?own=1
+- extendedWaitUntil:
+    visible: {id: check-in-success}
+    timeout: 30000
+# Never over the punch that landed.
+- assertNotVisible: {id: ask-notifications}
+- scrollUntilVisible:
+    element: {id: success-done}
+- tapOn: {id: success-done}
+- runFlow: common/ask-answer.yaml
+- openLink: caffe://check-in?own=1
+- extendedWaitUntil:
+    visible: {id: check-in-success}
+    timeout: 30000
+- scrollUntilVisible:
+    element: {id: success-done}
+- tapOn: {id: success-done}
+- extendedWaitUntil:
+    notVisible: {id: check-in-success}
+    timeout: 15000
+- runFlow: common/ask-stays-away.yaml

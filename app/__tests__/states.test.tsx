@@ -9,6 +9,7 @@ import { AppState, Dimensions, Linking } from 'react-native';
 import TabsLayout from '../src/app/(tabs)/_layout';
 import Communities from '../src/app/(tabs)/communities';
 import CommunitiesLayout from '../src/app/(tabs)/communities/_layout';
+import Hangouts from '../src/app/(tabs)/hangouts';
 import Home from '../src/app/(tabs)/home';
 import Explore from '../src/app/(tabs)/explore';
 import ExploreLayout from '../src/app/(tabs)/explore/_layout';
@@ -25,7 +26,14 @@ import WriteReview from '../src/app/write-review/[id]';
 import { UpdateGate } from '../src/components/states/UpdateGate';
 import { gateRootScreen } from '../src/components/FirstVersionGate';
 import { SLOW_MS } from '../src/data/useData';
-import { loadWorld, setConnection, setLocation, setOldVersion, simSource } from '../src/data/sim';
+import {
+  loadWorld,
+  playSignedOut,
+  setConnection,
+  setLocation,
+  setOldVersion,
+  simSource,
+} from '../src/data/sim';
 import { AuthProvider } from '../src/lib/auth';
 import { NOT_SENT } from '../src/lib/connection';
 import { CounterProvider } from '../src/lib/counterMode';
@@ -56,6 +64,7 @@ const app = {
   ),
   '(tabs)/_layout': TabsLayout,
   '(tabs)/home': Home,
+  '(tabs)/hangouts': Hangouts,
   '(tabs)/explore/_layout': ExploreLayout,
   '(tabs)/explore/index': Explore,
   '(tabs)/explore/list': List,
@@ -91,6 +100,7 @@ describe('no internet, with something saved (18.4)', () => {
     ['/explore', 'the map'],
     ['/wallet', 'your cards'],
     ['/communities', 'communities'],
+    ['/hangouts', 'hangouts'],
     ['/leaderboard', 'the leaderboard'],
   ])('says on %s how old it is', async (url, what) => {
     await setConnection('offline');
@@ -135,6 +145,7 @@ describe('nothing to show (18.6, 18.9)', () => {
     '/wallet',
     '/wallet/grove-coffee',
     '/communities',
+    '/hangouts',
     '/leaderboard',
     '/explore/cafe/grove-coffee',
     '/write-review/grove-coffee',
@@ -146,6 +157,28 @@ describe('nothing to show (18.6, 18.9)', () => {
     expect(screen.getByTestId('my-code')).toBeOnTheScreen();
     await connection('online');
     expect(screen.queryByText('You are offline')).toBeNull();
+  });
+
+  it('is a first start with no internet for somebody who is not signed in: no card to show', async () => {
+    await playSignedOut();
+    await setConnection('nothingSaved');
+    await open('/explore');
+    expect(screen.getByText('The map needs the internet the first time.')).toBeOnTheScreen();
+    expect(screen.queryByTestId('my-code')).toBeNull();
+    // Nothing to filter, and the way to try again.
+    expect(screen.queryByTestId('explore-filters')).toBeNull();
+    expect(screen.getByTestId('try-again')).toBeOnTheScreen();
+    await connection('online');
+    expect(screen.queryByText('You are offline')).toBeNull();
+    expect(screen.getByTestId('explore-filters')).toBeOnTheScreen();
+  });
+
+  it('stays where it is while the signal comes and goes', async () => {
+    await setConnection('nothingSaved');
+    await open('/home');
+    for (const to of ['online', 'offline', 'online'] as const) await connection(to);
+    expect(screen.queryByText('You are offline')).toBeNull();
+    expect(screen.queryByTestId('saved-line')).toBeNull();
   });
 
   it('says it is our problem when the server is down, and tries again', async () => {
