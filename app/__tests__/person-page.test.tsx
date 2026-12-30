@@ -346,9 +346,11 @@ describe("somebody's page", () => {
     await show('7.17 Person page, menu');
     await tap('menu-block');
     expect(screen.getByText('Block Omar?')).toBeOnTheScreen();
-    expect(pages().blocks).toEqual([]);
+    // Zara blocked her, which she is not told.
+    const hers = () => pages().blocks.filter(({ by }) => by === AYESHA.id);
+    expect(hers()).toEqual([]);
     await tap('block-confirm');
-    expect(pages().blocks).toEqual([{ by: AYESHA.id, id: OMAR_PAGE }]);
+    expect(hers()).toEqual([{ by: AYESHA.id, id: OMAR_PAGE }]);
     await show('7.17 People you blocked');
     await tap(`unblock-${OMAR_PAGE}`);
     expect(screen.queryByText('Omar')).toBeNull();
