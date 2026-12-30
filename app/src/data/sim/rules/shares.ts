@@ -30,7 +30,7 @@ import {
   takeFromCard,
 } from './cards';
 import { areFriends, friendsOf, tagOf } from './friends';
-import { rewardReadyWords, sendPush, withoutRewards } from './inbox';
+import { rewardReadyWords, sendPush, undonePush } from './inbox';
 import { isBrandStaff, REWARD_LIFE_MS } from './loyalty';
 import { hasHidden } from './pages';
 
@@ -358,32 +358,17 @@ function sharePushes(
 // The barista's undo.
 // ---------------------------------------------------------------------------
 
-/** What the friends of an undone order are told: also that a reward went, which then is not "ready". */
-export function sharesUndonePushes(
+/** What the friends of an undone order are told. `went`: the rewards that the undo took back. */
+export const sharesUndonePushes = (
   inbox: InboxPart,
   loyalty: LoyaltyPart,
   visitId: string,
+  went: readonly SimReward[],
   now: number,
-): InboxPart {
-  return sharesOf(loyalty)
+): InboxPart =>
+  sharesOf(loyalty)
     .filter((s) => s.visitId === visitId && (s.takenBack ?? 0) > 0)
     .reduce((next, s) => {
-      const went = loyalty.rewards
-        .filter((r) => r.userId === s.to && r.brandId === s.brandId && r.voidedAt === iso(now))
-        .map((r) => r.id);
-      const reward = went.length
-        ? ` Your ${went.length === 1 ? 'reward' : 'rewards'} went with it.`
-        : '';
-      return sendPush(
-        withoutRewards(next, went),
-        {
-          userId: s.to,
-          kind: 'undone',
-          title: `A visit was undone at ${cafeOf(s.cafeId).name}`,
-          body: `${punchesText(s.takenBack!)} from a friend went off your card, because the order was undone at the counter.${reward}`,
-          link: `/wallet/${encodeURIComponent(s.cafeId)}`,
-        },
-        now,
-      );
+      const took = `${punchesText(s.takenBack!)} from a friend went off your card, because the order was undone at the counter.`;
+      return undonePush(next, { userId: s.to, cafeId: s.cafeId, took }, went, now);
     }, inbox);
-}

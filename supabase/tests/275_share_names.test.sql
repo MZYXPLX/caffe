@@ -159,6 +159,21 @@ select is(pg_temp.told(13, 'visit_undone'), 'A visit was undone at Share Café 1
 select is((select string_agg(r.id::text, ' ') from public.rewards r where r.user_id = pg_temp.uid(13) and r.voided_at is null),
   (select string_agg(split_part(source_key, ':', 2), ' ') from public.notifications where user_id = pg_temp.uid(13) and kind = 'reward_ready'), 'and the one that stays is still in the list');
 
+-- The payer's own, the same: 14 has 5 of 6 and a reward from before, and an order of 8 fills two.
+select pg_temp.visit(14, 1, 11);
+insert into v values ('own', pg_temp.visit(14, 1, 8));
+select is(pg_temp.card(14), '1/6 +3', '14 has three rewards');
+select is(pg_temp.undo(pg_temp.v('own')) ->> 'status', 'undone', 'the last order is undone');
+select is(pg_temp.card(14), '5/6 +1', 'and two of them went');
+select is(pg_temp.told(14, 'visit_undone'), 'A visit was undone at Share Café 1 | 8 punches from that visit were taken off. Your rewards went with it. | the push too, waiting', '14 is told');
+select is((select string_agg(split_part(source_key, ':', 2), ' ') from public.notifications where user_id = pg_temp.uid(14) and kind = 'reward_ready'),
+  (select string_agg(r.id::text, ' ') from public.rewards r where r.user_id = pg_temp.uid(14) and r.voided_at is null), 'and only the one they have is in the list');
+-- A reward that went when the payer shared it is not the undo's.
+insert into v values ('s', pg_temp.visit(16, 1, 6));
+select ok(pg_temp.share(16, pg_temp.v('s'), '17:2') like '{%', '16 shares two of a full card');
+select is(pg_temp.undo(pg_temp.v('s')) ->> 'status', 'undone', 'and the order is undone');
+select is(pg_temp.told(16, 'visit_undone'), 'A visit was undone at Share Café 1 | 6 punches from that visit were taken off. | the push too, waiting', 'the undo took no reward: it had gone before');
+
 -- Where a friend works -----------------------------------------------------------------------------------------------------
 -- 1 is a friend of 2, 3, 4 and of 9, who works at another café of the brand. 40 is no friend. 5 is a friend of 9 only, 6 of nobody.
 select pg_temp.befriend(5, 9);

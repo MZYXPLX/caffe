@@ -25,6 +25,7 @@ import {
   readFriendText,
   shareWords,
   wishesOf,
+  refusedText,
 } from '../src/lib/friends';
 import type { TypedSupabaseClient } from '../src/lib/supabase';
 
@@ -393,6 +394,18 @@ describe('the barista undoes a shared order', () => {
     );
   });
 
+  it('tells the payer the same of a reward of their own', async () => {
+    // Ayesha has 4 of 6: three more fill it.
+    const hers = () => world().inbox.pushes.filter((p) => p.userId === AYESHA.id);
+    const rewards = () => hers().flatMap((p) => (p.kind === 'reward' ? [p.about] : []));
+    const others = rewards();
+    await order(3);
+    expect(rewards()).toHaveLength(others.length + 1);
+    await counterUndoLast();
+    expect(rewards()).toEqual(others);
+    expect(hers().at(-1)!.body).toMatch(/taken off\. Your reward went with it\.$/);
+  });
+
   it('leaves the friend a reward they used', async () => {
     hiraHas(5);
     const visit = await order(3);
@@ -551,7 +564,9 @@ describe("the server's answers", () => {
     ]);
     expect(shareRefusalOf({ code: '55000', details: 'undone' })).toBe('undone');
     expect(shareRefusalOf({ code: '55000', details: 'changed' })).toBe('changed');
-    expect(shareRefusalOf({ code: 'CF114' })).toBe('cannot_receive');
+    // One this app does not know, as a server from before may answer: still a no, not a lost answer.
+    expect(shareRefusalOf({ code: 'CF114', details: 'cannot_receive' })).toBe('refused');
+    expect(refusedText('refused')).toBe('Could not share. Choose again.');
     expect(shareRefusalOf({ code: 'CF240', details: 'already_shared' })).toBe('already_shared');
     // Not a refusal: it may be tried again.
     expect(shareRefusalOf({ code: 'PGRST301' })).toBeNull();

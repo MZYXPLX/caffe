@@ -16,7 +16,7 @@ import { ErrorLine } from '../../components/ErrorLine';
 import { SignInGate } from '../../components/SignInGate';
 import { ReadFailed } from '../../components/states';
 import { Button } from '../../components/ui';
-import { dataNow, useWalletCard } from '../../data';
+import { dataNow, useFriends, useWalletCard } from '../../data';
 import { useAuth } from '../../lib/auth';
 import { usePageUnder } from '../../lib/backName';
 import { useOnline } from '../../lib/connection';
@@ -100,14 +100,19 @@ function Sharing({ visit }: { visit: string }) {
       : undefined;
 
   const open = share.status === 'ready' && order !== null && order.canShare > 0 && !late && !done;
-  const nobody = open && order.friends.length === 0;
+  // The order lists the friends who can get its punches, and an empty list says no more than that. Whether the person has
+  // friends at all is read from their own list: until it is there, nothing is said.
+  const friends = useFriends();
+  const empty = open && order.friends.length === 0;
+  const asking = empty && friends.status === 'loading';
+  const nobody = empty && friends.status === 'ready' && friends.data?.length === 0;
   // No friends yet: it leads to adding one (7.43), and back here afterwards.
   const known = useRef(false);
   useEffect(() => {
-    if (!open || known.current) return;
+    if (!open || asking || known.current) return;
     known.current = true;
     if (nobody) router.push(MY_FRIEND_CODE_PATH as Href);
-  }, [open, nobody, router]);
+  }, [open, asking, nobody, router]);
 
   const sent = useRef(false);
   useEffect(() => {
@@ -121,8 +126,8 @@ function Sharing({ visit }: { visit: string }) {
   if (done) {
     return <ShareDoneView made={done.made} cafe={done.order.cafe.name} look={look} onDone={back} />;
   }
-  if (share.status !== 'ready') {
-    const loading = share.status === 'loading';
+  if (share.status !== 'ready' || asking) {
+    const loading = share.status === 'loading' || asking;
     return (
       <PeopleScreen
         top={<BackTo page={backTo} onBack={back} />}

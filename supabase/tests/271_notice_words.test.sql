@@ -200,7 +200,8 @@ select pg_temp.visit(11, 1, 6);
 insert into v select 'c', id from public.visits where user_id = pg_temp.uid(11);
 select pg_temp.undo(pg_temp.v('c'));
 select is(pg_temp.pushes(11), 'punches waiting, reward_ready dropped taken back, visit_undone waiting', 'nor one that was undone');
-select is((select count(*)::int from public.notifications where user_id = pg_temp.uid(11) and kind = 'reward_ready'), 1, 'the list keeps what was said');
+select is((select count(*)::int from public.notifications where user_id = pg_temp.uid(11) and kind = 'reward_ready'), 0, 'and the list does not say that it is ready, because the undo took it back');
+select is((select body from public.notifications where user_id = pg_temp.uid(11) and kind = 'visit_undone'), '6 punches from that visit were taken off. Your reward went with it.', 'the notice of the undo says that it went');
 select is((select schedule from cron.job where jobname = 'commotion-daily-rewards-ending'), '0 7 * * *', 'told at noon in Lahore');
 
 -- The team took something off a page -----------------------------------------------------------------------------------------------

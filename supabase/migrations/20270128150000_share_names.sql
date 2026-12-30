@@ -7,11 +7,12 @@
 --     and nothing says which. Friends again: the name comes back
 --   * nobody learns where a friend works: share_options leaves out the friends who cannot get this café's punches, and
 --     asking for one of them is refused as for anybody who is no friend. CF114 cannot_receive is not answered any more
---   * when a barista undoes an order and a friend's reward goes with it, "Your reward is ready" goes from their list, and the
---     notice of the undo says that the reward went. A push of it that waits was dropped already (private.drop_reward_pushes)
+--   * when a barista undoes an order and a reward goes with it, of the person or of a friend who got punches of it, "Your
+--     reward is ready" goes from that list, and the notice of the undo says that the reward went. A push of it that waits
+--     was dropped already (private.drop_reward_pushes)
 --
 -- Replaced: private.share_person, private.share_title, private.rename_share_notices, private.plan_share,
--- public.share_options; and a few words in public.share_punches and public.staff_undo_visit.
+-- public.share_options, private.tell_undone; and a few words in public.share_punches and public.staff_undo_visit.
 
 -- ---------------------------------------------------------------------------
 -- The name
@@ -201,6 +202,57 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
+-- A reward that an undo took back
+-- ---------------------------------------------------------------------------
+
+-- What the person was told of these rewards goes from their list: it is not true any more. Answers what the notice of the
+-- undo says of it.
+create function private.rewards_went(p_user_id uuid, p_rewards uuid[])
+returns text
+language plpgsql
+volatile
+set search_path = ''
+as $$
+begin
+  delete from public.notifications n
+   where n.user_id = p_user_id
+     and n.source_key in (select k || r from unnest(p_rewards) r, unnest(array['reward:', 'reward_ending:']) k);
+  return case cardinality(p_rewards) when 0 then '' when 1 then ' Your reward went with it.' else ' Your rewards went with it.' end;
+end;
+$$;
+revoke all on function private.rewards_went(uuid, uuid[]) from public, anon, authenticated;
+
+-- As in 20270117110000_quiet_xp.sql and 20270128100000_share_once.sql, with the rewards that went. The undo has opened
+-- their cards by now, after it reversed the visit's own rows, and only the newest visit is undone: so they are the rows of
+-- rewards from there on.
+create or replace function private.tell_undone()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_punches integer;
+  v_went uuid[];
+begin
+  select coalesce(sum(p.delta), 0)::integer into v_punches
+    from public.punch_ledger p
+   where p.visit_id = new.id and p.reason in ('visit', 'event_perk');
+  select coalesce(array_agg(p.reward_id), '{}') into v_went
+    from public.punch_ledger p
+   where p.user_id = new.user_id and p.reason = 'undo' and p.reward_id is not null
+     and p.id > (select min(o.id) from public.punch_ledger o where o.visit_id = new.id and o.reason = 'undo');
+  perform private.tell(new.user_id, 'visit_undone',
+    'A visit was undone at ' || (select c.name from public.cafes c where c.id = new.cafe_id),
+    private.undone_words(v_punches) || private.rewards_went(new.user_id, v_went),
+    case when v_punches = 0 and private.leaderboard_shown() then jsonb_build_object('screen', 'leaderboard')
+      else jsonb_build_object('screen', 'card', 'cafeId', new.cafe_id) end,
+    'undone:' || new.id, new.undone_at);
+  return null;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
 -- Functions with a few other words, otherwise as they were. A text that is not there exactly once stops the migration.
 -- ---------------------------------------------------------------------------
 do $$
@@ -212,15 +264,12 @@ begin
     select x.f, x.was, x.becomes from (values
       -- The same request again, after the friend blocked the payer or left: the lists name nobody, and so does this.
       (1, 'public.share_punches', '''person'', private.person_tag(v_user, s.to_user)', '''person'', private.share_person(v_user, s.to_user)'),
-      (2, 'public.staff_undo_visit', '  v_shared jsonb := ''{}''::jsonb;' || E'\n', '  v_shared jsonb := ''{}''::jsonb;' || E'\n  v_went jsonb;\n'),
+      (2, 'public.staff_undo_visit', '  v_shared jsonb := ''{}''::jsonb;' || E'\n', '  v_shared jsonb := ''{}''::jsonb;' || E'\n  v_went text;\n'),
       (3, 'public.staff_undo_visit', 'perform private.take_from_card(' || E'\n        v_share.to_user, v_brand_id, v_back, ''undo'', v_share.id, v_shift.cafe_staff_id);',
-        'v_went := private.take_from_card(' || E'\n        v_share.to_user, v_brand_id, v_back, ''undo'', v_share.id, v_shift.cafe_staff_id);\n'
-          || '      -- What they were told of a reward that went is not true any more.' || E'\n'
-          || '      delete from public.notifications n using jsonb_array_elements(v_went) w(v)' || E'\n'
-          || '       where n.user_id = v_share.to_user and n.source_key in (''reward:'' || (w.v ->> ''id''), ''reward_ending:'' || (w.v ->> ''id''));'),
+        'v_went := private.rewards_went(v_share.to_user, array(select (r.v ->> ''id'')::uuid from jsonb_array_elements(private.take_from_card(' || E'\n'
+          || '        v_share.to_user, v_brand_id, v_back, ''undo'', v_share.id, v_shift.cafe_staff_id)) r(v)));'),
       (4, 'public.staff_undo_visit', 'because the order was undone at the counter.'',',
-        'because the order was undone at the counter.''' || E'\n'
-          || '          || case jsonb_array_length(v_went) when 0 then '''' when 1 then '' Your reward went with it.'' else '' Your rewards went with it.'' end,')
+        'because the order was undone at the counter.'' || v_went,')
     ) x(n, f, was, becomes) order by x.n
   loop
     v_body := pg_get_functiondef(r.f::regproc);
