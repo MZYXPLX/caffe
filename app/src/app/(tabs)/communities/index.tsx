@@ -6,7 +6,13 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { CommunitiesTabView } from '../../../components/communities/CommunitiesTabView';
 import { CommunityPageScreen } from '../../../components/communities/CommunityPageScreen';
 import { signInHref } from '../../../components/SignInGate';
-import { dataNow, useCommunitiesTab, useManagedNeeds, useVerification } from '../../../data';
+import {
+  dataNow,
+  useCommunitiesTab,
+  useManagedNeeds,
+  useVerification,
+  useWallet,
+} from '../../../data';
 import { startsAfresh } from '../../../lib/afresh';
 import { useAllCommunities } from '../../../lib/allCommunities';
 import { useAuthIfAny } from '../../../lib/auth';
@@ -16,6 +22,8 @@ function CommunitiesScreen() {
   const router = useRouter();
   const loaded = useCommunitiesTab();
   const mine = useVerification();
+  const wallet = useWallet();
+  const cards = (wallet.status === 'ready' && wallet.data?.cards) || [];
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const { all } = useLocalSearchParams<{ all?: string }>();
   const showAll = useAllCommunities() || all === '1';
@@ -38,6 +46,7 @@ function CommunitiesScreen() {
       needs={needs.status === 'ready' ? needs.data : null}
       onVerify={() => router.push(VERIFY)}
       checking={mine.status === 'ready' && mine.data?.state === 'waiting'}
+      holdsCard={(id) => cards.some(({ brand }) => brand.cafes.some((cafe) => cafe.id === id))}
       onNotifications={() => router.navigate('/notifications' as Href)}
       onSignIn={signedOut ? () => router.push(signInHref('/communities')) : undefined}
     />

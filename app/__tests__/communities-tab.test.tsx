@@ -9,6 +9,7 @@ import {
 import { TextScalePreviewContext } from '../src/components/ui/textScale';
 import type { CommunitiesTab, CommunityRequest, CommunityRow, EventCard } from '../src/data';
 import { dayOnlyCafe, dayOf, endOfDay } from '../src/data/eventDay';
+import { colors } from '../src/theme';
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn() }),
@@ -163,6 +164,21 @@ const headings = () =>
 const drawn = { includeHiddenElements: true } as const;
 
 describe('the event on top', () => {
+  it('has its café in pink where you hold a card, and says nothing of it where the café is locked', async () => {
+    // As the drawing has it: a number, with the opacity in front.
+    const pink = String(parseInt(`ff${colors.pink.slice(1)}`, 16));
+    const isPink = async (top: EventCard, holds: string) => {
+      await show({ top }, { holdsCard: (id) => id === holds });
+      const street = JSON.stringify(screen.getByTestId('event-street', drawn).toJSON());
+      await screen.unmount();
+      return street.includes(pink);
+    };
+    expect(await isPink(READ, 'juniper')).toBe(true);
+    expect(await isPink(READ, 'oakline')).toBe(false);
+    const locked = dayOnly(READ, 'Gulberg III', true);
+    expect(await isPink(locked, locked.cafe.id)).toBe(false);
+  });
+
   it('is tonight’s, at its café, and opens', async () => {
     await show({});
     expect(screen.getByText('Tonight at Juniper')).toBeOnTheScreen();

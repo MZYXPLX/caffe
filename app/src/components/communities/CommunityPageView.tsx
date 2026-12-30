@@ -86,72 +86,76 @@ export function CommunityPageView({
         onShare={act.onShare}
       />
       <View style={[styles.body, { paddingHorizontal: gutter }]}>
-        {page.welcome ? (
-          <View style={styles.welcome} accessibilityRole="alert" testID="community-welcome">
-            <Icon icon={Check} size="inline" />
-            <Text variant="small" style={styles.flex}>
-              <Text variant="small" weight="semibold">{`You joined ${community.name}. `}</Text>
-              Its next event is below, ready for you to say you are going.
-            </Text>
-          </View>
-        ) : null}
+        <View style={styles.intro}>
+          {page.welcome ? (
+            <View style={styles.welcome} accessibilityRole="alert" testID="community-welcome">
+              <Icon icon={Check} size="inline" />
+              <Text variant="small" style={styles.flex}>
+                <Text variant="small" weight="semibold">{`You joined ${community.name}. `}</Text>
+                Its next event is below, ready for you to say you are going.
+              </Text>
+            </View>
+          ) : null}
 
-        <View style={[styles.head, page.welcome ? null : styles.headGap]}>
-          <CommunityMark id={community.id} name={community.name} size="page" />
-          <Heading accessibilityRole="header">{community.name}</Heading>
-          <View style={styles.kindRow}>
-            <Text variant="small" color="textMuted">
-              {`${community.kind} · ${community.area}`}
-            </Text>
-            {me.organiser ? (
-              <View style={styles.organiserChip} testID="organiser-chip">
-                <Text variant="label" weight="semibold">
-                  Organiser
+          <View style={[styles.head, page.welcome ? null : styles.headGap]}>
+            <CommunityMark id={community.id} name={community.name} size="page" />
+            <View style={styles.names}>
+              <Heading accessibilityRole="header">{community.name}</Heading>
+              <View style={styles.kindRow}>
+                <Text variant="small" color="textMuted">
+                  {`${community.kind} · ${community.area}`}
                 </Text>
+                {me.organiser ? (
+                  <View style={styles.organiserChip} testID="organiser-chip">
+                    <Text variant="label" weight="semibold">
+                      Organiser
+                    </Text>
+                  </View>
+                ) : null}
               </View>
-            ) : null}
+            </View>
           </View>
-        </View>
 
-        <Body>{community.about}</Body>
+          <Body>{community.about}</Body>
 
-        <Actions page={page} busy={busy} pushes={pushes} {...act} />
-        {error ? <ErrorLine text={error} testID="community-error" /> : null}
+          <Actions page={page} busy={busy} pushes={pushes} {...act} />
+          {error ? <ErrorLine text={error} testID="community-error" /> : null}
 
-        {eventTools && me.organiser ? (
-          <View style={styles.tools} testID="organiser-tools">
-            {/* Outlined with a plus, as on 13.1. */}
-            <Button
-              variant="secondary"
-              icon={Plus}
-              label="Post an event"
-              onPress={() => act.onOrganiser('post')}
-            />
-            <View style={pair}>
+          {eventTools && me.organiser ? (
+            <View style={styles.tools} testID="organiser-tools">
+              {/* Outlined with a plus, as on 13.1. */}
               <Button
                 variant="secondary"
-                label="Edit page"
-                style={styles.flex}
-                onPress={() => act.onOrganiser('edit')}
+                icon={Plus}
+                label="Post an event"
+                onPress={() => act.onOrganiser('post')}
               />
+              <View style={pair}>
+                <Button
+                  variant="secondary"
+                  label="Edit page"
+                  style={styles.flex}
+                  onPress={() => act.onOrganiser('edit')}
+                />
+                <Button
+                  variant="secondary"
+                  label="Announce"
+                  style={styles.flex}
+                  onPress={() => act.onOrganiser('announce')}
+                />
+              </View>
               <Button
                 variant="secondary"
-                label="Announce"
-                style={styles.flex}
-                onPress={() => act.onOrganiser('announce')}
+                label="Manage your events"
+                onPress={() => act.onOrganiser('events')}
               />
             </View>
-            <Button
-              variant="secondary"
-              label="Manage your events"
-              onPress={() => act.onOrganiser('events')}
-            />
-          </View>
-        ) : null}
+          ) : null}
 
-        <Text variant="small" color="textMuted">
-          {hosted}
-        </Text>
+          <Text variant="small" color="textMuted">
+            {hosted}
+          </Text>
+        </View>
 
         <View>
           <SectionTitle>Next event</SectionTitle>
@@ -244,11 +248,16 @@ export function CommunityPageView({
         ) : null}
       </View>
 
-      <View style={[styles.photos, { paddingLeft: gutter }]}>
-        <PhotoStrip photos={community.photos} />
-      </View>
+      {community.photos.length ? (
+        <View
+          style={[page.past.length ? styles.photos : styles.below, { paddingLeft: gutter }]}
+          testID="community-photos"
+        >
+          <PhotoStrip photos={community.photos} />
+        </View>
+      ) : null}
 
-      <View style={[styles.body, { paddingHorizontal: gutter }]}>
+      <View style={[styles.below, styles.end, { paddingHorizontal: gutter }]}>
         {page.announcements.length ? (
           <View>
             <SectionTitle>Announcements</SectionTitle>
@@ -300,7 +309,7 @@ function Actions({
       icon={MessageCircle}
       label="WhatsApp group"
       size="compact"
-      style={me.kind === 'member' ? [half, styles.tight] : styles.tight}
+      style={me.kind === 'member' && !large ? styles.besideJoined : undefined}
       onPress={() => onWhatsApp(community.whatsapp!)}
       testID="whatsapp"
     />
@@ -315,8 +324,7 @@ function Actions({
             icon={Check}
             label="Joined"
             size="compact"
-            // The same sides as WhatsApp group, so the two halves come out equal.
-            style={[half, styles.tight]}
+            style={large ? undefined : styles.joined}
             onPress={onSettings}
             accessibilityHint="Opens your settings for this community"
             testID="joined"
@@ -439,33 +447,37 @@ export function NextEventCard({
           </Text>
         ) : null}
       </View>
-      <View style={large ? styles.placesStack : styles.placesRow}>
-        {event.verification ? null : going === null ? (
-          <View style={large ? null : styles.flex}>
-            <NotYet width={110} height={20} />
+      {event.verification ? null : (
+        <>
+          <View style={large ? styles.placesStack : styles.placesRow}>
+            {going === null ? (
+              <View style={large ? null : styles.flex}>
+                <NotYet width={110} height={20} />
+              </View>
+            ) : (
+              <Text variant="small" tabular style={large ? null : styles.flex}>
+                {`${going} of ${capacity} going`}
+              </Text>
+            )}
           </View>
-        ) : (
-          <Text variant="small" tabular style={large ? null : styles.flex}>
-            {`${going} of ${capacity} going`}
-          </Text>
-        )}
-      </View>
-      {event.verification ? null : going === null ? (
-        <View style={styles.bar} />
-      ) : (
-        <View
-          style={styles.bar}
-          accessibilityRole="progressbar"
-          accessibilityLabel={`${going} of ${capacity} going`}
-          accessibilityValue={{ min: 0, max: capacity, now: going }}
-        >
-          <View
-            style={[
-              styles.barFill,
-              { width: `${capacity > 0 ? Math.min(1, going / capacity) * 100 : 0}%` },
-            ]}
-          />
-        </View>
+          {going === null ? (
+            <View style={styles.bar} />
+          ) : (
+            <View
+              style={styles.bar}
+              accessibilityRole="progressbar"
+              accessibilityLabel={`${going} of ${capacity} going`}
+              accessibilityValue={{ min: 0, max: capacity, now: going }}
+            >
+              <View
+                style={[
+                  styles.barFill,
+                  { width: `${capacity > 0 ? Math.min(1, going / capacity) * 100 : 0}%` },
+                ]}
+              />
+            </View>
+          )}
+        </>
       )}
       {offersGoing(event, member) ? (
         <Button label="Going" onPress={onPress} testID="welcome-going" />
@@ -492,7 +504,11 @@ export const styles = StyleSheet.create({
     paddingBottom: space[8],
   },
   body: {
-    gap: space[6],
+    gap: space[8],
+  },
+  // From the mark to who hosts it: one block, closer than the sections under it.
+  intro: {
+    gap: space[4],
   },
   flex: {
     flex: 1,
@@ -510,7 +526,8 @@ export const styles = StyleSheet.create({
     gap: space[2],
   },
   welcome: {
-    marginTop: space[5],
+    marginTop: space[6],
+    marginBottom: space[2],
     padding: space[4],
     flexDirection: 'row',
     gap: space[3],
@@ -518,11 +535,14 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.surfaceInner,
   },
   head: {
-    gap: space[2],
+    gap: space[4],
+  },
+  names: {
+    gap: space[1],
   },
   // Clear of the back arrow, as the boards have it; the welcome line takes the room on 12.5.
   headGap: {
-    marginTop: space[5],
+    marginTop: space[6],
   },
   kindRow: {
     flexDirection: 'row',
@@ -538,10 +558,10 @@ export const styles = StyleSheet.create({
     borderColor: colors.text,
   },
   actions: {
-    gap: space[3],
+    gap: space[4],
   },
   tools: {
-    gap: space[3],
+    gap: space[4],
   },
   pair: {
     flexDirection: 'row',
@@ -550,11 +570,20 @@ export const styles = StyleSheet.create({
   stack: {
     gap: space[3],
   },
-  // Half-width buttons with an icon: 8 at the sides and 4 by the icon keep "WhatsApp group"
-  // on one line at 390; at 360 it may take two.
-  tight: {
+  // "WhatsApp group" has the room its words need beside Joined, on one line at 360 too; what is left
+  // over is shared (12.4).
+  joined: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 140,
+    minWidth: 0,
     paddingHorizontal: space[2],
-    gap: space[1],
+  },
+  besideJoined: {
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 0,
+    paddingHorizontal: space[2],
   },
   pastStack: {
     paddingVertical: space[3],
@@ -562,9 +591,10 @@ export const styles = StyleSheet.create({
   },
   alerts: {
     minHeight: tapTarget.regular,
+    marginTop: -space[2],
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[3],
+    gap: 10,
   },
   change: {
     minHeight: tapTarget.regular,
@@ -602,6 +632,7 @@ export const styles = StyleSheet.create({
   },
   list: {
     paddingHorizontal: space[4],
+    paddingVertical: space[1],
     borderRadius: radii.card,
     backgroundColor: colors.surface,
   },
@@ -610,7 +641,7 @@ export const styles = StyleSheet.create({
     paddingVertical: space[3],
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[4],
+    gap: 14,
   },
   divider: {
     borderTopWidth: borderWidth.hairline,
@@ -626,8 +657,13 @@ export const styles = StyleSheet.create({
     minWidth: 52,
   },
   photos: {
-    marginTop: space[4],
-    marginBottom: space[6],
+    marginTop: space[3],
+  },
+  below: {
+    marginTop: space[8],
+  },
+  end: {
+    gap: space[3],
   },
   announcements: {
     gap: space[3],
