@@ -14,7 +14,6 @@ import {
   useShareOrders,
   useWalletCard,
 } from '../../../../data';
-import { useFirstVersion } from '../../../../lib/firstVersion';
 import { sharePath } from '../../../../lib/friends';
 import { redeemHref, withReadyRewards } from '../../../../lib/wallet';
 
@@ -24,9 +23,8 @@ export default function CardScreen() {
   const { cafe, from } = useLocalSearchParams<{ cafe: string; from?: string }>();
   const loaded = useWalletCard(cafe);
   const now = dataNow();
-  // The first version has always had the code on the card as well.
-  const firstVersion = useFirstVersion();
-  const checkInAt = useCardCheckIn(firstVersion ? cafe : undefined);
+  // At the café the button is Show my card, and Route further away (10.3, 10.7).
+  const checkInAt = useCardCheckIn(cafe);
   const brandId = loaded.status === 'ready' ? loaded.data?.brand.id : undefined;
   const orders = useShareOrders(true);
   const shares = usePunchShares(brandId);

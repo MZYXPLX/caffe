@@ -419,13 +419,17 @@ describe('a card and its code', () => {
     expect(await at()).toBeNull();
   });
 
-  it('opens the code from the card, with the switch on only', async () => {
+  it('opens the code from the card, with the switch on and off', async () => {
     await openBoard('7.1 Home, a returning customer');
     await setLocation({ kind: 'off' });
     const view = await renderRouter(realApp, { initialUrl: '/wallet/grove-coffee' });
     await fireEvent.press(await screen.findByTestId('card-check-in'));
     expect(view.getPathname()).toBe('/check-in');
-    await act(async () => setFirstVersion(false));
-    expect(screen.queryByTestId('card-check-in')).toBeNull();
+    await act(async () => {
+      setFirstVersion(false);
+      router.back();
+    });
+    await fireEvent.press(await screen.findByTestId('card-check-in'));
+    expect(view.getPathname()).toBe('/check-in');
   });
 });

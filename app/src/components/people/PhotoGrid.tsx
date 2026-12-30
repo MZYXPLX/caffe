@@ -12,7 +12,11 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { PAGE_LIMITS, type PagePhoto, type PhotoPile, type PhotoPiles } from '../../data';
@@ -84,9 +88,14 @@ export function PhotoGrid({
   // It fills the page; once it is laid out it says so itself.
   const [measured, setWidth] = useState<number | null>(null);
   const width = measured ?? screen - 2 * screenGutter(screen);
+  // How far down each pile is, and the photos in it.
   const [tops, setTops] = useState<Counts>({ coffee: 0, activities: 0 });
-  // The pile a photo is held from lies over the other one.
-  const [held, setHeld] = useState<PhotoPile | null>(null);
+  const [rows, setRows] = useState<Counts>({ coffee: 0, activities: 0 });
+  // The photo in the hand and where it came from. It is drawn once more, over both piles, and its own
+  // place is empty meanwhile. Nothing around the finger may change while it is down, not even a zIndex:
+  // the phone then puts those views in anew, and lets go of the photo.
+  const [held, setHeld] = useState<{ id: string; from: Place; by: Moved } | null>(null);
+  const lifted = held && photos.find((photo) => photo.id === held.id);
   const tile = Math.max(0, Math.floor((width - GAP * (COLUMNS - 1)) / COLUMNS));
   const inPile = (pile: PhotoPile) => photos.filter((photo) => photo.pile === pile);
   const counts = { coffee: inPile('coffee').length, activities: inPile('activities').length };
@@ -112,11 +121,8 @@ export function PhotoGrid({
         return (
           <View
             key={pile}
-            style={[styles.pile, held === pile ? styles.over : null]}
-            onLayout={(e: LayoutChangeEvent) => {
-              const { y } = e.nativeEvent.layout;
-              setTops((now) => (now[pile] === y ? now : { ...now, [pile]: y }));
-            }}
+            style={styles.pile}
+            onLayout={(e: LayoutChangeEvent) => setTops(measure(pile, e.nativeEvent.layout.y))}
           >
             <View style={styles.head}>
               <Text weight="semibold" accessibilityRole="header" style={styles.shrink}>
@@ -126,7 +132,11 @@ export function PhotoGrid({
                 {`${own.length} of ${COLUMNS}`}
               </Text>
             </View>
-            <View style={styles.row}>
+            <View
+              style={styles.row}
+              onLayout={(e: LayoutChangeEvent) => setRows(measure(pile, e.nativeEvent.layout.y))}
+              testID={`photo-row-${pile}`}
+            >
               {own.map((photo, i) => (
                 <PhotoTile
                   key={photo.id}
@@ -136,7 +146,10 @@ export function PhotoGrid({
                   count={own.length}
                   other={taken[other.key] < COLUMNS ? other.name : null}
                   width={tile}
-                  onHold={setHeld}
+                  away={held?.id === photo.id}
+                  onHold={(by) => setHeld({ id: photo.id, from: { pile, at: i }, by })}
+                  // With two fingers the photo held last is the one in the hand.
+                  onLetGo={() => setHeld((now) => (now?.id === photo.id ? null : now))}
                   onDrop={(x, y) =>
                     move({ pile, at: i }, placeAfter({ pile, at: i }, x, y, grid, taken))
                   }
@@ -178,6 +191,66 @@ export function PhotoGrid({
           </View>
         );
       })}
+      {held && lifted ? (
+        <InHand
+          photo={lifted}
+          by={held.by}
+          width={tile}
+          left={held.from.at * grid.step}
+          top={tops[held.from.pile] + rows[held.from.pile]}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** One of the two measures, as it is now. The same again changes nothing. */
+const measure =
+  (pile: PhotoPile, y: number) =>
+  (now: Counts): Counts =>
+    now[pile] === y ? now : { ...now, [pile]: y };
+
+/** How far a finger took its photo. */
+type Moved = { x: SharedValue<number>; y: SharedValue<number> };
+
+function InHand({
+  photo,
+  by: { x, y },
+  width,
+  left,
+  top,
+}: {
+  photo: PagePhoto;
+  by: Moved;
+  width: number;
+  left: number;
+  top: number;
+}) {
+  const look = useAnimatedStyle(() => ({
+    transform: [{ translateX: x.get() }, { translateY: y.get() }],
+  }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.inHand, { left, top }, look]}
+      testID="photo-in-hand"
+    >
+      <Polaroid width={width}>
+        <FramePhoto photo={photo} small />
+      </Polaroid>
+      <View style={styles.remove}>
+        <Cross />
+      </View>
+    </Animated.View>
+  );
+}
+
+function Cross() {
+  return (
+    <View style={styles.cross}>
+      <Icon icon={X} size="small" />
     </View>
   );
 }
@@ -190,7 +263,9 @@ function PhotoTile({
   other,
   otherLast,
   width,
+  away,
   onHold,
+  onLetGo,
   onDrop,
   onMove,
   onRemove,
@@ -204,57 +279,54 @@ function PhotoTile({
   other: string | null;
   otherLast: Place;
   width: number;
-  onHold: (pile: PhotoPile | null) => void;
+  /** It is in the hand (`InHand`). */
+  away: boolean;
+  onHold: (by: Moved) => void;
+  onLetGo: () => void;
   onDrop: (x: number, y: number) => void;
   onMove: (to: Place) => void;
   onRemove: () => void;
 }) {
   const { pile, at } = place;
+  const { id } = photo;
   const x = useSharedValue(0);
   const y = useSharedValue(0);
-  const held = useSharedValue(0);
   // The gesture's config is made once: it is sent to the phone whenever it changes.
-  const latest = useRef({ onDrop, onHold, pile });
+  const latest = useRef({ onDrop, onHold, onLetGo });
   useEffect(() => {
-    latest.current = { onDrop, onHold, pile };
+    latest.current = { onDrop, onHold, onLetGo };
   });
   const config = useMemo(() => {
     const land = (dx: number, dy: number) => latest.current.onDrop(dx, dy);
-    const hold = (on: boolean) => latest.current.onHold(on ? latest.current.pile : null);
+    const hold = () => latest.current.onHold({ x, y });
+    const letGo = () => latest.current.onLetGo();
     return {
-      testID: `drag-${photo.id}`,
+      testID: `drag-${id}`,
       activateAfterLongPress: HOLD_MS,
       onActivate: () => {
         'worklet';
-        held.set(1);
-        scheduleOnRN(hold, true);
+        x.set(0);
+        y.set(0);
+        scheduleOnRN(hold);
       },
       onUpdate: (event: { translationX: number; translationY: number }) => {
         'worklet';
         x.set(event.translationX);
         y.set(event.translationY);
       },
-      onDeactivate: (event: { translationX: number; translationY: number }) => {
+      onDeactivate: (event: { translationX: number; translationY: number; canceled: boolean }) => {
         'worklet';
-        scheduleOnRN(land, event.translationX, event.translationY);
+        // The phone took the touch away, as for a call: it goes back.
+        if (!event.canceled) scheduleOnRN(land, event.translationX, event.translationY);
       },
+      // It stays where it was let go until its new place shows it.
       onFinalize: () => {
         'worklet';
-        if (held.get()) scheduleOnRN(hold, false);
-        held.set(0);
-        x.set(0);
-        y.set(0);
+        scheduleOnRN(letGo);
       },
     };
-  }, [held, photo.id, x, y]);
+  }, [id, x, y]);
   const pan = usePanGesture(config);
-  // The photo stays under the finger, on top of the others.
-  const look = useAnimatedStyle(() => ({
-    zIndex: held.get(),
-    elevation: held.get(),
-    opacity: held.get() ? 0.88 : 1,
-    transform: [{ translateX: x.get() }, { translateY: y.get() }],
-  }));
 
   const actions = [
     ...(at > 0 ? [{ name: 'earlier', label: 'Move earlier' }] : []),
@@ -263,7 +335,7 @@ function PhotoTile({
   ];
   return (
     <GestureDetector gesture={pan}>
-      <Animated.View style={look}>
+      <View collapsable={false} style={away ? styles.away : null}>
         <View
           accessible
           accessibilityRole="image"
@@ -287,11 +359,9 @@ function PhotoTile({
           style={styles.remove}
           testID={`remove-photo-${pile}-${at + 1}`}
         >
-          <View style={styles.cross}>
-            <Icon icon={X} size="small" />
-          </View>
+          <Cross />
         </Pressable>
-      </Animated.View>
+      </View>
     </GestureDetector>
   );
 }
@@ -342,7 +412,8 @@ export const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   piles: { gap: space[4] },
   pile: { gap: 10 },
-  over: { zIndex: 1 },
+  away: { opacity: 0 },
+  inHand: { position: 'absolute', opacity: 0.88 },
   head: {
     flexDirection: 'row',
     alignItems: 'baseline',
