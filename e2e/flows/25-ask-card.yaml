@@ -14,6 +14,9 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: cafe-page}
     timeout: 15000
+# A friend is here, so the opening hours are a little further down.
+- scrollUntilVisible:
+    element: 'Today 12 pm to 12 am · Not confirmed'
 - assertVisible: 'Today 12 pm to 12 am · Not confirmed'
 # The same two buttons as every café.
 - assertVisible: {id: cafe-main-action}
