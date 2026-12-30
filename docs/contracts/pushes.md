@@ -81,7 +81,7 @@ values ('walk_in', null, 'work', true, '30 minutes');
 | `hangout` | hangouts | events | yes | 12 hours |
 | `hangout_soon` | hangouts | events | no | 90 minutes |
 | `hangout_message` | hangouts | messages | yes | 12 hours |
-| `friend_hangout` | friend_hangouts | events | yes | 1 hour |
+| `friend_hangout` | friend_hangouts | events | yes | 30 minutes |
 | `payment` | none | events | yes | 12 hours |
 | `message` | none | messages | yes | 12 hours |
 | `walk_in` | none | work | yes | 30 minutes |

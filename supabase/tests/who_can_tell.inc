@@ -15,6 +15,12 @@ select '00000000-0000-0000-0000-000000000000', a.id::uuid, 'authenticated', 'aut
 \o /dev/null
 \ir review_load.inc
 \o
+-- Tonight's event starts in an hour and a half, at whatever hour this runs. now() stands still in a test, but answers about an
+-- event go by the wall clock too: 3 hours before the start it cannot be changed any more, 30 minutes before people walk in,
+-- and at the start nobody answers. The loader starts it at 8 pm, or at the next full hour: a test that ran over one of those
+-- minutes read other answers after than before, with nothing having happened.
+update public.events e set starts_at = now() + interval '90 minutes', ends_at = now() + interval '210 minutes'
+ where e.title = 'Tonight at the long table';
 
 -- ---------------------------------------------------------------------------
 -- The person, and who might notice

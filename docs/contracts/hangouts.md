@@ -8,6 +8,8 @@ Everything goes through functions. The tables are in the `private` schema and no
 
 **The one rule.** The place of a hangout is given to the person who started it and to the people they accepted, while the hangout is on. One that is on now also gives it to the starter's friends, for as long as it is on. Everybody else gets the area and the time. No other answer, refusal, chat line, report or export has the place in it, and of the notices and pushes only "Ayesha started a hangout", to those friends. `private.hangout_place` decides it, for all of them.
 
+**And who else is there.** Whoever comes to one that is on now is at that café too. So who is going is told only to the people who are in it: the starter and who was accepted. Everybody else reads at most how many places are left, and no name. Who comes to a planned one is told to everybody who sees it, until it begins, as before.
+
 ## Who sees a hangout
 
 | Access | Who | Gets |
@@ -15,11 +17,13 @@ Everything goes through functions. The tables are in the `private` schema and no
 | starter | Who started it. | Everything. |
 | going | Accepted, and still verified. | Everything, with the place. |
 | friend | While one is on now: a friend of the starter who is not verified, when it is open to all. | The title, the place, the area, until when it is on, who started it and `places_left`. Nothing about who is going: `guests` is empty, and `people` and `going` are null. The button is `verify`. |
-| open | A verified person. For a women-only hangout a verified woman. | Everything but the place and the chat. A friend of the starter gets the place too, while it is on now. |
+| open | A verified person. For a women-only hangout a verified woman. | Everything but the place and the chat. While one is on now `guests` is empty too, and a friend of the starter gets the place. |
 | locked | Somebody who is not verified, when the hangout is open to all. | Title, day, area and `"verify": true`. Not who started it, and not the time. |
-| none | Women-only and not a verified woman. Either of this person and the starter blocked or hid the other. Either of this person and somebody going blocked the other. This person is suspended. | The same as for a hangout that does not exist. |
+| none | Women-only and not a verified woman. Either of this person and the starter blocked or hid the other. Either of this person and somebody going to a planned one blocked the other. This person is suspended. One that was on now is over, and this person was not in it and had not asked. | The same as for a hangout that does not exist. |
 
-Show null and `P0002` as "This hangout isn't available to you". Never say more: the server does not tell the app why.
+Show null and `P0002` as "This hangout isn't available to you". Never say more: the server does not tell the app why. The words have to fit one that is over too: a friend who taps an old notice gets null, and cannot tell "she left" from "she hid me".
+
+**A block with somebody who is in it.** A planned one is not available to who has it, as above. One that is on now stays as it is, for as long as it is on. If it went away when that person comes and came back when they leave, it would say where they are and until when, and the café is known. So whoever has the block can ask, the starter does not see that they wait and is not told, and the request runs out at the end like any other. When the other one leaves before that, the starter sees it. The two can never both be in it. The price: nobody warns them. Somebody who sees one that is on now, with a person in it with whom they have a block, asks and gets no answer. The app must not say why, because it does not know either.
 
 What each of them reads of one, by whether it is on. "Friend": they are friends now, and neither blocked or hid the other.
 
@@ -30,7 +34,10 @@ What each of them reads of one, by whether it is on. "Friend": they are friends 
 | Friend, not verified | title, day, area | **café**, who started it, until when, places left, "Verify it's you" | gone |
 | Verified | area, time, "Ask to join" | area, until when, "Ask to join" | gone |
 | Not verified | title, day, area | title, "now", area | gone |
-| Signed out, blocked or hidden either way, a block with somebody going, suspended | nothing | nothing | nothing |
+| A block with somebody who is going | nothing | the same as without the block | gone |
+| Signed out, blocked or hidden either way, suspended | nothing | nothing | nothing |
+
+"Gone": `hangout_page` is null. Who had asked and was not let in still reads `over`, without who and until when.
 
 A women-only one is there only for verified women: for everybody else, friends too, it does not exist. Tests 241 and 243 are this table.
 
@@ -90,8 +97,8 @@ An error. Decide by the code and by `details`, never by the message. Nothing was
 Locked, and this is all of it: `id`, `title`, `verify` true, `status`, `day`, `area`, `city`, `now`, `mine`, `button`; `until`, `where` and `coming` are there and null.
 
 - `status` of a planned one: `coming` until the start, `on` for 24 hours after it, then `over`. Or `cancelled`. For somebody who is not verified it goes by the day: `coming` until the day is over, because a change at the start would tell the hour.
-- `status` of one that is on now: `on` until `until`, then `over`. Never `coming` or `cancelled`.
-- `until`: when one that is on now ends by itself, and for who was in it when it ended. Null for a planned one, for somebody who is not verified and no friend, and for everybody else once it is over.
+- `status` of one that is on now: `on` until `until`, then `over`, for who was in it or had asked. Never `coming` or `cancelled`.
+- `until`: when one that is on now ends by itself, and for who was in it when it ended. Null for a planned one, for somebody who is not verified and no friend, and for who only asked once it is over.
 - `where`: the name of the café or the place, for whoever gets the place and while they get it. Else null.
 - `coming`: for the starter, the first names of who is going, in the order they were accepted. Null for everybody else.
 - `area` is the neighbourhood, its group ("Gulberg") or null: write the city alone. See "Where it is" below. The starter and who gets the place read the neighbourhood itself.
@@ -148,7 +155,7 @@ Null for the starter, and for somebody who was declined: leave the button out.
 
 **`hangout_page`** adds:
 
-- `guests`: the people going, in the order they were accepted, without the caller and without people whom the caller hid. Always empty for a friend who is not verified. Empty when the hangout is neither to come nor on now and the caller is not in it.
+- `guests`: the people going, in the order they were accepted, without the caller and without people whom the caller hid. For who is not in it: only of a planned one, until it begins. **Of one that is on now it is empty for everybody who is not in it**, so show the number of places left there and no pictures.
 - `place`: null for everybody but the starter, the people going and, while it is on now, the starter's friends. Null for them too once it was cancelled or is over (the starter keeps it for 30 days).
 
 ```json
@@ -170,7 +177,7 @@ Null for the starter, and for somebody who was declined: leave the button out.
   "guests": [{ "id": "uuid", "name": "Example", "accepted_at": "..." }] }
 ```
 
-Each is a whole person as above, with one time more. `waiting` is in the order they asked. `full`: Accept is grey (21.12). Somebody who withdrew, whom the starter hid or who is not verified any more is not in it.
+Each is a whole person as above, with one time more. `waiting` is in the order they asked. `full`: Accept is grey (21.12). Somebody who withdrew, whom the starter hid or who is not verified any more is not in it. Nor, while it is on now, is somebody who has a block with a person who is going.
 
 **7.15, a person's page from Requests:** `person_page(person)` for the page and `hangout_requests` for whether they still wait and whether it is full. The two buttons call `answer_hangout_request`.
 
@@ -197,7 +204,8 @@ Answers with `hangout_page`.
 |---|---|---|
 | By itself, two hours after the start | nobody | open until 24 hours after the start |
 | The starter taps "I've left", checks in somewhere else or signs out | who is going and who waits, once: that it is over, without a reason | the same |
-| The team ends it, or suspends or bans the starter; their verification is taken back; they delete the account; they are corrected to not a woman and it is women-only | the same, and the starter reads the team's reason | the same, without a starter who was suspended, banned or is gone |
+| The team ends it | the same, and the starter reads the team's reason | closed at once |
+| The team suspends or bans the starter; their verification is taken back; they delete the account; they are corrected to not a woman and it is women-only | who is going and who waits, as above | open until 24 hours after the start, without a starter who was suspended, banned or is gone |
 
 At that moment the place is gone for everybody but the starter, requests that wait lapse, and friends do not see the starter at the café because of it any more. When the team ends it, the check-in stays, and is one of two hours from its beginning again.
 
@@ -227,11 +235,12 @@ All three answer with `hangout_page`.
 |---|---|---|
 | `ask_hangout(p_hangout_id uuid)` | verified | One tap, no note. Answers with `hangout_page`. |
 | `withdraw_hangout_request(p_hangout_id uuid)` | who asked | Answers with `hangout_page`. When they were accepted a moment before, it says `going`. |
-| `leave_hangout(p_hangout_id uuid)` | going | The place and the chat are gone for them at once. They can ask again. Answers with `hangout_page`. |
+| `leave_hangout(p_hangout_id uuid)` | going | The chat is gone for them at once, and the place too, but see below. They can ask again. Answers with `hangout_page`. |
 | `answer_hangout_request(p_hangout_id uuid, p_person_id uuid, p_accept boolean)` | the starter | Answers with `hangout_requests`. `CF181 full`, `P0002` when they are not waiting any more. |
 | `remove_from_hangout(p_hangout_id uuid, p_person_id uuid)` | the starter | Out of the hangout and the chat. They cannot ask again. Answers with `hangout_requests`. |
 
 - Doing any of these twice changes nothing.
+- **A friend of the starter who leaves, is removed or is declined still reads the café while one is on now**, because friends do. The place is gone at once only for who is no friend. To end it for a friend the starter stops being friends with them, hides them or blocks them.
 - Two people accepted at the same moment for one place: one is in, the other answer is `CF181`.
 - Requests that wait at the start lapse by themselves. The button then says `over`.
 - Leaving and removing work until 24 hours after the start, because of the chat. After the start of a planned one, and after the end of one that was on now, nobody is told.
@@ -247,7 +256,7 @@ All three answer with `hangout_page`.
 
 Both answer as `report_person`. The reasons are the same; 21.19 shows all but the first. For a message and a photo: `report_chat_message`, `report_page_photo`.
 
-`block_person` between the starter and somebody in a hangout to come or on now takes that person out. Between two people who both go, whoever blocks leaves: say so before the block. Nobody is told that there was a block. `hide_person` takes nobody out: ask whether to leave (21.20).
+`block_person` between the starter and somebody in a hangout to come or on now takes that person out. Between two people who both go, whoever blocks leaves: say so before the block. Between somebody who goes and somebody who waits, the request to a planned one lapses, and that to one that is on now stays and is not shown to the starter. Nobody is told that there was a block. `hide_person` takes nobody out: ask whether to leave (21.20).
 
 ### Notices
 
@@ -255,13 +264,13 @@ Kind `hangout`, channel `events`, switch `hangouts`. Targets: `{"screen": "hango
 
 | When | Who | In the list | On a locked screen |
 |---|---|---|---|
-| Somebody asks | starter | "Example asks to join" | "Someone asks to join your hangout" |
+| Somebody asks, and the starter can see it | starter | "Example asks to join" | "Someone asks to join your hangout" |
 | Accepted | that person | "You are going to Board games", the time, "The place is in the app." | "You are going to a hangout" |
 | Declined, or removed | that person | "There is no place for you in this hangout" | the same, without the title |
 | Somebody left | starter | "Example left your hangout" | "Someone left your hangout" |
 | New time or place | who is going | "The time has changed", "The place has changed" or both, and the time | the same, without the title |
 | Cancelled | who is going or waiting | "Board games is cancelled" | "A hangout is cancelled" |
-| One that was on now ended before its time | who is going or waiting | "Coffee and a chat is over", and for who is going until when the chat stays open | "A hangout is over" |
+| One that was on now ended before its time | who is going or waiting | "Coffee and a chat is over", and for who is going until when the chat stays open, or that it is closed when the team ended it | "A hangout is over" |
 | The team ended it | starter | the reason | "A message from the Commotion team" |
 
 For one that is on now the line has "now" in the place of the day and the time.
@@ -272,7 +281,7 @@ None of these says where a hangout is, and none names its neighbourhood. Nobody 
 
 - To every friend who gets the place: verified or not, and for a women-only one only verified women.
 - At most three in 24 hours from one person to each friend. A fourth hangout starts and tells nobody. A friend who may not see women-only ones is counted without them, so no missing notice gives one away.
-- **It is there only while the place is theirs to know.** The list, the number on the icon and "Export my data" leave it out from the second the hangout ends, the friendship ends or one of the two blocks or hides the other, and a push that waits does not go (`private.friend_notice_stands`). A push that is on a phone already stays there until the phone takes it away.
+- **It is there only while the place is theirs to know.** The list, the number on the icon and "Export my data" leave it out from the second the hangout ends, the friendship ends or one of the two blocks or hides the other, and a push that waits does not go (`private.friend_notice_stands`). A push that is on a phone already stays there until the phone takes it away. A phone without a connection gets it for 30 minutes at most: later the starter can be gone.
 
 **`hangout_soon`**, switch `hangouts`: "Your hangout is in 2 hours", with the title and the time, and no place. On a locked screen without the title. To the starter and who is going, for planned ones, by the job of every 15 minutes, so up to 15 minutes later. Not to somebody who was let in, or whose hangout was planned or moved, less than two hours before. Once for each day it stands on: moved to another day it is said again.
 
@@ -289,7 +298,7 @@ No XP, no punches, and nothing on the Explore map. A person's page counts the ha
 | Answer | While |
 |---|---|
 | `together` | They are friends. Both are in the same hangout, until 24 hours after its start. The person asked to join the viewer's, or the viewer asked to join the person's, until the answer. |
-| `seen` | The viewer sees a hangout to come or on now, and the person started it or is going. Not for a viewer who is not verified. Both are still in the chat of a hangout that is over or was cancelled, until the chat is deleted. |
+| `seen` | The viewer sees a planned hangout to come, and the person started it or is going. The viewer sees one that is on now, and the person started it: **the page of who is going to that one opens only to the people in it.** Not for a viewer who is not verified. Both are still in the chat of a hangout that is over or was cancelled, until the chat is deleted. |
 | null | Otherwise. Declining, withdrawing, leaving, removing, cancelling and the start each end what they ended. |
 
 ## What happens to a hangout when somebody goes
@@ -316,7 +325,7 @@ Nothing of this comes back when a suspension or a ban is lifted or an account is
 | | |
 |---|---|
 | The place | Its own table, `private.hangout_places`. Deleted 30 days after the start or the cancelling, and at once when the starter deletes the account. |
-| The chat | `chat.md`: closed 24 hours after the start, or at once when cancelled; deleted 30 days later. |
+| The chat | `chat.md`: closed 24 hours after the start, or at once when cancelled or ended by the team; deleted 30 days later. |
 | The hangout and who was in it | Kept, for the number on the person page. The rows lose the name of who deleted the account, and the title is "A hangout" for everybody else as soon as the starter deletes the account, in the chat and in notices too. It goes for good when the account is erased. |
 
 `private.my_hangouts_data(p_user uuid) returns jsonb`, for `my_data()` as `hangouts`: `{"started": [{"title", "starts_at", "people", "women_only", "area", "city", "place", "lat", "lon", "created_at", "cancelled_at", "ends_at"}], "asked": [{"day", "area", "city", "state", "asked_at", "accepted_at", "ended_at"}]}`. Of other people's hangouts it has no title and no place, the area as a stranger reads it, and a removal is `declined`.
@@ -326,5 +335,5 @@ Nothing of this comes back when a suspension or a ban is lifted or an account is
 `42501` for anybody else.
 
 - `team_people_reports()` has these reports with the kind `hangout`. `snapshot`: `{"name", "title", "starts_at", "now", "area", "city", "women_only", "people", "going"}`, with the area as a stranger reads it. **The place is not in it.**
-- `team_end_hangout(p_hangout_id uuid, p_reason text, p_report_ids uuid[] default '{}')`: ends one that is to come or on. It answers its reports with `hangout_removed`, tells the starter the reason and everybody else only that it is cancelled, or over when it was one that is on now. It closes the chat of a planned one; that of one that is on now stays until 24 hours after the start. `55000 cancelled`, `55000 over`.
+- `team_end_hangout(p_hangout_id uuid, p_reason text, p_report_ids uuid[] default '{}')`: ends one that is to come or on. It answers its reports with `hangout_removed`, tells the starter the reason and everybody else only that it is cancelled, or over when it was one that is on now. Its chat closes at once, of both kinds. `55000 cancelled`, `55000 over`.
 - A person: `team_suspend_person` and `team_ban_person`, as for any report. Both take them out of every hangout.

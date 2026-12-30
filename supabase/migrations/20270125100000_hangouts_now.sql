@@ -99,6 +99,9 @@ $$;
 -- starter, going, open, friend, locked or none. New is "friend": a friend of the starter who is not verified, while it is
 -- on now. They get the place, until when, who started it and how many places are left, and nothing about who is going. They
 -- cannot ask. For women-only ones there is no such answer.
+-- A block with somebody going takes a planned one out of sight. Not one that is on now: it would be gone at the minute that
+-- person comes to the café and back at the minute they leave, and the café is known. There whoever has the block can ask, and
+-- waits without the starter seeing it (private.hangout_waiting).
 create or replace function private.hangout_access(p_user uuid, h private.hangouts)
 returns text
 language plpgsql
@@ -118,7 +121,7 @@ begin
       when private.hangout_state_of(p_user, h.id) = 'accepted' and private.is_verified(p_user)
         then case when private.blocked_between(p_user, h.starter_id) then 'none' else 'going' end
       when private.kept_apart(p_user, h.starter_id) then 'none'
-      when exists (select 1 from private.hangout_people g
+      when h.ends_at is null and exists (select 1 from private.hangout_people g
                     where g.hangout_id = h.id and g.state = 'accepted' and private.blocked_between(p_user, g.user_id)) then 'none'
       when private.is_verified(p_user) then 'open'
       when private.hangout_is_now(h) and private.are_friends(p_user, h.starter_id) then 'friend'
@@ -184,8 +187,8 @@ begin
 end;
 $$;
 
--- Who waits for an answer and may still come, in the order they asked. Whoever hid the starter, or is not
--- verified any more, waits without the starter seeing it.
+-- Who waits for an answer and may still come, in the order they asked. Whoever hid the starter, is not verified any more, or
+-- has a block with somebody going to one that is on now, waits without the starter seeing it.
 create or replace function private.hangout_waiting(h private.hangouts)
 returns setof private.hangout_people
 language sql
@@ -197,10 +200,13 @@ as $$
     from private.hangout_people p
    where p.hangout_id = h.id and p.state = 'asked' and private.hangout_joinable(h)
      and private.hangout_access(p.user_id, h) = 'open'
+     and not exists (select 1 from private.hangout_people g
+                      where g.hangout_id = h.id and g.state = 'accepted' and private.blocked_between(p.user_id, g.user_id))
    order by p.asked_at, p.id
 $$;
 
--- As in 20270102100000_hangout_tables.sql. One that is on now begins for each person when they are accepted.
+-- As in 20270102100000_hangout_tables.sql, but while one is on now only its starter's page opens to whoever sees it: that
+-- somebody else is at the café now is for the people in it.
 create or replace function private.hangout_tie(p_viewer uuid, p_person uuid)
 returns text
 language plpgsql
@@ -226,9 +232,9 @@ begin
         select a.access in ('starter', 'going') and a.person_in
                  or (a.joinable and a.access = 'starter' and a.person_state = 'asked' and a.person_access = 'open')
                  or (a.joinable and a.access = 'open' and a.person_starts and a.viewer_state = 'asked') as together,
-               a.joinable and a.access = 'open' and a.person_in as seen
+               a.joinable and a.access = 'open' and (a.person_starts or (a.person_in and a.planned)) as seen
           from (
-            select private.hangout_joinable(h) as joinable,
+            select private.hangout_joinable(h) as joinable, h.ends_at is null as planned,
                    private.hangout_access(p_viewer, h) as access,
                    private.hangout_state_of(p_viewer, h.id) as viewer_state,
                    h.starter_id = p_person as person_starts,

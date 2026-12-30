@@ -46,7 +46,9 @@ declare
   v_button text;
   v_item jsonb;
 begin
-  if v_access = 'none' then
+  -- One that was on now and is over is the same as one that is not available, but for who was in it or asked. Otherwise a
+  -- friend could tell "she left" from "she hid me".
+  if v_access = 'none' or (v_now and not v_joinable and not v_in and v_state is null) then
     return null;
   end if;
   -- Only the day is theirs to know, so it is over when the day is.
@@ -129,7 +131,8 @@ begin
       select coalesce(jsonb_agg(private.hangout_person(p_viewer, g.user_id) order by g.accepted_at, g.asked_at, g.id), '[]'::jsonb)
         from private.hangout_people g
        where g.hangout_id = h.id and g.state = 'accepted' and g.user_id is not null and g.user_id <> p_viewer
-         and (v_access in ('starter', 'going') or private.hangout_joinable(h))
+         -- To others only before a planned one begins. Who is at a café now is for the people who are in it.
+         and (v_access in ('starter', 'going') or private.hangout_status(h) = 'coming')
          -- Who is going is for people who are verified, also among the starter's friends.
          and v_access <> 'friend'
          -- The starter needs everybody here, to be able to remove them.

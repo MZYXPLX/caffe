@@ -237,7 +237,7 @@ Replace this one with `create or replace`, with the same arguments and `security
 
 | Function | Now | To become |
 |---|---|---|
-| `private.hangout_tie(p_viewer uuid, p_person uuid) returns text` | null for everybody | `together`: both going to the same hangout, the person asked to join the viewer's, or the person started one the viewer asked to join (7.18). `seen`: the viewer can tap the person in some other way, such as the starter or somebody going on a hangout page, or a name in a chat. null: neither. Do not look at blocks here. |
+| `private.hangout_tie(p_viewer uuid, p_person uuid) returns text` | null for everybody | `together`: both going to the same hangout, the person asked to join the viewer's, or the person started one the viewer asked to join (7.18). `seen`: the viewer can tap the person in some other way, such as the starter or somebody going on the page of a planned hangout, the starter of one that is on now (not who is going to it: that they are at a café now is for the people in it), or a name in a chat. null: neither. Do not look at blocks here. |
 
 `private.may_open_page(p_viewer uuid, p_person uuid) returns boolean` is the one check for a page and its photos. It asks `hangout_tie`, so **do not replace it**: it also holds the blocks, the hides, the switch and people who left.
 

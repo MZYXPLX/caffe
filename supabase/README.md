@@ -828,6 +828,23 @@ select set_config('request.jwt.claims', '{"role": "service_role"}', true);
 select public.team_set_area_group('Cavalry Ground', 'Cantt');
 ```
 
+**Before the launch, and whenever cafés are added or closed: look for a city that stands alone for one or two cafés.** Somebody who may not know where a hangout is reads the city alone when fewer than three cafés stand behind the neighbourhood and its group (`private.hangout_shown_area`). Everybody can work out from the list of cafés which ones those are. With fewer than three of them in a city, "Lahore" says which café it is. This has to find nothing:
+
+```
+select c.city, count(*) from public.cafes c
+ where c.status = 'live' and private.hangout_shown_area(c.area, c.city) is null
+ group by c.city having count(*) < 3;
+```
+
+If it finds a city, these are the neighbourhoods:
+
+```
+select distinct c.area, c.city from public.cafes c
+ where c.status = 'live' and private.hangout_shown_area(c.area, c.city) is null;
+```
+
+Give each of them the group of a neighbour with `team_set_area_group`, as above, so that the small neighbourhoods of that group have three cafés together or more, and ask the first question again. Neighbourhoods with three cafés or more of their own do not count for that: they say their own name.
+
 ### Search
 
 Migration `20270121120000_find_cafes.sql`, test 207. It chooses the cafés by name first and only then reads those in full.

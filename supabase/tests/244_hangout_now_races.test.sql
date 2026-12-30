@@ -183,7 +183,7 @@ select is(pg_temp.done(), 'done', 'all three come to an end');
 select lives_ok(format('select * from dblink_get_result(%L) x(r text)', c), 'without an error in ' || c) from unnest(array['a', 'b', 'c']) c;
 select count(*) from unnest(array['a', 'b', 'c']) c, dblink_get_result(c) x(r text);
 create temporary table seen as select c, x.what, x.answer from unnest(array['a', 'b', 'c']) c, dblink(c, 'select what, answer from seen') x(what text, answer text);
-select is((select string_agg(distinct s.what || ': ' || s.answer, E'\n') from seen s where s.answer !~ '^(ok|CF18[1-8] .*|P0002 not_found)$'), null, 'no two of them waited for each other, and every refusal is one that people can read');
+select is((select string_agg(distinct s.what || ': ' || s.answer, E'\n') from seen s where s.answer !~ '^(ok|CF18[1-8] .*|CF220 .*|P0002 not_found)$'), null, 'no two of them waited for each other, and every refusal is one that people can read');
 select cmp_ok((select count(*) from seen s where s.answer = 'ok'), '>', 200::bigint, 'and most of it was done');
 select diag((select string_agg(concat_ws(' ', x.answer, x.n), ', ' order by x.n desc) from (select s.answer, count(*) as n from seen s group by 1) x));
 

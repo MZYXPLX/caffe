@@ -36,6 +36,17 @@ create function pg_temp.told_where(p_from text, p_to text) returns text language
   select string_agg(distinct c.who, ', ' order by c.who) from pg_temp.changes(p_from, p_to) c
    where c.is_new and (c.value ~* 'juniper' or c.value = pg_temp.id('cafe/2')::text or c.value ~ (select left(s.location::text, 30) from public.cafes s where s.id = pg_temp.id('cafe/2')))
 $$;
+-- Somebody who is not in "who", asked the same.
+create function pg_temp.look_as(p_at text, p_who text, p_id uuid) returns void language sql as $$
+  insert into answers (at, who, name, variant, answer)
+  select p_at, p_who, c.name, c.variant, pg_temp.ask(p_id, c.q) from pg_temp.calls() c
+   where c.role = 'authenticated' and c.missing is null and not exists (select 1 from left_out l where l.name = c.name)
+$$;
+-- Who is told that this person is in it, and so at the café now: by name, by number or by picture.
+create function pg_temp.told_who(p_from text, p_to text, p_person uuid) returns text language sql as $$
+  select string_agg(distinct c.who, ', ' order by c.who) from pg_temp.changes(p_from, p_to) c
+   where c.is_new and (position(p_person::text in c.value) > 0 or c.value ~* (select '\m' || split_part(u.display_name, ' ', 1) || '\M' from public.users u where u.id = p_person))
+$$;
 create function pg_temp.start(p_id text, women boolean) returns text language sql as $$
   select public.start_hangout_now(pg_temp.id('test/start/' || p_id), pg_temp.id('test/check-in/' || p_id), 'A quiet hour', 3, women) ->> 'status'
 $$;
@@ -69,16 +80,24 @@ select is((select string_agg(distinct l.path, ' ' order by l.path) from answers 
   '.area .button.kind .city .day .id .mine.status .now .status .title .verify', 'not verified: these and no more');
 select is((select string_agg(distinct c.name || c.path, ', ') from pg_temp.changes('before', 'on') c where c.who in ('not verified', 'owns the café') and c.is_new and c.value ~ '\d\d:\d\d' and c.name <> 'report_hangout'), null, 'and no hour');
 
+-- Somebody is in it already, and she and they are asked too.
+select pg_temp.act_as(pg_temp.id('person/14')), public.ask_hangout(h.id) from private.hangouts h where h.title = 'A quiet hour';
+select pg_temp.act_as(pg_temp.her()), public.answer_hangout_request(h.id, pg_temp.id('person/14'), true) from private.hangouts h where h.title = 'A quiet hour';
+select pg_temp.act_as(null);
+select pg_temp.look_as('on', 'she herself', pg_temp.her()), pg_temp.look_as('on', 'is in it', pg_temp.id('person/14'));
 select pg_temp.act_as(w.id), public.ask_hangout(h.id) from who w, private.hangouts h where h.title = 'A quiet hour' and w.who in ('let in', 'waits');
 select pg_temp.act_as(pg_temp.her());
 select isnt((select public.answer_hangout_request(h.id, pg_temp.id('person/7'), true) from private.hangouts h where h.title = 'A quiet hour'), null, 'one is let in, one waits');
 select pg_temp.act_as(null);
 select pg_temp.look('joined');
+select pg_temp.look_as('joined', 'she herself', pg_temp.her()), pg_temp.look_as('joined', 'is in it', pg_temp.id('person/14'));
+select is(pg_temp.told_who('on', 'joined', pg_temp.id('person/7')), 'is in it, let in, she herself', 'who is told where the one who is let in is: she, who is going and they themselves, and nobody else');
+delete from answers a where a.who in ('she herself', 'is in it');
 select is(pg_temp.differ('on', 'joined'),
 'a friend + a friend, woman + a stranger + a woman + the team + works there: ask_hangout hangout_page hangouts_near my_hangouts
 a friend, not verified: hangout_page hangouts_near my_hangouts
 let in: ask_hangout chat_changes chat_page chat_typing clear_chat hangout_page hangouts_near leave_hangout mark_chat_read mute_chat my_chats my_data my_hangouts report_from_hangout send_chat_message set_chat_open withdraw_hangout_request
-waits: ask_hangout hangout_page hangouts_near my_data my_hangouts withdraw_hangout_request', 'who can tell that somebody is in: whoever reads who is going, so nobody outside who is not verified');
+waits: ask_hangout hangout_page hangouts_near my_data my_hangouts withdraw_hangout_request', 'who can tell that somebody is in: whoever reads how many places are left, and not who took one');
 select is((select string_agg(distinct c.name || c.path, ', ') from pg_temp.changes('on', 'joined') c where c.who = 'a friend, not verified'),
   'hangout_page.places_left, hangouts_near.hangouts.places_left, my_hangouts.on_now.places_left', 'a friend who is not verified reads how many places are left, and nothing else about who is going');
 select is(pg_temp.told_where('on', 'joined'), 'let in', 'who is let in reads where');
@@ -88,13 +107,13 @@ select is(public.leave_cafe(), null, 'she leaves');
 select pg_temp.act_as(null);
 select pg_temp.look('over');
 select is(pg_temp.differ('before', 'over'),
-'a friend + a friend, woman + a stranger + a woman + works there: ask_hangout hangout_page report_hangout
-a friend, not verified + not verified + owns the café: hangout_page report_hangout
+'a friend + a friend, woman + a stranger + a woman + works there: ask_hangout report_hangout
+a friend, not verified + not verified + owns the café: report_hangout
 let in: ask_hangout chat_changes chat_page chat_typing clear_chat hangout_page leave_hangout mark_chat_read mute_chat my_chats my_data report_from_hangout report_hangout send_chat_message set_chat_open withdraw_hangout_request
-the team: ask_hangout hangout_page report_hangout team_end_hangout
-waits: ask_hangout hangout_page my_data report_hangout withdraw_hangout_request', 'over: it is in no list, and only who has its number reads that it is over; its chat stays for who was in it');
+the team: ask_hangout report_hangout team_end_hangout
+waits: ask_hangout hangout_page my_data report_hangout withdraw_hangout_request', 'over: it is in no list, only who was in it or asked reads that it is over, and its chat stays for who was in it');
 select is(pg_temp.told_where('before', 'over'), null, 'and nobody reads where any more');
-select is((select count(distinct a.answer)::integer from answers a where a.at = 'over' and a.name = 'hangout_page' and a.variant = 13 and a.who in ('a friend', 'a friend, woman', 'a stranger', 'a woman', 'works there')), 1, 'a friend reads what a stranger reads');
+select is((select count(distinct a.answer)::integer from answers a where a.at = 'over' and a.name = 'hangout_page' and a.variant = 13 and a.who in ('a friend', 'a friend, woman', 'a friend, not verified', 'a friend she hid', 'a friend who hid her', 'blocked by her', 'a stranger', 'a woman', 'works there', 'not verified')), 1, 'a friend reads what a stranger reads, and what somebody with a hide or a block reads');
 
 -- ---------------------------------------------------------------------------
 -- On now, women-only

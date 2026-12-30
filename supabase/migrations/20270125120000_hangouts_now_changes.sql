@@ -12,11 +12,12 @@
 -- two go together. private.lock_me's "for update" does not: two friends who each started a hangout at the same moment
 -- would wait to tell each other for ever.
 --
--- Replaced: private.lock_hangout, require_hangout_open, check_title_and_place, end_hangout, take_out_of_hangout,
+-- Replaced: private.lock_hangout, require_hangout_open, check_title_and_place, take_out_of_hangout,
 -- forget_hangout_notices, public.answer_hangout_request, public.ask_hangout (20270102120000_hangout_changes.sql),
 -- private.leave_hangouts, hangouts_verification_changed, hangouts_blocked, clean_hangouts, public.report_hangout,
 -- public.team_end_hangout (20270102130000_hangout_safety.sql), public.leave_cafe (20270123100000_check_ins.sql). Gone:
--- public.check_in(uuid, uuid), which is public.check_in(uuid, uuid, boolean) now.
+-- public.check_in(uuid, uuid), which is public.check_in(uuid, uuid, boolean) now, and private.end_hangout(uuid), which is
+-- private.end_hangout(uuid, boolean).
 
 -- A check-in lasts two hours, or until the hangout that was started in it ends.
 alter table private.check_ins drop constraint check_ins_two_hours;
@@ -256,9 +257,11 @@ $$;
 -- Ends one before its time: by the starter, by the team, or because the starter is gone. Everybody hears the same words,
 -- without a reason and without the place. The caller holds the row, and for one that is on now the starter's too.
 --   planned   cancelled, and its chat closes
---   on now    over. The chat stays until 24 hours after the start, and the check-in is one of two hours again
+--   on now    over. The chat stays until 24 hours after the start, and the check-in is one of two hours again. When the team
+--             ends it (p_by_team), its chat closes too
 -- One that is on now ends by itself without anybody being told.
-create or replace function private.end_hangout(p_hangout_id uuid)
+drop function private.end_hangout(uuid);
+create function private.end_hangout(p_hangout_id uuid, p_by_team boolean default false)
 returns void
 language plpgsql
 volatile
@@ -271,18 +274,23 @@ declare
 begin
   select x.* into o from private.hangouts x where x.id = p_hangout_id;
   if private.hangout_is_now(o) then
-    update private.hangouts x set ends_at = now() where x.id = o.id returning x.* into h;
+    -- now() is when this call began. It can have waited for the start, which began after it.
+    update private.hangouts x set ends_at = greatest(x.starts_at, now()) where x.id = o.id returning x.* into h;
     -- The café is in it.
     delete from public.notifications n where n.source_key = 'friend_hangout:' || h.id;
     perform private.tell_hangout(p.user_id, 'hangout_over', h, h.title || ' is over',
-        case p.state when 'accepted' then 'The chat stays open until ' || private.when_text(private.hangout_closes_at(h)) || '.'
-                     else 'There are others in the app.' end)
+        case when p.state <> 'accepted' then 'There are others in the app.'
+             when p_by_team then 'The chat is closed.'
+             else 'The chat stays open until ' || private.when_text(private.hangout_closes_at(h)) || '.' end)
       from private.hangout_people p
      where p.hangout_id = h.id and p.user_id is not null
        and (p.state = 'accepted' or (p.state = 'asked' and private.hangout_access(p.user_id, h) = 'open'));
     update private.hangout_people p set state = 'lapsed', ended_at = now() where p.hangout_id = h.id and p.state = 'asked';
     update private.check_ins k set ends_at = k.created_at + interval '2 hours'
      where k.user_id = h.starter_id and k.left_at is null and k.ends_at = o.ends_at;
+    if p_by_team then
+      perform private.set_group_chat(c.id, c.title, now()) from private.chats c where c.hangout_id = h.id and c.closes_at > now();
+    end if;
     return;
   elsif o.ends_at is not null then
     return;
@@ -446,7 +454,9 @@ declare
   v_ids uuid[];
 begin
   perform private.lock_person(p_user);
-  v_ids := array(select w.id from private.hangouts_with(p_user) w(id));
+  -- Only what the loop below can change: not everybody they ever met, whom somebody else may hold who leaves at this moment.
+  v_ids := array(select x.id from private.hangouts_with(p_user) w(id) join private.hangouts x on x.id = w.id
+                  where x.cancelled_at is null and private.hangout_closes_at(x) > now());
   perform private.lock_hangout_people(v_ids);
   for h in
     select x.* from private.hangouts x
@@ -468,7 +478,7 @@ begin
 end;
 $$;
 
--- For the team. The starter reads the reason, everybody else only that it is cancelled, or over.
+-- For the team. The starter reads the reason, everybody else only that it is cancelled, or over. Its chat closes.
 create or replace function public.team_end_hangout(p_hangout_id uuid, p_reason text, p_report_ids uuid[] default '{}')
 returns void
 language plpgsql
@@ -487,7 +497,7 @@ begin
   if private.hangout_status(h) in ('cancelled', 'over') then
     perform private.refuse_event('55000', private.hangout_status(h), 'this hangout ended already');
   end if;
-  perform private.end_hangout(h.id);
+  perform private.end_hangout(h.id, true);
   update private.hangouts x set ended_by = (select auth.uid()), ended_reason = v_reason where x.id = h.id;
   perform private.answer_people_reports(p_report_ids, 'hangout', h.id::text, 'hangout_removed');
   perform private.tell_hangout(h.starter_id, 'hangout_ended', h, 'The Commotion team ended your hangout', v_reason);
@@ -529,8 +539,11 @@ begin
     on conflict (hangout_id, user_id) do update
       set state = 'asked', asked_at = excluded.asked_at, accepted_at = null, ended_at = null;
     -- Once for each person and hangout: asking, withdrawing and asking again is no way to send pushes.
-    perform private.tell_hangout(h.starter_id, 'hangout_ask', h, private.first_name(v_user) || ' asks to join',
-      h.title || ', ' || private.hangout_when(h) || '.', ':' || v_user, v_user);
+    -- Not when the starter does not see that they wait (private.hangout_waiting).
+    if exists (select 1 from private.hangout_waiting(h) w where w.user_id = v_user) then
+      perform private.tell_hangout(h.starter_id, 'hangout_ask', h, private.first_name(v_user) || ' asks to join',
+        h.title || ', ' || private.hangout_when(h) || '.', ':' || v_user, v_user);
+    end if;
   end if;
   return private.hangout_page_of(v_user, h.id);
 end;
@@ -571,7 +584,7 @@ begin
       perform private.refuse_event('CF181', 'full', 'every place is taken');
     end if;
     update private.hangout_people p set state = 'accepted', accepted_at = now() where p.id = v_row.id;
-    -- Whoever waits and has a block with this person does not see the hangout any more.
+    -- Whoever waits and has a block with this person does not see a planned one any more.
     perform private.drop_hangout_requests(h);
     perform private.join_group_chat(private.hangout_chat(h.id), p_person_id);
     perform private.tell_hangout(p_person_id, 'hangout_in', h, 'You are going to ' || h.title,
@@ -718,7 +731,7 @@ $$;
 
 revoke all on function
   private.lock_person(uuid), private.lock_hangout_people(uuid[]), private.require_hangout_joinable(private.hangouts),
-  private.hangout_when(private.hangouts), private.end_own_hangout_now(uuid)
+  private.hangout_when(private.hangouts), private.end_own_hangout_now(uuid), private.end_hangout(uuid, boolean)
   from public, anon, authenticated;
 revoke all on function
   public.start_hangout_now(uuid, uuid, text, integer, boolean), public.check_in(uuid, uuid, boolean)

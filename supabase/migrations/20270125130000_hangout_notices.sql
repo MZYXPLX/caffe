@@ -14,8 +14,8 @@
 
 insert into private.notice_switches (switch, starts_on) values ('hangouts', true), ('friend_hangouts', true);
 insert into private.notice_kinds (kind, switch, channel, urgent, lasts) values
-  -- After an hour there is not much left of it.
-  ('friend_hangout', 'friend_hangouts', 'events', true, '1 hour'),
+  -- A phone without a connection gets it when it is back: by then she can be gone.
+  ('friend_hangout', 'friend_hangouts', 'events', true, '30 minutes'),
   ('hangout_soon', 'hangouts', 'events', false, '90 minutes'),
   ('hangout_message', 'hangouts', 'messages', true, '12 hours');
 update private.notice_kinds set switch = 'hangouts' where kind = 'hangout';

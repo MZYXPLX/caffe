@@ -70,13 +70,13 @@ blocked her: nothing
 friend who hid her: nothing
 friend she hid: nothing
 friend, suspended: nothing
-friend with a block with 12: nothing', 'on now: a friend sees the café');
+friend with a block with 12: on none ask at Paper Lantern in Old Town', 'on now: a friend sees the café, also one with a block with who is going: it does not go at the minute that person comes');
 select is((select p - array['id', 'day'] from pg_temp.page(8, pg_temp.h(1)) p),
   '{"title": "Coffee and a chat", "status": "on", "now": true, "area": "Old Town", "city": "Nowville", "verify": true, "until": null, "where": null, "coming": null, "mine": {"status": "none"}, "button": {"kind": "verify"}}', 'not verified: the title, "now" and the area');
 select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(pg_temp.page(9, pg_temp.h(1))) k), (select string_agg(k, ' ' order by k) from jsonb_object_keys(pg_temp.page(4, pg_temp.h(1))) k), 'a friend who is not verified: what a stranger who is verified reads');
 select is((select concat_ws(' | ', p ->> 'verify', p ->> 'chat_id', p ->> 'coming', p #>> '{place,cafe,name}', p #>> '{starter,name}', p ->> 'places_left', p ->> 'area', (p ->> 'until')::timestamptz - now()) from pg_temp.page(9, pg_temp.h(1)) p),
   'false | Paper Lantern | Person1 | 2 | Old Town | 02:00:00', 'and the café');
-select is((select concat_ws(' | ', p ->> 'place', p ->> 'chat_id', p ->> 'coming', p #>> '{starter,name}', p #>> '{guests,0,name}', (p ->> 'until')::timestamptz - now()) from pg_temp.page(4, pg_temp.h(1)) p), 'Person1 | Person12 | 02:00:00', 'who has everything but that');
+select is((select concat_ws(' | ', p ->> 'place', p ->> 'chat_id', p ->> 'coming', p #>> '{starter,name}', p #>> '{guests,0,name}', (p ->> 'until')::timestamptz - now()) from pg_temp.page(4, pg_temp.h(1)) p), 'Person1 | 02:00:00', 'who has everything but that, and nobody who is going: where Person12 is now is not theirs to know');
 select is(pg_temp.page(1, pg_temp.h(1)) ->> 'coming', '["Person12"]', 'the starter reads who is coming');
 select is(pg_temp.page(12, pg_temp.h(1)) ->> 'coming', null, 'nobody else gets it as a list of its own');
 -- Whose page opens
@@ -88,12 +88,13 @@ select is((select string_agg(concat_ws(' ', x.value ->> 'title', x.value ->> 'wh
     select value from jsonb_array_elements(pg_temp.act(9, 'select public.my_hangouts()')::jsonb -> 'on_now') union all select value from jsonb_array_elements(pg_temp.act(9, 'select public.hangouts_near()')::jsonb -> 'hangouts') where (value ->> 'now')::boolean) x),
   'Coffee and a chat Paper Lantern 2, Coffee and a chat Paper Lantern 2', 'nor in a list');
 select unalike(pg_temp.act(9, 'select public.my_hangouts()') || pg_temp.act(9, 'select public.hangouts_near()') || pg_temp.page(9, pg_temp.h(1)) || pg_temp.act(9, 'select public.friends_at_cafes()'), '%Person12%', 'the name of who is going is in none of it');
-select is((select concat_ws(' ', p ->> 'people', p ->> 'going', p #>> '{guests,0,name}') from pg_temp.page(3, pg_temp.h(1)) p), '3 1 Person12', 'a verified friend reads all of that');
+select is((select concat_ws(' ', p ->> 'people', p ->> 'going', p ->> 'guests') from pg_temp.page(3, pg_temp.h(1)) p), '3 1 []', 'a verified friend reads how many, and not who');
+select is((select concat_ws(' ', pg_temp.page(1, pg_temp.h(1)) #>> '{guests,0,name}', pg_temp.page(12, pg_temp.h(1)) ->> 'guests')), 'Person12 []', 'who it is, is for the people in it');
 
 -- Her friends at the café: "Not now" holds but for the hangout.
 select is((select string_agg(p.n || ' ' || pg_temp.friends(p.n), ', ' order by p.o) from people p where p.n not in (12, 13, 14)),
-  '1 nobody, 2 Person1 at Paper Lantern for 120, 3 Person1 at Paper Lantern for 120, 9 Person1 at Paper Lantern for 120, 5 nobody, 4 nobody, 8 nobody, 6 nobody, 7 nobody, 15 nobody, 16 nobody, 17 nobody, 18 nobody',
-  'who sees the café sees her there, and nobody else');
+  '1 nobody, 2 Person1 at Paper Lantern for 120, 3 Person1 at Paper Lantern for 120, 9 Person1 at Paper Lantern for 120, 5 nobody, 4 nobody, 8 nobody, 6 nobody, 7 nobody, 15 nobody, 16 nobody, 17 nobody, 18 Person1 at Paper Lantern for 120',
+  'who sees the café sees her there, and nobody else; she does not go for 18 because of 12');
 select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(pg_temp.act(3, 'select public.friends_at_cafes()')::jsonb #> '{friends,0}') k), 'cafe person until', 'nothing there says why');
 select is(pg_temp.mine(1), 'at Paper Lantern no for 120 Coffee and a chat 1', 'her own check-in still says no, and that one waits');
 select is(pg_temp.act(3, 'select public.my_check_in()'), null, 'which nobody else reads');
@@ -116,25 +117,67 @@ select is(pg_temp.everybody(pg_temp.h(1)),
 going: over going over no place in Old Town
 asked: over none over no place in Old Town
 declined: over declined over no place in Old Town
-friend, woman: over none over no place in Old Town
-friend: over none over no place in Old Town
-friend, not verified: over none over no place in Old Town
-woman: over none over no place in Old Town
-stranger: over none over no place in Old Town
-not verified: over none over no place in Old Town
+friend, woman: nothing
+friend: nothing
+friend, not verified: nothing
+woman: nothing
+stranger: nothing
+not verified: nothing
 blocked by her: nothing
 blocked her: nothing
 friend who hid her: nothing
 friend she hid: nothing
 friend, suspended: nothing
-friend with a block with 12: nothing', 'over: the place is gone but for the starter');
-select is(pg_temp.page(9, pg_temp.h(1)), pg_temp.page(8, pg_temp.h(1)), 'a friend who is not verified is a stranger again');
-select is((select concat_ws(' ', p ->> 'starter', p ->> 'guests', p ->> 'until') from pg_temp.page(4, pg_temp.h(1)) p), '[]', 'who it was, and when it ended, is not for others');
+friend with a block with 12: nothing', 'over: the place is gone but for the starter, and the hangout for who was not in it and had not asked');
+select is((select string_agg(distinct pg_temp.act(n, format('select coalesce(public.hangout_page(%L)::text, ''null'')', pg_temp.h(1))), ', ') from unnest(array[2, 3, 4, 5, 8, 9, 15, 16, 18]) n),
+  pg_temp.act(3, format('select coalesce(public.hangout_page(%L)::text, ''null'')', pg_temp.uid(999))), 'over reads the same as hidden, and as one that is not there: a friend cannot tell "she left" from "she hid me"');
+select is((select concat_ws(' ', p ->> 'starter', p ->> 'guests', p ->> 'until') from pg_temp.page(13, pg_temp.h(1)) p), '[]', 'who it was, and when it ended, is not for who only asked');
 select isnt(pg_temp.page(12, pg_temp.h(1)) ->> 'until', null, 'but for who was in it');
 select is(pg_temp.friends(2) || ', ' || pg_temp.friends(3) || ', ' || pg_temp.friends(9), 'nobody, nobody, nobody', 'and no friend sees her, not one second longer');
 select is(pg_temp.act(4, format('select public.person_page(%L) ->> ''state''', pg_temp.uid(1))), 'open', 'her page stays open for the planned one');
 select pg_temp.do_(1, 'cancel_hangout', pg_temp.p(1));
 select is(pg_temp.act(4, format('select public.person_page(%L) ->> ''state''', pg_temp.uid(1))), 'unavailable', 'and closes with it');
+
+-- Who comes to one that is on now is at the café now too ----------------------------------------------
+-- 30 starts it, 35 is in it, 31 comes later. 32 and 33 are friends of 30, 34 and 36 are not; 31 has blocked 32 and 36. 37 is a
+-- friend who is not verified.
+select pg_temp.verify(n) from generate_series(30, 36) n;
+select pg_temp.befriend(30, 32, 33, 37);
+select pg_temp.act(31, format('select public.block_person(%L)', pg_temp.uid(n))) from unnest(array[32, 36]) n;
+select is(pg_temp.go(30, 1, 30, false) || pg_temp.short(pg_temp.start(30, 30, 30, people => 4)) || pg_temp.let_in(30, pg_temp.h(30), 35), 'okokok', 'another one is on');
+-- Everything person n can ask about it, and about 31.
+create function pg_temp.all_of(n integer) returns text language sql as $$
+  select concat_ws(E'\n', pg_temp.act(n, format('select public.hangout_page(%L)', pg_temp.h(30))), pg_temp.act(n, 'select public.my_hangouts()'), pg_temp.act(n, 'select public.hangouts_near()'),
+    pg_temp.act(n, 'select public.friends_at_cafes()'), pg_temp.act(n, 'select string_agg(concat_ws('' '', n.kind, n.title, n.body), '', '' order by n.id) from public.notifications n'),
+    pg_temp.act(n, 'select public.my_badge_count()'), pg_temp.act(n, format('select public.person_page(%L)', pg_temp.uid(31))))
+$$;
+create temporary table asked_before as select n, pg_temp.all_of(n) as answer from unnest(array[32, 33, 34, 36, 37]) n;
+select matches((select b.answer from asked_before b where b.n = 32), 'Paper Lantern', '32 reads that 30 is at the café');
+select is(pg_temp.do_(36, 'ask_hangout', pg_temp.h(30)) || ' ' || pg_temp.told(30), 'ok Person35 asks to join: Coffee and a chat, now. + Person36 asks to join: Coffee and a chat, now.', '36 asks, and 30 hears of it');
+select is(pg_temp.let_in(30, pg_temp.h(30), 31), 'ok', 'then 31 comes');
+select pg_temp.told(30);
+-- Nobody outside is told who came
+select is((select string_agg(n || ' ' || (pg_temp.act(n, format('select public.person_page(%L)', pg_temp.uid(31)))::jsonb ->> 'state') || ' ' || coalesce(pg_temp.page(n, pg_temp.h(30)) ->> 'guests', '-'), ', ' order by n) from unnest(array[33, 34, 37]) n),
+  '33 unavailable [], 34 unavailable [], 37 unavailable []', 'neither a friend of 30 nor a stranger reads that 31 is there, and the page of 31 does not open');
+select is((select string_agg(n || ' ' || (pg_temp.act(n, format('select public.person_page(%L)', pg_temp.uid(31)))::jsonb ->> 'state') || ' ' || (select string_agg(g.value ->> 'name', ' ') from jsonb_array_elements(pg_temp.page(n, pg_temp.h(30)) -> 'guests') g), ', ' order by n) from unnest(array[30, 35]) n),
+  '30 open Person35 Person31, 35 open Person31', 'who started it and who is in it do');
+select unalike((select string_agg(pg_temp.all_of(n), ' ') from unnest(array[33, 34, 37]) n), '%Person31%', 'in no answer');
+-- Nor can somebody with a block tell that it is 31
+create function pg_temp.but_for_the_places(answer text) returns text language sql as $$
+  select regexp_replace(answer, '"(going|places_left)": \d+', '', 'g')
+$$;
+select is((select string_agg(n || ' ' || (pg_temp.but_for_the_places(pg_temp.all_of(n)) = pg_temp.but_for_the_places(b.answer)), ', ' order by n) from asked_before b where n in (32, 33)), '32 true, 33 true', 'for 32, whom 31 has blocked, nothing goes away: one place less, as for everybody');
+select is(pg_temp.all_of(32), pg_temp.all_of(33), 'and every answer is that of a friend without a block');
+select is(pg_temp.look(36, pg_temp.h(30)) || ', ' || pg_temp.look(34, pg_temp.h(30)), 'on asked requestSent no place in Old Town, on none ask no place in Old Town', 'a stranger with one still waits');
+-- The two do not meet in it, and 30 is not told why
+select is(pg_temp.do_(32, 'ask_hangout', pg_temp.h(30)) || ' ' || pg_temp.look(32, pg_temp.h(30)) || ' ' || pg_temp.told(30), 'ok on asked requestSent at Paper Lantern in Old Town nothing', '32 can ask, and 30 does not hear of it');
+select is((select string_agg(w.value ->> 'name', ' ') from jsonb_array_elements(pg_temp.act(30, format('select public.hangout_requests(%L)', pg_temp.h(30)))::jsonb -> 'waiting') w) , null, 'nor reads that 32 or 36 waits');
+select is(pg_temp.mine(30), 'at Paper Lantern no for 120 Coffee and a chat 0', 'nor is it in the number');
+select is(pg_temp.answer(30, pg_temp.h(30), 32) || ', ' || pg_temp.answer(30, pg_temp.h(30), 36), 'P0002 not_found, P0002 not_found', 'nor can let them in by their number');
+select is(pg_temp.do_(31, 'leave_hangout', pg_temp.h(30)), 'ok', '31 leaves');
+select is((select string_agg(n || ' ' || pg_temp.look(n, pg_temp.h(30)), ', ' order by n) from unnest(array[32, 36]) n), '32 on asked requestSent at Paper Lantern in Old Town, 36 on asked requestSent no place in Old Town', 'which 32 and 36 cannot tell either');
+select is((select string_agg(w.value ->> 'name', ' ' order by w.value ->> 'name') from jsonb_array_elements(pg_temp.act(30, format('select public.hangout_requests(%L)', pg_temp.h(30)))::jsonb -> 'waiting') w), 'Person32 Person36', 'and now 30 reads that they wait');
+select pg_temp.act(30, 'select public.leave_cafe()');
 
 -- Women-only ----------------------------------------------------------------------------------------
 select is(pg_temp.plan(1, 1, title => 'Book talk', women => true), 'ok', 'a planned one for women');
