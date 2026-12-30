@@ -153,9 +153,7 @@ describe('Route (CLAUDE.md, Check-in)', () => {
     expect(routeLabel(null)).toBe('Route');
     // An hour and more has no room in half a button. It is still spoken, as the list writes it.
     expect(routeLabel(75)).toBe('Route');
-    expect(routeSpokenLabel('Larkspur', 75)).toBe(
-      'Route to Larkspur, 1 hr 15 min walk. Opens Google Maps',
-    );
+    expect(routeSpokenLabel('Larkspur', 75)).toBe('Route to Larkspur, 6 km. Opens Google Maps');
     expect(cardRouteLabel('Grove')).toBe('Route to Grove in Google Maps');
     expect(routeSpokenLabel('Grove Coffee', 4)).toBe(
       'Route to Grove Coffee, 4 min walk. Opens Google Maps',

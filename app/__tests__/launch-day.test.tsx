@@ -225,11 +225,11 @@ describe('launch day, screen by screen', () => {
     expect(explore!.cafes).toHaveLength(4);
     expect(explore!.cafes.every((cafe) => cafe.rank === null)).toBe(true);
     await show(ExploreScreen);
-    expect(screen.getByText('Gulberg III · 4 cafés nearby')).toBeOnTheScreen();
+    expect(screen.getByText('Gulberg III · 4 cafés')).toBeOnTheScreen();
     expect(screen.getByText(/· 1 of 4$/)).toBeOnTheScreen();
     await screen.unmount();
     await show(CafeListScreen);
-    expect(screen.getByText('Gulberg III · 4 cafés nearby')).toBeOnTheScreen();
+    expect(screen.getByText('Gulberg III · 4 cafés')).toBeOnTheScreen();
     expect(screen.getAllByText('New')).toHaveLength(4);
     expect(screen.queryByText(/#\d/)).toBeNull();
   });

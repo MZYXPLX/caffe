@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 29 Dec 2026
+Last updated: 30 Dec 2026
 
 Keep this page short and true. Only the PM edits it. Earlier versions: `archive/status-2026-12-24.md`, `archive/status-2026-12-23.md` and `archive/status-2026-12-17.md`.
 
@@ -19,17 +19,16 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Current task
 
-**PM 14, 29 Dec 2026: piece 2, cafés with or without a punch card.** Its server part is merged, on the test database and in a preview. Its screens are being built.
+**PM 14, 30 Dec 2026: piece 2, cafés with or without a punch card, is done:** on `main`, on the test database and in a preview. Brainstorm compared the screens with the boards and accepted them, with six small fixes ([PR #306](https://github.com/MZYXPLX/caffe/pull/306), being made). **Now: piece 3a, check in and friends at a café:** a helper builds the server on branch `p3a-server`; the screens follow (boards 5.16, 7.42 to 7.47, 8.5, 8.17, 8.22, 8.23, 9.3 to 9.11).
 
-| Piece 2 | Where it stands |
+| Piece 2 | Pull requests |
 |---|---|
-| A café's own switch for its punch card, general hours, the map for thousands of cafés | Merged, [PR #293](https://github.com/MZYXPLX/caffe/pull/293), D158 |
-| Asking for a punch card, giving a café its card, the notification, the admin's café pages | Merged, [PR #295](https://github.com/MZYXPLX/caffe/pull/295), D159 |
-| Search, areas in groups, the list's order, visits in the last 30 days, missing cafés | Merged, [PR #296](https://github.com/MZYXPLX/caffe/pull/296), D160 |
-| The map test that failed now and then | A real fault: after a filter the map could have no café in front for under a second. Fixed, [PR #294](https://github.com/MZYXPLX/caffe/pull/294) |
-| The new admin pages in a real browser | A helper, branch `admin-tour`, on GitHub's machines |
-| The base for the screens: opening on Explore, a sample café without a card (Fernhouse) | A helper, branch `p2-base`, into `piece-2-screens` |
-| Explore map (page 5), café sheet and page with "Show my card" (8, 9.1, 9.2), list and search (8.7 to 8.9, 8.18 to 8.21) | Next, three helpers side by side, each into `piece-2-screens`; that branch goes to `main` once, after its flows |
+| Server: the switch for a punch card, asking for a card and giving one, search, areas, visits, missing cafés | [#293](https://github.com/MZYXPLX/caffe/pull/293), [#295](https://github.com/MZYXPLX/caffe/pull/295), [#296](https://github.com/MZYXPLX/caffe/pull/296); D158 to D160 |
+| Screens: opening on Explore, the map with every café, the café's sheet and page with and without a card, "Show my card", list, search, a missing café | [#305](https://github.com/MZYXPLX/caffe/pull/305), which holds [#300](https://github.com/MZYXPLX/caffe/pull/300) to [#304](https://github.com/MZYXPLX/caffe/pull/304) |
+| A real fault on the map: after a filter it could have no café in front for under a second | [#294](https://github.com/MZYXPLX/caffe/pull/294) |
+| The admin's new pages looked at in a real browser, `admin-tour.yml` | [#298](https://github.com/MZYXPLX/caffe/pull/298) |
+
+**Not there yet, on purpose:** "Check in" (its place has "Plan a hangout" or "Route"), friends on the map and no review button at a café without a card (3a), the hangouts line above the map (4), "Verify to join" (5a), "Is this your café?" (hidden until there is a WhatsApp number).
 
 **The boards** are on the owner's computer, in `C:/Claude Shenanigans/commotion-launch-designs` (`INDEX.md` first). They are approved, but private until the owner says the official sheet may be saved: do not copy boards or pictures into this repository. Where a board and `LAUNCH-FLOWS.md` disagree on behaviour, the flows win; on looks, the board wins.
 
@@ -40,7 +39,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 | Piece | What, in short | The PM's time |
 |---|---|---|
 | 1 | The verification video, the way out of counter mode, the cut-off button on 18.3, the first real notification | 1.5 to 3 hours |
-| 2 | Cafés with or without a punch card, opening on Explore, page, search, list, "Show my card" | 4 to 5 |
+| 2, done | Cafés with or without a punch card, opening on Explore, page, search, list, "Show my card" | 4 to 5 |
 | 3a | Check in, friends at a café, reviews and visits at a café without a card | 3 |
 | 3b | Home, Your page, Settings | 2 to 3 |
 | 4 | Hangouts now and planned, the line above the map | 4 to 5 |
@@ -63,6 +62,11 @@ Choices made while building, which they can change:
 - The notification "Juniper now has a punch card" sits under the "Reward ready" switch.
 - An event's area shows only where two or more cafés have a punch card, until events can be at any café (5a).
 - Ranks stay per exact neighbourhood (Gulberg III); the groups (Gulberg) are for search and "near you".
+- "Top rated" in the list ranks the whole city, as `LAUNCH-FLOWS.md` says; board 8.21 ranks one area. A searched area has a ranking of its own.
+- From an hour's walk on a café shows the distance ("8 km") instead of minutes, and the button says only "Route" (with PR 306).
+- With the largest text the banner on the map says only "Location is off.", so that it does not cover the café in front.
+- The map starts again at the nearest café after a move of more than 500 m.
+- Without internet the list, the map and search show the 80 cafés the phone saved last.
 - **Double punch at an event:** the first 3 drinks of each guest (piece 5b).
 
 ### For the one native build, near the end
@@ -106,9 +110,9 @@ Everything of piece 1 is merged and on the owner's phone ([PR #275](https://gith
 - **iPhone** ([PR #258](https://github.com/MZYXPLX/caffe/pull/258), [PR #267](https://github.com/MZYXPLX/caffe/pull/267)): it builds, starts and goes back by a swipe on a simulated iPhone, and the keyboard, sheets and lists of times stay clear of the island and the home bar. All 25 flows have passed there since 24 Dec, see below. Apple's review rules are compared with the app in `STORE-LISTINGS.md`.
 - **Chat stays at the newest message** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): closing the keyboard could leave the list one keyboard too high. The cause is proved by tests that run the library's own code, and flow 17 passed 3 of 3. Not tried on an iPhone.
 
-**The test database, `caffe-dev`,** has every migration up to `20270121140000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. The two Vault secrets and the owner's word list are in since 25 Dec.
+**The test database, `caffe-dev`,** has every migration up to `20270122100000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. Four of its 43 cafés have no punch card since 30 Dec, so that asking for one can be tried; a card is given back in the admin, on the café's page. The two Vault secrets and the owner's word list are in since 25 Dec.
 
-**The owner's phone** can take update group `25817f7f` from `main` (29 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
+**The owner's phone** can take update group `20df4ded` from `main` (30 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
 
 **Open work**
 

@@ -113,7 +113,7 @@ describe('a city of 1,200 cafés', () => {
 
   it('counts them all, nearest first, the same number on the line and in the box', async () => {
     await draw();
-    expect(screen.getByText('Gulberg III · 1,200 cafés nearby')).toBeOnTheScreen();
+    expect(screen.getByText('Gulberg III · 1,200 cafés')).toBeOnTheScreen();
     expect(inFront()).toBe('hut-c0');
     expect(box().getByText(/· 1 of 1,200$/)).toBeOnTheScreen();
     await drag(96);
@@ -155,7 +155,7 @@ describe('5.14 not verified, and signed out', () => {
     expect(chip('Events')).toBeNull();
     expect(screen.queryByLabelText(/, tonight$/)).toBeNull();
     // The map is as it is without the filter.
-    expect(screen.getByText('Gulberg III · 11 cafés nearby')).toBeOnTheScreen();
+    expect(screen.getByText('Gulberg III · 11 cafés')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Show as a list' })).toBeOnTheScreen();
   });
 
@@ -164,7 +164,7 @@ describe('5.14 not verified, and signed out', () => {
     await playSignedOut();
     await draw();
     expect(chip('Events')).toBeNull();
-    expect(screen.getByText('Gulberg III · 11 cafés nearby')).toBeOnTheScreen();
+    expect(screen.getByText('Gulberg III · 11 cafés')).toBeOnTheScreen();
     const offer = box().getByText(/^\d+ punches = 1 /);
     expect(offer).toHaveStyle({ color: colors.text });
     expect(screen.queryByTestId('map-card-cups')).toBeNull();

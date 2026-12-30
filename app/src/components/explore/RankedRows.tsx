@@ -9,7 +9,7 @@ import type { MapCafe } from '../../data';
 import type { ListOrder } from '../../lib/cafeList';
 import { hoursStatus } from '../../lib/cafe';
 import { hutTone, rewardReady } from '../../lib/map/cafes';
-import { placeIn, rowMeta, scoreText, spokenRow } from '../../lib/rankedList';
+import { placeIn, rowMeta, scoreText, spokenRow, type TopRated } from '../../lib/rankedList';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { Body, CafeIcon, Heading, Icon, Label, PressableScale, Text } from '../ui';
 import { useLargeText } from '../ui/textScale';
@@ -76,6 +76,7 @@ export const RankedRow = memo(function RankedRow({
   now,
   withArea = false,
   number = null,
+  digits = 1,
   of,
   line = true,
   onOpen,
@@ -86,6 +87,8 @@ export const RankedRow = memo(function RankedRow({
   withArea?: boolean;
   /** In a top rated list: its place in it, which stands in front, and what the list is of. */
   number?: number | null;
+  /** How many digits the longest number of the list has: every café stands clear of it, in one line. */
+  digits?: number;
   of?: string;
   /** The line over it. Off for the first. */
   line?: boolean;
@@ -107,9 +110,15 @@ export const RankedRow = memo(function RankedRow({
       style={[styles.row, line ? null : styles.rowFirst]}
     >
       {inFront ? (
-        <Text variant="code" color="white" tabular style={styles.place}>
-          {place === null ? '' : `#${place}`}
-        </Text>
+        <View style={styles.place}>
+          {/* As wide as the longest number of the list: figures are all as wide as each other. */}
+          <Text variant="code" tabular numberOfLines={1} style={styles.widest}>
+            {`#${'0'.repeat(digits)}`}
+          </Text>
+          <Text variant="code" color="white" tabular numberOfLines={1} style={styles.number}>
+            {place === null ? '' : `#${place}`}
+          </Text>
+        </View>
       ) : null}
       <CafeIcon
         cafe={cafe}
@@ -146,7 +155,7 @@ export type RowsOf = {
   /** The one area the list is about; null where every row says its own. */
   home: string | null;
   /** In a top rated list: each café's place, and what of. */
-  top?: { placeOf: (cafe: MapCafe) => number | null; of: string };
+  top?: TopRated;
   onOpen: (cafe: MapCafe) => void;
 };
 
@@ -157,6 +166,7 @@ export const rowOf = ({ now, home, top, onOpen }: RowsOf, cafe: MapCafe, first: 
     now={now}
     withArea={cafe.area !== home}
     number={top?.placeOf(cafe)}
+    digits={top?.digits}
     of={top?.of}
     line={!first}
     onOpen={onOpen}
@@ -279,6 +289,14 @@ export const styles = StyleSheet.create({
   place: {
     minWidth: 32,
     marginRight: -6,
+  },
+  widest: {
+    opacity: 0,
+  },
+  number: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
   },
   words: {
     flex: 1,

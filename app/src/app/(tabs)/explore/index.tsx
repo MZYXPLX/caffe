@@ -23,7 +23,7 @@ import {
   MapCardOutline,
   useMapCardHeight,
 } from '../../../components/outlines/explore';
-import { useLargeText } from '../../../components/ui/textScale';
+import { useLargeText, useTightText } from '../../../components/ui/textScale';
 import { cardMaxHeight, MapCard, type CardContent } from '../../../components/explore/MapCard';
 import { useExploreState, type Selection } from '../../../components/explore/selection';
 import { cafeLook } from '../../../lib/cafeIcon';
@@ -186,6 +186,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const updating = loaded.status === 'ready' && loaded.updating === true;
   const [reached, setReached] = useState<string | null>(null);
   const largeText = useLargeText();
+  const tightText = useTightText();
   const [view, setView] = useState<{ width: number; height: number } | null>(null);
   // The card's height for each kind of card, kept at the tallest seen: cafés' cards differ by a
   // line, and the front row standing on a changing height would jump during a flick.
@@ -193,6 +194,8 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const usualCard = useMapCardHeight();
   const [cardSize, setCardSize] = useState({ kind: 'cafe', height: usualCard });
   const [sheetHeight, setSheetHeight] = useState<number | null>(null);
+  // How tall the sheet was as it came up. It may get taller, when the person asks for a card (8.16).
+  const [rose, setRose] = useState<{ id: string; height: number } | null>(null);
   const [bannerEnd, setBannerEnd] = useState(0);
   const map = useRef<ScrollMapHandle>(null);
   const sheetRef = useRef<CafeSheetHandle>(null);
@@ -214,6 +217,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const focus = shownList.find((cafe) => cafe.id === focusId) ?? shownList[0] ?? null;
   const picked = (data && selection && data.cafes.find((c) => c.id === selection.id)) || null;
   const sheetUp = picked !== null;
+  if (rose && rose.id !== picked?.id) setRose(null);
 
   const places = useMemo(() => {
     const kept = new Set(shownList);
@@ -241,6 +245,10 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
       ? cardHeight + size.cardGap
       : 0;
   const front = view ? frontRow(view.height, covered, sheetUp, largeText) : 0;
+  const marksFront =
+    view && sheetUp && rose
+      ? frontRow(view.height, rose.height + size.sheetGap, true, largeText)
+      : front;
 
   /** Where the nearest café will stand, so its outline is there from the start. */
   const loadingFront = view
@@ -341,7 +349,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
       ]}
     >
       <ExploreTop
-        sub={data ? subLine(data, filters, shownList.length) : loading ? FINDING : null}
+        sub={data ? subLine(data, filters, shownList, tightText) : loading ? FINDING : null}
         gutter={screenGutter(width)}
         filters={filters}
         located={data ? data.position !== null : true}
@@ -397,6 +405,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             width={view.width}
             height={view.height}
             front={front}
+            marksFront={marksFront}
             startId={reached ?? start.focus}
             reduceMotion={reduceMotion}
             arriving={waited}
@@ -472,7 +481,11 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             onOpen={openPage}
             onClose={() => select(null)}
             onTurnOnLocation={turnOn}
-            onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
+            onLayout={({ nativeEvent }) => {
+              const { height } = nativeEvent.layout;
+              setSheetHeight(height);
+              setRose((was) => was ?? { id: picked.id, height });
+            }}
           />
         ) : null}
       </View>
