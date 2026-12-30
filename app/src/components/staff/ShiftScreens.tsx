@@ -1,6 +1,7 @@
 // The small shift screens: checking a code, and a scan that added nothing (canvas 21).
 import {
   CircleAlert,
+  CircleHelp,
   Clock,
   CheckCheck,
   LogOut,
@@ -46,6 +47,7 @@ const ICONS: Record<ProblemKind, LucideIcon> = {
   undone: Undo2,
   staff: UserX,
   offline: WifiOff,
+  unsure: CircleHelp,
   other: CircleAlert,
 };
 
@@ -63,6 +65,7 @@ export function ScanProblem({
       arrive="rise"
       top={56}
       gap={space[4]}
+      pinned
       testID="scan-problem"
       close={{ onPress: onScanAgain }}
       footer={

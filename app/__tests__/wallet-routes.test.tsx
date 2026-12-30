@@ -48,7 +48,7 @@ describe('Wallet in the app', () => {
   it('opens a card over the list, with no tab bar, and goes back to it', async () => {
     const view = await renderRouter(app, { initialUrl: '/wallet' });
     await settle();
-    await fireEvent.press(screen.getByRole('button', { name: /^Grove Coffee, Gulberg III,/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Grove Coffee, 4 of 6/ }));
     await settle();
     expect(view.getPathname()).toBe('/wallet/grove-coffee');
     expect(screen.getByText('Grove Coffee card')).toBeOnTheScreen();
@@ -63,17 +63,17 @@ describe('Wallet in the app', () => {
   it('opens a reward, then its code, and keeps the reward from "Not now"', async () => {
     const view = await renderRouter(app, { initialUrl: '/wallet' });
     await settle();
-    await fireEvent.press(screen.getByRole('button', { name: /^Lantern, Gulberg III and/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /^1 free drink at Lantern, / }));
     await settle();
     expect(view.getPathname()).toBe('/wallet/lantern/reward');
-    expect(screen.getByText('1 reward ready')).toBeOnTheScreen();
+    expect(screen.getByText('Reward ready')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Redeem free drink' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Get my free drink' }));
     await settle();
     expect(view.getPathname()).toBe('/redeem');
     const reward = currentWorld()!.loyalty.rewards.find((r) => r.brandId === 'lantern')!.id;
     expect(view.getSearchParams()).toMatchObject({ cafe: 'lantern', reward });
-    expect(screen.getByText('Redeem at any Lantern café')).toBeOnTheScreen();
+    expect(screen.getByText('1 free drink at Lantern')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByTestId('keep-reward'));
     await settle();

@@ -1191,10 +1191,11 @@ Whole words match, whatever the capitals and punctuation. "cat" does not refuse 
 
 ## Friends and shared punches
 
-Migrations `20261231100000_friends.sql` to `20261231140000_share_flags.sql`, tests 110 to 114. Every function with its answers and refusals is in `docs/contracts/friends.md`.
+Migrations `20261231100000_friends.sql` to `20261231140000_share_flags.sql` and `20270128100000_share_once.sql`, tests 110 to 114 and 270. Every function with its answers and refusals is in `docs/contracts/friends.md`.
 
 - **Friends:** `private.friends` has one row for a pair. Codes (`private.friend_codes`) work for 5 minutes. A person has 10 wrong tries in 15 minutes and 20 new friends in 24 hours (`private.friend_tries`).
 - **The ledger:** a share is `share_out` on the payer's card and `share_in` on the friend's, both with its `share_id`. When the running card has too few punches, the newest full card opens again: a `card_open` row reverses its `card_full` row and its reward is voided. `cards.punches` stays the sum of the ledger.
+- **Once for each order:** `private.plan_share` refuses an order that has a row in `private.punch_shares`. It asks under the lock of the visit's shares, so two at the same moment are one. An order from before that rule can have rows of several shares.
 - **Which punch is where:** `private.punch_sources` puts punches into cards in the order they came. Punches in a card whose reward was collected cannot be shared, and an undo does not take them back.
 - **Locks:** a share and an undo take the lock of the visit's shares first (`private.lock_shares`), then the locks of everybody in it, always in the same order (`private.lock_punches`). Anything new that moves the punches of more than one person must do the same. Test 114 runs pairs of them at once in two sessions.
 - **Who shared what:** `select * from private.punch_shares where from_user = '<id>' or to_user = '<id>' order by created_at;` in the SQL editor.

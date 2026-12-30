@@ -12,6 +12,7 @@ let mockStatus = 'signedOut';
 jest.mock('../src/lib/auth', () => ({ useAuth: () => ({ status: mockStatus }) }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
+  useLocalSearchParams: () => ({}),
 }));
 jest.mock(
   'react-native-safe-area-context',

@@ -40,6 +40,8 @@ const SCENES = {
     top: 1,
     door: { side: 49, top: -42, size: 1.16 },
   },
+  // The first of the wallet (10.1): it stands under a title, and rows follow it.
+  wallet: { height: 300, ground: 140, zoom: 1.5, words: 226, top: 0.13, door: DOOR },
   hereShort: {
     height: 232,
     ground: 116,
@@ -58,13 +60,13 @@ const SCENES = {
   },
 } as const;
 type Drawn = keyof typeof SCENES;
-export type SceneSize = 'here' | 'out' | 'first';
+export type SceneSize = 'here' | 'out' | 'first' | 'wallet';
 
 /** A screen this tall has room for the boards' scenes with the buttons under them. */
 const ROOM = 720;
 /** Which of them is drawn on a screen this tall. */
 export const sceneOn = (height: number, size: SceneSize): Drawn =>
-  height >= ROOM || size === 'out' ? size : `${size}Short`;
+  height >= ROOM || size === 'out' || size === 'wallet' ? size : `${size}Short`;
 
 /** From where the café stands to the mark over it, with its pole. */
 const MARK = { top: -146, pole: { width: 2, end: -80 } };
