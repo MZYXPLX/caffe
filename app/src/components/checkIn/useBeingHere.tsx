@@ -33,6 +33,7 @@ const REFUSED: Record<Exclude<CheckInRefusal, 'signed_out' | 'hangout_on'>, stri
   day_limit: 'You have checked in at 5 cafés today. You can check in again tomorrow.',
   too_often: 'You have checked in too many times today. You can check in again tomorrow.',
   over: 'This check-in is over. Check in again.',
+  hangout_on: 'Your hangout is on at another café, and would end.',
 };
 
 /** The question before a check-in that ends their hangout. `from`: where that is, when the phone knows. */

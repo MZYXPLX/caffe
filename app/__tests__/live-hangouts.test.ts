@@ -55,12 +55,14 @@ function setUp(answers: Record<string, unknown> = {}, error: object | null = nul
   }));
   const from = jest.fn((_bucket: string) => ({ createSignedUrls }));
   const hangoutsChanged = jest.fn();
+  const nowChanged = jest.fn();
   const hangouts = liveHangouts({
     client: () => ({ rpc, storage: { from } }) as unknown as TypedSupabaseClient,
     signedInUser: async () => ME,
     hangoutsChanged,
+    nowChanged,
   });
-  return { hangouts, rpc, from, createSignedUrls, hangoutsChanged };
+  return { hangouts, rpc, from, createSignedUrls, hangoutsChanged, nowChanged };
 }
 
 describe('the place', () => {

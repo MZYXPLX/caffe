@@ -49,6 +49,7 @@ const mineAt = (cafeId: string, share: boolean | null) => ({
   until: '2026-12-15T11:30:00Z',
   share,
   on: true,
+  hangout: null,
 });
 
 describe('the words', () => {

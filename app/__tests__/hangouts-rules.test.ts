@@ -108,9 +108,10 @@ describe('the place', () => {
       mine: 'going',
       place: { kind: 'elsewhere', name: SECRET },
     });
-    // On the page alone: no list and no notice says it, and neither says the area.
-    expect(JSON.stringify([tabOf(world, me, NOW), noted(world, me)])).not.toContain(SECRET);
-    expect(JSON.stringify(noted(world, me))).not.toContain('Gulberg');
+    // The page and its row in Yours: no notice says it, and none says the area.
+    expect(tabOf(world, me, NOW).yours.find((h) => h.id === WALK)).toMatchObject({ where: SECRET });
+    expect(JSON.stringify(noted(world, me))).not.toMatch(new RegExp(`${SECRET}|Gulberg`));
+    expect(JSON.stringify(withoutPlaces(tabOf(world, me, NOW)))).not.toContain(SECRET);
 
     const left = after(world, leaveHangout(world, me, WALK, NOW));
     expect(everything(left, me)).not.toContain(SECRET);

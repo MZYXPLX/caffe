@@ -1,6 +1,6 @@
 // The pages part at the start of the world: Ayesha's page as 7.22 draws it, and the people of the
 // boards whose pages she can open.
-import { AYESHA, AYESHA_PAGE, LEFT_PAGE, MET_PEOPLE } from '../../invented';
+import { AYESHA, AYESHA_PAGE, LEFT_PAGE, MET_PEOPLE, ZARA_PAGE } from '../../invented';
 import type { PhotoPile } from '../../types/people';
 import type { PagesPart, SimPage } from '../types';
 
@@ -41,5 +41,7 @@ export const seedPages = (): PagesPart => ({
     MET_PEOPLE.map(({ id, photos: _photos, prompts: _prompts, ...facts }) => [id, facts]),
   ),
   left: [LEFT_PAGE],
+  // The other way round: Ayesha has nobody in "People you blocked", and sees nothing of Zara's.
+  blocks: [{ by: ZARA_PAGE, id: AYESHA.id }],
   before: { [AYESHA.id]: AYESHA_PAGE.before },
 });
