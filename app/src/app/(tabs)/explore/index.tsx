@@ -54,12 +54,7 @@ import { atCafe, atTheDoor, type AtCafe, type DoorPeople } from '../../../lib/be
 import { distanceMetres, isRanked } from '../../../lib/cafe';
 import { cafeList } from '../../../lib/cafeList';
 import { haptics } from '../../../lib/haptics';
-import {
-  goWayBack,
-  takeAskedCafe,
-  useAskedCafe,
-  useWayBack,
-} from '../../../lib/openCafeOnMap';
+import { goWayBack, takeAskedCafe, useAskedCafe, useWayBack } from '../../../lib/openCafeOnMap';
 import { setRewardReady } from '../../../lib/rewardDot';
 import {
   closedNearby,

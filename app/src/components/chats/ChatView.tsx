@@ -45,6 +45,7 @@ import {
 import { failedText, useOnline } from '../../lib/connection';
 import { openWalkingDirections } from '../../lib/directions';
 import { hangoutPath, personPath, reportPath, requestsPath } from '../../lib/hangouts';
+import { openCafeOnMap } from '../../lib/openCafeOnMap';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ReadState } from '../account/parts';
@@ -372,6 +373,8 @@ function Ready({
         friend={chat.kind === 'friends' ? chat.person : null}
         title={title}
         under={under}
+        // While they write, the line is not the café's.
+        onUnder={cafe && typing.length === 0 ? () => openCafeOnMap(router, cafe.cafeId) : undefined}
         onBack={onBack}
         onTitle={
           chat.kind === 'group'
@@ -572,11 +575,15 @@ function Ready({
   );
 }
 
+/** A label is 18 tall: a tap on it counts over 48, most of it below, clear of the name. */
+const UNDER_SLOP = { top: 6, bottom: 24, right: 24 };
+
 function Top({
   line,
   friend,
   title,
   under,
+  onUnder,
   onBack,
   onTitle,
   onMore,
@@ -587,6 +594,8 @@ function Top({
   friend: FriendTag | null;
   title: string;
   under: string | null;
+  /** The café they are at: the line under the name opens it on the map. */
+  onUnder?: () => void;
   onBack: () => void;
   onTitle: (() => void) | null;
   onMore: () => void;
@@ -596,27 +605,46 @@ function Top({
   return (
     <View style={[styles.top, { paddingTop: insets.top }]}>
       <TopIcon icon={ChevronLeft} label="Back" onPress={onBack} />
-      <Pressable
-        accessibilityRole={onTitle ? 'button' : 'header'}
-        accessibilityLabel={under ? `${title}. ${under}` : title}
-        accessibilityLiveRegion="polite"
-        disabled={!onTitle}
-        onPress={onTitle ?? undefined}
-        style={styles.title}
-        testID="chat-title"
-      >
-        {friend ? <ChatCircle person={friend} size={36} /> : null}
-        <View style={styles.names}>
-          <Text weight="semibold" numberOfLines={2}>
-            {title}
-          </Text>
-          {under ? (
-            <Text variant="label" color="textMuted" numberOfLines={2} testID="chat-under">
-              {under}
+      <View style={styles.title}>
+        <Pressable
+          accessibilityRole={onTitle ? 'button' : 'header'}
+          accessibilityLabel={under && !onUnder ? `${title}. ${under}` : title}
+          accessibilityLiveRegion="polite"
+          disabled={!onTitle}
+          onPress={onTitle ?? undefined}
+          style={styles.press}
+          testID="chat-title"
+        />
+        {/* Drawn over the button, so that the café's name in it can be one of its own. */}
+        {friend ? (
+          <View pointerEvents="none">
+            <ChatCircle person={friend} size={36} />
+          </View>
+        ) : null}
+        <View style={styles.names} pointerEvents="box-none">
+          <View pointerEvents="none">
+            <Text weight="semibold" numberOfLines={2} accessible={false}>
+              {title}
             </Text>
+          </View>
+          {under ? (
+            <Pressable
+              accessible={Boolean(onUnder)}
+              accessibilityRole={onUnder ? 'button' : undefined}
+              accessibilityLabel={onUnder ? `${under}. Opens the café` : undefined}
+              onPress={onUnder}
+              hitSlop={UNDER_SLOP}
+              pointerEvents={onUnder ? 'auto' : 'none'}
+              style={styles.under}
+              testID="chat-at"
+            >
+              <Text variant="label" color="textMuted" numberOfLines={2} testID="chat-under">
+                {under}
+              </Text>
+            </Pressable>
           ) : null}
         </View>
-      </Pressable>
+      </View>
       <TopIcon
         icon={EllipsisVertical}
         label="More: mute, delete, report or block"
@@ -734,7 +762,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[3],
   },
+  press: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   names: { flex: 1, minWidth: 0 },
+  under: { alignSelf: 'flex-start', maxWidth: '100%' },
   day: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3] },
   rule: { flex: 1, height: borderWidth.hairline, backgroundColor: colors.line },
   nothing: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[1] },

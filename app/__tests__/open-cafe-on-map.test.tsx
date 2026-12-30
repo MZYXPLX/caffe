@@ -55,13 +55,13 @@ const open = async (id: string) => {
     await settle();
   }
 };
-type Take = () => boolean | null | undefined;
+type Take = Parameters<typeof BackHandler.addEventListener>[1];
 let backs: Take[] = [];
 /** The phone's own Back: the last screen that asked for it takes it. False when it would leave the app. */
 const pressBack = async () => {
   let taken = false;
   await act(async () => {
-    taken = [...backs].reverse().some((take) => take());
+    taken = [...backs].reverse().some((take) => take({} as never));
   });
   await settle();
   return taken;

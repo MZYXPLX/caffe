@@ -73,6 +73,7 @@ const cafe = mapCafeOf(row, { lat: 31.52, lon: 74.35 }, NOW);
 const none = () => {};
 const here: BeingHere = {
   mine: null,
+  waiting: false,
   busy: false,
   problem: null,
   checkIn: async () => null,

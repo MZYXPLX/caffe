@@ -90,13 +90,16 @@ export function CafeOnGround({
   tone,
   closed,
   light = false,
+  rewardReady = false,
   icon,
 }: {
   cafe: Pick<MapCafe, 'id' | 'name' | 'look'>;
   tone: ReturnType<typeof hutTone>;
   closed: boolean;
-  /** The light on the ground: only on "Show my card" (9.1), not on the page (8.6). */
+  /** The light on the ground: on "Show my card" (9.1) and Home (7.1), not on the page (8.6). */
   light?: boolean;
+  /** Its reward is drawn into the scene (4.3): on Home, when that comes first. */
+  rewardReady?: boolean;
   icon: { width: number; left: number; top: number };
 }) {
   return (
@@ -106,6 +109,7 @@ export function CafeOnGround({
         cafe={cafe}
         tone={tone}
         closed={closed}
+        rewardReady={rewardReady}
         focused
         width={icon.width}
         style={{ position: 'absolute', left: icon.left, top: icon.top }}

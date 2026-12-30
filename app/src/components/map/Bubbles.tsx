@@ -15,7 +15,7 @@ import { asideAmount, rowGround } from '../../lib/map/scroll';
 import { fadeTo } from '../../lib/motion';
 import { colors } from '../../theme';
 import { Text } from '../ui';
-import { CountFace, FriendFace, Round } from './FriendFace';
+import { CountFace, FriendFace, Round, type FaceSize } from './FriendFace';
 
 /** A round with its point under it, in the bubble's own box. */
 export const BUBBLE_SHAPE = 'M10 33.3A17.25 17.25 0 1 1 26 33.3L18 42.5Z';
@@ -83,45 +83,58 @@ export const Bubbles = memo(function Bubbles({
   );
 });
 
+/** Home draws its café larger than the map does, and the bubbles with it. */
+const LARGER: Record<BubbleSize, number> = { map: 1, scene: 1.25 };
+type BubbleSize = Exclude<FaceSize, 'line'>;
+
 /** One or two bubbles side by side, as on the map and beside the café on its page (8.22). */
 export function DoorBubbles({
   people: { you, friend, more },
   mirrored = false,
+  size = 'map',
 }: {
   people: DoorPeople;
   mirrored?: boolean;
+  size?: BubbleSize;
 }) {
+  const by = LARGER[size];
   const faces: ((point: boolean) => ReactNode)[] = [];
-  if (you) faces.push(() => <You asking={you === 'asking'} />);
+  if (you) faces.push(() => <You asking={you === 'asking'} size={size} />);
   if (friend) {
     faces.push((point) => (
-      <Bubble point={point}>
-        <FriendFace friend={friend} size="map" />
+      <Bubble point={point} size={size}>
+        <FriendFace friend={friend} size={size} />
       </Bubble>
     ));
   }
   if (more > 0) {
     faces.push((point) => (
-      <Bubble point={point}>
-        <CountFace more={more} size="map" />
+      <Bubble point={point} size={size}>
+        <CountFace more={more} size={size} />
       </Bubble>
     ));
   }
-  const at = (i: number) => (faces.length > 1 && (i === 1) !== mirrored ? BUBBLE.next : 0);
+  const at = (i: number) => (faces.length > 1 && (i === 1) !== mirrored ? BUBBLE.next * by : 0);
   // The first stands in front of the second.
   return faces
     .map((face, i) => (
-      <View key={i} style={[styles.bubble, { left: at(i) }]}>
+      <View
+        key={i}
+        style={[
+          styles.bubble,
+          { left: at(i), width: BUBBLE.width * by, height: BUBBLE.height * by },
+        ]}
+      >
         {face(i === 0)}
       </View>
     ))
     .reverse();
 }
 
-function You({ asking }: { asking: boolean }) {
+function You({ asking, size }: { asking: boolean; size: BubbleSize }) {
   const word = (
     <Text
-      variant="label"
+      variant={size === 'map' ? 'label' : 'body'}
       weight="semibold"
       color={asking ? 'text' : 'onNeon'}
       allowFontScaling={false}
@@ -130,16 +143,17 @@ function You({ asking }: { asking: boolean }) {
       You
     </Text>
   );
+  const by = LARGER[size];
   if (!asking) {
     return (
-      <Bubble>
-        <Round size="map">{word}</Round>
+      <Bubble size={size}>
+        <Round size={size}>{word}</Round>
       </Bubble>
     );
   }
   return (
     <>
-      <Shape>
+      <Shape size={size}>
         <Path
           d={BUBBLE_SHAPE}
           fill={colors.bg}
@@ -150,16 +164,26 @@ function You({ asking }: { asking: boolean }) {
           strokeLinejoin="round"
         />
       </Shape>
-      <View style={styles.inside}>{word}</View>
+      <View style={[styles.inside, { width: BUBBLE.width * by, height: BUBBLE.width * by }]}>
+        {word}
+      </View>
     </>
   );
 }
 
-function Bubble({ point = true, children }: { point?: boolean; children: ReactNode }) {
+function Bubble({
+  point = true,
+  size,
+  children,
+}: {
+  point?: boolean;
+  size: BubbleSize;
+  children: ReactNode;
+}) {
   const shape = point ? BUBBLE_SHAPE : ROUND_SHAPE;
   return (
     <>
-      <Shape>
+      <Shape size={size}>
         <Path
           d={shape}
           fill={colors.bg}
@@ -174,12 +198,12 @@ function Bubble({ point = true, children }: { point?: boolean; children: ReactNo
   );
 }
 
-const Shape = ({ children }: { children: ReactNode }) => (
+const Shape = ({ size, children }: { size: BubbleSize; children: ReactNode }) => (
   <Svg
-    width={BUBBLE.width + 2 * EDGE}
-    height={BUBBLE.height + 2 * EDGE}
+    width={(BUBBLE.width + 2 * EDGE) * LARGER[size]}
+    height={(BUBBLE.height + 2 * EDGE) * LARGER[size]}
     viewBox={`${-EDGE} ${-EDGE} ${BUBBLE.width + 2 * EDGE} ${BUBBLE.height + 2 * EDGE}`}
-    style={styles.shape}
+    style={[styles.shape, { left: -EDGE * LARGER[size], top: -EDGE * LARGER[size] }]}
   >
     {children}
   </Svg>
@@ -193,17 +217,11 @@ const styles = StyleSheet.create({
   bubble: {
     position: 'absolute',
     top: 0,
-    width: BUBBLE.width,
-    height: BUBBLE.height,
   },
   shape: {
     position: 'absolute',
-    left: -EDGE,
-    top: -EDGE,
   },
   inside: {
-    width: BUBBLE.width,
-    height: BUBBLE.width,
     alignItems: 'center',
     justifyContent: 'center',
   },

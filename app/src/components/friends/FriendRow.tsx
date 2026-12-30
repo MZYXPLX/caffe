@@ -5,6 +5,7 @@ import { EllipsisVertical } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { useExplore, type Friend } from '../../data';
+import { openCafeOnMap } from '../../lib/openCafeOnMap';
 import { borderWidth, circle, colors, space } from '../../theme';
 import { MessageButton } from '../chats/MessageButton';
 import { styles as people, TopIcon } from '../people/parts';
@@ -76,12 +77,7 @@ function AtCafe({ friend, at }: { friend: Friend; at: FriendAtCafe }) {
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={`Open ${at.cafeName}`}
-      onPress={() =>
-        router.push({
-          pathname: '/explore/cafe/[id]',
-          params: { id: at.cafeId },
-        } as unknown as Href)
-      }
+      onPress={() => openCafeOnMap(router, at.cafeId)}
       style={[styles.side, styles.cafe]}
       testID={`friend-cafe-${friend.id}`}
     >
