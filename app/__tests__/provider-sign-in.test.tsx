@@ -478,6 +478,7 @@ describe('the hidden test login', () => {
       password: 'secret',
     });
     expect(production.auth.signInWithPassword).not.toHaveBeenCalled();
+    // Nobody was signed in there, so there is no café to leave either.
     expect(production.rpc).not.toHaveBeenCalled();
     await waitFor(() => expect(reloadApp).toHaveBeenCalledTimes(1));
     forgetReviewServer();

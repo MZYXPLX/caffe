@@ -1,9 +1,10 @@
 // The check-in calls to the server (docs/contracts/check-in.md), with a stand-in for Supabase, and that
 // where somebody is never gets into what the phone keeps.
 import { fromCopy, withoutPlaces } from '../src/data/copies';
-import { checkInRefusalOf, liveCheckIn } from '../src/data/live/checkIn';
+import { ANSWER_WAIT_MS, checkInRefusalOf, liveCheckIn } from '../src/data/live/checkIn';
 import { liveSaved } from '../src/data/live/keptCopies';
 import type { CheckIn } from '../src/data/types/checkIn';
+import { LEAVE_WAIT_MS, leaveCafe } from '../src/lib/leaveCafe';
 import { readSaved } from '../src/lib/savedReads';
 import * as session from '../src/lib/savedSession';
 import type { TypedSupabaseClient } from '../src/lib/supabase';
@@ -53,7 +54,7 @@ it('answers about friends, leaves, and reads where the person is', async () => {
   expect(await source.leave('one')).toBeNull();
   expect(await source.mine()).toBeNull();
   expect(rpc.mock.calls).toEqual([
-    ['share_check_in', { p_id: 'one', p_share: true }],
+    ['share_check_in', { p_id: 'one', p_share: true, p_answer: 1 }],
     ['leave_cafe', { p_id: 'one' }],
     ['my_check_in'],
   ]);
@@ -98,6 +99,99 @@ it('asks nothing with nobody signed in', async () => {
     null,
   ]);
   expect(rpc).not.toHaveBeenCalled();
+});
+
+describe('the answers about friends', () => {
+  const sent = (rpc: jest.Mock) =>
+    rpc.mock.calls
+      .filter(([name]) => name === 'share_check_in')
+      .map(([, args]) => [args.p_answer, args.p_share]);
+
+  it('are counted, from the last one the server told of', async () => {
+    const { source, rpc } = setUp({
+      my_check_in: { ...MINE, answer: 4 },
+      share_check_in: { ...MINE, share: false, answer: 5 },
+    });
+    expect(await source.mine()).toEqual(MINE);
+    await source.share('one', false);
+    await source.share('one', true);
+    await source.share('two', true);
+    expect(sent(rpc)).toEqual([
+      [5, false],
+      [6, true],
+      [1, true],
+    ]);
+  });
+
+  it('go one after the other, and one that hangs holds the next up for a moment only', async () => {
+    jest.useFakeTimers();
+    try {
+      const { source, rpc } = setUp({ share_check_in: { ...MINE, share: false, answer: 2 } });
+      rpc.mockImplementationOnce(() => new Promise(() => {}));
+      void source.share('one', true);
+      const no = source.share('one', false);
+      await jest.advanceTimersByTimeAsync(ANSWER_WAIT_MS - 1);
+      expect(sent(rpc)).toEqual([[1, true]]);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(await no).toMatchObject({ ok: true, checkIn: { share: false } });
+      expect(sent(rpc)).toEqual([
+        [1, true],
+        [2, false],
+      ]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('say a no once more when another phone had answered since, and never a yes', async () => {
+    const { source, rpc } = setUp({});
+    const stands = (share: boolean, answer: number) =>
+      rpc.mockResolvedValueOnce({ data: { ...MINE, share, answer }, error: null });
+    stands(true, 3);
+    stands(false, 4);
+    expect(await source.share('one', false)).toMatchObject({ ok: true, checkIn: { share: false } });
+    stands(false, 8);
+    expect(await source.share('one', true)).toMatchObject({ ok: true, checkIn: { share: false } });
+    expect(sent(rpc)).toEqual([
+      [1, false],
+      [4, false],
+      [5, true],
+    ]);
+  });
+});
+
+describe('before the phone goes on without the account', () => {
+  const clientWith = (rpc: jest.Mock, session: object | null = {}) =>
+    ({
+      rpc,
+      auth: { getSession: async () => ({ data: { session } }) },
+    }) as unknown as TypedSupabaseClient;
+
+  it('leaves the café, whichever it is, and never fails', async () => {
+    const rpc = jest.fn().mockRejectedValue(new Error('Network request failed'));
+    await leaveCafe(clientWith(rpc));
+    expect(rpc.mock.calls).toEqual([['leave_cafe']]);
+  });
+
+  it('asks nothing with nobody signed in', async () => {
+    const rpc = jest.fn();
+    await leaveCafe(clientWith(rpc, null));
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('waits a moment at most', async () => {
+    jest.useFakeTimers();
+    try {
+      const done = jest.fn();
+      void leaveCafe(clientWith(jest.fn(() => new Promise(() => {})))).then(done);
+      await jest.advanceTimersByTimeAsync(LEAVE_WAIT_MS - 1);
+      expect(done).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(1);
+      expect(done).toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
 
 describe('what the phone keeps', () => {

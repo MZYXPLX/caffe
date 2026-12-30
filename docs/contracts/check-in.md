@@ -1,6 +1,6 @@
 # Contract: check in, and friends at a café
 
-The server half of `docs/LAUNCH-FLOWS.md`, flow 7. Migrations `20270123100000` to `20270123120000`, tests 215 to 221.
+The server half of `docs/LAUNCH-FLOWS.md`, flow 7. Migrations `20270123100000` to `20270123130000`, tests 215 to 221.
 
 **What the server is told is which café, and nothing else.** The phone checks that it is within 150 m. No function here takes a place, no table has one, and nothing writes one in a log.
 
@@ -19,20 +19,26 @@ Four functions, and one shape:
   "at": "2027-01-24T10:00:00+00:00",
   "until": "2027-01-24T12:00:00+00:00",
   "share": null,
+  "answer": 0,
   "on": true
 }
 ```
 
 - `until`: the visit ends two hours after the check-in. Showing it to friends ends then too, without a job.
 - `share`: null until they answered "Allow friends to see you're here", then true or false. It belongs to this check-in, so it is asked again at the next.
+- `answer`: the number of the last answer, 0 before any. The next one is sent with one more.
 - `on`: not left, and not over.
 
 | Function | What it does |
 |---|---|
 | `check_in(p_cafe_id uuid, p_id uuid)` | Checks in. `p_id` is made on the phone for each tap that means "Check in"; the same call again gives the same check-in, also after they left. Still checked in here, from this phone or another: that one, with its own id. Elsewhere: that one ends. |
-| `share_check_in(p_id uuid, p_share boolean)` | The answer, or a change of it. A no is always taken. |
-| `leave_cafe(p_id uuid)` | "I've left". Answers as `my_check_in()`: null, or the check-in another phone made since. |
+| `share_check_in(p_id uuid, p_share boolean, p_answer integer)` | The answer, or a change of it. `p_answer` counts the answers to this check-in, from 1. One that arrives after a newer one changes nothing and gets what stands, so a yes that hung on a bad connection cannot undo the no tapped since. Two phones can send the same number: then the no stands. |
+| `leave_cafe(p_id uuid default null)` | "I've left". Answers as `my_check_in()`: null, or the check-in another phone made since. Without an id it ends the one that is on. |
 | `my_check_in()` | The one that is on, or null. |
+
+The app counts the answers itself (`app/src/data/live/checkIn.ts`): a screen calls `share(id, on)` and no more. It sends them one after the other, and one that hangs holds the next up for 2 seconds at most.
+
+**Signing out leaves the café.** Before the phone goes on without the account, also when somebody else signs in on it, the app calls `leave_cafe()` and waits 1.5 seconds at most (`app/src/lib/leaveCafe.ts`). Signed out without internet, friends see the person until the two hours are over.
 
 ### Limits
 
@@ -48,7 +54,7 @@ Four functions, and one shape:
 | `CF220` | `day_limit` | Five other cafés today already |
 | `CF220` | `too_often` | Twenty check-ins today already |
 | `55000` | `over` | The check-in is over, so there is nothing to show |
-| `22023` | `id`, `share` | Something is missing, or this id was another café's |
+| `22023` | `id`, `share`, `answer` | Something is missing, or this id was another café's |
 
 ## `friends_at_cafes()`
 
@@ -92,15 +98,28 @@ At a café without a punch card a check-in of the last 30 days gives the right t
 
 `last_visit_at` tells apart who was never here and who has punches here from longer ago. "Get a punch here first" is wrong for the second.
 
-Each review has `checked_in`. True: say "Checked in", not a verified visit. It is stored with the review, so it stays when the check-in is deleted and when the café gets its card. Its `visited_at` is noon of that day: the hour is not told, because the person may still be there.
+Each review has `checked_in`. True: say "Checked in", not a verified visit. It is stored with the review, so it stays when the check-in is deleted and when the café gets its card.
+
+**No hour in somebody else's review**, whichever visit it rests on, for customers and the café's owner alike: `visited_at`, `created_at` and `edited_at` are noon in Lahore of their day (`private.day_only`), in `cafe_reviews`, `owner_reviews`, `owner_review` and `review_to_report`. A person's own review has its real times, except that a check-in is stored as its day alone. The order is that of the times on the server. The team's list of reports has the real times.
+
+What stays: somebody who looks again and again sees that a review appeared, and it may have been written at the table. That is so after a barista's scan too. Writing one is the person's own choice, and it is public.
 
 ## A café's visits
 
-At a café without a card its check-ins are its visits: for "busy", "popular", `visits_30_days` and the team's number per month. One for each person and day. When the café gets its card they count no more, so the count starts again.
+At a café without a card its check-ins are its visits: for "busy", "popular", `visits_30_days` and the team's number per month. One for each person and day. When the café gets its card they count no more, so the count starts again; those from before that day never count again, also when the card is taken away.
+
+**Who works for the brand is no visit.** Owners and baristas check in at a café of theirs without a card like anybody else, and their friends see them, but it counts nowhere.
+
+**No number moves when one person arrives**, for scans and check-ins alike. A number that did would tell anybody, signed out too, that somebody had just come in, also after "Not now". So in `explore_map`, `explore_cafes`, `search_cafes` and `cafe_page`:
+
+- `visits_30_days`, `popular_place` and `is_popular` count the 30 whole days up to yesterday in Lahore, and say nothing below 10 visits;
+- `check_ins_last_hour` is 10 for 10 or more and 0 for fewer: "busy" or not, never how many. The one thing that still shows at once is a café becoming busy, with the tenth person.
+
+Do not add a count of today, or one below 10, to an answer.
 
 ## What is kept
 
 - A check-in is deleted 30 days after it was made (`commotion-daily-old-check-ins`).
 - Deleting the account takes the person out of their check-ins at once. The archive holds nothing of them, so an account that is put back is nowhere. The café keeps its count.
 - `my_data()` has the person's own of the last 30 days under `check_ins`: `cafe`, `at`, `until`, `friends_could_see`.
-- **Flag** `check_in_burst`, once a night over the last seven full days: 5 cafés within two hours, or 5 cafés a day on 3 of 7 days. It refuses nothing. `detail` has `cafes`, `hours` and `days`, and never which cafés. The team reads flags, and nowhere where a person is.
+- **Flag** `check_in_burst`, once a night in a step of its own (`commotion-daily-find-check-in-flags`), over the last seven full days: 5 cafés within two hours, or 5 cafés a day on 3 of 7 days. It refuses nothing. `detail` has `cafes`, `hours` and `days`, and never which cafés. The team reads flags, and nowhere where a person is.
