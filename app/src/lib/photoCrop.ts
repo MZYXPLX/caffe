@@ -1,9 +1,9 @@
-// The frame a photo sits in when it is added (7.26): 4 wide to 5 tall, the shape people see. Pure.
+// The frame a photo sits in when it is added (7.26): the inside of a polaroid, the shape people see. Pure.
+import { POLAROID_SHAPE } from '../theme/polaroid';
 
-export const PHOTO_SHAPE = 4 / 5;
+export const PHOTO_SHAPE = POLAROID_SHAPE;
 /** What a photo is saved as: sharp on any phone, small enough to send on a slow line. */
 export const PHOTO_WIDTH = 1080;
-export const PHOTO_HEIGHT = 1350;
 /** Fewer pixels than this in the frame looks blurred: "Pick a larger photo". */
 export const MIN_CROP_WIDTH = 480;
 
