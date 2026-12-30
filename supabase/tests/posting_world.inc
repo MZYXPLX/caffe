@@ -1,4 +1,7 @@
 -- The world of the tests about posting and moving events (250 to 253), each in its own transaction. Names are invented.
+-- A database made with supabase/seed.sql, as on GitHub, has an event of its own: out of the way, so that every count here is of
+-- what follows.
+delete from public.events;
 create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
   select ('25f00000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
 $$;

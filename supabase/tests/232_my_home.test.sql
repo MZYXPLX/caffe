@@ -48,7 +48,9 @@ select is(pg_temp.short(6), 'none', 'on the waitlist is not going');
 select is(pg_temp.home(1) #> '{event,place}', '{"lat": 31.51, "lon": 74.34}'::jsonb, 'where it is');
 select is(pg_temp.home(1) #>> '{event,cafe,name}', 'Café Hearth', 'and at which café');
 select is(pg_temp.home(3) #> '{event,place}', 'null'::jsonb, 'somebody who is not verified: no place');
-select is(pg_temp.short(3), 'Chess night', 'only that there is one');
+-- For them an event is on until its day in Lahore is over: nothing they read says the hour (docs/contracts/events-access.md).
+select is(pg_temp.short(3), case when private.lahore_date(now() - interval '3 hours') = private.lahore_date(now()) then 'Over' else 'Chess night' end,
+  'only that there is one');
 select ok(pg_temp.home(3)::text !~ format('Hearth"|31\.51|74\.34|%s|\d\d:\d\d', pg_temp.uid(201)), 'neither the café nor the hour');
 update public.events set starts_at = now() - interval '1 hour' where id = pg_temp.uid(505);
 select is(pg_temp.short(1), 'Chess night', 'until it ends');
