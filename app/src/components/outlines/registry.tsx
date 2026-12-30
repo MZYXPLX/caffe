@@ -187,7 +187,6 @@ export const NO_OUTLINE: Record<string, string> = {
   'chats/report/[message]': 'It shows the message the chat has already.',
   'communities/submitted': SENT,
   'organiser/[communityId]/posted': SENT,
-  'organiser/[communityId]/propose': 'An old way in: it goes on to post at once.',
   'profile/delete/code': 'The code was sent before it opens: it shows whole at once.',
   'profile/delete/done': SENT,
   'profile/help': NOTHING_READ,
