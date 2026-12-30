@@ -22,6 +22,8 @@ jest.mock('../src/components/signIn/ProviderButtons', () => {
     ),
   };
 });
+// These screens stand alone here, with no page under them (ways-back.test.tsx has the real router).
+jest.mock('../src/lib/backName', () => ({ useBackName: (otherwise: string) => otherwise }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
 }));

@@ -1,5 +1,5 @@
 // Type a code from the Commotion team: the other way in for a one-time link that did not open the
-// app. Opened from Profile.
+// app. Opened from Settings.
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 

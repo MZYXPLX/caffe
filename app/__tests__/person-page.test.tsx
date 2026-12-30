@@ -15,14 +15,15 @@ import AnswerScreen from '../src/app/profile/page/answer';
 import EditScreen from '../src/app/profile/page/edit';
 import PhotoScreen from '../src/app/profile/page/photo';
 import PromptScreen from '../src/app/profile/page/prompt';
+import { ownFace } from '../src/components/friends/parts';
 import { nearestReward } from '../src/components/people/OwnPageParts';
 import { nameSize } from '../src/components/people/PersonPageView';
 import { moved, placeAfter } from '../src/components/people/PhotoGrid';
-import { peopleData, type PagePhoto, type WalletCard } from '../src/data';
+import { peopleData, type OpenPage, type PagePhoto, type WalletCard } from '../src/data';
 import { AYESHA, OMAR_PAGE } from '../src/data/invented';
 import { MINE } from '../src/data/sim/boards/hangouts';
 import { SIM_MEETING_TERMS } from '../src/data/sim/rules/pages';
-import { currentWorld } from '../src/data/sim/store';
+import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { ENOUGH_FOR_TODAY } from '../src/lib/dayLimit';
 import { forgetPageChanges } from '../src/lib/pageChanges';
 import { keepPicked } from '../src/lib/pickPhoto';
@@ -30,8 +31,9 @@ import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
 jest.mock('../src/lib/useReduceMotion', () => ({ useReduceMotion: () => true }));
+let mockStatus: 'signedIn' | 'signedOut' | 'loading' = 'signedIn';
 jest.mock('../src/lib/auth', () => ({
-  useAuth: () => ({ status: 'signedIn', userId: 'ayesha', phone: '923000000000' }),
+  useAuth: () => ({ status: mockStatus, userId: 'ayesha', phone: '923000000000' }),
   useAuthIfAny: () => null,
 }));
 jest.mock('../src/lib/cropPhoto', () => ({
@@ -96,6 +98,12 @@ const inPile = (pile: string) =>
     .photos.filter((p) => p.pile === pile && !p.gone)
     .map((p) => p.id.slice(-1));
 const pages = () => currentWorld()!.pages;
+/** The person on the phone has not been checked by the team. */
+const notVerified = () =>
+  updateWorld(({ verification }) => {
+    const { [AYESHA.id]: _, ...people } = verification.people;
+    return { verification: { ...verification, people } };
+  });
 const mine = () => pages().pages[AYESHA.id]!;
 const pick = (photo: { width: number; height: number }) =>
   jest.mocked(launchImageLibraryAsync).mockResolvedValueOnce({
@@ -104,6 +112,7 @@ const pick = (photo: { width: number; height: number }) =>
   } as never);
 
 beforeEach(() => {
+  mockStatus = 'signedIn';
   forgetPageChanges();
   keepPicked(null);
   Object.assign(mockPhone, { width: 390, height: 844, fontScale: 1 });
@@ -225,6 +234,56 @@ describe("somebody's page", () => {
     expect(screen.getByLabelText('11 cafés, 4 new this month')).toBeOnTheScreen();
     await tap('pile-Activities');
     expect(screen.getByTestId('viewer-count')).toHaveTextContent('1 of 3');
+  });
+
+  it('shows its one pile under the numbers at 360 wide with the largest text', async () => {
+    Object.assign(mockPhone, { width: 360, height: 640, fontScale: 2 });
+    await show('7.12 Person page, one photo in one pile');
+    const piles = screen.getAllByTestId(/^pile-(Coffee|Activities)$/);
+    expect(piles).toHaveLength(1);
+    // Both parts keep their numbers, also the one with no photo.
+    expect(screen.getByRole('header', { name: 'Coffee' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Activities' })).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^\d+ visits?/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^\d+ hangouts?/)).toBeOnTheScreen();
+    await tap(piles[0]!.props.testID as string);
+    expect(screen.getByTestId('viewer-count')).toHaveTextContent('1 of 1');
+    // Nothing of what only the person sees: no black frame and no way to add.
+    expect(screen.queryByLabelText(/Add a photo/)).toBeNull();
+  });
+
+  it('asks to sign in, and shows nothing of them before that', async () => {
+    mockStatus = 'signedOut';
+    await show('7.12 Person page');
+    expect(screen.getByText('Sign in to see this page')).toBeOnTheScreen();
+    expect(screen.getAllByTestId('sign-in-gate')).toHaveLength(1);
+    expect(screen.queryByText(/Omar/)).toBeNull();
+    for (const id of ['page-photo', 'person-more', 'try-again', 'person-message', 'ask-bar'])
+      expect(screen.queryByTestId(id)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeOnTheScreen();
+  });
+
+  it('opens for somebody who is not verified', async () => {
+    await openBoard('7.12 Person page');
+    notVerified();
+    await renderRouter(app, { initialUrl: `/person/${OMAR_PAGE}` });
+    await settle();
+    expect(screen.getByLabelText('Omar Farooq')).toBeOnTheScreen();
+    expect(screen.queryByText(/verif/i)).toBeNull();
+  });
+
+  it.each([
+    ['they blocked', { by: AYESHA.id, id: OMAR_PAGE }],
+    ['who blocked them', { by: OMAR_PAGE, id: AYESHA.id }],
+  ])('does not open for somebody %s, and never says why', async (_, block) => {
+    await openBoard('7.12 Person page');
+    updateWorld((now) => ({ pages: { ...now.pages, blocks: [block] } }));
+    await renderRouter(app, { initialUrl: `/person/${OMAR_PAGE}` });
+    await settle();
+    expect(screen.getByText('You cannot open this page')).toBeOnTheScreen();
+    expect(screen.queryByText(/Omar|block|hid|private|left/i)).toBeNull();
+    for (const id of ['page-photo', 'person-more', 'try-again'])
+      expect(screen.queryByTestId(id)).toBeNull();
   });
 
   it('says what the tick means for four seconds', async () => {
@@ -358,6 +417,29 @@ describe('your own page', () => {
     expect(screen.getByText('Settings screen')).toBeOnTheScreen();
   });
 
+  it('asks to sign in with nobody signed in: the gear stays, and there is nothing to edit', async () => {
+    mockStatus = 'signedOut';
+    await show('7.22 Your page, as others see it');
+    expect(screen.getByText('Sign in to see your page')).toBeOnTheScreen();
+    expect(screen.queryByText(/Ayesha|Only you/)).toBeNull();
+    expect(screen.queryByTestId('your-page-edit')).toBeNull();
+    await tap('your-page-settings');
+    expect(screen.getByText('Settings screen')).toBeOnTheScreen();
+  });
+
+  it('is all there for somebody who is not verified', async () => {
+    await openBoard('7.22 Your page, as others see it');
+    notVerified();
+    await renderRouter(app, { initialUrl: '/profile/page' });
+    await settle();
+    expect(screen.getByLabelText('Ayesha Rana')).toBeOnTheScreen();
+    expect(screen.getByTestId('your-page-edit')).toBeOnTheScreen();
+    expect(screen.getByTestId('profile-friends')).toBeOnTheScreen();
+    // The way to a picture is a row; nothing on the page is closed.
+    expect(screen.getByTestId('to-add-picture')).toBeOnTheScreen();
+    expect(screen.queryByText(/not verified|Verify to/i)).toBeNull();
+  });
+
   it('shows the kept copy without internet, and says so', async () => {
     await show('7.22 Your page, no internet');
     expect(screen.getByTestId('page-photo')).toBeOnTheScreen();
@@ -442,6 +524,16 @@ describe('your own page', () => {
     await tap('nudge-not-now');
     expect(screen.queryByTestId('photo-nudge')).toBeNull();
   });
+});
+
+it('uses the approved picture for their own round, never a photo of the page', () => {
+  const page = {
+    initials: 'AR',
+    picture: { uri: 'file:///me.jpg' },
+    photos: [{ id: 'one', uri: 'file:///coffee.jpg', pile: 'coffee' }],
+  } as unknown as OpenPage;
+  expect(ownFace(page)).toEqual({ initials: 'AR', photo: 'file:///me.jpg' });
+  expect(ownFace({ ...page, picture: null })).toEqual({ initials: 'AR', photo: null });
 });
 
 it('works out where a dragged photo lands, and never in a full pile', () => {

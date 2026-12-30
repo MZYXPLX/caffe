@@ -6,7 +6,7 @@ appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - runFlow: common/home.yaml
-- openLink: caffe://profile/page
+- tapOn: {id: home-profile}
 - extendedWaitUntil:
     visible: {id: your-page-edit}
     timeout: 15000

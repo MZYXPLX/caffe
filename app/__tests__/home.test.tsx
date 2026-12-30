@@ -9,6 +9,7 @@ import { dataSource } from '../src/data';
 import { currentWorld } from '../src/data/sim';
 import { checkedIn, friendsAt } from '../src/data/sim/boards/atCafes';
 import { setConnection } from '../src/data/sim/connection';
+import { updateWorld } from '../src/data/sim/store';
 import { getAppEnv } from '../src/lib/appEnv';
 import { clock, daysLeftText, greeting, longDay, startsText } from '../src/lib/dates';
 import { checkServer } from '../src/lib/supabase';
@@ -235,6 +236,27 @@ describe('7.35 Home, a friend is out', () => {
     expect(screen.getByTestId('home-scene-line')).toHaveTextContent(
       '4 min walk · Closes at 6 pm, in 30 min',
     );
+    await tap('home-first-friend');
+    expect(onMap()).toBe('grove-coffee');
+  });
+
+  it('says the same of a friend whose page is private, with a letter for a face', async () => {
+    await openBoard(EVENING);
+    updateWorld(({ pages }) => ({
+      pages: {
+        ...pages,
+        pages: Object.fromEntries(
+          Object.entries(pages.pages).map(([id, page]) => [id, { ...page, audience: 'hangouts' }]),
+        ),
+      },
+    }));
+    await renderHome(null);
+    expect(scenes()).toEqual(['home-first-friend']);
+    const words = screen.getByText(/ is at Grove Coffee$/);
+    const [name] = String(words.props.children);
+    const door = within(screen.getByTestId('home-people', hidden));
+    expect(door.getByText(name!, hidden)).toBeTruthy();
+    expect(screen.queryByText(/private/i)).toBeNull();
     await tap('home-first-friend');
     expect(onMap()).toBe('grove-coffee');
   });
@@ -502,7 +524,9 @@ describe('Home with nobody signed in', () => {
     await press('Explore cafés nearby');
     expect(wentTo()).toBe('/explore');
     expect(screen.queryByText(/Ayesha|Grove/)).toBeNull();
-    // There is no page of theirs yet: the sign-in and Settings are behind the round.
+    // There is no page of theirs yet: Settings is behind the round, and it says so.
+    expect(screen.queryByRole('button', { name: 'Your page' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeOnTheScreen();
     await tap('home-profile');
     expect(wentTo()).toBe('/profile');
   });

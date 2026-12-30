@@ -26,8 +26,10 @@ export type FormScreenProps = {
   /** The footer stays on the screen and only the content above it scrolls (page 18). */
   pinFooter?: boolean;
   onBack?: () => void;
-  /** Top bar title, for screens such as Profile that show one beside the back button. */
+  /** Top bar title: the name of this screen, where it has no heading of its own. */
   title?: string;
+  /** Beside the back button: the name of the screen it leads to (lib/backName). */
+  backTo?: string;
   /** A quiet action at the right of the top bar, such as Mark all as read. */
   action?: ReactNode;
   /** Room under the footer, on top of the system bar. */
@@ -51,6 +53,7 @@ export function FormScreen({
   pinFooter = false,
   onBack,
   title,
+  backTo,
   action,
   bottomSpace = space[8],
   street = false,
@@ -87,7 +90,7 @@ export function FormScreen({
           <View style={styles.topBar}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Back"
+              accessibilityLabel={backTo ? `Back to ${backTo}` : 'Back'}
               onPress={onBack}
               hitSlop={4}
               style={styles.back}
@@ -97,6 +100,16 @@ export function FormScreen({
             {title ? (
               <Text variant="topBar" weight="semibold" accessibilityRole="header">
                 {title}
+              </Text>
+            ) : backTo ? (
+              // The button says it, and the screen has one heading: its own.
+              <Text
+                variant="topBar"
+                weight="semibold"
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+              >
+                {backTo}
               </Text>
             ) : null}
             {action ? <View style={styles.action}>{action}</View> : null}

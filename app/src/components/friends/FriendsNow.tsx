@@ -10,6 +10,7 @@ import { haptics } from '../../lib/haptics';
 import { space } from '../../theme';
 import { firstNameOf, MessageScreen, PeopleTop } from '../people/parts';
 import { Arrive, Button, Heading, Text } from '../ui';
+import { ownFace } from './parts';
 import { PHOTO_PRINT, PhotoPrint } from './Print';
 
 export function FriendsNow({
@@ -71,8 +72,7 @@ export function FriendsNow({
             covered={COVERED}
             person={{
               name: me ? firstNameOf(me.name) : 'You',
-              initials: me?.initials ?? '',
-              photo: me?.photos[0]?.uri ?? null,
+              ...ownFace(me),
             }}
           />
         </Arrive>

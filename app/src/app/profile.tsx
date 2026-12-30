@@ -57,6 +57,7 @@ import {
   type Retryable,
 } from '../data';
 import { useAuth } from '../lib/auth';
+import { useBackName } from '../lib/backName';
 import { LEADERBOARD_SHOWN, PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
 import { forgetPageChanges } from '../lib/pageChanges';
 import { WORDS_REFUSED } from '../lib/pageRefusal';
@@ -76,10 +77,11 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { status } = useAuth();
   const signedOut = status === 'signedOut';
+  const backTo = useBackName(signedOut ? 'Explore' : 'Your page');
   return (
     <FormScreen
       testID="profile"
-      title={signedOut ? undefined : 'Your page'}
+      backTo={backTo}
       street
       onBack={() =>
         router.canGoBack()

@@ -14,6 +14,7 @@ import { OwnerBar, OwnerMessage, OwnerPage, OwnerSignIn } from '../../../compone
 import { Body, Button, Card, formatSeconds, Heading, Icon, Text } from '../../../components/ui';
 import { ownerData, useCounterPhones, type CounterPhones } from '../../../data';
 import { useAuth } from '../../../lib/auth';
+import { useBackName } from '../../../lib/backName';
 import { dayMonth } from '../../../lib/dates';
 import { useSecondsLeft, type Wait } from '../../../lib/otp';
 import { spokenShortCode } from '../../../lib/shortCode';
@@ -29,12 +30,13 @@ type Made = Wait & { code: string; before: string[] };
 
 const STEPS = [
   'Open Commotion on the phone at your counter.',
-  'Tap Profile, then Make this a café\u2019s counter phone.',
+  'Open Settings, then Make this a café\u2019s counter phone.',
   'Type the code there.',
 ];
 
 export default function OwnerCounterScreen() {
   const router = useRouter();
+  const backTo = useBackName('Settings');
   const { cafeId } = useLocalSearchParams<{ cafeId: string }>();
   const { status } = useAuth();
   const loaded = useCounterPhones(cafeId);
@@ -72,7 +74,7 @@ export default function OwnerCounterScreen() {
       <OwnerMessage
         status={loaded.status}
         outline={<OwnerCounterOutline />}
-        label="Manage café"
+        label={backTo}
         missing="Only the café's owner can set up its counter phone."
         onBack={back}
         testID="owner-counter-message"
@@ -120,7 +122,7 @@ export default function OwnerCounterScreen() {
   return (
     <OwnerPage
       testID="owner-counter-screen"
-      top={<OwnerBar label="Manage café" onBack={back} />}
+      top={<OwnerBar label={backTo} onBack={back} />}
       action={
         <Button
           variant={showCode && left > 0 ? 'secondary' : 'primary'}

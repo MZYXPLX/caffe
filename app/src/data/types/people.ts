@@ -41,8 +41,8 @@ export type OpenPage = {
   shared: { id: string; name: string }[];
   /** The month they joined, "2026-06". */
   since: string;
-  // Every number counts up to yesterday, so that none moves when somebody walks into a café. Your own
-  // page has the same numbers.
+  // No number moves when somebody walks into a café: your own page counts up to yesterday, and
+  // everybody else's up to last Sunday, from Monday morning on.
   coffee: CoffeeNumbers;
   activities: ActivityNumbers;
 };

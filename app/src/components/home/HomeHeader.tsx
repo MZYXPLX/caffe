@@ -13,6 +13,7 @@ export function HomeHeader({
   now,
   customer,
   picture = null,
+  pageName = 'Your page',
   onPage,
   onNotifications,
   onWallet,
@@ -23,6 +24,8 @@ export function HomeHeader({
   customer: Home['customer'] | null;
   /** Their approved picture, or null: their initials. */
   picture?: string | null;
+  /** What the round opens: Settings with nobody signed in. */
+  pageName?: 'Your page' | 'Settings';
   onPage: () => void;
   onNotifications: () => void;
   /** The ticket (3.13), to all punch cards. */
@@ -43,7 +46,7 @@ export function HomeHeader({
         <View style={styles.start}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Your page"
+            accessibilityLabel={pageName}
             onPress={onPage}
             style={styles.page}
             testID="home-profile"

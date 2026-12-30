@@ -34,7 +34,7 @@ const AUDIENCES: { value: PageAudience; label: string; note?: string }[] = [
   {
     value: 'hangouts',
     label: 'Only people in your hangouts',
-    note: 'People going to the same hangout, people who ask to join yours, and the starter of one you ask to join.',
+    note: 'People going to the same hangout, people who ask to join yours, and the starter of one you ask to join. Your friends can open it too.',
   },
 ];
 
@@ -45,6 +45,7 @@ export function EditPageView({
   waiting,
   undo,
   error,
+  shownArea,
   onBack,
   onPicture,
   onAddPhoto,
@@ -67,6 +68,8 @@ export function EditPageView({
   waiting: boolean;
   undo: PageUndo | null;
   error: string | null;
+  /** "Gulberg, Lahore", as others read it; null while that is not known. */
+  shownArea: string | null;
   onBack: () => void;
   /** Another profile picture: it needs a new video. */
   onPicture: () => void;
@@ -150,8 +153,8 @@ export function EditPageView({
       <Section title="Home area">
         <RowsCard>
           <Row
-            over="Shown as"
-            text={page.area ?? 'Not chosen yet'}
+            over={shownArea ? 'Shown as' : 'Your neighbourhood'}
+            text={shownArea ?? page.area ?? 'Not chosen yet'}
             side="Change in Settings"
             onPress={onArea}
             testID="edit-area"
