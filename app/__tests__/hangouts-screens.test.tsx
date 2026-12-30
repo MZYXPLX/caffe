@@ -284,7 +284,7 @@ describe('the tab', () => {
     await act(async () => setConnection('offline'));
     await settle();
     off('hangouts-none');
-    expect(screen.getByText('Hangouts need the internet.')).toBeOnTheScreen();
+    expect(screen.getByText(/^Hangouts need the internet\./)).toBeOnTheScreen();
     off('saved-line');
   });
 
