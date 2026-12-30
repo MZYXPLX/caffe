@@ -1,12 +1,12 @@
-// The chats (D129). The sheet draws the chat of a hangout (21.14, 21.15), and both kinds follow it; the
-// list and the chat with a friend are not on it, so they carry the number of the board they open from.
+// The chats (D129): Messages (7.46), the chat with a friend (7.47) and of a hangout (21.14), and where
+// nobody can write any more (21.15).
 // Ayesha has a chat with Omar, one with Hira, and the group of an invented hangout. Omar and the people
 // of the group answer by themselves after a few seconds.
 import { AYESHA, BILAL_PAGE, HIRA, MAHAM_PAGE, OMAR_PAGE } from '../../invented';
 import { chatEngine } from '../../chats/held';
 import { setConnection } from '../connection';
 import { worldNow } from '../counter';
-import { newChat } from '../rules/chats';
+import { newChat, put } from '../rules/chats';
 import { blockPerson, SIM_MEETING_TERMS } from '../rules/pages';
 import { GROUP_CHAT, HIRA_CHAT, OMAR_CHAT, written, type Line } from '../seed/chats';
 import { updateWorld } from '../store';
@@ -42,6 +42,28 @@ const then = (setup: () => unknown) => async () => {
 };
 
 let number = 0;
+/** A photo, a message with a heart, and an answer to it that was read: what board 7.47 draws. */
+const seat = () =>
+  one(OMAR_CHAT, (c, now) => {
+    const [photo, free, keep] = ['photo', 'free', 'keep'].map((id) => `${c.id}-${id}`);
+    const ago = (minutes: number) => new Date(now - minutes * MINUTE_MS).toISOString();
+    const his = put(
+      put(c, OMAR_PAGE, { id: photo!, text: '', photoId: 'photo-omar-card' }, ago(6)),
+      OMAR_PAGE,
+      { id: free!, text: 'The window seat is free' },
+      ago(5),
+    );
+    const words = 'Keep it for me. Ten minutes.';
+    const all = put(his, AYESHA.id, { id: keep!, text: words, replyTo: free }, ago(3));
+    return {
+      ...all,
+      messages: all.messages.map((m) =>
+        m.id === free ? { ...m, reactions: { [AYESHA.id]: 'heart' as const } } : m,
+      ),
+      members: all.members.map((m) => ({ ...m, delivered: all.seq, read: all.seq })),
+    };
+  });
+
 /** One of Ayesha's own that the phone still has. */
 const writes = (chatId: string, text: string) => {
   number += 1;
@@ -72,16 +94,16 @@ const LINES = [
 export const CHATS_SECTIONS: BoardSection[] = [
   {
     title: 'Chats',
-    note: 'The chat follows 21.14 and 21.15; the list and the chat with a friend are not on the design sheet. Omar and the people of the group answer by themselves.',
+    note: 'Omar and the people of the group answer by themselves.',
     boards: [
-      board('7.3 Messages, the list', ready, list),
+      board('7.46 Messages', ready, list),
       board(
-        '7.3 Messages, none yet',
+        '7.46 Messages, none yet',
         then(() => change(() => ({ chats: [] }))),
         list,
       ),
       board(
-        '7.3 Messages, many not read and one muted',
+        '7.46 Messages, many not read and one muted',
         then(() => {
           one(OMAR_CHAT, (c, now) => {
             const more = Array.from(
@@ -98,18 +120,19 @@ export const CHATS_SECTIONS: BoardSection[] = [
         list,
       ),
       board(
-        '7.3 Messages, no internet',
+        '7.46 Messages, no internet',
         then(() => setConnection('offline')),
         list,
       ),
-      board('21.14 Chat with a friend', ready, () => chat(OMAR_CHAT)),
+      board('7.47 Chat with a friend', ready, () => chat(OMAR_CHAT)),
+      board('7.47 Chat with a friend, a photo and a heart', then(seat), () => chat(OMAR_CHAT)),
       board(
-        '21.14 Chat with a friend, no messages yet',
+        '7.47 Chat with a friend, no messages yet',
         then(() => one(OMAR_CHAT, (c) => newChat(c.id, [AYESHA.id, OMAR_PAGE], c.at))),
         () => chat(OMAR_CHAT),
       ),
       board(
-        '21.14 Chat with a friend, a long one',
+        '7.47 Chat with a friend, a long one',
         then(() =>
           one(OMAR_CHAT, (c, now) =>
             written(
@@ -126,7 +149,7 @@ export const CHATS_SECTIONS: BoardSection[] = [
         () => chat(OMAR_CHAT),
       ),
       board(
-        '21.14 Chat, the rules before a first message',
+        '7.47 Chat, the rules before a first message',
         async () => chatEngine.restart(),
         () => chat(OMAR_CHAT),
       ),
@@ -153,14 +176,14 @@ export const CHATS_SECTIONS: BoardSection[] = [
         () => chat(GROUP_CHAT),
       ),
       board(
-        '21.14 Chat, a reported photo',
+        '7.47 Chat, a reported photo',
         then(() =>
           change((part) => ({ photos: part.photos.map((p) => ({ ...p, hidden: true })) })),
         ),
         () => chat(OMAR_CHAT),
       ),
       board(
-        '21.25 Chat, no internet and a message waiting',
+        '7.47 Chat, no internet and a message waiting',
         then(async () => {
           // The chat was open before the internet went.
           await chatEngine.catchUp(OMAR_CHAT);
@@ -170,7 +193,7 @@ export const CHATS_SECTIONS: BoardSection[] = [
         () => chat(OMAR_CHAT),
       ),
       board(
-        '21.26 Chat, a message that was not sent',
+        '7.47 Chat, a message that was not sent',
         then(() => writes(OMAR_CHAT, 'This one has a badword in it.')),
         () => chat(OMAR_CHAT),
       ),

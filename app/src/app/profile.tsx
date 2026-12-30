@@ -55,12 +55,14 @@ import {
   useCounterCafes,
   useOwnedCafes,
   useSignIns,
+  useUnreadChats,
   useVerification,
   type AccountSettings,
   type NoticeSwitch,
   type Retryable,
 } from '../data';
 import { useAuth } from '../lib/auth';
+import { unreadText } from '../lib/chats';
 import { LEADERBOARD_SHOWN, PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
 import { FRIENDS_PATH } from '../lib/friends';
 import { forgetPageChanges } from '../lib/pageChanges';
@@ -154,7 +156,10 @@ function ProfileEditor({
         approved={checked.status === 'ready' ? (checked.data?.picture ?? null) : null}
       />
       <VerifyRow loaded={checked} />
-      <YourPageRow />
+      <View style={styles.ways}>
+        <YourPageRow />
+        <FriendsRow />
+      </View>
       <View style={styles.fields}>
         <TextField
           testID="profile-name"
@@ -205,13 +210,6 @@ function ProfileEditor({
       {/* The push switches, once there are pushes to switch (D111). */}
       {PUSHES_WORK ? <Notifications {...account} /> : null}
       <Group title="People">
-        <LinkRow
-          icon={Users}
-          label="Friends"
-          onPress={() => router.push(FRIENDS_PATH as Href)}
-          divider
-          testID="profile-friends"
-        />
         <LinkRow
           icon={Ban}
           label="People you blocked"
@@ -293,6 +291,32 @@ function YourPageRow() {
       <View style={styles.flex}>
         <Text weight="semibold">Your page</Text>
         <Label color="textMuted">{note}</Label>
+      </View>
+      <Icon icon={ChevronRight} size="inline" color="textMuted" />
+    </PressableScale>
+  );
+}
+
+/** Your friends and your messages, near the top. Nobody else sees how many there are of either. */
+function FriendsRow() {
+  const router = useRouter();
+  const unread = useUnreadChats();
+  const news =
+    unread > 0 ? `${unreadText(unread)} new ${unread === 1 ? 'message' : 'messages'}` : null;
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={['Friends', news, 'Only you see this'].filter(Boolean).join('. ')}
+      onPress={() => router.push(FRIENDS_PATH as Href)}
+      style={styles.pageRow}
+      testID="profile-friends"
+    >
+      <Icon icon={Users} />
+      <View style={styles.flex}>
+        <Text weight="semibold">Friends</Text>
+        <Label color={news ? 'text' : 'textMuted'}>
+          {news ? `${news}. Only you see this` : 'Only you see this'}
+        </Label>
       </View>
       <Icon icon={ChevronRight} size="inline" color="textMuted" />
     </PressableScale>
@@ -707,6 +731,7 @@ function CafesAndCommunities() {
 const PHOTO = 72;
 
 export const styles = StyleSheet.create({
+  ways: { gap: space[3] },
   pageRow: {
     minHeight: 64,
     paddingVertical: 10,

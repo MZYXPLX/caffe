@@ -41,6 +41,7 @@ function FriendLink({ code, signedIn }: { code: string; signedIn: boolean }) {
         outcome={outcome}
         top={top}
         onAgain={() => router.replace(SCAN_FRIEND_PATH as Href)}
+        onClose={leave}
         onRetry={() => (person ? add(code) : look(code))}
       />
     );

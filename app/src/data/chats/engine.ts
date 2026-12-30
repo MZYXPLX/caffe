@@ -523,6 +523,8 @@ export function createChatEngine(source: () => ChatsSource) {
 
   function retry(clientId: string) {
     const now = find(clientId);
+    // One that waits for the internet: it may be back.
+    if (now?.state === 'waiting') void sendAll(now.chatId);
     if (!now || now.state !== 'failed') return;
     tries.delete(clientId);
     // What it answered was deleted: it goes without the answer.

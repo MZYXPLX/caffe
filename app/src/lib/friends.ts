@@ -50,6 +50,14 @@ export const orderText = (order: ShareOrder, now: Date) =>
 export const canShareNow = (order: ShareOrder, now: Date) =>
   order.canShare > 0 && Date.parse(order.until) > now.getTime();
 
+/** The friends who are at a café come first; everybody keeps their order otherwise (7.42). */
+export function outFirst<T extends { id: string }>(
+  friends: readonly T[],
+  out: Readonly<Record<string, unknown>>,
+): T[] {
+  return [...friends.filter((f) => out[f.id]), ...friends.filter((f) => !out[f.id])];
+}
+
 /** "Hira", "Hira and Omar", "Hira, Omar and Maham". */
 export function namesText(names: readonly string[]): string {
   if (names.length < 2) return names[0] ?? '';
