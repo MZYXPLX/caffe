@@ -105,7 +105,9 @@ describe('turning counter mode off', () => {
     await pin(true, { status: 'wrongPin', attemptsLeft: 4 });
     expect(toEnd).not.toHaveBeenCalled();
     for (let i = 0; i < 4; i++) await fireEvent.press(screen.getByTestId('pin-pad-2'));
-    expect(await screen.findByTestId('counter-pin-error')).toHaveTextContent(/^Wrong PIN\. 4 tries/);
+    expect(await screen.findByTestId('counter-pin-error')).toHaveTextContent(
+      /^Wrong PIN\. 4 tries/,
+    );
     expect(toEnd).toHaveBeenCalled();
     expect(screen.queryByText(turnOffCopy.otherWay)).toBeNull();
   });

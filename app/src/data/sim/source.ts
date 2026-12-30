@@ -163,8 +163,7 @@ const world: DataSource = withSavedLooks({
         // A chain's branches share one card, so a scan at any of them lands (D48).
         const brandId = brandOfCafe(cafeId)?.id;
         const fresh = now.loyalty.visits.find(
-          (v) =>
-            !seen.has(v.id) && (!cafeId || v.brandId === brandId) && v.deviceId === deviceId,
+          (v) => !seen.has(v.id) && (!cafeId || v.brandId === brandId) && v.deviceId === deviceId,
         );
         for (const v of now.loyalty.visits) seen.add(v.id);
         const visit = fresh && checkInVisitOf(now, fresh, worldNow(now));
