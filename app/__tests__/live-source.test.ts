@@ -291,6 +291,12 @@ it('lands each new visit from this phone once, every 2 seconds, until stopped', 
   });
   tables.season_totals!.push({ user_id: USER, season_id: 's-1', xp: 50 });
   tables.cards![0]!.punches = 3;
+  mockAnswers.my_visit_baristas = {
+    data: [
+      { visit_id: 'v-2', given_by: 'Omar', undone_by: null },
+      { visit_id: 'v-1', given_by: 'Bilal', undone_by: null },
+    ],
+  };
   // Its place on the season's board, read with the rest.
   mockAnswers.season_board = { data: { you: { ahead: { rank: 46, xp: 30 } } }, error: null };
 
@@ -298,6 +304,8 @@ it('lands each new visit from this phone once, every 2 seconds, until stopped', 
   expect(onScan).toHaveBeenCalledTimes(1);
   expect(onScan.mock.calls[0][0]).toMatchObject({
     visitId: 'v-2',
+    // 9.3: "Added by Omar, 3 pm".
+    confirmedBy: 'Omar',
     punches: 2,
     card: { slots: 6, punchesBefore: 1 },
     xp: { added: 20, seasonTotal: 50, ahead: { rank: 46, xp: 30 } },
@@ -341,6 +349,34 @@ it('lands a scan at another branch of the chain, under that branch (D48)', async
     cafe: { id: branch },
     card: { slots: 6, punchesBefore: 1 },
   });
+});
+
+it.each([
+  ['are late', () => new Promise(() => {})],
+  ['are refused', async () => ({ data: null, error: { code: '42501' } })],
+  ['do not come', () => Promise.reject(new Error('no internet'))],
+])('lands the punches when the names of the baristas %s', async (_how, names) => {
+  jest.useFakeTimers();
+  const answer = mockRpc.getMockImplementation()!;
+  mockRpc.mockImplementation((name) =>
+    name === 'my_visit_baristas' ? (names() as Promise<never>) : answer(name),
+  );
+  const onScan = jest.fn();
+  const stop = liveSource.watchCheckIns(CAFE, onScan);
+  await jest.advanceTimersByTimeAsync(0);
+  tables.visits!.push({
+    ...tables.visits![0]!,
+    id: 'v-2',
+    device_id: DEVICE,
+    method: 'pass',
+    created_at: '2026-12-21T10:00:00Z',
+  });
+  tables.punch_ledger!.push({ user_id: USER, visit_id: 'v-2', delta: 1, reason: 'visit' });
+  await jest.advanceTimersByTimeAsync(2000);
+  stop();
+  mockRpc.mockImplementation(answer);
+  expect(onScan).toHaveBeenCalledTimes(1);
+  expect(onScan.mock.calls[0][0]).toMatchObject({ visitId: 'v-2', confirmedBy: 'the barista' });
 });
 
 const REWARD = '55555555-5555-4555-8555-555555555555';

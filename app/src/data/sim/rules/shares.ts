@@ -7,6 +7,7 @@
 // - A barista's undo takes the order's shared punches back from the friends.
 import { CITY_CAFES, type BrandTerms } from '../../invented';
 import type {
+  FriendTag,
   LostReward,
   PunchShare,
   ShareAnswer,
@@ -29,9 +30,9 @@ import {
   takeFromCard,
 } from './cards';
 import { areFriends, friendsOf, tagOf } from './friends';
-import { rewardReadyWords, sendPush } from './inbox';
+import { rewardReadyWords, sendPush, withoutRewards } from './inbox';
 import { isBrandStaff, REWARD_LIFE_MS } from './loyalty';
-import { apart } from './pages';
+import { hasHidden } from './pages';
 
 export const SHARE_WITHIN_MS = DAY_MS;
 
@@ -41,6 +42,14 @@ const cafeOf = (cafeId: string) => ({
   id: cafeId,
   name: CITY_CAFES.find((c) => c.id === cafeId)?.name ?? 'the café',
 });
+
+/**
+ * The other person of a share as `me` reads them, in the notice, the push and the history; null for
+ * "A friend". Named while the two are friends, except to the one who hid the other: so nobody can
+ * tell that they were hidden, or whether a friend removed them, blocked them or left.
+ */
+export const shareTag = (world: World, me: string, id: string): FriendTag | null =>
+  areFriends(world, me, id) && !hasHidden(world, me, id) ? tagOf(world, id) : null;
 
 /** How many punches of a visit its payer can share, whatever the time is: none after one share. */
 function leftToShare(loyalty: LoyaltyPart, visit: SimVisit, brand: BrandTerms, now: number) {
@@ -151,13 +160,13 @@ export function shareOptionsOf(
   if (!order || !brand) return null;
   return {
     ...order,
-    friends: friendsOf(world, me).map(({ since: _since, ...friend }) => ({
-      ...friend,
-      canReceive: !isBrandStaff(friend.id, brand),
-    })),
+    // Without those who work there: nobody is told where a friend works.
+    friends: friendsOf(world, me)
+      .filter((friend) => !isBrandStaff(friend.id, brand))
+      .map(({ since: _since, ...friend }) => ({ ...friend, canReceive: true })),
     shares: sharesOf(world.loyalty)
       .filter((s) => s.visitId === visitId)
-      .map((s) => ({ id: s.id, person: tagOf(world, s.to), punches: s.punches, at: s.at })),
+      .map((s) => ({ id: s.id, person: shareTag(world, me, s.to), punches: s.punches, at: s.at })),
     after: Array.from({ length: order.canShare }, (_, i) => {
       const { punches, opens } = planTake(world.loyalty, me, brand, i + 1, now);
       return {
@@ -177,7 +186,7 @@ export const punchSharesOf = (world: World, me: string): PunchShare[] =>
       return {
         id: s.id,
         way: given ? 'given' : 'received',
-        person: tagOf(world, given ? s.to : s.from),
+        person: shareTag(world, me, given ? s.to : s.from),
         punches: s.punches,
         takenBack: s.takenBack ?? 0,
         cafe: cafeOf(s.cafeId),
@@ -210,8 +219,9 @@ function planShare(
   if (visit.undoneAt !== null) return no('undone');
   if (sharedOf(loyalty, visit.id) > 0) return no('already_shared');
   if (msOf(visit.at) + SHARE_WITHIN_MS <= now) return no('too_late');
-  if (wishes.some((w) => !areFriends(world, me, w.personId))) return no('not_friends');
-  if (wishes.some((w) => isBrandStaff(w.personId, brand))) return no('cannot_receive');
+  // One refusal for both, or it would say where a friend works.
+  if (wishes.some((w) => !areFriends(world, me, w.personId) || isBrandStaff(w.personId, brand)))
+    return no('not_friends');
   if (punches > leftToShare(loyalty, visit, brand, now)) return no('not_enough');
   const plan = planTake(loyalty, me, brand, punches, now);
   const loses: LostReward[] = plan.opens.map(({ id, item }) => ({ id, item }));
@@ -252,7 +262,7 @@ export function sharePunches(
         punches: made.reduce((sum, s) => sum + s.punches, 0),
         shares: made.map((s) => ({
           id: s.id,
-          person: tagOf(world, s.to),
+          person: shareTag(world, me, s.to),
           punches: s.punches,
           at: s.at,
         })),
@@ -298,9 +308,9 @@ export function sharePunches(
   return { patch: { loyalty, inbox }, result: done(loyalty, brand) };
 }
 
-/** Who the friend reads it is from: nobody by name once either hid or blocked the other. */
+/** Who the friend reads it is from. */
 const payerFor = (world: World, { from, to }: SimShare) =>
-  (apart(world, to, from) ? null : tagOf(world, from)?.name) ?? 'A friend';
+  shareTag(world, to, from)?.name ?? 'A friend';
 
 /** What the friend is told, in the list and on a locked screen. */
 function sharePushes(
@@ -348,7 +358,7 @@ function sharePushes(
 // The barista's undo.
 // ---------------------------------------------------------------------------
 
-/** What the friends of an undone order are told. */
+/** What the friends of an undone order are told: also that a reward went, which then is not "ready". */
 export function sharesUndonePushes(
   inbox: InboxPart,
   loyalty: LoyaltyPart,
@@ -357,19 +367,23 @@ export function sharesUndonePushes(
 ): InboxPart {
   return sharesOf(loyalty)
     .filter((s) => s.visitId === visitId && (s.takenBack ?? 0) > 0)
-    .reduce(
-      (next, s) =>
-        sendPush(
-          next,
-          {
-            userId: s.to,
-            kind: 'undone',
-            title: `A visit was undone at ${cafeOf(s.cafeId).name}`,
-            body: `${punchesText(s.takenBack!)} from a friend went off your card, because the order was undone at the counter.`,
-            link: `/wallet/${encodeURIComponent(s.cafeId)}`,
-          },
-          now,
-        ),
-      inbox,
-    );
+    .reduce((next, s) => {
+      const went = loyalty.rewards
+        .filter((r) => r.userId === s.to && r.brandId === s.brandId && r.voidedAt === iso(now))
+        .map((r) => r.id);
+      const reward = went.length
+        ? ` Your ${went.length === 1 ? 'reward' : 'rewards'} went with it.`
+        : '';
+      return sendPush(
+        withoutRewards(next, went),
+        {
+          userId: s.to,
+          kind: 'undone',
+          title: `A visit was undone at ${cafeOf(s.cafeId).name}`,
+          body: `${punchesText(s.takenBack!)} from a friend went off your card, because the order was undone at the counter.${reward}`,
+          link: `/wallet/${encodeURIComponent(s.cafeId)}`,
+        },
+        now,
+      );
+    }, inbox);
 }

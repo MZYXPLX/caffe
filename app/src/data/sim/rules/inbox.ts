@@ -103,6 +103,14 @@ export const rewardReadyWords = (cafeId: string, item: string, rewardId: string)
   link: rewardHref(cafeId, rewardId),
 });
 
+/** Without what was said of rewards that are gone: "Your reward is ready" is not true any more. */
+export const withoutRewards = (inbox: InboxPart, rewardIds: readonly string[]): InboxPart => ({
+  ...inbox,
+  pushes: inbox.pushes.filter(
+    (p) => !((p.kind === 'reward' || p.kind === 'expiring') && p.about && rewardIds.includes(p.about)),
+  ),
+});
+
 /** The pushes a recorded visit sends its customer (7.9): the punches, and one for each full card. */
 export function visitPushes(
   inbox: InboxPart,

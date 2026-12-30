@@ -9,6 +9,7 @@ import { areFriends, tagOf } from '../rules/friends';
 import { hangoutById, isOnNow } from '../rules/hangoutTie';
 import { apart } from '../rules/pages';
 import { lets } from '../rules/person';
+import { shareTag } from '../rules/shares';
 import { DAY_MS } from '../time';
 import type { PushKind, Side, SimPush, World } from '../types';
 
@@ -160,9 +161,14 @@ export function targetOf(link: string | null): NoticeTarget | null {
   return null;
 }
 
-/** Not once either blocked the other. */
-const friendName = (world: World, me: string, from: string) =>
-  (apart(world, me, from) ? null : tagOf(world, from)?.name) ?? 'A friend';
+/** Who it is from. Shared punches have a rule of their own; the others say nobody once either hid or blocked the other. */
+const friendName = (world: World, me: string, from: string, kind: PushKind) =>
+  (kind === 'punch'
+    ? shareTag(world, me, from)
+    : apart(world, me, from)
+      ? null
+      : tagOf(world, from)
+  )?.name ?? 'A friend';
 
 /** 7.8: what a person was sent in the last 30 days, newest first. */
 export function noticesOf(
@@ -180,7 +186,7 @@ export function noticesOf(
     .map(({ p }) => ({
       id: p.id,
       kind: KIND[p.kind],
-      title: p.list ? `${friendName(world, p.userId, p.list.from)} ${p.list.title}` : p.title,
+      title: p.list ? `${friendName(world, p.userId, p.list.from, p.kind)} ${p.list.title}` : p.title,
       body: p.list?.body ?? p.body,
       at: p.at,
       read: p.readAt !== null,
