@@ -46,6 +46,8 @@ async function show(label: string, Screen: () => React.ReactElement | null) {
 }
 
 const TONIGHT = 'margin-notes';
+/** The hosts' own page of it. */
+const MANAGE = `/organiser/margin-notes/event/${TONIGHT}`;
 const NOT_AVAILABLE = "This event isn't available to you.";
 const pushes = () => currentWorld()!.inbox.pushes;
 
@@ -126,7 +128,8 @@ describe('walking in', () => {
     await fireEvent.press(screen.getByTestId(`walk-in-button-${TONIGHT}`));
     await settle();
     expect(screen.getByText('See the event')).toBeOnTheScreen();
-    expect(pushes().filter((p) => p.title === 'Ayesha is walking in')).toHaveLength(2);
+    const told = pushes().filter((p) => p.title === 'Ayesha is walking in');
+    expect(told.map((p) => p.link)).toEqual([MANAGE, MANAGE]);
   });
 
   it('can be given back', async () => {

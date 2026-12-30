@@ -398,6 +398,8 @@ describe('Notifications (7.8)', () => {
       '/wallet/grove-coffee/reward',
       '/communities/event/e1',
       '/communities/margin-notes',
+      '/organiser/margin-notes/event/e1',
+      '/organiser/margin-notes/event/e1/payments',
       '/explore/reviews/lantern',
       '/explore/cafe/lantern',
       '/leaderboard',

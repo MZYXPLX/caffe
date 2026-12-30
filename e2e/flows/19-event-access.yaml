@@ -78,14 +78,14 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: 'Walk in'
     timeout: 15000
-# The organiser hears who is coming, and the notice opens the event.
+# The organiser hears who is coming, and the notice opens their own page of the event.
 - openLink: caffe://preview?board=A13
 - extendedWaitUntil:
     visible: '.*Hira is walking in.*'
     timeout: 60000
 - tapOn: '.*Hira is walking in.*'
 - extendedWaitUntil:
-    visible: {id: event-page}
+    visible: {id: manage-event}
     timeout: 15000
 # The counter while the event is on: somebody who is not verified is scanned as anybody is, with no word of
 # that or of the event.

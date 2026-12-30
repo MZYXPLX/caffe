@@ -436,16 +436,18 @@ describe('somebody who is not verified', () => {
   });
 
   test('an announcement about an event waits when it says a time; one about nothing else does not', () => {
-    const said = (text: string, eventId: string | null) => {
+    const said = (text: string, eventId: string | null, reader = 'ayesha') => {
       const [first] = world.communities.announcements.filter((a) => a.communityId === MN);
-      const announcements = [{ ...first!, text, eventId }];
+      const announcements = [{ ...first!, authorId: ZARA, text, eventId }];
       const part = { ...world.communities, announcements };
-      return communityPageOf(asPerson('ayesha', { ...world, communities: part }), MN)!
+      return communityPageOf(asPerson(reader, { ...world, communities: part }), MN)!
         .announcements[0]!;
     };
     for (const text of ['Doors at 7', 'We start 9 pm sharp', 'Come by half past eight', '19:30']) {
       expect(said(text, TONIGHT)).toMatchObject({ text: '', needsVerification: true });
       expect(said(text, null).text).toBe(text);
+      // Whoever wrote it reads it, verified or not.
+      expect(said(text, TONIGHT, ZARA).text).toBe(text);
     }
     for (const text of ['We read chapters 7 to 9', 'Bring 2 pens', 'See you there']) {
       expect(said(text, TONIGHT).text).toBe(text);

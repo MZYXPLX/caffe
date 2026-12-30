@@ -117,7 +117,7 @@ function eventInCopy(all: Record<string, unknown>): Record<string, unknown> | nu
   return {
     ...rest,
     ...mine,
-    title: namesPlace(title, names) ? (by ? eventBy(by, names) : '') : title,
+    title: namesPlace(title, names) ? (by ? eventBy(by) : '') : title,
     cafe: dayOnlyCafe(city),
     ...('place' in all ? { place: null } : {}),
     startsAt: dayOf(startsAt),

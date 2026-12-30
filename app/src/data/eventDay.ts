@@ -22,10 +22,7 @@ export const lahoreDay = (at: number): number => Math.floor((at + LAHORE_MS) / D
  * What an event is called where its own title would give its café away: always the community's name, which
  * everybody reads beside it anyway. The café's names change nothing; the phone's copies still hand them over.
  */
-export const eventBy = (
-  community: string,
-  _names?: readonly (string | null | undefined)[],
-): string => `An event by ${community}`;
+export const eventBy = (community: string): string => `An event by ${community}`;
 
 /** What stands where the café would: only the neighbourhood, or the city. */
 export const dayOnlyCafe = (area: string): Cafe => ({

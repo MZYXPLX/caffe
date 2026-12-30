@@ -471,7 +471,11 @@ export function communityPageOf(view: View, communityId: string): CommunityPage 
       return !about || eventAccess(world, about, userId) !== 'none';
     })
     .sort((a, b) => msOf(b.at) - msOf(a.at))
-    .map((a) => ({ a, hidden: !verified && announcementTells(world, a) }))
+    // Whoever wrote it reads it.
+    .map((a) => ({
+      a,
+      hidden: !verified && a.authorId !== userId && announcementTells(world, a),
+    }))
     .map(({ a, hidden }) => ({
       id: a.id,
       author: personName(world, a.authorId),

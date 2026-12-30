@@ -434,6 +434,9 @@ const HOLDS: readonly string[] = ['going', 'held', 'waitlist', 'pending'];
 
 const eventLink = (eventId: string) => `/communities/event/${eventId}`;
 const communityLink = (communityId: string) => `/communities/${communityId}`;
+/** The hosts' own page of it. */
+export const manageLink = (communityId: string, eventId: string) =>
+  `/organiser/${communityId}/event/${eventId}`;
 
 function setRsvp(
   part: CommunitiesPart,
@@ -554,7 +557,7 @@ export function walkIn(
       {
         title: `${firstName} is walking in`,
         body: `${event.title}.`,
-        link: eventLink(eventId),
+        link: manageLink(event.communityId, eventId),
         kind: 'walk_in',
         personId: userId,
       },
@@ -1004,7 +1007,7 @@ export function cancelEvent(
       {
         title: `${target.title} is cancelled`,
         body: byTeam
-          ? 'The Commotion team cancelled this event.'
+          ? 'Commotion cancelled this event.'
           : reason.trim() || 'The organisers cancelled this event.',
         link: eventLink(target.id),
         kind: 'event',
@@ -1019,7 +1022,7 @@ export function cancelEvent(
       part.roles.filter((r) => r.communityId === event.communityId).map((r) => r.userId),
       {
         title: `${event.title} is cancelled`,
-        body: `The Commotion team cancelled ${targets.length > 1 ? 'these events' : 'this event'}: ${reason.trim()}`,
+        body: `Commotion cancelled ${targets.length > 1 ? 'these events' : 'this event'}: ${reason.trim()}`,
         link: eventLink(eventId),
         kind: 'event',
         about: eventId,
