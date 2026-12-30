@@ -117,11 +117,11 @@ create function pg_temp.given() returns table (name text, n integer, v text) lan
     ('p_accept', 1, 'true'), ('p_active', 1, 'true'), ('p_adult', 1, 'true'), ('p_allowed', 1, 'true'), ('p_approve', 1, 'true'), ('p_everyone', 1, 'true'),
     ('p_hidden', 1, 'true'), ('p_last_ok', 1, 'true'), ('p_muted', 1, 'true'), ('p_on', 1, 'true'), ('p_open', 1, 'true'), ('p_received', 1, 'true'),
     ('p_sent', 1, 'true'), ('p_share', 1, 'true'), ('p_woman', 1, 'true'),
-    ('p_answer:integer', 1, '1'), ('p_answer:text', 1, 'dismissed'), ('p_answer:text', 2, 'approve'), ('p_answer:text', 3, 'not_a_cafe'), ('p_capacity', 1, '10'), ('p_drinks', 1, '1'), ('p_height', 1, '100'), ('p_width', 1, '100'),
+    ('p_answer:integer', 1, '1'), ('p_answer:text', 1, 'not_a_cafe'), ('p_answer:text', 2, 'approve'), ('p_answer:text', 3, 'dismissed'), ('p_capacity', 1, '10'), ('p_drinks', 1, '1'), ('p_height', 1, '100'), ('p_width', 1, '100'),
     ('p_people:integer', 1, '4'), ('p_people:text', 1, '10 to 20'), ('p_price', 1, '500'), ('p_seconds', 1, '6'), ('p_seq', 1, '1'), ('p_since', 1, '0'), ('p_stars', 1, '4'), ('p_xp', 1, '30'),
     ('p_about', 1, 'We meet and talk.'), ('p_account_name', 1, 'Example Name'), ('p_account_number', 1, '03000000000'), ('p_channel', 1, 'sms'),
     ('p_display_name', 1, 'Example'), ('p_group', 1, 'Example'), ('p_key', 1, (select a.key from private.missing_cafe_asks a limit 1)), ('p_kind', 1, 'early'), ('p_kind', 2, 'Books'), ('p_kind', 3, 'photo'), ('p_link', 1, 'instagram.com/example'), ('p_method', 1, 'jazzcash'),
-    ('p_name', 1, 'Example'), ('p_note', 1, 'A note'), ('p_often', 1, 'Every week'), ('p_perk', 1, 'Double punch'), ('p_phone', 1, '+923000000222'), ('p_pin', 1, '4826'),
+    ('p_name', 1, 'Example'), ('p_note', 1, 'A note'), ('p_often', 1, 'Every week'), ('p_perk', 1, 'double_punch'), ('p_phone', 1, '+923000000222'), ('p_pin', 1, '4826'),
     ('p_problem', 1, 'no_refund'), ('p_problem', 2, 'Something else'), ('p_prompt', 1, 'talk_about'), ('p_reaction', 1, 'heart'), ('p_reason', 1, 'Something else'), ('p_refund_rule', 1, 'until_24h'),
     ('p_refund_text', 1, 'Money back.'), ('p_short_title', 1, 'Example'), ('p_slug', 1, 'example'), ('p_state', 1, 'approved'), ('p_step', 1, 'seen'), ('p_switch', 1, 'events'),
     ('p_tag', 1, 'Books'), ('p_text', 1, 'Good beans'), ('p_title', 1, 'Example'), ('p_token', 1, 'ExponentPushToken[example]'), ('p_version', 1, private.app_terms_version()),
@@ -131,14 +131,28 @@ create function pg_temp.given() returns table (name text, n integer, v text) lan
     ('p_starts_at', 1, pg_temp.at_day(3, time '19:00')::text), ('p_ends_at', 1, pg_temp.at_day(3, time '21:00')::text)
   ) x(name, n, v)
 $$;
--- Not asked, and why.
+-- Not asked, and why. Nothing needs it today.
 create temporary table left_out (name text primary key, why text not null);
 -- Asked, and refused everybody in this world.
 create temporary table only_refused (name text primary key, why text not null);
+insert into only_refused
+select n, r.why from (values
+  ('it is about something of the caller''s own that nobody has here: an order, a photo, a prompt, a phone, a check-in, a message, a request or a place to pay for',
+   array['add_page_photo', 'delete_chat_message', 'leave_hangout', 'order_page_photos', 'remove_page_photo', 'remove_page_prompt', 'revoke_device', 'set_push_token',
+         'share_check_in', 'share_options', 'share_preview', 'share_punches', 'start_payment_proof', 'withdraw_hangout_request']),
+  ('no proof, refund or complaint about a payment waits for it', array['answer_payment', 'confirm_refund', 'mark_refunded', 'report_payment', 'team_lift_paid_stop', 'team_payment']),
+  ('nobody waits to be verified', array['correct_verified_woman', 'decide_verification', 'open_verification_video', 'send_verification', 'verification_request']),
+  ('there is no such reply, report, flag, ban, picture or role to take away', array['owner_delete_reply', 'team_answer_community_reports', 'team_answer_flag', 'team_clear_page_prompt',
+         'team_close_report', 'team_dismiss_reports', 'team_lift_ban', 'team_lift_suspension', 'team_remove_community_picture', 'team_remove_member', 'team_remove_organiser', 'team_remove_reviewer']),
+  ('it works by phone number, which is switched off', array['team_add_organiser', 'team_approve_community_request']),
+  ('a role goes with one place, and here it is given two', array['team_make_role_link'])
+) r(why, names), unnest(r.names) n;
 -- What differs each time it is asked, with nothing having happened. All of it is the caller's own, just made.
 create temporary table by_chance (place text primary key);
 insert into by_chance
-select p from unnest(array['my_friend_code.code', 'my_friend_code.link', 'post_announcement.id', 'post_review.id', 'register_device.device_id', 'register_device.totp_secret',
+select p from unnest(array['create_challenge', 'make_counter_code.code', 'owner_report_review.id', 'propose_event.event_ids', 'register_counter_device.counter_device_id',
+  'register_counter_device.counter_secret', 'send_chat_message.at', 'send_chat_message.id', 'start_community_picture.path', 'submit_community_request.id',
+  'team_open_chat_report.opened.at', 'my_friend_code.code', 'my_friend_code.link', 'post_announcement.id', 'post_review.id', 'register_device.device_id', 'register_device.totp_secret',
   'register_device_on_sign_in.device_id', 'register_device_on_sign_in.totp_secret', 'report_chat_message.id', 'report_community.id', 'report_event.id', 'report_from_hangout.id',
   'report_hangout.id', 'report_page_photo.id', 'report_person.id', 'report_review.id', 'rsvp_going.payment.id', 'rsvp_going.payment.now', 'rsvp_going.payment.until',
   'staff_record_visit.visit_id', 'start_chat_photo.id', 'start_chat_photo.path', 'start_hangout.chat_id', 'start_hangout.id', 'start_verification.id',
@@ -265,6 +279,13 @@ create function pg_temp.told(p_from text, p_to text) returns text language sql a
   select left(string_agg(format('%s, %s%s: %s %s', c.who, c.name, c.path, case when c.is_new then 'now' else 'was' end, c.value), E'\n' order by c.name, c.who, c.path, c.is_new), 6000)
     from pg_temp.changes(p_from, p_to) c
 $$;
+-- The places where an hour is told that was not there before. The team has the real times, and who reports a review is told
+-- when that will be answered.
+create function pg_temp.hours(p_from text, p_to text) returns text language sql as $$
+  select string_agg(distinct c.name || c.path, ', ') from pg_temp.changes(p_from, p_to) c
+   where c.is_new and c.who <> 'the team' and c.name <> 'report_review' and c.value ~ '^\d{4}-\d\d-\d\d[T ]\d\d:'
+     and (c.value::timestamptz at time zone 'Asia/Karachi')::time <> time '12:00'
+$$;
 -- The tables themselves, also those of notices, pushes and live messages.
 create function pg_temp.tables() returns jsonb language plpgsql as $$
 declare
@@ -325,11 +346,12 @@ select isnt(public.post_review(pg_temp.id('cafe/2'), 4, p_text => 'Good beans') 
 select is((select r.checked_in from public.reviews r where r.user_id = pg_temp.her() and r.cafe_id = pg_temp.id('cafe/2')), true, 'which rests on the check-in');
 select pg_temp.act_as(null);
 select pg_temp.look('review');
-select is((select string_agg(distinct c.name || c.path, E'\n') from pg_temp.changes('not now', 'review') c), '', 'the review shows, and what follows from it');
-select is((select string_agg(distinct format('%s, %s%s: %s', c.who, c.name, c.path, c.value), E'\n') from pg_temp.changes('not now', 'review') c
-            where c.is_new and c.who <> 'the team' and c.name <> 'report_review' and c.value ~ '^\d{4}-\d\d-\d\d[T ]\d\d:'
-              and (c.value::timestamptz at time zone 'Asia/Karachi')::time <> time '12:00'),
-  null, 'with the day alone, wherever a time is told: only the team has the hour, and who reports a review is told when that is answered');
+select is((select string_agg(distinct c.name || c.path, ', ') from pg_temp.changes('not now', 'review') c
+            where c.name not in ('cafe_reviews', 'review_to_report', 'report_review', 'hide_review_author', 'owner_review', 'owner_reply_review', 'owner_delete_reply', 'owner_report_review',
+                                 'team_remove_review', 'table reviews')),
+  'community_more.meets_at.rating, community_more.meets_at.reviews, ranked_cafes.cafes.rating, ranked_cafes.cafes.reviews, table cafe_scores.rating, table cafe_scores.reviews, table cafe_scores.score',
+  'the review can be read, and answered or reported; and the café''s score follows from it. Nothing else');
+select is(pg_temp.hours('not now', 'review'), null, 'with the day alone, wherever a time is told');
 
 -- ---------------------------------------------------------------------------
 -- That this test would see it
@@ -339,6 +361,12 @@ select is(public.share_check_in(pg_temp.id('test/check-in/2'), true, 2) ->> 'sha
 select pg_temp.act_as(null);
 select pg_temp.look('yes');
 select is((select string_agg(distinct c.who || ', ' || c.name, E'\n') from pg_temp.changes('review', 'yes') c), 'a friend, friends_at_cafes', 'now her friend is told, and nobody else');
+-- As it was before the review of this work: the hour in a review. And her visit as one of yesterday, which counts.
+create or replace function private.day_only(p_at timestamptz) returns timestamptz language sql stable set search_path = '' as $$ select p_at $$;
+update private.check_ins k set created_at = k.created_at - interval '1 day', ends_at = k.ends_at - interval '1 day' where k.user_id = pg_temp.her() and k.left_at is null;
+select pg_temp.look('it would show');
+select matches(pg_temp.hours('review', 'it would show'), 'cafe_reviews.reviews.created_at', 'an hour in a review would fail this test');
+select ok(exists (select 1 from pg_temp.changes('review', 'it would show') c where c.who = 'signed out' and c.name = 'explore_map' and c.value = '13'), 'and so would a visit that counts at once');
 
 select * from finish();
 rollback;
