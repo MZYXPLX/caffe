@@ -16,7 +16,7 @@ import { shareText } from '../src/components/organiser/shareEvent';
 import { CITY_CAFES } from '../src/data/invented';
 import { skipAhead } from '../src/data/sim/actions';
 import { worldNow } from '../src/data/sim/counter';
-import { proposeEvent, timeProblem } from '../src/data/sim/rules/communities';
+import { postEvent, timeProblem } from '../src/data/sim/rules/communities';
 import { currentWorld } from '../src/data/sim/store';
 import { getAppEnv } from '../src/lib/appEnv';
 import { insideHours } from '../src/lib/eventHours';
@@ -209,7 +209,7 @@ describe('13.5 the rule for a run', () => {
     const juniper = CITY_CAFES.find((c) => c.id === JUNIPER)!;
     const t = now();
     const at = firstTimes(juniper, t);
-    const { result } = proposeEvent(
+    const { result } = postEvent(
       part(),
       {
         communityId: 'margin-notes',

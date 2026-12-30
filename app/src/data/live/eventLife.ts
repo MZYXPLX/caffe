@@ -4,10 +4,11 @@
 // the counter's answer; the owner's own phone sets it through ./owner.
 import type { CafeHours } from '../../lib/eventHours';
 import type { Database } from '../../lib/database.types';
+import { hasCard } from '../../lib/cafe';
 import { initials } from '../../lib/staffCopy';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import type { CommunitiesSource, CommunityResult, TextWarning } from '../communityTypes';
-import { dayOnlyCafe } from '../eventDay';
+import { dayOnlyCafe, endOfDay } from '../eventDay';
 import type {
   Cafe,
   CommunityMark,
@@ -20,6 +21,7 @@ import type {
   EventRequest,
   JoinRequest,
   HomeEvent,
+  MapCafe,
   OrganiserEvent,
   Place,
 } from '../types';
@@ -56,6 +58,7 @@ const REFUSALS: Record<string, string> = {
   CF194: 'paused',
   CF195: 'no_hold',
   CF198: 'too_many_held',
+  CF225: 'host',
 };
 
 /** The codes a refusal of ours comes with; any other failure did not get there. */
@@ -141,7 +144,8 @@ type PlaceJson = {
 };
 /** For a verified person. */
 export type KnownJson = EventJson & PlaceJson;
-export type CafeJson = CafeRow & { short_name: string };
+/** `has_card` is absent from a server that has events only at cafés with a card. */
+export type CafeJson = CafeRow & { short_name: string; has_card?: boolean };
 
 /** What event_page has beside an event in full. Locked, it has no more than EventJson and a button. */
 type PageJson = {
@@ -187,6 +191,7 @@ export function knownEventOf(event: KnownJson, now: Date): KnownEvent {
   return {
     ...sharedOf(event),
     cafe: cafeOf(event.cafe),
+    ...(event.cafe.has_card === undefined ? {} : { cafeHasCard: event.cafe.has_card }),
     startsAt: event.starts_at,
     endsAt: event.ends_at,
     going: event.going,
@@ -203,17 +208,20 @@ export function knownEventOf(event: KnownJson, now: Date): KnownEvent {
   };
 }
 
-const LOCKED_PHASES = { confirmed: 'upcoming', cancelled: 'cancelled', done: 'over' } as const;
-
-/** For anybody. Not verified: `area`, as it comes, stands where the café's name does, and no time. */
+/**
+ * For anybody. Not verified: `area`, as it comes, stands where the café's name does, and no time. It is
+ * over when its day is, whatever the server's clock already says of it: earlier would say the time.
+ */
 export function eventCardOf(event: EventJson, now: Date): EventCard {
   if (isKnown(event)) return knownEventOf(event, now);
+  const startsAt = `${event.day}T00:00:00+05:00`;
+  const over = Date.parse(endOfDay(startsAt)) <= now.getTime();
   return {
     ...sharedOf(event),
     verification: 'needed',
     dayOnly: true,
     cafe: dayOnlyCafe(event.area),
-    startsAt: `${event.day}T00:00:00+05:00`,
+    startsAt,
     endsAt: `${event.day}T23:59:59+05:00`,
     going: null,
     capacity: 0,
@@ -223,7 +231,7 @@ export function eventCardOf(event: EventJson, now: Date): EventCard {
     walkIns: false,
     walkInOpen: false,
     perk: 'none',
-    phase: LOCKED_PHASES[event.status],
+    phase: event.status === 'cancelled' ? 'cancelled' : over ? 'over' : 'upcoming',
   };
 }
 
@@ -268,6 +276,8 @@ export type EventItem = {
   description: string;
   /** Null for an organiser who is not verified; `area` is the neighbourhood. */
   cafe_id: string | null;
+  /** Absent from a server that has events only at cafés with a card. */
+  cafe?: CafeJson | null;
   area?: string;
   starts_at: string;
   ends_at: string;
@@ -289,6 +299,7 @@ export type EventItem = {
   /** Whether the café was asked. Absent from a server that asks every café. */
   asked?: boolean;
   decline_reason: string | null;
+  cancel_reason?: string | null;
   change: { cafe_id: string | null; starts_at: string; ends_at: string; answer_by: string } | null;
 };
 
@@ -315,7 +326,7 @@ const goneCafe = (id: string): Cafe => ({
 function organiserEventOf(
   item: EventItem,
   community: CommunityMark,
-  cafes: readonly Cafe[],
+  cafes: readonly MapCafe[],
   now: Date,
 ): OrganiserEvent {
   // Not told: this organiser is not verified.
@@ -331,11 +342,14 @@ function organiserEventOf(
         : Date.parse(item.starts_at) <= now.getTime()
           ? 'now'
           : 'upcoming';
+  const at = cafes.find((c) => c.id === item.cafe_id);
+  const withCard = item.cafe ? item.cafe.has_card : at && hasCard(at);
   return {
     id: item.id,
     title: item.title,
     community,
-    cafe: cafeAt(item.cafe_id),
+    cafe: item.cafe ? cafeOf(item.cafe) : cafeAt(item.cafe_id),
+    ...(withCard === undefined ? {} : { cafeHasCard: withCard }),
     startsAt: item.starts_at,
     endsAt: item.ends_at,
     going: item.going,
@@ -365,6 +379,7 @@ function organiserEventOf(
     description: item.description,
     repeat: item.repeat,
     declineReason: item.decline_reason,
+    cancelReason: item.cancel_reason ?? null,
   };
 }
 
@@ -582,13 +597,11 @@ export function liveEventLife({
       const c = community.data;
       if (!c || !items || !reach) return null;
       const now = new Date();
-      // Events are at cafés with a punch card. Hours nobody confirmed say nothing, as on the server.
-      const cafes = ((explore.data ?? []) as unknown as ExploreRow[])
-        .filter((row) => row.has_card)
-        .map((row) => ({
-          ...mapCafeOf(row, place, now),
-          week: weekHoursOf(row.hours_confirmed ? row.hours : {}),
-        }));
+      // Every active café: `hoursConfirmed` goes with it, and lib/eventHours knows what that means.
+      const cafes = ((explore.data ?? []) as unknown as ExploreRow[]).map((row) => ({
+        ...mapCafeOf(row, place, now),
+        week: weekHoursOf(row.hours),
+      }));
       const mark = { id: c.id, name: c.name, kind: c.kind, initials: initials(c.name) };
       return {
         community: {

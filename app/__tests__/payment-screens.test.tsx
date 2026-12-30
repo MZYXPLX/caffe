@@ -387,6 +387,10 @@ describe('the organisers', () => {
       details: { method: 'jazzcash', bank: null, name: 'Zara Example', number: '03000000000' },
     });
     expect(alone).not.toHaveBeenCalled();
+    const made = currentWorld()!.communities.events.find((e) => e.title === 'Quiet hour')!;
+    expect(currentWorld()!.payments.prices).toContainEqual(
+      expect.objectContaining({ eventId: made.id, rs: 800 }),
+    );
   });
 
   it('are told when the price is refused, and nothing went out', async () => {
