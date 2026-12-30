@@ -272,7 +272,7 @@ select pg_temp.uid(600 + e.n), pg_temp.uid(950 + e.c), pg_temp.uid(200 + e.cafe)
 select is(pg_temp.act(28, 'select public.hangouts_near()')::jsonb -> 'events' -> 0,
   jsonb_build_object('id', pg_temp.uid(601), 'title', 'Short stories', 'day', private.lahore_date(now()) + 1, 'area', 'Old Town', 'group', 'Old Town', 'community', jsonb_build_object('id', pg_temp.uid(950), 'name', 'Example Readers', 'mark', (select m.mark from public.communities m where m.id = pg_temp.uid(950)))), 'title, day, area and community, and no hour');
 select is((select string_agg(concat_ws(' | ', x.value ->> 'title', x.value ->> 'area', coalesce(x.value ->> 'group', '-')), ', ' order by x.o) from jsonb_array_elements(pg_temp.act(28, 'select public.hangouts_near()')::jsonb -> 'events') with ordinality x(value, o)),
-  'Short stories | Old Town | Old Town, Example Readers | Nowville | -, Example Readers | Old Town | Old Town', 'none for women, of a hidden community, not confirmed or later; and a title or area that says where is not told');
+  'Short stories | Old Town | Old Town, An event by Example Readers | Nowville | -, An event by Example Readers | Old Town | Old Town', 'none for women, of a hidden community, not confirmed or later; and a title or area that says where is not told');
 select is(pg_temp.act(27, 'select public.hangouts_near()')::jsonb -> 'events', '[]', 'a verified person has them on the map');
 
 select * from finish();

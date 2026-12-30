@@ -209,7 +209,12 @@ begin
       -- An account that comes back can have places from before it ran the community.
       (9, 'private.restore_account', '  update private.archived_accounts x set restored_at = now() where x.id = a.id;',
         '  perform private.give_up_host_places(m.community_id, m.user_id) from public.community_roles m where m.user_id = a.user_id;'
-          || E'\n' || '  update private.archived_accounts x set restored_at = now() where x.id = a.id;')
+          || E'\n' || '  update private.archived_accounts x set restored_at = now() where x.id = a.id;'),
+      -- The sample data of the test database: the full event is full of guests.
+      (10, 'private.sample_communities', 'where s.kind = ''user'' and s.n <= 150' || E'\n' || '                 and not exists (',
+        'where s.kind = ''user'' and s.n <= 150' || E'\n'
+          || '                 and not exists (select 1 from public.community_roles h where h.community_id = v_id and h.user_id = u.id)' || E'\n'
+          || '                 and not exists (')
     ) x(n, f, was, becomes) order by x.n
   loop
     v_body := pg_get_functiondef(r.f::regproc);
