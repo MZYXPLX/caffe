@@ -13,7 +13,7 @@
 --   CF220  day_limit   five other cafés today already
 --   CF220  too_often   twenty check-ins today already, however few the cafés
 --   55000  over        the check-in is over, so there is nothing to show
---   22023  id, share   something is missing, or this id was another café's
+--   22023  id, share, answer   something is missing, or this id was another café's
 
 -- ---------------------------------------------------------------------------
 -- 1. The check-ins, for 30 days (20270123120000_check_in_keeping.sql deletes them).
@@ -32,7 +32,10 @@ create table private.check_ins (
   left_at timestamptz,
   -- "Allow friends to see you're here": null until they answered.
   share boolean,
-  -- One of the café's visits (private.cafe_visits): the person's first of that day, at a café without a card.
+  -- Which answer that is: the phone counts them, so that one that comes late does not undo a newer one.
+  answer integer not null default 0 check (answer >= 0),
+  -- One of the café's visits (private.cafe_visits): the person's first of that day, at a café without a card, and
+  -- not where they work.
   counted boolean not null,
   constraint check_ins_two_hours check (ends_at > created_at and ends_at <= created_at + interval '2 hours'),
   constraint check_ins_left_after check (left_at >= created_at)
@@ -46,8 +49,8 @@ create index check_ins_created_idx on private.check_ins (created_at);
 alter table private.check_ins enable row level security;
 revoke all on table private.check_ins from public, anon, authenticated, service_role;
 
--- What the person is told of their own: {id, cafe {id, name, area}, at, until, share, on}. share is null until they
--- answered, so the app asks once a visit. on: not left, and not over.
+-- What the person is told of their own: {id, cafe {id, name, area}, at, until, share, answer, on}. share is null until
+-- they answered, so the app asks once a visit. answer: how many answers there were. on: not left, and not over.
 create function private.check_in_item(p_check_in private.check_ins)
 returns jsonb
 language sql
@@ -61,6 +64,7 @@ as $$
     'at', p_check_in.created_at,
     'until', p_check_in.ends_at,
     'share', p_check_in.share,
+    'answer', p_check_in.answer,
     'on', p_check_in.left_at is null and p_check_in.ends_at > now())
 $$;
 
@@ -97,7 +101,8 @@ declare
   -- One at a time for each person: everything below sees what the call before it did.
   v_user constant uuid := private.lock_me();
   v_check_in private.check_ins;
-  v_has_card boolean;
+  v_cafe public.cafes;
+  v_works_here boolean;
   v_cafes integer;
   v_times integer;
   v_counted boolean;
@@ -116,7 +121,7 @@ begin
   end if;
 
   perform private.require_not_suspended(v_user);
-  select c.has_card into v_has_card from public.cafes c where c.id = p_cafe_id and c.status = 'live';
+  select * into v_cafe from public.cafes c where c.id = p_cafe_id and c.status = 'live';
   if not found then
     perform private.refuse_event('P0002', 'not_found', 'no such café');
   end if;
@@ -142,8 +147,11 @@ begin
   -- The one before ends, wherever it was.
   update private.check_ins k set left_at = greatest(k.created_at, least(now(), k.ends_at))
    where k.user_id = v_user and k.left_at is null;
+  -- Who works here checks in like anybody else, and is no visit: they get no punches and write no review here either.
+  v_works_here := private.is_brand_staff(v_user, v_cafe.brand_id)
+    or exists (select 1 from public.cafe_staff s where s.cafe_id = p_cafe_id and s.user_id = v_user and s.removed_at is null);
   insert into private.check_ins (user_id, id, cafe_id, counted)
-  values (v_user, p_id, p_cafe_id, not v_has_card and not v_counted)
+  values (v_user, p_id, p_cafe_id, not v_cafe.has_card and not v_counted and not v_works_here)
   returning * into v_check_in;
   if v_check_in.counted then
     perform private.add_cafe_visit(p_cafe_id, v_check_in.created_at);
@@ -152,8 +160,10 @@ begin
 end;
 $$;
 
--- "Allow friends to see you're here" or "Not now", and changing it later. A no is always taken.
-create function public.share_check_in(p_id uuid, p_share boolean)
+-- "Allow friends to see you're here" or "Not now", and changing it later. p_answer counts the answers to this check-in,
+-- one more each time. One that comes after a newer one changes nothing, and gets what stands: a yes that hung on a bad
+-- connection does not undo the no given since. Two phones can give the same number: then the no stands.
+create function public.share_check_in(p_id uuid, p_share boolean, p_answer integer)
 returns jsonb
 language plpgsql
 volatile
@@ -166,6 +176,8 @@ declare
 begin
   if p_share is null then
     perform private.refuse_event('22023', 'share', 'an answer is yes or no');
+  elsif p_answer is null or p_answer < 1 then
+    perform private.refuse_event('22023', 'answer', 'the answers to a check-in are counted from 1');
   end if;
   select * into v_check_in from private.check_ins k where k.user_id = v_user and k.id = p_id for update;
   if not found then
@@ -177,17 +189,21 @@ begin
     end if;
     return private.check_in_item(v_check_in);
   end if;
+  if p_answer < v_check_in.answer or (p_answer = v_check_in.answer and p_share) then
+    return private.check_in_item(v_check_in);
+  end if;
   if p_share then
     perform private.require_not_suspended(v_user);
   end if;
-  update private.check_ins k set share = p_share where k.number = v_check_in.number returning * into v_check_in;
+  update private.check_ins k set share = p_share, answer = p_answer where k.number = v_check_in.number returning * into v_check_in;
   return private.check_in_item(v_check_in);
 end;
 $$;
 
 -- "I've left". Answers as my_check_in: null, or the check-in at another café that another phone made since. An id
--- that is not there changes nothing, and the answer then says that they are still checked in.
-create function public.leave_cafe(p_id uuid)
+-- that is not there changes nothing, and the answer then says that they are still checked in. Without an id it ends the
+-- one that is on, whichever that is: before signing out.
+create function public.leave_cafe(p_id uuid default null)
 returns jsonb
 language plpgsql
 volatile
@@ -198,7 +214,7 @@ declare
   v_user constant uuid := private.require_signed_in();
 begin
   update private.check_ins k set left_at = greatest(k.created_at, least(now(), k.ends_at))
-   where k.user_id = v_user and k.id = p_id and k.left_at is null;
+   where k.user_id = v_user and (p_id is null or k.id = p_id) and k.left_at is null;
   return public.my_check_in();
 end;
 $$;
@@ -249,7 +265,8 @@ $$;
 
 -- ---------------------------------------------------------------------------
 -- 4. A café's visits (20270121110000_cafe_visits.sql), now with the check-ins of a café without a card: one a person
---    and day. The day a café gets its card none of them count any more, so its count starts again.
+--    and day. The day a café gets its card none of them count any more, so its count starts again; and none from before
+--    that day ever does, also when the card is taken away.
 -- ---------------------------------------------------------------------------
 create or replace view private.cafe_visits as
   select v.cafe_id, v.created_at as at
@@ -260,7 +277,7 @@ create or replace view private.cafe_visits as
   select k.cafe_id, k.created_at
     from public.cafes c
     join private.check_ins k on k.cafe_id = c.id
-   where not c.has_card and k.counted;
+   where not c.has_card and k.counted and k.created_at >= coalesce(c.card_since, '-infinity');
 
 -- ---------------------------------------------------------------------------
 -- 5. Two functions with one more part each, otherwise as they were. A text that is not there exactly once stops the
@@ -298,10 +315,10 @@ end $$;
 
 revoke all on function private.check_in_item(private.check_ins) from public, anon, authenticated;
 revoke all on function
-  public.my_check_in(), public.check_in(uuid, uuid), public.share_check_in(uuid, boolean), public.leave_cafe(uuid),
+  public.my_check_in(), public.check_in(uuid, uuid), public.share_check_in(uuid, boolean, integer), public.leave_cafe(uuid),
   public.friends_at_cafes()
   from public, anon, authenticated, service_role;
 grant execute on function
-  public.my_check_in(), public.check_in(uuid, uuid), public.share_check_in(uuid, boolean), public.leave_cafe(uuid),
+  public.my_check_in(), public.check_in(uuid, uuid), public.share_check_in(uuid, boolean, integer), public.leave_cafe(uuid),
   public.friends_at_cafes()
   to authenticated;

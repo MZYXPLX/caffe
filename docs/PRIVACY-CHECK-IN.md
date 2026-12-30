@@ -7,10 +7,11 @@
 1. When a person taps "Check in", the phone looks whether it is within 150 m of the café. Where the phone is stays on the phone.
 2. The server is told which café, and when. That is all it keeps.
 3. Only after "Allow friends to see you're here" can the person's friends see that they are at that café. Off until they say yes, and asked at each check-in.
-4. It ends after two hours, or before with "I've left", a check-in at another café, removing the friend, a block, or deleting the account.
+4. It ends after two hours, or before with "I've left", a check-in at another café, signing out (with internet), removing the friend, a block, or deleting the account.
 5. Nobody else sees it: no other user, no café, no organiser. The team sees a warning when somebody checks in at very many cafés, without which cafés.
 6. A check-in is deleted after 30 days. At a café without a punch card it is counted as one visit, without a name, and it gives the right to a review.
-7. A review from a check-in says "Checked in" and the day, not the hour.
+7. A review from a check-in says "Checked in" and the day, not the hour. No review gives other people an hour, of the visit or of the writing. That a new review is there can be seen at once.
+8. The number of visits people see is that up to yesterday, and only from 10. So nobody can tell from a number that one person has just come in. A café shows as busy from ten people within an hour, without saying how many.
 
 ## The privacy page
 
@@ -37,11 +38,11 @@ New text for "Location":
 
 ### Who sees what, under "Other people on Commotion"
 
-> The café you are checked in at, only for your friends, and only if you allow it at that check-in. They see it for two hours at most, or until you tap I've left, check in somewhere else, or remove or block them. They do not see where you were before.
+> The café you are checked in at, only for your friends, and only if you allow it at that check-in. They see it for two hours at most, or until you tap I've left, check in somewhere else, sign out, or remove or block them. They do not see where you were before.
 
 And at the end of "Cafés":
 
-> A café is not told who checked in.
+> A café is not told who checked in. The number of visits on its page counts whole days, up to yesterday, without names.
 
 ### How long we keep it
 

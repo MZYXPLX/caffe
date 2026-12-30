@@ -2204,7 +2204,7 @@ export type Database = {
       is_test_database: { Args: never; Returns: boolean }
       is_verification_reviewer: { Args: never; Returns: boolean }
       lapse_event_requests: { Args: never; Returns: number }
-      leave_cafe: { Args: { p_id: string }; Returns: Json }
+      leave_cafe: { Args: { p_id?: string }; Returns: Json }
       leave_community: { Args: { p_community_id: string }; Returns: Json }
       leave_hangout: { Args: { p_hangout_id: string }; Returns: Json }
       leave_sign_up: { Args: never; Returns: boolean }
@@ -2551,7 +2551,7 @@ export type Database = {
         Returns: undefined
       }
       share_check_in: {
-        Args: { p_id: string; p_share: boolean }
+        Args: { p_answer: number; p_id: string; p_share: boolean }
         Returns: Json
       }
       share_options: { Args: { p_visit_id: string }; Returns: Json }

@@ -1,12 +1,13 @@
 -- Check-ins go after 30 days, and many in a short time make a flag for the team (docs/LAUNCH-FLOWS.md, flow 7).
 --
---   private.find_check_in_flags     with the step find_flags of the daily job
+--   private.find_check_in_flags     the new step find_check_in_flags, 00:51 in Lahore: on its own, so that if it fails
+--                                   the other flags of that night stay
 --   private.delete_old_check_ins    the new step old_check_ins, 00:48 in Lahore
 --
 -- A flag never refuses anything. It says who and how many, over days that are over: never which cafés, and never
 -- where somebody is now. No function gives the team that.
 --
--- Replaced, from 20261226110000_erase_accounts.sql, with only the two changes above: private.daily_step and
+-- Replaced, from 20261226110000_erase_accounts.sql, with only these two steps more: private.daily_step and
 -- private.daily_job.
 
 alter table public.flags
@@ -94,7 +95,6 @@ begin
         perform private.tell_season_ending();
       when 'find_flags' then
         perform private.find_flags();
-        perform private.find_check_in_flags();
       when 'erase_accounts' then
         -- These two go on past a failure, and give it back for the log.
         v_error := private.erase_accounts();
@@ -102,6 +102,8 @@ begin
         v_error := private.erase_files();
       when 'old_check_ins' then
         perform private.delete_old_check_ins();
+      when 'find_check_in_flags' then
+        perform private.find_check_in_flags();
     end case;
   exception when others then
     v_error := sqlstate || ' ' || sqlerrm;
@@ -123,10 +125,11 @@ declare
 begin
   foreach v_step in array array['close_seasons', 'open_month', 'cafe_scores', 'old_notifications',
                                 'rewards_ending', 'season_ending', 'find_flags',
-                                'erase_accounts', 'erase_files', 'old_check_ins'] loop
+                                'erase_accounts', 'erase_files', 'old_check_ins', 'find_check_in_flags'] loop
     return query select * from private.daily_step(v_step);
   end loop;
 end;
 $$;
 
 select cron.schedule('commotion-daily-old-check-ins', '48 19 * * *', $$select private.daily_step('old_check_ins')$$);
+select cron.schedule('commotion-daily-find-check-in-flags', '51 19 * * *', $$select private.daily_step('find_check_in_flags')$$);

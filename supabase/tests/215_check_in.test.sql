@@ -42,8 +42,10 @@ end $$;
 create function pg_temp.go(n integer, p_cafe integer, p_id integer) returns text language sql as $$
   select pg_temp.short(pg_temp.act(n, format('select public.check_in(%L, %L)', pg_temp.uid(200 + p_cafe), pg_temp.uid(1000 + p_id))))
 $$;
-create function pg_temp.show(n integer, p_id integer, p_share text) returns text language sql as $$
-  select pg_temp.short(pg_temp.act(n, format('select public.share_check_in(%L, %s)', pg_temp.uid(1000 + p_id), p_share)))
+-- The answer after the last one, or the one with this number.
+create function pg_temp.show(n integer, p_id integer, p_share text, p_answer integer default null) returns text language sql as $$
+  select pg_temp.short(pg_temp.act(n, format('select public.share_check_in(%L, %s, %s)', pg_temp.uid(1000 + p_id), p_share,
+    coalesce(p_answer, (select k.answer + 1 from private.check_ins k where k.user_id = pg_temp.uid(n) and k.id = pg_temp.uid(1000 + p_id)), 1))))
 $$;
 create function pg_temp.leave(n integer, p_id integer) returns text language sql as $$
   select pg_temp.short(pg_temp.act(n, format('select public.leave_cafe(%L)', pg_temp.uid(1000 + p_id))))
@@ -86,18 +88,18 @@ select is(pg_temp.go(2, 8, 1), '1 at 08, not asked, on', 'and at one with a card
 
 select is(pg_temp.act(1, 'select public.my_check_in()')::jsonb, jsonb_build_object('id', pg_temp.uid(1001),
     'cafe', jsonb_build_object('id', pg_temp.uid(201), 'name', 'Here Café 01', 'area', 'Here Area'),
-    'at', now(), 'until', now() + interval '2 hours', 'share', null, 'on', true),
+    'at', now(), 'until', now() + interval '2 hours', 'share', null, 'answer', 0, 'on', true),
   'the answer: the café, since when, until when, and that nobody asked them yet');
 select is((select array[(select count(*) from public.punch_ledger), (select count(*) from public.xp_ledger),
     (select count(*) from public.notifications), (select count(*) from public.visits), (select count(*) from public.cards)]),
   (select array[punches, xp, notices, visits, cards] from before), 'no punch, no XP, no card, no visit of the counter, no notification');
 select is((select string_agg(a.attname, ', ' order by a.attnum) from pg_attribute a
             where a.attrelid = 'private.check_ins'::regclass and a.attnum > 0 and not a.attisdropped),
-  'number, user_id, id, cafe_id, created_at, ends_at, left_at, share, counted', 'nothing says where the phone was');
+  'number, user_id, id, cafe_id, created_at, ends_at, left_at, share, answer, counted', 'nothing says where the phone was');
 select is((select string_agg(p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')', ', ' order by p.proname)
              from pg_proc p where p.pronamespace = 'public'::regnamespace
               and p.proname in ('check_in', 'share_check_in', 'leave_cafe', 'my_check_in', 'friends_at_cafes')),
-  'check_in(p_cafe_id uuid, p_id uuid), friends_at_cafes(), leave_cafe(p_id uuid), my_check_in(), share_check_in(p_id uuid, p_share boolean)',
+  'check_in(p_cafe_id uuid, p_id uuid), friends_at_cafes(), leave_cafe(p_id uuid), my_check_in(), share_check_in(p_id uuid, p_share boolean, p_answer integer)',
   'and no call takes it');
 
 -- ---------------------------------------------------------------------------
@@ -120,6 +122,17 @@ select is(pg_temp.show(1, 1, 'true'), '1 at 01, shown, on', 'yes');
 select is(pg_temp.show(1, 1, 'false'), '1 at 01, not shown, on', 'and no after all');
 select is(pg_temp.show(1, 1, 'true'), '1 at 01, shown, on', 'and yes again');
 select is(pg_temp.go(1, 1, 1), '1 at 01, shown, on', 'the answer is kept, so nobody is asked twice in a visit');
+-- A connection that hangs brings them in another order. The number says which answer is the newest.
+select is(pg_temp.show(1, 1, 'false', 5), '1 at 01, not shown, on', 'the fifth answer is there before the fourth');
+select is(pg_temp.show(1, 1, 'true', 4), '1 at 01, not shown, on', 'a yes from before that no comes late: the no stands, and the answer says so');
+select is(pg_temp.show(1, 1, 'true', 5), '1 at 01, not shown, on', 'two phones gave the same number: the no stands');
+select is(pg_temp.show(1, 1, 'true', 6), '1 at 01, shown, on', 'a newer yes is taken');
+select is(pg_temp.show(1, 1, 'false', 6), '1 at 01, not shown, on', 'and of the same number the no, whichever comes last');
+select is(pg_temp.show(1, 1, 'true', 7), '1 at 01, shown, on', 'yes in the end');
+select is(pg_temp.show(1, 1, 'false', 3), '1 at 01, shown, on', 'an old no is old too');
+select is(pg_temp.act(1, 'select public.my_check_in() ->> ''answer'''), '7', 'the phone is told the number of the last one');
+select is(pg_temp.show(1, 1, 'true', 0), '22023 answer', 'they are counted from 1');
+select is(pg_temp.act(1, format('select public.share_check_in(%L, true, null)', pg_temp.uid(1001))), '22023 answer', 'and always counted');
 select is(pg_temp.show(3, 1, 'true'), 'P0002 not_found', 'somebody else''s check-in: no such');
 select is(pg_temp.show(0, 1, 'true'), '42501', 'signed out: refused');
 select is((select k.share from private.check_ins k where k.user_id = pg_temp.uid(2)), null, 'the same id of another person is another check-in');
@@ -137,6 +150,12 @@ select is(pg_temp.leave(4, 3), 'null', 'leaving with an id of somebody else');
 select is(pg_temp.leave(0, 3), '42501', 'leaving signed out: refused');
 select is(pg_temp.mine(1), '3 at 02, not asked, on', 'changed nothing');
 select is(pg_temp.leave(1, 3), 'null', 'I''ve left');
+-- Before signing out the app says it without knowing where they are.
+select pg_temp.go(12, 1, 1);
+select is(pg_temp.act(12, 'select public.leave_cafe()'), 'null', 'without an id: whichever is on');
+select is(pg_temp.mine(12), 'null', 'is over');
+select is(pg_temp.act(12, 'select public.leave_cafe()'), 'null', 'and with none on nothing happens');
+select is(pg_temp.mine(2), '1 at 08, not asked, on', 'to nobody else either');
 select is(pg_temp.leave(1, 3), 'null', 'twice is the same');
 select is(pg_temp.mine(1), 'null', 'and they are nowhere');
 select is(pg_temp.go(1, 2, 3), '3 at 02, not asked, over', 'a call that comes late does not check them in again');

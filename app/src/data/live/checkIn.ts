@@ -1,5 +1,6 @@
 // "Check in" and friends at a café, on the server (docs/contracts/check-in.md). Every rule is the
 // server's: this file only words the question. Where the phone is, is not in any of them.
+import { atMost } from '../../lib/atMost';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import type {
   CheckIn,
@@ -11,6 +12,11 @@ import type {
 import { friendPhotos, tagOf } from './friendPhotos';
 
 type DbError = { code?: string; details?: string | null };
+/** As the server gives it: `answer` is the number of the last answer about friends, 0 before any. */
+type CheckInJson = CheckIn & { answer?: number };
+
+/** How long an answer about friends waits for the one before it. */
+export const ANSWER_WAIT_MS = 2000;
 
 /** By the code, and by `details` where a code has several. */
 const REFUSALS: Record<string, CheckInRefusal> = {
@@ -48,6 +54,16 @@ export function liveCheckIn({
   cafesChanged: () => void;
 }): CheckInSource {
   const photosFor = friendPhotos();
+  // The answers about friends are counted, for each check-in. The server leaves one alone that comes
+  // after a newer one, so a "yes" that hung cannot undo the "no" tapped since.
+  const answers = new Map<string, number>();
+  let taps = 0;
+  let before: Promise<unknown> = Promise.resolve();
+
+  function heard(json: CheckInJson): CheckIn {
+    answers.set(json.id, Math.max(answers.get(json.id) ?? 0, json.answer ?? 0));
+    return checkInOf(json);
+  }
 
   async function signedIn(): Promise<TypedSupabaseClient | null> {
     const db = client();
@@ -68,7 +84,33 @@ export function liveCheckIn({
       return { ok: false, reason };
     }
     checkInChanged();
-    return { ok: true, checkIn: checkInOf(data as CheckIn) };
+    return { ok: true, checkIn: heard(data as CheckInJson) };
+  }
+
+  function answer(id: string, on: boolean): Promise<CheckInResult> {
+    const number = (answers.get(id) ?? 0) + 1;
+    answers.set(id, number);
+    return write(
+      (db) => db.rpc('share_check_in', { p_id: id, p_share: on, p_answer: number }),
+      // It ended meanwhile, or another phone checked in elsewhere: what shows is old.
+      (reason) => (reason === 'over' || reason === 'not_found') && checkInChanged(),
+    );
+  }
+
+  /** One after the other. One that hangs holds the next up for a moment only: it may be the "no". */
+  async function answerInTurn(id: string, on: boolean): Promise<CheckInResult> {
+    const tap = ++taps;
+    const last = before;
+    const mine = (async () => {
+      await atMost(last, ANSWER_WAIT_MS);
+      const result = await answer(id, on);
+      // Another phone had answered since this one looked, so this "no" counted as an old one: once more,
+      // now with a number after that, unless the person has tapped something else here.
+      const ignored = !on && result.ok && result.checkIn.share && tap === taps;
+      return ignored ? answer(id, on) : result;
+    })();
+    before = mine;
+    return mine;
   }
 
   return {
@@ -77,26 +119,21 @@ export function liveCheckIn({
       if (!db) return null;
       const { data, error } = await db.rpc('my_check_in');
       if (error) throw error;
-      return data ? checkInOf(data as CheckIn) : null;
+      return data ? heard(data as CheckInJson) : null;
     },
     checkIn: (cafeId, id) =>
       write(
         (db) => db.rpc('check_in', { p_cafe_id: cafeId, p_id: id }),
         (reason) => reason === 'not_found' && cafesChanged(),
       ),
-    share: (id, on) =>
-      write(
-        (db) => db.rpc('share_check_in', { p_id: id, p_share: on }),
-        // It ended meanwhile, or another phone checked in elsewhere: what shows is old.
-        (reason) => (reason === 'over' || reason === 'not_found') && checkInChanged(),
-      ),
+    share: answerInTurn,
     async leave(id) {
       const db = await signedIn();
       if (!db) return null;
       const { data, error } = await db.rpc('leave_cafe', { p_id: id });
       if (error) throw error;
       checkInChanged();
-      return data ? checkInOf(data as CheckIn) : null;
+      return data ? heard(data as CheckInJson) : null;
     },
     async friends() {
       const db = await signedIn();

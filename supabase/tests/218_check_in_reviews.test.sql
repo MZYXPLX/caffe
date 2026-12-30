@@ -120,6 +120,33 @@ select is(pg_temp.labels(2, 1), '4 verified', 'a verified visit');
 select is((pg_temp.act(9, format('select public.owner_reviews(%L)', pg_temp.uid(201)))::jsonb -> 'reviews' -> 0 -> 'checked_in'), 'false'::jsonb, 'the owner reads which it is too');
 
 -- ---------------------------------------------------------------------------
+-- Of somebody else's review the days and no hour, whichever visit it rests on: it is often written at the table
+-- ---------------------------------------------------------------------------
+-- The hours in the reviews of a café, as person n reads them: of their own, or of all the others.
+create function pg_temp.hours(n integer, p_cafe integer, p_mine boolean, p_call text default 'cafe_reviews') returns text language sql as $$
+  select string_agg(distinct to_char((r ->> f)::timestamptz at time zone 'Asia/Karachi', 'HH24:MI:SS.US'), ', ')
+    from jsonb_array_elements(pg_temp.act(n, format('select public.%I(%L)', p_call, pg_temp.uid(200 + p_cafe)))::jsonb -> 'reviews') r,
+         unnest(array['visited_at', 'created_at', 'edited_at']) f
+   where (r ->> 'mine')::boolean = p_mine
+$$;
+select is(pg_temp.hours(n, c, false), '12:00:00.000000', format('café %s, person %s: noon for all of them', c, n))
+  from (values (12, 1), (12, 2), (12, 3), (2, 1)) v(n, c);
+select is(pg_temp.hours(9, 1, false, 'owner_reviews'), '12:00:00.000000', 'the owner is told no more');
+select is((select r ->> 'created_at' from jsonb_array_elements(pg_temp.act(12, format('select public.cafe_reviews(%L)', pg_temp.uid(202)))::jsonb -> 'reviews') r limit 1)::timestamptz,
+  (private.lahore_date(now()) + time '12:00') at time zone 'Asia/Karachi', 'of the right day');
+select matches(pg_temp.hours(8, 1, true), to_char(now() at time zone 'Asia/Karachi', 'HH24:MI:SS.US'), 'the person has their own in full');
+select is(pg_temp.act(2, format('select public.review_to_report(%L) ->> ''visited_at''', r.id))::timestamptz, private.day_only(now() - interval '1 day'), 'nor does a report say the hour')
+  from public.reviews r where r.user_id = pg_temp.uid(8);
+-- The order is that of the real times.
+select pg_temp.visit(11, 1, interval '1 day'), pg_temp.review(11, 1, 2);
+update public.reviews r set visited_at = private.day_only(now() - interval '3 days') + case when r.user_id = pg_temp.uid(8) then interval '2 hours' else interval '5 hours' end
+ where r.cafe_id = pg_temp.uid(201);
+select is(pg_temp.labels(12, 1), '2 verified, 4 verified', 'two visits of one day: the later one first');
+update public.reviews r set visited_at = private.day_only(now() - interval '3 days') + case when r.user_id = pg_temp.uid(8) then interval '5 hours' else interval '2 hours' end
+ where r.cafe_id = pg_temp.uid(201);
+select is(pg_temp.labels(12, 1), '4 verified, 2 verified', 'and the other way round');
+
+-- ---------------------------------------------------------------------------
 -- What is left
 -- ---------------------------------------------------------------------------
 delete from private.check_ins where user_id = pg_temp.uid(1);
