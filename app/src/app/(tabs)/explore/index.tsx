@@ -35,6 +35,7 @@ import {
   type ScrollMapHandle,
 } from '../../../components/map/ScrollMap';
 import { ReadFailed, SavedLine } from '../../../components/states';
+import { useSwipeStep } from '../../../components/SwipeBack';
 import {
   dataNow,
   useExplore,
@@ -53,6 +54,12 @@ import { atCafe, atTheDoor, type AtCafe, type DoorPeople } from '../../../lib/be
 import { distanceMetres, isRanked } from '../../../lib/cafe';
 import { cafeList } from '../../../lib/cafeList';
 import { haptics } from '../../../lib/haptics';
+import {
+  goWayBack,
+  takeAskedCafe,
+  useAskedCafe,
+  useWayBack,
+} from '../../../lib/openCafeOnMap';
 import { setRewardReady } from '../../../lib/rewardDot';
 import {
   closedNearby,
@@ -175,6 +182,15 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     // Only a new preview state starts over; the café page leaves this state as it finds it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
+
+  // A café asked for from outside the map: Home, a friend's row, a chat (lib/openCafeOnMap). `bring` below
+  // puts it in front, with its sheet up.
+  const askedFor = useAskedCafe();
+  useEffect(() => {
+    if (!askedFor) return;
+    takeAskedCafe();
+    select({ id: askedFor.id, show: 'sheet', bring: true });
+  }, [askedFor, select]);
 
   // Following a community tells of its events by a push.
   const follow = useCommunityPushes();
@@ -364,17 +380,33 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const [waited, setWaited] = useState(loading);
   if (loading && !waited) setWaited(true);
 
+  // Back leads to where the café was asked for, while its sheet is up and after it was put away. An iPhone
+  // has the swipe from the edge.
+  const wayBack = useWayBack();
+  const leave = useMemo(
+    () =>
+      wayBack && (!selection || selection.id === wayBack.cafeId)
+        ? () => {
+            select(null);
+            goWayBack(router, wayBack);
+          }
+        : null,
+    [wayBack, selection, select, router],
+  );
+  useSwipeStep(leave);
+
   // Android back puts the sheet away before it leaves Explore.
   useFocusEffect(
     useCallback(() => {
-      if (!selection) return;
+      if (!selection && !leave) return;
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-        if (sheetRef.current) sheetRef.current.dismiss();
+        if (leave) leave();
+        else if (sheetRef.current) sheetRef.current.dismiss();
         else select(null);
         return true;
       });
       return () => sub.remove();
-    }, [selection, select]),
+    }, [selection, select, leave]),
   );
 
   return (

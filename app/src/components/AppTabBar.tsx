@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tabShown } from '../lib/allCommunities';
+import { forgetWayBack } from '../lib/openCafeOnMap';
 import { colors } from '../theme';
 import { TabBar, TABS, type TabKey } from './ui';
 
@@ -18,7 +19,10 @@ export function AppTabBar({ state, emitter, navigateToTab }: AppTabBarProps) {
   const current = state.routes[state.index]!;
   const insets = useSafeAreaInsets();
 
-  useEffect(() => tabShown(current.name), [current.name]);
+  useEffect(() => {
+    tabShown(current.name);
+    if (current.name !== 'explore') forgetWayBack();
+  }, [current.name]);
 
   function select(tab: TabKey) {
     const route = state.routes.find((r) => r.name === tab);
