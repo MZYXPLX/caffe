@@ -46,10 +46,14 @@ export function CommunitiesOutline() {
             </View>
           </View>
         </View>
-        {[132, 158].map((title) => (
+        {[
+          // Later this week, with who goes at the end of its rows, and your communities.
+          { title: 132, rows: [0, 1, 2, 3], end: true },
+          { title: 158, rows: [0, 1], end: false },
+        ].map(({ title, rows, end }) => (
           <View key={title}>
             <Line variant="section" width={title} style={tab.title} />
-            {[0, 1].map((i) => (
+            {rows.map((i) => (
               <View
                 key={i}
                 style={[tab.row, large ? tab.rowLarge : null, i > 0 ? tab.divided : null]}
@@ -58,9 +62,9 @@ export function CommunitiesOutline() {
                 <View style={tab.words}>
                   <Line width="62%" />
                   <Line variant="small" width="80%" />
-                  {large && title === 132 ? <Line variant="small" width={56} /> : null}
+                  {large && end ? <Line variant="small" width={56} /> : null}
                 </View>
-                {!large && title === 132 ? <Line variant="small" width={56} /> : null}
+                {!large && end ? <Line variant="small" width={56} /> : null}
               </View>
             ))}
           </View>
