@@ -150,9 +150,14 @@ appId: app.thecommotion.staging
     timeout: 15000
 - assertNotVisible: '.*banyan.*'
 - extendedWaitUntil:
-    visible: {id: hangout-is-going}
+    visible: {id: hangout-place}
     timeout: 30000
 - assertVisible: '.*banyan.*'
+# That she is going, and the way out of it, stand at the end of the page and scroll with it.
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: hangout-leave}
+- assertVisible: {id: hangout-is-going}
 - tapOn: {id: hangout-leave}
 - extendedWaitUntil:
     visible: {id: leave-hangout-yes}

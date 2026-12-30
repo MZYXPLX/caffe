@@ -18,12 +18,13 @@ const VERIFY_TO_JOIN = 'Verify to join.';
 
 /**
  * "3 hangouts near you this week.", "1 hangout near you now.", and for somebody who is not verified
- * "2 events and 3 hangouts in Gulberg this week." with what to do. Null with nothing on: no line at all.
+ * "2 events and 3 hangouts in Gulberg this week." with what to do. `now`: it says what is on now. Null with
+ * nothing on: no line at all.
  */
 export function nearText(
   line: NearLine,
   { access, city, checking = false }: { access: NearAccess; city: string; checking?: boolean },
-): { text: string; then: string | null } | null {
+): { text: string; then: string | null; now: boolean } | null {
   if (line.rows.length === 0) return null;
   if (access === 'verify') {
     const what = [
@@ -33,13 +34,14 @@ export function nearText(
     return {
       text: `${what.join(' and ')} in ${line.group ?? city} this week.`,
       then: checking ? null : together(VERIFY_TO_JOIN),
+      now: false,
     };
   }
-  const text =
-    line.now > 0
-      ? `${count(line.now, 'hangout')} ${place(line, city)} now.`
-      : `${count(line.week, 'hangout')} ${place(line, city)} this week.`;
-  return { text, then: null };
+  const now = line.now > 0;
+  const text = now
+    ? `${count(line.now, 'hangout')} ${place(line, city)} now.`
+    : `${count(line.week, 'hangout')} ${place(line, city)} this week.`;
+  return { text, then: null, now };
 }
 
 export const NOTHING_ON = 'Nothing on this week yet';
