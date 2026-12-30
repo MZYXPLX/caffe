@@ -1,0 +1,323 @@
+-- Somebody checks in and says "Not now" (docs/contracts/check-in.md): nobody else can tell, from any answer. Every function
+-- and every table that the app's roles may use is taken from the catalogue and asked before and after, as everybody the
+-- person may know. A new function is asked by itself when its arguments have a value in pg_temp.given(); when they have
+-- not, this test fails until they get one, or until the function is left out below with a reason.
+-- The world is that of the store review (supabase/review/load.sql, copied beside the tests as for 178). Names are invented.
+begin;
+create extension if not exists pgtap with schema extensions;
+select * from no_plan();
+
+truncate public.users, public.brands, public.communities, public.seasons cascade;
+delete from auth.users;
+insert into private.test_database default values on conflict do nothing;
+insert into auth.users (instance_id, id, aud, role, email, created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
+  confirmation_token, recovery_token, email_change_token_new, email_change, phone_change, phone_change_token,
+  email_change_token_current, reauthentication_token)
+select '00000000-0000-0000-0000-000000000000', a.id::uuid, 'authenticated', 'authenticated', a.email, now(), now(),
+       '{"provider": "email"}', '{}', '', '', '', '', '', '', '', ''
+  from (values ('22200000-0000-0000-0000-000000000001', 'reviewer@example.com'), ('22200000-0000-0000-0000-000000000002', 'second@example.com')) a(id, email);
+\o /dev/null
+\ir review_load.inc
+\o
+
+-- ---------------------------------------------------------------------------
+-- The person, and who might notice
+-- ---------------------------------------------------------------------------
+create function pg_temp.her() returns uuid language sql as $$ select pg_temp.id('person/3') $$;
+create temporary table who (who text primary key, id uuid);
+insert into who values ('signed out', null), ('a stranger', pg_temp.id('person/20')), ('not verified', '22200000-0000-0000-0000-000000000002'),
+  ('a friend', '22200000-0000-0000-0000-000000000001'), ('blocked by her', pg_temp.id('person/5')), ('has blocked her', pg_temp.id('person/12')),
+  ('works there', pg_temp.id('person/18')), ('owns the café', pg_temp.id('owner-account/2')), ('her organiser', pg_temp.id('person/17')),
+  ('the team', pg_temp.id('person/24'));
+insert into public.admins (user_id) values (pg_temp.id('person/24'));
+
+-- Two cafés without a card. At Juniper is tonight's event, where she goes. Both have guests: Juniper is busy and shows its
+-- visits, the other is one short of showing them.
+update public.cafes set has_card = false where id in (pg_temp.id('cafe/2'), pg_temp.id('cafe/5'));
+insert into public.cafe_staff (id, cafe_id, user_id, display_name, role)
+values (pg_temp.id('test/1'), pg_temp.id('cafe/2'), pg_temp.id('person/18'), 'Works there', 'barista'),
+       (pg_temp.id('test/2'), pg_temp.id('cafe/5'), pg_temp.id('person/18'), 'Works there', 'barista'),
+       (pg_temp.id('test/3'), pg_temp.id('cafe/5'), pg_temp.id('owner-account/2'), 'Owns both', 'owner');
+insert into private.check_ins (user_id, id, cafe_id, created_at, ends_at, left_at, counted)
+select pg_temp.id('person/' || p), gen_random_uuid(), pg_temp.id('cafe/' || v.cafe), now() - v.ago, now() - v.ago + interval '2 hours', now() - v.ago, true
+  from (values (2, 8, 19, interval '1 day 1 minute'), (2, 8, 17, interval '1 second'), (5, 8, 16, interval '1 day 1 minute'), (5, 18, 20, interval '1 second')) v(cafe, a, b, ago),
+       generate_series(v.a, v.b) p;
+
+-- Her friend's hangout, with a chat; a block each way; a place at an event with a price; a photo; somebody who reported her.
+select pg_temp.act_as(pg_temp.her());
+select public.ask_hangout(h.id), public.block_person(pg_temp.id('person/5')) from private.hangouts h where h.title = 'Board games and coffee';
+select public.rsvp_going(e.id) from public.events e where e.title = 'Long run and breakfast';
+create temporary table codes as select public.my_friend_code() ->> 'code' as friend, null::text as counter;
+select pg_temp.act_as('22200000-0000-0000-0000-000000000001');
+select public.answer_hangout_request(h.id, pg_temp.her(), true) from private.hangouts h where h.title = 'Board games and coffee';
+select pg_temp.act_as(pg_temp.her());
+select public.send_chat_message(private.hangout_chat(h.id), pg_temp.id('test/message'), 'Looking forward to it.') from private.hangouts h where h.title = 'Board games and coffee';
+select pg_temp.act_as(pg_temp.id('person/12'));
+select public.block_person(pg_temp.her());
+select pg_temp.act_as(pg_temp.id('person/22'));
+select public.report_person(pg_temp.her(), 'Something else', 'A note');
+insert into private.page_photos (id, user_id, path, position) values (pg_temp.id('test/photo'), pg_temp.her(), pg_temp.her() || '/test.jpg', 1);
+insert into public.community_roles (community_id, user_id, role, display_name) values (pg_temp.id('community/run'), pg_temp.id('person/17'), 'co-host', 'Her organiser');
+-- Her phone, and the counter phones of a café with a card and of Juniper.
+insert into public.devices (id, user_id, platform) values (pg_temp.id('test/phone'), pg_temp.her(), 'android');
+insert into private.device_secrets (device_id, totp_secret) values (pg_temp.id('test/phone'), extensions.gen_random_bytes(20));
+select pg_temp.act_as(pg_temp.id('owner-account/1'));
+update codes set counter = (select r.counter_secret from public.register_counter_device(pg_temp.id('cafe/1')) r);
+select pg_temp.act_as(null);
+insert into public.counter_devices (id, cafe_id) select pg_temp.id('test/counter/' || n), pg_temp.id('cafe/' || n) from generate_series(1, 2) n;
+insert into private.staff_shifts (token_hash, counter_device_id, cafe_id, cafe_staff_id, started_at, expires_at)
+select private.secret_digest('tells-' || n), pg_temp.id('test/counter/' || n), pg_temp.id('cafe/' || n), pg_temp.id('barista/' || n), now(), now() + interval '12 hours'
+  from generate_series(1, 2) n;
+
+-- ---------------------------------------------------------------------------
+-- What is asked
+-- ---------------------------------------------------------------------------
+-- A value for each argument by its name, with its type where a name has two. The second one goes into a second call.
+create function pg_temp.given() returns table (name text, n integer, v text) language sql as $$
+  select * from (values
+    ('p_cafe_id', 1, pg_temp.id('cafe/2')::text), ('p_cafe_id', 2, pg_temp.id('cafe/5')::text),
+    ('p_cafe_ids', 1, array[pg_temp.id('cafe/2'), pg_temp.id('cafe/5')]::text), ('p_ids:uuid[]', 1, array[pg_temp.id('cafe/2'), pg_temp.id('cafe/5')]::text),
+    ('p_person_id', 1, pg_temp.her()::text), ('p_user_id', 1, pg_temp.her()::text),
+    ('p_event_id', 1, (select e.id::text from public.events e where e.title = 'Tonight at the long table')),
+    ('p_event_id', 2, (select e.id::text from public.events e where e.title = 'Long run and breakfast')),
+    ('p_community_id', 1, pg_temp.id('community/books')::text), ('p_community_id', 2, pg_temp.id('community/run')::text),
+    ('p_hangout_id', 1, (select h.id::text from private.hangouts h where h.title = 'Board games and coffee')),
+    ('p_hangout_id', 2, (select h.id::text from private.hangouts h where h.title = 'Coffee on a slow afternoon')),
+    ('p_chat_id', 1, (select m.chat_id::text from private.chat_messages m where m.client_id = pg_temp.id('message/friend/1'))),
+    ('p_chat_id', 2, (select m.chat_id::text from private.chat_messages m where m.client_id = pg_temp.id('test/message'))),
+    ('p_message_id', 1, (select m.id::text from private.chat_messages m where m.client_id = pg_temp.id('message/friend/5'))),
+    ('p_message_id', 2, (select m.id::text from private.chat_messages m where m.client_id = pg_temp.id('test/message'))),
+    ('p_review_id', 1, (select r.id::text from public.reviews r where r.user_id = pg_temp.her() and r.cafe_id = pg_temp.id('cafe/1'))),
+    ('p_review_id', 2, (select r.id::text from public.reviews r where r.user_id = pg_temp.her() and r.cafe_id = pg_temp.id('cafe/2'))),
+    ('p_payment_id', 1, (select p.id::text from private.payments p where p.user_id = pg_temp.her())),
+    ('p_photo_id', 1, pg_temp.id('test/photo')::text), ('p_photo_ids', 1, array[pg_temp.id('test/photo')]::text),
+    ('p_report_id', 1, (select r.id::text from private.people_reports r limit 1)), ('p_report_ids', 1, (select array_agg(r.id)::text from private.people_reports r)),
+    ('p_visit_id', 1, (select v.id::text from public.visits v where v.user_id = pg_temp.her() order by v.created_at desc limit 1)),
+    ('p_payload', 1, (select 'caffe1:' || s.device_id || ':' || private.totp_code(s.totp_secret, private.code_window(now()))
+                        from private.device_secrets s where s.device_id = pg_temp.id('test/phone'))),
+    ('p_shift_token', 1, 'tells-1'), ('p_shift_token', 2, 'tells-2'), ('p_counter_secret', 1, (select c.counter from codes c)),
+    ('p_code', 1, (select c.friend from codes c)), ('p_code', 2, 'dog-ear-readers'),
+    ('p_challenge_id', 1, (select c.id::text from public.challenges c order by c.starts_at, c.id limit 1)),
+    ('p_season', 1, private.season_for('Lahore', now())::text), ('p_city', 1, 'Lahore'), ('p_area', 1, 'Gulberg III'), ('p_query', 1, 'Juniper'), ('p_query', 2, 'Sana'),
+    ('p_search', 1, 'Sana'), ('p_limit', 1, '50'), ('p_id:uuid', 1, pg_temp.id('test/check-in')::text), ('p_id:bigint', 1, '1'),
+    -- The rest is for the functions that write. Each of them is asked too, and what it did is taken back.
+    ('p_request_id', 1, pg_temp.id('test/request')::text), ('p_client_id', 1, pg_temp.id('test/client')::text), ('p_device_id', 1, pg_temp.id('test/phone')::text),
+    ('p_counter_device_id', 1, pg_temp.id('test/counter/2')::text), ('p_staff_id', 1, pg_temp.id('barista/1')::text), ('p_cafe_staff_id', 1, pg_temp.id('barista/2')::text),
+    ('p_reward_id', 1, pg_temp.id('test/none')::text), ('p_flag_id', 1, pg_temp.id('test/none')::text), ('p_link_id', 1, pg_temp.id('test/none')::text),
+    ('p_try_id', 1, pg_temp.id('test/none')::text), ('p_announcement_id', 1, (select a.id::text from public.announcements a limit 1)),
+    ('p_accept', 1, 'true'), ('p_active', 1, 'true'), ('p_adult', 1, 'true'), ('p_allowed', 1, 'true'), ('p_approve', 1, 'true'), ('p_everyone', 1, 'true'),
+    ('p_hidden', 1, 'true'), ('p_last_ok', 1, 'true'), ('p_muted', 1, 'true'), ('p_on', 1, 'true'), ('p_open', 1, 'true'), ('p_received', 1, 'true'),
+    ('p_sent', 1, 'true'), ('p_share', 1, 'true'), ('p_woman', 1, 'true'),
+    ('p_answer:integer', 1, '1'), ('p_answer:text', 1, 'dismissed'), ('p_capacity', 1, '10'), ('p_drinks', 1, '1'), ('p_height', 1, '100'), ('p_width', 1, '100'),
+    ('p_people:integer', 1, '4'), ('p_people:text', 1, '10 to 20'), ('p_price', 1, '500'), ('p_seconds', 1, '6'), ('p_seq', 1, '1'), ('p_since', 1, '0'), ('p_stars', 1, '4'), ('p_xp', 1, '30'),
+    ('p_about', 1, 'We meet and talk.'), ('p_account_name', 1, 'Example Name'), ('p_account_number', 1, '03000000000'), ('p_channel', 1, 'sms'),
+    ('p_display_name', 1, 'Example'), ('p_group', 1, 'Example'), ('p_key', 1, 'example'), ('p_kind', 1, 'Book circle'), ('p_link', 1, ''), ('p_method', 1, 'jazzcash'),
+    ('p_name', 1, 'Example'), ('p_note', 1, 'A note'), ('p_often', 1, 'Every week'), ('p_perk', 1, 'Double punch'), ('p_phone', 1, '+923000000222'), ('p_pin', 1, '4826'),
+    ('p_problem', 1, 'Something else'), ('p_prompt', 1, 'Example'), ('p_reaction', 1, 'heart'), ('p_reason', 1, 'Something else'), ('p_refund_rule', 1, 'until_24h'),
+    ('p_refund_text', 1, 'Money back.'), ('p_short_title', 1, 'Example'), ('p_slug', 1, 'example'), ('p_state', 1, 'approved'), ('p_step', 1, 'seen'), ('p_switch', 1, 'friends'),
+    ('p_tag', 1, 'Books'), ('p_text', 1, 'Good beans'), ('p_title', 1, 'Example'), ('p_token', 1, 'ExponentPushToken[example]'), ('p_version', 1, private.app_terms_version()),
+    ('p_visibility', 1, 'private'), ('p_whatsapp', 1, ''), ('p_path', 1, 'example.jpg'), ('p_role', 1, 'organiser'), ('p_platform', 1, 'android'), ('p_building', 1, 'kiosk'),
+    ('p_paint', 1, 'brick'), ('p_hours', 1, '{}'), ('p_params', 1, '{}'), ('p_shares', 1, '[]'), ('p_loses', 1, '{}'),
+    ('p_starts_at', 1, (now() + interval '3 days')::text), ('p_ends_at', 1, (now() + interval '3 days 2 hours')::text)
+  ) x(name, n, v)
+$$;
+-- Not asked, and why.
+create temporary table left_out (name text primary key, why text not null);
+-- Asked, and refused everybody in this world.
+create temporary table only_refused (name text primary key, why text not null);
+
+-- Every question a role may ask: the functions with a first and a second set of values, and the tables with what the role may read.
+create function pg_temp.calls() returns table (role text, name text, variant integer, q text, missing text) language plpgsql as $$
+declare
+  v_given jsonb := (select jsonb_object_agg(g.name, g.vs) from (select g.name, jsonb_agg(g.v order by g.n) vs from pg_temp.given() g group by 1) g);
+  f record;
+  v_values jsonb;
+  v_args text;
+  v_first text;
+  a integer;
+begin
+  for f in
+    select p.oid, p.proname::text as fn, p.pronargs, p.pronargs - p.pronargdefaults as required, p.prorettype = 'void'::regtype as says_nothing,
+           row_number() over (partition by p.proname order by p.oid)::integer as overload,
+           (select array_agg(n.name order by n.o) from unnest(p.proargnames) with ordinality n(name, o)
+             where coalesce(p.proargmodes[n.o]::text, 'i') in ('i', 'b', 'v')) as names,
+           (select array_agg(format_type(t.type, null) order by t.o) from unnest(p.proargtypes) with ordinality t(type, o)) as types,
+           (select t.typrelid::regclass::text from pg_catalog.pg_type t where t.oid = p.proargtypes[0] and t.typtype = 'c') as row_of
+      from pg_catalog.pg_proc p
+     where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.prorettype not in ('trigger'::regtype, 'event_trigger'::regtype)
+       and not exists (select 1 from pg_catalog.pg_depend d where d.classid = 'pg_catalog.pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
+  loop
+    name := f.fn;
+    v_first := null;
+    for k in 1 .. 2 loop
+      v_args := '';
+      missing := null;
+      for a in 1 .. f.pronargs loop
+        v_values := coalesce(v_given -> (f.names[a] || ':' || f.types[a]), v_given -> f.names[a]);
+        continue when f.row_of is not null or a > f.required and (k = 1 or v_values is null);
+        if v_values is null then
+          missing := concat_ws(', ', missing, coalesce(f.names[a], 'no name') || ' ' || f.types[a]);
+        else
+          v_args := v_args || case when v_args = '' then '' else ', ' end
+            || format('%I => %L::%s', f.names[a], v_values ->> (least(k, jsonb_array_length(v_values)) - 1), f.types[a]);
+        end if;
+      end loop;
+      exit when v_args = v_first;
+      v_first := v_args;
+      variant := f.overload * 10 + k;
+      q := case when f.row_of is not null
+          then format('select coalesce(jsonb_agg(to_jsonb(r) order by to_jsonb(r)), ''[]'')::text from %s t cross join lateral public.%I(t) r', f.row_of, f.fn)
+        when f.says_nothing then format('select to_jsonb((public.%I(%s))::text)::text', f.fn, v_args)
+        else format('select coalesce(jsonb_agg(to_jsonb(r)), ''[]'')::text from public.%I(%s) r', f.fn, v_args) end;
+      foreach role in array array['anon', 'authenticated'] loop
+        if has_function_privilege(role, f.oid, 'execute') then return next; end if;
+      end loop;
+    end loop;
+  end loop;
+  missing := null;
+  variant := 1;
+  foreach role in array array['anon', 'authenticated'] loop
+    for name, q in
+      select 'table ' || c.relname, format('select coalesce(jsonb_agg(to_jsonb(r) order by to_jsonb(r)), ''[]'')::text from (select %s from public.%I) r',
+             string_agg(quote_ident(t.attname), ', ' order by t.attnum), c.relname)
+        from pg_catalog.pg_class c join pg_catalog.pg_attribute t on t.attrelid = c.oid and t.attnum > 0 and not t.attisdropped
+       where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm') and has_column_privilege(role, c.oid, t.attnum, 'select')
+       group by c.relname
+    loop
+      return next;
+    end loop;
+  end loop;
+end $$;
+
+-- The answer somebody gets. Whatever the question did is taken back, so each is asked in the same world.
+create function pg_temp.ask(p_id uuid, q text) returns text language plpgsql as $$
+declare
+  v text;
+  v_state text;
+  v_message text;
+  v_detail text;
+begin
+  begin
+    perform set_config('request.jwt.claims', case when p_id is null then '{"role": "anon"}' else jsonb_build_object('sub', p_id, 'role', 'authenticated')::text end, true);
+    perform set_config('role', case when p_id is null then 'anon' else 'authenticated' end, true);
+    execute q into v;
+    raise exception using errcode = 'RBACK';
+  exception when others then
+    get stacked diagnostics v_state = returned_sqlstate, v_message = message_text, v_detail = pg_exception_detail;
+  end;
+  return case when v_state = 'RBACK' then coalesce(v, 'null') else 'refused ' || concat_ws(' ', v_state, v_message, v_detail) end;
+end $$;
+create temporary table answers (at text, who text, name text, variant integer, answer text, primary key (at, who, name, variant));
+create function pg_temp.look(p_at text) returns void language sql as $$
+  insert into answers (at, who, name, variant, answer)
+  select p_at, w.who, c.name, c.variant, pg_temp.ask(w.id, c.q)
+    from who w join pg_temp.calls() c on c.role = case when w.id is null then 'anon' else 'authenticated' end
+   where c.missing is null and not exists (select 1 from left_out l where l.name = c.name)
+$$;
+
+-- What is in one answer and not in the other: where it stands, without the number in a list, and what it says.
+create function pg_temp.leaves(p_answer text) returns table (path text, value text) language sql as $$
+  with recursive t(path, j) as (
+    select '', case when p_answer like 'refused %' then to_jsonb(p_answer) else p_answer::jsonb end
+    union all
+    select t.path || x.step, x.j
+      from t cross join lateral (
+        select '.' || e.key, e.value from jsonb_each(case jsonb_typeof(t.j) when 'object' then t.j else '{}' end) e
+        union all
+        select '', a from jsonb_array_elements(case jsonb_typeof(t.j) when 'array' then t.j else '[]' end) a) x(step, j)
+  )
+  select t.path, t.j #>> '{}' from t where jsonb_typeof(t.j) not in ('object', 'array')
+$$;
+create function pg_temp.changes(p_from text, p_to text) returns table (who text, name text, path text, value text, is_new boolean) language sql as $$
+  with d as (
+    select coalesce(f.who, t.who) as who, coalesce(f.name, t.name) as name, coalesce(f.answer, 'null') as before, coalesce(t.answer, 'null') as after
+      from (select * from answers a where a.at = p_from) f full join (select * from answers a where a.at = p_to) t using (who, name, variant)
+     where f.answer is distinct from t.answer
+  ), x as (
+    select d.who, d.name, l.path, l.value, true as is_new from d cross join lateral (select * from pg_temp.leaves(d.after) except all select * from pg_temp.leaves(d.before)) l
+    union all
+    select d.who, d.name, l.path, l.value, false from d cross join lateral (select * from pg_temp.leaves(d.before) except all select * from pg_temp.leaves(d.after)) l
+  )
+  select * from x
+  union all
+  select d.who, d.name, 'the order', '', true from d where not exists (select 1 from x where x.who = d.who and x.name = d.name)
+$$;
+create function pg_temp.told(p_from text, p_to text) returns text language sql as $$
+  select left(string_agg(format('%s, %s%s: %s %s', c.who, c.name, c.path, case when c.is_new then 'now' else 'was' end, c.value), E'\n' order by c.name, c.who, c.path, c.is_new), 6000)
+    from pg_temp.changes(p_from, p_to) c
+$$;
+-- The tables themselves, also those of notices, pushes and live messages.
+create function pg_temp.tables() returns jsonb language plpgsql as $$
+declare
+  t record;
+  v text;
+  v_all jsonb := '{}';
+begin
+  for t in select c.oid::regclass::text as name from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+            where c.relkind = 'r' and n.nspname in ('public', 'private', 'auth', 'storage', 'realtime', 'net') and has_table_privilege(c.oid, 'select') loop
+    execute format('select md5(string_agg(x::text, '' '' order by x::text)) from %s x', t.name) into v;
+    v_all := v_all || jsonb_build_object(t.name, v);
+  end loop;
+  return v_all;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Nothing is forgotten
+-- ---------------------------------------------------------------------------
+select is((select string_agg(distinct c.name || ': ' || c.missing, E'\n') from pg_temp.calls() c where c.missing is not null and not exists (select 1 from left_out l where l.name = c.name)),
+  null, 'every function people may call can be asked: a new argument needs a value in pg_temp.given(), or the function a reason in left_out');
+select pg_temp.look('before');
+select pg_temp.look('again');
+select is(pg_temp.told('before', 'again'), null, 'the same question gets the same answer when nothing happened');
+select is((select string_agg(x.name || ': ' || x.answer, E'\n' order by x.name)
+             from (select a.name, min(a.answer) as answer from answers a where a.at = 'before' group by 1 having bool_and(a.answer like 'refused %')) x
+            where not exists (select 1 from only_refused o where o.name = x.name)),
+  null, 'every function answers somebody here, or has a reason in only_refused');
+select is((select string_agg(o.name, ', ') from (select name from left_out union all select name from only_refused) o
+            where not exists (select 1 from pg_temp.calls() c where c.name = o.name)
+               or exists (select 1 from answers a where a.name = o.name and a.at = 'before' and a.answer not like 'refused %')),
+  null, 'and no reason is left that is not needed');
+select diag((select count(*) || ' questions, ' || count(distinct a.name) || ' functions and tables' from answers a where a.at = 'before'));
+
+-- ---------------------------------------------------------------------------
+-- She is there
+-- ---------------------------------------------------------------------------
+create temporary table was as select pg_temp.tables() as tables;
+select pg_temp.act_as(pg_temp.her());
+select is(public.check_in(pg_temp.id('cafe/5'), pg_temp.id('test/check-in')) ->> 'on', 'true', 'she checks in at a quiet café, and has not answered yet');
+select pg_temp.act_as(null);
+select pg_temp.look('there');
+select is(pg_temp.told('before', 'there'), null, 'nobody can tell');
+select pg_temp.act_as(pg_temp.her());
+select is(public.check_in(pg_temp.id('cafe/2'), pg_temp.id('test/check-in/2')) ->> 'on', 'true', 'she goes on to Juniper, where her event is tonight');
+select is(public.share_check_in(pg_temp.id('test/check-in/2'), false, 1) ->> 'share', 'false', 'and says "Not now"');
+select pg_temp.act_as(null);
+select pg_temp.look('not now');
+select is(pg_temp.told('before', 'not now'), null, 'nobody can tell');
+select is((select string_agg(n.key, ', ' order by n.key) from was w, jsonb_each(pg_temp.tables()) n where n.value is distinct from w.tables -> n.key),
+  'private.cafe_visit_months, private.check_ins', 'it is written down in two tables that nobody reads: no notice, no push and no live message');
+
+-- ---------------------------------------------------------------------------
+-- She writes a review while she is there
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as(pg_temp.her());
+select is(public.post_review(pg_temp.id('cafe/2'), 4, p_text => 'Good beans') ->> 'checked_in', 'true', 'she writes a review');
+select pg_temp.act_as(null);
+select pg_temp.look('review');
+select is((select string_agg(distinct c.name || c.path, E'\n') from pg_temp.changes('not now', 'review') c), '', 'the review shows, and what follows from it');
+select is((select string_agg(distinct format('%s, %s%s: %s', c.who, c.name, c.path, c.value), E'\n') from pg_temp.changes('not now', 'review') c
+            where c.is_new and c.who <> 'the team' and c.value ~ '^\d{4}-\d\d-\d\d[T ]\d\d:'
+              and (c.value::timestamptz at time zone 'Asia/Karachi')::time <> time '12:00'),
+  null, 'with the day alone, wherever a time is told');
+
+-- ---------------------------------------------------------------------------
+-- That this test would see it
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as(pg_temp.her());
+select is(public.share_check_in(pg_temp.id('test/check-in/2'), true, 2) ->> 'share', 'true', 'she changes her mind');
+select pg_temp.act_as(null);
+select pg_temp.look('yes');
+select is((select string_agg(distinct c.who || ', ' || c.name, E'\n') from pg_temp.changes('review', 'yes') c), 'a friend, friends_at_cafes', 'now her friend is told, and nobody else');
+
+select * from finish();
+rollback;
