@@ -3,7 +3,7 @@
 -- edge is exact.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(125);
+select plan(126);
 
 create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
   select ('15000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid

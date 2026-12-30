@@ -54,7 +54,7 @@ select lives_ok($$ select cron.schedule('commotion-quarter-hour', '*/15 * * * *'
 select results_eq($$ select jobname::text, schedule::text, active from cron.job where jobname like 'commotion-%' order by 1 $$,
   $$ values ('commotion-chat-clean', '38 19 * * *', true), ('commotion-community-pictures', '35 19 * * *', true), ('commotion-daily-cafe-scores', '21 19 * * *', true), ('commotion-daily-close-seasons', '15 19 * * *', true),
     ('commotion-daily-erase-accounts', '36 19 * * *', true), ('commotion-daily-erase-files', '39 19 * * *', true),
-    ('commotion-daily-find-flags', '33 19 * * *', true),
+    ('commotion-daily-find-check-in-flags', '51 19 * * *', true), ('commotion-daily-find-flags', '33 19 * * *', true),
     ('commotion-daily-old-check-ins', '48 19 * * *', true),
     ('commotion-daily-old-notifications', '24 19 * * *', true), ('commotion-daily-open-month', '18 19 * * *', true),
     ('commotion-daily-rewards-ending', '27 19 * * *', true), ('commotion-daily-season-ending', '30 19 * * *', true),
