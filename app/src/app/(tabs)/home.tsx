@@ -215,6 +215,7 @@ function SeasonSections({ data, now, links }: { data: Home; now: Date; links: Ho
 
 const styles = StyleSheet.create({
   content: {
+    flexGrow: 1,
     gap: space[6],
     paddingBottom: space[8],
   },

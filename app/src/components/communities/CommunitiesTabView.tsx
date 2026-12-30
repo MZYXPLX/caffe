@@ -161,7 +161,13 @@ export function CommunitiesTabView({
         </ScrollView>
       )}
 
-      <View style={[styles.body, { paddingHorizontal: gutter }]}>
+      <View
+        style={[
+          styles.body,
+          { paddingHorizontal: gutter },
+          loaded.status === 'error' ? styles.fills : null,
+        ]}
+      >
         <SavedLine loaded={loaded} what="communities" />
         {loaded.status === 'error' ? <ReadFailed /> : null}
 
@@ -437,6 +443,7 @@ function DiscoverRow({ row, onPress }: { row: CommunityRow; onPress: () => void 
 
 export const styles = StyleSheet.create({
   content: {
+    flexGrow: 1,
     paddingBottom: space[8],
   },
   topBar: {
@@ -484,6 +491,10 @@ export const styles = StyleSheet.create({
   },
   body: {
     gap: space[6],
+  },
+  // Nothing but the words that it did not load (18.6, 18.9).
+  fills: {
+    flexGrow: 1,
   },
   note: {
     gap: space[4],
