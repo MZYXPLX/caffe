@@ -769,17 +769,17 @@ async function main() {
       // Silent: no check has failed. Unless the app itself was the one that froze or stopped, the flow
       // runs once more on a clean phone, and the result says so. A check that failed is never repeated.
       if (result.silent) {
-        const first = result;
-        console.log(`      ${first.name}: ${first.step}`);
-        const again = first.silent === 'fine' || first.silent === 'unknown';
+        const before = result;
+        console.log(`      ${before.name}: ${before.step}`);
+        const again = before.silent === 'fine' || before.silent === 'unknown';
         const how = await quiet.restore();
-        console.log(`      ${first.name}: ${how}${again ? ', running it once more' : ', no second run'}.`);
+        console.log(`      ${before.name}: ${how}${again ? ', running it once more' : ', no second run'}.`);
         if (again) {
           if (flow === first) await install(apk, id, key, true, false, { open: false });
           result = await runFlow(flow, quiet, { again: true, leave: true });
           if (result.silent) await quiet.restore();
-          result.retried.unshift(...first.retried, `Second run, after it went ${first.step}; ${how}`);
-          result.seconds += first.seconds;
+          result.retried.unshift(...before.retried, `Second run, after it went ${before.step}; ${how}`);
+          result.seconds += before.seconds;
           result.second = true;
         }
       }
