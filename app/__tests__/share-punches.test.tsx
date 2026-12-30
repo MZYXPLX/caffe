@@ -9,7 +9,7 @@ import CardScreen from '../src/app/(tabs)/wallet/[cafe]';
 import MyFriendCodeScreen from '../src/app/friends/code';
 import ScanFriendScreen from '../src/app/friends/scan';
 import SharePunchesScreen from '../src/app/share-punches/[visit]';
-import { friendsData } from '../src/data';
+import { dataSource, friendsData } from '../src/data';
 import { AYESHA, HINA, HIRA, MAHAM_PAGE, OMAR_PAGE } from '../src/data/invented';
 import { MANY_FRIENDS } from '../src/data/sim/boards/friends';
 import { GROVE } from '../src/data/sim/boards/kit';
@@ -124,6 +124,19 @@ describe('who gets them (10.8)', () => {
     expect(count()).toBe('4 of 6');
     expect(screen.queryByTestId(less)).toBeNull();
     expect(top('share-confirm')).toBeDisabled();
+  });
+
+  it('shows the card they hold when the café has changed its number of slots', async () => {
+    const { walletCard } = dataSource();
+    jest.spyOn(dataSource(), 'walletCard').mockImplementation(async (cafe) => {
+      const card = await walletCard(cafe);
+      return card && { ...card, slots: 8, punches: 3 };
+    });
+    await show('10.8 Share punches');
+    // Worked out from the card after a share it would be 4 of 6: that can be a new card.
+    expect(count()).toBe('3 of 8');
+    await press(give);
+    expect(count()).toBe('3 of 6');
   });
 
   it('leaves out somebody who works at the café, and says nothing of it', async () => {
@@ -321,6 +334,20 @@ describe('a lost answer', () => {
     const [first, second] = send.mock.calls;
     expect(second).toEqual(first);
     expect(world().loyalty.shares).toHaveLength(1);
+  });
+
+  it('still says so when the order cannot be read again either', async () => {
+    await show('10.8 Share punches, one given');
+    jest.spyOn(friendsData(), 'share').mockRejectedValueOnce(new Error('lost'));
+    const read = jest.spyOn(friendsData(), 'options').mockRejectedValue(new Error('lost'));
+    await tap('share-confirm');
+    expect(screen.getByText('This did not load')).toBeOnTheScreen();
+    expect(top('share-error')).toHaveTextContent(SHARE_NOT_KNOWN);
+    // The order is there again, and nothing was shared.
+    read.mockRestore();
+    await fireEvent.press(screen.getByText('Try again'));
+    await settle();
+    expect(top('share-confirm')).toBeEnabled();
   });
 
   it('says who got them when it had been shared after all', async () => {
