@@ -175,6 +175,11 @@ export const HANGOUTS_SECTIONS: BoardSection[] = [
       board('21.1 Hangouts tab, none of your own', none, tab),
       board('21.1 Hangouts tab, not verified', checked({}), tab),
       board(
+        '21.1 Hangouts tab, the team is checking you',
+        checked({ state: 'waiting', saysWoman: true }),
+        tab,
+      ),
+      board(
         '21.1 Hangouts tab, stopped by the team',
         async () => {
           await still();
@@ -201,16 +206,48 @@ export const HANGOUTS_SECTIONS: BoardSection[] = [
         },
         tab,
       ),
-      board('21.3 Start a hangout, as a woman', still, () => start()),
       board(
-        '21.3 Start a hangout, as a man',
+        '21.2 Hangouts tab, nothing open and no internet',
+        async () => {
+          await still();
+          change(() => ({ hangouts: [], regulars: [] }));
+          await setConnection('offline');
+        },
+        tab,
+      ),
+      board('21.40 Hangouts tab, your own is on now', mineNow(), tab),
+      board(
+        '21.40 Hangouts tab, somebody asks to join yours',
+        mineNow({ waiting: [HIRA_PAGE] }),
+        tab,
+      ),
+      board('21.41 Hangouts tab, your own is on, one going', mineNow({ guests: [HIRA_PAGE] }), tab),
+      board(
+        '21.41 Hangouts tab, your own is on, two going',
+        mineNow({ guests: [HIRA_PAGE, BILAL_PAGE] }),
+        tab,
+      ),
+      board('21.3 Plan a hangout, as a woman', still, () => start()),
+      board(
+        '21.3 Plan a hangout, as a man',
         checked({ state: 'approved', verified: true, saysWoman: false }),
         () => start(),
       ),
-      board('21.3 Start a hangout, filled in', still, () => start({ board: 'filled' })),
-      board('21.3 Start a hangout, a time that has passed', still, () => start({ board: 'past' })),
+      board('21.3 Plan a hangout, from a café', still, () => start({ cafe: 'fernhouse' })),
+      board('21.3 Plan a hangout, filled in', still, () => start({ board: 'filled' })),
+      board('21.3 Plan a hangout, a very long title', still, () => start({ board: 'long' })),
+      board('21.3 Plan a hangout, a time that has passed', still, () => start({ board: 'past' })),
+      board('21.3 Plan a hangout, you have one already', mine(), () => start()),
+      board('21.3 Plan a hangout, not verified', checked({}), () => start()),
       board('21.4 Pick the place', still, () => start({ board: 'place' })),
-      board('21.5 Hangout posted', mine(), () => start({ posted: MINE })),
+      board('21.5 Hangout planned', mine(), () => start({ posted: MINE })),
+      board(
+        '21.5 Hangout planned, somewhere else',
+        mine(() => ({
+          place: { kind: 'elsewhere', name: 'My roof, the blue gate', area: 'Model Town' },
+        })),
+        () => start({ posted: MINE }),
+      ),
       board('21.6 Hangout page', still, () => at(WALK)),
       board('21.6 Hangout page, women only', still, () => at(SKETCHING)),
       board('21.6 Hangout page, not verified', checked({}), () => at(WALK)),
