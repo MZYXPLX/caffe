@@ -2,11 +2,10 @@
 # PINs of the counter that is on, so it is opened once before they are read.
 appId: app.thecommotion.staging
 ---
-- runFlow: preview.yaml
 - runFlow:
-    file: preview-find.yaml
+    file: preview-part.yaml
     env:
-      TEXT: 'Counter at Juniper'
+      PARTS: 'counter-phone'
 - tapOn: 'Counter at Juniper'
 - extendedWaitUntil:
     visible: {id: 'counter-names|scanner'}
@@ -15,24 +14,14 @@ appId: app.thecommotion.staging
     when:
       visible: {id: counter-names}
     commands:
-      - tapOn: {id: preview-bar-open}
-      - extendedWaitUntil:
-          visible: {id: preview}
-          timeout: 60000
-      - runFlow: preview-top.yaml
       - runFlow:
-          file: preview-find-id.yaml
+          file: preview-part.yaml
           env:
-            ID: counter-pins
+            PARTS: 'counter-phone'
       - copyTextFrom: {id: counter-pins}
       - evalScript: ${output.barista = maestro.copiedText.match(/, ([A-Za-z]+) [A-Za-z]+ ([0-9]{4})/)}
       - evalScript: ${output.name = output.barista[1]}
       - evalScript: ${output.pin = output.barista[2]}
-      - runFlow: preview-top.yaml
-      - runFlow:
-          file: preview-find.yaml
-          env:
-            TEXT: 'Counter at Juniper'
       - tapOn: 'Counter at Juniper'
       - extendedWaitUntil:
           visible: {id: counter-names}

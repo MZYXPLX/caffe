@@ -498,6 +498,33 @@ describe('the preview page', () => {
     expect(await screen.findByRole('alert', { name: 'There is no board 5.99.' })).toBeOnTheScreen();
   });
 
+  it('shows only the parts its URL names, and they work', async () => {
+    mockSearch = { part: 'location,simulated-barista' };
+    await render(<PreviewScreen />);
+    expect(await screen.findByText('Simulated barista')).toBeOnTheScreen();
+    expect(screen.getByTestId('preview-location,simulated-barista')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Away from cafés' }));
+    await waitFor(() => expect(currentWorld()!.place.location).toEqual({ kind: 'away' }));
+    for (const other of ['On the phone', 'Counter phone', 'Version', 'Boards', 'Reset the world']) {
+      expect(screen.queryByText(other)).toBeNull();
+    }
+  });
+
+  it.each([
+    ['on-the-phone', 'Signed out'],
+    ['counter-phone', 'Counter at Juniper'],
+    ['connection', 'No internet'],
+    ['version', 'First version'],
+    ['verification', 'A verified woman'],
+    ['payments', 'They say received'],
+    ['reset', 'Reset the world'],
+  ])('has %s for the flows, with "%s"', async (part, label) => {
+    await (part === 'verification' ? playAsCustomer('hira') : loadWorld());
+    mockSearch = { part };
+    await render(<PreviewScreen />);
+    expect(await screen.findByText(label)).toBeOnTheScreen();
+  });
+
   it('controls the world, and says that opening a board resets it', async () => {
     await render(<PreviewScreen />);
     expect(await screen.findByText('Opening a board resets the world.')).toBeOnTheScreen();

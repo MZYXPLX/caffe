@@ -5,11 +5,10 @@ appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - assertVisible: '.*Hira is here.*'
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'At Fernhouse'
+      PARTS: 'location'
 - tapOn: 'At Fernhouse'
 - runFlow: common/back.yaml
 - openLink: caffe://explore/cafe/fernhouse
@@ -46,11 +45,10 @@ appId: app.thecommotion.staging
     timeout: 15000
 - assertNotVisible: {id: cafe-here}
 # No internet: it says so, and it is not made later either.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'No internet'
+      PARTS: 'connection'
 - tapOn: 'No internet'
 - runFlow: common/back.yaml
 - extendedWaitUntil:
@@ -60,16 +58,11 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: check-in-offline}
     timeout: 15000
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Online'
+      PARTS: 'connection,location'
 - tapOn: 'Online'
-- runFlow:
-    file: common/preview-find.yaml
-    env:
-      TEXT: 'At Grove'
 - tapOn: 'At Grove'
 - runFlow: common/back.yaml
 - assertNotVisible: {id: check-in-ask}

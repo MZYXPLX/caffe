@@ -41,13 +41,13 @@ appId: app.thecommotion.staging
     visible: {id: reward-ready}
     timeout: 15000
 # Hira was never asked, and her card is new.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Hira Javed'
+      PARTS: 'on-the-phone,simulated-barista'
 - tapOn: 'Hira Javed'
-- runFlow: common/preview-barista.yaml
+- scrollUntilVisible:
+    element: 'Redeem a reward code that shows'
 - tapOn: '1'
 - openLink: caffe://check-in?own=1
 - extendedWaitUntil:

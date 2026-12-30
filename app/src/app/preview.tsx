@@ -2,9 +2,18 @@
 // app runs on one world on this phone: who is signed in, where they stand, the time, and what the
 // simulated barista does are set here, and every screen follows. A board resets the world and sets
 // what it draws. Opened from the small Preview link at the bottom of Home, and from the bar under
-// the counter phone's screens. The build's status lines are at its top.
+// the counter phone's screens. The build's status lines are at its top. A link can ask for some of
+// its parts only, by their titles: /preview?part=location,simulated-barista (the flows in e2e do).
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { View } from 'react-native';
 
 import { EnvStatus } from '../components/EnvStatus';
@@ -160,6 +169,7 @@ export default function PreviewScreen() {
   const [overCounter] = useState(mode === 'on');
   const allowed = getAppEnv() !== 'prod' && worldAllowed();
   const asked = useAskedBoard(allowed);
+  const { part } = useLocalSearchParams<{ part?: string }>();
 
   const go = useCallback(
     (route: BoardRoute) => {
@@ -189,6 +199,17 @@ export default function PreviewScreen() {
     else if (router.canGoBack()) router.back();
     else router.replace('/explore' as Href);
   };
+
+  if (part) {
+    return (
+      <AskedParts.Provider value={part.split(',')}>
+        <FormScreen key={part} testID={`preview-${part}`} title="Preview" onBack={back}>
+          <FirstVersionControls />
+          <WorldControls onCounter={() => startAt(router, COUNTER_PATH as Href)} />
+        </FormScreen>
+      </AskedParts.Provider>
+    );
+  }
 
   return (
     <FormScreen testID="preview" title="Preview" onBack={back}>
@@ -269,12 +290,23 @@ function Row({ children }: { children: ReactNode }) {
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>{children}</View>;
 }
 
+/** The parts the page's URL asks for, or null for the whole page. */
+const AskedParts = createContext<string[] | null>(null);
+
+/** Something that belongs to a part: not there when the URL asks for others. */
+function InPart({ title, children }: { title: string; children: ReactNode }) {
+  const asked = useContext(AskedParts);
+  return !asked || asked.includes(title.toLowerCase().replaceAll(' ', '-')) ? children : null;
+}
+
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View style={{ gap: space[2] }}>
-      <Text weight="semibold">{title}</Text>
-      {children}
-    </View>
+    <InPart title={title}>
+      <View style={{ gap: space[2] }}>
+        <Text weight="semibold">{title}</Text>
+        {children}
+      </View>
+    </InPart>
   );
 }
 
@@ -391,7 +423,9 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
 
   return (
     <View style={{ gap: space[5] }}>
-      <Heading level="section">The world</Heading>
+      <InPart title="World">
+        <Heading level="section">The world</Heading>
+      </InPart>
 
       <Part title="How full">
         <Row>
@@ -600,9 +634,13 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
         {line ? <Body small>{line}</Body> : null}
       </Part>
 
-      <VerificationControls />
+      <InPart title="Verification">
+        <VerificationControls />
+      </InPart>
 
-      <PaymentControls />
+      <InPart title="Payments">
+        <PaymentControls />
+      </InPart>
 
       <Part title="Messages and notifications">
         {sent.length === 0 ? (
@@ -617,15 +655,17 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
         ))}
       </Part>
 
-      <Button
-        variant="secondary"
-        size="compact"
-        label="Reset the world"
-        onPress={() => {
-          setLine(null);
-          void resetWorld();
-        }}
-      />
+      <InPart title="Reset">
+        <Button
+          variant="secondary"
+          size="compact"
+          label="Reset the world"
+          onPress={() => {
+            setLine(null);
+            void resetWorld();
+          }}
+        />
+      </InPart>
     </View>
   );
 }

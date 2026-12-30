@@ -22,11 +22,10 @@ appId: app.thecommotion.staging
     visible: {id: event-locked}
     timeout: 15000
 # Verified while it is open: the whole event shows.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'A verified woman'
+      PARTS: 'verification'
 - tapOn: 'A verified woman'
 - runFlow: common/back.yaml
 - extendedWaitUntil:

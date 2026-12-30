@@ -7,18 +7,13 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'At Juniper'
+      PARTS: 'location,simulated-barista'
 - tapOn: 'At Juniper'
-# The simulated barista is further down the same page.
 - scrollUntilVisible:
     element: 'Redeem a reward code that shows'
-    centerElement: true
-    speed: 15
-    timeout: 90000
 - tapOn: '3'
 # (a) The first scan: no card yet, then one at 3 of 8.
 - openLink: caffe://explore/cafe/juniper
@@ -92,18 +87,13 @@ appId: app.thecommotion.staging
 - assertVisible: '5 punches added for Ayesha.*'
 - tapOn: {id: added-next}
 # (d) Back on her phone, the order that fills it, 2 drinks: a reward, and 1 punch on a new card.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Ayesha Rana'
+      PARTS: 'on-the-phone,simulated-barista'
 - tapOn: 'Ayesha Rana'
-# The simulated barista is further down the same page.
 - scrollUntilVisible:
     element: 'Redeem a reward code that shows'
-    centerElement: true
-    speed: 15
-    timeout: 90000
 - tapOn: '2'
 - openLink: caffe://explore/cafe/juniper
 # What the counter did comes as a banner first, over the top of the screen.
