@@ -39,7 +39,7 @@ import {
   EditPageOutline,
   ManageEventOutline,
   OrganiserEventsOutline,
-  ProposeEventOutline,
+  PostEventOutline,
 } from './organiser';
 import { PaymentsOutline, PayOutline, PriceOutline } from './payments';
 import {
@@ -114,7 +114,7 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   'organiser/[communityId]/index': { 'your events': () => <OrganiserEventsOutline /> },
   'organiser/[communityId]/edit': { 'your page': () => <EditPageOutline /> },
   'organiser/[communityId]/announce': { 'your announcement': () => <AnnounceOutline /> },
-  'organiser/[communityId]/propose': { 'your new event': () => <ProposeEventOutline /> },
+  'organiser/[communityId]/post': { 'your new event': () => <PostEventOutline /> },
   'organiser/[communityId]/event/[eventId]/index': {
     'your event': () => <ManageEventOutline />,
   },
@@ -187,6 +187,7 @@ export const NO_OUTLINE: Record<string, string> = {
   'chats/report/[message]': 'It shows the message the chat has already.',
   'communities/submitted': SENT,
   'organiser/[communityId]/posted': SENT,
+  'organiser/[communityId]/propose': 'An old way in: it goes on to post at once.',
   'profile/delete/code': 'The code was sent before it opens: it shows whole at once.',
   'profile/delete/done': SENT,
   'profile/help': NOTHING_READ,

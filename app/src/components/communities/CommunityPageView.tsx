@@ -29,8 +29,8 @@ export type CommunityPageActions = {
   onEvent: (id: string) => void;
   onCafe: (id: string) => void;
   onReport: () => void;
-  /** The organiser's tools (13.1): propose, edit, announce, manage. */
-  onOrganiser: (tool: 'propose' | 'edit' | 'announce' | 'events') => void;
+  /** The organiser's tools (13.1): post an event, edit, announce, manage. */
+  onOrganiser: (tool: 'post' | 'edit' | 'announce' | 'events') => void;
 };
 
 /** An organiser's way back (13.1), always to the tab. */
@@ -120,12 +120,12 @@ export function CommunityPageView({
 
         {eventTools && me.organiser ? (
           <View style={styles.tools} testID="organiser-tools">
-            {/* Outlined with a plus (13.1): the page's one main button is Going on the next event. */}
+            {/* Outlined with a plus, as on 13.1. */}
             <Button
               variant="secondary"
               icon={Plus}
-              label="Propose an event"
-              onPress={() => act.onOrganiser('propose')}
+              label="Post an event"
+              onPress={() => act.onOrganiser('post')}
             />
             <View style={pair}>
               <Button
@@ -158,7 +158,7 @@ export function CommunityPageView({
           {page.nextEvent ? (
             <NextEventCard
               event={page.nextEvent}
-              member={me.kind === 'member' || me.organiser}
+              member={me.kind === 'member' && !me.organiser}
               onPress={() => act.onEvent(page.nextEvent!.id)}
             />
           ) : (
@@ -397,7 +397,8 @@ function AlertsLine({ on, onChange }: { on: boolean; onChange: () => void }) {
 
 /**
  * Going (12.4, 12.5) for a member who has not answered, when the event is open to all, still to
- * come, free, and is known to have places left; See the event in every other case. Both open the event page.
+ * come, free, and is known to have places left; See the event in every other case, and always for
+ * whoever runs it: hosts take no place. Both open the event page.
  */
 export function offersGoing(event: EventCard, member: boolean): boolean {
   return (
@@ -446,13 +447,6 @@ export function NextEventCard({
             {`${going} of ${capacity} going`}
           </Text>
         )}
-        {event.perk === 'double_punch' ? (
-          <View style={styles.perk}>
-            <Text variant="label" weight="semibold" color="pink">
-              Double punch
-            </Text>
-          </View>
-        ) : null}
       </View>
       {event.verification ? null : going === null ? (
         <View style={styles.bar} />
@@ -588,13 +582,6 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[2],
-  },
-  perk: {
-    paddingHorizontal: space[2],
-    paddingVertical: 2,
-    borderRadius: radii.chip,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.pink,
   },
   bar: {
     height: 4,

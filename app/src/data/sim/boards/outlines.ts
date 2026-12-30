@@ -69,11 +69,11 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   'organiser/[communityId]/announce': [
     pair('Write an announcement', 'your announcement', '13.3 Write an announcement'),
   ],
-  'organiser/[communityId]/propose': [
-    pair('Propose an event', 'your new event', '13.5 Propose an event'),
+  'organiser/[communityId]/post': [
+    pair('Post an event', 'your new event', '13.5 Post an event, at a café with a card'),
   ],
   'organiser/[communityId]/event/[eventId]/index': [
-    pair('Manage one event', 'your event', '13.7 Manage one event'),
+    pair('Manage one event', 'your event', '13.18 Manage one event'),
   ],
   'organiser/[communityId]/event/[eventId]/change': [
     pair('Change an event', 'the event details', '13.8 Change an event'),

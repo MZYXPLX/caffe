@@ -1,17 +1,18 @@
 // Approve people (13.10 to 13.12): Approve, or Waitlist once the event is full, or Decline. Each
 // answer is written at once and the person gets a push. With nobody waiting, Share the event.
 import { useState } from 'react';
-import { Share } from 'react-native';
 
 import { PageMessage } from '../../../../../components/communities/parts';
 import { ApproveView } from '../../../../../components/organiser/ApproveView';
 import { refusalText } from '../../../../../components/organiser/copy';
+import { shareEvent } from '../../../../../components/organiser/shareEvent';
 import {
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
 import { ApproveOutline } from '../../../../../components/outlines/organiser';
 import { communitiesData, useJoinRequests, useCommunityPushes } from '../../../../../data';
+import { failedText } from '../../../../../lib/connection';
 
 export default function ApproveScreen() {
   const { view, loaded, params, back } = useOrganiserRoute<{ eventId: string }>();
@@ -44,9 +45,12 @@ export default function ApproveScreen() {
       pushes={pushes}
       onBack={() => back()}
       onShare={() =>
-        void Share.share({
-          message: `${event.title}, ${view.community.name} at ${event.cafe.name}. On Commotion.`,
-        })
+        shareEvent(
+          event,
+          view.community,
+          view.cafes.find((c) => c.id === event.cafe.id)?.city ?? '',
+          view.inviteLink,
+        )
       }
       onAnswer={async (person, answer) => {
         setBusy(person.userId);
@@ -54,6 +58,8 @@ export default function ApproveScreen() {
         try {
           const result = await communitiesData().answerJoin(event.id, person.userId, answer);
           if (!result.ok) setError(refusalText(result.reason));
+        } catch {
+          setError(failedText('Your answer was not saved. Try again.'));
         } finally {
           setBusy(null);
         }

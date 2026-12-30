@@ -171,9 +171,9 @@ export const PAYMENT_SECTIONS: BoardSection[] = [
     note: 'Zara runs Margin Notes, and our team lets her set prices.',
     boards: [
       board(
-        'P14 Propose an event with a price',
+        'P14 Post an event, its price',
         then(priced, asZara),
-        organiser('/propose', { paid: '1' }),
+        organiser('/post', { open: 'price' }),
       ),
       board(
         'P15 Manage an event with payments',

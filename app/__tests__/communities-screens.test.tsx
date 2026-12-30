@@ -64,17 +64,59 @@ const world = () => currentWorld()!.communities;
 const ME = 'ayesha';
 
 describe('12.1 and 12.2 the Communities tab', () => {
-  it('shows this week, yours and the rest', async () => {
+  it('shows tonight on the street, later this week, yours and the rest', async () => {
     await show('12.1 Communities tab', CommunitiesScreen);
     expect(screen.getByRole('header', { name: 'Communities' })).toBeOnTheScreen();
-    expect(screen.getByText('This week')).toBeOnTheScreen();
+    expect(screen.getByText('Tonight at Juniper')).toBeOnTheScreen();
+    expect(screen.getByText('Later this week')).toBeOnTheScreen();
     expect(screen.getByText('Your communities')).toBeOnTheScreen();
-    expect(screen.getByText('Discover')).toBeOnTheScreen();
+    expect(screen.getByText('Others to discover')).toBeOnTheScreen();
   });
 
   it('says what to do with nothing joined', async () => {
     await show('12.2 Communities tab: nothing joined', CommunitiesScreen);
-    expect(screen.getByText(/You have not joined a community yet/)).toBeOnTheScreen();
+    expect(screen.getByText("You haven't joined a community yet")).toBeOnTheScreen();
+    expect(screen.getByText('Communities to join')).toBeOnTheScreen();
+  });
+
+  // Nothing that says where or when: only the day and the area (D125).
+  for (const label of [
+    '12.22 Communities tab: not verified',
+    '12.22 Communities tab: not verified, nothing joined',
+    '12.22 Communities tab: our team is checking',
+    '12.22 Communities tab: signed out',
+  ]) {
+    it(`${label}: today and the area, no time, no café, no number`, async () => {
+      await show(label, CommunitiesScreen);
+      expect(screen.getByTestId('top-when')).toHaveTextContent(/^Today in Gulberg/);
+      expect(screen.getByTestId('top-line')).toHaveTextContent('Margin Notes');
+      expect(screen.queryByText(/Tonight|Juniper|\d.(am|pm)\b| going\b|on the map/)).toBeNull();
+      expect(screen.queryAllByRole('button', { name: /Juniper|\d.(am|pm)\b|women only/ })).toEqual(
+        [],
+      );
+    });
+  }
+
+  it('12.22: the one way in, until our team has the video', async () => {
+    await show('12.22 Communities tab: not verified', CommunitiesScreen);
+    await press('Verify to see where');
+    expect(mockRouter.push).toHaveBeenCalledWith('/verify');
+    await show('12.22 Communities tab: our team is checking', CommunitiesScreen);
+    expect(screen.queryByTestId('top-verify')).toBeNull();
+    expect(screen.getByTestId('top-checking')).toBeOnTheScreen();
+  });
+
+  it('12.23: the next one with its day when nothing is on tonight', async () => {
+    await show('12.23 Communities tab: nothing on tonight', CommunitiesScreen);
+    expect(screen.queryByText(/^(Tonight|Today)/)).toBeNull();
+    expect(screen.getByTestId('top-when')).toHaveTextContent(/ at /);
+  });
+
+  it('12.23: no street and no week with no event planned', async () => {
+    await show('12.23 Communities tab: no event planned', CommunitiesScreen);
+    expect(screen.queryByTestId('event-street')).toBeNull();
+    expect(screen.queryByTestId('later-this-week')).toBeNull();
+    expect(screen.getByTestId('your-communities')).toBeOnTheScreen();
   });
 });
 
@@ -87,7 +129,8 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
     ).toBeOnTheScreen();
     expect(screen.getByText(/Hosted by Zara Iqbal and Omar Siddiqui/)).toBeOnTheScreen();
     expect(screen.getByText('14 of 20 going')).toBeOnTheScreen();
-    expect(screen.getByText('Double punch')).toBeOnTheScreen();
+    // Nothing about a double punch until the counter gives it (piece 5b).
+    expect(screen.queryByText('Double punch')).toBeNull();
     await fireEvent.press(screen.getByTestId('join'));
     await settle();
     expect(
@@ -151,7 +194,7 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
       });
     }
 
-    it('13.1: an organiser who has not answered sees Going, like a member', async () => {
+    it('13.1: whoever runs it takes no place, so they see See the event', async () => {
       const route = await openBoard('13.1 Community page: organiser view');
       updateWorld((w) => ({
         communities: {
@@ -165,7 +208,9 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
       await render(<CommunityScreen />);
       await act(async () => {});
       expect(screen.getByTestId('organiser-chip')).toBeOnTheScreen();
-      expect(screen.getByTestId('welcome-going')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Post an event' })).toBeOnTheScreen();
+      expect(screen.queryByTestId('welcome-going')).toBeNull();
+      expect(screen.getByTestId('see-event')).toBeOnTheScreen();
     });
 
     it('already going, a past event, a cancelled event and a full event show See the event', () => {

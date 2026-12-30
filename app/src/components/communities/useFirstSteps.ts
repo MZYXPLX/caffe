@@ -1,5 +1,5 @@
 // What an organiser still has to do on a community that was just approved (13.13): add the mark,
-// write About, propose the first event. Only for one that came from their own request.
+// write About, post the first event. Only for one that came from their own request.
 import { useCommunityRequest, useOrganiser, type CommunityPage } from '../../data';
 
 export type FirstStep = 'mark' | 'about' | 'event';
@@ -19,7 +19,7 @@ export function useFirstSteps(page: CommunityPage | null): FirstSteps | 'loading
   const asked = useCommunityRequest(missing);
   const request = asked.status === 'ready' ? asked.data : null;
   const fresh = missing && request?.status === 'approved' && request.communityId === id;
-  // An event the café has not answered is proposed all the same, and only the organiser's list has it.
+  // An event the café has not answered is there all the same, and only the organiser's list has it.
   const events = useOrganiser(fresh && !hasEvent ? id : undefined);
   if (missing && asked.status === 'loading') return 'loading';
   if (!fresh || !page) return null;

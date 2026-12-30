@@ -12,7 +12,7 @@ import OrganiserEventsScreen from '../src/app/organiser/[communityId]';
 import ManageEventScreen from '../src/app/organiser/[communityId]/event/[eventId]';
 import EventPaymentsScreen from '../src/app/organiser/[communityId]/event/[eventId]/payments';
 import EventPriceScreen from '../src/app/organiser/[communityId]/event/[eventId]/price';
-import ProposeEventScreen from '../src/app/organiser/[communityId]/propose';
+import PostEventScreen from '../src/app/organiser/[communityId]/post';
 import { communitiesData, paymentsData } from '../src/data';
 import { playSignedOut, skipAhead } from '../src/data/sim/actions';
 import { answerAsOrganisers } from '../src/data/sim/paymentSource';
@@ -39,6 +39,7 @@ const mockRouter = {
   push: jest.fn(),
   back: jest.fn(),
   replace: jest.fn(),
+  dismissTo: jest.fn(),
   canGoBack: () => true,
 };
 let mockParams: Record<string, string> = {};
@@ -100,7 +101,7 @@ const BOARDS: [label: string, page: Screen, says: RegExp][] = [
   ],
   ['P12 Event page, a place held', EventScreen, /^Your place is held\. 2[34] h/],
   ['P13 Event page, no new paid places', EventScreen, /cannot take payments right now/],
-  ['P14 Propose an event with a price', ProposeEventScreen, /^When somebody cancels$/],
+  ['P14 Post an event, its price', PostEventScreen, /^When somebody cancels$/],
   ['P15 Manage an event with payments', ManageEventScreen, /^1 payment to look at$/],
   ['P16 The price of an event', EventPriceScreen, /^Save the price$/],
   ['P17 The price, not switched on', EventPriceScreen, /^Our team switches on prices/],
@@ -366,39 +367,52 @@ describe('the organisers', () => {
     expect(screen.getByTestId('reason-note')).toBeOnTheScreen();
   });
 
-  it('post nothing when the price is refused, and keep all they wrote', async () => {
-    await show('P14 Propose an event with a price', ProposeEventScreen);
-    await fireEvent.changeText(screen.getByTestId('propose-title'), 'Quiet hour');
-    await fireEvent.changeText(screen.getByTestId('price-rs'), '800');
-    await fireEvent.changeText(screen.getByTestId('pay-name'), 'Zara Example');
-    await fireEvent.changeText(screen.getByTestId('pay-number'), '03000000000');
-    jest.spyOn(communitiesData(), 'post').mockResolvedValueOnce({ ok: false, reason: 'words' });
-    const left = mockRouter.replace.mock.calls.length;
-    await press('propose-send');
-    expect(mockRouter.replace.mock.calls).toHaveLength(left);
-    expect(currentWorld()!.communities.events.map((e) => e.title)).not.toContain('Quiet hour');
-    expect(screen.getByTestId('propose-title').props.value).toBe('Quiet hour');
-    expect(screen.getByTestId('price-rs').props.value).toBe('800');
-    expect(screen.getByText(WORDS_REFUSED)).toBeOnTheScreen();
-    expect(screen.getByTestId('pay-number').props.value).toBe('03000000000');
-  });
-
-  it('propose an event with its price', async () => {
-    await show('P14 Propose an event with a price', ProposeEventScreen);
-    await fireEvent.changeText(screen.getByTestId('propose-title'), 'Quiet hour');
-    await press('propose-send');
+  it('set the price before the event goes out, and both go in one', async () => {
+    await show('P14 Post an event, its price', PostEventScreen);
+    // Not filled in yet: it says what is missing, and stays.
+    await press('price-use');
     expect(screen.getByTestId('price-problem')).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByTestId('price-rs'), '800');
     await fireEvent.changeText(screen.getByTestId('pay-name'), 'Zara Example');
     await fireEvent.changeText(screen.getByTestId('pay-number'), '+92 300 0000000');
-    await press('propose-send');
+    await press('price-use');
+    expect(screen.getByTestId('post-price-value')).toHaveTextContent('Rs 800');
+    await fireEvent.changeText(screen.getByTestId('post-title'), 'Quiet hour');
+    const alone = jest.spyOn(paymentsData(), 'setPrice');
+    const post = jest.spyOn(communitiesData(), 'post');
+    await press('post-send');
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post.mock.calls[0]![0].price).toMatchObject({
+      rs: 800,
+      details: { method: 'jazzcash', bank: null, name: 'Zara Example', number: '03000000000' },
+    });
+    expect(alone).not.toHaveBeenCalled();
     const made = currentWorld()!.communities.events.find((e) => e.title === 'Quiet hour')!;
     expect(currentWorld()!.payments.prices).toContainEqual(
-      expect.objectContaining({
-        eventId: made.id,
-        rs: 800,
-        details: { method: 'jazzcash', bank: null, name: 'Zara Example', number: '03000000000' },
-      }),
+      expect.objectContaining({ eventId: made.id, rs: 800 }),
     );
+  });
+
+  it('are told when the price is refused, and nothing went out', async () => {
+    await show('P14 Post an event, its price', PostEventScreen);
+    await fireEvent.changeText(screen.getByTestId('price-rs'), '800');
+    await fireEvent.changeText(screen.getByTestId('pay-name'), 'Zara Example');
+    await fireEvent.changeText(screen.getByTestId('pay-number'), '03000000000');
+    await press('price-use');
+    await fireEvent.changeText(screen.getByTestId('post-title'), 'Quiet hour');
+    jest
+      .spyOn(communitiesData(), 'post')
+      .mockResolvedValueOnce({ ok: false, reason: 'not_approved' });
+    await press('post-send');
+    expect(screen.getByTestId('post-error')).toHaveTextContent(
+      /^The price was refused, so nothing was posted\./,
+    );
+    // The form keeps all of it, the price too.
+    expect(screen.getByTestId('post-title').props.value).toBe('Quiet hour');
+    await press('post-price');
+    expect(screen.getByTestId('price-rs').props.value).toBe('800');
+    expect(screen.getByTestId('pay-number').props.value).toBe('03000000000');
+    await press('price-none');
+    expect(screen.getByTestId('post-price-value')).toHaveTextContent('Free');
   });
 });

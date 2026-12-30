@@ -119,7 +119,7 @@ describe('over a kept copy', () => {
 
   it('the communities show no count of who goes, and no Going', async () => {
     await open('/communities');
-    expect(screen.getByTestId('this-week')).toBeOnTheScreen();
+    expect(screen.getByTestId('later-this-week')).toBeOnTheScreen();
     expect(screen.queryByText(/^\d+ going$|^\d+ of \d+$/)).toBeNull();
     await answer();
     expect(screen.getAllByText(/^\d+ going$|^\d+ of \d+$/).length).toBeGreaterThan(0);
