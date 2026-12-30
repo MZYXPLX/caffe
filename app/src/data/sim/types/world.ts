@@ -146,13 +146,14 @@ export const PART_VERSIONS: Record<PartName, number> = {
   season: 1,
   owner: 1,
   person: 1,
-  // 2: requests to join are in the hangouts part.
-  pages: 2,
+  // 2: requests to join are in the hangouts part. 3: more people to meet.
+  pages: 3,
   // 2: the communities' people are verified.
   verification: 2,
   friends: 1,
   chats: 1,
-  hangouts: 1,
+  // 2: hangouts that are on now.
+  hangouts: 2,
   payments: 1,
   checkIns: 1,
 };

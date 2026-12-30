@@ -32,6 +32,7 @@ const REFUSED: Record<Exclude<CheckInRefusal, 'signed_out'>, string> = {
   day_limit: 'You have checked in at 5 cafés today. You can check in again tomorrow.',
   too_often: 'You have checked in too many times today. You can check in again tomorrow.',
   over: 'This check-in is over. Check in again.',
+  hangout_on: 'Your hangout is on at another café, and would end.',
 };
 
 /** Why something was not done, for the line above the buttons of that café. */

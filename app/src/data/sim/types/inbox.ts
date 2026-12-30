@@ -35,6 +35,8 @@ export type PushKind =
   | 'community'
   /** Somebody asks to join, the answer, a change. */
   | 'hangout'
+  /** A friend started one, with the café in it: it is gone when that hangout is over. */
+  | 'friend_hangout'
   /** A café replied to the customer's review (14.5). */
   | 'review';
 

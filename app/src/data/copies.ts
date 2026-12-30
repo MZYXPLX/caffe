@@ -19,7 +19,7 @@ import type {
 } from './types';
 import type { CheckIn, FriendAtCafe } from './types/checkIn';
 import type { PunchShare } from './types/friends';
-import type { HangoutsTab } from './types/hangouts';
+import type { HangoutPage, HangoutsTab, NearHangouts } from './types/hangouts';
 import type { MyPage, PersonPage } from './types/people';
 import { dayOnlyCafe, dayOf, endOfDay, namesPlace } from './eventDay';
 
@@ -40,8 +40,9 @@ export type Kept = {
    */
   punchShares: PunchShare[];
   /**
-   * The Hangouts tab: titles, days and areas. One hangout's page has no copy, for the place is on it:
-   * somebody who was taken out must not find it on their phone.
+   * The Hangouts tab: titles, days and areas of planned ones, never where, and none that is on now. One
+   * hangout's page has no copy, for the place is on it: somebody who was taken out must not find it on
+   * their phone. Nor has the line above the map: it is about now.
    */
   hangouts: HangoutsTab;
   /** The cafés they asked for a punch card at (8.15): asking cannot be taken back, so it stays true. */
@@ -63,7 +64,8 @@ export type CopyKey<T> = {
 /**
  * Never from a copy, however it is marked: places at an event, its button, its price, what the person
  * pays there and until when, who is checked, a code, whether an order's punches can still be shared,
- * and with whom, and whether they may review a café.
+ * and with whom, whether they may review a café, and where a hangout is, who comes to it and which of
+ * theirs is on now.
  */
 export const NEVER_FROM_A_COPY = [
   'placesLeft',
@@ -77,6 +79,9 @@ export const NEVER_FROM_A_COPY = [
   'canShare',
   'canReceive',
   'reviewAccess',
+  'where',
+  'coming',
+  'ownNow',
 ] as const;
 
 /**
@@ -121,12 +126,20 @@ function eventInCopy(all: Record<string, unknown>): Record<string, unknown> | nu
 /**
  * A hangout says no more in a copy than to somebody who was not checked: the title, the day and the
  * area. Who started it, the time and how it stands with this person may all have changed. One for women
- * is not in a copy at all. `undefined`: this is not a hangout.
+ * is not in a copy at all, nor one that is on now. `undefined`: this is not a hangout.
  */
 function hangoutInCopy(all: Record<string, unknown>): Record<string, unknown> | null | undefined {
   if (!('womenOnly' in all) || !('locked' in all)) return undefined;
-  if (all.womenOnly !== false) return null;
-  const unknown = { startsAt: null, starter: null, mine: null, waiting: null };
+  if (all.womenOnly !== false || all.now === true) return null;
+  const unknown = {
+    startsAt: null,
+    until: null,
+    where: null,
+    coming: null,
+    starter: null,
+    mine: null,
+    waiting: null,
+  };
   return 'place' in all
     ? { ...all, ...unknown, place: null, chatId: null, guests: [] }
     : { ...all, ...unknown };
@@ -138,6 +151,10 @@ function hangoutInCopy(all: Record<string, unknown>): Record<string, unknown> | 
  */
 const saysWhoIsWhere = (all: Record<string, unknown>): boolean =>
   'cafe' in all && 'until' in all && ('person' in all || ('share' in all && 'on' in all));
+
+/** The Hangouts tab: what is on now is in no copy, and one written before there was any gets the names. */
+const hangoutsInCopy = (all: Record<string, unknown>) =>
+  'own' in all && 'yours' in all && 'open' in all ? { ownNow: null, onNow: [] } : null;
 
 /** Lists that are about where events are: the map's and a café's events, past ones, usual cafés. */
 const LISTS_OF_PLACES: ReadonlySet<string> = new Set([
@@ -177,7 +194,7 @@ export function withoutPlaces<T>(copy: T): T {
   const event = hangout === undefined ? eventInCopy(all) : hangout;
   if (event === null) return null as T;
   const out: Record<string, unknown> = {};
-  for (const [name, value] of Object.entries(event ?? copy)) {
+  for (const [name, value] of Object.entries({ ...(event ?? copy), ...hangoutsInCopy(all) })) {
     out[name] = saysWhere(name, value)
       ? []
       : withoutPlaces(name === 'photos' ? withoutLinks(value) : value);
@@ -221,7 +238,7 @@ function hidden<T>(copy: T, old: boolean): T {
 /** What in T, at any depth, would have to be hidden and cannot be, where somebody is, and any function. */
 type Unsafe<T> = T extends (...args: never[]) => unknown
   ? 'a function'
-  : T extends CheckIn | FriendAtCafe
+  : T extends CheckIn | FriendAtCafe | HangoutPage | NearHangouts
     ? 'where somebody is'
     : T extends readonly (infer Item)[]
       ? Unsafe<Item>

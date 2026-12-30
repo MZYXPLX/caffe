@@ -5,11 +5,12 @@ import {
   type NoticeKind,
   type NoticeTarget,
 } from '../../types/notifications';
-import { tagOf } from '../rules/friends';
+import { areFriends, tagOf } from '../rules/friends';
+import { hangoutById, isOnNow } from '../rules/hangoutTie';
 import { apart } from '../rules/pages';
 import { lets } from '../rules/person';
 import { DAY_MS } from '../time';
-import type { PushKind, Side, World } from '../types';
+import type { PushKind, Side, SimPush, World } from '../types';
 
 /** What the in-app banner shows next: a message to any number, or a push or note for the phone. */
 export type BannerItem = {
@@ -21,6 +22,16 @@ export type BannerItem = {
   text: string;
   link: string | null;
 };
+
+/**
+ * "Ayesha started a hangout" has the café in it: it goes when the hangout is over, and when the two are
+ * not friends any more or one blocked the other.
+ */
+function isStillTrue(world: World, p: SimPush, now: number): boolean {
+  if (p.kind !== 'friend_hangout') return true;
+  const h = p.about ? hangoutById(world, p.about) : undefined;
+  return h !== undefined && isOnNow(h, now) && areFriends(world, h.by, p.userId);
+}
 
 /**
  * The oldest item not yet on the banner of the phone that is showing. The counter phone shows only
@@ -46,7 +57,11 @@ export function nextBanner(world: World, side: Side = world.settings.side): Bann
     ...world.inbox.pushes
       .filter(
         (p) =>
-          customers && !p.bannered && p.userId === userId && lets(world.person, p.userId, p.kind),
+          customers &&
+          !p.bannered &&
+          p.userId === userId &&
+          lets(world.person, p.userId, p.kind) &&
+          isStillTrue(world, p, Date.now() + world.clock.offsetMs),
       )
       .map((p) => ({
         kind: 'push' as const,
@@ -99,6 +114,7 @@ const KIND: Record<PushKind, NoticeKind> = {
   community: 'community',
   review: 'review_reply',
   hangout: 'hangout',
+  friend_hangout: 'friend_hangout',
 };
 
 /** What a push's link is about, as the server would name it. */
@@ -149,6 +165,7 @@ export function noticesOf(
   const since = now - NOTICE_DAYS * DAY_MS;
   return world.inbox.pushes
     .filter((p) => p.userId === userId && Date.parse(p.at) > since && Date.parse(p.at) <= now)
+    .filter((p) => isStillTrue(world, p, now))
     .map((p, i) => ({ p, i }))
     .sort((a, b) => Date.parse(b.p.at) - Date.parse(a.p.at) || b.i - a.i)
     .map(({ p }) => ({

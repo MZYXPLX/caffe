@@ -80,7 +80,7 @@ function PushesOn() {
     const arrival = Notifications.addNotificationReceivedListener((notification) => {
       const push = read(notification);
       setBanner(push);
-      accountData().noticeArrived();
+      accountData().noticeArrived(push.target);
       haptics.light();
       // Android reads the banner out itself (accessibilityLiveRegion).
       if (Platform.OS === 'ios') {
