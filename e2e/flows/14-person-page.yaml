@@ -124,10 +124,16 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     notVisible: {id: viewer-count}
     timeout: 5000
-# The menu is at the top of the page, which has scrolled to the pile.
+# The menu is at the top of the page, which has scrolled to the pile. The scroll stops once the menu
+# shows, still under the phone's clock, where a tap does not reach it: one swipe more to the very top.
 - scrollUntilVisible:
     element: {id: person-more}
     direction: UP
+- swipe:
+    direction: DOWN
+    duration: 150
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn: {id: person-more}
 - extendedWaitUntil:
     visible: {id: menu-report}
