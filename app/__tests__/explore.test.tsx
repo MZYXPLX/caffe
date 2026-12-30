@@ -474,6 +474,17 @@ describe('C1a to C1c Events on', () => {
     expect(card().queryByText('Juniper · 7 min walk')).toBeNull();
   });
 
+  it('on a short map leaves out the bar, so that the button stays in view', async () => {
+    await renderExplore('5.6 Events on, no place yet');
+    expect(card().getByRole('progressbar')).toBeOnTheScreen();
+    await fireEvent(screen.getByTestId('map-area'), 'layout', {
+      nativeEvent: { layout: { width: 360, height: 350 } },
+    });
+    expect(card().queryByRole('progressbar')).toBeNull();
+    expect(card().getByText('13 of 20 going')).toBeOnTheScreen();
+    expect(card().getByRole('button', { name: 'Going' })).toBeOnTheScreen();
+  });
+
   it('has Going for somebody with no place yet, and it opens the event', async () => {
     await renderExplore('5.6 Events on, no place yet');
     expect(card().getByText('13 of 20 going')).toBeOnTheScreen();

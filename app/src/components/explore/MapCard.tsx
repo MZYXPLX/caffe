@@ -87,10 +87,15 @@ const TONE: Record<Tone, 'pink' | 'cyan' | 'white'> = {
   white: 'white',
 };
 
+/** How tall the card of one event is (5.6), with nothing left out. */
+const EVENT_CARD = 208;
+
 export function MapCard(props: MapCardProps) {
   const { content, maxHeight, onLayout } = props;
   const events =
     content.kind === 'event' || content.kind === 'events' || content.kind === 'noEvents';
+  const large = useLargeText();
+  const tight = events && !large && maxHeight < EVENT_CARD;
   const label = content.kind === 'cafe' ? 'Café in focus' : events ? 'Events' : 'Nothing to show';
   return (
     <View
@@ -102,9 +107,13 @@ export function MapCard(props: MapCardProps) {
       <View style={[styles.handle, events ? null : styles.handleGap]} />
       <ScrollView
         bounces={false}
-        contentContainerStyle={[styles.content, events ? styles.eventsGap : null]}
+        contentContainerStyle={[
+          styles.content,
+          events ? styles.eventsGap : null,
+          tight ? styles.eventsTight : null,
+        ]}
       >
-        <Body {...props} />
+        <Body {...props} tight={tight} />
       </ScrollView>
     </View>
   );
@@ -119,7 +128,8 @@ function Body({
   onEvent,
   onCommunities,
   onNoCards,
-}: MapCardProps) {
+  tight,
+}: MapCardProps & { tight: boolean }) {
   switch (content.kind) {
     case 'cafe':
       return <CafeInFocus {...content} onCafe={onCafe} onCafePage={onCafePage} onStep={onStep} />;
@@ -166,7 +176,7 @@ function Body({
         />
       );
     case 'event':
-      return <OneEvent {...content} onEvent={onEvent} />;
+      return <OneEvent {...content} tight={tight} onEvent={onEvent} />;
     case 'events':
       return <SeveralEvents {...content} onEvent={onEvent} />;
   }
@@ -395,20 +405,24 @@ function OneEvent({
   cafe,
   event,
   today,
+  tight,
   onEvent,
 }: {
   cafe: MapCafe;
   event: MapEvent;
   today: Date;
+  /** On a short map: less in it, so that the button stays in view. */
+  tight: boolean;
   onEvent: (event: MapEvent) => void;
 }) {
   const title = `${event.community.name} at ${cafe.shortName}`;
   const when = `${event.community.kind} · ${eventDay(event, today)} ${eventHours(event)}`;
   const { going, capacity } = event;
   const place = yourPlace(event);
-  // With large text the café is in the title and the way there on the event's page, and who has a place
-  // reads that in place of the number, so that the button stays in view.
+  // With large text the café is in the title and the way there on the event's page. There, and on a
+  // short map, who has a place reads that in place of the number: the button stays in view.
   const large = useLargeText();
+  const less = large || tight;
   // Whoever runs it takes no place at it: they manage it from its page.
   const tab = useCommunitiesTab();
   const hosts =
@@ -430,7 +444,7 @@ function OneEvent({
           </Text>
         </View>
       </Pressable>
-      {large && place ? null : (
+      {less && place ? null : (
         <View style={styles.spread}>
           {going === null ? (
             <NotYet width={110} height={20} />
@@ -452,7 +466,7 @@ function OneEvent({
         </>
       ) : (
         <>
-          {large && place ? null : (
+          {tight || (large && place) ? null : (
             <View
               accessible
               accessibilityRole="progressbar"
@@ -478,7 +492,11 @@ function OneEvent({
               testID="map-card-see-event"
             />
           ) : (
-            <EventAction state={mapButton(event, going)} onPress={() => onEvent(event)} />
+            <EventAction
+              state={mapButton(event, going)}
+              compact={tight}
+              onPress={() => onEvent(event)}
+            />
           )}
         </>
       )}
@@ -589,6 +607,11 @@ export const styles = StyleSheet.create({
   eventsGap: {
     gap: space[3],
     paddingTop: space[3],
+  },
+  eventsTight: {
+    gap: space[2],
+    paddingTop: space[2],
+    paddingBottom: 14,
   },
   cafe: {
     gap: 6,

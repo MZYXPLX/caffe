@@ -341,6 +341,7 @@ export function EventAction({
   onPress,
   onTicket,
   disabled = false,
+  compact = false,
   testID = 'event-button',
 }: {
   state: EventButtonState;
@@ -348,6 +349,8 @@ export function EventAction({
   /** Open my ticket (EVENT_TICKETS). */
   onTicket?: () => void;
   disabled?: boolean;
+  /** Lower, where there is little room. */
+  compact?: boolean;
   testID?: string;
 }) {
   const { button } = lookOf(state);
@@ -355,6 +358,7 @@ export function EventAction({
     <Button
       label={button.label}
       variant={button.quiet ? 'secondary' : 'primary'}
+      size={compact ? 'compact' : undefined}
       disabled={disabled}
       onPress={button.ticket ? onTicket : onPress}
       testID={testID}
