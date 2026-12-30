@@ -265,7 +265,7 @@ export function YourCards({
             testID="home-card"
           >
             <Text weight="semibold">{card.cafe.name}</Text>
-            <MiniPunchRow punches={punches} slots={card.slots} />
+            <MiniPunchRow punches={punches} slots={card.slots} oneLine />
           </Row>
         );
       })}

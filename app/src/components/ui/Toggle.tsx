@@ -39,7 +39,7 @@ export function ToggleRow({
       style={[styles.row, divider ? styles.divider : null]}
     >
       <View style={styles.text}>
-        <Text weight="semibold">{label}</Text>
+        <Text>{label}</Text>
         {help ? (
           <Text variant="small" color="textMuted">
             {help}
@@ -70,8 +70,8 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
-    minHeight: tapTarget.regular,
-    paddingVertical: space[3],
+    minHeight: 64,
+    paddingVertical: space[2],
   },
   divider: {
     borderBottomWidth: borderWidth.hairline,
@@ -79,11 +79,12 @@ export const styles = StyleSheet.create({
   },
   text: {
     flex: 1,
-    gap: 2,
   },
   hit: {
     width: 56,
     height: tapTarget.regular,
+    // The switch itself ends where the line does.
+    marginRight: -space[1],
     alignItems: 'center',
     justifyContent: 'center',
   },

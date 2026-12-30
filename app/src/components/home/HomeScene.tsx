@@ -23,12 +23,13 @@ const ICON = 96;
 
 /**
  * The boards draw the scene 390 wide: how tall it is, where the café stands, how much larger than on the
- * map, and where the words may begin. `here` has the name alone, `first` is the first day's (7.2).
+ * map, and where the words may begin. `here` has the name alone. `first` is the first day's (7.2): its street
+ * goes on under the words and the buttons, down to the tabs.
  */
 const SCENES = {
-  here: { height: 316, ground: 168, zoom: 1.5, words: 242 },
-  out: { height: 372, ground: 168, zoom: 1.5, words: 242 },
-  first: { height: 332, ground: 198, zoom: 1.8, words: 312 },
+  here: { height: 316, street: 316, ground: 168, zoom: 1.5, words: 242 },
+  out: { height: 372, street: 372, ground: 168, zoom: 1.5, words: 242 },
+  first: { height: 332, street: 796, ground: 198, zoom: 1.8, words: 312 },
 } as const;
 export type SceneSize = keyof typeof SCENES;
 
@@ -46,7 +47,7 @@ export function sceneAt(width: number, size: SceneSize) {
   return {
     height: Math.round(board.height * scale),
     words: Math.round(board.words * scale),
-    street: { width: STREET.width * zoom, left: width / 2 - STREET.ground.x * zoom },
+    street: Math.round(board.street * scale),
     icon: {
       width: icon,
       left: width / 2 - icon / 2,
@@ -66,23 +67,29 @@ const streets = new Map<SceneSize, StreetScene>();
 function streetOf(size: SceneSize): StreetScene {
   const made = streets.get(size);
   if (made) return made;
-  const { height, ground, zoom } = SCENES[size];
+  const { street: height, ground, zoom } = SCENES[size];
+  const across = STREET.width / zoom;
   const street = fadedAtTop(
     {
-      view: [0, STREET.ground.y - ground / zoom, STREET.width, height / zoom],
+      view: [STREET.ground.x - across / 2, STREET.ground.y - ground / zoom, across, height / zoom],
       shapes: sheetMap.shapes,
     },
-    { from: 0.05, over: 72, below: 40 },
+    // As strong at the top as the boards draw it. Only a street that can end above the tabs goes down into
+    // the dark again.
+    { from: 0.4, over: 60, below: size === 'first' ? 60 : 0 },
   );
   streets.set(size, street);
   return street;
 }
 
 export function StreetOf({ width, size }: { width: number; size: SceneSize }) {
-  const { height, street } = sceneAt(width, size);
   return (
-    <View style={[styles.street, { left: street.left }]}>
-      <StreetCanvasLoader scene={streetOf(size)} width={street.width} height={height} />
+    <View style={styles.street}>
+      <StreetCanvasLoader
+        scene={streetOf(size)}
+        width={width}
+        height={sceneAt(width, size).street}
+      />
     </View>
   );
 }
@@ -132,7 +139,7 @@ export function ScenePicture({
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.picture, { height: at.height }]}
+      style={[styles.picture, { height: at.street }]}
       testID="home-street"
     >
       <StreetOf width={width} size={size} />
@@ -253,6 +260,7 @@ export const styles = StyleSheet.create({
   // The boards draw Home's street quieter than the map's.
   street: {
     position: 'absolute',
+    left: 0,
     top: 0,
     opacity: 0.6,
   },

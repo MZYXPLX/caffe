@@ -1,7 +1,7 @@
 // Delete account: confirm with a fresh sign-in (7.6). It proves it is the person, in case someone
 // else has their phone open. Nothing happens by itself once they are signed in: Delete is pressed.
-import { useRouter, type Href } from 'expo-router';
-import { Check, Trash2 } from 'lucide-react-native';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -15,10 +15,10 @@ import { Body, Button, Heading, Icon, TextField } from '../../../components/ui';
 import { accountData, useSignIns, type DeleteResult, type Proof } from '../../../data';
 import { useAuth } from '../../../lib/auth';
 import { useBackName } from '../../../lib/backName';
+import { previewFailed } from '../../../lib/preview';
 import { proofProvider } from '../../../lib/signInMethods';
 import { problemText, providerName } from '../../../lib/signInProblem';
 import { forgetOffer } from '../../../lib/verify/offered';
-import { space } from '../../../theme';
 
 const NOT_YET = 'Your account cannot be deleted from the app yet. Nothing was deleted.';
 const REFUSED: Record<Extract<DeleteResult, { ok: false }>['reason'], string> = {
@@ -41,6 +41,7 @@ export default function DeleteAccountConfirmScreen() {
     <FormScreen
       testID="delete-account-confirm"
       street
+      fill
       backTo={backTo}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
     >
@@ -62,7 +63,8 @@ function Confirm() {
   const { loaded, retry } = useSignIns();
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState<'signIn' | 'delete' | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { preview } = useLocalSearchParams<{ preview?: string }>();
+  const [error, setError] = useState<string | null>(previewFailed(preview) ? NO_SIGN_IN : null);
   const [password, setPassword] = useState('');
   const [openedAt] = useState(() => Date.now());
 
@@ -120,7 +122,7 @@ function Confirm() {
 
   return (
     <>
-      <Body small color="textMuted">
+      <Body color="textMuted">
         {provider
           ? `Sign in with ${providerName[provider]} once more, with the account you use here. Then you can delete.`
           : byPassword
@@ -130,7 +132,7 @@ function Confirm() {
       {confirmed ? (
         <View style={styles.done} accessibilityLiveRegion="polite" testID="delete-confirmed">
           <Icon icon={Check} size="inline" />
-          <Body small>Thanks, it is you.</Body>
+          <Body>Thanks, it is you.</Body>
         </View>
       ) : provider ? (
         <ProviderButtons
@@ -159,10 +161,10 @@ function Confirm() {
         </View>
       ) : null}
       {error ? <ErrorLine text={error} testID="delete-error" /> : null}
+      <View style={styles.room} />
       <View style={styles.block}>
         <Button
           variant="destructive"
-          icon={Trash2}
           label={busy === 'delete' ? 'Deleting' : 'Delete my account'}
           onPress={() => void onDelete()}
           disabled={!confirmed || busy !== null}
@@ -170,6 +172,7 @@ function Confirm() {
         />
         <Button
           variant="secondary"
+          size="compact"
           label="Keep my account"
           onPress={() => router.dismissTo('/profile' as Href)}
           disabled={busy === 'delete'}
@@ -182,11 +185,15 @@ function Confirm() {
 
 export const styles = StyleSheet.create({
   block: {
-    gap: space[3],
+    gap: 10,
+  },
+  // The two buttons stand at the bottom of the screen.
+  room: {
+    flexGrow: 1,
   },
   done: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[2],
+    gap: 10,
   },
 });

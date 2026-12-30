@@ -1,4 +1,4 @@
-import { Ban, KeyRound, Smartphone } from 'lucide-react-native';
+import { Ban, RectangleEllipsis, Smartphone } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
@@ -34,7 +34,7 @@ export const TogglePlace = ({
 }) => (
   <View style={[toggle.row, divider ? toggle.divider : null]}>
     <View style={toggle.text}>
-      <Text weight="semibold">{label}</Text>
+      <Text>{label}</Text>
       {help ? (
         <Text variant="small" color="textMuted">
           {help}
@@ -105,14 +105,16 @@ const FieldPlace = ({
 /** The area you picked, with its real words. */
 const HomeAreaPlace = () => (
   <View style={profile.field}>
-    <Text variant="label">Home area</Text>
+    <Text variant="small" weight="semibold">
+      Home area
+    </Text>
     <View style={[profile.box, profile.input]}>
       <View style={profile.flex}>
         <Line width={96} />
       </View>
       <IconPlace />
     </View>
-    <Text variant="label" color="textMuted">
+    <Text variant="small" color="textMuted">
       Used for cafés near you when location is off.
     </Text>
   </View>
@@ -148,12 +150,13 @@ export const SignInsOutline = () => (
 
 /** Delete account, make sure it is you (7.6): which sign-in it asks for, and the two buttons. */
 export const DeleteConfirmOutline = () => (
-  <Outline name="which sign-in to use" style={{ gap: form.body.gap }}>
-    <Line variant="small" lines={2} large={4} />
+  <Outline name="which sign-in to use" fill style={{ gap: form.body.gap }}>
+    <Line lines={3} large={5} />
     <ButtonPlace words={172} />
+    <View style={confirm.room} />
     <View style={confirm.block}>
       <ButtonPlace kind="secondary" words={136} />
-      <ButtonPlace kind="secondary" words={128} />
+      <ButtonPlace kind="secondary" size="compact" words={128} />
     </View>
   </Outline>
 );
@@ -163,10 +166,10 @@ export function ProfileOutline() {
   return (
     <Outline name="your settings" style={profile.section}>
       <View style={verify.row}>
-        <IconPlace size="regular" />
+        <IconPlace />
         <View style={verify.flex}>
           <Line width={118} />
-          <Line variant="label" width="84%" large={2} />
+          <Line variant="small" width="84%" large={2} />
         </View>
         <IconPlace />
       </View>
@@ -178,8 +181,8 @@ export function ProfileOutline() {
             </View>
           </View>
         </FieldPlace>
-        <HomeAreaPlace />
       </View>
+      <HomeAreaPlace />
       {PUSHES_WORK ? (
         <Group title="Notifications">
           <TogglePlace label="Punches added" help="After each visit" divider />
@@ -204,7 +207,7 @@ export function ProfileOutline() {
       </Group>
       <Group title="For cafés and communities">
         <LinkRow
-          icon={KeyRound}
+          icon={RectangleEllipsis}
           label="Type a code from the Commotion team"
           onPress={nothing}
           divider

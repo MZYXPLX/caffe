@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAppEnv } from '../../lib/appEnv';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
 import { PartFailed, ReadFailed } from '../states';
-import { Heading, Icon, Label, PressableScale, Text, Toast } from '../ui';
+import { Heading, Icon, PressableScale, Text, Toast } from '../ui';
 
 export function Group({
   title,
@@ -30,7 +30,11 @@ export function Group({
         {title}
       </Heading>
       <View>{children}</View>
-      {note ? <Label color="textMuted">{note}</Label> : null}
+      {note ? (
+        <Text variant="small" color="textMuted">
+          {note}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -49,7 +53,7 @@ export function LinkRow({
   onPress: () => void;
   divider?: boolean;
   danger?: boolean;
-  /** Whether it opens a screen: only then does it end in an arrow. */
+  /** False for the one that ends things, which has no arrow (7.3). */
   opens?: boolean;
   testID?: string;
 }) {
@@ -120,14 +124,14 @@ export function useTeamMessage(): { message: (() => void) | null; toast: ReactNo
 
 export const styles = StyleSheet.create({
   group: {
-    gap: space[2],
+    gap: space[1],
   },
   row: {
-    minHeight: 60,
+    minHeight: 56,
     paddingVertical: space[2],
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[3],
+    gap: 14,
     borderRadius: radii.button,
   },
   divider: {

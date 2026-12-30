@@ -35,7 +35,8 @@ function hiraInvite(): string {
   return invite?.id ?? '';
 }
 
-const home = (): BoardRoute => ({ pathname: '/home', tab: true });
+/** From its first moment: at its top, and with the clock the board has set. */
+const home = (): BoardRoute => ({ pathname: '/home', params: { afresh: fresh() }, tab: true });
 
 /** Ayesha is at a café without friends there and has checked in; her friends do not see it. */
 async function hereAt(cafeId: string, clock = minutes(14, 30)) {
@@ -270,6 +271,10 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
       board('7.3 Settings, add another sign-in', none, () => ({ pathname: '/profile/sign-ins' })),
       board('7.6 Delete account, make sure it is you', none, () => ({
         pathname: '/profile/delete/confirm',
+      })),
+      board('7.33 Delete account, the sign-in failed', none, () => ({
+        pathname: '/profile/delete/confirm',
+        params: { preview: 'failed' },
       })),
       ...(PHONE_CODES
         ? [

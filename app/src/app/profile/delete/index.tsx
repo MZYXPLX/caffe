@@ -190,13 +190,18 @@ function WhatGoes() {
         {error ? <ErrorLine text={error} testID="delete-error" /> : null}
         <Button
           variant="destructive"
-          icon={Trash2}
           label={sending ? 'Sending the code' : 'Delete my account'}
           disabled={!understood || sending || blocked !== null}
           onPress={() => void onDelete()}
           testID="delete-next"
         />
-        <Button variant="secondary" label="Keep my account" onPress={keep} testID="delete-keep" />
+        <Button
+          variant="secondary"
+          size="compact"
+          label="Keep my account"
+          onPress={keep}
+          testID="delete-keep"
+        />
       </View>
     </>
   );
@@ -236,6 +241,6 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.text,
   },
   actions: {
-    gap: space[3],
+    gap: 10,
   },
 });

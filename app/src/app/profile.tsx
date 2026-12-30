@@ -10,9 +10,9 @@ import {
   ChevronDown,
   Download,
   FileText,
-  KeyRound,
+  Key,
   MessageCircle,
-  Plus,
+  RectangleEllipsis,
   Smartphone,
   Store,
   Trash2,
@@ -37,7 +37,6 @@ import {
   Button,
   Heading,
   Icon,
-  Label,
   PressableScale,
   Text,
   TextField,
@@ -188,9 +187,9 @@ function ProfileEditor({
             disabled={saving}
           />
         ) : null}
-        {settings ? <HomeArea settings={settings} /> : null}
-        {account.loaded.status === 'loading' ? <HomeAreaOutline /> : null}
       </View>
+      {settings ? <HomeArea settings={settings} /> : null}
+      {account.loaded.status === 'loading' ? <HomeAreaOutline /> : null}
       <YourCafeCard />
       {/* The push switches, once there are pushes to switch (D111). */}
       {PUSHES_WORK ? <Notifications {...account} /> : null}
@@ -217,7 +216,9 @@ function HomeArea({ settings }: { settings: AccountSettings }) {
   };
   return (
     <View style={styles.field}>
-      <Label>Home area</Label>
+      <Text variant="small" weight="semibold">
+        Home area
+      </Text>
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={`Home area, ${settings.area}`}
@@ -228,7 +229,9 @@ function HomeArea({ settings }: { settings: AccountSettings }) {
         <Text style={styles.flex}>{settings.area}</Text>
         <Icon icon={ChevronDown} size="inline" />
       </PressableScale>
-      <Label color="textMuted">Used for cafés near you when location is off.</Label>
+      <Body small color="textMuted">
+        Used for cafés near you when location is off.
+      </Body>
       {failed ? <ErrorLine text={NOT_SAVED} /> : null}
       <AskSheet
         visible={picking}
@@ -411,7 +414,6 @@ function TermsRow({ divider = false }: { divider?: boolean }) {
     <LinkRow
       icon={FileText}
       label="Terms and privacy policy"
-      opens={false}
       onPress={() => void openLegal('terms')}
       divider={divider}
       testID="profile-terms"
@@ -444,7 +446,6 @@ function YourData() {
         <LinkRow
           icon={Download}
           label="Export my data"
-          opens={false}
           onPress={() => void exportData()}
           divider
           testID="profile-export"
@@ -489,7 +490,6 @@ function SignOut() {
       <Button
         testID="sign-out"
         variant="secondary"
-        size="compact"
         label={signingOut ? 'Signing out' : 'Sign out'}
         onPress={() => setAsking(true)}
         disabled={signingOut}
@@ -512,6 +512,7 @@ function SignOut() {
           />
           <Button
             variant="secondary"
+            size="compact"
             label="Stay signed in"
             onPress={() => setAsking(false)}
             disabled={signingOut}
@@ -542,7 +543,7 @@ function AddSignInRow() {
   if (!signIns || signIns.testLogin || missingProviders(signIns.methods).length === 0) return null;
   return (
     <LinkRow
-      icon={Plus}
+      icon={Key}
       label="Add another sign-in"
       onPress={() => router.push('/profile/sign-ins' as Href)}
       divider
@@ -596,7 +597,7 @@ function CafesAndCommunities() {
   return (
     <Group title="For cafés and communities">
       <LinkRow
-        icon={KeyRound}
+        icon={RectangleEllipsis}
         label="Type a code from the Commotion team"
         onPress={() => router.push('/l' as Href)}
         divider
@@ -627,7 +628,7 @@ export const styles = StyleSheet.create({
     minWidth: 0,
   },
   box: {
-    minHeight: 52,
+    minHeight: 56,
     paddingVertical: space[2],
     paddingHorizontal: 14,
     flexDirection: 'row',

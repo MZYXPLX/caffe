@@ -7,7 +7,7 @@ import type { Loaded, MyVerification } from '../../data';
 import { VERIFY } from '../../lib/verify/gate';
 import { hoursWords } from '../../lib/verify/words';
 import { space } from '../../theme';
-import { Icon, Label, PressableScale, Text } from '../ui';
+import { Icon, PressableScale, Text } from '../ui';
 
 function rowOf(mine: MyVerification | null, failed: boolean) {
   if (!mine) {
@@ -53,10 +53,12 @@ export function VerifyRow({ loaded }: { loaded: Loaded<MyVerification | null> })
       style={styles.row}
       testID="profile-verify"
     >
-      <Icon icon={icon} />
+      <Icon icon={icon} size="inline" />
       <View style={styles.flex}>
-        <Text weight="semibold">{title}</Text>
-        <Label color="textMuted">{note}</Label>
+        <Text>{title}</Text>
+        <Text variant="small" color="textMuted">
+          {note}
+        </Text>
       </View>
       <Icon icon={ChevronRight} size="inline" color="textMuted" />
     </PressableScale>
@@ -70,6 +72,6 @@ export const styles = StyleSheet.create({
     paddingVertical: space[2],
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[3],
+    gap: 14,
   },
 });

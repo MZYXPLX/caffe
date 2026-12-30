@@ -70,6 +70,8 @@ function HomeScreen() {
   const loading = status === 'loading' || (!signedOut && loaded.status === 'loading');
   return (
     <ScreenScroll
+      // Signing in or out is another Home: it starts at its top.
+      key={signedOut ? 'out' : 'in'}
       testID="home"
       contentContainerStyle={[
         styles.content,
