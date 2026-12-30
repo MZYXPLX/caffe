@@ -45,7 +45,7 @@ appId: app.thecommotion.staging
     timeout: 60000
 - tapOn: {id: home-first-friend}
 - extendedWaitUntil:
-    visible: {id: cafe-sheet-name, text: 'Grove Coffee'}
+    visible: {id: cafe-sheet-name, text: 'Open the full page for Grove Coffee'}
     timeout: 15000
 - runFlow: common/back.yaml
 - extendedWaitUntil:
@@ -58,7 +58,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: friend-cafe-hira}
 - extendedWaitUntil:
-    visible: {id: cafe-sheet-name, text: 'Grove Coffee'}
+    visible: {id: cafe-sheet-name, text: 'Open the full page for Grove Coffee'}
     timeout: 15000
 - runFlow: common/back.yaml
 - extendedWaitUntil:

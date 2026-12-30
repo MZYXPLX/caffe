@@ -124,6 +124,10 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     notVisible: {id: viewer-count}
     timeout: 5000
+# The menu is at the top of the page, which has scrolled to the pile.
+- scrollUntilVisible:
+    element: {id: person-more}
+    direction: UP
 - tapOn: {id: person-more}
 - extendedWaitUntil:
     visible: {id: menu-report}
