@@ -58,7 +58,7 @@ export function CommunitySentView({
   const steps = [
     'We look at your community and its link.',
     pushes ? 'You get a notification with our answer.' : 'Our answer shows in your notifications.',
-    'If it is a yes, you are its first organiser and can propose your first event.',
+    'If it is a yes, you are its first organiser and can post your first event.',
   ];
   return (
     <RequestScreen

@@ -145,7 +145,8 @@ export type EventStreetProps = {
   cafe: SceneCafe | null;
   tone?: CafeTone;
   closed?: boolean;
-  community: { id: string; name: string };
+  /** Null while it loads: the street and nothing on it. */
+  community: { id: string; name: string } | null;
   size?: EventStreetSize;
   /** Sent, and not answered yet (13.17): the mark is faint and the light is low. */
   dim?: boolean;
@@ -216,23 +217,25 @@ export function EventStreet({
             }}
           />
         ) : null}
-        <View style={[styles.fill, dim && styles.dim]} testID={`${testID}-mark`}>
-          {board.mark.pole === undefined ? null : (
-            <View
-              style={[
-                styles.pole,
-                {
-                  left: (width - POLE) / 2,
-                  top: markTop + mark,
-                  height: Math.max(0, ground + board.mark.pole * scale - markTop - mark),
-                },
-              ]}
-            />
-          )}
-          <View style={[styles.at, { left: (width - mark) / 2, top: markTop }]}>
-            <CommunityMark id={community.id} name={community.name} size={board.mark.size} />
+        {community ? (
+          <View style={[styles.fill, dim && styles.dim]} testID={`${testID}-mark`}>
+            {board.mark.pole === undefined ? null : (
+              <View
+                style={[
+                  styles.pole,
+                  {
+                    left: (width - POLE) / 2,
+                    top: markTop + mark,
+                    height: Math.max(0, ground + board.mark.pole * scale - markTop - mark),
+                  },
+                ]}
+              />
+            )}
+            <View style={[styles.at, { left: (width - mark) / 2, top: markTop }]}>
+              <CommunityMark id={community.id} name={community.name} size={board.mark.size} />
+            </View>
           </View>
-        </View>
+        ) : null}
       </Appears>
     </View>
   );
