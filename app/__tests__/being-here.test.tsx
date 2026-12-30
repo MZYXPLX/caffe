@@ -324,7 +324,7 @@ describe('with the largest text', () => {
   it('says how long in one short line, over the two answers (9.5)', async () => {
     mockPhone.fontScale = 2;
     await board('9.5 You just checked in, no friends yet');
-    expect(sheet().getByText('For 2 hours, or until you tap "I\'ve left".')).toBeOnTheScreen();
+    expect(sheet().getByText('For up to 2 hours.')).toBeOnTheScreen();
     expect(sheet().getAllByTestId('ask-add-friend')).toHaveLength(1);
     expect(sheet().getByTestId('allow-friends')).toBeOnTheScreen();
     expect(sheet().getByTestId('allow-not-now')).toBeOnTheScreen();

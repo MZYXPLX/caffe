@@ -199,7 +199,7 @@ export function AskFriends({ cafe }: { cafe: Pick<MapCafe, 'name'> }) {
       {/* With large text the button says the first half: this has to be read without scrolling. */}
       <Text variant={large ? 'small' : 'body'} color="textMuted">
         {large
-          ? 'For 2 hours, or until you tap "I\'ve left".'
+          ? 'For up to 2 hours.'
           : `Friends would see you at ${cafe.name} for 2 hours, or until you tap "I've left".`}
       </Text>
       {large ? <AddFirstFriend /> : null}
