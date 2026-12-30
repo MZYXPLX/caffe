@@ -1,6 +1,9 @@
 -- The world of the tests about a hangout that starts now (240 to 243), each in its own transaction. Names are invented.
 --
 -- Everything happens at one moment, now(): pg_temp.later moves what is written into the past instead.
+--
+-- The tests read whole lists, so nothing else is on: a local database and the one on GitHub have an event this week (seed.sql).
+truncate private.hangouts, public.events cascade;
 create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
   select ('24000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
 $$;
