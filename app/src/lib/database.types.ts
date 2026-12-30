@@ -2740,6 +2740,10 @@ export type Database = {
         }
         Returns: Json
       }
+      team_cancel_event: {
+        Args: { p_event_id: string; p_reason: string; p_whole_run?: boolean }
+        Returns: Json
+      }
       team_card_asks: {
         Args: { p_cafe_ids?: string[]; p_limit?: number; p_offset?: number }
         Returns: Json
@@ -2783,6 +2787,11 @@ export type Database = {
           p_report_ids?: string[]
         }
         Returns: undefined
+      }
+      team_event: { Args: { p_event_id: string }; Returns: Json }
+      team_events: {
+        Args: { p_offset?: number; p_query?: string; p_without_card?: boolean }
+        Returns: Json
       }
       team_flags: { Args: never; Returns: Json }
       team_general_hours: { Args: never; Returns: Json }
