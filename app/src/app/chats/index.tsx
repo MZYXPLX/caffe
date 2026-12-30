@@ -1,35 +1,64 @@
-// All chats, the last active first: with friends and in the groups of hangouts. Not on the design
-// sheet; the rows follow the lists of the person pages. "Read" can be switched off here, for both
-// sides, as people know it from other chat apps.
+// Messages (7.46): all chats, the last active first: with friends and in the groups of hangouts, which
+// leave the list when they close. "Read" can be switched off here, for both sides, as people know it
+// from other chat apps.
 import { useRouter, type Href } from 'expo-router';
 import { BellOff, MessageCircle } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ReadState } from '../../components/account/parts';
-import { ChatCircle, GroupCircle, Unread } from '../../components/chats/parts';
+import { ChatCircle, GroupCircle } from '../../components/chats/parts';
 import { ErrorLine } from '../../components/ErrorLine';
+import { BackTo, NewDot, ROW_CIRCLE, ScreenTitle } from '../../components/friends/parts';
 import { ChatsOutline } from '../../components/outlines/chats';
-import { PeopleScreen, PeopleTop, RowsCard } from '../../components/people/parts';
+import { PeopleScreen } from '../../components/people/parts';
 import { SignInGate } from '../../components/SignInGate';
-import { EmptyState, Icon, PressableScale, Text, ToggleRow } from '../../components/ui';
-import { chatEngine, dataNow, useChatState, type ChatInList } from '../../data';
-import { CHATS_PATH, chatPath, chatTitle, lastText, unreadText, whenText } from '../../lib/chats';
+import {
+  EmptyState,
+  Icon,
+  PressableScale,
+  Text,
+  ToggleRow,
+  useLargeText,
+} from '../../components/ui';
+import {
+  chatEngine,
+  dataNow,
+  useChatState,
+  useHangoutPage,
+  type ChatInList,
+  type HangoutPerson,
+} from '../../data';
+import { useAuth } from '../../lib/auth';
+import {
+  CHATS_PATH,
+  chatPath,
+  chatTitle,
+  lastText,
+  listed,
+  unreadText,
+  whenText,
+} from '../../lib/chats';
 import { failedText } from '../../lib/connection';
+import { FRIENDS_PATH } from '../../lib/friends';
 import { borderWidth, colors, space } from '../../theme';
+
+const NOBODY: HangoutPerson[] = [];
 
 export default function ChatsScreen() {
   const router = useRouter();
   return (
     <PeopleScreen
       testID="chats"
+      gap={space[5]}
       top={
-        <PeopleTop
-          title="Messages"
-          onBack={() => (router.canGoBack() ? router.back() : router.replace('/friends' as Href))}
+        <BackTo
+          page="Friends"
+          onBack={() => (router.canGoBack() ? router.back() : router.replace(FRIENDS_PATH as Href))}
         />
       }
     >
+      <ScreenTitle title="Messages" line="With friends, and with the people in your hangouts." />
       <SignInGate
         title="Sign in to read your messages"
         next={CHATS_PATH}
@@ -63,39 +92,71 @@ function Chats() {
       () => setError(failedText('Could not save. Try again.')),
     );
   };
+  // The hangout's page still opens a chat that closed, to read it.
+  const chats = listed(list.chats, dataNow());
   return (
-    <>
-      {list.chats.length === 0 ? (
-        <EmptyState
-          icon={MessageCircle}
-          title="No messages yet"
-          body="Open a friend and tap Message to write to them."
-          testID="chats-none"
-        />
+    <View>
+      {chats.length === 0 ? (
+        <View style={styles.none}>
+          <EmptyState
+            icon={MessageCircle}
+            title="No messages yet"
+            body="Tap the bubble beside a friend to write to them."
+            action={{
+              label: 'See your friends',
+              onPress: () => router.dismissTo(FRIENDS_PATH as Href),
+            }}
+            testID="chats-none"
+          />
+        </View>
       ) : (
-        <RowsCard>
-          {list.chats.map((chat, i) => (
-            <ChatInListRow
-              key={chat.id}
-              chat={chat}
-              unsent={waiting.some((w) => w.chatId === chat.id)}
-              divider={i > 0}
-              onPress={() => router.push(chatPath(chat.id) as Href)}
-            />
-          ))}
-        </RowsCard>
+        chats.map((chat, i) => {
+          const row = {
+            chat,
+            unsent: waiting.some((w) => w.chatId === chat.id),
+            divider: i > 0,
+            onPress: () => router.push(chatPath(chat.id) as Href),
+          };
+          return chat.kind === 'group' ? (
+            <GroupRow key={chat.id} {...row} />
+          ) : (
+            <ChatInListRow key={chat.id} {...row} people={NOBODY} />
+          );
+        })
       )}
-      <RowsCard>
+      <View style={styles.showRead}>
         <ToggleRow
-          label="Show when I have read messages"
-          help="When this is off, you do not see it from others either."
+          label="Show when I've read a message"
+          help="Off: you don't see it from others either"
           value={list.showRead}
           onValueChange={showRead}
           testID="chats-show-read"
         />
-      </RowsCard>
+      </View>
       {error ? <ErrorLine text={error} testID="chats-error" /> : null}
-    </>
+    </View>
+  );
+}
+
+type RowProps = {
+  chat: ChatInList;
+  /** Something waits on this phone. */
+  unsent: boolean;
+  divider: boolean;
+  onPress: () => void;
+};
+
+/** The list does not say who is in a group: its hangout does. */
+function GroupRow(props: RowProps) {
+  const { userId: me } = useAuth();
+  const page = useHangoutPage(props.chat.hangoutId);
+  const found = page.status === 'ready' ? page.data : null;
+  const people = found ? [found.starter, ...found.guests] : [];
+  return (
+    <ChatInListRow
+      {...props}
+      people={people.filter((one): one is HangoutPerson => one !== null && one.id !== me)}
+    />
   );
 }
 
@@ -104,59 +165,76 @@ function ChatInListRow({
   unsent,
   divider,
   onPress,
-}: {
-  chat: ChatInList;
-  /** Something waits on this phone. */
-  unsent: boolean;
-  divider: boolean;
-  onPress: () => void;
+  people,
+}: RowProps & {
+  /** The others in a group, as far as they are known. */
+  people: readonly HangoutPerson[];
 }) {
+  const large = useLargeText();
   const title = chatTitle(chat);
   const { last, unread, muted } = chat;
-  // The list does not say who wrote in a group: the row only knows that it was somebody else.
-  const words = unsent ? 'Not sent yet' : lastText(chat, last, null);
+  const writer = people.find((one) => one.id === last?.from)?.name ?? null;
+  const words = unsent ? 'Not sent yet' : lastText(chat, last, writer);
   const when = whenText(new Date(last?.at ?? chat.at), dataNow());
-  const count = unread > 0 ? unreadText(unread) : null;
+  const news = unread > 0 ? `${unreadText(unread)} new` : null;
+  const time = (
+    <Text variant="label" color="textMuted" tabular>
+      {when}
+    </Text>
+  );
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={[title, count && `${count} not read`, words, when, muted && 'Muted']
-        .filter(Boolean)
-        .join('. ')}
+      accessibilityLabel={[title, news, words, when, muted && 'Muted'].filter(Boolean).join('. ')}
       onPress={onPress}
       style={[styles.row, divider ? styles.divider : null]}
       testID={`chat-row-${chat.id}`}
     >
-      {chat.kind === 'group' ? <GroupCircle /> : <ChatCircle person={chat.person} />}
-      <View style={styles.words}>
-        <Text weight="semibold">{title}</Text>
-        <Text variant="small" color={count ? 'text' : 'textMuted'} numberOfLines={2}>
-          {words}
-        </Text>
+      <View style={styles.side}>
+        {chat.kind === 'group' ? (
+          <GroupCircle people={people} />
+        ) : (
+          <ChatCircle person={chat.person} size={ROW_CIRCLE} />
+        )}
       </View>
-      <View style={styles.end}>
-        <Text variant="label" color="textMuted" tabular>
-          {when}
-        </Text>
-        <View style={styles.marks}>
-          {muted ? <Icon icon={BellOff} size="small" color="textMuted" /> : null}
-          {count ? <Unread text={count} /> : null}
+      <View style={styles.words}>
+        <View style={styles.line}>
+          <Text weight="semibold" style={styles.flex}>
+            {title}
+          </Text>
+          {large ? null : time}
         </View>
+        <View style={styles.line}>
+          <Text
+            variant="small"
+            weight={news ? 'semibold' : 'regular'}
+            color={news ? 'text' : 'textMuted'}
+            numberOfLines={2}
+            style={styles.flex}
+          >
+            {words}
+          </Text>
+          {muted ? <Icon icon={BellOff} size="small" color="textMuted" /> : null}
+          {news ? <NewDot /> : null}
+        </View>
+        {large ? time : null}
       </View>
     </PressableScale>
   );
 }
 
 export const styles = StyleSheet.create({
-  row: {
-    minHeight: 72,
-    paddingVertical: space[3],
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-  },
+  row: { minHeight: 72, paddingVertical: space[3], flexDirection: 'row', gap: 14 },
   divider: { borderTopWidth: borderWidth.hairline, borderTopColor: colors.line },
-  words: { flex: 1, minWidth: 0 },
-  end: { alignItems: 'flex-end', gap: space[1] },
-  marks: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 22 },
+  side: { width: 48, alignItems: 'center' },
+  words: { flex: 1, minWidth: 0, gap: 2 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  flex: { flex: 1, minWidth: 0 },
+  none: { paddingBottom: space[5] },
+  showRead: {
+    minHeight: 64,
+    justifyContent: 'center',
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
+  },
 });

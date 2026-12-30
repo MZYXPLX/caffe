@@ -11,15 +11,21 @@ import ReportMessageScreen from '../src/app/chats/report/[message]';
 import FriendsScreen from '../src/app/friends';
 import { ChatLine } from '../src/components/chats/ChatLine';
 import { noticeHref } from '../src/components/account/notices';
+import type { FriendAtCafe } from '../src/components/friends/useFriendsAtCafes';
 import { chatEngine } from '../src/data';
 import { OMAR_PAGE } from '../src/data/invented';
 import { CHATS_SECTIONS } from '../src/data/sim/boards/chats';
-import { OMAR_CHAT } from '../src/data/sim/seed/chats';
+import { setConnection } from '../src/data/sim/connection';
+import { GROUP_CHAT, OMAR_CHAT } from '../src/data/sim/seed/chats';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
 jest.mock('../src/lib/useReduceMotion', () => ({ useReduceMotion: () => true }));
+const mockOut: Record<string, FriendAtCafe> = {};
+jest.mock('../src/components/friends/useFriendsAtCafes', () => ({
+  useFriendsAtCafes: () => mockOut,
+}));
 jest.mock('../src/lib/counterMode', () => ({ useCounterMode: () => 'off' }));
 jest.mock('../src/lib/auth', () => ({
   useAuth: () => ({ status: 'signedIn', userId: 'ayesha', phone: '923000000000' }),
@@ -71,9 +77,11 @@ afterEach(() => act(async () => chatEngine.forget()));
 
 describe('the list', () => {
   it('has the last message, what is not read, and opens a chat', async () => {
-    await show('7.3 Messages, the list');
+    await show('7.46 Messages');
     expect(screen.getByText('I can keep a table by the window.')).toBeOnTheScreen();
-    expect(screen.getByLabelText(/^Omar\. 2 not read/)).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(/^Omar\. 2 new\. I can keep a table by the window\./),
+    ).toBeOnTheScreen();
     await tap(`chat-row-${OMAR_CHAT}`);
     expect(screen.getByTestId('chat')).toBeOnTheScreen();
     // Seen now.
@@ -81,12 +89,48 @@ describe('the list', () => {
   });
 
   it('says so when there are none', async () => {
-    await show('7.3 Messages, none yet');
+    await show('7.46 Messages, none yet');
     expect(screen.getByTestId('chats-none')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'See your friends' }));
+    await settle();
+    expect(screen.getByTestId('friends-messages')).toBeOnTheScreen();
+  });
+
+  it('has the group of a hangout with who wrote last', async () => {
+    await show('7.46 Messages');
+    expect(screen.getByTestId(`chat-row-${GROUP_CHAT}`)).toHaveTextContent(/Bilal: /);
+  });
+
+  it('drops the group of a hangout when it closes', async () => {
+    await openBoard('21.15 Chat closed, the hangout is over');
+    await renderRouter(app, { initialUrl: '/chats' });
+    await settle();
+    expect(screen.getByTestId(`chat-row-${OMAR_CHAT}`)).toBeOnTheScreen();
+    expect(screen.queryByTestId(`chat-row-${GROUP_CHAT}`)).toBeNull();
+  });
+
+  it('does not count what is new in a group that closed', async () => {
+    await openBoard('21.15 Chat closed, the hangout is over');
+    updateWorld((world) => ({
+      chats: {
+        ...world.chats,
+        chats: world.chats.chats.map((c) => ({
+          ...c,
+          members: c.members.map((m) =>
+            m.id !== 'ayesha' ? m : { ...m, read: c.id === GROUP_CHAT ? 0 : c.seq },
+          ),
+        })),
+      },
+    }));
+    await renderRouter(app, { initialUrl: '/friends' });
+    await settle();
+    expect(chatEngine.state().list!.unread).toBeGreaterThan(0);
+    expect(screen.getByLabelText('Messages')).toBeOnTheScreen();
+    expect(screen.queryByTestId('friends-messages-new')).toBeNull();
   });
 
   it('switches the read marks off, for both sides', async () => {
-    await show('7.3 Messages, the list');
+    await show('7.46 Messages');
     await tap('chats-show-read');
     expect(currentWorld()!.chats.readOff).toEqual(['ayesha']);
   });
@@ -94,7 +138,7 @@ describe('the list', () => {
 
 describe('a chat', () => {
   it('opens from a friend and gets an answer', async () => {
-    await openBoard('21.14 Chat with a friend');
+    await openBoard('7.47 Chat with a friend');
     await renderRouter(app, { initialUrl: '/friends' });
     await settle();
     await tap(`friend-message-${OMAR_PAGE}`);
@@ -111,7 +155,7 @@ describe('a chat', () => {
   });
 
   it('asks for the rules before the first message, then sends it', async () => {
-    await show('21.14 Chat, the rules before a first message');
+    await show('7.47 Chat, the rules before a first message');
     await write('Hello Omar');
     expect(screen.getByTestId('meeting-terms')).toBeOnTheScreen();
     expect(omar().messages.at(-1)!.text).not.toBe('Hello Omar');
@@ -119,8 +163,17 @@ describe('a chat', () => {
     expect(omar().messages.some((m) => m.text === 'Hello Omar')).toBe(true);
   });
 
+  it('says the café a friend is at under their name, and nothing about one who is nowhere', async () => {
+    await show('7.47 Chat with a friend');
+    expect(screen.queryByTestId('chat-under')).toBeNull();
+    mockOut[OMAR_PAGE] = { cafeId: 'grove-coffee', cafeName: 'Grove Coffee', until: '' };
+    await show('7.47 Chat with a friend');
+    expect(screen.getByTestId('chat-under')).toHaveTextContent('At Grove Coffee');
+    delete mockOut[OMAR_PAGE];
+  });
+
   it('answers a message and reacts to one', async () => {
-    await show('21.14 Chat with a friend');
+    await show('7.47 Chat with a friend');
     const last = `message-${OMAR_CHAT}-6`;
     await fireEvent(screen.getByTestId(last), 'longPress');
     await settle();
@@ -135,7 +188,7 @@ describe('a chat', () => {
   });
 
   it('deletes one of my own for everyone', async () => {
-    await show('21.14 Chat with a friend');
+    await show('7.47 Chat with a friend');
     await fireEvent(screen.getByTestId(`message-${OMAR_CHAT}-2`), 'longPress');
     await settle();
     await tap('menu-delete');
@@ -145,17 +198,26 @@ describe('a chat', () => {
   });
 
   it('keeps what was written without internet, and says so', async () => {
-    await show('21.25 Chat, no internet and a message waiting');
+    await show('7.47 Chat, no internet and a message waiting');
     expect(screen.getByTestId('chat-offline')).toBeOnTheScreen();
     expect(screen.getByText('See you there at five.')).toBeOnTheScreen();
     // The bubble says it out loud, and the words under it are for the eye.
-    expect(screen.getByLabelText(/Waiting to be sent$/)).toBeOnTheScreen();
-    const under = screen.getByText('Waiting to be sent', { includeHiddenElements: true });
-    expect(under).toBeTruthy();
+    const bubble = screen.getByLabelText(/Not sent\. Tap to try again$/);
+    expect(
+      screen.getByText('Not sent. Tap to try again', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    // Still no internet: it stays. With it, the tap sends it.
+    await fireEvent.press(bubble);
+    await settle();
+    expect(chatEngine.state().waiting).toHaveLength(1);
+    await act(async () => setConnection('online'));
+    await settle(3000);
+    expect(chatEngine.state().waiting).toHaveLength(0);
+    expect(omar().messages.at(-1)!.text).toBe('See you there at five.');
   });
 
   it('puts refused words back to change them', async () => {
-    await show('21.26 Chat, a message that was not sent');
+    await show('7.47 Chat, a message that was not sent');
     await fireEvent.press(screen.getByText('This one has a badword in it.'));
     await settle();
     expect(screen.getByTestId('composer-text').props.value).toBe('This one has a badword in it.');
@@ -183,7 +245,7 @@ describe('where nobody can write', () => {
   });
 
   it('stays right when the other one deletes their account while it is open', async () => {
-    await show('21.14 Chat with a friend');
+    await show('7.47 Chat with a friend');
     await fireEvent(screen.getByTestId(`message-${OMAR_CHAT}-6`), 'longPress');
     await settle();
     expect(screen.getByTestId('menu-reply')).toBeOnTheScreen();

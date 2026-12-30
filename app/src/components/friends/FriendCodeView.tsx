@@ -1,132 +1,176 @@
-// My friend code: drawn and renewed as the check-in pass is, and made to look like something else, so
-// nobody holds it up at the counter: my photo and name over it, a white timer, never a pink one, and a
-// line that says what it is not.
-import { ScanLine, UserCheck } from 'lucide-react-native';
-import { useEffect, useRef } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+// Your friend code (7.43): renewed as the check-in pass is, and made to look like something else, so
+// nobody holds it up at the counter: a photo print with your picture and name under it, a white timer,
+// never a pink one, and a line that says what it is not.
+import { ScanLine } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { cancelAnimation, useSharedValue } from 'react-native-reanimated';
 
 import type { PersonPage } from '../../data';
 import { useBrightScreen } from '../../lib/brightness';
-import { namesText } from '../../lib/friends';
-import { haptics } from '../../lib/haptics';
 import { easing, timeTo } from '../../lib/motion';
-import { colors, radii, space } from '../../theme';
-import { BrightLine, ChangingCode, ExpiredCode, QR_SIZE } from '../checkIn/PassCode';
+import { colors, space } from '../../theme';
+import { ChangingCode } from '../checkIn/PassCode';
 import { FriendCodeOutline } from '../outlines/friends';
-import { firstNameOf, PeopleScreen, PeopleTop } from '../people/parts';
-import { NoticeBox, ReadFailed } from '../states';
-import { Body, CodeTimer, Heading, Text } from '../ui';
-import { PersonCircle } from './parts';
+import { firstNameOf, PeopleScreen } from '../people/parts';
+import { ReadFailed } from '../states';
+import { Button, CodeTimer, Heading, PressableScale, QrCode, Text } from '../ui';
+import { FriendsNow } from './FriendsNow';
+import { BackTo, PersonCircle } from './parts';
+import { ON_PAPER, Print } from './Print';
 import { SHOWN_MS, useFriendCode, useJustAdded } from './useFriendCode';
 
 export const CodeWords = () => (
   <View style={styles.words}>
-    <Heading level="cafeName" style={styles.centred}>
-      Let a friend scan this
-    </Heading>
-    <Body small color="textMuted" style={styles.centred}>
-      You become friends at once. If they do not have Commotion yet, the code shows where to get it,
-      and they scan again after that.
-    </Body>
+    <Heading level="cafeName">Let a friend scan this</Heading>
+    <Text variant="small">
+      You become friends at once. No app yet? The code shows where to get it.
+    </Text>
   </View>
 );
+
+/** As wide as the board's, and smaller on a short phone, so that all of the code shows at once. */
+export const usePrintWidth = (): number => (useWindowDimensions().height < 720 ? 248 : 298);
+const NOT_THE_PASS = 'Not for the counter. The barista scans your card, not this.';
 
 export function FriendCodeView({
   me,
   onBack,
+  onScan,
   startExpired,
 }: {
   me: PersonPage | null;
   onBack: () => void;
+  /** The camera, for their code. */
+  onScan: () => void;
   startExpired?: boolean;
 }) {
+  const width = usePrintWidth();
   const code = useFriendCode(startExpired);
-  const added = useJustAdded();
   const { shown, expired } = code;
-  const bright = useBrightScreen(shown !== null && !expired);
+  const added = useJustAdded();
+  // Closed, the code is there again: somebody else at the table may want to scan it.
+  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
+  const news = added.filter((friend) => !seen.has(friend.id));
+  useBrightScreen(shown !== null && !expired && news.length === 0);
 
-  // Said once for each friend, and felt.
-  const told = useRef(0);
-  useEffect(() => {
-    if (added.length > told.current) {
-      haptics.success();
-      AccessibilityInfo.announceForAccessibility(`${added[0]!.name} is your friend now.`);
-    }
-    told.current = added.length;
-  }, [added]);
-
-  const top = <PeopleTop title="My friend code" onBack={onBack} />;
-  if (!shown) {
+  if (news.length > 0) {
     return (
-      <PeopleScreen top={top} testID="friend-code-screen">
-        {code.failed ? (
-          <ReadFailed needs="Your friend code needs" plain onRetry={code.renew} />
-        ) : (
-          <>
-            <CodeWords />
-            <FriendCodeOutline />
-          </>
-        )}
-      </PeopleScreen>
+      <FriendsNow friends={news} onClose={() => setSeen(new Set(added.map((one) => one.id)))} />
     );
   }
+
   const open = me?.state === 'open' ? me : null;
-  const link = shown.links[shown.turn]!;
+  const link = shown?.links[shown.turn];
+  const size = width - 2 * EDGE;
   return (
-    <PeopleScreen top={top} testID="friend-code-screen" bottom={<BrightLine bright={bright} />}>
-      {added.length > 0 ? (
-        <NoticeBox
-          icon={UserCheck}
-          strong={namesText(added.map((f) => f.name))}
-          text={added.length === 1 ? 'is your friend now.' : 'are your friends now.'}
-          testID="friend-code-added"
+    <PeopleScreen
+      top={<BackTo page="Friends" onBack={onBack} />}
+      streets={false}
+      gap={space[3]}
+      testID="friend-code-screen"
+      bottom={
+        <Button
+          icon={ScanLine}
+          label="Scan their code"
+          onPress={onScan}
+          testID="friend-code-scan"
         />
-      ) : null}
-      <CodeWords />
-      <View style={styles.card}>
-        {open ? (
-          <View style={styles.me} testID="friend-code-me">
-            <PersonCircle
-              person={{ initials: open.initials, photo: open.photos[0]?.uri ?? null }}
-              size={48}
-            />
-            <Heading level="section" accessibilityRole="text" style={styles.name}>
-              {firstNameOf(open.name)}
-            </Heading>
-          </View>
-        ) : null}
-        {expired ? (
-          <ExpiredCode
-            value={link}
-            onRenew={code.renew}
-            name="friend"
-            testID="friend-code-expired"
-          />
-        ) : (
-          <ChangingCode
-            codeFor={(turn) => shown.links[turn] ?? link}
-            window={shown.turn}
-            name="friend"
-            label="My friend code"
-          />
-        )}
-        <Timer key={shown.nextAt} code={code} />
-      </View>
-      <NoticeBox
-        icon={ScanLine}
-        strong="Not for the counter."
-        text="The barista scans your card: Show my card is on Home and at each café."
-        testID="friend-code-not-pass"
-      />
-      {code.failed ? (
-        <Text variant="small" color="textMuted" style={styles.centred} testID="friend-code-old">
-          {expired
-            ? 'A new code needs the internet.'
-            : 'Could not get the next code yet. This one still works for a moment.'}
-        </Text>
-      ) : null}
+      }
+    >
+      {!shown && code.failed ? (
+        <ReadFailed needs="A friend code needs" plain code={false} onRetry={code.renew} />
+      ) : (
+        <>
+          <CodeWords />
+          {shown && link ? (
+            <View style={[styles.stage, { width }]}>
+              <View>
+                <Print turn="5deg" style={styles.under} />
+                <Print turn="-2deg" style={[styles.print, styles.white]}>
+                  {expired ? (
+                    <RunOut value={link} size={size} onRenew={code.renew} />
+                  ) : (
+                    <ChangingCode
+                      codeFor={(turn) => shown.links[turn] ?? link}
+                      window={shown.turn}
+                      size={size}
+                      name="friend"
+                      label="Your friend code"
+                    />
+                  )}
+                  <View style={styles.me} testID={open ? 'friend-code-me' : undefined}>
+                    {open ? (
+                      <>
+                        <PersonCircle
+                          person={{ initials: open.initials, photo: open.photos[0]?.uri ?? null }}
+                          size={48}
+                        />
+                        <Text
+                          variant="code"
+                          color="bg"
+                          maxFontSizeMultiplier={ON_PAPER}
+                          style={styles.name}
+                        >
+                          {firstNameOf(open.name)}
+                        </Text>
+                      </>
+                    ) : null}
+                  </View>
+                </Print>
+              </View>
+              <Timer key={shown.nextAt} code={code} />
+            </View>
+          ) : (
+            <FriendCodeOutline />
+          )}
+          {code.failed ? (
+            <Text
+              variant="small"
+              color="textMuted"
+              style={styles.centred}
+              testID="friend-code-old"
+              accessibilityLiveRegion="polite"
+            >
+              {expired
+                ? 'A friend code needs the internet.'
+                : 'Could not get the next code yet. This one still works for a moment.'}
+            </Text>
+          ) : null}
+          <Text
+            variant="small"
+            color="textMuted"
+            style={[styles.centred, styles.last]}
+            testID="friend-code-not-pass"
+          >
+            {NOT_THE_PASS}
+          </Text>
+        </>
+      )}
     </PeopleScreen>
+  );
+}
+
+/** A code that stopped working while the app was away: faded on its paper, with a tap for the next. */
+function RunOut({ value, size, onRenew }: { value: string; size: number; onRenew: () => void }) {
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel="This code has run out. Show a new one"
+      onPress={onRenew}
+      style={{ width: size, height: size }}
+      testID="friend-code-expired"
+    >
+      <QrCode value={value} size={size} expired testID="friend-qr" />
+      <View style={styles.runOut} accessibilityElementsHidden>
+        <Text weight="semibold" color="bg" style={styles.centred}>
+          This code has run out.
+        </Text>
+        <Text variant="small" color="bg" style={styles.centred}>
+          Tap to show a new one.
+        </Text>
+      </View>
+    </PressableScale>
   );
 }
 
@@ -142,37 +186,44 @@ function Timer({ code }: { code: ReturnType<typeof useFriendCode> }) {
     return () => cancelAnimation(progress);
   }, [nextAt, progress]);
   return (
-    <View style={styles.timer}>
-      <CodeTimer
-        secondsLeft={secondsLeft}
-        period={SHOWN_MS / 1000}
-        progress={progress}
-        expired={expired}
-        tone="text"
-        testID="friend-timer"
-      />
-    </View>
+    <CodeTimer
+      secondsLeft={secondsLeft}
+      period={SHOWN_MS / 1000}
+      progress={progress}
+      expired={expired}
+      tone="text"
+      slim
+      testID="friend-timer"
+    />
   );
 }
 
+/** The code brings 16 of white around it: with this much paper more it stands 23 from the edge. */
+export const EDGE = 7;
 export const styles = StyleSheet.create({
-  words: { gap: space[2] },
+  words: { gap: 6 },
   centred: { textAlign: 'center' },
-  card: {
-    paddingVertical: space[5],
-    paddingHorizontal: space[5],
-    gap: 18,
-    alignItems: 'center',
-    borderRadius: radii.card,
-    // No edge, unlike the pass.
-    backgroundColor: colors.surface,
-  },
+  stage: { alignSelf: 'center', paddingTop: 28, paddingBottom: space[3], gap: 34 },
+  print: { padding: EDGE },
+  // As white as the code itself, so that a camera reads it to its edge.
+  white: { backgroundColor: colors.qrLight },
+  under: { position: 'absolute', top: 4, bottom: 0, left: 6, right: -4, opacity: 0.7 },
   me: {
-    maxWidth: QR_SIZE,
+    minHeight: 72,
+    paddingTop: 11,
+    paddingBottom: 13,
+    paddingHorizontal: 17,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
   },
   name: { flexShrink: 1 },
-  timer: { alignSelf: 'stretch' },
+  runOut: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[2],
+    paddingHorizontal: space[6],
+  },
+  last: { marginTop: 'auto', paddingTop: space[3] },
 });

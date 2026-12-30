@@ -1,142 +1,128 @@
-// Your friends (D128), from Profile: the two ways to add one, the list, and removing one quietly.
-// Nobody else sees the list or how long it is.
+// Your friends (7.42), from your own page: the messages, everybody in the list with the café they are
+// at if they let friends see it, and the one button that adds somebody. Nobody else sees the list or
+// how long it is.
 import { useRouter, type Href } from 'expo-router';
-import {
-  ChevronRight,
-  EllipsisVertical,
-  Lock,
-  MessageCircle,
-  UserMinus,
-  Users,
-} from 'lucide-react-native';
+import { ChevronRight, MessageCircle, UserMinus } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ReadState } from '../../components/account/parts';
-import { Unread } from '../../components/chats/parts';
-import { MessageButton } from '../../components/chats/MessageButton';
 import { AskSheet } from '../../components/communities/parts';
 import { ErrorLine } from '../../components/ErrorLine';
-import { PersonCircle, WaysToAdd } from '../../components/friends/parts';
+import { FriendRow } from '../../components/friends/FriendRow';
+import { AddAFriend, BackTo, Foot, NewDot, ScreenTitle } from '../../components/friends/parts';
+import { useFriendsAtCafes } from '../../components/friends/useFriendsAtCafes';
 import { FriendsOutline } from '../../components/outlines/friends';
-import { PeopleScreen, PeopleTop, RowsCard, TopIcon } from '../../components/people/parts';
+import { PeopleScreen } from '../../components/people/parts';
 import { SignInGate } from '../../components/SignInGate';
-import { Body, Button, EmptyState, Icon, PressableScale, Text } from '../../components/ui';
+import { Body, Button, Icon, PressableScale, Text } from '../../components/ui';
 import { friendsData, readAgain, useFriends, useUnreadChats, type Friend } from '../../data';
+import { useAuth } from '../../lib/auth';
 import { CHATS_PATH, unreadText } from '../../lib/chats';
 import { failedText } from '../../lib/connection';
-import { dayMonth } from '../../lib/dates';
-import { FRIENDS_PATH } from '../../lib/friends';
+import { FRIENDS_PATH, outFirst } from '../../lib/friends';
 import { borderWidth, colors, space } from '../../theme';
 
 export default function FriendsScreen() {
   const router = useRouter();
+  const { status } = useAuth();
   return (
     <PeopleScreen
       testID="friends"
+      gap={space[5]}
       top={
-        <PeopleTop
-          title="Friends"
+        <BackTo
+          page="Profile"
           onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
         />
       }
+      bottom={
+        status === 'signedIn' ? (
+          <Foot>
+            <AddAFriend />
+          </Foot>
+        ) : null
+      }
     >
+      <ScreenTitle title="Friends" line="Only you see this list." />
       <SignInGate
         title="Sign in to see your friends"
         next={FRIENDS_PATH}
         outline={<FriendsOutline />}
       >
-        <MessagesRow />
-        <WaysToAdd />
-        <FriendsList />
+        <View>
+          <MessagesRow />
+          <View style={styles.line} />
+          <FriendsList />
+        </View>
       </SignInGate>
     </PeopleScreen>
   );
 }
 
-/** All chats, with how many messages are not read. */
+/** All chats, with how many messages are new. */
 function MessagesRow() {
   const router = useRouter();
   const unread = useUnreadChats();
-  const count = unread > 0 ? unreadText(unread) : null;
+  const news = unread > 0 ? `${unreadText(unread)} new` : null;
   return (
-    <RowsCard>
-      <PressableScale
-        accessibilityRole="button"
-        accessibilityLabel={count ? `Messages, ${count} not read` : 'Messages'}
-        onPress={() => router.push(CHATS_PATH as Href)}
-        style={styles.messages}
-        testID="friends-messages"
-      >
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={news ? `Messages, ${news}` : 'Messages'}
+      onPress={() => router.push(CHATS_PATH as Href)}
+      style={styles.messages}
+      testID="friends-messages"
+    >
+      <View style={styles.side}>
         <Icon icon={MessageCircle} />
-        <Text weight="semibold" style={styles.words}>
-          Messages
-        </Text>
-        {count ? <Unread text={count} /> : null}
-        <Icon icon={ChevronRight} size="inline" color="textMuted" />
-      </PressableScale>
-    </RowsCard>
+      </View>
+      <Text weight="semibold" style={styles.words}>
+        Messages
+      </Text>
+      {news ? (
+        <View style={styles.news} testID="friends-messages-new">
+          <NewDot />
+          <Text variant="small" weight="semibold" tabular>
+            {news}
+          </Text>
+        </View>
+      ) : null}
+      <Icon icon={ChevronRight} size="inline" color="textMuted" />
+    </PressableScale>
   );
 }
 
 function FriendsList() {
-  const router = useRouter();
   const loaded = useFriends();
+  const out = useFriendsAtCafes();
   const [leaving, setLeaving] = useState<Friend | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (loaded.status !== 'ready') {
     return <ReadState status={loaded.status} outline={<FriendsOutline />} onRetry={readAgain} />;
   }
-  const friends = loaded.data ?? [];
+  const friends = outFirst(loaded.data ?? [], out);
   if (friends.length === 0) {
     return (
-      <EmptyState
-        icon={Users}
-        title="No friends yet"
-        body="Let a friend scan your code, or scan theirs. Then you can share the punches of an order."
-        testID="friends-none"
-      />
+      <Text style={styles.none} testID="friends-none">
+        Add a friend by scanning their code.
+      </Text>
     );
   }
   return (
-    <View style={styles.list}>
-      <View style={styles.private}>
-        <Icon icon={Lock} size="inline" color="textMuted" />
-        <Text variant="small" color="textMuted" style={styles.words}>
-          Only you see this list.
-        </Text>
-      </View>
-      <RowsCard>
-        {friends.map((friend, i) => (
-          <View key={friend.id} style={[styles.row, i > 0 ? styles.divider : null]}>
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel={`${friend.name}. Open their page`}
-              onPress={() => router.push(`/person/${encodeURIComponent(friend.id)}` as Href)}
-              style={styles.person}
-              testID={`friend-${friend.id}`}
-            >
-              <PersonCircle person={friend} />
-              <View style={styles.words}>
-                <Text weight="semibold">{friend.name}</Text>
-                <Text variant="label" color="textMuted" tabular>
-                  {`Friends since ${dayMonth(new Date(friend.since))}`}
-                </Text>
-              </View>
-            </PressableScale>
-            <MessageButton friend={friend} onError={setError} />
-            <TopIcon
-              icon={EllipsisVertical}
-              label={`More about ${friend.name}`}
-              onPress={() => setLeaving(friend)}
-              testID={`friend-more-${friend.id}`}
-            />
-          </View>
-        ))}
-      </RowsCard>
+    <>
+      {friends.map((friend, i) => (
+        <FriendRow
+          key={friend.id}
+          friend={friend}
+          at={out[friend.id] ?? null}
+          divider={i > 0}
+          onError={setError}
+          onMore={() => setLeaving(friend)}
+        />
+      ))}
       {error ? <ErrorLine text={error} testID="friends-error" /> : null}
       <RemoveSheet friend={leaving} onClose={() => setLeaving(null)} />
-    </View>
+    </>
   );
 }
 
@@ -195,20 +181,11 @@ function RemoveSheet({ friend, onClose }: { friend: Friend | null; onClose: () =
 }
 
 export const styles = StyleSheet.create({
-  messages: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  list: { gap: space[3] },
-  private: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  person: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 64,
-    paddingVertical: space[2],
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-  },
+  messages: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  side: { width: 64, alignItems: 'center' },
   words: { flex: 1, minWidth: 0 },
-  divider: { borderTopWidth: borderWidth.hairline, borderTopColor: colors.line },
+  news: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  line: { height: borderWidth.hairline, backgroundColor: colors.line },
+  none: { paddingVertical: space[6] },
   answers: { gap: space[2] },
 });

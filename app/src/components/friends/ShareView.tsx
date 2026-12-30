@@ -40,7 +40,7 @@ import {
   Stepper,
   Text,
 } from '../ui';
-import { PersonCircle, WaysToAdd } from './parts';
+import { PersonCircle, AddAFriend } from './parts';
 
 /** Taps on the stepper come fast: the last one is asked about. */
 export const PREVIEW_AFTER_MS = 250;
@@ -127,7 +127,7 @@ export function ShareView({
           title="No friends yet"
           body={`Add a friend, then share. You have until ${momentText(options.until, now)}.`}
         />
-        <WaysToAdd />
+        <AddAFriend />
       </View>
     );
   }

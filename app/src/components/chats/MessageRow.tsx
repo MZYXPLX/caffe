@@ -1,7 +1,7 @@
 // One message, in the look of 21.14: others on the left on `surface`, one's own on the right on
 // `surfaceInner`, the name above in a group and the time below, with the mark in words. Holding a
 // message opens its menu; a screen reader has the same as an action.
-import { ImageIcon, Reply } from 'lucide-react-native';
+import { ImageIcon } from 'lucide-react-native';
 import { memo } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
@@ -18,8 +18,8 @@ import {
   DELETED_ACCOUNT,
   MARKS,
   messageText,
-  notSentText,
   rowLabel,
+  waitingText,
   type ChatRow,
 } from '../../lib/chats';
 import { clock } from '../../lib/dates';
@@ -38,7 +38,7 @@ export type RowActions = {
   nameOf: (personId: string | null) => string;
 };
 
-const PHOTO_WIDTH = 220;
+const PHOTO_WIDTH = 240;
 const HOLD_MS = 300;
 /** Between a wide and a tall one, so that no photo fills the screen: the whole of it opens on a tap. */
 const shapeOf = ({ width, height }: { width: number; height: number }) =>
@@ -47,17 +47,21 @@ const shapeOf = ({ width, height }: { width: number; height: number }) =>
 export const MessageRow = memo(function MessageRow({
   row,
   chatId,
+  offline,
   ...act
-}: RowActions & { row: ChatRow; chatId: string }) {
+}: RowActions & { row: ChatRow; chatId: string; offline: boolean }) {
   const { message, waiting, mine } = row;
   const gone = message !== null && message.state !== 'ok';
   const failed = waiting?.state === 'failed';
   const reply = gone ? null : (message?.reply ?? waiting?.reply);
   const text = message ? messageText({ ...message, photo: null }) : row.text;
   const name = mine ? 'You' : act.nameOf(row.from);
-  const spoken = rowLabel(row, name, dataNow());
+  const spoken = rowLabel(row, name, dataNow(), offline);
   const menu = () => act.onMenu(row);
-  const tap = failed ? () => act.onNotSent(waiting) : undefined;
+  const stuck = failed || (offline && waiting?.state === 'waiting');
+  const tap = stuck ? () => act.onNotSent(waiting!) : undefined;
+  const quote = reply ? <Quote reply={reply} name={row.quoteName} onPress={act.onQuote} /> : null;
+  const bubble = [styles.bubble, mine ? styles.own : null];
   return (
     <View style={[styles.row, mine ? styles.mine : null, row.first ? styles.first : null]}>
       {row.name ? (
@@ -75,14 +79,8 @@ export const MessageRow = memo(function MessageRow({
           </Text>
         </Pressable>
       ) : null}
-      <Pressable
-        accessible={false}
-        onPress={tap}
-        onLongPress={menu}
-        delayLongPress={HOLD_MS}
-        style={[styles.bubble, mine ? styles.own : null]}
-      >
-        {reply ? <Quote reply={reply} name={row.quoteName} onPress={act.onQuote} /> : null}
+      <View style={[styles.block, mine ? styles.mine : null]}>
+        {quote && !text ? <View style={bubble}>{quote}</View> : null}
         {message?.photo && !gone ? (
           <SentPhoto
             chatId={chatId}
@@ -96,41 +94,52 @@ export const MessageRow = memo(function MessageRow({
         {waiting?.photo ? <WaitingPhoto waiting={waiting} /> : null}
         {text || !message?.photo ? (
           <Pressable
-            accessible
-            accessibilityLabel={spoken}
-            accessibilityHint={failed ? undefined : 'Hold for reactions and more'}
-            accessibilityActions={[{ name: 'longpress', label: 'Reactions and more' }]}
-            onAccessibilityAction={menu}
+            accessible={false}
             onPress={tap}
             onLongPress={menu}
             delayLongPress={HOLD_MS}
-            testID={`message-${row.rowKey}`}
+            style={text ? bubble : null}
           >
-            {text ? <Text color={gone ? 'textMuted' : 'text'}>{text}</Text> : null}
+            {text ? quote : null}
+            <Pressable
+              accessible
+              accessibilityLabel={spoken}
+              accessibilityHint={stuck ? undefined : 'Hold for reactions and more'}
+              accessibilityActions={[{ name: 'longpress', label: 'Reactions and more' }]}
+              onAccessibilityAction={menu}
+              onPress={tap}
+              onLongPress={menu}
+              delayLongPress={HOLD_MS}
+              testID={`message-${row.rowKey}`}
+            >
+              {text ? <Text color={gone ? 'textMuted' : 'text'}>{text}</Text> : null}
+            </Pressable>
           </Pressable>
         ) : null}
-      </Pressable>
-      {message && message.reactions.length > 0 ? (
-        <View style={[styles.reactions, mine ? styles.mineItems : null]}>
-          {message.reactions.map(({ reaction, count, mine: on }) => (
-            <Pressable
-              key={reaction}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={`${reaction}, ${count}. ${on ? 'Take yours back' : 'Add yours'}`}
-              onPress={() => act.onReact(message.id, on ? null : reaction)}
-              hitSlop={{ top: 10, bottom: 10, left: 2, right: 2 }}
-              style={[styles.reaction, on ? styles.reactionOn : null]}
-              testID={`reaction-${reaction}-${message.id}`}
-            >
-              <Icon icon={REACTION_ICONS[reaction]} size="small" />
-              <Text variant="label" tabular>
-                {String(count)}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+        {message && message.reactions.length > 0 ? (
+          <View style={styles.reactions}>
+            {message.reactions.map(({ reaction, count, mine: on }) => (
+              <Pressable
+                key={reaction}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${reaction}, ${count}. ${on ? 'Take yours back' : 'Add yours'}`}
+                onPress={() => act.onReact(message.id, on ? null : reaction)}
+                hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }}
+                style={styles.reaction}
+                testID={`reaction-${reaction}-${message.id}`}
+              >
+                <Icon icon={REACTION_ICONS[reaction]} size="small" />
+                {count > 1 ? (
+                  <Text variant="label" tabular>
+                    {String(count)}
+                  </Text>
+                ) : null}
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </View>
       <Text
         variant="label"
         color={failed ? 'danger' : 'textMuted'}
@@ -141,16 +150,15 @@ export const MessageRow = memo(function MessageRow({
         accessibilityElementsHidden
         testID={`message-under-${row.rowKey}`}
       >
-        {underText(row)}
+        {underText(row, offline)}
       </Text>
     </View>
   );
 });
 
-function underText({ waiting, mark, createdAt }: ChatRow): string {
-  if (waiting?.state === 'failed') return notSentText(waiting.reason, waiting.until);
-  if (waiting) return waiting.state === 'sending' ? 'Sending' : 'Waiting to be sent';
-  return mark ? `${clock(createdAt)}, ${MARKS[mark].toLowerCase()}` : clock(createdAt);
+function underText({ waiting, mark, createdAt }: ChatRow, offline: boolean): string {
+  if (waiting) return waitingText(waiting, offline);
+  return mark ? `${clock(createdAt)} · ${MARKS[mark]}` : clock(createdAt);
 }
 
 function Quote({
@@ -171,17 +179,14 @@ function Quote({
       style={styles.quote}
       testID="message-quote"
     >
-      <Icon icon={Reply} size="small" color="textMuted" />
-      <View style={styles.flex}>
-        {there ? (
-          <Text variant="label" weight="semibold">
-            {name ?? ''}
-          </Text>
-        ) : null}
-        <Text variant="label" color="textMuted" numberOfLines={2}>
-          {there ? reply.text || 'Photo' : 'This message is not there any more'}
+      {there ? (
+        <Text variant="small" weight="semibold" color="textMuted">
+          {name ?? ''}
         </Text>
-      </View>
+      ) : null}
+      <Text variant="small" color="textMuted" numberOfLines={2}>
+        {there ? reply.text || 'Photo' : 'This message is not there any more'}
+      </Text>
     </Pressable>
   );
 }
@@ -277,36 +282,34 @@ function WaitingPhoto({ waiting }: { waiting: Waiting }) {
 }
 
 export const styles = StyleSheet.create({
-  flex: { flex: 1, minWidth: 0 },
   row: { alignItems: 'flex-start', gap: space[1], paddingBottom: space[2] },
   mine: { alignItems: 'flex-end' },
   first: { paddingTop: space[2] },
   name: { justifyContent: 'center' },
+  block: { maxWidth: '82%', alignItems: 'flex-start', gap: space[1] },
   bubble: {
-    maxWidth: '82%',
+    maxWidth: '100%',
     paddingVertical: 10,
     paddingHorizontal: 14,
-    gap: space[2],
+    gap: 6,
     borderRadius: radii.inner,
     backgroundColor: colors.surface,
   },
   own: { backgroundColor: colors.surfaceInner },
   quote: {
-    flexDirection: 'row',
-    gap: space[2],
-    paddingLeft: space[2],
+    paddingLeft: 10,
     borderLeftWidth: borderWidth.strong,
-    borderLeftColor: colors.line,
+    borderLeftColor: colors.textMuted,
   },
   photo: {
     width: PHOTO_WIDTH,
     maxWidth: '100%',
-    borderRadius: radii.chip,
+    borderRadius: radii.inner,
     overflow: 'hidden',
-    backgroundColor: colors.bg,
+    backgroundColor: colors.surfaceInner,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space[2],
+    gap: 6,
   },
   noPhoto: { padding: space[3] },
   centred: { textAlign: 'center' },
@@ -314,19 +317,27 @@ export const styles = StyleSheet.create({
   track: { height: 4, borderRadius: 2, backgroundColor: colors.line, overflow: 'hidden' },
   done: { height: 4, backgroundColor: colors.text },
   stop: { minHeight: tapTarget.regular, justifyContent: 'center' },
-  reactions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, maxWidth: '82%' },
-  mineItems: { justifyContent: 'flex-end' },
+  // They hang on the corner of what they are about.
+  reactions: {
+    alignSelf: 'flex-end',
+    marginTop: -12 - space[1],
+    marginRight: space[3],
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: 6,
+  },
   reaction: {
+    minWidth: 32,
     minHeight: 28,
     paddingHorizontal: space[2],
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: space[1],
     borderRadius: radii.chip,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceInner,
+    boxShadow: `0px 0px 0px 2px ${colors.bg}`,
   },
-  reactionOn: { borderColor: colors.text },
   right: { textAlign: 'right', maxWidth: '82%' },
 });
