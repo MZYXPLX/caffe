@@ -36,7 +36,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: verify-waiting}
     timeout: 20000
-- assertVisible: 'We check every day from 12 to 10 pm\..*'
+- assertVisible: 'We check every day from 12 to 10.pm\..*'
 - tapOn: {id: verify-done}
 - openLink: caffe://profile
 - extendedWaitUntil:

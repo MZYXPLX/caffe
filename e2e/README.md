@@ -180,6 +180,7 @@ What it found in December 2026, so that nobody puts it back: an icon from `lucid
 A flow is a file in `flows/` (`NN-name.yaml`, run in name order, or in the order you name them). Shared steps are in `flows/common/`: `start.yaml` (fresh world, on Explore, where the app opens), `home.yaml` (from there to the Home tab), `show-card.yaml` (from Home, the punch card of Grove Coffee and its code), `settings.yaml` (from Home over Your page to Settings), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) `signed-out.yaml` (nobody on the phone, on the Home tab) `counter-shift.yaml` (counter phone, name and PIN) the four `community-*.yaml` steps of `09-communities.yaml` and `delete-throwaway.yaml` of `11-profile.yaml`; those two flows run them once in the whole app and once in the first version. Each job keeps its own flow current.
 
 - Find things by `testID` (`{id: ...}`) or by the words on screen (a regular expression that must match the whole text).
+- A time has a space that does not break before am and pm: write it as a dot (`'.*9 to 11.pm.*'`), or the words never match, and an `assertNotVisible` always passes.
 - Wait for something (`extendedWaitUntil`), never for a number of seconds.
 - Check what matters (the right card, the punch count before and after), not only that a tap worked.
 - On this small phone the keyboard covers a form's bottom button: run `common/hide-keyboard.yaml` before tapping it. Buttons below the fold need `scrollUntilVisible`.

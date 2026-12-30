@@ -7,6 +7,7 @@ import { AppState, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { noticeHref, noticeLook } from '../src/components/account/notices';
+import { KNOWN_WITHIN_MS } from '../src/components/account/openNotice';
 import { PUSH_BANNER_MS, Pushes } from '../src/components/Pushes';
 import type { NoticeKind, NoticeTarget } from '../src/data';
 import * as device from '../src/lib/device';
@@ -28,7 +29,11 @@ jest.mock('../src/lib/firstVersion', () => ({
 }));
 jest.mock('../src/lib/auth', () => ({ useAuth: () => mockAuth }));
 jest.mock('../src/lib/counterMode', () => ({ useCounterMode: () => mockCounter }));
-jest.mock('../src/data', () => ({ accountData: () => mockAccount }));
+const mockHangouts = { requests: jest.fn() };
+jest.mock('../src/data', () => ({
+  accountData: () => mockAccount,
+  hangoutsData: () => mockHangouts,
+}));
 jest.mock('expo-router', () => {
   const router = { navigate: (href: string) => mockNavigate(href) };
   return { useRouter: () => router };
@@ -249,6 +254,57 @@ describe('the app', () => {
     await view.rerender(app());
     await act(async () => {});
     expect(phone.unregisterForNotificationsAsync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a push about a hangout', () => {
+  const about = (kind: NoticeKind, target: NoticeTarget) => ({ id: '9', kind, target });
+  const asks = about('hangout', { screen: 'hangoutRequests', hangoutId: 'h1' });
+
+  it.each<[NoticeKind, NoticeTarget, string]>([
+    // Its page says so when it is over by then.
+    ['friend_hangout', { screen: 'hangout', hangoutId: 'h1' }, '/hangouts/h1'],
+    ['hangout_soon', { screen: 'hangout', hangoutId: 'h1' }, '/hangouts/h1'],
+    ['hangout', { screen: 'hangout', hangoutId: 'h1' }, '/hangouts/h1'],
+    ['hangout_message', { screen: 'chat', chatId: 'c1' }, '/chats/c1'],
+  ])('%s opens its screen, from the banner and from a start', async (kind, target, path) => {
+    expect(noticeLook(kind)).not.toBe(noticeLook('team'));
+    const view = await render(app());
+    await arrive(about(kind, target));
+    await fireEvent.press(screen.getByTestId('push-banner'));
+    expect(mockNavigate).toHaveBeenLastCalledWith(path);
+    await view.unmount();
+    mockNavigate.mockClear();
+    tapped(about(kind, target), `start-${kind}`);
+    await render(app());
+    await act(async () => {});
+    expect(mockNavigate.mock.calls).toEqual([[path]]);
+  });
+
+  it('opens your own that is on when somebody asks, and the requests of a planned one', async () => {
+    mockHangouts.requests.mockResolvedValue({ now: true, status: 'on' });
+    tapped(asks, 'asks-1');
+    const view = await render(app());
+    await act(async () => {});
+    expect(mockNavigate.mock.calls).toEqual([['/hangouts/now?id=h1']]);
+    mockHangouts.requests.mockResolvedValue({ now: false, status: 'coming' });
+    await arrive(asks);
+    await fireEvent.press(screen.getByTestId('push-banner'));
+    await act(async () => {});
+    expect(mockNavigate).toHaveBeenLastCalledWith('/hangouts/h1/requests');
+    await view.unmount();
+  });
+
+  it('opens its page when that is not known in time, which leads on by itself', async () => {
+    jest.useFakeTimers();
+    mockHangouts.requests.mockReturnValue(new Promise(() => {}));
+    await render(app());
+    await arrive(asks);
+    await fireEvent.press(screen.getByTestId('push-banner'));
+    expect(mockNavigate).not.toHaveBeenCalled();
+    await act(async () => jest.advanceTimersByTime(KNOWN_WITHIN_MS));
+    expect(mockNavigate.mock.calls).toEqual([['/hangouts/h1']]);
+    jest.useRealTimers();
   });
 });
 

@@ -3,7 +3,7 @@
 // sheet to peek (8.1 to 8.5), and swiping up opens the full café page (8.6). "Route" opens Google
 // Maps with the walk: the app's own map never draws a route.
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BackHandler,
   Pressable,
@@ -17,7 +17,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CafeSheet, type CafeSheetHandle } from '../../../components/cafe/CafeSheet';
 import { NOT_CHECKED_IN, useBeingHere } from '../../../components/checkIn/useBeingHere';
 import { ExploreTop, MapButtons, mapButtonsTop } from '../../../components/explore/ExploreTop';
-import { LocationOffBanner } from '../../../components/explore/LocationOffBanner';
+import { LocationOffBanner, USUAL_BANNER_END } from '../../../components/explore/LocationOffBanner';
+import { NearLine } from '../../../components/explore/NearLine';
+import {
+  NearList,
+  nearListMost,
+  type NearListHandle,
+  type NearListProps,
+} from '../../../components/explore/NearList';
+import { useNear } from '../../../components/explore/useNear';
+import { useHangoutAct } from '../../../components/hangouts/useHangoutAct';
 import { CafeSheetOutline } from '../../../components/outlines/cafe';
 import {
   MapBuildingsOutline,
@@ -41,6 +50,7 @@ import {
   useExplore,
   useFriendsAtCafes,
   useCommunityPushes,
+  useHangoutsTab,
   useVerification,
   type CheckIn,
   type Explore,
@@ -53,6 +63,7 @@ import { useAskLocationOnce, useTurnOnLocation } from '../../../lib/askLocation'
 import { atCafe, atTheDoor, type AtCafe, type DoorPeople } from '../../../lib/beingHere';
 import { distanceMetres, isRanked } from '../../../lib/cafe';
 import { cafeList } from '../../../lib/cafeList';
+import { hangoutPath, START_PATH } from '../../../lib/hangouts';
 import { haptics } from '../../../lib/haptics';
 import { goWayBack, takeAskedCafe, useAskedCafe, useWayBack } from '../../../lib/openCafeOnMap';
 import { setRewardReady } from '../../../lib/rewardDot';
@@ -79,9 +90,11 @@ import {
   type Filters,
 } from '../../../lib/map/cafes';
 import { cafeAdditions } from '../../../lib/map/additions';
-import { frontRow } from '../../../lib/map/scroll';
+import { frontRow, LABEL_TOP } from '../../../lib/map/scroll';
+import { nearText } from '../../../lib/nearWords';
 import { previewExplore, type ExplorePreview } from '../../../lib/preview';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
+import { VERIFY } from '../../../lib/verify/gate';
 import { colors, explore as size, screenGutter, sheet } from '../../../theme';
 
 /** The café the preview page opens the sheet on, unless it names another. */
@@ -200,6 +213,23 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     setRewardReady(data.cafes.some(rewardReady));
   }, [data]);
 
+  // What is on around here: the line above the map and the list behind it (5.18 to 5.21). Not known, or not
+  // any more, there is neither.
+  const near = useNear(data);
+  const checking = checked.status === 'ready' && checked.data?.state === 'waiting';
+  const nearLine =
+    near && data ? nearText(near.line, { access: near.access, city: data.city, checking }) : null;
+  const [listOpen, setListOpen] = useState(state === 'near' || state === 'nearAll');
+  const [nearKnown, setNearKnown] = useState(false);
+  if (nearKnown !== (near !== null)) {
+    setNearKnown(near !== null);
+    if (nearKnown) setListOpen(false);
+  }
+  if (listOpen && selection) setListOpen(false);
+  const listUp = listOpen && near !== null && data !== null;
+  const listRef = useRef<NearListHandle>(null);
+  const [listPeek, setListPeek] = useState<number | null>(null);
+
   const [focusId, setFocusId] = useState<string | null>(start.focus);
   // The café a person moved to on the kept copy: should the fresh answer put the cafés in another
   // order, the map starts at that one and not at the front again.
@@ -266,21 +296,30 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const sheetMax = view ? Math.round(view.height * size.sheetMaxShare) : window.height;
   const sheetPeek = Math.min(Math.round(window.height * sheet.peekFraction), sheetMax);
   const card =
-    data && !sheetUp
+    data && !sheetUp && !listUp
       ? cardFor(data, filters, shownList, focus, today, follow, (id) => atCafe(id, mine, friends))
       : null;
-  // 5.9: the banner over the top of the map, which the card never reaches.
-  const bannerUp = data !== null && !data.position && !sheetUp;
+  // 5.9: the banner over the top of the map, which the card never reaches. On a short map with the line over
+  // it there is no room for both above the name of the café in front. Then it goes: the line of the area
+  // says the same, and the button beside the filters turns location on.
+  const bannerUp =
+    data !== null &&
+    !data.position &&
+    !sheetUp &&
+    !listUp &&
+    !(nearLine && view && !bannerFits(view.height, bannerEnd, cardSize.height, largeText));
   const buttonsTop = mapButtonsTop(bannerUp ? bannerEnd : 0);
   const cardMax = view ? cardMaxHeight(view.height, largeText, bannerUp ? bannerEnd : 0) : 0;
   // Never more than it may be now: the banner may have come since the tallest was seen.
   const cardHeight = card && cardSize.kind === card.kind ? Math.min(cardSize.height, cardMax) : 0;
   const covered = sheetUp
     ? (sheetHeight ?? sheetPeek) + size.sheetGap
-    : cardHeight > 0
-      ? cardHeight + size.cardGap
-      : 0;
-  const front = view ? frontRow(view.height, covered, sheetUp, largeText) : 0;
+    : listUp
+      ? (listPeek ?? (view ? nearListMost(view.height).peek : 0)) + size.sheetGap
+      : cardHeight > 0
+        ? cardHeight + size.cardGap
+        : 0;
+  const front = view ? frontRow(view.height, covered, sheetUp || listUp, largeText || listUp) : 0;
   const marksFront =
     view && sheetUp && rose
       ? frontRow(view.height, rose.height + size.sheetGap, true, largeText)
@@ -366,6 +405,8 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     else select(null);
   }, [bring, mapReady, shownList, order, select, setFilters]);
 
+  const closeList = useCallback(() => setListOpen(false), []);
+
   // The same cafés as a list, with the same filters on (8.7).
   const openList = () => router.navigate('/explore/list' as Href);
   // The list, ready to type (8.18).
@@ -393,15 +434,16 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   // Android back puts the sheet away before it leaves Explore.
   useFocusEffect(
     useCallback(() => {
-      if (!selection && !leave) return;
+      if (!selection && !leave && !listUp) return;
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-        if (leave) leave();
+        if (listUp && listRef.current) listRef.current.dismiss();
+        else if (leave) leave();
         else if (sheetRef.current) sheetRef.current.dismiss();
         else select(null);
         return true;
       });
       return () => sub.remove();
-    }, [selection, select, leave]),
+    }, [selection, select, leave, listUp]),
   );
 
   return (
@@ -423,6 +465,18 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
         onLocate={() => (data?.position ? map.current?.goTo(0) : turnOn())}
         onNotifications={() => router.navigate('/notifications' as Href)}
       />
+      {nearLine ? (
+        <NearLine
+          {...nearLine}
+          gutter={screenGutter(width)}
+          open={listUp}
+          onPress={() => {
+            if (listUp) return listRef.current?.dismiss();
+            select(null);
+            setListOpen(true);
+          }}
+        />
+      ) : null}
       <View style={{ paddingHorizontal: screenGutter(width) }}>
         <SavedLine loaded={loaded} what="the map" />
       </View>
@@ -491,12 +545,12 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
           />
         ) : null}
 
-        {/* The map above the sheet: a tap steps back to the map. */}
-        {data && picked && view ? (
+        {/* The map above the sheet, or above the list: a tap steps back to the map. */}
+        {data && (picked || listUp) && view ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Back to the map"
-            onPress={() => sheetRef.current?.dismiss()}
+            onPress={() => (listUp ? listRef : sheetRef).current?.dismiss()}
             style={[styles.above, { height: Math.max(0, view.height - covered) }]}
           />
         ) : null}
@@ -527,6 +581,21 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
                 params: { from: '/explore' },
               } as unknown as Href)
             }
+          />
+        ) : null}
+
+        {listUp && view ? (
+          <NearHere
+            ref={listRef}
+            {...near}
+            city={data.city}
+            now={dataNow()}
+            mapHeight={view.height}
+            checking={checking}
+            reduceMotion={reduceMotion}
+            whole={state === 'nearAll'}
+            onClose={closeList}
+            onPeek={setListPeek}
           />
         ) : null}
 
@@ -566,6 +635,43 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
       </View>
     </View>
   );
+}
+
+/** The list behind the line, and where its rows lead (5.18, 5.19). It reads and asks only while it is up. */
+const NearHere = forwardRef<
+  NearListHandle,
+  Omit<NearListProps, 'busy' | 'error' | 'onHangout' | 'onEvent' | 'onVerify' | 'onPlan'>
+>(function NearHere(props, ref) {
+  const router = useRouter();
+  const { first, busy, error, sheets } = useHangoutAct();
+  const tab = useHangoutsTab();
+  const own = tab.status === 'ready' ? tab.data?.own : null;
+  const verify = () => router.push(VERIFY);
+  // Cast: typed routes are generated by the dev server and are absent in CI.
+  const go = (href: string) => router.push(href as Href);
+  return (
+    <>
+      <NearList
+        {...props}
+        ref={ref}
+        busy={busy}
+        error={error}
+        onHangout={({ id, locked }) => (locked ? verify() : go(hangoutPath(id)))}
+        onEvent={({ id }) => go(`/communities/event/${encodeURIComponent(id)}`)}
+        onVerify={verify}
+        // One at a time: theirs opens, with a line that says so, as on the Hangouts tab.
+        onPlan={() => (own ? go(`${hangoutPath(own)}?one=1`) : first(() => go(START_PATH)))}
+      />
+      {sheets}
+    </>
+  );
+});
+
+/** Whether the café in front, over its box, still has its name clear of "Location is off". */
+function bannerFits(height: number, end: number, box: number, large: boolean): boolean {
+  const under = end || USUAL_BANNER_END;
+  const covered = Math.min(box, cardMaxHeight(height, large, under)) + size.cardGap;
+  return frontRow(height, covered, false, large) - LABEL_TOP >= under;
 }
 
 /** Whether the map has to start again: location came or went, or the person is somewhere else. */
@@ -617,7 +723,10 @@ function rowFor(data: Explore, cafe: MapCafe, week: boolean, today: Date): MapRo
 /** Who the bubbles at one café's door stand for. */
 type Door = [cafeId: string, people: DoorPeople];
 
-/** The cafés with somebody to show; `asking`: the café whose sheet asks about friends (9.5). */
+/**
+ * The cafés with somebody to show; `asking`: the café whose sheet asks about friends (9.5). The person is always
+ * there for themselves, also after "Not now": what friends see is the server's to say.
+ */
 function doorsOf(
   mine: CheckIn | null,
   friends: readonly FriendAtCafe[],
@@ -626,7 +735,12 @@ function doorsOf(
   const ids = new Set(friends.map((friend) => friend.cafe.id));
   if (mine) ids.add(mine.cafe.id);
   return [...ids].flatMap((id): Door[] => {
-    const people = atTheDoor(atCafe(id, mine, friends), id === asking && mine?.share === null);
+    const asks = id === asking && mine?.share === null && !mine.hangout;
+    const at = atCafe(id, mine, friends);
+    const people = atTheDoor(
+      at.mine && !asks ? { ...at, mine: { ...at.mine, share: true } } : at,
+      asks,
+    );
     return people ? [[id, people]] : [];
   });
 }

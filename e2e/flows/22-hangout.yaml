@@ -15,7 +15,7 @@ appId: app.thecommotion.staging
 - scrollUntilVisible:
     element: {id: hangout-hangout-chess}
     centerElement: true
-- assertVisible: '.*Tomorrow, 4 pm · Grove Coffee.*'
+- assertVisible: '.*Tomorrow, 4.pm · Grove Coffee.*'
 - tapOn: {id: hangouts-start}
 # The rules come before a first hangout (D117).
 - extendedWaitUntil:

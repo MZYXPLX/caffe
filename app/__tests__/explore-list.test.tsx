@@ -269,16 +269,16 @@ describe('what a row says (8.7 and 8.21)', () => {
   it('gives every row a spoken label', () => {
     const now = city().clock;
     expect(spokenRow(oakline(), now, { withArea: false })).toBe(
-      'Oakline, your card, 14 min walk, open until 11 pm, rated 4.7, number 1 in Gulberg',
+      'Oakline, your card, 14 min walk, open until 11\u00a0pm, rated 4.7, number 1 in Gulberg',
     );
     expect(spokenRow(cafe('lantern'), now, { withArea: false })).toMatch(
       /^Lantern, reward ready, /,
     );
     expect(spokenRow(cafe('fernhouse'), now, { withArea: false })).toMatch(
-      /open until 12 am, not confirmed, rated \d\.\d, number \d+ in Gulberg$/,
+      /open until 12\sam, not confirmed, rated \d\.\d, number \d+ in Gulberg$/,
     );
     expect(spokenRow(cafe('thistle'), now, { withArea: true })).toBe(
-      'Thistle, 32 min walk, Gulberg II, open until 8 pm, new, not ranked yet',
+      'Thistle, 32 min walk, Gulberg II, open until 8\u00a0pm, new, not ranked yet',
     );
     expect(
       spokenRow(oakline(), now, { withArea: true, place: { number: 3, of: 'Lahore' } }),
@@ -533,7 +533,7 @@ describe('8.7 the café list, nearest first', () => {
 
   it('gives every row a spoken label and opens the café page', async () => {
     await renderList();
-    await press(/^Grove Coffee, your card, 4 min walk, open until 6 pm, rated 4.6, number 2 in/);
+    await press(/^Grove Coffee, your card, 4 min walk, open until 6\spm, rated 4.6, number 2 in/);
     expect(mockRouter.push).toHaveBeenLastCalledWith({
       pathname: '/explore/cafe/[id]',
       params: { id: 'grove-coffee' },

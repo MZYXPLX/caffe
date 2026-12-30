@@ -234,7 +234,7 @@ describe('7.35 Home, a friend is out', () => {
     expect(scenes()).toEqual(['home-first-friend']);
     expect(screen.getByText(/ is at Grove Coffee$/)).toBeOnTheScreen();
     expect(screen.getByTestId('home-scene-line')).toHaveTextContent(
-      '4 min walk · Closes at 6 pm, in 30 min',
+      '4 min walk · Closes at 6\u00a0pm, in 30 min',
     );
     await tap('home-first-friend');
     expect(onMap()).toBe('grove-coffee');
@@ -498,14 +498,14 @@ describe('dates', () => {
   it('writes days and times as the app does', () => {
     expect(longDay(at(20))).toBe('Thursday 29 Oct');
     expect([clock(at(0)), clock(at(12)), clock(at(20, 29, 30))]).toEqual([
-      '12 am',
-      '12 pm',
-      '8:30 pm',
+      '12\u00a0am',
+      '12\u00a0pm',
+      '8:30\u00a0pm',
     ]);
-    expect(startsText(at(21), at(9))).toBe('tonight 9 pm');
-    expect(startsText(at(15), at(9))).toBe('today 3 pm');
-    expect(startsText(at(21, 30), at(22))).toBe('tomorrow 9 pm');
-    expect(startsText(at(17, 31), at(9))).toBe('Saturday 31 Oct, 5 pm');
+    expect(startsText(at(21), at(9))).toBe('tonight 9\u00a0pm');
+    expect(startsText(at(15), at(9))).toBe('today 3\u00a0pm');
+    expect(startsText(at(21, 30), at(22))).toBe('tomorrow 9\u00a0pm');
+    expect(startsText(at(17, 31), at(9))).toBe('Saturday 31 Oct, 5\u00a0pm');
     expect(daysLeftText(at(23, 31), at(20))).toBe('2 days left');
     expect(daysLeftText(at(23, 30), at(20))).toBe('1 day left');
     expect(daysLeftText(at(23), at(20))).toBe('last day');

@@ -123,11 +123,11 @@ const focused = () => {
   return huts[0]!;
 };
 
-const GROVE = 'Grove Coffee, your card, 4 min walk, open until 6 pm';
-const FERNHOUSE = 'Fernhouse, 5 min walk, open until 12 am, not confirmed';
+const GROVE = 'Grove Coffee, your card, 4 min walk, open until 6\u00a0pm';
+const FERNHOUSE = 'Fernhouse, 5 min walk, open until 12\u00a0am, not confirmed';
 // Juniper counts toward Ayesha's new cafés challenge (the map's cyan follows the real challenges).
 const JUNIPER =
-  'Juniper, counts toward your challenge, Try 3 partner cafés you have not visited, 7 min walk, open until 10 pm';
+  'Juniper, counts toward your challenge, Try 3 partner cafés you have not visited, 7 min walk, open until 10\u00a0pm';
 /** Route as a screen reader hears it (canvas 4a): it opens Google Maps. */
 const ROUTE = 'Route to Grove Coffee, 4 min walk. Opens Google Maps';
 /** Google Maps walking directions to a café: its name together with its position. */
@@ -517,7 +517,7 @@ describe('3d nothing open nearby', () => {
     expect(hut(/^Grove Coffee/)).toBeNull();
     await press('Show closed cafés too');
     expect(screen.getByRole('button', { name: 'Open now' })).not.toBeSelected();
-    expect(focused()).toHaveAccessibleName(/^Grove Coffee.*closed, opens 7:30 am$/);
+    expect(focused()).toHaveAccessibleName(/^Grove Coffee.*closed, opens 7:30\sam$/);
   });
 });
 

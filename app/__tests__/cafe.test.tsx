@@ -196,25 +196,25 @@ describe('open, closing soon and closed', () => {
   it('is open until 30 minutes before closing', () => {
     expect(CLOSING_SOON_MINUTES).toBe(30);
     expect(hoursStatus(cafe(), at(17, 29))).toBe('open');
-    expect(hoursLine(cafe(), at(17))).toBe('Open until 6 pm');
+    expect(hoursLine(cafe(), at(17))).toBe('Open until 6\u00a0pm');
   });
 
   it('is closing soon in its last 30 minutes', () => {
     expect(hoursStatus(cafe(), at(17, 30))).toBe('closingSoon');
-    expect(hoursLine(cafe(), at(17, 35))).toBe('Closes at 6 pm, in 25 min');
+    expect(hoursLine(cafe(), at(17, 35))).toBe('Closes at 6\u00a0pm, in 25 min');
     expect(hoursLine({ ...cafe(), walkMinutes: null }, at(17, 59))).toBe(
-      'Closes at 6 pm, in 1 min',
+      'Closes at 6\u00a0pm, in 1 min',
     );
     // Board 8.2: the walk is longer than the time left.
     expect(hoursLine({ ...cafe(), walkMinutes: 4 }, at(17, 57))).toBe(
-      'Closes at 6 pm, in 3 min, you may not make it',
+      'Closes at 6\u00a0pm, in 3 min, you may not make it',
     );
   });
 
   it('is closed from closing time, opening later today or tomorrow', () => {
     expect(hoursStatus(cafe(), at(18))).toBe('closed');
-    expect(hoursLine(cafe(), at(19))).toBe('Closed now · opens 7:30 am tomorrow');
-    expect(hoursLine(cafe(), at(3, 10))).toBe('Closed now · opens 7:30 am');
+    expect(hoursLine(cafe(), at(19))).toBe('Closed now · opens 7:30\u00a0am tomorrow');
+    expect(hoursLine(cafe(), at(3, 10))).toBe('Closed now · opens 7:30\u00a0am');
     expect(statusChip(cafe(), at(17))).toBe('open');
     expect(statusChip(cafe(), at(17, 40))).toBe('closingSoon');
     expect(statusChip(cafe(), at(19))).toBe('closed');
@@ -222,18 +222,18 @@ describe('open, closing soon and closed', () => {
 
   it('follows a café open past midnight', () => {
     const late = cafe({ opens: at(16), closes: at(28) });
-    expect(hoursLine(late, at(23))).toBe('Open until 4 am');
-    expect(hoursLine(late, at(3, 40))).toBe('Closes at 4 am, in 20 min');
-    expect(hoursLine(late, at(5))).toBe('Closed now · opens 4 pm');
-    expect(hoursLine(cafe({ closes: at(24) }), at(23, 45))).toBe('Closes at 12 am, in 15 min');
+    expect(hoursLine(late, at(23))).toBe('Open until 4\u00a0am');
+    expect(hoursLine(late, at(3, 40))).toBe('Closes at 4\u00a0am, in 20 min');
+    expect(hoursLine(late, at(5))).toBe('Closed now · opens 4\u00a0pm');
+    expect(hoursLine(cafe({ closes: at(24) }), at(23, 45))).toBe('Closes at 12\u00a0am, in 15 min');
   });
 
   it('says so on hours nobody confirmed, with no chip', () => {
     const general = cafe({ opens: at(12), closes: at(24), hoursConfirmed: false });
-    expect(hoursLine(general, at(18))).toBe('Open until 12 am · Not confirmed');
-    expect(hoursLine(general, at(23, 45))).toBe('Open until 12 am · Not confirmed');
-    expect(hoursLine(general, at(9))).toBe('Closed now · opens 12 pm · Not confirmed');
-    expect(todayText(general)).toBe('Today 12 pm to 12 am · Not confirmed');
+    expect(hoursLine(general, at(18))).toBe('Open until 12\u00a0am · Not confirmed');
+    expect(hoursLine(general, at(23, 45))).toBe('Open until 12\u00a0am · Not confirmed');
+    expect(hoursLine(general, at(9))).toBe('Closed now · opens 12\u00a0pm · Not confirmed');
+    expect(todayText(general)).toBe('Today 12\u00a0pm to 12\u00a0am · Not confirmed');
     expect(statusChip(general, at(18))).toBeNull();
   });
 

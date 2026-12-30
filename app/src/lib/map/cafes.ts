@@ -353,8 +353,8 @@ export function eventDay(event: MapEvent, today: Date): string {
 export function eventHours({ starts, ends }: Pick<MapEvent, 'starts' | 'ends'>): string {
   const from = timeOfDay(starts);
   const to = timeOfDay(ends);
-  const half = (text: string) => text.split(' ')[1];
-  return half(from) === half(to) ? `${from.split(' ')[0]} to ${to}` : `${from} to ${to}`;
+  const sameHalf = from.slice(-2) === to.slice(-2);
+  return `${sameHalf ? from.slice(0, -3) : from} to ${to}`;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

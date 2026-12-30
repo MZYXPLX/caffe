@@ -105,7 +105,7 @@ export default function HelpScreen() {
             />
           ) : null}
           <Body small color="textMuted">
-            Every day, 12 to 8 pm. We reply within a day.
+            Every day, 12 to 8{'\u00a0'}pm. We reply within a day.
           </Body>
         </Card>
         <Body small color="textMuted">

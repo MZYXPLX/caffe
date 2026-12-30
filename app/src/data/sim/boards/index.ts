@@ -15,6 +15,7 @@ import { HANGOUTS_SECTIONS } from './hangouts';
 import { HANGOUTS_NOW_SECTIONS } from './hangoutsNow';
 import type { Board, BoardSection } from './kit';
 import { MAP_SECTIONS } from './map';
+import { NEAR_SECTIONS } from './nearLine';
 import { ORGANISER_OWNER_SECTIONS } from './organiserOwner';
 import { outlineSections } from './outlines';
 import { OWNER_SECTIONS } from './owner';
@@ -30,6 +31,7 @@ export type { Board, BoardRoute, BoardSection } from './kit';
 /** Every board, in the sheet's page order. */
 const SHEET_SECTIONS: BoardSection[] = [
   ...MAP_SECTIONS,
+  ...NEAR_SECTIONS,
   ...SIGN_IN_HOME_SECTIONS,
   ...PEOPLE_SECTIONS,
   ...CAFE_SECTIONS,

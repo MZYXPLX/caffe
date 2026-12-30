@@ -320,8 +320,8 @@ const SWITCH_ROWS: Record<NoticeSwitch, { label: string; help: string }> = {
   rewards: { label: 'Reward ready', help: 'When a card is full' },
   challenges: { label: 'Challenges', help: 'New and completed challenges' },
   events: { label: 'Your events', help: 'Reminders, changes and waitlist places' },
-  hangouts: { label: 'Your hangouts', help: 'Requests, answers, changes and messages' },
-  friend_hangouts: { label: "Friends' hangouts", help: 'When a friend starts one at a café' },
+  hangouts: { label: 'Your hangouts', help: 'Who asks, who is coming, and the chat' },
+  friend_hangouts: { label: "Friends' hangouts", help: 'When a friend starts one' },
   season: { label: 'Season updates', help: 'Your position and season ending' },
 };
 const shownSwitches = () =>

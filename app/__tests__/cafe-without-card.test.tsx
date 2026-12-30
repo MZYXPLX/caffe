@@ -95,10 +95,10 @@ describe('what the app reads', () => {
     expect(cafe).toMatchObject({ opens: at(12), closes: at(24), hoursConfirmed: false });
     expect(hoursStatus(cafe, at(11, 59))).toBe('closed');
     expect(hoursStatus(cafe, at(23, 45))).toBe('open');
-    expect(hoursLine(cafe, at(23, 45))).toBe('Open until 12 am · Not confirmed');
+    expect(hoursLine(cafe, at(23, 45))).toBe('Open until 12\u00a0am · Not confirmed');
     expect(hoursStatus({ ...cafe, hoursConfirmed: true }, at(23, 45))).toBe('closingSoon');
     expect(weekOf(row.hours, NOW)).toEqual([
-      { days: 'Every day', hours: '12 pm to 12 am', today: true },
+      { days: 'Every day', hours: '12\u00a0pm to 12\u00a0am', today: true },
     ]);
   });
 
