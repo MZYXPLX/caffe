@@ -115,7 +115,7 @@ create function pg_temp.given() returns table (name text, n integer, v text) lan
     ('p_try_id', 1, pg_temp.id('test/none')::text), ('p_announcement_id', 1, (select a.id::text from public.announcements a limit 1)),
     ('p_accept', 1, 'true'), ('p_active', 1, 'true'), ('p_adult', 1, 'true'), ('p_check_in_id', 1, pg_temp.id('test/check-in')::text), ('p_end_hangout', 1, 'true'), ('p_allowed', 1, 'true'), ('p_approve', 1, 'true'), ('p_everyone', 1, 'true'),
     ('p_hidden', 1, 'true'), ('p_last_ok', 1, 'true'), ('p_muted', 1, 'true'), ('p_on', 1, 'true'), ('p_open', 1, 'true'), ('p_received', 1, 'true'),
-    ('p_sent', 1, 'true'), ('p_share', 1, 'true'), ('p_woman', 1, 'true'),
+    ('p_sent', 1, 'true'), ('p_share', 1, 'true'), ('p_woman', 1, 'true'), ('p_women_only', 1, 'false'),
     ('p_answer:integer', 1, '1'), ('p_answer:text', 1, 'not_a_cafe'), ('p_answer:text', 2, 'approve'), ('p_answer:text', 3, 'dismissed'), ('p_capacity', 1, '10'), ('p_drinks', 1, '1'), ('p_height', 1, '100'), ('p_width', 1, '100'),
     ('p_people:integer', 1, '4'), ('p_people:text', 1, '10 to 20'), ('p_price', 1, '500'), ('p_seconds', 1, '6'), ('p_seq', 1, '1'), ('p_since', 1, '0'), ('p_stars', 1, '4'), ('p_xp', 1, '30'),
     ('p_about', 1, 'We meet and talk.'), ('p_account_name', 1, 'Example Name'), ('p_account_number', 1, '03000000000'), ('p_channel', 1, 'sms'),
