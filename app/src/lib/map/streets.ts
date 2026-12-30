@@ -117,8 +117,8 @@ const KEPT = 24;
 
 /**
  * One band of a map, the same object each time: its picture is recorded once for each. The height
- * only says how far a map reaches past its cafés, so it counts in whole rows: a map that gets a few
- * px taller or lower, as it does while the app opens, keeps the bands it has.
+ * only says how far a map reaches past its cafés, so it counts in whole bands: a map that gets lower
+ * once the lines above it are there, as it does while the app opens, keeps the bands it has.
  */
 export function streetBand(
   width: number,
@@ -126,7 +126,7 @@ export function streetBand(
   mapHeight: number,
   index: number,
 ): StreetBand | null {
-  const height = Math.ceil(mapHeight / ROW) * ROW;
+  const height = Math.ceil(mapHeight / BAND) * BAND;
   const key = `${width} ${cafes} ${height} ${index}`;
   const band = kept.get(key) ?? streetMap(width, cafes, height, [index, index]).bands[0] ?? null;
   if (!band) return null;

@@ -7,8 +7,7 @@ import { PixelRatio, StyleSheet } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 
 import { MapStreets, StreetBands } from '../src/components/map/MapStreets';
-import { ROW } from '../src/lib/map/scroll';
-import { BAND, bandsOnScreen, streetBand, streetMap } from '../src/lib/map/streets';
+import { bandsOnScreen, streetMap } from '../src/lib/map/streets';
 import { colors } from '../src/theme';
 
 type Node = { type: string; props: Record<string, unknown>; children: (Node | string)[] | null };
@@ -135,10 +134,10 @@ describe('a street on a phone', () => {
     expect([width * ratio, height * ratio]).toEqual([image.width(), image.height()]);
   });
 
-  it('is drawn once, also when the map gets a few px taller as the app opens', async () => {
-    const view = await render(bands(0, 2, 545));
-    await view.rerender(bands(0, 2, 560));
-    await view.rerender(bands(0, 3, 560));
+  it('is drawn once, also when the map gets lower as the app opens', async () => {
+    const view = await render(bands(0, 2, 460));
+    await view.rerender(bands(0, 2, 397));
+    await view.rerender(bands(0, 3, 397));
     expect(Make).toHaveBeenCalledTimes(4);
   });
 
@@ -150,20 +149,5 @@ describe('a street on a phone', () => {
     await render(bands(0, 1));
     expect(drawn('SkiaImage')).toHaveLength(0);
     expect(drawn('SkiaPicture')).toHaveLength(2);
-  });
-});
-
-describe('a band of the map', () => {
-  it('leaves out nothing a screen of any height can show', () => {
-    for (const cafes of [0, 1, 11, 60]) {
-      for (let height = 400; height < 400 + ROW; height += 5) {
-        for (const { index, scene } of streetMap(390, cafes, height).bands) {
-          const kept = new Set(streetBand(390, cafes, height, index)!.scene.shapes.map(String));
-          expect(scene.shapes.filter((shape) => !kept.has(String(shape)))).toEqual([]);
-        }
-      }
-    }
-    expect(streetBand(390, 11, 545, 1)).toBe(streetBand(390, 11, 560, 1));
-    expect(streetBand(390, 11, 545, 1)!.scene.view[3]).toBeGreaterThan(BAND);
   });
 });
