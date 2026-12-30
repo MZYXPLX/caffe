@@ -523,7 +523,7 @@ Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` a
 | `commotion-daily-open-month` | 19:18 (00:18) | `private.daily_step('open_month')`: this month's season in every city with a live café, and on the last day of a month the next month's too, so the first scans of a month find it there. |
 | `commotion-daily-cafe-scores` | 19:21 (00:21) | `private.daily_step('cafe_scores')`: `private.refresh_cafe_scores()`, because a review weighs less as it ages. |
 | `commotion-daily-old-notifications` | 19:24 (00:24) | `private.daily_step('old_notifications')`: `delete_old_notifications()`, what is older than 30 days. |
-| `commotion-daily-rewards-ending` | 19:27 (00:27) | `private.daily_step('rewards_ending')`: tells each person whose unused reward ends in 7 days, once per reward. |
+| `commotion-daily-rewards-ending` | 7:00 (12:00) | `private.daily_step('rewards_ending')`: tells each person whose unused reward ends in 7 days, once per reward. At noon, because its push goes at once. |
 | `commotion-daily-season-ending` | 19:30 (00:30) | `private.daily_step('season_ending')`: tells each person with XP that the season ends in 2 days, once per season. |
 | `commotion-daily-find-flags` | 19:33 (00:33) | `private.daily_step('find_flags')`: `private.find_flags()`, the patterns looked for once a night for the team's queue (`team_flags()`): one barista and one customer on 5 of the last 7 days, late check-ins at an event, an organiser's colleagues at an event. |
 | `commotion-chat-clean` | 19:38 (00:38) | `private.clean_chats_job()`: `private.clean_chats()`, what of the chats is past its time. In the log as `clean_chats`. |
@@ -1191,10 +1191,11 @@ Whole words match, whatever the capitals and punctuation. "cat" does not refuse 
 
 ## Friends and shared punches
 
-Migrations `20261231100000_friends.sql` to `20261231140000_share_flags.sql`, tests 110 to 114. Every function with its answers and refusals is in `docs/contracts/friends.md`.
+Migrations `20261231100000_friends.sql` to `20261231140000_share_flags.sql` and `20270128100000_share_once.sql`, tests 110 to 114 and 270. Every function with its answers and refusals is in `docs/contracts/friends.md`.
 
 - **Friends:** `private.friends` has one row for a pair. Codes (`private.friend_codes`) work for 5 minutes. A person has 10 wrong tries in 15 minutes and 20 new friends in 24 hours (`private.friend_tries`).
 - **The ledger:** a share is `share_out` on the payer's card and `share_in` on the friend's, both with its `share_id`. When the running card has too few punches, the newest full card opens again: a `card_open` row reverses its `card_full` row and its reward is voided. `cards.punches` stays the sum of the ledger.
+- **Once for each order:** `private.plan_share` refuses an order that has a row in `private.punch_shares`. It asks under the lock of the visit's shares, so two at the same moment are one. An order from before that rule can have rows of several shares.
 - **Which punch is where:** `private.punch_sources` puts punches into cards in the order they came. Punches in a card whose reward was collected cannot be shared, and an undo does not take them back.
 - **Locks:** a share and an undo take the lock of the visit's shares first (`private.lock_shares`), then the locks of everybody in it, always in the same order (`private.lock_punches`). Anything new that moves the punches of more than one person must do the same. Test 114 runs pairs of them at once in two sessions.
 - **Who shared what:** `select * from private.punch_shares where from_user = '<id>' or to_user = '<id>' order by created_at;` in the SQL editor.

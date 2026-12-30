@@ -67,9 +67,9 @@ appId: app.thecommotion.staging
     visible: {id: notifications}
     timeout: 15000
 - scrollUntilVisible:
-    element: '.*Your reward at Lantern expires soon.*'
+    element: '.*Your reward at Lantern ends in .*'
     centerElement: true
-- tapOn: '.*Your reward at Lantern expires soon.*'
+- tapOn: '.*Your reward at Lantern ends in .*'
 - extendedWaitUntil:
     visible: {id: reward-ready}
     timeout: 15000

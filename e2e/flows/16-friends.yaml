@@ -129,7 +129,7 @@ appId: app.thecommotion.staging
 - tapOn: 'Hira Javed'
 - openLink: caffe://notifications
 - extendedWaitUntil:
-    visible: '.*Ayesha shared 2 punches with you.*'
+    visible: '.*Ayesha sent you 2 punches at .*'
     timeout: 15000
 - openLink: caffe://wallet/grove-coffee
 - extendedWaitUntil:

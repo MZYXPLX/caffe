@@ -125,14 +125,16 @@ create function pg_temp.cards(variadic people integer[]) returns text language s
     from unnest(people) with ordinality x(n, o)
 $$;
 
-select is(pg_temp.short(pg_temp.race('pg_temp.share(1, 2, 2, 501)', 'pg_temp.share(1, 3, 2, 502)')), 'waited | shared 2 | CF112 not_enough', 'the same punches, shared twice at once: once');
-select is(pg_temp.cards(1, 2, 3), '0 2 0', 'and they are with the first friend only');
+select is(pg_temp.short(pg_temp.race('pg_temp.share(1, 2, 1, 501)', 'pg_temp.share(1, 3, 1, 502)')), 'waited | shared 1 | CF240 already_shared', 'one order shared twice at once: once, also with a punch left in it');
+select is(pg_temp.cards(1, 2, 3), '1 1 0', 'and it is with the first friend only');
 
 select is(pg_temp.short(pg_temp.race('pg_temp.share(4, 5, 2, 503)', 'pg_temp.share(4, 5, 2, 503)')), 'waited | shared 2 | shared 2 before', 'the same request twice at once: once');
 select is(pg_temp.cards(4, 5), '0 2', 'and 2 punches, not 4');
 
 select is(pg_temp.short(pg_temp.race('pg_temp.share(6, 7, 2, 504)', 'pg_temp.undo(6)')), 'waited | shared 2 | undone 2 0', 'an undo while the payer shares takes them back from the friend');
 select is(pg_temp.cards(6, 7), '0 0', 'nobody has them');
+select is((select string_agg(n.title, ', ') from public.notifications n where n.user_id in (pg_temp.uid(6), pg_temp.uid(7)) and n.kind = 'visit_undone'),
+  'A visit was undone at Lock Café, A visit was undone at Lock Café', 'and both are told');
 
 select is(pg_temp.short(pg_temp.race('pg_temp.undo(8)', 'pg_temp.share(8, 9, 2, 505)')), 'waited | undone | 55000 undone', 'a share while the barista undoes comes too late');
 select is(pg_temp.cards(8, 9), '0 0', 'nobody has them');
