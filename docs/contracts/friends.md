@@ -192,7 +192,7 @@ What sharing would do, with these people: the refusals about them too. It writes
 
 `card` is the payer's card now. What the friend's card looks like is never in an answer.
 
-The friend gets a notice of the kind `punches`, with the target `{"screen": "card" | "reward", "cafeId"}`, and `reward_ready` when it filled the card.
+The friend gets a notice of the kind `punches`, with the target `{"screen": "card", "cafeId"}` or `{"screen": "reward", "cafeId", "rewardId"}`, and `reward_ready` when it filled the card.
 
 - "Sara sent you 2 punches at Example Coffee", and under it "4 more for your reward.", in the list and on a locked screen. It says "A friend" when the payer gave no name, when either hid or blocked the other, and once the payer has left. A block after it, or the payer leaving, takes the name out of the list and out of a push that has not gone yet.
 
