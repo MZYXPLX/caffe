@@ -371,6 +371,8 @@ export type OrganiserEvent = KnownEvent & {
   repeat?: 'none' | 'weekly' | 'monthly';
   /** Why the café said no, the last time it was asked. */
   declineReason?: string | null;
+  /** Why it was cancelled, as the hosts read it: in their own words, or the team's. */
+  cancelReason?: string | null;
 };
 
 /** A person asking to join an approval event (13.10). Names and past events, never numbers. */
