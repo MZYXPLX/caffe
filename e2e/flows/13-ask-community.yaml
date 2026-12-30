@@ -12,7 +12,7 @@ appId: app.thecommotion.staging
 - tapOn: 'Hira Javed'
 - runFlow: common/back.yaml
 - runFlow: common/home.yaml
-- assertVisible: '.*, Hira\.'
+- assertVisible: '.*, Hira'
 - tapOn: 'Communities'
 - extendedWaitUntil:
     visible: {id: communities}

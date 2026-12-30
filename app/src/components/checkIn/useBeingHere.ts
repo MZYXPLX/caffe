@@ -40,6 +40,8 @@ export type HereProblem = { cafeId: string; text: string; offline: boolean };
 export type BeingHere = {
   /** Where they are checked in now, or null. */
   mine: CheckIn | null;
+  /** Nobody has answered yet whether they are checked in. */
+  waiting: boolean;
   /** Something is on its way: a second tap does nothing. */
   busy: boolean;
   problem: HereProblem | null;
@@ -121,6 +123,7 @@ export function useBeingHere(): BeingHere {
 
   return {
     mine,
+    waiting: loaded.status === 'loading' && now.mine === null,
     busy,
     problem,
     checkIn: async (cafe) => {

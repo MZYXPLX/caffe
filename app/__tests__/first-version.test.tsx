@@ -354,12 +354,12 @@ describe('tabs', () => {
 });
 
 describe('Home', () => {
-  it('shows the check-in and her cards, with the ticket, its dot and the bell', async () => {
+  it('shows one thing first and her cards, with the ticket, its dot and the bell', async () => {
     await openBoard('7.1 Home, a returning customer');
     const view = await renderRouter(realApp, { initialUrl: '/home' });
     const ticket = await screen.findByRole('button', { name: 'Wallet, reward ready' });
     expect(screen.getByTestId('ticket-dot')).toBeOnTheScreen();
-    expect(screen.getByTestId('check-in')).toBeOnTheScreen();
+    expect(await screen.findByTestId('home-first-friend')).toBeOnTheScreen();
     expect(screen.getAllByTestId('home-card').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /^Notifications/ })).toBeOnTheScreen();
     expect(screen.queryByTestId('home-season')).toBeNull();
@@ -385,7 +385,7 @@ describe('Home', () => {
     expect(await screen.findByTestId('top-ticket-dot')).toBeOnTheScreen();
   });
 
-  it('has no dot with no reward ready, and says what a card is when there is nothing', async () => {
+  it('has no dot with no reward ready, and says what will show when there is nothing', async () => {
     await openBoard('7.1 Home, a returning customer');
     const home = await dataSource().home();
     jest.spyOn(dataSource(), 'home').mockResolvedValue({
@@ -403,8 +403,7 @@ describe('Home', () => {
     await renderRouter(realApp, { initialUrl: '/home' });
     expect(await screen.findByRole('button', { name: 'Wallet' })).toBeOnTheScreen();
     expect(screen.queryByTestId('ticket-dot')).toBeNull();
-    expect(screen.getByTestId('wallet-empty')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: /café/i }));
+    expect(screen.getByTestId('home-will-show')).toBeOnTheScreen();
     jest.restoreAllMocks();
   });
 });

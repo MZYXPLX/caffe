@@ -1,0 +1,14 @@
+# From Home, where they are at Grove Coffee but not checked in: their card there, and from it the code.
+appId: app.thecommotion.staging
+---
+- extendedWaitUntil:
+    visible: {id: 'home-first-.*'}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Grove Coffee, .* punches.*'
+    centerElement: true
+- tapOn: 'Grove Coffee, .* punches.*'
+- extendedWaitUntil:
+    visible: {id: card-check-in}
+    timeout: 15000
+- tapOn: {id: card-check-in}

@@ -6,11 +6,13 @@ import { Tabs } from 'expo-router/js-tabs';
 
 import { AppTabBar } from '../../components/AppTabBar';
 import { gateTabScreen } from '../../components/FirstVersionGate';
+import { useTellsWhere } from '../../lib/openCafeOnMap';
 import { colors } from '../../theme';
 
 export const unstable_settings = { anchor: 'explore' };
 
 export default function TabsLayout() {
+  useTellsWhere();
   return (
     <Tabs
       backBehavior="initialRoute"

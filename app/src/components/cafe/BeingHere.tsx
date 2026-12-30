@@ -16,8 +16,8 @@ import { CountFace, FriendFace } from '../map/FriendFace';
 import { Button, Icon, PressableScale, Text, useLargeText } from '../ui';
 
 const YOURE_IN = "You're checked in";
-/** The words on the button of 9.5, and what the quiet link of 9.8 does. */
-const ALLOW = "Allow friends to see you're here";
+/** The words on the button of 9.5, and what the quiet link of 9.8 and Home does. */
+export const ALLOW = "Allow friends to see you're here";
 
 /** A line of small text is 20 tall: a tap on it counts over 48. */
 const SLOP = { top: 14, bottom: 14 };
@@ -146,7 +146,7 @@ export function HereLine({
 }
 
 /** "Sana is here", or with the person among them; it opens the page of the friend it names first. */
-function FriendsHere({ at }: { at: AtCafe }) {
+export function FriendsHere({ at }: { at: AtCafe }) {
   const router = useRouter();
   const { person } = at.friends[0]!;
   const seen = isSeen(at);
@@ -168,11 +168,14 @@ function FriendsHere({ at }: { at: AtCafe }) {
   );
 }
 
-function Left({ at, here }: { at: AtCafe; here: Pick<BeingHere, 'leave'> }) {
+export function Left({ at, here }: { at: AtCafe; here: Pick<BeingHere, 'leave'> }) {
+  const { name } = at.mine!.cafe;
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={`I've left. Friends stop seeing you at ${at.mine!.cafe.name}`}
+      accessibilityLabel={
+        isSeen(at) ? `I've left. Friends stop seeing you at ${name}` : `I've left ${name}`
+      }
       hitSlop={SLOP}
       onPress={() => void here.leave()}
       style={styles.left}

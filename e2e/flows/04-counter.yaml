@@ -3,7 +3,8 @@ appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - runFlow: common/home.yaml
-- assertVisible: '4 of 6|(Grove Coffee, .*, )?4 of 6 punches, .*'
+- scrollUntilVisible:
+    element: 'Grove Coffee, 4 of 6 punches.*'
 - runFlow: common/counter-shift.yaml
 - tapOn: {id: scanner-simulate}
 - extendedWaitUntil:
@@ -42,4 +43,5 @@ appId: app.thecommotion.staging
     visible: {id: explore}
     timeout: 15000
 - runFlow: common/home.yaml
-- assertVisible: '4 of 6|(Grove Coffee, .*, )?4 of 6 punches, .*'
+- scrollUntilVisible:
+    element: 'Grove Coffee, 4 of 6 punches.*'

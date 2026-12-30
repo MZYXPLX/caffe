@@ -19,7 +19,7 @@ appId: app.thecommotion.staging
 - tapOn: 'First version'
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home-check-in}
+    visible: {id: 'home-first-.*'}
     timeout: 15000
 # Four tabs, the ticket and the bell. The wallet is no tab, and the Leaderboard is hidden
 # (LEADERBOARD_SHOWN in app/src/lib/firstVersion.ts).
@@ -218,7 +218,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home-check-in}
+    visible: {id: 'home-first-.*'}
     timeout: 15000
 - assertVisible: {id: tab-bar}
 # Switched off, the whole app is back, still without the Leaderboard.

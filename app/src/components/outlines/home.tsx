@@ -1,135 +1,100 @@
-import { useWindowDimensions, View, type ViewStyle } from 'react-native';
+import type { ReactNode } from 'react';
+import { useWindowDimensions, View } from 'react-native';
 
-import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
-import { colors, home, screenGutter, space } from '../../theme';
-import { cafeOnStreetHeight, streetIconAt, styles as street } from '../home/CafeOnStreet';
-import { styles as cards } from '../home/CardsSection';
-import { styles as challenge } from '../home/ChallengeSection';
-import { styles as checkIn } from '../home/CheckInSection';
-import { styles as event } from '../home/EventSection';
-import { styles as header } from '../home/HomeHeader';
-import { styles as rewards } from '../home/RewardsSection';
-import { styles as section } from '../home/shared';
-import { useLargeText } from '../ui/textScale';
-import {
-  Building,
-  BuildingAt,
-  ButtonPlace,
-  ChipPlace,
-  CupRow,
-  IconPlace,
-  Line,
-  Mark,
-  Outline,
-} from './parts';
+import { screenGutter, space } from '../../theme';
+import { sceneAt, StreetOf, styles as scene } from '../home/HomeScene';
+import { styles as rows } from '../home/rows';
+import { useLargeText } from '../ui';
+import { Building, BuildingAt, CupRow, IconPlace, Line, Mark, Outline } from './parts';
 
-/** What stands beside the picture of a reward or an event. */
-const RowWords = ({ style }: { style: ViewStyle }) => (
-  <>
-    <View style={style}>
-      <Line width="62%" />
-      <Line variant="small" width="88%" large={2} />
-    </View>
-    <IconPlace />
-  </>
-);
-
-/**
- * Under the bar (7.1), for somebody who comes back: the greeting, the nearest café on its street, a
- * reward that is ready, the next event and their cards, with a challenge once those show.
- */
-export function HomeOutline() {
-  const { width, fontScale } = useWindowDimensions();
-  const wide = width - 2 * screenGutter(width);
-  const tile = Math.round(home.cardTileWidth * Math.min(home.maxTileScale, Math.max(1, fontScale)));
+/** The scene while it is not known what comes first: a café on its street, and its two lines. */
+export function SceneOutline() {
   return (
-    <Outline name="Home" style={{ gap: space[6] }}>
-      <View style={header.greeting}>
-        <Line variant="headline" width="86%" large={2} />
-        <Line variant="small" width="56%" />
-      </View>
-      <View style={checkIn.section}>
-        <View style={[street.scene, { width: wide, height: cafeOnStreetHeight(wide) }]}>
-          <BuildingAt at={streetIconAt(wide)} />
-        </View>
-        <View style={checkIn.body}>
-          <View style={checkIn.where}>
-            <View style={checkIn.pin}>
-              <IconPlace />
-            </View>
-            <View style={checkIn.words}>
-              <Line width="78%" large={2} />
-              <CupRow />
-              <Line variant="small" width={72} />
-            </View>
-          </View>
-          <ButtonPlace words={148} />
-        </View>
-      </View>
-      <View style={section.section}>
-        <View style={section.header}>
-          <Line variant="section" width={132} />
-        </View>
-        <View style={[section.card, rewards.reward, { borderColor: colors.surface }]}>
-          <View style={[rewards.tile, rewards.tileEmpty]} />
-          <RowWords style={rewards.words} />
-        </View>
-      </View>
-      <View style={section.section}>
-        <View style={section.header}>
-          <Line variant="section" width={140} />
-        </View>
-        <View style={[section.card, event.row]}>
-          <Mark size="card" />
-          <RowWords style={event.words} />
-        </View>
-      </View>
-      <View style={section.section}>
-        <View style={section.header}>
-          <Line variant="section" width={104} />
-          <View style={section.link}>
-            <Line variant="small" width={68} />
-          </View>
-        </View>
-        <View style={[cards.row, { flexDirection: 'row' }]}>
-          {[0, 1].map((i) => (
-            <View key={i} style={[section.card, cards.tile, cards.inRow, { width: tile }]}>
-              <Building width={home.cardTileHut} style={cards.hut} />
-              <View style={cards.name}>
-                <Line variant="section" large={2} />
-                <Line variant="label" width="70%" />
-              </View>
-              <CupRow />
-            </View>
-          ))}
-        </View>
-      </View>
-      {LEADERBOARD_SHOWN ? <ChallengePlace /> : null}
+    <Outline name="What is on now">
+      <Scene />
     </Outline>
   );
 }
 
-function ChallengePlace() {
-  const large = useLargeText();
+function Scene() {
+  const { width } = useWindowDimensions();
+  const gutter = screenGutter(width);
+  const at = sceneAt(width, 'out');
   return (
-    <View style={section.section}>
-      <View style={section.header}>
-        <Line variant="section" width={108} />
-        <View style={section.link}>
-          <Line variant="small" width={36} />
-        </View>
+    <View style={[scene.scene, { minHeight: at.height, marginHorizontal: -gutter }]}>
+      <View style={[scene.picture, { height: at.height }]}>
+        <StreetOf width={width} size="out" />
+        <BuildingAt at={at.icon} />
       </View>
-      <View style={[section.card, challenge.card]}>
-        <View style={[challenge.top, large ? challenge.stacked : null]}>
-          <Line width="100%" lines={2} large={3} style={large ? null : challenge.title} />
-          <ChipPlace xp words={44} />
-        </View>
-        <View style={challenge.track} />
-        <View style={challenge.foot}>
-          <Line variant="small" width={76} />
-          <Line variant="small" width={80} />
-        </View>
+      <View style={[scene.words, { marginTop: at.words, marginHorizontal: gutter }]}>
+        <Line variant="code" width="72%" large={2} />
+        <Line variant="small" width="52%" />
       </View>
     </View>
+  );
+}
+
+/** One row, with the arrow at its end or "Ticket" beside it, under it with large text. */
+function RowPlace({
+  first,
+  picture,
+  ticket = false,
+  children,
+}: {
+  first: boolean;
+  picture: ReactNode;
+  ticket?: boolean;
+  children: ReactNode;
+}) {
+  const large = useLargeText();
+  return (
+    <View style={[rows.line, first ? null : rows.divided, large ? rows.wraps : null]}>
+      <View style={[rows.row, large ? rows.whole : null]}>
+        <View style={rows.picture}>{picture}</View>
+        <View style={rows.words}>{children}</View>
+        {ticket ? null : <IconPlace />}
+      </View>
+      {ticket ? (
+        <View style={[rows.ticket, large ? rows.ticketUnder : null]}>
+          <Line variant="small" width={40} />
+          <IconPlace size="small" />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Home for somebody who comes back (7.35): a scene, two rows, and two cards under their title. */
+export function HomeOutline() {
+  return (
+    <Outline name="Home" style={{ gap: space[6] }}>
+      <Scene />
+      <View>
+        {[false, true].map((event) => (
+          <RowPlace
+            key={String(event)}
+            first={!event}
+            picture={event ? <Mark size="card" /> : <Building width={60} />}
+            ticket={event}
+          >
+            <Line width="84%" large={2} />
+            <Line variant="small" width="64%" />
+            <Line variant="small" width="44%" />
+          </RowPlace>
+        ))}
+      </View>
+      <View>
+        <View style={rows.header}>
+          <Line variant="section" width={104} />
+          <Line variant="small" width={36} />
+        </View>
+        {[0, 1].map((i) => (
+          <RowPlace key={i} first={i === 0} picture={<Building width={60} />}>
+            <Line width="44%" />
+            <CupRow />
+          </RowPlace>
+        ))}
+      </View>
+    </Outline>
   );
 }

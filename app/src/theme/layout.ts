@@ -229,11 +229,6 @@ export const HEADING_MAX_FONT_SCALE = 1.5;
 export const home = {
   /** Initials circle and the tile behind the reward icon. */
   avatar: 40,
-  /** A punch card tile in the row of cards. It widens with large text, up to 150%. */
-  cardTileWidth: 176,
-  cardTileMinHeight: 132,
-  cardTileHut: 48,
-  maxTileScale: 1.5,
   progressHeight: 8,
   /** The narrowest a column of words gets before it takes its own line. */
   textColumn: 160,

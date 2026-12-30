@@ -3,12 +3,13 @@ appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - runFlow: common/home.yaml
-- assertVisible: '4 of 6|(Grove Coffee, .*, )?4 of 6 punches, .*'
+- scrollUntilVisible:
+    element: 'Grove Coffee, 4 of 6 punches.*'
 # First with nobody scanning, so the code stays up to be checked.
 - runFlow: common/preview-barista.yaml
 - tapOn: '0'
 - runFlow: common/back.yaml
-- tapOn: {id: check-in}
+- runFlow: common/show-card.yaml
 - extendedWaitUntil:
     visible: {id: check-in-pass}
     timeout: 15000
@@ -24,12 +25,17 @@ appId: app.thecommotion.staging
     element: {id: pass-close}
     direction: UP
 - tapOn: {id: pass-close}
-- assertVisible: '4 of 6|(Grove Coffee, .*, )?4 of 6 punches, .*'
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- runFlow: common/back.yaml
+- scrollUntilVisible:
+    element: 'Grove Coffee, 4 of 6 punches.*'
 # Then the barista scans one drink.
 - runFlow: common/preview-barista.yaml
 - tapOn: '1'
 - runFlow: common/back.yaml
-- tapOn: {id: check-in}
+- runFlow: common/show-card.yaml
 - extendedWaitUntil:
     visible: {id: check-in-success}
     timeout: 30000
@@ -40,6 +46,8 @@ appId: app.thecommotion.staging
     element: {id: success-done}
 - tapOn: {id: success-done}
 - extendedWaitUntil:
-    visible: {id: home}
+    visible: {id: card-detail}
     timeout: 15000
-- assertVisible: '5 of 6|(Grove Coffee, .*, )?5 of 6 punches, .*'
+- runFlow: common/back.yaml
+- scrollUntilVisible:
+    element: 'Grove Coffee, 5 of 6 punches.*'

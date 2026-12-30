@@ -27,7 +27,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: home}
     timeout: 15000
-- assertVisible: '.*, Sana\.'
+- assertVisible: '.*, Sana'
 - assertNotVisible: {id: home-signed-out}
 - assertNotVisible: {id: home-card}
 - runFlow: common/signed-out.yaml
@@ -38,7 +38,7 @@ appId: app.thecommotion.staging
 - tapOn: {id: continue-google}
 - runFlow: common/verify-not-now.yaml
 - extendedWaitUntil:
-    visible: '.*, Mina\.'
+    visible: '.*, Mina'
     timeout: 15000
 - assertNotVisible: {id: sign-in-name}
 - assertNotVisible: {id: home-signed-out}

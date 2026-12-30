@@ -120,7 +120,9 @@ describe.each([1, 2])('360 wide, text at %s', (fontScale) => {
   });
 
   it.each([
-    ['7.1 Home, a returning customer', 'home-check-in'],
+    ['7.1 Home, a returning customer', 'home'],
+    ['7.1 Home, checked in at a café', 'home-first-here'],
+    ['7.35 Home, an ordinary evening', 'home-first-friend'],
     ['7.1 Home, not near a café', 'home'],
     ['7.2 Home, the first day', 'home'],
     ['7.1 Home, nobody signed in', 'home-signed-out'],

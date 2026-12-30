@@ -63,6 +63,20 @@ async function readTonight(hosting: boolean) {
   }));
 }
 
+/** An afternoon away from a café with nobody out and no event: what is left is a reward, or the nearest café. */
+async function nothingOn({ reward }: { reward: boolean }) {
+  await setLocation(SPOT);
+  await setTimeOfDay(minutes(14, 30));
+  await friendsAt('', 0);
+  updateWorld(({ communities, loyalty }) => ({
+    communities: {
+      ...communities,
+      rsvps: communities.rsvps.filter((r) => r.userId !== AYESHA.id),
+    },
+    loyalty: reward ? loyalty : { ...loyalty, rewards: [] },
+  }));
+}
+
 /** Signed out, so the invite's sign-in runs as it would on Hira's own phone. */
 const signedOut = () => simSignOut();
 
@@ -222,6 +236,16 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
       // The map's start place: Grove 4 min, Lantern 9 min, as on the board.
       board('7.1 Home, not near a café', () => setLocation({ kind: 'spot' }), home),
       board('7.1 Home, nobody signed in', signedOut, home),
+      board('7.1 Home, a free drink is ready', () => nothingOn({ reward: true }), home),
+      board('7.1 Home, only the nearest café', () => nothingOn({ reward: false }), home),
+      board(
+        '7.1 Home, location off',
+        async () => {
+          await nothingOn({ reward: false });
+          await setLocation({ kind: 'off' });
+        },
+        home,
+      ),
     ],
   },
   {

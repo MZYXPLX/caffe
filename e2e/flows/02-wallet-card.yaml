@@ -3,7 +3,11 @@ appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - runFlow: common/home.yaml
-- assertVisible: '4 of 6|(Grove Coffee, .*, )?4 of 6 punches, .*'
+- scrollUntilVisible:
+    element: 'Grove Coffee, 4 of 6 punches.*'
+- scrollUntilVisible:
+    element: {id: home-ticket}
+    direction: UP
 # The wallet is no tab: it is the ticket in the top bar.
 - tapOn: {id: home-ticket}
 - extendedWaitUntil:
