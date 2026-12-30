@@ -93,6 +93,7 @@ const ROOT_SCREENS = [
   'verify',
   // Hangouts, and the people in them.
   'hangouts/start',
+  'hangouts/now',
   'hangouts/[id]/index',
   'hangouts/[id]/requests',
   'hangouts/[id]/change',

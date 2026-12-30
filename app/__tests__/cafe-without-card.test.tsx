@@ -74,6 +74,7 @@ const none = () => {};
 const here: BeingHere = {
   mine: null,
   waiting: false,
+  failed: false,
   busy: false,
   problem: null,
   checkIn: async () => null,

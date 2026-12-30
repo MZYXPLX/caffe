@@ -345,9 +345,21 @@ describe('Your hangout is on (21.28 to 21.31)', () => {
     expect(view.getPathname()).toBe('/explore');
   });
 
+  it('does not say it is over when nobody could be asked', async () => {
+    const spy = jest
+      .spyOn(dataSource().checkIn, 'mine')
+      .mockRejectedValue(new Error('No internet'));
+    await board('21.28 Your hangout is on, no internet');
+    expect(screen.getByText(/^Your hangout needs the internet/)).toBeOnTheScreen();
+    expect(screen.queryByText('Your hangout is over')).toBeNull();
+    spy.mockRestore();
+    await act(async () => setConnection('online'));
+    await settle(3000);
+    expect(screen.getByText('Your hangout is on')).toBeOnTheScreen();
+  });
+
   it('stays without internet, and says so when they leave', async () => {
     await board('21.28 Your hangout is on, no internet');
-    // Opened without internet the phone knows nothing of it; with it, it stays as it was.
     expect(screen.queryByText('Your hangout is over')).toBeNull();
     await act(async () => setConnection('online'));
     // Read again while the screen shows.

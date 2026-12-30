@@ -42,6 +42,8 @@ type Form = {
   womenOnly: boolean;
   /** Why the title was refused. */
   titleError: string | null;
+  /** "Start now" was tapped: should no answer come, theirs may be on all the same. */
+  tried: boolean;
   /** The check-in the server says is over. */
   over: string | null;
 };
@@ -51,6 +53,7 @@ const fresh = (n: number | null): Form => ({
   ...START_NOW_FIRST,
   womenOnly: false,
   titleError: null,
+  tried: false,
   over: null,
 });
 
@@ -104,18 +107,18 @@ export function useStartForm({
     router.push(`${HANGOUT_FROM_MAP}${id ? `&id=${encodeURIComponent(id)}` : ''}` as Href);
   };
   // It got there and the answer was lost: the check-in says so when it is read again.
-  const started = n !== null && at.mine?.hangout?.id === form.id;
+  const started = n !== null && form.tried && !busy ? at.mine?.hangout?.id : undefined;
   const open = useRef(show);
   useEffect(() => {
     open.current = show;
   });
   useEffect(() => {
-    if (started) open.current(form.id);
-  }, [started, form.id]);
+    if (started) open.current(started);
+  }, [started]);
 
   const start = () => {
     if (!mine) return;
-    set({ titleError: null });
+    set({ titleError: null, tried: true });
     void act(
       () => hangoutsData().startNow({ id: form.id, checkInId: mine.id, title, people, womenOnly }),
       (page) => {

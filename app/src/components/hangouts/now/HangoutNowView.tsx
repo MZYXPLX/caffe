@@ -2,7 +2,7 @@
 // (21.28), somebody asks to join (21.30), they are coming (21.31), or it is over. The café stays in its place;
 // only who is there and the words change. The cross leads to the map.
 import { ChevronRight, X } from 'lucide-react-native';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -55,6 +55,8 @@ export type HangoutNowProps = {
   error: string | null;
   /** "I've left" did not get through. */
   problem: HereProblem | null;
+  /** What stands for the words while nothing is known. */
+  outline: ReactNode;
   /** Preview only: the card put away. */
   putAway?: boolean;
   onBack: () => void;
@@ -142,7 +144,16 @@ export function HangoutNowView(props: HangoutNowProps) {
           <View style={{ marginTop: ground, paddingHorizontal: screenGutter(window.width) }}>
             <ReadFailed needs="Your hangout needs" />
           </View>
-        ) : asking || state === 'loading' ? null : (
+        ) : state === 'loading' ? (
+          <View
+            style={{
+              paddingTop: ground + HANGOUT_SCENE.words * scale,
+              paddingHorizontal: screenGutter(window.width),
+            }}
+          >
+            {props.outline}
+          </View>
+        ) : asking ? null : (
           <Words
             {...props}
             top={ground + HANGOUT_SCENE.words * scale}
@@ -366,7 +377,7 @@ function Words({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -381,6 +392,10 @@ const styles = StyleSheet.create({
   },
   centre: {
     textAlign: 'center',
+  },
+  /** A grey line of the outline. */
+  middle: {
+    alignSelf: 'center',
   },
   buttons: {
     gap: space[1],

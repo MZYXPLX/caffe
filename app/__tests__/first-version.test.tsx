@@ -112,6 +112,7 @@ const OPEN = [
   'hangouts/[id]/index',
   'hangouts/[id]/report',
   'hangouts/[id]/requests',
+  'hangouts/now',
   'hangouts/start',
   'i/[code]',
   'l/[code]',

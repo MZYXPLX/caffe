@@ -126,6 +126,7 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   'profile/page/edit': [pair('Edit your page', 'your page', '7.23 Edit your page')],
   'profile/page/prompt': [pair('Pick a prompt', 'the prompts', '7.24 Pick a prompt')],
   'profile/page/answer': [pair('Your answer', 'your answer', '7.25 Your answer')],
+  'hangouts/now': [pair('Your hangout is on', 'your hangout', '21.28 Your hangout is on')],
   'hangouts/start': [
     pair('Start a hangout', 'your new hangout', '21.3 Start a hangout, as a woman'),
   ],

@@ -3,7 +3,7 @@
 // is looked at before the button is there (`cafeButtons`); where it is goes no further than that.
 import { uuid } from 'expo';
 import { useRouter } from 'expo-router';
-import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 import {
@@ -46,6 +46,8 @@ export type BeingHere = {
   mine: CheckIn | null;
   /** Nobody has answered yet whether they are checked in. */
   waiting: boolean;
+  /** It could not be asked, and this phone does not know. */
+  failed: boolean;
   /** Something is on its way: a second tap does nothing. */
   busy: boolean;
   problem: HereProblem | null;
@@ -65,10 +67,16 @@ export type BeingHere = {
 /**
  * What a person did last, for every screen that shows it: the map under a café's page has its answer
  * before it is read again. `declined`: the check-in they said "Not now" to. It is not asked again, also
- * when the no did not get through.
+ * when the no did not get through. `hangout`: theirs that is on, from the check-in `of`. A read leaves it
+ * out without internet, and theirs is on all the same.
  */
-type Done = { n: number; mine: CheckIn | null; declined: string | null };
-let done: Done = { n: 0, mine: null, declined: null };
+type Done = {
+  n: number;
+  mine: CheckIn | null;
+  declined: string | null;
+  hangout: { of: string; is: NonNullable<CheckIn['hangout']> } | null;
+};
+let done: Done = { n: 0, mine: null, declined: null, hangout: null };
 const listeners = new Set<() => void>();
 function setDone(next: Partial<Done>) {
   done = { ...done, ...next, n: 'mine' in next ? done.n + 1 : done.n };
@@ -84,6 +92,12 @@ const lastDone = () => done;
 
 /** They started a hangout here: every screen knows before it reads again. The check-in lasts as long. */
 export const hangoutStarted = (mine: CheckIn) => setDone({ mine });
+
+function keepHangout({ id, hangout }: CheckIn) {
+  if (done.hangout?.is.id !== hangout?.id) {
+    setDone({ hangout: hangout ? { of: id, is: hangout } : null });
+  }
+}
 
 const say = (words: string) => AccessibilityInfo.announceForAccessibility(words);
 
@@ -108,11 +122,20 @@ export function useBeingHere(): BeingHere {
   const running = useRef(false);
 
   const on = now.mine && now.mine.on && Date.parse(now.mine.until) > dataNow().getTime();
+  const said =
+    on && now.mine!.share === null && now.mine!.id === last.declined
+      ? { ...now.mine!, share: false }
+      : now.mine;
+  const kept = noInternet() && last.hangout?.of === said?.id ? last.hangout : null;
   const mine = !on
     ? null
-    : now.mine!.share === null && now.mine!.id === last.declined
-      ? { ...now.mine!, share: false }
-      : now.mine!;
+    : kept && !said!.hangout
+      ? { ...said!, hangout: { ...kept!.is, waiting: 0 } }
+      : said;
+  const { mine: heard } = now;
+  useEffect(() => {
+    if (heard && !noInternet()) keepHangout(heard);
+  }, [heard]);
 
   async function once<T>(otherwise: T, job: () => Promise<T>): Promise<T> {
     if (running.current) return otherwise;
@@ -179,6 +202,7 @@ export function useBeingHere(): BeingHere {
   return {
     mine,
     waiting: loaded.status === 'loading' && now.mine === null,
+    failed: mine === null && (loaded.status === 'error' || noInternet()),
     busy,
     problem,
     checkIn: async (cafe) => {
