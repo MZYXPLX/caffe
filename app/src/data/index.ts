@@ -328,7 +328,11 @@ export function useRewardDigits(rewardId: string | undefined, watching: boolean)
       }
       clearTimeout(again);
       // Digits that are known stay until they end, also when asking again fails.
-      again = setTimeout(() => void ask(), got ? got.askAgainIn * 1000 : DIGITS_RETRY_MS);
+      // 0 is less than a second, in which the server still gives the same ones.
+      again = setTimeout(
+        () => void ask(),
+        got ? Math.max(got.askAgainIn, 1) * 1000 : DIGITS_RETRY_MS,
+      );
     };
     void ask();
     const stopBack = onBackOnline(() => void ask());

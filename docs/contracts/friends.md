@@ -97,8 +97,9 @@ The rules:
 - A punch that was shared cannot be shared again, by anybody.
 - The punches on the running card go first. If there are not enough, the newest full card opens again and its reward goes away. A punch in a card whose reward was collected cannot be shared.
 - The friend's card fills and gives a reward as usual.
-- Somebody who works at any café of the brand cannot get its punches.
-- A share cannot be taken back by the payer. When the barista undoes the order, its shared punches come back from the friends. Both read "A visit was undone at Example Coffee": the payer always, and each friend whose card lost punches. A friend who had used all of them in a reward keeps the drink, loses nothing and is told nothing. The order stays closed.
+- Somebody who works at any café of the brand cannot get its punches. Nobody is told that, or why: they are not in the list, and asking for them is refused as for somebody who is no friend.
+- A share cannot be taken back by the payer. When the barista undoes the order, its shared punches come back from the friends. Both read "A visit was undone at Example Coffee": the payer always, and each friend whose card lost punches. A friend who had used all of them in a reward keeps the drink, loses nothing and is told nothing. When a reward goes with it, of the payer or of a friend, "Your reward is ready at Example Coffee" goes from that person's list, with a push of it that waits, and their notice of the undo ends with "Your reward went with it." The order stays closed.
+- **Who is named.** One rule for the notice, the push and every list (`private.share_name`): the other person of a share is named while the two are friends. Who hid the other reads "A friend" (`person` null); who was hidden still reads the name, so they cannot tell. When a friend is removed, blocked or leaves, the name goes from old notices, from a push that waits and from the lists, in the same way each time, so a missing name does not say which. Friends again, or an account that is put back: the name comes back. Somebody who gave no name is "A friend" too.
 
 ### Refusals
 
@@ -112,8 +113,7 @@ An error. Decide by the code and by `details`, never by the message. Nothing was
 | `CF240` | `already_shared` | Something of this order was shared before. |
 | `CF111` | `too_late` | The 24 hours are over. |
 | `CF112` | `not_enough` | Fewer punches are left to share than were asked for. |
-| `CF113` | `not_friends` | One of them is not a friend (any more). |
-| `CF114` | `cannot_receive` | One of them cannot get punches from this café. |
+| `CF113` | `not_friends` | One of them is not a friend (any more), or cannot get punches from this café. The two are not told apart, so do not say which: load the options again. |
 | `22023` | `shares`, `yourself`, `request` | A value the app should not have sent. |
 
 ### `my_shareable_orders()`
@@ -154,8 +154,8 @@ One order as above, with who can get its punches, who got some, and what sharing
 - `after` has a row for each number from 1 to `can_share`: the payer's card after sharing so many, and the rewards that go away. Sharing works it out with the same function (`private.plan_share`), so the warning can stand on the screen without another question, and `loses` of the chosen row is what `share_punches` wants. `[]` when nothing can be shared.
 - `shares` has `{"id", "person", "punches", "at"}` for each friend who got some.
 
-- `friends` is by name. Leave out those with `can_receive` false, and never say why. Nobody left: "None of your friends can get punches from this café."
-- `person` in `shares` is null when they left, or when either blocked the other.
+- `friends` is by name, and has only those who can get the punches. `can_receive` is always true; it is there for an app from before 31 Dec 2026, which looks at it. `[]` says no more than that: the same for somebody without friends and for somebody whose friends all work there. "None of your friends can get punches from this café."
+- `person` in `shares` is null when nobody is named ("Who is named" above).
 - An undone or older order still opens, with `can_share` 0. `P0002` for one that is not theirs.
 
 ### `share_preview(p_visit_id uuid, p_shares jsonb)`
@@ -194,7 +194,7 @@ What sharing would do, with these people: the refusals about them too. It writes
 
 The friend gets a notice of the kind `punches`, with the target `{"screen": "card", "cafeId"}` or `{"screen": "reward", "cafeId", "rewardId"}`, and `reward_ready` when it filled the card.
 
-- "Sara sent you 2 punches at Example Coffee", and under it "4 more for your reward.", in the list and on a locked screen. It says "A friend" when the payer gave no name, when either hid or blocked the other, and once the payer has left. A block after it, or the payer leaving, takes the name out of the list and out of a push that has not gone yet.
+- "Sara sent you 2 punches at Example Coffee", and under it "4 more for your reward.", in the list and on a locked screen. It says "A friend" when nobody is named ("Who is named" above), also when that comes later: in the list, and in a push that has not gone yet.
 
 ### `my_punch_shares(p_brand_id uuid default null)`
 
@@ -210,7 +210,7 @@ What the person gave and got, the newest first, at most 100. For the card's hist
 
 - `way` is `given` or `received`. `visit_id` is there only for `given`.
 - `taken_back`: how many of them came back when the order was undone.
-- `person` is null when they left, or when either blocked the other.
+- `person` is null when nobody is named ("Who is named" above).
 
 ### What other readers see
 

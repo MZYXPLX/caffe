@@ -57,15 +57,17 @@ const joined = (world: World, id: string) =>
         : [];
     });
 
+/** `by` hid this person, on their page or beside a review. */
+export const hasHidden = (world: World, by: string, id: string): boolean =>
+  (world.pages.hidden[by] ?? []).includes(id) ||
+  (world.reviews.hiddenAuthors[by] ?? []).includes(id);
+
 /** Either of the two hid or blocked the other. */
 export function apart(world: World, a: string, b: string): boolean {
-  const { hidden, blocks } = world.pages;
-  const hid = (by: string, id: string) =>
-    (hidden[by] ?? []).includes(id) || (world.reviews.hiddenAuthors[by] ?? []).includes(id);
   return (
-    hid(a, b) ||
-    hid(b, a) ||
-    blocks.some((x) => (x.by === a && x.id === b) || (x.by === b && x.id === a))
+    hasHidden(world, a, b) ||
+    hasHidden(world, b, a) ||
+    world.pages.blocks.some((x) => (x.by === a && x.id === b) || (x.by === b && x.id === a))
   );
 }
 

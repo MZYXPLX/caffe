@@ -337,6 +337,15 @@ async function checkInVisit(
   visit: VisitRow,
   place: { cafe: CafeRow; brand: BrandRow },
 ): Promise<CheckInVisit> {
+  // The barista's name is asked for with the rest and taken if it is there by then: the punches
+  // land without waiting for it.
+  const barista = { name: null as string | null };
+  db.rpc('my_visit_baristas').then(
+    ({ data }) => {
+      barista.name = data?.find((b) => b.visit_id === visit.id)?.given_by ?? null;
+    },
+    () => {},
+  );
   const [card, ledger, xp, board] = await Promise.all([
     cardAt(db, userId, place.brand.id),
     db
@@ -370,6 +379,7 @@ async function checkInVisit(
     visit,
     ...place,
     card,
+    by: barista.name,
     ledger: rows(ledger),
     xp: xpRows,
     seasonTotal,

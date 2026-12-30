@@ -15,6 +15,7 @@ import type {
   Side,
   SimMessage,
   SimPush,
+  SimReward,
 } from '../types';
 import { brandById } from './loyalty';
 
@@ -103,6 +104,15 @@ export const rewardReadyWords = (cafeId: string, item: string, rewardId: string)
   link: rewardHref(cafeId, rewardId),
 });
 
+/** Without what was said of rewards that an undo took back: "Your reward is ready" is not true any more. */
+const withoutRewards = (inbox: InboxPart, rewardIds: readonly string[]): InboxPart => ({
+  ...inbox,
+  pushes: inbox.pushes.filter(
+    (p) =>
+      !((p.kind === 'reward' || p.kind === 'expiring') && p.about && rewardIds.includes(p.about)),
+  ),
+});
+
 /** The pushes a recorded visit sends its customer (7.9): the punches, and one for each full card. */
 export function visitPushes(
   inbox: InboxPart,
@@ -165,27 +175,34 @@ export function redeemedPush(
 }
 
 /** What an undo took, in the server's words (private.undone_words). */
-const undoneWords = (drinks: number) => {
+export const undoneWords = (drinks: number) => {
   const punches = `${drinks} ${punchWord(drinks)}`;
   if (LEADERBOARD_SHOWN) return `${punches} and the XP from that visit were taken off.`;
   if (drinks === 0) return 'No punches came with that visit, so none were taken off.';
   return `${punches} from that visit ${drinks === 1 ? 'was' : 'were'} taken off.`;
 };
 
-/** The push when a barista undoes a visit. */
+/**
+ * The push when a barista undoes a visit, to the customer and to a friend whose punches went back. `took` is what went off
+ * their card and `went` the rewards that the undo took back, of anybody: those of this person leave their list, and the
+ * push says that they went.
+ */
 export function undonePush(
   inbox: InboxPart,
-  visit: { userId: string; cafeId: string; drinks: number },
+  { userId, cafeId, took }: { userId: string; cafeId: string; took: string },
+  went: readonly SimReward[],
   now: number,
 ): InboxPart {
+  const ids = went.filter((r) => r.userId === userId).map((r) => r.id);
+  const reward = ids.length ? ` Your ${ids.length === 1 ? 'reward' : 'rewards'} went with it.` : '';
   return sendPush(
-    inbox,
+    withoutRewards(inbox, ids),
     {
-      userId: visit.userId,
+      userId,
       kind: 'undone',
-      title: `A visit was undone at ${cafeName(visit.cafeId)}`,
-      body: undoneWords(visit.drinks),
-      link: cardHref(visit.cafeId),
+      title: `A visit was undone at ${cafeName(cafeId)}`,
+      body: `${took}${reward}`,
+      link: cardHref(cafeId),
     },
     now,
   );
