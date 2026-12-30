@@ -102,6 +102,8 @@ export type StaffPreview = {
   drinks?: number;
   /** What to tap on the result. */
   then?: 'add' | 'redeem';
+  /** Taps it a second time, after a first try that got no answer. */
+  again?: boolean;
   /** As if the phone had refused the camera. */
   cameraOff?: boolean;
   /** The last visit this phone recorded, and what of it to show: nothing leaves the scanner. */

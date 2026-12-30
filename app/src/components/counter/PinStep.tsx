@@ -16,7 +16,7 @@ import { useCounterNow, type CounterSource } from '../../lib/counterSource';
 import { haptics } from '../../lib/haptics';
 import { buttonHeight, space } from '../../theme';
 import { PIN_LENGTH, PinDots, PinPad } from '../PinPad';
-import { Body, Button, Icon, Text } from '../ui';
+import { Body, Button, Icon, Text, useLargeText } from '../ui';
 import { CounterPage } from './CounterPage';
 import { InitialsCircle } from './InitialsCircle';
 
@@ -58,6 +58,7 @@ export function PinStep({
   onRefused: (why: 'notStaff' | 'notOwner') => void;
 }) {
   const { height } = useWindowDimensions();
+  const large = useLargeText();
   const [pin, setPin] = useState('');
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -135,6 +136,12 @@ export function PinStep({
   }
 
   const stuck = blocked || noPin;
+  const otherWay =
+    turnsOff && !stuck ? (
+      <Body small color="textMuted" style={styles.hint}>
+        {turnOffCopy.otherWay}
+      </Body>
+    ) : null;
   return (
     <CounterPage
       testID="counter"
@@ -143,8 +150,10 @@ export function PinStep({
       onBack={onBack}
       onActivity={onActivity}
       top={space[2]}
+      pinned
       footer={
-        // The pad stands near the foot of the screen, in reach of the thumb (15.9).
+        // The pad stands at the foot of the screen, in reach of the thumb (15.9), also with the
+        // largest text: then the words are above it, and they scroll.
         <>
           {noPin ? null : (
             <PinPad
@@ -166,10 +175,10 @@ export function PinStep({
               label="Back to names"
               onPress={onBack}
             />
-          ) : turnsOff ? (
-            <Body small color="textMuted" style={styles.hint}>
-              {turnOffCopy.otherWay}
-            </Body>
+          ) : otherWay ? (
+            large ? null : (
+              otherWay
+            )
           ) : height >= ROOMY_HEIGHT ? (
             // The pad stays where it is when the button comes.
             <View style={styles.room} />
@@ -187,6 +196,7 @@ export function PinStep({
         {noPin ? null : <PinDots testID="pin-pad-dots" label={who} value={pin} hidden={blocked} />}
       </View>
       <View style={styles.message}>{message}</View>
+      {large ? otherWay : null}
     </CounterPage>
   );
 }

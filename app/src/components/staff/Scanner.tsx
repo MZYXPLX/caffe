@@ -1,12 +1,13 @@
-// The shift's home screen (canvas 12): the camera reads the customer's check-in code. QR codes
-// only, and only while this screen is what the phone shows. Under the camera: add a customer by
-// number, undo the last punch while it can be undone, and end the shift.
+// The shift's home screen (16.1): the camera reads the customer's code. QR codes only, and only
+// while this screen is what the phone shows. Under the camera: undo the last punch while it can be
+// undone, and end the shift. Those stay in reach whatever the text size; the camera gives way.
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { usePathname } from 'expo-router';
 import {
   CalendarPlus,
   CameraOff,
   Check,
+  CircleAlert,
   Flashlight,
   FlashlightOff,
   LogOut,
@@ -40,8 +41,11 @@ import { focusRingStyle, useFocusRing } from '../ui/focus';
 import { FadeIn, StaffFrame, type StaffScreen } from './StaffFrame';
 import { useUndoMinutes } from './useUndoMinutes';
 
-/** A line under the camera: pink when it is about punches (an undo), white otherwise. */
-export type ScannerNotice = { text: string; tone: 'pink' | 'text' };
+/**
+ * A line under the camera: pink when it is about punches (an undo), amber for a try that got no
+ * answer, white otherwise.
+ */
+export type ScannerNotice = { text: string; tone: 'pink' | 'text' | 'caution' };
 
 export type ScannerProps = StaffScreen & {
   /** Who is on shift, in full. */
@@ -52,6 +56,9 @@ export type ScannerProps = StaffScreen & {
   notice?: ScannerNotice;
   /** Opens as if the phone had refused the camera (board 12 of the preview page). */
   cameraOff?: boolean;
+  /** Kept by the shift, so that a dark counter turns it on once and not for every customer. */
+  torch: boolean;
+  onTorch: (on: boolean) => void;
   /** Called once with the text of the code read. */
   onScanned: (payload: string) => void;
   onAddCustomer: () => void;
@@ -72,6 +79,8 @@ export function Scanner({
   lastVisit,
   notice,
   cameraOff = false,
+  torch,
+  onTorch,
   onScanned,
   onAddCustomer,
   onOpenUndo,
@@ -100,7 +109,7 @@ export function Scanner({
 
   return (
     <StaffFrame cafeName={cafeName} onActivity={onActivity}>
-      <ScrollView contentContainerStyle={styles.fill} testID="scanner">
+      <View style={styles.flex} testID="scanner">
         <View style={styles.onShift} accessible accessibilityLabel={`${displayName} on shift`}>
           <InitialsCircle name={displayName} size={32} />
           <Body small style={styles.flex}>
@@ -112,11 +121,20 @@ export function Scanner({
         </View>
 
         <View style={styles.camera}>
-          {showing ? <LiveCamera off={cameraOff} onRead={handle} onSimulate={onSimulate} /> : null}
+          {showing ? (
+            <LiveCamera
+              off={cameraOff}
+              torch={torch}
+              onTorch={onTorch}
+              onRead={handle}
+              onSimulate={onSimulate}
+            />
+          ) : null}
         </View>
 
-        <View
-          style={[
+        <ScrollView
+          style={styles.actionsRoom}
+          contentContainerStyle={[
             styles.actions,
             { paddingHorizontal: screenGutter(width), paddingBottom: insets.bottom + space[6] },
           ]}
@@ -124,7 +142,11 @@ export function Scanner({
           {notice ? (
             // "Undone. Ayesha's card is back to 4 of 6.", where the undo row was.
             <FadeIn moves={moves} style={styles.notice} testID="scanner-notice">
-              <Icon icon={Check} size="inline" color={notice.tone} />
+              <Icon
+                icon={notice.tone === 'caution' ? CircleAlert : Check}
+                size="inline"
+                color={notice.tone}
+              />
               <Body small style={styles.flex}>
                 {notice.text}
               </Body>
@@ -161,27 +183,30 @@ export function Scanner({
             label="End shift"
             onPress={onEndShift}
           />
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </View>
     </StaffFrame>
   );
 }
 
 /**
  * The camera, its torch and what it says. It is taken down while the scanner is not what the phone
- * shows, so nothing is read and the torch is out; coming back starts it again.
+ * shows, so nothing is read and the torch is out; coming back starts both again.
  */
 function LiveCamera({
   off,
+  torch,
+  onTorch,
   onRead,
   onSimulate,
 }: {
   off: boolean;
+  torch: boolean;
+  onTorch: (on: boolean) => void;
   onRead: (payload: string) => void;
   onSimulate?: () => void;
 }) {
   const [permission, requestPermission, getPermission] = useCameraPermissions();
-  const [torch, setTorch] = useState(false);
   const [failed, setFailed] = useState(false);
   const [drawnOff, setDrawnOff] = useState(off);
   const { width } = useWindowDimensions();
@@ -287,9 +312,14 @@ function LiveCamera({
           <View style={styles.view} />
         )}
         {onSimulate ? <SimulateButton onPress={onSimulate} /> : null}
-        {running ? <TorchButton on={torch} onPress={() => setTorch((v) => !v)} /> : null}
+        {running ? <TorchButton on={torch} onPress={() => onTorch(!torch)} /> : null}
       </View>
-      <View style={[styles.middle, { paddingHorizontal: screenGutter(width) }]}>{middle}</View>
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={[styles.middle, { paddingHorizontal: screenGutter(width) }]}
+      >
+        {middle}
+      </ScrollView>
     </>
   );
 }
@@ -409,9 +439,6 @@ const CORNER = 44;
 const EDGE = 4;
 
 const styles = StyleSheet.create({
-  fill: {
-    flexGrow: 1,
-  },
   flex: {
     flex: 1,
   },
@@ -435,8 +462,8 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line,
   },
   camera: {
-    flexGrow: 1,
-    minHeight: 320,
+    flex: 1,
+    minHeight: 240,
     backgroundColor: colors.mapTile,
   },
   // Large text puts the words on a line above the buttons.
@@ -541,12 +568,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: EDGE,
     borderBottomRightRadius: radii.inner,
   },
-  actions: {
-    gap: 10,
-    paddingTop: space[4],
+  actionsRoom: {
+    flexGrow: 0,
+    flexShrink: 1,
     backgroundColor: colors.bg,
     borderTopWidth: borderWidth.hairline,
     borderTopColor: colors.line,
+  },
+  actions: {
+    gap: 10,
+    paddingTop: space[4],
   },
   notice: {
     flexDirection: 'row',

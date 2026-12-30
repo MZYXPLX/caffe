@@ -52,9 +52,11 @@ export default function CounterScreen() {
         cardName={config.cafeShortName}
         lastVisit={shifts.lastVisit}
         onLastVisit={shifts.setLastVisit}
+        unanswered={shifts.unanswered}
+        onUnanswered={shifts.setUnanswered}
         onActivity={shifts.poke}
         onEndShift={() => shifts.endShift('ended')}
-        onShiftGone={() => shifts.endShift('ended')}
+        onShiftGone={shifts.endShift}
         start={at === startedAt ? {} : previewStaff(params.shift)}
         onStarted={onStarted}
       />

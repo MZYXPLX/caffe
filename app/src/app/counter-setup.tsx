@@ -73,6 +73,7 @@ export default function CounterSetupScreen() {
         testID="counter-setup"
         title="Counter phone"
         onBack={back}
+        pinned
         footer={
           <Button
             testID="counter-setup-button"
@@ -107,6 +108,7 @@ export default function CounterSetupScreen() {
           returnKeyType="done"
           onSubmitEditing={submit}
         />
+        <View style={styles.spacer} />
         {status === 'signedIn' ? (
           <Body small color="textMuted" testID="counter-setup-signed-in">
             You are signed in here. Setting this up signs you out on this phone, and it opens at the
@@ -133,6 +135,7 @@ function Warning({ onYes, onBack }: { onYes: () => void; onBack: () => void }) {
       testID="counter-setup-warning"
       title="Counter phone"
       onBack={onBack}
+      pinned
       footer={
         <>
           <Button testID="counter-setup-yes" label="Make it the counter" onPress={onYes} />
@@ -155,6 +158,9 @@ function Warning({ onYes, onBack }: { onYes: () => void; onBack: () => void }) {
 
 const styles = StyleSheet.create({
   screen: {
+    flex: 1,
+  },
+  spacer: {
     flex: 1,
   },
   loading: {

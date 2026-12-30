@@ -76,6 +76,10 @@ export const counterCopy = {
   noPin: 'No PIN is set for you yet. Ask the Commotion team to set one.',
   notStaff: 'That name is no longer on the staff list.',
   shiftEnded: 'Shift ended.',
+  shiftEndedFirst:
+    'The shift ended first, so that did not go through. Tap your name, then try again.',
+  shiftEndedUnsure:
+    'The shift ended. Tap your name, then scan the code again: their card shows if the last try went through.',
   idle: 'Locked after 10 minutes without use.',
   wrongPin: (attemptsLeft: number) =>
     `Wrong PIN. ${attemptsLeft} ${attemptsLeft === 1 ? 'try' : 'tries'} left before a 5-minute lock.`,

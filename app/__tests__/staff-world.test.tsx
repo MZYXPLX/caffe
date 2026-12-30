@@ -172,7 +172,7 @@ describe('a shift with one phone', () => {
     await simulate('Ayesha Rana');
     await fireEvent.press(await screen.findByTestId('drinks-more'));
     await press('scan-add');
-    await screen.findByText('2 punches, 1 reward ready');
+    await screen.findByText('2 punches, card now 6 of 6, 1 reward ready');
 
     expect(readyAt('ayesha')).toHaveLength(1);
     expect(ayeshas()).toHaveLength(before.visits + 1);
@@ -212,7 +212,7 @@ describe('a shift with one phone', () => {
     jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 31_000);
     await simulate('Ayesha Rana');
     expect(await screen.findByText('Reward ready: 1 free drink')).toBeOnTheScreen();
-    expect(screen.getByText('Grove card full · 6 of 6')).toBeOnTheScreen();
+    expect(screen.getByText('Grove card 0 of 6')).toBeOnTheScreen();
     const waiting = pushesTo('ayesha').length;
     await press('scan-redeem');
     expect(await screen.findByText('Reward redeemed: 1 free drink')).toBeOnTheScreen();
@@ -434,7 +434,7 @@ describe('the staff boards on the preview page', () => {
   const EXPECTED: Record<string, string | RegExp> = {
     '16.1 Scanner': /7 min left/,
     '16.2 Scanner, camera off': 'Commotion needs the camera to scan codes.',
-    '16.3 Scan result': 'Grove card 4 of 6 · 2 more for a reward',
+    '16.3 Scan result': 'Grove card 4 of 6 · 2 more for a free drink',
     '16.4 Scan result, reward ready': 'Reward ready: 1 free drink',
     '16.4 Reward redeemed': 'Reward redeemed: 1 free drink',
     '16.9 Punches added': 'Undo is available for 7 more minutes',
@@ -450,7 +450,7 @@ describe('the staff boards on the preview page', () => {
     '16.11 Undo refused, too late': /^More than 10 minutes have passed/,
     '16.11 Undo refused, newer visit': /^They have had a newer visit since/,
     '16.11 Undo refused, reward used': /^A reward from this visit has been used/,
-    '16.6 Reward already used': /^Reward used on .* at Grove Coffee$/,
+    '16.6 Reward already used': /^Reward used today at .* at Grove Coffee$/,
     '16.6 Reward expired': /^This reward expired on/,
     '16.12 Add a customer': 'Their card starts with 1 punch.',
     '16.12 Add a customer, number too short': 'Type 10 digits starting with 3.',
