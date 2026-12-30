@@ -4,10 +4,12 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
 import type { MapCafe } from '../../data';
+import { type DoorPeople } from '../../lib/beingHere';
 import { hoursStatus } from '../../lib/cafe';
 import { cafeIconHeight } from '../../lib/cafeIcon';
 import { hutTone } from '../../lib/map/cafes';
 import { colors } from '../../theme';
+import { DoorBubbles } from '../map/Bubbles';
 import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
 import { fadedAtTop } from '../map/streets/fade';
 import { sheetMap } from '../map/streets/sheetMap';
@@ -112,7 +114,21 @@ export function CafeOnGround({
   );
 }
 
-export function CafeHero({ cafe, now, width }: { cafe: MapCafe; now: number; width: number }) {
+/** From where the café stands to the bubbles of who is there (8.22). */
+const DOOR = { side: 41, top: -43 };
+
+export function CafeHero({
+  cafe,
+  now,
+  width,
+  people = null,
+}: {
+  cafe: MapCafe;
+  now: number;
+  width: number;
+  /** Friends who are there, and the person once friends can see them. */
+  people?: DoorPeople | null;
+}) {
   const scale = (width / BOARD.width) * ZOOM;
   const { height, icon } = heroAt(width);
   return (
@@ -132,6 +148,18 @@ export function CafeHero({ cafe, now, width }: { cafe: MapCafe; now: number; wid
         closed={hoursStatus(cafe, now) === 'closed'}
         icon={icon}
       />
+      {people ? (
+        <View
+          style={{
+            position: 'absolute',
+            left: width / 2 + (DOOR.side * width) / BOARD.width,
+            top: ((BOARD.ground + DOOR.top) * width) / BOARD.width,
+          }}
+          testID="cafe-hero-people"
+        >
+          <DoorBubbles people={people} />
+        </View>
+      ) : null}
     </View>
   );
 }

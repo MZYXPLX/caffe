@@ -19,6 +19,8 @@ import { CountFace, FriendFace, Round } from './FriendFace';
 
 /** A round with its point under it, in the bubble's own box. */
 export const BUBBLE_SHAPE = 'M10 33.3A17.25 17.25 0 1 1 26 33.3L18 42.5Z';
+/** The second one has no point: only the first stands at the door. */
+const ROUND_SHAPE = 'M0.75 18A17.25 17.25 0 1 1 35.25 18A17.25 17.25 0 1 1 0.75 18Z';
 /** The dark edge that keeps a bubble apart from the lights behind it. */
 const EDGE = 2;
 /** 9.5: what friends would see, before the answer. */
@@ -52,7 +54,6 @@ export const Bubbles = memo(function Bubbles({
   pos: SharedValue<number>;
   testID: string;
 }) {
-  const { you, friend, more } = people;
   const shown = useSharedValue(0);
   useEffect(() => {
     shown.set(fadeTo(1));
@@ -64,21 +65,6 @@ export const Bubbles = memo(function Bubbles({
     const amount = asideAmount(top, BUBBLE.height, buttons);
     return { opacity: shown.value, transform: [{ translateX: aside * amount }] };
   });
-  const faces = [
-    you ? <You key="you" asking={you === 'asking'} /> : null,
-    friend ? (
-      <Bubble key="friend">
-        <FriendFace friend={friend} size="map" />
-      </Bubble>
-    ) : null,
-    more > 0 ? (
-      <Bubble key="more">
-        <CountFace more={more} size="map" />
-      </Bubble>
-    ) : null,
-  ].filter((face) => face !== null);
-  const two = faces.length > 1;
-  const at = (i: number) => (two && (i === 1) !== place.mirrored ? BUBBLE.next : 0);
   return (
     <Animated.View
       testID={testID}
@@ -92,17 +78,45 @@ export const Bubbles = memo(function Bubbles({
         look,
       ]}
     >
-      {/* The first stands in front of the second. */}
-      {faces
-        .map((face, i) => (
-          <View key={face.key} style={[styles.bubble, { left: at(i) }]}>
-            {face}
-          </View>
-        ))
-        .reverse()}
+      <DoorBubbles people={people} mirrored={place.mirrored} />
     </Animated.View>
   );
 });
+
+/** One or two bubbles side by side, as on the map and beside the café on its page (8.22). */
+export function DoorBubbles({
+  people: { you, friend, more },
+  mirrored = false,
+}: {
+  people: DoorPeople;
+  mirrored?: boolean;
+}) {
+  const faces: ((point: boolean) => ReactNode)[] = [];
+  if (you) faces.push(() => <You asking={you === 'asking'} />);
+  if (friend) {
+    faces.push((point) => (
+      <Bubble point={point}>
+        <FriendFace friend={friend} size="map" />
+      </Bubble>
+    ));
+  }
+  if (more > 0) {
+    faces.push((point) => (
+      <Bubble point={point}>
+        <CountFace more={more} size="map" />
+      </Bubble>
+    ));
+  }
+  const at = (i: number) => (faces.length > 1 && (i === 1) !== mirrored ? BUBBLE.next : 0);
+  // The first stands in front of the second.
+  return faces
+    .map((face, i) => (
+      <View key={i} style={[styles.bubble, { left: at(i) }]}>
+        {face(i === 0)}
+      </View>
+    ))
+    .reverse();
+}
 
 function You({ asking }: { asking: boolean }) {
   const word = (
@@ -110,7 +124,7 @@ function You({ asking }: { asking: boolean }) {
       variant="label"
       weight="semibold"
       color={asking ? 'text' : 'onNeon'}
-      maxFontSizeMultiplier={1}
+      allowFontScaling={false}
       style={asking ? styles.asked : undefined}
     >
       You
@@ -141,18 +155,19 @@ function You({ asking }: { asking: boolean }) {
   );
 }
 
-function Bubble({ children }: { children: ReactNode }) {
+function Bubble({ point = true, children }: { point?: boolean; children: ReactNode }) {
+  const shape = point ? BUBBLE_SHAPE : ROUND_SHAPE;
   return (
     <>
       <Shape>
         <Path
-          d={BUBBLE_SHAPE}
+          d={shape}
           fill={colors.bg}
           stroke={colors.bg}
           strokeWidth={2 * EDGE}
           strokeLinejoin="round"
         />
-        <Path d={BUBBLE_SHAPE} fill={colors.text} />
+        <Path d={shape} fill={colors.text} />
       </Shape>
       {children}
     </>

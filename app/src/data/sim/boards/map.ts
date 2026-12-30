@@ -117,15 +117,29 @@ export const MAP_SECTIONS: BoardSection[] = [
         },
         () => explore('events'),
       ),
-      ...[1, 2, 3].map((count) =>
-        board(
-          `5.16 Explore, ${count === 1 ? 'a friend' : `${count} friends`} at a café`,
-          async () => {
-            await setLocation(SPOT);
-            await friendsAt(GROVE, count);
-          },
-          () => explore(),
-        ),
+      board(
+        '5.16 Explore, a friend at a café',
+        async () => {
+          await setLocation(SPOT);
+          await friendsAt(GROVE, 1);
+        },
+        () => explore(),
+      ),
+      board(
+        '5.16 Explore, 2 friends at a café',
+        async () => {
+          await setLocation(SPOT);
+          await friendsAt(GROVE, 2);
+        },
+        () => explore(),
+      ),
+      board(
+        '5.16 Explore, 3 friends at a café',
+        async () => {
+          await setLocation(SPOT);
+          await friendsAt(GROVE, 3);
+        },
+        () => explore(),
       ),
       board(
         '5.16 Explore, a friend at a café further away',

@@ -16,7 +16,10 @@ const SIZES = {
 
 type FaceSize = keyof typeof SIZES;
 
-/** The white round. It keeps its size with large text: the words beside it, or the café's own, grow. */
+/**
+ * The white round. It keeps its size with large text, and so does what is in it: the words beside it, or
+ * the café's own, grow. (A most of 1 would still let its line grow, and the letter sink.)
+ */
 export function Round({ size, children }: { size: FaceSize; children: ReactNode }) {
   const px = SIZES[size].size;
   return (
@@ -44,7 +47,7 @@ export function FriendFace({
           onGone={() => setGone(friend.photo)}
         />
       ) : (
-        <Text variant={look.letter} weight="semibold" color="onNeon" maxFontSizeMultiplier={1}>
+        <Text variant={look.letter} weight="semibold" color="onNeon" allowFontScaling={false}>
           {letterOf(friend.name)}
         </Text>
       )}
@@ -59,7 +62,7 @@ export const CountFace = ({ more, size }: { more: number; size: FaceSize }) => (
       weight="semibold"
       color="onNeon"
       tabular
-      maxFontSizeMultiplier={1}
+      allowFontScaling={false}
     >
       {`+${more}`}
     </Text>

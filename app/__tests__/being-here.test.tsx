@@ -284,6 +284,9 @@ describe('friends at a café', () => {
     expect(
       within(screen.getByTestId('cafe-page')).getByText('You and Hira are here'),
     ).toBeOnTheScreen();
+    // And beside the café in its picture (8.22).
+    const picture = screen.getByTestId('cafe-hero-people', { includeHiddenElements: true });
+    expect(within(picture).getByText('H', { includeHiddenElements: true })).toBeTruthy();
     await view.unmount();
   });
 
@@ -310,6 +313,21 @@ describe('friends at a café', () => {
     await board('5.1 Explore, the map');
     expect(screen.queryAllByTestId(/^bubbles-/, { includeHiddenElements: true })).toEqual([]);
     expect(screen.queryByText(/\bhere\b/)).toBeNull();
+  });
+});
+
+describe('with the largest text', () => {
+  afterEach(() => {
+    mockPhone.fontScale = 1;
+  });
+
+  it('says how long in one short line, over the two answers (9.5)', async () => {
+    mockPhone.fontScale = 2;
+    await board('9.5 You just checked in, no friends yet');
+    expect(sheet().getByText('For 2 hours, or until you tap "I\'ve left".')).toBeOnTheScreen();
+    expect(sheet().getAllByTestId('ask-add-friend')).toHaveLength(1);
+    expect(sheet().getByTestId('allow-friends')).toBeOnTheScreen();
+    expect(sheet().getByTestId('allow-not-now')).toBeOnTheScreen();
   });
 });
 

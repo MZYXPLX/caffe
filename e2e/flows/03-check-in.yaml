@@ -35,7 +35,7 @@ appId: app.thecommotion.staging
     timeout: 30000
 - assertVisible: '1 punch added'
 - assertVisible: {id: success-where, text: 'Grove Coffee'}
-- assertVisible: 'Grove Coffee punch card, 5 of 6'
+- assertVisible: 'Grove Coffee punch card, 5 of 6, 1 more for your reward'
 - scrollUntilVisible:
     element: {id: success-done}
 - tapOn: {id: success-done}

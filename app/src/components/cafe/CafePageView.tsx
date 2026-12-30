@@ -17,7 +17,7 @@ import {
   todayText,
   walkText,
 } from '../../lib/cafe';
-import type { AtCafe } from '../../lib/beingHere';
+import { atTheDoor, type AtCafe } from '../../lib/beingHere';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import {
   borderWidth,
@@ -105,7 +105,7 @@ export function CafePageView({
         testID="cafe-page-scroll"
       >
         <View>
-          <CafeHero cafe={cafe} now={clock} width={width} />
+          <CafeHero cafe={cafe} now={clock} width={width} people={atTheDoor(at, false)} />
           <View style={[styles.top, { top: insets.top }]}>
             <TopButton label="Back" onPress={actions.onBack}>
               <Icon icon={ChevronLeft} />

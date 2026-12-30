@@ -174,9 +174,9 @@ export const CAFE_SECTIONS: BoardSection[] = [
         () => explore('selected', FERNHOUSE),
       ),
       board(
-        '8.6 Full café page, a friend is there',
+        '8.22 Full café page, you are here and so is a friend',
         async () => {
-          await setLocation(SPOT);
+          await setLocation(AT_GROVE);
           await friendsAt(GROVE, 1);
         },
         () => explore('page'),

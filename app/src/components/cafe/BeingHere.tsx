@@ -13,7 +13,7 @@ import { space, tapTarget } from '../../theme';
 import type { BeingHere, HereProblem } from '../checkIn/useBeingHere';
 import { ErrorLine } from '../ErrorLine';
 import { CountFace, FriendFace } from '../map/FriendFace';
-import { Button, Icon, PressableScale, Text } from '../ui';
+import { Button, Icon, PressableScale, Text, useLargeText } from '../ui';
 
 const YOURE_IN = "You're checked in";
 /** The words on the button of 9.5, and what the quiet link of 9.8 does. */
@@ -187,6 +187,7 @@ function Left({ at, here }: { at: AtCafe; here: Pick<BeingHere, 'leave'> }) {
 
 /** 9.5: what friends would see. Nobody sees anything before the yes. */
 export function AskFriends({ cafe }: { cafe: Pick<MapCafe, 'name'> }) {
+  const large = useLargeText();
   return (
     <View style={styles.ask} testID="check-in-ask">
       <View style={styles.line}>
@@ -195,14 +196,34 @@ export function AskFriends({ cafe }: { cafe: Pick<MapCafe, 'name'> }) {
           {YOURE_IN}
         </Text>
       </View>
-      <Text color="textMuted">
-        {`Friends would see you at ${cafe.name} for 2 hours, or until you tap "I've left".`}
+      {/* With large text the button says the first half: this has to be read without scrolling. */}
+      <Text variant={large ? 'small' : 'body'} color="textMuted">
+        {large
+          ? 'For 2 hours, or until you tap "I\'ve left".'
+          : `Friends would see you at ${cafe.name} for 2 hours, or until you tap "I've left".`}
       </Text>
+      {large ? <AddFirstFriend /> : null}
     </View>
   );
 }
 
-/** The two answers of 9.5, in place of the café's buttons, and the way to a first friend. */
+/** The way to a first friend, for somebody who has none. */
+function AddFirstFriend() {
+  const router = useRouter();
+  const friends = useFriends();
+  if (friends.status !== 'ready' || friends.data?.length !== 0) return null;
+  return (
+    <Button
+      variant="quiet"
+      size="compact"
+      label="Add a friend"
+      onPress={() => router.push(SCAN_FRIEND_PATH as Href)}
+      testID="ask-add-friend"
+    />
+  );
+}
+
+/** The two answers of 9.5, in place of the café's buttons. */
 export function AskAnswers({
   cafe,
   here,
@@ -212,9 +233,8 @@ export function AskAnswers({
   here: BeingHere;
   onAllow: () => void;
 }) {
-  const router = useRouter();
-  const friends = useFriends();
-  const alone = friends.status === 'ready' && friends.data?.length === 0;
+  // With large text it is under the words, which scroll, so that the two answers stay in view.
+  const large = useLargeText();
   return (
     <View style={styles.answers}>
       <HereProblemLine problem={here.problem} cafeId={cafe.id} />
@@ -225,15 +245,7 @@ export function AskAnswers({
         onPress={() => void here.answer(false)}
         testID="allow-not-now"
       />
-      {alone ? (
-        <Button
-          variant="quiet"
-          size="compact"
-          label="Add a friend"
-          onPress={() => router.push(SCAN_FRIEND_PATH as Href)}
-          testID="ask-add-friend"
-        />
-      ) : null}
+      {large ? null : <AddFirstFriend />}
     </View>
   );
 }
@@ -274,7 +286,7 @@ export function HereProblemLine({
   if (!offline) return <ErrorLine text={text} testID="check-in-error" />;
   return (
     <View style={styles.line} accessible accessibilityRole="alert" testID="check-in-offline">
-      <Icon icon={WifiOff} size="detail" />
+      <Icon icon={WifiOff} size="detail" color="danger" />
       <Text variant="small" style={styles.words}>
         {text}
       </Text>

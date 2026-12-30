@@ -99,12 +99,14 @@ export function PunchCups({
 
   const draw = (state: CupState) => {
     const { full, color, border } = cupLook(state);
+    // One ring at a time: while a punch lands, the ring is its own (9.3).
+    const ring = now && state === 'next' ? cupLook('waiting').border : border;
     return (
       <View
         style={[
           styles.tile,
           { minHeight: tile, borderRadius: tile >= 48 ? radii.inner : radii.chip },
-          border,
+          ring,
         ]}
         testID={`cup-${state}`}
       >

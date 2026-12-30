@@ -412,7 +412,7 @@ export function SuccessView({
               />
               <Button
                 variant="quiet"
-                label="Keep it for later"
+                label={`Keep ${land.rewards === 1 ? 'it' : 'them'} for later`}
                 onPress={onDone}
                 testID="success-done"
               />
