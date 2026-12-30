@@ -1,6 +1,6 @@
 # Contract: check in, and friends at a café
 
-The server half of `docs/LAUNCH-FLOWS.md`, flow 7. Migrations `20270123100000` to `20270123130000`, tests 215 to 221.
+The server half of `docs/LAUNCH-FLOWS.md`, flow 7. Migrations `20270123100000` to `20270123130000`, tests 215 to 222.
 
 **What the server is told is which café, and nothing else.** The phone checks that it is within 150 m. No function here takes a place, no table has one, and nothing writes one in a log.
 
@@ -100,7 +100,7 @@ At a café without a punch card a check-in of the last 30 days gives the right t
 
 Each review has `checked_in`. True: say "Checked in", not a verified visit. It is stored with the review, so it stays when the check-in is deleted and when the café gets its card.
 
-**No hour in somebody else's review**, whichever visit it rests on, for customers and the café's owner alike: `visited_at`, `created_at` and `edited_at` are noon in Lahore of their day (`private.day_only`), in `cafe_reviews`, `owner_reviews`, `owner_review` and `review_to_report`. A person's own review has its real times, except that a check-in is stored as its day alone. The order is that of the times on the server. The team's list of reports has the real times.
+**No hour in somebody else's review**, whichever visit it rests on, for customers and the café's owner alike: `visited_at`, `created_at` and `edited_at` are noon in Lahore of their day (`private.day_only`), in `cafe_reviews`, `owner_reviews`, `owner_review` and `review_to_report`. A person's own review has its real times, except that a check-in is stored as its day alone. The order is that of the times on the server. The team's list of reports has the real times. When a café's score was last counted (`cafe_scores.computed_at`) is not readable any more: it was the minute of its newest review.
 
 What stays: somebody who looks again and again sees that a review appeared, and it may have been written at the table. That is so after a barista's scan too. Writing one is the person's own choice, and it is public.
 
@@ -116,6 +116,8 @@ At a café without a card its check-ins are its visits: for "busy", "popular", `
 - `check_ins_last_hour` is 10 for 10 or more and 0 for fewer: "busy" or not, never how many. The one thing that still shows at once is a café becoming busy, with the tenth person.
 
 Do not add a count of today, or one below 10, to an answer.
+
+**Test 222 holds all of this.** It takes every function and table that the app's roles may use from the catalogue, and asks each one before and after a check-in with "Not now": signed out, and as a stranger, a friend with a chat and a hangout, somebody blocked either way, the café's barista and owner, the organiser of her event, and the team. No answer may differ. After a review only the review and the café's score may, with the day alone. A new function is asked by itself, or fails the test until its arguments have a value there or it has a reason to be left out.
 
 ## What is kept
 

@@ -244,3 +244,9 @@ begin
     'edited_at', v_review.edited_at);
 end;
 $$;
+
+-- When a café's score was last counted is when its newest review was written, and anybody could read it from the table.
+-- The other columns stay as they were; the app reads no time here.
+revoke select on table public.cafe_scores from anon, authenticated;
+grant select (cafe_id, reviews, score, rating, coffee, atmosphere, service, rank_in_area, rank_in_city)
+  on table public.cafe_scores to anon, authenticated;

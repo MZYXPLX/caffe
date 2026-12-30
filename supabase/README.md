@@ -748,12 +748,12 @@ Without a card:
 
 ## Check in, and friends at a café
 
-Migrations `20270123100000_check_ins.sql`, `20270123110000_check_in_reviews.sql`, `20270123120000_check_in_keeping.sql` and `20270123130000_counts_by_day.sql`, tests 215 to 221. The contract is `docs/contracts/check-in.md`.
+Migrations `20270123100000_check_ins.sql`, `20270123110000_check_in_reviews.sql`, `20270123120000_check_in_keeping.sql` and `20270123130000_counts_by_day.sql`, tests 215 to 222. The contract is `docs/contracts/check-in.md`.
 
 - **Where a person is, is said in one place:** `friends_at_cafes()`. No other function's answer has it, no team page has it, and `service_role` cannot read `private.check_ins`. A new function that wants it calls this one, or does not get it.
 - **No coordinates**, in no parameter, table or log: the phone checks the 150 m.
 - **Ends without a job:** `ends_at` and the friendship are looked at in every call. The nightly job only deletes what is older than 30 days.
-- **Nothing else gives it away:** no number moves when one person arrives, and nobody else's review has an hour. See the contract before adding a count or a time to an answer.
+- **Nothing else gives it away:** no number moves when one person arrives, and nobody else's review has an hour. See the contract before adding a count or a time to an answer. Test 222 asks every function and table before and after; a new function whose arguments it does not know fails it.
 - **One at a time for each person:** `check_in` locks the person's row first, so two phones, or one that asks twice, wait for each other.
 
 ## Asking for a punch card, and giving one
