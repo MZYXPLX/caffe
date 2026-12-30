@@ -13,6 +13,7 @@ import { useAuth } from '../lib/auth';
 import { useCounterMode } from '../lib/counterMode';
 import { devicePlatform } from '../lib/device';
 import { PUSHES_WORK } from '../lib/firstVersion';
+import { isAskedThere, useIsAskedThere } from '../lib/hangoutOnScreen';
 import { haptics } from '../lib/haptics';
 import { refreshBadge, stopPushes, syncPush } from '../lib/push';
 import { noticePath, openNotice } from './account/openNotice';
@@ -83,8 +84,9 @@ function PushesOn() {
     const token = Notifications.addPushTokenListener((native) => void syncPush(client, native));
     const arrival = Notifications.addNotificationReceivedListener((notification) => {
       const push = read(notification);
-      setBanner(push);
       accountData().noticeArrived(push.target);
+      if (isAskedThere(push.target)) return;
+      setBanner(push);
       haptics.light();
       // Android reads the banner out itself (accessibilityLiveRegion).
       if (Platform.OS === 'ios') {
@@ -130,6 +132,10 @@ function PushesOn() {
     if (on) open(push);
     else if (toSignIn) router.navigate(signInHref(noticePath(push) ?? '/notifications'));
   }, [known, on, open, router, tap, toSignIn]);
+
+  // They went to the hangout itself.
+  const isThere = useIsAskedThere(banner?.target);
+  if (banner && isThere) setBanner(null);
 
   const key = banner?.key;
   useEffect(() => {

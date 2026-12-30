@@ -39,6 +39,8 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: 'Maham would like to join.*'
     timeout: 30000
+# Each is a notice too, which has no banner here: it would lie over the way back to the map.
+- assertNotVisible: {id: sim-banner}
 - tapOn: {id: ask-decline}
 - extendedWaitUntil:
     visible: {id: hangout-now-title, text: 'Zain is coming'}
