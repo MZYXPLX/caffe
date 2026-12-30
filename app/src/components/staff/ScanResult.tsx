@@ -1,8 +1,8 @@
-// What the barista sees after a scan (canvas 13, and 23 when a reward cannot be used): who it is,
+// What the barista sees after a scan (16.3, 16.4, and 16.6 when a reward cannot be used): who it is,
 // their card with this order previewed on it, the drinks stepper and one button that adds the
-// punches. Scan to done is two taps: the scan, then Add. With a reward ready the main button
-// redeems it, and the order's drinks can be added instead, which keeps the reward.
-import { Check, CircleAlert } from 'lucide-react-native';
+// punches. Two taps: the number of drinks, then Add. With a reward ready the main button redeems it,
+// and the order's drinks can be added instead, which keeps the reward.
+import { Check, CircleAlert, Info } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -12,7 +12,10 @@ import {
   customerLine,
   previewLine,
   punchCount,
+  redeemLabel,
   rewardLine,
+  type RewardProblem,
+  type Settled,
 } from '../../lib/staffCopy';
 import type { CardReward, CardState, ScanOk } from '../../lib/staffVisits';
 import { colors, radii, space } from '../../theme';
@@ -30,7 +33,7 @@ export type RedeemOutcome =
   /** Used: the card as it is now, or null when it is the one on screen without that reward. */
   | { redeemed: CardState | null }
   /** It cannot be used, and why: it goes, and the order can still be added. */
-  | { refused: string }
+  | { refused: RewardProblem }
   /** No answer. Trying again is safe. */
   | { message: string };
 
@@ -38,19 +41,25 @@ export type ScanResultProps = StaffScreen & {
   scan: ScanOk;
   /** Drinks to start on, for a board of the preview page. */
   startDrinks?: number;
-  /** What redeeming the first reward already said, for a board of the preview page. */
-  startRedeem?: RedeemOutcome;
+  /** What became of an earlier try for this person that got no answer. */
+  earlier?: Settled | null;
+  /** What Add or Redeem already said, for a board of the preview page. */
+  startSaid?: AddOutcome | RedeemOutcome;
   /** Records the visit. Returns something only when the barista should stay and try again. */
   onAdd: (drinks: number) => Promise<AddOutcome | undefined>;
   /** Uses a reward. Returns nothing when this screen is no longer the one to say what happened. */
-  onRedeem: (reward: CardReward, retry: boolean) => Promise<RedeemOutcome | undefined>;
+  onRedeem: (reward: CardReward) => Promise<RedeemOutcome | undefined>;
   /** The same customer again, for the drinks of the order a reward was used in. */
   onAddDrinks: () => void;
   onDone: () => void;
 };
 
 /** The card once the server has answered a redeem: without that reward, used or refused. */
-function cardAfter(card: CardState, reward: CardReward, outcome: RedeemOutcome): CardState {
+function cardAfter(
+  card: CardState,
+  reward: CardReward,
+  outcome: AddOutcome | RedeemOutcome,
+): CardState {
   if ('message' in outcome) return card;
   if ('redeemed' in outcome && outcome.redeemed) return outcome.redeemed;
   return { ...card, rewards: card.rewards.filter((r) => r.id !== reward.id) };
@@ -59,7 +68,8 @@ function cardAfter(card: CardState, reward: CardReward, outcome: RedeemOutcome):
 export function ScanResult({
   scan,
   startDrinks = 1,
-  startRedeem,
+  earlier,
+  startSaid,
   onAdd,
   onRedeem,
   onAddDrinks,
@@ -70,17 +80,18 @@ export function ScanResult({
   const [max, setMax] = useState(scan.maxDrinks);
   const [first] = scan.card.rewards;
   const [card, setCard] = useState(() =>
-    startRedeem && first ? cardAfter(scan.card, first, startRedeem) : scan.card,
+    startSaid && first ? cardAfter(scan.card, first, startSaid) : scan.card,
   );
   const [working, setWorking] = useState<'add' | 'redeem' | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  /** Why a reward went without being used (canvas 23). */
-  const [refused, setRefused] = useState(
-    startRedeem && 'refused' in startRedeem ? startRedeem.refused : null,
+  const [error, setError] = useState(
+    startSaid && 'message' in startSaid ? startSaid.message : null,
   );
-  const [used, setUsed] = useState((startRedeem && 'redeemed' in startRedeem && first) || null);
+  /** Why a reward went without being used (16.6). */
+  const [refused, setRefused] = useState(
+    startSaid && 'refused' in startSaid ? startSaid.refused : null,
+  );
+  const [used, setUsed] = useState((startSaid && 'redeemed' in startSaid && first) || null);
   const busy = useRef(false);
-  const retrying = useRef(false);
   const reward = used ? undefined : card.rewards[0];
   const cups = cardCups(card, used ? 0 : drinks);
 
@@ -111,9 +122,8 @@ export function ScanResult({
   }
 
   async function redeem(which: CardReward) {
-    const outcome = await send('redeem', () => onRedeem(which, retrying.current));
+    const outcome = await send('redeem', () => onRedeem(which));
     if (!outcome) return;
-    retrying.current = 'message' in outcome;
     setCard((now) => cardAfter(now, which, outcome));
     if ('message' in outcome) setError(outcome.message);
     else setRefused('refused' in outcome ? outcome.refused : null);
@@ -128,6 +138,7 @@ export function ScanResult({
       arrive="rise"
       top={space[5]}
       gap={space[4]}
+      pinned
       testID="scan-result"
       close={{
         label: used ? 'Close' : 'Cancel and scan again',
@@ -135,6 +146,32 @@ export function ScanResult({
         onPress: onDone,
         testID: 'scan-close',
       }}
+      said={
+        refused || error ? (
+          <>
+            {refused ? (
+              <View
+                style={styles.refused}
+                accessible
+                accessibilityRole="alert"
+                accessibilityLabel={`${refused.title}. ${refused.message}`}
+                testID="reward-problem"
+              >
+                <Icon icon={CircleAlert} color="caution" />
+                <View style={styles.flex}>
+                  <Text weight="semibold" color="caution" tabular>
+                    {refused.title}
+                  </Text>
+                  <Body small color="textMuted">
+                    {refused.message}
+                  </Body>
+                </View>
+              </View>
+            ) : null}
+            {error ? <ErrorLine text={error} testID="scan-error" /> : null}
+          </>
+        ) : null
+      }
       footer={
         used ? (
           <>
@@ -148,26 +185,11 @@ export function ScanResult({
           </>
         ) : (
           <>
-            {refused ? (
-              <View
-                style={styles.refused}
-                accessible
-                accessibilityRole="alert"
-                accessibilityLabel={refused}
-                testID="reward-problem"
-              >
-                <Icon icon={CircleAlert} color="caution" />
-                <Text weight="semibold" color="caution" tabular style={styles.flex}>
-                  {refused}
-                </Text>
-              </View>
-            ) : null}
-            {error ? <ErrorLine text={error} testID="scan-error" /> : null}
             {reward ? (
               <Button
                 testID="scan-redeem"
                 size="staff"
-                label={working === 'redeem' ? 'Redeeming' : 'Redeem reward'}
+                label={working === 'redeem' ? 'Redeeming' : redeemLabel(reward.item)}
                 disabled={working !== null}
                 onPress={() => redeem(reward)}
               />
@@ -209,6 +231,15 @@ export function ScanResult({
           {cardLine(card)}
         </Text>
       </Card>
+
+      {earlier && !used ? (
+        <NoteBox
+          icon={earlier.tone === 'pink' ? Check : Info}
+          tone={earlier.tone}
+          text={earlier.text}
+          testID="scan-earlier"
+        />
+      ) : null}
 
       {used ? (
         <FadeIn moves={screen.moves} testID="reward-redeemed">
@@ -270,7 +301,7 @@ const styles = StyleSheet.create({
   },
   refused: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 10,
     paddingVertical: space[1],
   },

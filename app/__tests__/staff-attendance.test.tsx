@@ -169,7 +169,7 @@ describe('a scan on the server during an event', () => {
     expect(await screen.findByTestId('scan-redeem')).toBeOnTheScreen();
   });
 
-  it('takes an answer with no punches as an error', () => {
-    expect(parseRecord(recorded(0))).toEqual({ status: 'error', kind: 'other' });
+  it('takes an answer with no punches as one it cannot read', () => {
+    expect(parseRecord(recorded(0))).toEqual({ status: 'error', kind: 'unread' });
   });
 });

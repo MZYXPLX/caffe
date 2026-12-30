@@ -92,6 +92,10 @@ export function previewCounter(params: {
   };
 }
 
+/** A code on "Set up this phone" as if it had been typed and sent (15.12). */
+export const previewSetUpCode = (param: string | undefined): string | undefined =>
+  getAppEnv() === 'prod' ? undefined : param;
+
 /**
  * How a shift opens from the preview page (canvas 12 to 15, 21 to 24), once its PIN is in. The
  * flow then makes the same calls a barista's taps would, so what it shows is the rules' answer.
@@ -102,6 +106,11 @@ export type StaffPreview = {
   drinks?: number;
   /** What to tap on the result. */
   then?: 'add' | 'redeem';
+  /** Taps it a second time, with this many drinks, after a first try that got no answer. */
+  again?: number;
+  /** Then leaves the result, or scans the same person's next code. */
+  leave?: boolean;
+  next?: string;
   /** As if the phone had refused the camera. */
   cameraOff?: boolean;
   /** The last visit this phone recorded, and what of it to show: nothing leaves the scanner. */
