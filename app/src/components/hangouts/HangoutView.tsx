@@ -252,6 +252,9 @@ export function HangoutView({
   );
 }
 
+/** What the check is, in one line (21.42). */
+export const VERIFY_ONCE = 'Verify once, with a picture and a short video, to join.';
+
 const hiddenText = (starter: string | undefined) =>
   starter ? `You see the exact place once ${starter} accepts you.` : 'Only the area shows.';
 
@@ -358,9 +361,9 @@ function State({ page, check, busy, ...act }: Foot & { check: MyVerification['st
         />
       ) : (
         <>
-          <Note>Only people our team has checked can join a hangout, or see when it starts.</Note>
+          <Note>{VERIFY_ONCE}</Note>
           <Button
-            label="Verify it's you"
+            label="Verify to join"
             disabled={busy}
             onPress={act.onVerify}
             testID="hangout-verify"
@@ -371,7 +374,7 @@ function State({ page, check, busy, ...act }: Foot & { check: MyVerification['st
       return (
         <>
           <Note>
-            {`${name} sees your first name, your photo and the communities you show, and answers each request. Phone numbers are never shared.`}
+            {`${name} answers each request. Phone numbers are never shared.`}
           </Note>
           <Button label="Ask to join" disabled={busy} onPress={act.onAsk} testID="hangout-ask" />
         </>
@@ -388,7 +391,8 @@ function State({ page, check, busy, ...act }: Foot & { check: MyVerification['st
           <Button
             variant="secondary"
             size="compact"
-            label="Withdraw"
+            label="Take it back"
+            accessibilityLabel="Take my request back"
             disabled={busy}
             onPress={act.onWithdraw}
             testID="hangout-withdraw"
