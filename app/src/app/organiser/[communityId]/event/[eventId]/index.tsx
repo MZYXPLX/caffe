@@ -64,6 +64,7 @@ export default function ManageEventScreen() {
       pushes={pushes}
       inviteLink={view.inviteLink ?? null}
       price={terms ? `${rupees(terms.rs)} for a place` : mayPrice ? 'Free' : null}
+      paymentsWait={payments !== null && payments.counts.waiting + payments.counts.refundsOwed > 0}
       payments={
         terms || (payments && payments.payments.length > 0)
           ? (waitingText(payments!.counts.waiting, payments!.counts.refundsOwed) ??

@@ -112,6 +112,7 @@ export function ManageEventView({
   pushes = true,
   price = null,
   payments = null,
+  paymentsWait = false,
   paid = 0,
   again = false,
   showCancel,
@@ -141,6 +142,8 @@ export function ManageEventView({
   price?: string | null;
   /** What waits at the payments; null where there are none. */
   payments?: string | null;
+  /** Something at the payments waits for the host: it reads in amber, as in the list (13.6). */
+  paymentsWait?: boolean;
   /** How many people sent a payment and would be owed a refund. */
   paid?: number;
   /** The café said no or did not answer, and no other one was asked yet. */
@@ -195,6 +198,7 @@ export function ManageEventView({
           icon: ReceiptText,
           title: 'Payments',
           line: payments,
+          waits: paymentsWait,
           onPress: () => onPayments?.(),
           testID: 'manage-payments',
         }
