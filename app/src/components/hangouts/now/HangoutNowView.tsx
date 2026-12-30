@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { HangoutPerson } from '../../../data';
 import { untilText } from '../../../lib/beingHere';
 import type { CafeTone } from '../../../lib/cafeIcon';
-import { sinceText, waitingText } from '../../../lib/hangouts';
+import { comingText, sinceText, waitingText } from '../../../lib/hangouts';
 import { colors, radii, screenGutter, sheet, sheetShadow, space, tapTarget } from '../../../theme';
 import type { HereProblem } from '../../checkIn/useBeingHere';
 import { HereProblemLine } from '../../cafe/BeingHere';
@@ -64,18 +64,10 @@ export type HangoutNowProps = {
   onAnswer: (person: HangoutPerson, accept: boolean) => void;
   /** Null until somebody was accepted. */
   onChat: (() => void) | null;
+  /** The chat can only be read now. */
+  chatClosed?: boolean;
   onLeave: () => void;
 };
-
-/** "Hira is coming", "Hira and Bilal are coming", "Hira and 2 others are coming". */
-export function comingText(guests: readonly Pick<HangoutPerson, 'name'>[]): string {
-  const [first, second] = guests;
-  if (!first) return '';
-  if (!second) return `${first.name} is coming`;
-  return `${first.name} and ${
-    guests.length === 2 ? second.name : `${guests.length - 1} others`
-  } are coming`;
-}
 
 export function HangoutNowView(props: HangoutNowProps) {
   const { state, cafe, tone, closed, waiting, guests, full, busy, error, putAway = false } = props;
@@ -275,6 +267,7 @@ function Words({
   busy,
   onBack,
   onChat,
+  chatClosed = false,
   onLeave,
   top,
   onWords,
@@ -290,7 +283,7 @@ function Words({
   const on = state === 'on';
   const headline = on
     ? guests.length > 0
-      ? comingText(guests)
+      ? comingText(guests.map((guest) => guest.name))
       : 'Your hangout is on'
     : 'Your hangout is over';
   const what = [title, on && until ? untilText(until) : null].filter(Boolean).join(' · ');
@@ -307,7 +300,7 @@ function Words({
             : "We've told your friends.",
           "We'll tell you when someone asks.",
         ]
-    : onChat
+    : onChat && !chatClosed
       ? ['The chat stays open for a day from the start.']
       : [];
   const pad = { paddingHorizontal: screenGutter(width) };

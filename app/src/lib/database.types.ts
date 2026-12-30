@@ -2642,16 +2642,6 @@ export type Database = {
         Args: { p_community_id: string; p_kind: string }
         Returns: Json
       }
-      start_hangout_now: {
-        Args: {
-          p_check_in_id: string
-          p_id: string
-          p_people: number
-          p_title: string
-          p_women_only: boolean
-        }
-        Returns: Json
-      }
       start_hangout: {
         Args: {
           p_cafe_id?: string
@@ -2662,6 +2652,16 @@ export type Database = {
           p_starts_at: string
           p_title: string
           p_women_only?: boolean
+        }
+        Returns: Json
+      }
+      start_hangout_now: {
+        Args: {
+          p_check_in_id: string
+          p_id: string
+          p_people: number
+          p_title: string
+          p_women_only: boolean
         }
         Returns: Json
       }

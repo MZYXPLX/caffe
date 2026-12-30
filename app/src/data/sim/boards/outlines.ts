@@ -128,7 +128,10 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   'profile/page/answer': [pair('Your answer', 'your answer', '7.25 Your answer')],
   'hangouts/now': [pair('Your hangout is on', 'your hangout', '21.28 Your hangout is on')],
   'hangouts/start': [pair('Plan a hangout', 'your new hangout', '21.3 Plan a hangout, as a woman')],
-  'hangouts/[id]/index': [pair('Hangout page', 'the hangout', '21.6 Hangout page')],
+  'hangouts/[id]/index': [
+    pair('Hangout page', 'the hangout', '21.6 Hangout page'),
+    pair('Hangout that is on', 'the hangout that is on', '21.35 On now'),
+  ],
   'hangouts/[id]/requests': [pair('Requests', 'who asked to join', '21.11 Requests')],
   'hangouts/[id]/change': [
     pair('Change a hangout', 'your hangout', '21.16 Change a hangout, nobody going'),

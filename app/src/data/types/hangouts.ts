@@ -131,7 +131,10 @@ export type HangoutPlace =
   { kind: 'cafe'; cafe: HangoutCafe } | { kind: 'elsewhere'; name: string };
 
 export type HangoutPage = Hangout & {
-  /** Who is going, in the order they were accepted, without the reader. */
+  /**
+   * Who is going, in the order they were accepted, without the reader. Of one that is on now only for who
+   * is in it: for everybody else it is empty, and only `placesLeft` says something.
+   */
   guests: HangoutPerson[];
   /**
    * Null for everybody but the starter, who they accepted and, while it is on now, a friend of the
@@ -231,7 +234,7 @@ export type HangoutAnswer<T> =
 export type HangoutsSource = {
   /** Null when nobody is signed in. */
   tab(): Promise<HangoutsTab | null>;
-  /** Null: not there, or not for this person. It never says which. */
+  /** Null: not there, not for this person, or over without them. It never says which. */
   page(id: string): Promise<HangoutPage | null>;
   /** Null for anybody but the starter. */
   requests(id: string): Promise<HangoutRequests | null>;

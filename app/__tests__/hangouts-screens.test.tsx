@@ -301,7 +301,7 @@ describe('one hangout, from outside', () => {
 
   it('gives one for women the same sentence as one that is not there', async () => {
     await show('21.6 Hangout page, not available to you');
-    expect(screen.getByText("This hangout isn't available to you.")).toBeOnTheScreen();
+    expect(screen.getByText("This hangout isn't available. It may be over.")).toBeOnTheScreen();
     expect(written()).not.toMatch(/women/i);
   });
 

@@ -2,10 +2,28 @@
 // café's page and on Home, and shows in one place: the sheet looks here.
 import { useSyncExternalStore } from 'react';
 
+import type { Hangout } from '../data/types/hangouts';
+import { hangoutPath } from './hangouts';
+
 /** The page of the person's own hangout that is on (21.28, 21.30, 21.31). */
 export const HANGOUT_NOW_PATH = '/hangouts/now';
 /** The same, opened from the map, which is what its cross leads back to. */
 export const HANGOUT_FROM_MAP = `${HANGOUT_NOW_PATH}?from=map`;
+/**
+ * The page of a hangout the phone knows something of: your own that is on has its own screen, and one of
+ * somebody else that is on opens with the outline of that page, and not of a planned one's.
+ */
+export function openHangoutPath({
+  id,
+  now,
+  status,
+  mine,
+}: Pick<Hangout, 'id' | 'now' | 'status' | 'mine'>): string {
+  if (!now) return hangoutPath(id);
+  return status === 'on' && mine === 'starter'
+    ? `${HANGOUT_NOW_PATH}?id=${encodeURIComponent(id)}`
+    : `${hangoutPath(id)}?now=1`;
+}
 
 type Starting = { cafeId: string; n: number } | null;
 

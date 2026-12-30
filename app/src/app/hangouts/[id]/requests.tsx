@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { NoHangout, SureSheet } from '../../../components/hangouts/parts';
 import { whenText } from '../../../components/hangouts/onNow';
 import { RequestsView, styles } from '../../../components/hangouts/RequestsView';
-import { useHangoutAct } from '../../../components/hangouts/useHangoutAct';
+import { useHangoutAct, useToHangouts } from '../../../components/hangouts/useHangoutAct';
 import { RequestsOutline } from '../../../components/outlines/hangouts';
 import { PeopleTop } from '../../../components/people/parts';
 import { signInHref } from '../../../components/SignInGate';
@@ -38,6 +38,7 @@ export default function RequestsScreen() {
   const [removing, setRemoving] = useState<HangoutPerson | null>(null);
   const requests = loaded.status === 'ready' ? loaded.data : null;
   const chatId = page.status === 'ready' ? page.data?.chatId : null;
+  const toTab = useToHangouts();
   const back = () => (router.canGoBack() ? router.back() : router.replace(HANGOUTS_PATH as Href));
 
   if (!requests) {
@@ -48,6 +49,7 @@ export default function RequestsScreen() {
         outline={<RequestsOutline />}
         gap={styles.page.gap}
         missing={NOT_AVAILABLE}
+        onHangouts={toTab}
         top={<PeopleTop title="Your hangout" onBack={back} />}
         onSignIn={signedOut ? () => router.push(signInHref(requestsPath(id))) : undefined}
         signInText="Sign in to answer the requests."

@@ -89,14 +89,18 @@ export function useHangoutsTab(): Loaded<HangoutsTab | null> {
   );
 }
 
-/** One that was on, from the moment it is over: the place is gone for everybody but its starter. */
-export function overNow(page: HangoutPage): HangoutPage {
+/**
+ * One that was on, from the moment it is over: the place is gone for everybody but its starter, and all of
+ * it for whoever was not in it and had not asked.
+ */
+export function overNow(page: HangoutPage): HangoutPage | null {
+  if (!['starter', 'going', 'asked'].includes(page.mine ?? '')) return null;
   const isTheirs = page.mine === 'starter';
   return {
     ...page,
     status: 'over',
     waiting: isTheirs ? 0 : null,
-    button: isTheirs || page.mine === 'declined' ? null : 'over',
+    button: isTheirs ? null : 'over',
     ...(isTheirs ? {} : { place: null, where: null }),
   };
 }

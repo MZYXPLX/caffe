@@ -75,6 +75,33 @@ it('has the starter say yes when the reader asks', async () => {
   expect(await hangouts.leave(id)).toMatchObject({ ok: true, data: { mine: 'none', place: null } });
 });
 
+it('says who is going to nobody else, also where there is a block between two who are in it', async () => {
+  const id = theirId(STRANGER_NOW);
+  await theirsNow(STRANGER_NOW, () => ({ people: 3, guests: [HIRA.id] }))();
+  expect(await hangouts.page(id)).toMatchObject({ guests: [], coming: null, placesLeft: 2 });
+  updateWorld(({ pages }) => ({
+    pages: { ...pages, blocks: [...pages.blocks, { by: HIRA.id, id: AYESHA.id }] },
+  }));
+  // Nothing says that something changed: it is in the lists, they can ask, and no answer comes.
+  expect((await hangouts.near())?.hangouts.map((h) => h.id)).toContain(id);
+  expect((await hangouts.tab())?.onNow.map((h) => h.id)).toContain(id);
+  expect(await hangouts.ask(id)).toMatchObject({ ok: true, data: { mine: 'asked', guests: [] } });
+  await jest.advanceTimersByTimeAsync(2 * ANSWERS_MS);
+  expect(await hangouts.page(id)).toMatchObject({ mine: 'asked', button: 'requestSent' });
+});
+
+it('is gone once it is over, but for who was in it or had asked', async () => {
+  const [asked, seen] = [theirId(STRANGER_NOW), theirId(FRIEND_NOW)];
+  await theirsNow(STRANGER_NOW, () => ({ waiting: [AYESHA.id] }))();
+  await theirsNow(FRIEND_NOW, () => ({ guests: [HIRA.id] }))();
+  expect(await hangouts.page(seen)).toMatchObject({ status: 'on', where: expect.any(String) });
+  later(2 * HOUR_MS);
+  expect(await hangouts.page(asked)).toMatchObject({ status: 'over', button: 'over', place: null });
+  expect(await hangouts.page(seen)).toBeNull();
+  as(HIRA.id);
+  expect(await hangouts.page(seen)).toMatchObject({ status: 'over', mine: 'going', place: null });
+});
+
 it('always has one of a friend that is on, however long the world has been there', async () => {
   for (let h = 0; h < 24; h += 1) {
     const near = (await hangouts.near())!;

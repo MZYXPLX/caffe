@@ -104,8 +104,10 @@ const theyAllAsk = (id: string, women: string[], men: string[]) =>
 /** The starter of an invented hangout says yes. */
 function theyAccept(id: string, me: string) {
   later(ANSWERS_MS, id, (world, now) => {
-    const { by } = hangoutById(world, id)!;
+    const { by, now: isNow, guests } = hangoutById(world, id)!;
     if (played(by)) return;
+    // Somebody they have a block with is in it: nobody is told, and no answer comes.
+    if (isNow && guests.some((guest) => apart(world, me, guest))) return;
     const { patch, result } = answerRequest(world, by, id, me, true, now);
     if (!result.ok || !patch) return;
     updateWorld(() => patch);

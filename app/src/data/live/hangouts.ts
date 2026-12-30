@@ -46,8 +46,9 @@ export type HangoutJson = {
   button: { kind: HangoutButton } | null;
   starts_at?: string;
   women_only?: boolean;
-  people?: number;
-  going?: number;
+  /** Null, as `going`, for a friend who is not verified. */
+  people?: number | null;
+  going?: number | null;
   places_left?: number;
   starter?: PersonJson | null;
   waiting?: number;
@@ -157,9 +158,11 @@ export function hangoutPageOf(json: HangoutPageJson, linkOf: LinkOf = NO_LINKS):
   const inIt = json.mine.status === 'starter' || json.mine.status === 'going';
   return {
     ...hangoutOf(json, linkOf),
-    // Who comes is for verified people: a friend who is not may know the café, and no more (flow 13).
+    // Who comes to one that is on now is for who is in it; to a planned one, for verified people.
     guests:
-      json.button?.kind === 'verify' ? [] : (json.guests ?? []).map((p) => personOf(p, linkOf)),
+      json.button?.kind === 'verify' || (json.now && !inIt)
+        ? []
+        : (json.guests ?? []).map((p) => personOf(p, linkOf)),
     place: mayKnowWhere(json) && json.place ? placeOf(json.place) : null,
     chatId: (inIt && json.chat_id) || null,
   };

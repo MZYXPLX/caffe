@@ -281,6 +281,14 @@ describe('one that is on now', () => {
     }
   });
 
+  it('says who is going only to who is in it, whatever an answer holds', async () => {
+    for (const status of ['starter', 'going', 'none', 'asked', 'declined'] as const) {
+      const { hangouts } = setUp({ hangout_page: on(status, { guests: [person('bilal')] }) });
+      const names = (await hangouts.page(ID))!.guests.map((guest) => guest.id);
+      expect(names).toEqual(status === 'starter' || status === 'going' ? ['bilal'] : []);
+    }
+  });
+
   it.each([
     ['somebody who was declined', on('declined')],
     ['somebody who sees the area alone', on('none', { verify: true })],

@@ -1,19 +1,19 @@
 // Pieces the hangout screens share: a hangout in the tab, what its card says, the people in it, and the
 // sheet that asks before leaving.
 import type { LucideIcon } from 'lucide-react-native';
-import { ChevronRight, MessagesSquare } from 'lucide-react-native';
+import { MessagesSquare } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import type { Hangout, HangoutPerson } from '../../data';
-import { hangoutArea, hangoutWhen, openText, sinceText, yoursText } from '../../lib/hangouts';
+import type { HangoutPerson } from '../../data';
+import { sinceText } from '../../lib/hangouts';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { AskSheet } from '../communities/parts';
 import { ErrorLine } from '../ErrorLine';
 import { PersonCircle } from '../friends/parts';
 import { MessageScreen, Middle, PeopleScreen } from '../people/parts';
 import { ReadFailed } from '../states';
-import { Body, Button, Heading, Icon, NotYet, PressableScale, Text, useLargeText } from '../ui';
+import { Body, Button, Heading, Icon, PressableScale, Text, useLargeText } from '../ui';
 
 /** What the check is, in one line (21.42). */
 export const VERIFY_ONCE = 'Verify once, with a picture and a short video, to join.';
@@ -147,107 +147,6 @@ export function PersonRow({
   );
 }
 
-/** One of Yours in the tab (21.1): when, where or whose, and how it stands. Never the place. */
-export function YoursRow({
-  hangout,
-  now,
-  old = false,
-  divider = false,
-  onPress,
-}: {
-  hangout: Hangout;
-  now: Date;
-  /** Read a while ago: how it stands is not said. */
-  old?: boolean;
-  divider?: boolean;
-  onPress: () => void;
-}) {
-  const large = useLargeText();
-  const state = old ? { text: null, caution: false } : yoursText(hangout);
-  const about = [
-    hangoutWhen(hangout, now),
-    hangout.mine === 'starter' ? 'You started it' : hangoutArea(hangout),
-  ].join(' · ');
-  const status = state.text ? (
-    <Text variant="small" weight="semibold" tabular color={state.caution ? 'caution' : 'text'}>
-      {state.text}
-    </Text>
-  ) : (
-    <NotYet width={56} height={16} />
-  );
-  return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={[hangout.title, about, state.text].filter(Boolean).join(', ')}
-      onPress={onPress}
-      style={[styles.yoursRow, divider ? styles.divider : null]}
-      testID={`hangout-${hangout.id}`}
-    >
-      <View style={styles.words}>
-        <Text weight="semibold">{hangout.title}</Text>
-        <Text variant="small" color="textMuted" tabular>
-          {about}
-        </Text>
-        {large ? status : null}
-      </View>
-      {large ? null : status}
-    </PressableScale>
-  );
-}
-
-/** An open hangout in the tab (21.1): a card of its own, with the area and the places left. */
-export function OpenCard({
-  hangout,
-  now,
-  old = false,
-  onPress,
-}: {
-  hangout: Hangout;
-  now: Date;
-  old?: boolean;
-  onPress: () => void;
-}) {
-  const { title, locked, womenOnly } = hangout;
-  const at = `${hangoutWhen(hangout, now)} · ${hangoutArea(hangout)}`;
-  // How many places are left may have changed since.
-  const left = openText(old ? { ...hangout, placesLeft: null } : hangout);
-  return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={[title, at, left, womenOnly ? 'Women only' : null]
-        .filter(Boolean)
-        .join(', ')}
-      onPress={onPress}
-      style={styles.openCard}
-      testID={`hangout-${hangout.id}`}
-    >
-      <View style={styles.openHead}>
-        <Heading level="section" style={styles.words}>
-          {title}
-        </Heading>
-        <View style={styles.openArrow}>
-          <Icon icon={ChevronRight} size="inline" color="textMuted" />
-        </View>
-      </View>
-      <Text variant="small" tabular>
-        {at}
-      </Text>
-      {left || womenOnly || !locked ? (
-        <View style={styles.openFoot}>
-          {left ? (
-            <Text variant="small" color="textMuted" tabular style={styles.shrink}>
-              {left}
-            </Text>
-          ) : locked ? null : (
-            <NotYet width={120} height={16} />
-          )}
-          {womenOnly ? <Tag>Women only</Tag> : null}
-        </View>
-      ) : null}
-    </PressableScale>
-  );
-}
-
 /** The page while it loads, when it did not load, and when it is not there for this person. */
 export function NoHangout({
   status,
@@ -256,6 +155,7 @@ export function NoHangout({
   foot,
   gap,
   missing,
+  onHangouts,
   onSignIn,
   signInText,
   testID,
@@ -268,6 +168,8 @@ export function NoHangout({
   /** As the page that comes has it, or the outline stands higher. */
   gap?: number;
   missing: string;
+  /** Not there for this person: the way back to the others. */
+  onHangouts: () => void;
   /** Nobody is signed in: the way to sign in, and back here. */
   onSignIn?: () => void;
   signInText: string;
@@ -292,7 +194,14 @@ export function NoHangout({
       bottom={
         onSignIn ? (
           <Button label="Sign in" onPress={onSignIn} testID="hangout-sign-in" />
-        ) : undefined
+        ) : (
+          <Button
+            variant="secondary"
+            label="Back to Hangouts"
+            onPress={onHangouts}
+            testID="hangout-to-tab"
+          />
+        )
       }
     >
       <Middle icon={MessagesSquare} title={onSignIn ? signInText : missing} />
@@ -408,27 +317,5 @@ export const styles = StyleSheet.create({
     gap: space[3],
   },
   words: { flex: 1, minWidth: 0 },
-  yoursRow: {
-    minHeight: 72,
-    paddingVertical: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  openCard: {
-    padding: space[4],
-    gap: space[2],
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
-  },
-  openHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
-  openArrow: { paddingTop: 3 },
-  openFoot: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    columnGap: 10,
-    rowGap: space[2],
-  },
   answers: { gap: 14 },
 });

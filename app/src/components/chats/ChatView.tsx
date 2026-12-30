@@ -44,7 +44,8 @@ import {
 } from '../../lib/chats';
 import { failedText, useOnline } from '../../lib/connection';
 import { openWalkingDirections } from '../../lib/directions';
-import { hangoutPath, personPath, reportPath, requestsPath } from '../../lib/hangouts';
+import { personPath, reportPath, requestsPath } from '../../lib/hangouts';
+import { openHangoutPath } from '../../lib/startingHangout';
 import { openCafeOnMap } from '../../lib/openCafeOnMap';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
@@ -341,7 +342,7 @@ function Ready({
   };
 
   const why = closed
-    ? closedText(chat, at ? at.status === 'cancelled' : null)
+    ? closedText(chat, at && !at.now ? at.status === 'cancelled' : null)
     : suspended !== null
       ? {
           title: 'You cannot write messages now',
@@ -393,7 +394,7 @@ function Ready({
         <HangoutBar
           page={bar}
           asOf={hangout.status === 'ready' ? hangout.asOf : undefined}
-          onOpen={() => router.push(hangoutPath(bar.id) as Href)}
+          onOpen={() => router.push(openHangoutPath(bar) as Href)}
           onRoute={(cafe) =>
             void openWalkingDirections(cafe).then(
               (opened) => !opened && setNotice('Google Maps did not open. Try again.'),
@@ -533,7 +534,7 @@ function Ready({
                   at?.mine === 'going' && ahead
                     ? () => {
                         setStep(null);
-                        router.push(`${hangoutPath(at.id)}?ask=leave` as Href);
+                        router.push(`${openHangoutPath(at)}${at.now ? '&' : '?'}ask=leave` as Href);
                       }
                     : null,
                 onRemove:

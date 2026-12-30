@@ -13,6 +13,7 @@ import { hangoutArea, placesText } from '../../lib/hangouts';
 import { space } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import type { SceneCafe } from '../home/HomeScene';
+import { HangoutOnFooterOutline, HangoutOnOutline } from '../outlines/hangoutNow';
 import { PeopleTop, TopIcon } from '../people/parts';
 import { SavedLine } from '../states';
 import { Button, Heading, StatusCard, Text, useLargeText } from '../ui';
@@ -42,6 +43,7 @@ export function NowPageView({
   walk,
   now,
   check,
+  chatClosed = false,
   busy,
   error,
   ...act
@@ -56,6 +58,8 @@ export function NowPageView({
   now: Date;
   /** How the person's own check stands; null while it is read. */
   check: MyVerification['state'] | null;
+  /** Its chat can only be read now. */
+  chatClosed?: boolean;
   busy: boolean;
   error: string | null;
 } & NowPageActions) {
@@ -126,7 +130,7 @@ export function NowPageView({
       }
     >
       {over ? (
-        <Over title={headline} page={page} now={now} />
+        <Over title={headline} page={page} now={now} chatClosed={chatClosed} />
       ) : going && place ? (
         <Words
           small
@@ -171,6 +175,18 @@ export function NowPageView({
   );
 }
 
+/** While it loads, opened from where it is known to be on now. */
+export const NowPageOutline = ({ onBack }: Pick<NowPageActions, 'onBack'>) => (
+  <SceneFrame
+    testID="hangout"
+    scene={{ cafe: null, tone: 'white', closed: false, people: [] }}
+    top={<PeopleTop close onBack={onBack} />}
+    foot={<HangoutOnFooterOutline />}
+  >
+    <HangoutOnOutline />
+  </SceneFrame>
+);
+
 /** What it is, until when and where, and the small lines under them. */
 function Words({
   title,
@@ -210,9 +226,19 @@ function Words({
 }
 
 /** Its two hours are up, or who started it left the café: nobody is told which. The place is gone. */
-function Over({ title, page, now }: { title: string; page: HangoutPage; now: Date }) {
+function Over({
+  title,
+  page,
+  now,
+  chatClosed,
+}: {
+  title: string;
+  page: HangoutPage;
+  now: Date;
+  chatClosed: boolean;
+}) {
   const at = page.startsAt ? new Date(page.startsAt) : null;
-  const closes = page.chatId ? chatCloses(page.startsAt, now) : null;
+  const closes = page.chatId && !chatClosed ? chatCloses(page.startsAt, now) : null;
   return (
     <Words title={title} when={page.title} testID="hangout-is-over">
       {[
@@ -341,8 +367,10 @@ const SeePage = ({
   />
 );
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   middle: { textAlign: 'center' },
+  /** As SceneFrame has its words. */
+  words: { gap: 6, alignItems: 'center' },
   pair: { flexDirection: 'row', gap: 10 },
   stacked: { gap: 10 },
   half: { flex: 1, minWidth: 0, paddingHorizontal: space[2] },

@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { Hangout } from '../../data';
 import { clock } from '../../lib/dates';
-import { hangoutArea, hangoutWhen, openText } from '../../lib/hangouts';
+import { comingText, hangoutArea, hangoutWhen, openText } from '../../lib/hangouts';
 import { borderWidth, circle, colors, space, type ColorToken } from '../../theme';
 import { PersonCircle } from '../friends/parts';
 import { Icon, NotYet, PressableScale, Text, useLargeText } from '../ui';
@@ -20,18 +20,6 @@ export const rowWhen = (h: Hangout, now: Date): string =>
 export const rowWhere = (h: Hangout): string => h.where ?? hangoutArea(h);
 
 const wantText = (n: number) => (n === 1 ? '1 person wants to join' : `${n} people want to join`);
-
-/**
- * "Hira is coming", "Hira and 2 others are coming". `going` is how many there are: somebody the starter
- * hid is coming as well, and has no name here.
- */
-export function comingText(names: readonly string[], going: number): string {
-  const [first] = names;
-  if (!first) return going === 1 ? '1 person is coming' : `${going} people are coming`;
-  const others = going - 1;
-  if (others < 1) return `${first} is coming`;
-  return `${first} and ${others} ${others === 1 ? 'other' : 'others'} are coming`;
-}
 
 type Stand = { text: string; color: ColorToken };
 const said = (text: string, color: ColorToken = 'text'): Stand => ({ text, color });

@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 import { useBeingHere } from '../../components/checkIn/useBeingHere';
-import { comingText, HangoutNowView } from '../../components/hangouts/now/HangoutNowView';
+import { HangoutNowView } from '../../components/hangouts/now/HangoutNowView';
+import { useChatClosed } from '../../components/hangouts/onNow';
 import { useHangoutAct } from '../../components/hangouts/useHangoutAct';
 import { HangoutNowOutline } from '../../components/outlines/hangoutNow';
 import {
@@ -19,7 +20,7 @@ import { useTimeAt } from '../../data/useTimeAt';
 import { hoursStatus } from '../../lib/cafe';
 import { chatPath } from '../../lib/chats';
 import { noInternet } from '../../lib/connection';
-import { NOT_WAITING, personPath } from '../../lib/hangouts';
+import { comingText, NOT_WAITING, personPath } from '../../lib/hangouts';
 import { hutTone } from '../../lib/map/cafes';
 import { showCafeOnMap } from '../../lib/openCafeOnMap';
 
@@ -98,7 +99,7 @@ export default function HangoutNowScreen() {
   const answer = (person: HangoutPerson, accept: boolean) =>
     void act(
       () => hangoutsData().answer(id!, person.id, accept),
-      () => say(accept ? comingText([person]) : `${person.name} is told`),
+      () => say(accept ? comingText([person.name]) : `${person.name} is told`),
       ({ reason }) => {
         // They took it back a moment before.
         if (reason !== 'not_found') return false;
@@ -109,6 +110,7 @@ export default function HangoutNowScreen() {
       },
     );
   const chatId = read?.chatId ?? null;
+  const chatClosed = useChatClosed(chatId);
 
   return (
     <>
@@ -133,6 +135,7 @@ export default function HangoutNowScreen() {
         onPerson={(person) => router.push(personPath(person.id, id!, true) as Href)}
         onAnswer={answer}
         onChat={chatId && guests.length > 0 ? () => router.push(chatPath(chatId) as Href) : null}
+        chatClosed={chatClosed}
         onLeave={() => void here.leave().then((left) => left && toMap())}
       />
       {sheets}

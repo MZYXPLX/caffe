@@ -82,7 +82,7 @@ export function HangoutView({
   waiting?: string[] | null;
   /** The person who looks: their picture, in their own row among who is going. */
   you: ReactNode;
-  /** Opened from Start a hangout: one at a time. */
+  /** Plan a hangout was tapped: one at a time. */
   one?: boolean;
   busy: boolean;
   error: string | null;
@@ -153,7 +153,7 @@ export function HangoutView({
         <NoticeBox
           icon={Clock}
           strong="One at a time."
-          text="This hangout of yours is still to come. You can start another one after it."
+          text="This hangout of yours is still to come. You can plan another one after it."
           testID="hangout-one"
         />
       ) : null}

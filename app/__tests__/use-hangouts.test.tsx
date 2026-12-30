@@ -157,7 +157,9 @@ describe('the page', () => {
   const place = { kind: 'elsewhere', name: 'Fernhouse' } as const;
 
   it('is over at its time, and the place is gone but for its starter', async () => {
-    mockPage.mockImplementation(async () => hangoutPageOf(onNow('omars', 1.5, { place })));
+    mockPage.mockImplementation(async () =>
+      hangoutPageOf(onNow('omars', 1.5, { place, mine: { status: 'going' } })),
+    );
     const { result } = await read();
     expect(result.current).toMatchObject({ status: 'ready', data: { status: 'on', place } });
     await pass(90_000);
@@ -165,6 +167,15 @@ describe('the page', () => {
       status: 'ready',
       data: { status: 'over', button: 'over', place: null, where: null },
     });
+  });
+
+  it('is gone at its time for whoever was not in it and had not asked', async () => {
+    mockPage.mockImplementation(async () =>
+      hangoutPageOf(onNow('omars', 1.5, { place, mine: { status: 'none' } })),
+    );
+    const { result } = await read();
+    await pass(90_000);
+    expect(result.current).toMatchObject({ status: 'ready', data: null });
   });
 
   it('of one that is on has failed without internet; a planned one stays', async () => {

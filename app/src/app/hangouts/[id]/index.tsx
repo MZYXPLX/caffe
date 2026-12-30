@@ -1,12 +1,12 @@
-// One hangout (21.6, 21.7, 21.9, 21.10), one that is on now (21.35 to 21.38, 21.42), and the sheets that ask before leaving it (21.18) and before
-// cancelling it (21.17). A notice and a link open it too, also while signed out.
+// One hangout (21.6, 21.7, 21.9, 21.10), one that is on now (21.35 to 21.38, 21.42), and the sheets that ask
+// before leaving it (21.18) and before cancelling it (21.17). A notice and a link open it too, also while
+// signed out.
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { ownFace, PersonCircle } from '../../../components/friends/parts';
-import { HANGOUT_NOW_PATH } from '../../../lib/startingHangout';
-import { useHangoutCafe } from '../../../components/hangouts/onNow';
-import { NowPageView } from '../../../components/hangouts/NowPageView';
+import { useChatClosed, useHangoutCafe } from '../../../components/hangouts/onNow';
+import { NowPageOutline, NowPageView } from '../../../components/hangouts/NowPageView';
 import { HangoutView, styles } from '../../../components/hangouts/HangoutView';
 import { NoHangout, SureSheet } from '../../../components/hangouts/parts';
 import { useHangoutAct, useToHangouts } from '../../../components/hangouts/useHangoutAct';
@@ -34,6 +34,7 @@ import {
   requestsPath,
   toldText,
 } from '../../../lib/hangouts';
+import { openHangoutPath } from '../../../lib/startingHangout';
 import { VERIFY } from '../../../lib/verify/gate';
 
 type Sheet = 'leave' | 'cancel' | null;
@@ -41,10 +42,12 @@ const nothing = () => {};
 
 export default function HangoutScreen() {
   const router = useRouter();
-  const { id, one, ask } = useLocalSearchParams<{
+  const { id, one, ask, now } = useLocalSearchParams<{
     id: string;
-    /** Start a hangout was tapped: this one is still to come. */
+    /** Plan a hangout was tapped: this one is still to come. */
     one?: string;
+    /** Opened from where it is known to be on now: its page is another one. */
+    now?: string;
     /** From the chat: opens with the question whether to leave. */
     ask?: 'leave' | 'cancel';
   }>();
@@ -56,10 +59,13 @@ export default function HangoutScreen() {
   const [sheet, setSheet] = useState<Sheet>(ask ?? null);
   const page = loaded.status === 'ready' ? loaded.data : null;
   const onMap = useHangoutCafe(page?.now ? page.place : undefined);
+  const chatClosed = useChatClosed(page?.chatId ?? null);
   // Who waits, by name, and only when somebody does.
   const requests = useHangoutRequests(page?.waiting ? id : null);
   const back = () => (router.canGoBack() ? router.back() : router.replace(HANGOUTS_PATH as Href));
 
+  if (!page && now !== undefined && loaded.status === 'loading')
+    return <NowPageOutline onBack={back} />;
   if (!page) {
     return (
       <NoHangout
@@ -69,6 +75,7 @@ export default function HangoutScreen() {
         foot={<HangoutFooterOutline />}
         gap={styles.page.gap}
         missing={NOT_AVAILABLE}
+        onHangouts={toTab}
         top={<PeopleTop onBack={back} />}
         onSignIn={signedOut ? () => router.push(signInHref(hangoutPath(id))) : undefined}
         signInText="Sign in to see this hangout."
@@ -78,7 +85,7 @@ export default function HangoutScreen() {
 
   // Your own that is on has a screen of its own, with who asks and who comes (21.28).
   if (page.now && page.mine === 'starter' && page.status === 'on') {
-    return <Redirect href={`${HANGOUT_NOW_PATH}?id=${encodeURIComponent(id)}` as Href} />;
+    return <Redirect href={openHangoutPath(page) as Href} />;
   }
 
   const open = (next: Sheet) => {
@@ -113,6 +120,7 @@ export default function HangoutScreen() {
           {...onMap}
           now={dataNow()}
           check={check}
+          chatClosed={chatClosed}
           busy={busy}
           error={leaving ? null : error}
           {...outside}

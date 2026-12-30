@@ -43,7 +43,7 @@ export type HangoutsTabProps = {
   /** Plan was tapped and is being looked at. */
   busy?: boolean;
   error?: string | null;
-  onHangout: (id: string) => void;
+  onHangout: (hangout: Hangout) => void;
   onPlan: () => void;
   onVerify: () => void;
   onNotifications: () => void;
@@ -212,7 +212,7 @@ export function HangoutsTabView({
                     now={now}
                     old={old}
                     first={i === 0}
-                    onPress={() => onHangout(h.id)}
+                    onPress={() => onHangout(h)}
                   />
                 ))}
               </View>

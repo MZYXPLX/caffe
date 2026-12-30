@@ -9,6 +9,7 @@ import ChatScreen from '../src/app/chats/[id]';
 import HangoutScreen from '../src/app/hangouts/[id]/index';
 import ReportHangoutScreen from '../src/app/hangouts/[id]/report';
 import HangoutRequestsScreen from '../src/app/hangouts/[id]/requests';
+import { chatEngine } from '../src/data';
 import { AYESHA, BILAL_PAGE, HIRA_PAGE, OMAR_PAGE } from '../src/data/invented';
 import { MINE_NOW, theirId } from '../src/data/sim/boards/hangouts';
 import { HANGOUTS_NOW_SECTIONS } from '../src/data/sim/boards/hangoutsNow';
@@ -19,6 +20,7 @@ import { withHangout } from '../src/data/sim/rules/hangouts';
 import { STRANGER_NOW } from '../src/data/sim/seed/hangouts';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
 import type { SimHangout } from '../src/data/sim/types';
+import { openHangoutPath } from '../src/lib/startingHangout';
 import { find, layOut, type Json, type Phone } from '../testing/layout';
 import { openBoard } from '../testing/world';
 
@@ -229,6 +231,35 @@ describe('let in', () => {
     expect(view.getPathname()).toBe(`/chats/${hangout(STRANGER_NOW).chatId}`);
   });
 
+  it('is not there any more for somebody who only looked at it, with the way to the others', async () => {
+    const view = await show('21.35 On now');
+    const until = new Date(worldNow(currentWorld()!) - 1000).toISOString();
+    await change(STRANGER_NOW, { now: { ...hangout(STRANGER_NOW).now!, until } });
+    await settle();
+    expect(screen.getByText("This hangout isn't available. It may be over.")).toBeOnTheScreen();
+    await tap('hangout-to-tab');
+    expect(view.getPathname()).toBe('/hangouts');
+  });
+
+  it('says no day for a chat that the team closed with it', async () => {
+    await show('21.7 It was on, and you were in it');
+    expect(screen.getByText(/^The chat stays open until /)).toBeOnTheScreen();
+    const { chatId } = hangout(STRANGER_NOW);
+    const until = new Date(worldNow(currentWorld()!) - 1000).toISOString();
+    await act(async () => {
+      updateWorld(({ chats }) => ({
+        chats: {
+          ...chats,
+          chats: chats.chats.map((c) => (c.id === chatId ? { ...c, closesAt: until } : c)),
+        },
+      }));
+      await chatEngine.refreshList();
+    });
+    await settle();
+    expect(screen.queryByText(/^The chat stays open until /)).toBeNull();
+    on('hangout-chat');
+  });
+
   it('has no chat to go to for somebody who had only asked', async () => {
     await show('21.7 It was on, and you had asked');
     expect(screen.getByText('This hangout is over')).toBeOnTheScreen();
@@ -283,6 +314,14 @@ describe('its chat', () => {
     await tap('chat-more');
     off('chat-menu-leave');
   });
+});
+
+it('opens each at the page it has', () => {
+  const [id, now, status] = ['x', true, 'on'] as const;
+  expect(openHangoutPath({ id, now, status, mine: 'starter' })).toBe('/hangouts/now?id=x');
+  expect(openHangoutPath({ id, now, status, mine: 'none' })).toBe('/hangouts/x?now=1');
+  expect(openHangoutPath({ id, now, status: 'over', mine: 'starter' })).toBe('/hangouts/x?now=1');
+  expect(openHangoutPath({ id, now: false, status, mine: 'starter' })).toBe('/hangouts/x');
 });
 
 it('sends who started it to the screen of their own', async () => {

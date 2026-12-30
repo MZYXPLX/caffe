@@ -443,7 +443,8 @@ describe('asking and answering while it is on (flow 11)', () => {
     expect(hangoutPageFor(world, me, MADE, at)).toMatchObject({ coming: ['Hira'], going: 1 });
     expect(hangoutPageFor(world, HIRA.id, MADE, at)).toMatchObject({ coming: null });
     const end = NOW + 2 * HOUR_MS;
-    expect(askHangout(world, MAHAM_PAGE, MADE, end).result).toMatchObject({ reason: 'over' });
+    // She was not in it: for her it is gone.
+    expect(askHangout(world, MAHAM_PAGE, MADE, end).result).toMatchObject({ reason: 'not_found' });
     expect(answerRequest(world, me, MADE, BILAL_PAGE, true, end).result.ok).toBe(false);
   });
 

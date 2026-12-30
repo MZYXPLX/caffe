@@ -8,7 +8,7 @@ import { dataNow, useHangoutsTab, useVerification } from '../../data';
 import { startsAfresh } from '../../lib/afresh';
 import { useAuthIfAny } from '../../lib/auth';
 import { hangoutPath, HANGOUTS_PATH, START_PATH } from '../../lib/hangouts';
-import { HANGOUT_NOW_PATH } from '../../lib/startingHangout';
+import { openHangoutPath } from '../../lib/startingHangout';
 import { VERIFY } from '../../lib/verify/gate';
 
 function HangoutsTab() {
@@ -29,10 +29,7 @@ function HangoutsTab() {
         checking={check?.state === 'waiting'}
         busy={busy}
         error={error}
-        // Your own that is on has a screen of its own (21.28).
-        onHangout={(id) =>
-          router.push((id === tab?.ownNow ? HANGOUT_NOW_PATH : hangoutPath(id)) as Href)
-        }
+        onHangout={(hangout) => router.push(openHangoutPath(hangout) as Href)}
         onPlan={() =>
           // One planned at a time: theirs opens, with a line that says so. One that is on does not count.
           tab?.own

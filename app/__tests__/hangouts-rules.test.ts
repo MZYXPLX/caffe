@@ -181,7 +181,7 @@ describe('who sees one', () => {
       ok: false,
       reason: 'not_found',
     });
-    expect(NOT_AVAILABLE).toBe("This hangout isn't available to you.");
+    expect(NOT_AVAILABLE).toBe("This hangout isn't available. It may be over.");
   });
 
   it('shows two who are apart nothing of each other', () => {

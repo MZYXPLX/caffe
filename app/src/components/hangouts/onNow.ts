@@ -1,9 +1,10 @@
 // A hangout that is on now, for the page of it and for its chat: what the map knows of its café, and how
 // its time and the end of its chat are said.
-import { useExplore, type HangoutPage } from '../../data';
+import { dataNow, useChatState, useExplore, type HangoutPage } from '../../data';
 import { untilText } from '../../lib/beingHere';
-import { clock, daysBetween } from '../../lib/dates';
 import { hoursStatus } from '../../lib/cafe';
+import { isClosed } from '../../lib/chats';
+import { clock, daysBetween } from '../../lib/dates';
 import { hangoutWhen } from '../../lib/hangouts';
 import type { SceneCafe } from '../home/HomeScene';
 
@@ -38,6 +39,16 @@ export const whenText = (page: HangoutPage, now: Date): string =>
     : page.until
       ? `Now, ${untilText(page.until)}`
       : 'Now';
+
+/** Whether the phone knows that its chat is closed: when the team ends a hangout it closes at once. */
+export const useChatClosed = (chatId: string | null): boolean =>
+  useChatState((state) =>
+    // Either may be from a while ago, and one that closed does not open again.
+    [
+      chatId === null ? undefined : state.chats[chatId]?.held?.chat,
+      state.list?.chats.find((one) => one.id === chatId),
+    ].some((chat) => chat !== undefined && isClosed(chat, dataNow())),
+  );
 
 /** When its chat closes, a day after the start: "2:30 pm tomorrow". Null once it has. */
 export function chatCloses(startsAt: string | null, now: Date): string | null {

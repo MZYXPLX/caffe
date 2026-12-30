@@ -10,7 +10,6 @@ import CafeScreen from '../src/app/(tabs)/explore/cafe/[id]';
 import HomeScreen from '../src/app/(tabs)/home';
 import HangoutNowScreen from '../src/app/hangouts/now';
 import { ExploreStateProvider } from '../src/components/explore/selection';
-import { comingText } from '../src/components/hangouts/now/HangoutNowView';
 import { sceneAt, sceneOn } from '../src/components/home/HomeScene';
 import { dataSource } from '../src/data';
 import { AYESHA, HIRA_PAGE, OMAR_PAGE } from '../src/data/invented';
@@ -22,6 +21,7 @@ import { NOT_STARTED } from '../src/data/sim/seed/verification';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
 import type { SimHangout } from '../src/data/sim/types';
 import { cafeButtons } from '../src/lib/cafe';
+import { comingText } from '../src/lib/hangouts';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
@@ -318,12 +318,12 @@ describe('Your hangout is on (21.28 to 21.31)', () => {
 
   it('has nobody to let in once every place is taken', async () => {
     await board('21.31 Everybody you wanted is coming, and one more asks');
-    expect(screen.getByText('Hira and Bilal are coming')).toBeOnTheScreen();
+    expect(screen.getByText('Hira and 1 other are coming')).toBeOnTheScreen();
     await tap('hangout-now-waiting');
     expect(screen.getByText('Every place is taken.')).toBeOnTheScreen();
     expect(screen.getByTestId('ask-accept')).toBeDisabled();
     await tap('ask-decline');
-    expect(screen.getByText('Hira and Bilal are coming')).toBeOnTheScreen();
+    expect(screen.getByText('Hira and 1 other are coming')).toBeOnTheScreen();
   });
 
   it("ends with I've left, without a question", async () => {
@@ -378,10 +378,11 @@ describe('Your hangout is on (21.28 to 21.31)', () => {
   });
 
   it('names them', () => {
-    const [a, b, c] = ['Hira', 'Bilal', 'Omar'].map((name) => ({ name }));
-    expect(comingText([a!])).toBe('Hira is coming');
-    expect(comingText([a!, b!])).toBe('Hira and Bilal are coming');
-    expect(comingText([a!, b!, c!])).toBe('Hira and 2 others are coming');
+    expect(comingText(['Hira'])).toBe('Hira is coming');
+    expect(comingText(['Hira', 'Bilal'])).toBe('Hira and 1 other are coming');
+    expect(comingText(['Hira', 'Bilal', 'Omar'])).toBe('Hira and 2 others are coming');
+    // Somebody the starter hid is coming too, and has no name.
+    expect(comingText([], 2)).toBe('2 people are coming');
   });
 });
 

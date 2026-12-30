@@ -281,7 +281,11 @@ export const HANGOUTS_SECTIONS: BoardSection[] = [
         one(CHESS, (_, now) => ({ cancelledAt: new Date(now - HOUR_MS).toISOString() })),
         () => at(CHESS),
       ),
-      board('21.7 Hangout over', one(WALK, longAgo(3)), () => at(WALK)),
+      board(
+        '21.7 Hangout over',
+        one(WALK, (h, now) => ({ ...longAgo(3)(h, now), guests: [...h.guests, AYESHA.id] })),
+        () => at(WALK),
+      ),
       board(
         '21.7 No place for you',
         one(WALK, () => ({ declined: [AYESHA.id] })),

@@ -80,6 +80,8 @@ function accessTo(world: World, me: string, h: SimHangout, now: number): 'all' |
   if (isIn(h, me)) return 'all';
   if (apart(world, me, h.by) || world.chats.suspended[me]) return null;
   if (h.womenOnly && !isWoman(world, me)) return null;
+  // Over: gone, but for who was in it or had asked. Nobody else learns that it was there.
+  if (statusOf(h, now) === 'over' && !h.waiting.includes(me)) return null;
   return isVerified(world.verification, me) || asFriend(world, me, h, now) ? 'all' : 'locked';
 }
 
@@ -263,8 +265,10 @@ export function hangoutPageFor(
   if (!h || !shown) return null;
   const { hidden } = world.pages;
   const others = h.guests.filter((g) => g !== me && !(hidden[me] ?? []).includes(g));
+  // Who is going to one that is on now is for who is in it. `placesLeft` is all the others learn.
   const mayRead =
-    isIn(h, me) || (!shown.locked && isOpen(h, now) && isVerified(world.verification, me));
+    isIn(h, me) ||
+    (!h.now && !shown.locked && isOpen(h, now) && isVerified(world.verification, me));
   return {
     ...shown,
     guests: mayRead ? peopleIn(world, others, now) : [],

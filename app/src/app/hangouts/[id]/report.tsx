@@ -79,6 +79,7 @@ export default function ReportHangoutScreen() {
         status={loaded.status}
         outline={<HangoutReportOutline />}
         missing={NOT_AVAILABLE}
+        onHangouts={toTab}
         top={<PeopleTop close title="Report" onBack={back} />}
         onSignIn={signedOut ? () => router.push(signInHref(reportPath(id))) : undefined}
         signInText="Sign in to send a report."
