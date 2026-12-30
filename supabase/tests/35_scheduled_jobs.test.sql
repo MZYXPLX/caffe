@@ -184,7 +184,7 @@ select is(pg_temp.news(10), 'nothing', 'not for who got a place in the last 3 ho
 select is((select status::text from public.events where id = pg_temp.id('e1', 5)), 'lapsed', 'a request unanswered for 48 hours lapses');
 select is((select status from public.event_requests where event_id = pg_temp.id('e1', 5)), 'lapsed', 'so does its row');
 select is((select status::text from public.events where id = pg_temp.id('e1', 6)), 'requested', 'one still in time does not');
-select is(pg_temp.news(12), (select string_agg('community | The request for ' || t
+select is(pg_temp.news(12), (select string_agg('organiser | The request for ' || t
     || ' has lapsed | Job Café did not answer in time. Try another time or another café. | organiser', E'\n' order by t)
     from unnest(array['Job event 5', 'Job event 8', 'Job series']) t),
   'the organiser is told once per request, a repeating one once, and not of one that lapsed days ago');

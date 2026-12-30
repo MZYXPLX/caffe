@@ -52,7 +52,7 @@ begin
 
   select w.* into v_words from private.push_words w where w.key_start = split_part(p_key, ':', 1);
   begin
-    if p_target ? 'eventId' then
+    if p_target ->> 'eventId' ~ '^[0-9a-f-]{36}$' then
       select e.title, private.shown_title(e, 'locked') into v_title, v_locked
         from public.events e where e.id = (p_target ->> 'eventId')::uuid;
       if v_locked <> v_title then
