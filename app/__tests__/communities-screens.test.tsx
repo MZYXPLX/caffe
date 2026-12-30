@@ -223,17 +223,18 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
 });
 
 describe('12.6 and 12.7 the event page and its button', () => {
-  it('shows who, when, where, the perk and only names people chose to show', async () => {
+  it('shows who, when, where and only names people chose to show', async () => {
     await show('12.6 Event page', EventScreen);
     expect(screen.getByRole('header', { name: /read, open discussion$/ })).toBeOnTheScreen();
     expect(screen.getByText(/14 of 20 going · open to all/)).toBeOnTheScreen();
     // From the normal start place, as on the map.
     expect(screen.getByText('Juniper, Gulberg III · 7 min walk')).toBeOnTheScreen();
-    expect(screen.getByTestId('event-perk')).toBeOnTheScreen();
     expect(
       screen.getByText('Only people who chose to show their name appear here.'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('At the event, show your card to the barista.')).toBeOnTheScreen();
+    // Nothing about the door until all of it is there (piece 5b).
+    expect(screen.queryByTestId('event-perk')).toBeNull();
+    expect(screen.queryByText(/ticket|barista|scan/i)).toBeNull();
   });
 
   it('Going takes a place, then asks once about the name (12.14)', async () => {
@@ -253,89 +254,91 @@ describe('12.6 and 12.7 the event page and its button', () => {
     await fireEvent.press(screen.getByTestId('name-show'));
     await settle();
     expect(world().nameAnswer[ME]).toBe(true);
-    expect(screen.getByText('You are going')).toBeOnTheScreen();
+    expect(screen.getByText("You're going")).toBeOnTheScreen();
   });
 
-  it('Cancel gives the place back', async () => {
+  it('Cancel my place gives it back, and Going is there again', async () => {
     await show('12.7 Event button: you are going', EventScreen);
-    await press('Cancel');
+    await press(/^Cancel my place at .+ open discussion$/);
     await settle();
     expect(world().rsvps.find((r) => r.eventId === 'margin-notes' && r.userId === ME)?.status).toBe(
       'cancelled',
     );
+    expect(screen.getByRole('button', { name: 'Going' })).toBeOnTheScreen();
   });
 
-  it('full: Join waitlist puts you on the list', async () => {
+  it('full: Join the waitlist puts you on the list, and Leave the waitlist takes you off', async () => {
     await show('12.7 Event button: join waitlist', EventScreen);
-    await press('Join waitlist');
+    expect(screen.getByText(/^All \d+ places are taken$/)).toBeOnTheScreen();
+    await press('Join the waitlist');
     await settle();
-    expect(screen.getByText(/on the waitlist$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^You're \w+ on the waitlist$/)).toBeOnTheScreen();
+    // They asked for the waitlist, so no place slipped away from them.
+    expect(screen.queryByText(/just before you/)).toBeNull();
+    await press('Leave the waitlist');
+    await settle();
+    expect(screen.getByRole('button', { name: 'Join the waitlist' })).toBeOnTheScreen();
   });
 
   it('on the waitlist: says where', async () => {
     await show('12.7 Event button: on the waitlist', EventScreen);
-    expect(screen.getByText('You are 2nd on the waitlist')).toBeOnTheScreen();
+    expect(screen.getByText("You're 2nd on the waitlist")).toBeOnTheScreen();
   });
 
-  it('an approval event: Request to join, then Request sent', async () => {
+  it('an approval event: Request to join, then Request sent, and it can be taken back', async () => {
     await show('12.7 Event button: request to join', EventScreen);
-    expect(screen.getByText(/This event is for women\. The organisers approve/)).toBeOnTheScreen();
+    expect(screen.getByText('The organisers say yes or no')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Request to join' })).toBeOnTheScreen();
+    await screen.unmount();
     await show('12.7 Event button: request sent', EventScreen);
     expect(screen.getByText('Request sent')).toBeOnTheScreen();
-    expect(screen.getByText(/Zara or Omar will answer before the event/)).toBeOnTheScreen();
+    await press('Take it back');
+    await settle();
+    expect(screen.getByRole('button', { name: 'Request to join' })).toBeOnTheScreen();
   });
 
-  it('cancelled: says who and when, and the perk and names are gone', async () => {
+  it('cancelled: says who and when, has no button, and the names are gone', async () => {
     await show('12.7 Event button: event cancelled', EventScreen);
-    expect(screen.getByText('Event cancelled')).toBeOnTheScreen();
-    expect(screen.getByText(/^Zara Iqbal cancelled this event on/)).toBeOnTheScreen();
-    expect(screen.queryByTestId('event-perk')).toBeNull();
+    expect(screen.getByText('This event is cancelled')).toBeOnTheScreen();
+    expect(screen.getByText(/^Zara Iqbal cancelled it on/)).toBeOnTheScreen();
+    expect(screen.queryByTestId('event-button')).toBeNull();
     expect(screen.queryByTestId('who-is-going')).toBeNull();
   });
 });
 
 describe('12.12 on now', () => {
-  it('at the café: Check in opens the code', async () => {
+  it('with a place: until when, and nothing to show at the counter', async () => {
     await show('12.12 Event page: on now', EventScreen);
     expect(screen.getByText('On now, until 11 pm')).toBeOnTheScreen();
-    await press('Check in');
-    expect(mockRouter.navigate).toHaveBeenCalledWith({
-      pathname: '/check-in',
-      params: { cafe: 'juniper' },
-    });
-  });
-
-  it('away: Route in place of Check in', async () => {
-    await show('12.12 Event page: on now, away from the café', EventScreen);
-    expect(screen.queryByRole('button', { name: 'Check in' })).toBeNull();
-    expect(screen.getByTestId('route')).toBeOnTheScreen();
+    expect(screen.getByText('You have a place.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Check in|Route/ })).toBeNull();
   });
 
   it('not going and there is room: Walk in', async () => {
     await show('12.12 Event page: on now, walk in', EventScreen);
+    expect(screen.getByText(/^Walk-ins welcome\. \d+ places? left\.$/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Walk in' })).toBeOnTheScreen();
   });
 });
 
 describe('12.13 over', () => {
-  it('how many came, and that you were there', async () => {
+  it('how many came, and the way to the next one', async () => {
     await show('12.13 Event page: over', EventScreen);
     expect(screen.getByText('This event is over')).toBeOnTheScreen();
-    expect(screen.getByText('You were there.')).toBeOnTheScreen();
-    expect(screen.queryByText(/XP/)).toBeNull();
+    expect(screen.queryByText(/You were there|XP/)).toBeNull();
     expect(screen.getByText('15 people came')).toBeOnTheScreen();
     expect(screen.queryByTestId('who-is-going')).toBeNull();
-    await press('See what is next');
+    await press('See the next Margin Notes event');
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/communities/[id]',
       params: { id: 'margin-notes' },
     });
   });
 
-  it('going but not scanned: we did not see you, with Help', async () => {
+  it('going but not scanned: nothing about being seen, until hosts can scan', async () => {
     await show('12.13 Event page: over, not scanned', EventScreen);
-    expect(screen.getByText('We did not see you at the counter')).toBeOnTheScreen();
-    expect(screen.getByTestId('missed-help')).toBeOnTheScreen();
+    expect(screen.getByText('This event is over')).toBeOnTheScreen();
+    expect(screen.queryByText(/see you/)).toBeNull();
   });
 });
 
@@ -411,7 +414,7 @@ describe('signed out: sign in, then back to the page (6.9)', () => {
     await render(<EventScreen />);
     await act(async () => {});
     expect(screen.queryByText(/Juniper/)).toBeNull();
-    await press('Sign in');
+    await press('Sign in to see where');
     expect(mockRouter.push).toHaveBeenCalledWith(signInHref('/communities/event/margin-notes'));
     expect(String(signInHref('/communities/event/margin-notes'))).toContain(
       encodeURIComponent('/communities/event/margin-notes'),

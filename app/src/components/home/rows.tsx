@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import type { HomeEvent, PunchCard } from '../../data';
 import { walkText } from '../../lib/cafe';
 import { clock, daysBetween, shortDay } from '../../lib/dates';
+import { EVENT_TICKETS } from '../../lib/eventTickets';
 import type { HomeReward } from '../../lib/homeFirst';
 import { borderWidth, colors, space, tapTarget } from '../../theme';
 import { shortWhen } from '../communities/format';
@@ -134,7 +135,7 @@ function EventRow({
   const when = whenText(event, now);
   const where = event.verification ? 'Verify to see where' : event.cafe.shortName;
   const part = event.hosting ? "You're hosting" : "You're going";
-  const ticket = !event.hosting && !event.verification;
+  const ticket = EVENT_TICKETS && !event.hosting && !event.verification;
   return (
     <Row
       first={first}

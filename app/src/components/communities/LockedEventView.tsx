@@ -1,18 +1,17 @@
-// An event for a person who may know of it and not where it is: they are not verified, or not signed
-// in. The title, the community, the day and the area, as the server gives them, and the way on:
-// "Verify to see where". Someone the team is still checking reads that instead. A person who holds a
-// place keeps it, and reads what it needs. Not on the design sheet: 12.6 without its café.
-import { Calendar, Check, Clock, MapPin } from 'lucide-react-native';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+// An event for somebody who may know of it and not where or when it is: not verified, or not signed in
+// (12.26). The title, the community, the day and the area, as the server gives them, over a street with no
+// café on it, and the way on. It is the same page all day long: nothing here may move with the clock. A
+// person who holds a place keeps it, and reads what it needs.
+import { Check, Clock, Send, type LucideIcon } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { LockedEvent, MyVerification } from '../../data';
-import { colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
-import { ScreenScroll } from '../ScreenScroll';
-import { Button, CommunityMark, Heading, Icon, PressableScale, Text } from '../ui';
+import { Button, Icon, PressableScale, Text } from '../ui';
+import { useLargeText } from '../ui/textScale';
+import { EventFacts, EventFrame, EventHead } from './EventFrame';
 import { whenLine } from './format';
-import { InfoRow, ScreenTop } from './parts';
 
 export type LockedEventActions = {
   onClose: () => void;
@@ -22,14 +21,18 @@ export type LockedEventActions = {
   onVerify: () => void;
   /** Gives up the place, the spot on the waitlist or the request. */
   onCancel: () => void;
+  onReport: () => void;
 };
 
-const PLACE = {
-  going: { said: 'You have a place', give: 'Give up my place' },
-  held: { said: 'Your place is held', give: 'Give up my place' },
-  waitlist: { said: 'You are on the waitlist', give: 'Leave waitlist' },
-  pending: { said: 'Request sent', give: 'Take back my request' },
-} as const;
+const PLACE: Record<
+  'going' | 'held' | 'waitlist' | 'pending',
+  { icon: LucideIcon; said: string; give: string }
+> = {
+  going: { icon: Check, said: 'You have a place', give: 'Cancel my place' },
+  held: { icon: Clock, said: 'Your place is held', give: 'Cancel my place' },
+  waitlist: { icon: Clock, said: "You're on the waitlist", give: 'Leave the waitlist' },
+  pending: { icon: Send, said: 'Request sent', give: 'Take it back' },
+};
 
 export function LockedEventView({
   event,
@@ -44,153 +47,142 @@ export function LockedEventView({
   busy?: boolean;
   error?: string | null;
 } & LockedEventActions) {
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const large = useLargeText();
   const { card, signedIn } = event;
   const open = card.phase === 'upcoming';
   const { status } = card.mine;
-  const place =
-    status === 'going' || status === 'held' || status === 'waitlist' || status === 'pending'
-      ? PLACE[status]
-      : null;
+  const place = open && status in PLACE ? PLACE[status as keyof typeof PLACE] : null;
+  const waiting = state === 'waiting';
+
+  const way = (
+    <Text variant="small" style={large ? null : styles.centred}>
+      {signedIn
+        ? 'Once, with a picture and a short video.\nThen you see where and when, and can join.'
+        : 'Only people our team has checked see where and when.'}
+    </Text>
+  );
 
   return (
-    <ScreenScroll
-      testID="event-page"
-      contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
-    >
-      <ScreenTop close onBack={act.onClose} onShare={act.onShare} />
-      <View style={[styles.body, { paddingHorizontal: screenGutter(width) }]} testID="event-locked">
-        <View style={styles.head}>
-          <PressableScale
-            accessibilityRole="link"
-            accessibilityLabel={`${card.community.name}, ${card.community.kind}`}
-            onPress={act.onCommunity}
-            style={styles.community}
-            testID="event-community"
-          >
-            <CommunityMark id={card.community.id} name={card.community.name} size="map" />
-            <Text variant="small" style={styles.flex} numberOfLines={2}>
-              <Text variant="small" weight="semibold">
-                {card.community.name}
-              </Text>
-              <Text variant="small" color="textMuted">{` · ${card.community.kind}`}</Text>
-            </Text>
-          </PressableScale>
-          <Heading level="headline" accessibilityRole="header">
-            {card.title}
-          </Heading>
-        </View>
-
-        <View style={styles.card}>
-          <InfoRow icon={Calendar} text={whenLine(card, true)} />
-          <InfoRow icon={MapPin} text={card.cafe.area} divider />
-        </View>
-
-        {place && open ? (
-          <View style={styles.box} accessible accessibilityRole="text" testID="locked-place">
-            <Icon icon={status === 'going' ? Check : Clock} size="inline" />
-            <View style={styles.words}>
-              <Text weight="semibold">{place.said}</Text>
-              <Text variant="small" color="textMuted">
-                {status === 'going'
-                  ? 'It stays yours. Verify to see where it is, and to be counted when you are there.'
-                  : 'You keep it. Verify to see where it is, and to be counted when you are there.'}
-              </Text>
-            </View>
-          </View>
-        ) : null}
-
-        <View style={styles.action}>
-          {!open ? (
-            <Text weight="semibold" testID="locked-closed">
-              {card.phase === 'cancelled' ? 'Event cancelled' : 'This event is over'}
-            </Text>
-          ) : !signedIn ? (
-            <>
-              <Text variant="small" color="textMuted">
-                Only people our team has checked see the time and the café. Sign in first.
-              </Text>
-              <Button label="Sign in" onPress={act.onSignIn} testID="locked-sign-in" />
-            </>
-          ) : state === 'waiting' ? (
-            <View style={styles.box} accessible accessibilityRole="text" testID="locked-waiting">
-              <Icon icon={Clock} size="inline" color="caution" />
-              <View style={styles.words}>
-                <Text weight="semibold">Our team is checking your video</Text>
-                <Text variant="small" color="textMuted">
-                  The time and the café show here once you are verified.
+    <EventFrame
+      onClose={act.onClose}
+      onShare={act.onShare}
+      onReport={act.onReport}
+      end={
+        <>
+          {place ? (
+            <View style={large ? styles.placeStack : styles.placeRow} testID="locked-place">
+              <View style={[styles.said, large ? null : styles.flex]}>
+                <Icon
+                  icon={place.icon}
+                  size="small"
+                  color={status === 'held' || status === 'waitlist' ? 'caution' : 'text'}
+                />
+                <Text weight="semibold" style={styles.shrink}>
+                  {place.said}
                 </Text>
               </View>
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel={place.give}
+                accessibilityState={{ disabled: busy }}
+                onPress={busy ? undefined : act.onCancel}
+                style={styles.give}
+                testID="locked-cancel"
+              >
+                <Text variant="small" weight="semibold" color="danger">
+                  {place.give}
+                </Text>
+              </PressableScale>
+            </View>
+          ) : null}
+          {/* With large text the words scroll, so the bar leaves room for the page. */}
+          {large && open && !waiting ? way : null}
+        </>
+      }
+      bar={
+        <>
+          {!open ? (
+            <Text
+              weight="semibold"
+              color={card.phase === 'cancelled' ? 'danger' : 'text'}
+              testID="locked-closed"
+            >
+              {card.phase === 'cancelled' ? 'This event is cancelled' : 'This event is over'}
+            </Text>
+          ) : signedIn && waiting ? (
+            <View accessible accessibilityRole="text" testID="locked-waiting">
+              <View style={styles.said}>
+                <Icon icon={Clock} size="small" color="caution" />
+                <Text weight="semibold" style={styles.shrink}>
+                  Our team is checking your video
+                </Text>
+              </View>
+              <Text variant="small">Then you see where and when, and can join.</Text>
             </View>
           ) : (
             <>
-              <Text variant="small" color="textMuted">
-                Only people our team has checked see the time and the café.
-              </Text>
-              <Button
-                label="Verify to see where"
-                disabled={busy}
-                onPress={act.onVerify}
-                testID="locked-verify"
-              />
+              {large ? null : way}
+              {signedIn ? (
+                <Button
+                  label="Verify to see where"
+                  disabled={busy}
+                  onPress={act.onVerify}
+                  testID="locked-verify"
+                />
+              ) : (
+                <Button
+                  label="Sign in to see where"
+                  onPress={act.onSignIn}
+                  testID="locked-sign-in"
+                />
+              )}
             </>
           )}
           {error ? <ErrorLine text={error} testID="event-error" /> : null}
-          {place && open ? (
-            <Button
-              variant="secondary"
-              size="compact"
-              label={place.give}
-              disabled={busy}
-              onPress={act.onCancel}
-              testID="locked-cancel"
-            />
-          ) : null}
-        </View>
+        </>
+      }
+    >
+      <View testID="event-locked" style={styles.page}>
+        <EventHead event={card} onCommunity={act.onCommunity} />
+        <EventFacts
+          community={card.community}
+          cafe={null}
+          when={whenLine(card, true)}
+          where={`A café in ${card.cafe.area}`}
+        />
       </View>
-    </ScreenScroll>
+    </EventFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    paddingBottom: space[8],
+  page: {
+    gap: space[5],
   },
-  body: {
-    gap: space[6],
+  centred: {
+    textAlign: 'center',
   },
   flex: {
     flex: 1,
-    minWidth: 0,
   },
-  head: {
-    gap: space[3],
+  shrink: {
+    flexShrink: 1,
   },
-  community: {
-    minHeight: tapTarget.regular,
+  placeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
   },
-  card: {
-    paddingHorizontal: space[4],
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
+  placeStack: {
+    alignItems: 'flex-start',
   },
-  box: {
-    padding: space[4],
+  said: {
     flexDirection: 'row',
-    gap: space[3],
-    borderRadius: radii.inner,
-    backgroundColor: colors.surfaceInner,
+    alignItems: 'center',
+    gap: 10,
   },
-  words: {
-    flex: 1,
-    minWidth: 0,
-    gap: space[1],
-  },
-  action: {
-    gap: space[3],
+  give: {
+    minHeight: tapTarget.regular,
+    justifyContent: 'center',
   },
 });

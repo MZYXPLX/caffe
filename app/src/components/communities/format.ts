@@ -4,8 +4,9 @@ import { failedText } from '../../lib/connection';
 import type { EventCard, EventPage, ManagedNeed } from '../../data';
 import { clock, dayMonth, daysBetween, longDay } from '../../lib/dates';
 import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
-import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
-import type { EventButtonState as ButtonLook } from '../ui/EventButton';
+import { EVENT_TICKETS } from '../../lib/eventTickets';
+import { rupees } from '../../lib/rupees';
+import type { EventButtonState } from '../ui/EventButton';
 
 const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -106,10 +107,11 @@ export function weekStatus(event: EventCard): { text: string | null; caution: bo
 
 /**
  * "14 of 20 going · open to all", and the other lines of 12.6, 12.7, 12.12 and 12.13. Null when it is
- * over and nobody counted who came. Without `waitlist` a full event is only full.
+ * over and nobody was counted: the server says 0 of an event where nobody at the door did. Without
+ * `waitlist` a full event is only full.
  */
 export function placesLine(page: EventPage, waitlist = true): string | null {
-  if (page.phase === 'over' && page.attended === null) return null;
+  if (page.phase === 'over' && !page.attended) return null;
   if (page.phase === 'over')
     return `${page.attended} ${page.attended === 1 ? 'person' : 'people'} came`;
   const women = page.audience === 'women' ? 'women only' : null;
@@ -158,6 +160,8 @@ export function refusedText(reason: string): string {
       return 'You cannot take places at paid events right now. Write to us.';
     case 'paused':
       return 'The organisers cannot take payments right now. Try again later.';
+    case 'host':
+      return 'You organise this event, so you take no place at it.';
     case 'organiser':
       return 'You organise it, so you cannot leave it here.';
     case 'not_in':
@@ -172,10 +176,12 @@ export function refusedText(reason: string): string {
 }
 
 /**
- * The shared button's look for an event page, or null when the page draws its own line. Without
- * `waitlist` a full event is only full.
+ * Where the person stands with the event (12.7), or null where there is nothing to say: for its hosts
+ * before it, who take no place, and for somebody who sees it and may not come. Without `waitlist` a full
+ * event is only full.
  */
-export function buttonLook(page: EventPage, waitlist = true): ButtonLook | null {
+export function standsAt(page: EventPage, waitlist = true): EventButtonState | null {
+  const { button, mine, community } = page;
   if (page.cancelled) {
     return {
       kind: 'cancelled',
@@ -188,47 +194,54 @@ export function buttonLook(page: EventPage, waitlist = true): ButtonLook | null 
   if (page.phase === 'over') {
     return {
       kind: 'over',
-      attended: page.myAttendance !== null,
-      xp: LEADERBOARD_SHOWN ? page.myAttendance?.xp : undefined,
+      community: community.name,
+      next: page.next !== null,
+      there: !EVENT_TICKETS ? undefined : page.myAttendance ? 'yes' : page.missed ? 'missed' : undefined,
     };
   }
-  if (page.button?.kind === 'walkIn') {
-    return {
-      kind: 'walkIn',
-      placesLeft: page.button.placesLeft,
-      until: clock(new Date(page.endsAt)),
-    };
-  }
-  if (page.button?.kind === 'walkedIn') return { kind: 'walkedIn', near: page.near };
-  if (page.button?.kind === 'pay') return { kind: 'pay', deadline: page.button.deadline };
-  if (page.button?.kind === 'paymentSent') return { kind: 'paymentSent' };
-  if (page.phase === 'now') {
-    if (page.checkedIn) return null;
-    if (page.mine.status === 'going') return { kind: 'now', until: clock(new Date(page.endsAt)) };
-    return null;
-  }
-  const b = page.button;
-  if (!b) return null;
-  switch (b.kind) {
+  const until = clock(new Date(page.endsAt));
+  const on = page.phase === 'now';
+  if (page.organiser) return on ? { kind: 'on', until } : null;
+  const price = page.price ? rupees(page.price.rs) : undefined;
+  // Nobody can pay now, so nobody can take a place: the price above says so (D127).
+  const paused = page.price?.taking === false;
+  switch (button?.kind) {
+    case 'walkIn':
+      return paused
+        ? { kind: 'on', until }
+        : { kind: 'walkIn', placesLeft: button.placesLeft, until, price };
+    case 'walkedIn':
+      return { kind: 'here', until, give: true };
+    case 'pay':
+      return { kind: 'pay', deadline: button.deadline };
+    case 'paymentSent':
+      return { kind: 'paymentSent' };
     case 'going':
-      return { kind: 'open' };
+      return paused ? null : { kind: 'open', price };
     case 'youAreGoing':
-      return { kind: 'going' };
+      return on ? { kind: 'here', until, give: true } : { kind: 'going' };
     case 'joinWaitlist':
       return { kind: 'full', capacity: page.capacity, waitlist };
     case 'onWaitlist':
-      return { kind: 'waitlisted', position: b.position };
+      return { kind: 'waitlisted', position: button.position };
     case 'request':
-      return {
-        kind: 'approval',
-        note:
-          page.audience === 'women'
-            ? 'This event is for women. The organisers approve each request before you are added.'
-            : 'The organisers approve each request before you are added.',
-      };
+      return mine.status === 'declined' ? { kind: 'declined' } : { kind: 'approval' };
     case 'requestSent':
-      return { kind: 'requested', organisers: orList(page.organisers) };
+      return { kind: 'requested' };
     case 'cancelled':
-      return { kind: 'cancelled', by: 'The organisers', date: dayMonth(new Date(page.startsAt)) };
+      return { kind: 'cancelled' };
+    default:
+      if (!on) return null;
+      if (page.checkedIn || mine.status === 'going') return { kind: 'here', until };
+      return {
+        kind: 'on',
+        until,
+        why:
+          page.placesLeft === 0
+            ? 'Every place is taken.'
+            : page.walkIns
+              ? 'You cannot walk in to this event.'
+              : 'This event takes no walk-ins.',
+      };
   }
 }

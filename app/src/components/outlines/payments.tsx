@@ -3,7 +3,6 @@
 import { useWindowDimensions, View } from 'react-native';
 
 import { screenGutter, space } from '../../theme';
-import { styles as page } from '../communities/EventPageView';
 import { styles as rows } from '../organiser/ApproveView';
 import { Field, styles as parts } from '../organiser/parts';
 import { styles } from '../payments/parts';
@@ -16,7 +15,7 @@ export function PayOutline() {
   const { width } = useWindowDimensions();
   return (
     <Outline name="your payment">
-      <View style={[page.body, { paddingHorizontal: screenGutter(width), paddingTop: space[3] }]}>
+      <View style={[styles.body, { paddingHorizontal: screenGutter(width), paddingTop: space[3] }]}>
         <View style={styles.head}>
           <Line variant="cafeName" width="64%" />
           <Line variant="small" width="52%" />
