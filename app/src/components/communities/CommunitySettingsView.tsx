@@ -81,7 +81,7 @@ export function CommunitySettingsView({
               <View style={styles.card}>
                 <ToggleRow
                   label="New events"
-                  help="When a café confirms one"
+                  help="When one is posted"
                   value={me.alerts.events}
                   onValueChange={(events) => act.onAlerts({ events })}
                   divider

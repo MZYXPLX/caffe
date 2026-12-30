@@ -197,6 +197,10 @@ export const communityMarkSize = {
   card: 44,
   /** In the list behind the line above the map (5.19). */
   near: 36,
+  /** Over a café on the street at the top of the Communities tab (12.1). */
+  street: 48,
+  /** The same behind a whole screen, and on the street without a café (12.22, 13.16). */
+  scene: 56,
   page: 72,
 } as const;
 

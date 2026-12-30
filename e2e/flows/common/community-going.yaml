@@ -6,7 +6,9 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: communities}
     timeout: 15000
-- assertVisible: {id: communities-none}
+# Under tonight's event and the week's.
+- scrollUntilVisible:
+    element: {id: communities-none}
 - scrollUntilVisible:
     element: {id: discover-second-draft}
     centerElement: true

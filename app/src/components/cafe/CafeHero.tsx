@@ -43,7 +43,7 @@ export function heroAt(width: number) {
 }
 
 /** The warm light in the 100 wide drawing of a café: an ellipse on the ground, soft at its edge. */
-const LIGHT = { x: 50, y: 94, rx: 88, ry: 44, strength: 0.4 };
+const LIGHT = { x: 50, y: 94, rx: 88, ry: 44, strength: 0.4, low: 0.15 };
 
 /** The part of the street the page shows, faded at its top. Made once: it is the same on every phone. */
 let street: StreetScene | null = null;
@@ -55,8 +55,15 @@ const heroStreet = () => {
 };
 
 /** The soft light on the ground under a café (board 2.1): the app's one gradient. */
-function GroundLight({ at }: { at: { width: number; left: number; top: number } }) {
+function GroundLight({
+  at,
+  low,
+}: {
+  at: { width: number; left: number; top: number };
+  low: boolean;
+}) {
   const unit = at.width / 112;
+  const strength = low ? LIGHT.low : LIGHT.strength;
   const width = LIGHT.rx * 2 * unit;
   const height = LIGHT.ry * 2 * unit;
   return (
@@ -74,8 +81,8 @@ function GroundLight({ at }: { at: { width: number; left: number; top: number } 
     >
       <Defs>
         <RadialGradient id="ground" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={colors.light} stopOpacity={LIGHT.strength} />
-          <Stop offset="0.45" stopColor={colors.light} stopOpacity={LIGHT.strength * 0.7} />
+          <Stop offset="0" stopColor={colors.light} stopOpacity={strength} />
+          <Stop offset="0.45" stopColor={colors.light} stopOpacity={strength * 0.7} />
           <Stop offset="1" stopColor={colors.light} stopOpacity={0} />
         </RadialGradient>
       </Defs>
@@ -90,6 +97,7 @@ export function CafeOnGround({
   tone,
   closed,
   light = false,
+  low = false,
   rewardReady = false,
   icon,
 }: {
@@ -98,13 +106,15 @@ export function CafeOnGround({
   closed: boolean;
   /** The light on the ground: on "Show my card" (9.1) and Home (7.1), not on the page (8.6). */
   light?: boolean;
+  /** A weaker light: an event that the café has not answered yet (13.17). */
+  low?: boolean;
   /** Its reward is drawn into the scene (4.3): on Home, when that comes first. */
   rewardReady?: boolean;
   icon: { width: number; left: number; top: number };
 }) {
   return (
     <>
-      {light ? <GroundLight at={icon} /> : null}
+      {light ? <GroundLight at={icon} low={low} /> : null}
       <CafeIcon
         cafe={cafe}
         tone={tone}
