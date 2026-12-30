@@ -27,6 +27,7 @@ import type {
   Place,
   RedeemPass,
   RewardDigits,
+  RewardEnd,
   Wallet,
 } from '../types';
 import { liveAccount } from './account';
@@ -510,6 +511,22 @@ async function liveRedeemPass(cafeId: string, rewardId: string): Promise<RedeemP
 }
 
 /** The server's words for the digits of a reward (my_reward_digits). */
+/** A reward that was redeemed or taken back, with when. */
+async function rewardEnd(rewardId: string): Promise<RewardEnd | null> {
+  const db = client();
+  const userId = db && (await signedInUser(db));
+  if (!db || !userId || !UUID.test(rewardId)) return null;
+  const { data, error } = await db
+    .from('rewards')
+    .select('redeemed_at, voided_at')
+    .eq('id', rewardId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (data?.redeemed_at) return { how: 'used', at: data.redeemed_at };
+  return data?.voided_at ? { how: 'takenBack', at: data.voided_at } : null;
+}
+
 function rewardDigitsOf(data: unknown): RewardDigits | null {
   const {
     digits,
@@ -668,22 +685,15 @@ export const liveSource: DataSource = {
     return rewardDigitsOf(data);
   },
 
+  rewardEnd,
+
   watchRedeem(_cafeId, rewardId) {
     let done = false;
     return every(async (stopped) => {
-      const db = client();
-      const userId = db && (await signedInUser(db));
-      if (done || !db || !userId || !UUID.test(rewardId)) return;
-      const reward = await db
-        .from('rewards')
-        .select('redeemed_at')
-        .eq('id', rewardId)
-        .eq('user_id', userId)
-        .maybeSingle();
-      if (reward.error) throw reward.error;
-      if (!reward.data?.redeemed_at || stopped()) return;
+      // Taken back counts too: the counter would refuse the code that shows.
+      if (done || !(await rewardEnd(rewardId)) || stopped()) return;
       done = true;
-      // The card reads again without it, and the screen goes back.
+      // The card reads again without it, and the screen says what became of it.
       changed();
     });
   },

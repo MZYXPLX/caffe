@@ -192,3 +192,6 @@ export type RedeemPass = {
 
 /** The 4 digits to read out when the camera does not work (10.5). In seconds from now, whatever the phone's clock says. */
 export type RewardDigits = { digits: string; goodFor: number; askAgainIn: number };
+
+/** What became of a reward that is not on the card any more. `takenBack`: it went with the order that filled the card. */
+export type RewardEnd = { how: 'used' | 'takenBack'; at: string };

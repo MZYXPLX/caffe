@@ -16,6 +16,7 @@ import type {
   RankedCafes,
   RedeemPass,
   RewardDigits,
+  RewardEnd,
   SeasonSource,
   Wallet,
   WalletCard,
@@ -102,12 +103,14 @@ export type DataSource = {
   /** The code to show for redeeming one of that card's rewards, or null if it is not ready. */
   redeemPass(cafeId: string, rewardId: string): Promise<RedeemPass | null>;
   /**
-   * While a reward's code shows: lets the counter redeem it. Returns a function that stops. The
-   * redeemed reward leaves the card, which the reads then show.
+   * While a reward's code shows: lets the counter redeem it. Returns a function that stops. A
+   * reward that was redeemed or taken back leaves the card, which the reads then show.
    */
   watchRedeem(cafeId: string, rewardId: string): () => void;
   /** The 4 digits of a ready reward to read out (10.5). Null where there are none. Rejects without internet. */
   rewardDigits(rewardId: string): Promise<RewardDigits | null>;
+  /** What became of one of the person's rewards. Null where it still waits, ran out or is not theirs. */
+  rewardEnd(rewardId: string): Promise<RewardEnd | null>;
   /** Calls `onChange` when something a read depends on changes. Returns a stop function. */
   watch(topics: readonly Topic[], onChange: () => void): () => void;
   /** The customer allows location (Explore's "Turn on"). */
@@ -176,6 +179,7 @@ export const emptySource: DataSource = {
   redeemPass: async () => null,
   watchRedeem: () => () => {},
   rewardDigits: async () => null,
+  rewardEnd: async () => null,
   watch: () => () => {},
   turnOnLocation: async () => {
     await turnOnLocation();

@@ -16,9 +16,9 @@ import {
   useRedeemPass,
   useRewardDigits,
   useRedeemScans,
-  useWalletCard,
+  useRewardEnd,
   type RedeemPass,
-  type WalletCard,
+  type RewardEnd,
 } from '../data';
 import { useAccountMoved } from '../lib/device';
 import { haptics } from '../lib/haptics';
@@ -26,14 +26,11 @@ import { usePassWindow } from '../lib/usePassWindow';
 import { isExpired } from '../lib/wallet';
 
 /**
- * Why the reward is gone. It ran out while its code showed, or the order that made it was undone; otherwise the
- * barista scanned it, or it was used from another phone.
+ * Why the reward is gone. Only the server says that it was used, here or from another phone, or went with the order
+ * that filled the card, their own or a friend's. The phone knows by itself that it ran out.
  */
-function whyGone({ reward }: RedeemPass, card: WalletCard | null, now: Date): RewardGone {
-  if (isExpired(reward, now)) return 'ended';
-  const undone = card?.history.some((visit) => visit.undone && visit.at === reward.earnedAt);
-  return undone ? 'takenBack' : 'used';
-}
+const whyGone = ({ reward }: RedeemPass, end: RewardEnd | null, now: Date): RewardGone =>
+  end?.how ?? (isExpired(reward, now) ? 'ended' : 'gone');
 
 export default function RedeemScreen() {
   const router = useRouter();
@@ -49,17 +46,21 @@ export default function RedeemScreen() {
   const [shown, setShown] = useState<RedeemPass | null>(null);
   if (showing && loaded.data && shown?.reward.id !== loaded.data.reward.id) setShown(loaded.data);
   const gone = shown && !moved && loaded.status === 'ready' && !loaded.data ? shown : null;
-  const card = useWalletCard(gone ? cafe : undefined);
-  const asked = gone !== null && card.status !== 'loading';
-  const [end, setEnd] = useState<{ how: RewardGone; at: Date } | null>(null);
-  if (gone && asked && !end) {
+  const asked = useRewardEnd(gone ? reward : undefined);
+  const [end, setEnd] = useState<{ how: RewardGone; at: Date; usedAt?: Date } | null>(null);
+  if (gone && asked.status !== 'loading') {
+    const said = asked.status === 'ready' ? asked.data : null;
     const at = dataNow();
-    setEnd({ how: whyGone(gone, card.status === 'ready' ? card.data : null, at), at });
+    const how = whyGone(gone, said, at);
+    // Said once. Where the server could not be asked at first, its answer takes the place of what was said.
+    if (!end || (end.how === 'gone' && how !== 'gone')) {
+      setEnd({ how, at, usedAt: said?.how === 'used' ? new Date(said.at) : undefined });
+    }
   }
   useEffect(() => {
     if (!end) return;
     if (end.how === 'used') haptics.success();
-    AccessibilityInfo.announceForAccessibility(`${goneText(end.how, end.at)}.`);
+    AccessibilityInfo.announceForAccessibility(`${goneText(end.how, end.at, end.usedAt)}.`);
   }, [end]);
 
   // An expired code is a warning, as on the check-in pass (canvas Motion, "Haptics").
@@ -83,6 +84,7 @@ export default function RedeemScreen() {
         item={gone.reward.item}
         how={end.how}
         now={end.at}
+        usedAt={end.usedAt}
         onDone={leave}
       />
     ) : (
