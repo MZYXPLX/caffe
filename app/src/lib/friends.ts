@@ -11,6 +11,7 @@ import type {
   ShareWish,
 } from '../data';
 import { clock, dayMonth, daysBetween } from './dates';
+import { rewardName } from './wallet';
 
 export const FRIENDS_PATH = '/friends';
 export const MY_FRIEND_CODE_PATH = '/friends/code';
@@ -112,11 +113,11 @@ export function cardNow(after: readonly ShareAfter[]): ShareAfter['card'] | null
 
 /** "Your free drink at Grove Coffee goes away.", in the café's words where they start with how many. */
 export function goesAwayText(loses: ShareAfter['loses'], cafe: string): string {
-  const names = loses.map((one) => /^(?:1|an?) (.+)$/i.exec(one.rewardText.trim())?.[1]);
-  const [name] = names;
-  if (loses.length === 1) return `Your ${name ?? 'reward'} at ${cafe} goes away.`;
-  const plain = name && !/\d| of /.test(name) && names.every((other) => other === name);
-  return `Your ${loses.length} ${plain ? `${name}s` : 'rewards'} at ${cafe} go away.`;
+  const names = loses.map((one) => rewardName(one.rewardText.replace(/^an? /i, '1 ')));
+  const [name = 'reward'] = names;
+  if (loses.length === 1) return `Your ${name} at ${cafe} goes away.`;
+  const same = !/\d| of /.test(name) && names.every((other) => other === name);
+  return `Your ${loses.length} ${same ? name : 'reward'}s at ${cafe} go away.`;
 }
 
 /** The one button of 10.8 and 10.9. It never leaves out that a reward goes. */

@@ -15,7 +15,6 @@ import SharePunchesScreen from '../src/app/share-punches/[visit]';
 import { PHOTO_PRINT } from '../src/components/friends/Print';
 import type { FriendAtCafe } from '../src/components/friends/useFriendsAtCafes';
 import { AYESHA, BILAL_PAGE, HIRA, MAHAM_PAGE, OMAR_PAGE } from '../src/data/invented';
-import { friendsData } from '../src/data';
 import { worldNow } from '../src/data/sim/counter';
 import { simFriends } from '../src/data/sim/friendsSource';
 import { addFriend, areFriends } from '../src/data/sim/rules/friends';
