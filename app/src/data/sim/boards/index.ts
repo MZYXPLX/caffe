@@ -12,6 +12,7 @@ import { EVENT_ACCESS_SECTIONS } from './eventAccess';
 import { PAYMENT_SECTIONS } from './payments';
 import { FRIENDS_SECTIONS } from './friends';
 import { HANGOUTS_SECTIONS } from './hangouts';
+import { HANGOUTS_NOW_SECTIONS } from './hangoutsNow';
 import type { Board, BoardSection } from './kit';
 import { MAP_SECTIONS } from './map';
 import { ORGANISER_OWNER_SECTIONS } from './organiserOwner';
@@ -37,6 +38,7 @@ const SHEET_SECTIONS: BoardSection[] = [
   ...CHATS_SECTIONS,
   ...HANGOUTS_SECTIONS,
   ...START_HANGOUT_SECTIONS,
+  ...HANGOUTS_NOW_SECTIONS,
   ...(LEADERBOARD_SHOWN ? SEASON_SECTIONS : []),
   ...COMMUNITIES_SECTIONS,
   ...ORGANISER_OWNER_SECTIONS,

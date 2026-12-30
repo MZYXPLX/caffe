@@ -239,7 +239,10 @@ describe('a chat', () => {
 describe('where nobody can write', () => {
   it.each([
     ['21.15 Chat closed, no longer friends', /are not friends now/],
-    ['21.15 Chat closed, the hangout is over', /The hangout is over, or was cancelled/],
+    [
+      '21.15 Chat closed, the hangout is over',
+      /It closed on \w{3} \d+ \w{3} at .+, a day after the hangout started/,
+    ],
     ['21.15 Chat closed, the account was deleted', /Nobody can write here any more/],
     ['21.15 Chat, stopped by the team', /broke the rules/],
   ])('%s', async (label, words) => {

@@ -70,7 +70,7 @@ export const MessageRow = memo(function MessageRow({
           accessibilityLabel={`${row.name}. Open their page`}
           disabled={!row.from || row.name === DELETED_ACCOUNT}
           onPress={() => row.from && act.onPerson(row.from)}
-          hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
+          hitSlop={{ top: 15, bottom: 15, left: 8, right: 8 }}
           style={styles.name}
           testID={`message-name-${row.from}`}
         >
