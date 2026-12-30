@@ -10,10 +10,12 @@ import {
   CircleAlert,
   Flashlight,
   FlashlightOff,
+  Keyboard,
   LogOut,
   ScanLine,
   Undo2,
   UserPlus,
+  type LucideIcon,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -32,7 +34,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAppEnv } from '../../lib/appEnv';
 import { COUNTER_PATH } from '../../lib/counterMode';
 import { PHONE_CODES } from '../../lib/phoneCodes';
-import type { LastVisit } from '../../lib/staffCopy';
+import { digitsCopy, type LastVisit } from '../../lib/staffCopy';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { InitialsCircle } from '../counter/InitialsCircle';
 import { IconTile } from '../counter/CounterPage';
@@ -62,6 +64,8 @@ export type ScannerProps = StaffScreen & {
   /** Called once with the text of the code read. */
   onScanned: (payload: string) => void;
   onAddCustomer: () => void;
+  /** The digits of a reward, for a code the camera cannot read (10.5). */
+  onTypeDigits: () => void;
   onOpenUndo: () => void;
   onEndShift: () => void;
   /** Opens the codes to scan without a camera. On the simulated world only. */
@@ -83,6 +87,7 @@ export function Scanner({
   onTorch,
   onScanned,
   onAddCustomer,
+  onTypeDigits,
   onOpenUndo,
   onEndShift,
   onSimulate,
@@ -175,7 +180,20 @@ export function Scanner({
               onPress={onAddCustomer}
             />
           ) : null}
-          {minutesLeft > 0 ? <UndoLink minutesLeft={minutesLeft} onPress={onOpenUndo} /> : null}
+          <QuietRow icon={Keyboard} testID="scanner-digits" onPress={onTypeDigits}>
+            {digitsCopy.title}
+          </QuietRow>
+          {minutesLeft > 0 ? (
+            <QuietRow
+              icon={Undo2}
+              testID="scanner-undo"
+              label={`Undo last punch, ${minutesLeft} min left`}
+              onPress={onOpenUndo}
+            >
+              {'Undo last punch '}
+              <Text color="textMuted">{`· ${minutesLeft} min left`}</Text>
+            </QuietRow>
+          ) : null}
           <Button
             testID="counter-end-shift"
             variant="secondary"
@@ -408,25 +426,38 @@ function Corners() {
   );
 }
 
-function UndoLink({ minutesLeft, onPress }: { minutesLeft: number; onPress: () => void }) {
+/** A way on under the camera that is not a button of its own weight. */
+function QuietRow({
+  icon,
+  label,
+  onPress,
+  testID,
+  children,
+}: {
+  icon: LucideIcon;
+  /** Read out in place of the words. */
+  label?: string;
+  onPress: () => void;
+  testID: string;
+  children: ReactNode;
+}) {
   const { focused, focusHandlers } = useFocusRing();
   return (
     <Pressable
-      testID="scanner-undo"
+      testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`Undo last punch, ${minutesLeft} min left`}
+      accessibilityLabel={label}
       onPress={onPress}
       {...focusHandlers}
       style={({ pressed }) => [
-        styles.undo,
-        pressed ? styles.undoPressed : null,
+        styles.quiet,
+        pressed ? styles.quietPressed : null,
         focused ? focusRingStyle() : null,
       ]}
     >
-      <Icon icon={Undo2} size="inline" />
-      <Text weight="semibold" tabular style={styles.undoText}>
-        {'Undo last punch '}
-        <Text color="textMuted">{`· ${minutesLeft} min left`}</Text>
+      <Icon icon={icon} size="inline" />
+      <Text weight="semibold" tabular style={styles.quietText}>
+        {children}
       </Text>
     </Pressable>
   );
@@ -584,7 +615,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[2],
   },
-  undo: {
+  quiet: {
     minHeight: tapTarget.staff,
     flexDirection: 'row',
     alignItems: 'center',
@@ -594,10 +625,10 @@ const styles = StyleSheet.create({
     paddingVertical: space[2],
     borderRadius: radii.button,
   },
-  undoPressed: {
+  quietPressed: {
     backgroundColor: colors.surfaceInner,
   },
-  undoText: {
+  quietText: {
     flexShrink: 1,
     textAlign: 'center',
   },

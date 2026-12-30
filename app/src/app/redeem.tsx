@@ -14,6 +14,7 @@ import { RedeemView } from '../components/wallet/RedeemView';
 import {
   dataNow,
   useRedeemPass,
+  useRewardDigits,
   useRedeemScans,
   useWalletCard,
   type RedeemPass,
@@ -41,6 +42,7 @@ export default function RedeemScreen() {
   const moved = useAccountMoved();
   const clock = usePassWindow();
   const showing = loaded.status === 'ready' && loaded.data !== null;
+  const digits = useRewardDigits(reward, showing && !clock.expired && !moved);
   useRedeemScans(cafe, reward, showing);
 
   // Shown, then gone from the card.
@@ -96,5 +98,5 @@ export default function RedeemScreen() {
   }
   if (!loaded.data) return <Redirect href={'/wallet' as Href} />;
 
-  return <RedeemView pass={loaded.data} clock={clock} onClose={leave} />;
+  return <RedeemView pass={loaded.data} digits={digits} clock={clock} onClose={leave} />;
 }

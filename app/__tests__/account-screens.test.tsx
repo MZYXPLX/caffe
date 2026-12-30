@@ -13,7 +13,7 @@ import DeleteDone from '../src/app/profile/delete/done';
 import DeleteAccount from '../src/app/profile/delete/index';
 import Help from '../src/app/profile/help';
 import SignIns from '../src/app/profile/sign-ins';
-import { groupNotices, noticeHref } from '../src/components/account/notices';
+import { groupNotices, noticeHref, noticeTime } from '../src/components/account/notices';
 import { TextScalePreviewContext } from '../src/components/ui/textScale';
 import { dataSource, type Notice } from '../src/data';
 import { HIRA } from '../src/data/invented';
@@ -304,7 +304,10 @@ describe('Delete account (7.5 to 7.7)', () => {
 describe('Notifications (7.8)', () => {
   it('opens the screen a row is about, and marks it as read', async () => {
     const view = await open('7.8 Notifications', '/notifications');
-    const unread = screen.getAllByLabelText(/^Unread, /).length;
+    // Without the rows of the chats, which are not on the server's list.
+    const unread = screen
+      .getAllByLabelText(/^Unread, /)
+      .filter((row) => !String(row.props.testID).startsWith('notice-chat-')).length;
     await fireEvent.press(screen.getAllByLabelText(/^Unread, .*Lantern/)[0]!);
     await settle();
     expect(view.getPathname()).toBe('/wallet/lantern/reward');
@@ -387,11 +390,17 @@ describe('Notifications (7.8)', () => {
       target: null,
     });
     expect(
-      groupNotices([23, 22, 17, 16].map(notice), now).map((g) => [g.label, g.items.length]),
+      groupNotices([23, 22, 21, 17, 16].map(notice), now).map((g) => [g.label, g.items.length]),
     ).toEqual([
       ['Today', 1],
+      ['Yesterday', 1],
       ['This week', 2],
       ['Earlier', 1],
+    ]);
+    expect([23, 22, 21].map((day) => noticeTime(at(day), now))).toEqual([
+      '9\u00a0am',
+      '9\u00a0am',
+      '21 Dec',
     ]);
     for (const link of [
       '/wallet/grove-coffee',

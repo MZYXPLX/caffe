@@ -108,6 +108,9 @@ export type StaffPreview = {
   then?: 'add' | 'redeem';
   /** Taps it a second time, with this many drinks, after a first try that got no answer. */
   again?: number;
+  /** The screen for the digits of a reward, or these digits typed there. With `then`, Redeem after them. */
+  typing?: boolean;
+  digits?: string;
   /** Then leaves the result, or scans the same person's next code. */
   leave?: boolean;
   next?: string;

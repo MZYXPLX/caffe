@@ -196,9 +196,7 @@ export type RedeemPass = {
   reward: WalletReward;
   /** The QR code's text for one 30-second code window (see lib/checkIn). */
   codeFor(window: number): string;
-  /**
-   * 4 digits to read out when the camera does not work (10.5), of the same window. Left out where the counter
-   * cannot take them: a code nobody can type in is not shown.
-   */
-  digitsFor?(window: number): string;
 };
+
+/** The 4 digits to read out when the camera does not work (10.5). In seconds from now, whatever the phone's clock says. */
+export type RewardDigits = { digits: string; goodFor: number; askAgainIn: number };

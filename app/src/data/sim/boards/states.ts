@@ -1,4 +1,4 @@
-// Boards of page 18 (Permissions, offline and errors). 18.3 stays out until pushes work (D111).
+// Boards of page 18 (Permissions, offline and errors). 18.3 is with the notifications (signInHome.ts).
 import { setConnection, setOldVersion } from '../connection';
 import { AT_GROVE, board, explore, fresh, none, type BoardSection } from './kit';
 import { setLocation } from '../actions';

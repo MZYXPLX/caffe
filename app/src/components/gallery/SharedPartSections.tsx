@@ -2,11 +2,11 @@
 // café here is invented (CLAUDE.md, Working with the project owner).
 import {
   Bell,
+  CalendarDays,
   Coffee,
   Gift,
   Search,
   Sparkles,
-  Trophy,
   TriangleAlert,
   WalletCards,
 } from 'lucide-react-native';
@@ -19,6 +19,7 @@ import { BlockTop } from '../map/BlockTop';
 import { SheetMap } from '../map/SheetMap';
 import { BannerCard } from '../TopBanner';
 import {
+  CafeIcon,
   CafeListCard,
   ChallengeCard,
   CodeInput,
@@ -27,6 +28,7 @@ import {
   LeaderboardRow,
   LeaderboardSwitch,
   LockedReview,
+  NOTICE_MARK,
   NotificationRow,
   RatingRow,
   ReviewCard,
@@ -64,7 +66,7 @@ export function Toasts() {
   return (
     <Section title="Toasts" note="16 above the tab bar, 4 seconds. Border in the tone of the news.">
       <Group>
-        <Toast tone="pink" icon={Coffee} message="2 punches added at Grove Coffee" />
+        <Toast tone="pink" icon={Coffee} message="2 punches at Grove Coffee" />
         <Toast tone="cyan" icon={Sparkles} message="+20 XP" />
         <Toast tone="danger" icon={TriangleAlert} message="That code has expired. Try again." />
       </Group>
@@ -206,18 +208,19 @@ export function Notifications() {
         <StateLabel>Unread</StateLabel>
         <NotificationRow
           icon={Gift}
-          tone="pink"
-          title="2 punches added at Grove Coffee"
-          body="Your card is full."
+          mark={<CafeIcon cafe={GROVE} width={NOTICE_MARK} tone="pink" />}
+          title="2 punches at Grove Coffee"
+          body="2 more for your reward."
+          pink
           time="8:14 pm"
           unread
         />
         <StateLabel>Read</StateLabel>
         <NotificationRow
-          icon={Trophy}
-          tone="cyan"
-          title="October season ends in 2 days"
-          body="You are 30 XP behind #46."
+          icon={CalendarDays}
+          title="October read has moved"
+          body="Open the app to see when."
+          divider
           time="9:00 am"
         />
         <StateLabel>A push while the app is open</StateLabel>

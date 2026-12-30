@@ -161,7 +161,7 @@ export function HangoutsTabView({
           </ScrollView>
         ) : null}
 
-        <View style={[styles.body, gutter]}>
+        <View style={[styles.body, gutter, failed ? styles.fills : null]}>
           {failed ? <ReadFailed /> : <SavedLine loaded={loaded} what="hangouts" />}
           {loading ? <HangoutsOutline /> : null}
 
@@ -238,7 +238,7 @@ export function HangoutsTabView({
 
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingBottom: space[8] },
+  content: { flexGrow: 1, paddingBottom: space[8] },
   topBar: {
     minHeight: tapTarget.regular,
     flexDirection: 'row',
@@ -255,6 +255,8 @@ export const styles = StyleSheet.create({
   },
   chips: { gap: space[2], paddingTop: space[3] },
   body: { marginTop: 28, gap: 28 },
+  // Nothing but the words that it did not load (18.6, 18.9).
+  fills: { flexGrow: 1 },
   group: { gap: space[1] },
   note: {
     gap: 14,

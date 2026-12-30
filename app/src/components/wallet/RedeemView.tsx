@@ -1,5 +1,5 @@
 // A reward's code (10.5): what the barista scans to give it, in the pink frame of Show my card, with 4 digits to
-// read out where the counter can take them. Opening it uses nothing up: only the barista's scan does.
+// read out where the camera does not work. Opening it uses nothing up: only the barista's scan does.
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -24,16 +24,19 @@ import { useLargeText } from '../ui/textScale';
 const STREET = 0.75;
 
 export function RedeemView({
-  pass: { card, reward, codeFor, digitsFor },
+  pass: { card, reward, codeFor },
+  digits: known,
   clock,
   onClose,
 }: {
   pass: RedeemPass;
+  /** To read out where the camera does not work. Null while there are none, as without internet. */
+  digits: string | null;
   clock: PassWindow;
   /** Close, or "Not now, keep my reward": back, with the reward kept. */
   onClose: () => void;
 }) {
-  const { expired, window } = clock;
+  const { expired } = clock;
   const { width } = useWindowDimensions();
   const size = useLargeText() ? 0.65 : STREET;
   const [streetTop, setStreetTop] = useState<number | null>(null);
@@ -41,7 +44,7 @@ export function RedeemView({
   useBrightScreen(!expired);
   const { brand } = card;
   const anywhere = worksAt(brand);
-  const digits = expired ? undefined : digitsFor?.(window);
+  const digits = expired ? null : known;
 
   return (
     <PassPage

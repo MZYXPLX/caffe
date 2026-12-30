@@ -2277,6 +2277,10 @@ export type Database = {
       my_payment: { Args: { p_event_id: string }; Returns: Json }
       my_payments: { Args: never; Returns: Json }
       my_punch_shares: { Args: { p_brand_id?: string }; Returns: Json }
+      my_reward_digits: {
+        Args: { p_device_id: string; p_reward_id: string }
+        Returns: Json
+      }
       my_rsvps: {
         Args: never
         Returns: {
@@ -2642,6 +2646,10 @@ export type Database = {
       }
       staff_scan: {
         Args: { p_payload: string; p_shift_token: string }
+        Returns: Json
+      }
+      staff_scan_digits: {
+        Args: { p_digits: string; p_shift_token: string }
         Returns: Json
       }
       staff_undo_visit: {
