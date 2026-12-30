@@ -18,8 +18,10 @@ import {
 
 /** From where the bubbles point to the first line of the words, on the boards without a café. */
 const STREET_WORDS = 98;
-/** The highest the café or the bubbles may stand, as on the screen of who started it (HangoutNowView). */
-const HIGHEST = 150;
+/** The highest the café or the bubbles may stand: under the top row, drawn small. */
+const HIGHEST = 112;
+/** Standing higher than this they are drawn smaller (HangoutScene), and the words come up with them. */
+const FULL_SIZE = 190;
 /** A screen as tall as the boards has room for them as they are drawn. */
 const BOARD_HEIGHT = 800;
 
@@ -44,22 +46,26 @@ export function SceneFrame({
   const { width, height: whole } = useWindowDimensions();
   const height = whole - useSpaceAbove();
   const [words, setWords] = useState(0);
-  const [feet, setFeet] = useState(0);
+  // Null until it is measured: a screen with nothing to tap has a foot of no height.
+  const [feet, setFeet] = useState<number | null>(null);
   const [noted, setNoted] = useState(0);
-  const under = Math.round(((scene.cafe ? HANGOUT_SCENE.words : STREET_WORDS) * width) / 390);
+  const apart = scene.cafe ? HANGOUT_SCENE.words : STREET_WORDS;
+  const under = Math.round((apart * width) / 390);
+  const small = 1 + apart / FULL_SIZE;
   const end = Math.max(insets.bottom + space[4], space[8]);
-  const measured = words > 0 && feet > 0;
+  const measured = words > 0 && feet !== null;
   const drawn = sceneGround(width) + under;
-  const least = HIGHEST + under;
+  const least = Math.round(HIGHEST * small);
   const from = measured
     ? Math.max(least, Math.min(drawn, height - end - feet - space[4] - words))
     : drawn;
+  const ground = Math.round(Math.max(from - under, from / small));
   // Only a screen that may have to move it waits, so that the scene never starts in one place and jumps.
   const roomy = useTextScale() <= 1 && height >= BOARD_HEIGHT;
   return (
     <View style={styles.screen} testID={testID}>
       <ScreenScroll contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
-        {measured || roomy ? <HangoutScene {...scene} ground={from - under} /> : null}
+        {measured || roomy ? <HangoutScene {...scene} ground={ground} /> : null}
         {top}
         {note ? (
           <View
@@ -100,6 +106,9 @@ export function SceneFrame({
     </View>
   );
 }
+
+/** A button with only a line around it hides the street behind its words. */
+export const onStreet = { backgroundColor: colors.bg } as const;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },

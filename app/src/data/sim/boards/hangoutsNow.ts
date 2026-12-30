@@ -19,6 +19,7 @@ import { DAY_MS, MINUTE_MS } from '../time';
 import type { SimHangout, SimVerification } from '../types';
 import { MINE_NOW, mineNow, still, theirId, theirsNow } from './hangouts';
 import { board, fresh, type BoardRoute, type BoardSection } from './kit';
+import { wholeCity } from './map';
 
 const page = (name: string, path = '', params: Record<string, string> = {}): BoardRoute => ({
   pathname: `/hangouts/[id]${path}`,
@@ -149,7 +150,15 @@ export const HANGOUTS_NOW_SECTIONS: BoardSection[] = [
         })),
         () => page(STRANGER_NOW),
       ),
-      board('21.38 On now, you are in', letIn(STRANGER_NOW, BILAL_PAGE), () => page(STRANGER_NOW)),
+      board(
+        '21.38 On now, you are in',
+        async () => {
+          await letIn(STRANGER_NOW, BILAL_PAGE)();
+          // His café is not one of the ten of the map's board: without it the building is not its own.
+          await wholeCity();
+        },
+        () => page(STRANGER_NOW),
+      ),
       board(
         "21.42 A friend's is on now, not verified",
         async () => {

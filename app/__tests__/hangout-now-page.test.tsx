@@ -331,11 +331,12 @@ it('sends who started it to the screen of their own', async () => {
   expect(view.getPathname()).toBe('/hangouts/now');
 });
 
+const laid = (testID: string, height: number) =>
+  fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout: { height } } });
+
 it('stands higher and smaller where the words and buttons need the room', async () => {
   mockPhone = { width: 360, height: 640, scale: 2, fontScale: 1 };
   await show('21.35 On now');
-  const laid = (testID: string, height: number) =>
-    fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout: { height } } });
   // Nothing is drawn before it is known where, so that it does not jump.
   expect(screen.queryByTestId('hangout-scene', inScene)).toBeNull();
   await laid('hangout-words', 122);
@@ -343,6 +344,40 @@ it('stands higher and smaller where the words and buttons need the room', async 
   expect(screen.getByTestId('hangout-scene', inScene)).toBeTruthy();
   // Its words end over the buttons: 640, less 32 under them, 108, 16 between, and 122.
   expect(screen.getByTestId('hangout-words')).toHaveStyle({ marginTop: 362 - 48 });
+});
+
+it('draws the street also when there is nothing to tap', async () => {
+  mockPhone = { width: 360, height: 640, scale: 2, fontScale: 1 };
+  await show('21.7 It was on, and you had asked');
+  await laid('hangout-words', 96);
+  await laid('hangout-foot', 0);
+  expect(screen.getByTestId('hangout-scene', inScene)).toBeTruthy();
+});
+
+it('gets smaller with the largest text, so that the button is in view', async () => {
+  mockPhone = { width: 360, height: 640, scale: 2, fontScale: 2 };
+  await show("21.36 A friend's is on now");
+  await laid('hangout-words', 325);
+  await laid('hangout-foot', 128);
+  expect(screen.getByTestId('hangout-scene', inScene)).toBeTruthy();
+  // The words begin at 197 and end at 522: 62 of button after 16 is well over the 640 there are.
+  expect(screen.getByTestId('hangout-words')).toHaveStyle({ marginTop: 197 - 48 });
+});
+
+it('says how far the café is once you are in', async () => {
+  await show('21.38 On now, you are in');
+  expect(screen.getByTestId('hangout-route')).toHaveTextContent(/^Route · \d+\smin$/);
+});
+
+it('says that both places are taken when there are two', async () => {
+  await show('21.35 On now, every place taken');
+  expect(screen.getByText(/^Both places are taken\./)).toBeOnTheScreen();
+});
+
+it('keeps the name of the place over the chat with the largest text', async () => {
+  mockPhone = { width: 360, height: 640, scale: 2, fontScale: 2 };
+  await show('21.14 Chat of your own that is on now');
+  expect(screen.getByTestId('chat-hangout')).toHaveTextContent('Grove Coffee');
 });
 
 it('takes requests while it is on', async () => {

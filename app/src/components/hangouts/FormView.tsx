@@ -502,6 +502,7 @@ function PlaceView({
   onBack: () => void;
   onUse: (place: PlaceField) => void;
 }) {
+  const large = useLargeText();
   const kept = start?.draft;
   const [cafeId, setCafeId] = useState(kept?.kind === 'cafe' ? kept.cafeId : '');
   const [name, setName] = useState(kept?.kind === 'elsewhere' ? kept.name : '');
@@ -599,7 +600,8 @@ function PlaceView({
                 setCafeId('');
               }}
               label="Place name"
-              placeholder="For example, Jilani Park, gate 2"
+              // One line: with large text the two words before it would push the end out.
+              placeholder={large ? 'Jilani Park, gate 2' : 'For example, Jilani Park, gate 2'}
               max={HANGOUT_LIMITS.place}
               testID="place-name"
             />
