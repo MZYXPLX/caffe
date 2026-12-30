@@ -258,7 +258,7 @@ describe('huts and labels', () => {
       'Grove Coffee, your card, 4 min walk, open until 6\u00a0pm',
     );
     expect(spokenCafe(cafe('juniper'), at(17))).toBe(
-      'Juniper, counts toward your challenge, Try 3 partner cafés you have not visited, 7 min walk, open until 10\u00a0pm',
+      'Juniper, counts toward your challenge, Try 3 new cafés with a punch card, 7 min walk, open until 10\u00a0pm',
     );
     expect(spokenCafe({ ...cafe('juniper'), challenge: false }, at(17))).toBe(
       'Juniper, 7 min walk, open until 10\u00a0pm',
@@ -347,7 +347,7 @@ describe('the card over the map', () => {
     });
     expect(focusNote(cafe('juniper'))).toEqual({
       tone: 'cyan',
-      text: 'Challenge: Try 3 partner cafés you have not visited',
+      text: 'Challenge: Try 3 new cafés with a punch card',
     });
     const juniper = { ...cafe('juniper'), challenge: false };
     expect(focusNote(juniper)).toEqual({ tone: 'white', text: '4.3 · #4 in Gulberg' });

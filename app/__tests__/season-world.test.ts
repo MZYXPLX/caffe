@@ -342,7 +342,7 @@ describe('the map’s cyan follows the real challenges (D107)', () => {
   it('colours only as many cafés as are left to do, named by the first challenge', () => {
     // Two new cafés and two neighbourhoods. Early bird is done.
     expect([...marked(here(ayesha))].sort()).toEqual(['cinderwick', 'juniper', 'owlet', 'saltbox']);
-    expect(title(here(ayesha), 'juniper')).toBe('Try 3 partner cafés you have not visited');
+    expect(title(here(ayesha), 'juniper')).toBe('Try 3 new cafés with a punch card');
   });
 
   it('takes the best ranked with location off, one in each neighbourhood', () => {

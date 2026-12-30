@@ -128,6 +128,12 @@ export function refusalText(reason: string, ctx: { cafe?: string; going?: number
       return 'This event can no longer be changed.';
     case 'no_title':
       return 'Give the event a title.';
+    case 'title':
+      return 'A title is up to 60 characters.';
+    case 'description':
+      return 'A description is up to 400 characters.';
+    case 'note':
+      return 'A note is up to 300 characters.';
     case 'words':
       return WORDS_REFUSED;
     case 'about':
@@ -163,6 +169,11 @@ export function refusalText(reason: string, ctx: { cafe?: string; going?: number
       return 'The event has started. Requests are closed.';
     case 'no_request':
       return 'Someone already answered this request.';
+    case 'paused':
+      return 'You cannot take payments right now, so nobody can get a place. Write to us.';
+    case 'not_found':
+    case 'event':
+      return 'This event is not there any more.';
     case 'signed_out':
       return 'Sign in again to do this.';
     case 'not_organiser':

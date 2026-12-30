@@ -34,6 +34,13 @@ module.exports = defineConfig([
           message: 'Read the day and the hour in Lahore: src/lib/lahore.ts.',
         })),
       ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "NewExpression[callee.name='Date'][arguments.length>1]",
+          message: "Make a moment from Lahore's clock: lahoreMoment in src/lib/lahore.ts.",
+        },
+      ],
     },
   },
   {

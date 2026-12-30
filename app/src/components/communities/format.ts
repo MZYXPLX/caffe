@@ -97,12 +97,6 @@ export function placesLine(page: EventPage, waitlist = true): string | null {
   return `${page.going} of ${page.capacity} going · ${who}`;
 }
 
-/** "Zara or Omar"; "Zara, Omar or Sana". */
-export function orList(names: string[]): string {
-  if (names.length <= 1) return names[0] ?? 'The organisers';
-  return `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`;
-}
-
 /** What a refused Going, Cancel, Join or Leave says, by the server's reason. */
 export function refusedText(reason: string): string {
   switch (reason) {
@@ -116,6 +110,8 @@ export function refusedText(reason: string): string {
       return "This event isn't available to you.";
     case 'declined':
       return 'The organisers could not give you a place.';
+    case 'not_going':
+      return 'You have no place at this event any more.';
     case 'no_walk_ins':
       return 'This event takes no walk-ins.';
     case 'not_on':

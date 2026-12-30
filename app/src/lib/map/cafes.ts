@@ -4,7 +4,7 @@
 import type { Explore, MapCafe, MapEvent } from '../../data';
 import { clock, shortDay } from '../dates';
 import { LEADERBOARD_SHOWN } from '../firstVersion';
-import { lahore, lahoreMidnight } from '../lahore';
+import { lahore, lahoreMidnight, lahoreMoment } from '../lahore';
 
 export type Tone = 'pink' | 'cyan' | 'white';
 /** The three chips over the map. A filter takes cafés off the map; it never dims them. */
@@ -27,7 +27,7 @@ export function isOpen(cafe: Pick<MapCafe, 'opens' | 'closes'>, now: number): bo
 
 /** "7:30 am", "6 pm", "12 am". */
 export function timeOfDay(minutes: number): string {
-  return clock(new Date(2000, 0, 1, 0, minutes));
+  return clock(new Date(lahoreMoment(2000, 0, 1, 0, minutes)));
 }
 
 /** A café that never closes. */
@@ -267,7 +267,7 @@ export function focusNote(cafe: MapCafe): { text: string; tone: Tone } | null {
     const title = cafe.challengeTitle;
     return {
       tone,
-      // The challenge by its short title as 11.3 names it: "Challenge: Try 3 partner cafés…".
+      // The challenge by its short title as 11.3 names it: "Challenge: Try 3 new cafés with a punch card".
       text: title ? `Challenge: ${title}` : 'Counts toward a challenge',
     };
   }

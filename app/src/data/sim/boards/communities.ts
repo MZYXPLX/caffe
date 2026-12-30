@@ -8,6 +8,7 @@ import {
   TUESDAY_BOARDS_EVENT,
   WOMENS_READING_EVENT,
 } from '../../invented';
+import { daysBetween } from '../../../lib/dates';
 import { playSignedOut, setLocation, setTimeOfDay } from '../actions';
 import { simCommunities } from '../communitySource';
 import { setConnection } from '../connection';
@@ -147,7 +148,7 @@ const calledOff = (which: (event: SimCommunityEvent, now: Date) => boolean) =>
     };
   });
 const tonight = (event: SimCommunityEvent, now: Date) =>
-  new Date(event.startsAt).toDateString() === now.toDateString();
+  daysBetween(now, new Date(event.startsAt)) === 0;
 
 /** What the boards of asking for a community have filled in. */
 const CHESS = {

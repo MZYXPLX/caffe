@@ -127,7 +127,7 @@ const GROVE = 'Grove Coffee, your card, 4 min walk, open until 6\u00a0pm';
 const FERNHOUSE = 'Fernhouse, 5 min walk, open until 12\u00a0am, not confirmed';
 // Juniper counts toward Ayesha's new cafés challenge (the map's cyan follows the real challenges).
 const JUNIPER =
-  'Juniper, counts toward your challenge, Try 3 partner cafés you have not visited, 7 min walk, open until 10\u00a0pm';
+  'Juniper, counts toward your challenge, Try 3 new cafés with a punch card, 7 min walk, open until 10\u00a0pm';
 /** Route as a screen reader hears it (canvas 4a): it opens Google Maps. */
 const ROUTE = 'Route to Grove Coffee, 4 min walk. Opens Google Maps';
 /** Google Maps walking directions to a café: its name together with its position. */
@@ -293,7 +293,7 @@ describe('3a Explore, the scroll-up map', () => {
     await drag(400);
     expect(focused()).toHaveAccessibleName(/^Juniper/);
     expect(card().getByText('7 min walk · Open until 10 pm · 3 of 11')).toBeOnTheScreen();
-    expect(card().getByText('Challenge: Try 3 partner cafés you have not visited')).toHaveStyle({
+    expect(card().getByText('Challenge: Try 3 new cafés with a punch card')).toHaveStyle({
       color: colors.cyan,
     });
     await drag(-20);

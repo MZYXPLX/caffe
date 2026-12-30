@@ -48,8 +48,8 @@ export const CHALLENGES: readonly ChallengeTemplate[] = [
   {
     id: 'three-cafes',
     kind: 'newCafes',
-    title: 'Try 3 partner cafés you have not visited',
-    shortTitle: 'Try 3 partner cafés you have not visited',
+    title: 'Try 3 new cafés with a punch card',
+    shortTitle: 'Try 3 new cafés with a punch card',
     xp: 100,
     goal: 3,
     unit: 'cafés',
@@ -73,7 +73,7 @@ export const challengeTemplate = (id: string) => CHALLENGES.find((c) => c.id ===
 /** A challenge to start, for anyone with none under way (board 7.2). */
 export const SUGGESTION: ChallengeSuggestion = {
   id: 'three-cafes',
-  title: 'Try 3 partner cafés this month',
+  title: 'Try 3 cafés with a punch card this month',
   note: 'Juniper and Lantern are both within a 10 min walk.',
   xp: 100,
 };

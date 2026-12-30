@@ -240,8 +240,6 @@ export const NIGHT_SKETCH_EVENT = 'night-sketch-tonight';
 export const GARDEN_EVENT = 'garden-hour';
 /** For women, at Fernhouse. */
 export const WOMENS_DRAWING_EVENT = 'womens-drawing';
-/** The first of a weekly run at Fernhouse. */
-export const GARDEN_WRITING_EVENT = 'garden-writing-1';
 
 /** Margin Notes tonight: 14 of 20 going with the customer, double punch at Juniper. */
 const marginNotesTonight: EventPlan = {
