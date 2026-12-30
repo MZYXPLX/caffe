@@ -3,7 +3,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { AppState, Text } from 'react-native';
+import { AppState, StyleSheet, Text } from 'react-native';
 
 import ExploreScreen from '../src/app/(tabs)/explore';
 import CafeScreen from '../src/app/(tabs)/explore/cafe/[id]';
@@ -353,6 +353,35 @@ describe('Start a hangout (21.27)', () => {
     expect(screen.getByText('At Fernhouse')).toBeOnTheScreen();
     expect(screen.getByText('Up to 3')).toBeOnTheScreen();
     expect(screen.getByTestId('start-now')).toBeEnabled();
+  });
+
+  it('has all of it in view on a short phone, and the café over it', async () => {
+    const lay = async (testID: string, height: number) => {
+      await fireEvent(screen.getByTestId(testID, { includeHiddenElements: true }), 'layout', {
+        nativeEvent: { layout: { width: 288, height } },
+      });
+      await settle();
+    };
+    const mostOf = () =>
+      StyleSheet.flatten(screen.getByTestId('cafe-sheet').props.style).maxHeight as number;
+    const top = () => screen.getByTestId('explore-top', { includeHiddenElements: true });
+    await board('21.27 Start a hangout now');
+    // On a usual phone what stands over the map stays.
+    await lay('start-details', 230);
+    await lay('start-foot', 56);
+    expect(top()).toHaveStyle({ display: 'flex' });
+
+    // 360 by 640: the map has 350 of it, and all of the screen once its top makes room.
+    await lay('map-area', 350);
+    expect(top()).toHaveStyle({ display: 'none' });
+    await lay('map-area', 530);
+    expect(top()).toHaveStyle({ display: 'none' });
+    expect(mostOf()).toBeGreaterThanOrEqual(230 + 56 + 56);
+    expect(screen.getByTestId('start-now')).toBeEnabled();
+
+    // Back to the café the map is as it was.
+    await tap('cafe-sheet-handle');
+    expect(top()).toHaveStyle({ display: 'flex' });
   });
 });
 

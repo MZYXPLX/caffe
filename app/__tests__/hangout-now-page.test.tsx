@@ -195,6 +195,16 @@ describe('a friend', () => {
   });
 });
 
+it.each([
+  '21.35 On now',
+  "21.36 A friend's is on now",
+  '21.37 On now, you asked',
+  '21.38 On now, you are in',
+])('%s has a cross to close it', async (label) => {
+  await show(label);
+  expect(screen.getByTestId('top-back')).toHaveAccessibleName('Close');
+});
+
 describe('let in', () => {
   it('has the café, the walk, the chat, and gives the place back with one tap', async () => {
     const view = await show('21.38 On now, you are in');
