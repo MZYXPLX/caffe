@@ -1,13 +1,6 @@
 // The menu of a whole chat: with a friend, mute, delete, report and block; of a hangout, mute, report and
 // leave (21.43), with who is in it behind its title.
-import {
-  Ban,
-  Bell,
-  BellOff,
-  Flag,
-  Trash2,
-  UserRound,
-} from 'lucide-react-native';
+import { Ban, Bell, BellOff, Flag, Trash2, UserRound } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import type { Chat } from '../../data';
@@ -76,12 +69,7 @@ export function ChatMenu({
             testID="chat-menu-mute"
           />
           {hangout ? (
-            <Choice
-              label="Report"
-              divider
-              onPress={hangout.onReport}
-              testID="chat-menu-report"
-            />
+            <Choice label="Report" divider onPress={hangout.onReport} testID="chat-menu-report" />
           ) : null}
           {hangout?.onRemove ? (
             <Choice

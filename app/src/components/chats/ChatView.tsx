@@ -50,7 +50,6 @@ import { useReduceMotion } from '../../lib/useReduceMotion';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ReadState } from '../account/parts';
 import { HangoutBar } from '../hangouts/HangoutBar';
-import { useIsOver } from '../hangouts/onNow';
 import { ChatOutline } from '../outlines/chats';
 import { PageModal } from '../PageModal';
 import { useFriendsAtCafes } from '../friends/useFriendsAtCafes';
@@ -145,7 +144,6 @@ function Ready({
   // The chat of a hangout: where and when it is, and the ways out of it.
   const hangout = useHangoutPage(chat.hangoutId);
   const at = hangout.status === 'ready' ? hangout.data : null;
-  const over = useIsOver(at);
   const list = useRef<ChatHandle | null>(null);
   const messageList = useRef<MessageList['current']>(null!);
   const reduceMotion = useReduceMotion();
@@ -363,8 +361,9 @@ function Ready({
           : null;
   const title = chatTitle(chat);
   // Once a planned one is over its chat is closed, and says so itself. One that was on leaves its chat open.
-  const bar = at && at.status !== 'cancelled' && !(over && (closed || !at.now)) ? at : null;
-  const ahead = !over && (at?.status === 'coming' || at?.status === 'on');
+  const bar =
+    at && at.status !== 'cancelled' && (at.status !== 'over' || (at.now && !closed)) ? at : null;
+  const ahead = at?.status === 'coming' || at?.status === 'on';
   const gutter = screenGutter(width);
 
   return (
@@ -393,7 +392,6 @@ function Ready({
       {bar ? (
         <HangoutBar
           page={bar}
-          over={over}
           asOf={hangout.status === 'ready' ? hangout.asOf : undefined}
           onOpen={() => router.push(hangoutPath(bar.id) as Href)}
           onRoute={(cafe) =>

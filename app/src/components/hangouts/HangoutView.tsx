@@ -378,9 +378,7 @@ function State({ page, check, busy, ...act }: Foot & { check: MyVerification['st
     case 'ask':
       return (
         <>
-          <Note>
-            {`${name} answers each request. Phone numbers are never shared.`}
-          </Note>
+          <Note>{`${name} answers each request. Phone numbers are never shared.`}</Note>
           <Button label="Ask to join" disabled={busy} onPress={act.onAsk} testID="hangout-ask" />
         </>
       );

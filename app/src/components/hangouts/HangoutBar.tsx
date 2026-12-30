@@ -18,14 +18,11 @@ const CAFE = 52;
 
 export function HangoutBar({
   page,
-  over,
   asOf,
   onOpen,
   onRoute,
 }: {
   page: HangoutPage;
-  /** It was on, and is over: by the server, or by the phone's clock. */
-  over: boolean;
   /** It may be old: when it was read. */
   asOf?: number;
   onOpen: () => void;
@@ -33,21 +30,21 @@ export function HangoutBar({
 }) {
   const large = useLargeText();
   const { width } = useWindowDimensions();
+  const over = page.status === 'over';
   const place = over ? null : page.place;
   const { cafe, tone } = useHangoutCafe(place ?? undefined);
   const now = dataNow();
   const old = asOf === undefined || over ? null : `As of ${asOfText(asOf, now)}`;
   const closes = chatCloses(page.startsAt, now);
-  const when = over
-    ? closes && `The chat stays open until ${closes}`
-    : whenText(page, now);
+  const when = over ? closes && `The chat stays open until ${closes}` : whenText(page, now);
   const where = over
     ? 'This hangout is over'
     : place?.kind === 'cafe'
       ? `${place.cafe.name}, ${place.cafe.area || hangoutArea(page)}`
       : place && `${place.name}, ${hangoutArea(page)}`;
   // Who started one that is on is there already.
-  const route = place?.kind === 'cafe' && !(page.now && page.mine === 'starter') ? place.cafe : null;
+  const route =
+    place?.kind === 'cafe' && !(page.now && page.mine === 'starter') ? place.cafe : null;
   const [first, second] = where ? [where, [when, old]] : [when, [old]];
   return (
     <View style={[styles.bar, { marginHorizontal: screenGutter(width) }]}>

@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { ownFace, PersonCircle } from '../../../components/friends/parts';
-import { useHangoutCafe, useIsOver } from '../../../components/hangouts/onNow';
+import { useHangoutCafe } from '../../../components/hangouts/onNow';
 import { NowPageView } from '../../../components/hangouts/NowPageView';
 import { HangoutView, styles } from '../../../components/hangouts/HangoutView';
 import { NoHangout, SureSheet } from '../../../components/hangouts/parts';
@@ -54,7 +54,6 @@ export default function HangoutScreen() {
   const { act, busy, error, setError, first, sheets } = useHangoutAct();
   const [sheet, setSheet] = useState<Sheet>(ask ?? null);
   const page = loaded.status === 'ready' ? loaded.data : null;
-  const over = useIsOver(page);
   const onMap = useHangoutCafe(page?.now ? page.place : undefined);
   // Who waits, by name, and only when somebody does.
   const requests = useHangoutRequests(page?.waiting ? id : null);
@@ -80,7 +79,7 @@ export default function HangoutScreen() {
     setError(null);
     setSheet(next);
   };
-  const leaving = sheet === 'leave' && page.mine === 'going' && !(page.now && over);
+  const leaving = sheet === 'leave' && page.mine === 'going' && page.status !== 'over';
   const cancelling = sheet === 'cancel' && page.mine === 'starter' && page.status === 'coming';
   const outside = {
     onBack: back,
@@ -105,7 +104,6 @@ export default function HangoutScreen() {
         <NowPageView
           loaded={loaded}
           page={page}
-          over={over}
           {...onMap}
           now={dataNow()}
           check={check}

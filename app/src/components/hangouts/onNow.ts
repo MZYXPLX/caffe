@@ -1,8 +1,6 @@
-// A hangout that is on now, for the page of it and for its chat: when it is over by the phone's own clock,
-// and what the map knows of its café.
-import { useEffect, useState } from 'react';
-
-import { dataNow, useExplore, type HangoutPage } from '../../data';
+// A hangout that is on now, for the page of it and for its chat: what the map knows of its café, and how
+// its time and the end of its chat are said.
+import { useExplore, type HangoutPage } from '../../data';
 import { untilText } from '../../lib/beingHere';
 import { clock, daysBetween } from '../../lib/dates';
 import { hangoutWhen } from '../../lib/hangouts';
@@ -10,22 +8,6 @@ import type { SceneCafe } from '../home/HomeScene';
 
 /** The chat of a hangout closes this long after the start. */
 const CHAT_HOURS = 24;
-
-/**
- * Over: the server said so, or its two hours are up. The phone does not wait for the next answer, because
- * nobody is told of an end by the clock, and the café goes at that moment for whoever is not the starter.
- */
-export function useIsOver(page: Pick<HangoutPage, 'status' | 'now' | 'until'> | null): boolean {
-  const [, turn] = useState(0);
-  const until = page?.now && page.status === 'on' ? page.until : null;
-  const left = until ? Date.parse(until) - dataNow().getTime() : null;
-  useEffect(() => {
-    if (left === null || left <= 0) return;
-    const timer = setTimeout(() => turn((n) => n + 1), left + 500);
-    return () => clearTimeout(timer);
-  }, [left]);
-  return page !== null && (page.status === 'over' || (left !== null && left <= 0));
-}
 
 /** The café as the map has it: its building, whether the person holds its card, and the walk there. */
 export function useHangoutCafe(place: HangoutPage['place'] | undefined): {

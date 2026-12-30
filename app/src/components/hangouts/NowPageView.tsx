@@ -35,7 +35,6 @@ export type NowPageActions = {
 export function NowPageView({
   loaded,
   page,
-  over,
   cafe,
   tone,
   walk,
@@ -47,8 +46,6 @@ export function NowPageView({
 }: {
   loaded: Loaded<unknown>;
   page: HangoutPage;
-  /** By the server, or by the phone's clock. */
-  over: boolean;
   /** Its building, once the map is read; null while the person may not know the café. */
   cafe: SceneCafe | null;
   tone: 'pink' | 'white';
@@ -61,9 +58,9 @@ export function NowPageView({
 } & NowPageActions) {
   const { mine, starter, locked, title, button } = page;
   const old = loaded.status === 'ready' && loaded.asOf !== undefined;
+  const over = page.status === 'over';
   const going = mine === 'going' && !over;
-  // A friend sees the café while it is on, and an old answer cannot say that. Who was let in was told it.
-  const place = !over && page.place?.kind === 'cafe' && (going || !old) ? page.place.cafe : null;
+  const place = !over && page.place?.kind === 'cafe' ? page.place.cafe : null;
   const name = starter?.name ?? 'The starter';
   const people: SceneBubble[] =
     over || !starter ? [] : [{ name: starter.name, photo: starter.photo, look: 'here' }];
@@ -103,7 +100,7 @@ export function NowPageView({
               <Button label="Open chat" onPress={act.onChat} testID="hangout-chat" />
             ) : null
           ) : going ? (
-            place && <In cafe={place.name} walk={walk} name={name} busy={busy} old={old} {...act} />
+            place && <In cafe={place.name} walk={walk} name={name} busy={busy} {...act} />
           ) : old ? null : (
             <Outside page={page} check={check} busy={busy} {...act} />
           )}
@@ -214,9 +211,8 @@ function In({
   walk,
   name,
   busy,
-  old,
   ...act
-}: { cafe: string; walk: number | null; name: string; busy: boolean; old: boolean } & Pick<
+}: { cafe: string; walk: number | null; name: string; busy: boolean } & Pick<
   NowPageActions,
   'onRoute' | 'onChat' | 'onLeave'
 >) {
@@ -240,16 +236,14 @@ function In({
           testID="hangout-chat"
         />
       </View>
-      {old ? null : (
-        <Button
-          variant="quiet"
-          label="I can't make it"
-          accessibilityLabel={`I can't make it. Tells ${name}`}
-          disabled={busy}
-          onPress={act.onLeave}
-          testID="hangout-leave"
-        />
-      )}
+      <Button
+        variant="quiet"
+        label="I can't make it"
+        accessibilityLabel={`I can't make it. Tells ${name}`}
+        disabled={busy}
+        onPress={act.onLeave}
+        testID="hangout-leave"
+      />
     </>
   );
 }

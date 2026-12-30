@@ -9,7 +9,12 @@ import { colors, screenGutter, space, tapTarget } from '../../theme';
 import { useSpaceAbove } from '../SampleDataFrame';
 import { ScreenScroll } from '../ScreenScroll';
 import { useTextScale } from '../ui/textScale';
-import { HANGOUT_SCENE, HangoutScene, sceneGround, type HangoutSceneProps } from './now/HangoutScene';
+import {
+  HANGOUT_SCENE,
+  HangoutScene,
+  sceneGround,
+  type HangoutSceneProps,
+} from './now/HangoutScene';
 
 /** From where the bubbles point to the first line of the words, on the boards without a café. */
 const STREET_WORDS = 98;
