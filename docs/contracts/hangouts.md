@@ -45,12 +45,12 @@ An error. Decide by the code and by `details`, never by the message. Nothing was
 ### A person
 
 ```json
-{ "id": "uuid", "name": "Example", "initials": "EP", "photo": "<path in person-photos>", "picture": "<path in verification-pictures>",
+{ "id": "uuid", "name": "Example", "initials": "EP", "photo": null, "picture": "<path in verification-pictures>",
   "since": "2026-06", "communities": [{ "id": "uuid", "name": "Example Readers", "kind": "Book circle" }] }
 ```
 
 - `name` is the first name. `since` is the month they joined, `YYYY-MM`.
-- Show `photo`, the main photo of their page; without one `picture`, the approved profile picture; without both the initials. Both paths are null when the viewer may not open the page. Load them as in `people.md` and `verification.md`.
+- Show `picture`, the approved profile picture; without it the initials. `photo` is always null. `picture` is null when the viewer may not open the page. Load it as in `people.md`, "The picture".
 - `communities`: only those of somebody who shows their name in communities.
 - Tapping a person opens `person_page(id)`.
 
@@ -200,7 +200,7 @@ No notice says where a hangout is, and none names its neighbourhood. Nobody is t
 
 ### What it does not touch
 
-No XP, no punches, and nothing on the Explore map. `person_page().hangouts` counts the hangouts that took place, that the person started or was going to when they began, and to which at least one person was accepted. For somebody who is not a verified woman it leaves out the women-only ones.
+No XP, no punches, and nothing on the Explore map. A person's page counts the hangouts they started or were going to, and how many they started (`people.md`, "The numbers").
 
 ## Who may open whose page
 

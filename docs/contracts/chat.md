@@ -37,9 +37,9 @@ A message that was refused stays on the phone as not sent. Send it again after t
 {
   "id": "uuid", "kind": "friends", "state": "open",
   "title": null, "hangout_id": null, "closes_at": null,
-  "person": { "id": "uuid", "name": "Example", "initials": "EP", "photo": null },
+  "person": { "id": "uuid", "name": "Example", "initials": "EP", "photo": null, "picture": null },
   "count": 2, "muted": false, "unread": 3, "rev": 41, "at": "2027-01-02T10:00:00+00:00",
-  "people": [{ "id": "uuid", "name": "Example", "initials": "EP", "photo": null, "here": true, "from": 0, "delivered": 41, "read": 38 }]
+  "people": [{ "id": "uuid", "name": "Example", "initials": "EP", "photo": null, "picture": null, "here": true, "from": 0, "delivered": 41, "read": 38 }]
 }
 ```
 

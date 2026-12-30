@@ -128,6 +128,7 @@ const functions: Record<string, unknown> = {
   community_events: [event],
   event_page: event,
   my_events: [],
+  my_home: { area: null, event: null, first_day: false },
   community_announcements: [],
 };
 

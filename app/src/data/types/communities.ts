@@ -3,21 +3,6 @@ import type { CafeHours } from '../../lib/eventHours';
 import type { Cafe, MapCafe, Place } from './cafes';
 import type { EventPayment, EventPrice, HoldTime } from './payments';
 
-/** The next event the customer is going to. */
-export type NextEvent = {
-  id: string;
-  title: string;
-  community: string;
-  /** For its mark. Absent in a copy kept from before it was there. */
-  communityId?: string;
-  cafe: Cafe;
-  startsAt: string;
-  audience?: EventAudience;
-  /** Only the day and the city or neighbourhood are known, as in EventCard. */
-  dayOnly?: boolean;
-  verification?: 'needed' | null;
-};
-
 /** A community event at a partner café, as the Explore map shows it. */
 export type MapEvent = {
   id: string;

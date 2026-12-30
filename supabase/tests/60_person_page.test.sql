@@ -71,12 +71,14 @@ insert into private.test_ties values (pg_temp.uid(2), pg_temp.uid(1), 'together'
 
 -- A page with nothing added (7.27) --------------------------------------------------------------------
 select is(pg_temp.page(3, 1), '{"state": "open", "you": false, "name": "Zarmina Example Q", "initials": "ZE", "scanned": false,
-  "photos": [], "prompts": [], "communities": [], "shared": [], "season": {"xp": 0, "rank": null}, "since": "2026-07",
-  "cafe_visits": 0, "hangouts": 0, "area": null, "city": null}'::jsonb, 'a name and the facts, the month in Lahore time, and nothing else');
+  "picture": null, "photos": [], "prompts": [], "communities": [], "shared": [], "since": "2026-07",
+  "coffee": {"visits": 0, "cafes": 0, "new_this_month": 0},
+  "activities": {"events": 0, "events_hosted": 0, "hangouts": 0, "hangouts_hosted": 0},
+  "season": null, "cafe_visits": 0, "hangouts": 0, "area": null, "city": null}'::jsonb, 'a name and the facts, the month in Lahore time, and nothing else');
 select is(pg_temp.page(1, 1) - 'you', pg_temp.page(3, 1) - 'you', 'their own page is what others see');
 select is(pg_temp.page(1, 1) ->> 'you', 'true', 'and says it is theirs');
-select is(pg_temp.act(1, 'select public.my_page()')::jsonb, jsonb_build_object('visibility', 'everyone', 'photos', '[]'::jsonb,
-  'prompts', '[]'::jsonb, 'area', null, 'communities', '[]'::jsonb, 'limits', '{"photos": 6, "prompts": 3, "answer": 80}'::jsonb,
+select is(pg_temp.act(1, 'select public.my_page()')::jsonb, jsonb_build_object('visibility', 'everyone', 'picture', null, 'photos', '[]'::jsonb,
+  'prompts', '[]'::jsonb, 'area', null, 'communities', '[]'::jsonb, 'limits', '{"photos": 6, "pile": 3, "prompts": 3, "answer": 80}'::jsonb,
   'choices', (select jsonb_agg(jsonb_build_object('key', c.key, 'prompt', c.prompt, 'answered', false) order by c.position) from private.page_prompt_choices c)),
   'what Edit your page opens with');
 select is((select count(*) from private.page_prompt_choices), 7::bigint, 'seven prompts to pick from');
@@ -105,7 +107,7 @@ select is(pg_temp.act(1, $$select public.add_page_photo(null)$$), '22023 path', 
 select is(jsonb_array_length(pg_temp.add_photo(1, k)::jsonb -> 'photos'), k, 'photo ' || k) from generate_series(1, 6) k;
 select is(pg_temp.add_photo(1, 7), 'CF072 six_photos', 'six at most');
 select is(jsonb_array_length(pg_temp.act(1, format('select public.add_page_photo(%L)', pg_temp.file(1, 6)))::jsonb -> 'photos'), 6, 'the same one twice is one');
-select is(pg_temp.page(3, 1) -> 'photos' -> 0, jsonb_build_object('id', pg_temp.photo(1, 1), 'path', pg_temp.file(1, 1)), 'others see them, the first first');
+select is(pg_temp.page(3, 1) -> 'photos' -> 0, jsonb_build_object('id', pg_temp.photo(1, 1), 'path', pg_temp.file(1, 1), 'pile', 'coffee'), 'others see them, the first first');
 select is(pg_temp.act(1, format('select public.order_page_photos(%L)', array[pg_temp.photo(1, 1), pg_temp.photo(1, 2)])), '55000 changed', 'an order has every photo');
 select is(pg_temp.act(1, format('select public.order_page_photos(%L)', array[pg_temp.photo(1, 6), pg_temp.photo(1, 1), pg_temp.photo(1, 2), pg_temp.photo(1, 3), pg_temp.photo(1, 4), pg_temp.photo(1, 5)]))::jsonb -> 'photos' -> 0 ->> 'path',
   pg_temp.file(1, 6), 'a new first one');
@@ -115,7 +117,7 @@ select ok((select p.removed_at is not null from private.page_photos p where p.pa
 select is(pg_temp.act(1, format('select public.add_page_photo(%L)', pg_temp.file(1, 6)))::jsonb -> 'photos' -> 0 ->> 'path', pg_temp.file(1, 6), 'Undo puts it back first');
 select pg_temp.act(1, format('select public.remove_page_photo(%L)', pg_temp.photo(1, 6)));
 update private.page_photos set removed_at = now() - interval '2 minutes' where path = pg_temp.file(1, 6);
-select is(pg_temp.act(1, format('select public.add_page_photo(%L)', pg_temp.file(1, 6)))::jsonb -> 'photos' -> 5 ->> 'path', pg_temp.file(1, 6), 'later than that it goes last');
+select is(pg_temp.act(1, format('select public.add_page_photo(%L)', pg_temp.file(1, 6)))::jsonb -> 'photos' -> 2 ->> 'path', pg_temp.file(1, 6), 'later than that it goes last in its pile');
 
 -- Prompts --------------------------------------------------------------------------------------------------
 create function pg_temp.answer(n integer, k text, a text) returns text language sql as $$
@@ -148,7 +150,7 @@ values (pg_temp.uid(101), pg_temp.uid(1)), (pg_temp.uid(102), pg_temp.uid(1)), (
 select is(pg_temp.page(3, 1) -> 'communities', '[]'::jsonb, 'no community before they show their name');
 select is(pg_temp.act(1, 'select public.my_page()')::jsonb -> 'communities' -> 0, jsonb_build_object('id', pg_temp.uid(101), 'name', 'Page Circle 1', 'kind', 'Book circle', 'shown', false), 'their own list says so');
 update public.users set show_name = true where id = pg_temp.uid(1);
-select is(pg_temp.page(3, 1) -> 'communities' -> 1, jsonb_build_object('id', pg_temp.uid(102), 'name', 'Page Circle 2', 'kind', 'Book circle'), 'then each of them');
+select is(pg_temp.page(3, 1) -> 'communities' -> 1, jsonb_build_object('id', pg_temp.uid(102), 'name', 'Page Circle 2', 'kind', 'Book circle', 'events', 0), 'then each of them');
 select is(pg_temp.page(3, 1) -> 'shared', '[]'::jsonb, 'the shared line only when both show their name');
 update public.users set show_name = true where id = pg_temp.uid(3);
 select is(pg_temp.page(3, 1) -> 'shared', jsonb_build_array(jsonb_build_object('id', pg_temp.uid(101), 'name', 'Page Circle 1')), 'both do');
@@ -156,9 +158,7 @@ select is(pg_temp.page(1, 1) -> 'shared', '[]'::jsonb, 'never on your own page')
 
 insert into public.season_totals (user_id, season_id, xp, reached_at)
 select pg_temp.uid(n), private.season_for('Pageville', now()), xp, now() from (values (1, 120), (4, 300)) t(n, xp);
-select is(pg_temp.page(3, 1) -> 'season', '{"xp": 120, "rank": 2}'::jsonb, 'XP and rank this season');
-update public.users set hidden_from_boards = true where id = pg_temp.uid(1);
-select is(pg_temp.page(3, 1) -> 'season', 'null'::jsonb, 'neither when they hide from the leaderboard');
+select is(pg_temp.page(n, 1) -> 'season', 'null'::jsonb, 'no XP and no rank, for others or for themselves') from unnest(array[1, 3]) n;
 
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(200), 'Page Brand', 6, 'One free drink');
 insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
@@ -170,11 +170,13 @@ values (pg_temp.uid(1), pg_temp.uid(201), pg_temp.uid(202), 1, 'phone', null, nu
 select is((select (p ->> 'scanned') || ' ' || (p ->> 'cafe_visits') from pg_temp.page(3, 1) p), 'false 0', 'added by phone, or taken back: no tick and no visit');
 insert into public.visits (user_id, cafe_id, staff_id, drinks, method, code_window)
 select pg_temp.uid(1), pg_temp.uid(201), pg_temp.uid(202), 1, 'pass', k from generate_series(2, 3) k;
-select is((select (p ->> 'scanned') || ' ' || (p ->> 'cafe_visits') from pg_temp.page(3, 1) p), 'true 2', 'scanned twice');
+select is((select (p ->> 'scanned') || ' ' || (p ->> 'cafe_visits') from pg_temp.page(n, 1) p), 'false 0', 'scanned today: that shows later') from unnest(array[1, 3]) n;
+update public.visits v set created_at = v.created_at - interval '1 day' * (v.code_window + 6) where v.user_id = pg_temp.uid(1) and v.code_window in (2, 3);
+select is((select (p ->> 'scanned') || ' ' || (p ->> 'cafe_visits') from pg_temp.page(3, 1) p), 'true 2', 'scanned on two days');
 select pg_temp.act(1, $$select public.set_home_area('Page Area')$$);
 select is((select (p ->> 'area') || ', ' || (p ->> 'city') from pg_temp.page(3, 1) p), 'Page Area, Pageville', 'the neighbourhood');
 select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(pg_temp.page(3, 1)) k),
-  'area cafe_visits city communities hangouts initials name photos prompts scanned season shared since state you', 'these and no more');
+  'activities area cafe_visits city coffee communities hangouts initials name photos picture prompts scanned season shared since state you', 'these and no more');
 select ok(pg_temp.page(3, 1)::text !~ '3006000001|phone|birth|reward|punch', 'no phone number, age, card or reward');
 
 -- Who may open it ------------------------------------------------------------------------------------------------
@@ -190,8 +192,7 @@ select pg_temp.act(1, $$select public.set_page_visibility('everyone')$$);
 select is(pg_temp.state(2, 1) || pg_temp.state(3, 1) || pg_temp.state(4, 1), 'openopenunavailable', 'everyone: whoever meets them');
 
 -- A row or a name in the chat --------------------------------------------------------------------------------------
-select is(private.person_tag(pg_temp.uid(3), pg_temp.uid(1)), jsonb_build_object('id', pg_temp.uid(1), 'name', 'Zarmina', 'initials', 'ZE', 'photo', pg_temp.file(1, 1)), 'the first name and the main photo');
-select is(private.person_tag(pg_temp.uid(4), pg_temp.uid(1)) ->> 'photo', null, 'no photo where the page does not open');
+select is(private.person_tag(pg_temp.uid(3), pg_temp.uid(1)), jsonb_build_object('id', pg_temp.uid(1), 'name', 'Zarmina', 'initials', 'ZE', 'photo', null, 'picture', null), 'the first name; no photo of the page');
 
 -- People who left ---------------------------------------------------------------------------------------------------
 select is(pg_temp.page(3, 88), '{"state": "left"}'::jsonb, 'nobody has this account');
@@ -212,7 +213,7 @@ $$, 'every table is closed and has row security');
 select is_empty($$
   select p.proname from pg_proc p
    where p.pronamespace = 'private'::regnamespace
-     and p.proname in ('may_open_page', 'blocked_between', 'person_tag', 'shown_photos', 'write_people_report', 'answer_people_reports', 'my_people_data', 'page_season')
+     and p.proname in ('may_open_page', 'blocked_between', 'person_tag', 'shown_photos', 'write_people_report', 'answer_people_reports', 'my_people_data', 'page_numbers')
      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
 $$, 'and so are the helpers');
 

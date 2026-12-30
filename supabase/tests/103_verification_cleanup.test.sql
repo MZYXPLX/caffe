@@ -171,6 +171,7 @@ select private.verification_cleanup();
 select is(pg_temp.files(3) || ', ' || pg_temp.listed(), 'picture picture video, picture 3, video 3', 'the video and the new picture go, the approved picture waits');
 select ok(not private.is_verified(pg_temp.uid(3)), 'nobody is verified without an account');
 select private.restore_account(id) from archived;
+insert into private.friends (person_a, person_b) values (pg_temp.uid(3), pg_temp.uid(4)) on conflict do nothing;
 select ok(private.is_verified(pg_temp.uid(3)) and private.profile_picture(pg_temp.uid(4), pg_temp.uid(3)) is not null, 'put back, the person is verified again');
 
 select pg_temp.decide(pg_temp.request(5), true);

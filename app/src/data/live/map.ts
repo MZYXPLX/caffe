@@ -385,7 +385,8 @@ export function homeOf(input: {
       joinedAt: card.joinedAt,
     };
     const last = Date.parse(card.history.find((v) => !v.undone)?.at ?? card.joinedAt);
-    return { card, cafe, face, last, metres: nearest?.metres ?? Infinity };
+    const place = placed.find((p) => p.row.id === cafe.id)?.place ?? null;
+    return { card, cafe, place, face, last, metres: nearest?.metres ?? Infinity };
   });
   // Nearest first where the person is known; otherwise the card punched last first.
   held.sort((a, b) => (position && a.metres !== b.metres ? a.metres - b.metres : b.last - a.last));
@@ -413,11 +414,18 @@ export function homeOf(input: {
           walkMinutes: null,
         }
       : null,
-    rewards: held.flatMap(({ card, cafe }) =>
-      card.rewards.map((reward) => ({ id: reward.id, cafe, item: reward.item, walkMinutes: null })),
+    rewards: held.flatMap(({ card, cafe, place }) =>
+      card.rewards.map((reward) => ({
+        id: reward.id,
+        cafe,
+        place,
+        item: reward.item,
+        walkMinutes: null,
+      })),
     ),
-    nextEvent: null,
+    event: null,
     cards: held.map((h) => h.face),
+    newOnes: false,
     firstReward:
       !input.everRewarded && nextReward
         ? {

@@ -99,7 +99,7 @@ create function pg_temp.given() returns table (name text, n integer, v text) lan
     ('p_review_id', 1, (select r.id::text from public.reviews r where r.user_id = pg_temp.her() and r.cafe_id = pg_temp.id('cafe/1'))),
     ('p_review_id', 2, (select r.id::text from public.reviews r where r.user_id = pg_temp.her() and r.cafe_id = pg_temp.id('cafe/2'))),
     ('p_payment_id', 1, (select p.id::text from private.payments p where p.user_id = pg_temp.her())),
-    ('p_photo_id', 1, pg_temp.id('test/photo')::text), ('p_photo_id', 2, null), ('p_photo_ids', 1, array[pg_temp.id('test/photo')]::text),
+    ('p_photo_id', 1, pg_temp.id('test/photo')::text), ('p_photo_id', 2, null), ('p_photo_ids', 1, array[pg_temp.id('test/photo')]::text), ('p_pile', 1, 'coffee'), ('p_coffee', 1, '{}'), ('p_activities', 1, '{}'),
     ('p_report_id', 1, (select r.id::text from private.people_reports r where r.kind = 'message')), ('p_report_ids', 1, (select array_agg(r.id)::text from private.people_reports r)),
     ('p_visit_id', 1, (select v.id::text from public.visits v where v.user_id = pg_temp.her() order by v.created_at desc limit 1)),
     ('p_payload', 1, (select 'caffe1:' || s.device_id || ':' || private.totp_code(s.totp_secret, private.code_window(now()))
@@ -337,6 +337,15 @@ select pg_temp.look('not now');
 select is(pg_temp.told('before', 'not now'), null, 'nobody can tell');
 select is((select string_agg(n.key, ', ' order by n.key) from was w, jsonb_each(pg_temp.tables()) n where n.value is distinct from w.tables -> n.key),
   'private.cafe_visit_months, private.check_ins', 'it is written down in two tables that nobody reads: no notice, no push and no live message');
+select matches((select a.answer from answers a where a.at = 'not now' and a.who = 'a friend' and a.name = 'person_page' and a.variant = 11), '"visits": \d+', 'her page was among them, with its numbers');
+select pg_temp.act_as(pg_temp.her());
+select is(public.leave_cafe(), null, 'she leaves');
+select pg_temp.act_as(null);
+select pg_temp.look('left');
+select is(pg_temp.told('before', 'left'), null, 'nobody can tell that either');
+select pg_temp.act_as(pg_temp.her());
+select is(public.check_in(pg_temp.id('cafe/2'), pg_temp.id('test/check-in/3')) ->> 'on', 'true', 'and is back');
+select is(public.share_check_in(pg_temp.id('test/check-in/3'), false, 1) ->> 'share', 'false', 'with "Not now" again');
 
 -- ---------------------------------------------------------------------------
 -- She writes a review while she is there
@@ -357,16 +366,30 @@ select is(pg_temp.hours('not now', 'review'), null, 'with the day alone, whereve
 -- That this test would see it
 -- ---------------------------------------------------------------------------
 select pg_temp.act_as(pg_temp.her());
-select is(public.share_check_in(pg_temp.id('test/check-in/2'), true, 2) ->> 'share', 'true', 'she changes her mind');
+select is(public.share_check_in(pg_temp.id('test/check-in/3'), true, 2) ->> 'share', 'true', 'she changes her mind');
 select pg_temp.act_as(null);
 select pg_temp.look('yes');
 select is((select string_agg(distinct c.who || ', ' || c.name, E'\n') from pg_temp.changes('review', 'yes') c), 'a friend, friends_at_cafes', 'now her friend is told, and nobody else');
--- As it was before the review of this work: the hour in a review. And her visit as one of yesterday, which counts.
+-- As it was before the review of this work: the hour in a review. And her visits as ones of last week, which count.
 create or replace function private.day_only(p_at timestamptz) returns timestamptz language sql stable set search_path = '' as $$ select p_at $$;
-update private.check_ins k set created_at = k.created_at - interval '1 day', ends_at = k.ends_at - interval '1 day' where k.user_id = pg_temp.her() and k.left_at is null;
+-- Both of hers at Juniper: the second there on one day is no second visit.
+update private.check_ins k set created_at = k.created_at - interval '8 days', ends_at = k.ends_at - interval '8 days', left_at = k.left_at - interval '8 days' where k.user_id = pg_temp.her();
 select pg_temp.look('it would show');
 select matches(pg_temp.hours('review', 'it would show'), 'cafe_reviews.reviews.created_at', 'an hour in a review would fail this test');
 select ok(exists (select 1 from pg_temp.changes('review', 'it would show') c where c.who = 'signed out' and c.name = 'explore_map' and c.value = '13'), 'and so would a visit that counts at once');
+select ok(exists (select 1 from pg_temp.changes('review', 'it would show') c where c.who = 'a friend' and c.name = 'person_page'), 'also on her page');
+
+-- ---------------------------------------------------------------------------
+-- A barista scans her
+-- ---------------------------------------------------------------------------
+select public.staff_record_visit('tells-1', (select g.v from pg_temp.given() g where g.name = 'p_payload'), 2);
+select is((select count(*) from public.visits v where v.user_id = pg_temp.her() and v.cafe_id = pg_temp.id('cafe/1') and v.created_at = now()), 1::bigint, 'two drinks at Grove, with punches and XP');
+select pg_temp.look('scanned');
+-- What is asked with the counter's own secret (staff_...) is the café too, whoever holds the phone.
+select is((select string_agg(distinct format('%s, %s%s: %s', c.who, c.name, c.path, c.value), E'\n') from pg_temp.changes('it would show', 'scanned') c
+            where c.who not in ('works there', 'owns the café', 'the team') and c.name not like 'staff\_%'),
+  null, 'nobody can tell but the café and the team');
+select ok(exists (select 1 from pg_temp.changes('it would show', 'scanned') c where c.who = 'owns the café'), 'who do see it');
 
 select * from finish();
 rollback;

@@ -83,11 +83,6 @@ it('the wallet points to it for the XP, and the cards do not', async () => {
   expect(view.getPathname()).toBe('/leaderboard');
 });
 
-it('a person page has the XP and the rank', async () => {
-  await open('7.12 Person page');
-  expect(await screen.findByLabelText('1,240 XP this season, rank: #31 in Lahore')).toBeTruthy();
-});
-
 it('an event that is over says what being there paid', async () => {
   await open('12.13 Event page: over');
   expect(await screen.findByText('+30 XP')).toBeOnTheScreen();

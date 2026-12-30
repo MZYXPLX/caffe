@@ -6,13 +6,13 @@ import {
   acceptMeetingTerms,
   accessOf,
   addPhoto,
+  arrangePhotos,
   blockedBy,
   blockPerson,
   forgetPages,
   hasContact,
   hidePerson,
   myPageOf as simMyPage,
-  orderPhotos,
   personPageOf,
   removePhoto,
   restorePhoto,
@@ -39,11 +39,23 @@ describe('the person page rules', () => {
       state: 'open',
       name: 'Omar Farooq',
       scanned: true,
-      season: { xp: 1240, rank: 31 },
+      picture: { uri: null },
+      // The group, never the exact neighbourhood.
+      area: 'Gulberg',
+      coffee: { visits: 71, cafes: 11, newThisMonth: 4 },
+      activities: { events: 14, eventsHosted: 6, hangouts: 9, hangoutsHosted: 7 },
+      communities: [
+        { name: 'Margin Notes', events: 8 },
+        { name: 'Tuesday Boards', events: 6 },
+      ],
       since: '2026-06',
       shared: [],
     });
-    expect(omar.state === 'open' && omar.photos).toHaveLength(6);
+    expect(omar.state === 'open' && omar.photos.map((p) => p.pile)).toEqual([
+      ...['coffee', 'coffee', 'coffee'],
+      ...['activities', 'activities', 'activities'],
+    ]);
+    expect(JSON.stringify(omar)).not.toMatch(/xp|rank|season/);
     expect(JSON.stringify(omar)).not.toContain('+92');
     expect(open(world, LEFT_PAGE)).toEqual({ state: 'left' });
     expect(open(world, 'nobody')).toEqual({ state: 'unavailable' });
@@ -74,24 +86,74 @@ describe('the person page rules', () => {
     expect(blockPerson(world, ME, ME).result).toEqual({ ok: false, reason: 'yourself' });
   });
 
-  it('asks for the terms before a first photo, and keeps to six', () => {
-    expect(accessOf(world.pages, ME).terms).toBe(SIM_MEETING_TERMS);
-    expect(addPhoto(world.pages, ME, 'a').result).toEqual({ ok: false, reason: 'terms' });
-    let part = acceptMeetingTerms(world.pages, ME, SIM_MEETING_TERMS).part;
-    expect(accessOf(part, ME).terms).toBeNull();
-    for (const id of ['a', 'b', 'c']) part = addPhoto(part, ME, id).part;
-    expect(addPhoto(part, ME, 'd').result).toEqual({ ok: false, reason: 'six_photos' });
+  it('counts up to yesterday on your own page: a check-in or a scan of today moves no number', () => {
+    const before = open(world, ME);
+    const visit = { userId: ME, cafeId: 'juniper', until: '', leftAt: null, share: false };
+    const at = (ms: number) => ({ ...visit, id: `c-${ms}`, at: new Date(NOW - ms).toISOString() });
+    const checkedIn = (ms: number): World => ({
+      ...world,
+      checkIns: { checkIns: [...world.checkIns.checkIns, at(ms)] },
+    });
+    expect(open(checkedIn(60_000), ME)).toEqual(before);
+    const visits = (w: World) => {
+      const page = open(w, ME);
+      return page.state === 'open' && page.coffee.visits;
+    };
+    expect(visits(checkedIn(24 * 3_600_000))).toBe(Number(visits(world)) + 1);
   });
 
-  it('puts a removed photo back in its place, and orders every photo once', () => {
+  it('counts for others up to the end of Sunday, from Monday at six', () => {
+    const at = new Date(2026, 11, 22, 15);
+    const visit = { userId: ME, cafeId: 'juniper', until: '', leftAt: null, share: false };
+    const out: World = {
+      ...world,
+      checkIns: {
+        checkIns: [...world.checkIns.checkIns, { ...visit, id: 'c', at: at.toISOString() }],
+      },
+    };
+    const page = (w: World, day: number, hour: number) =>
+      personPageOf(w, OMAR_PAGE, ME, new Date(2026, 11, day, hour).getTime(), none);
+    // Out on Tuesday: nothing to see on Wednesday or on Sunday, nor on Monday before six.
+    for (const [day, hour] of [
+      [23, 9],
+      [27, 23],
+      [28, 5],
+    ] as const) {
+      expect(page(out, day, hour)).toEqual(page(world, day, hour));
+      expect(page(out, day, hour).state).toBe('open');
+    }
+    expect(page(out, 28, 6)).not.toEqual(page(world, 28, 6));
+  });
+
+  it('asks for the terms before a first photo, and keeps to three in a pile', () => {
+    expect(accessOf(world.pages, ME).terms).toBe(SIM_MEETING_TERMS);
+    expect(addPhoto(world.pages, ME, 'a', 'coffee').result).toEqual({ ok: false, reason: 'terms' });
+    let part = acceptMeetingTerms(world.pages, ME, SIM_MEETING_TERMS).part;
+    expect(accessOf(part, ME).terms).toBeNull();
+    // Two coffee photos and one of the activities are there.
+    part = addPhoto(part, ME, 'a', 'coffee').part;
+    expect(addPhoto(part, ME, 'b', 'coffee').result).toEqual({ ok: false, reason: 'pile_full' });
+    for (const id of ['b', 'c']) part = addPhoto(part, ME, id, 'activities').part;
+    expect(addPhoto(part, ME, 'd', 'coffee').result).toEqual({ ok: false, reason: 'six_photos' });
+  });
+
+  it('puts a removed photo back in its place, and arranges every photo once', () => {
     const ids = (part: PagesPart) =>
       simMyPage(withPages(part), ME, none).photos.map((p) => p.id.slice(-1));
     const id = (n: number) => `${ME}-photo-${n}`;
     const gone = removePhoto(world.pages, ME, id(2)).part;
     expect(ids(gone)).toEqual(['1', '3']);
     expect(ids(restorePhoto(gone, ME, id(2)).part)).toEqual(['1', '2', '3']);
-    expect(ids(orderPhotos(world.pages, ME, [id(3), id(1), id(2)]).part)).toEqual(['3', '1', '2']);
-    expect(orderPhotos(world.pages, ME, [id(1)]).result).toEqual({ ok: false, reason: 'changed' });
+    const moved = arrangePhotos(world.pages, ME, { coffee: [id(3), id(1)], activities: [id(2)] });
+    expect(simMyPage(withPages(moved.part), ME, none).photos).toEqual([
+      { id: id(3), uri: null, pile: 'coffee' },
+      { id: id(1), uri: null, pile: 'coffee' },
+      { id: id(2), uri: null, pile: 'activities' },
+    ]);
+    expect(arrangePhotos(world.pages, ME, { coffee: [id(1)], activities: [] }).result).toEqual({
+      ok: false,
+      reason: 'changed',
+    });
   });
 
   it('refuses phone numbers and links in an answer, and a fourth prompt', () => {
@@ -158,31 +220,32 @@ describe('the server answers', () => {
         area: null,
         city: null,
         photos: [
-          { id: '1', path: 'a.jpg' },
-          { id: '2', path: 'b.jpg' },
+          { id: '1', path: 'a.jpg', pile: 'coffee' },
+          { id: '2', path: 'b.jpg', pile: 'activities' },
         ],
         prompts: [],
         communities: [],
         shared: [],
-        season: null,
+        picture: null,
         since: '2026-06',
-        cafe_visits: 4,
-        hangouts: 0,
+        coffee: { visits: 4, cafes: 2, new_this_month: 1 },
+        activities: { events: 3, events_hosted: 1, hangouts: 2, hangouts_hosted: 0 },
       },
       (path) => (path === 'a.jpg' ? 'https://files/a' : null),
     );
     expect(page).toMatchObject({
-      cafeVisits: 4,
+      coffee: { visits: 4, cafes: 2, newThisMonth: 1 },
+      activities: { events: 3, eventsHosted: 1, hangouts: 2, hangoutsHosted: 0 },
       photos: [
         { id: '1', uri: 'https://files/a' },
         { id: '2', uri: null },
       ],
     });
-    expect(page).not.toHaveProperty('cafe_visits');
     expect(
       myPageOf(
         {
           visibility: 'private',
+          picture: null,
           photos: [],
           prompts: [],
           choices: [],

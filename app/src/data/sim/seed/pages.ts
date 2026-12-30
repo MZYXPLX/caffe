@@ -1,11 +1,20 @@
 // The pages part at the start of the world: Ayesha's page as 7.22 draws it, and the people of the
 // boards whose pages she can open.
 import { AYESHA, AYESHA_PAGE, LEFT_PAGE, MET_PEOPLE } from '../../invented';
+import type { PhotoPile } from '../../types/people';
 import type { PagesPart, SimPage } from '../types';
 
-const pageOf = (id: string, photos: number, prompts: [string, string][]): SimPage => ({
+/** The coffee photos are photo-1 and on, then those of the activities. */
+const pageOf = (
+  id: string,
+  { coffee, activities }: Record<PhotoPile, number>,
+  prompts: [string, string][],
+): SimPage => ({
   audience: 'everyone',
-  photos: Array.from({ length: photos }, (_, i) => ({ id: `${id}-photo-${i + 1}` })),
+  photos: Array.from({ length: coffee + activities }, (_, i) => ({
+    id: `${id}-photo-${i + 1}`,
+    pile: i < coffee ? 'coffee' : 'activities',
+  })),
   prompts: prompts.map(([key, answer]) => ({ key, answer })),
 });
 
@@ -29,10 +38,7 @@ export const seedPages = (): PagesPart => ({
     ...Object.fromEntries(MET_PEOPLE.map((p) => [p.id, pageOf(p.id, p.photos, p.prompts)])),
   },
   met: Object.fromEntries(
-    MET_PEOPLE.map(({ id, photos: _photos, prompts: _prompts, xp, rank, ...facts }) => [
-      id,
-      { ...facts, season: { xp, rank } },
-    ]),
+    MET_PEOPLE.map(({ id, photos: _photos, prompts: _prompts, ...facts }) => [id, facts]),
   ),
   left: [LEFT_PAGE],
   before: { [AYESHA.id]: AYESHA_PAGE.before },

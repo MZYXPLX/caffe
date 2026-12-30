@@ -72,7 +72,10 @@ const fullPage = async () => {
         ...part.pages,
         [AYESHA.id]: {
           ...mine,
-          photos: Array.from({ length: 6 }, (_, i) => ({ id: `${AYESHA.id}-photo-${i + 1}` })),
+          photos: Array.from({ length: 6 }, (_, i) => ({
+            id: `${AYESHA.id}-photo-${i + 1}`,
+            pile: i < 3 ? 'coffee' : 'activities',
+          })),
           prompts: [...mine.prompts, { key: 'ask_me', answer: 'Where the good parathas are' }],
         },
       },

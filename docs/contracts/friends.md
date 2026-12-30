@@ -4,7 +4,7 @@ The server half of friends and of sharing an order's punches (owner's direction 
 
 Everything goes through functions. The tables are in the `private` schema and no client reads them. Every function of the app needs a signed-in person (`42501` otherwise). Being verified is not needed for any of it.
 
-A person in an answer is always `{"id", "name", "initials", "photo"}`: the first name, and the path of the main photo or null. Load the photo as on the person page (`docs/contracts/people.md`, Photos).
+A person in an answer is always `{"id", "name", "initials", "photo", "picture"}`: the first name, and in `picture` the path of the approved profile picture or null. `photo` is always null (`docs/contracts/people.md`, "The picture").
 
 ## Friends
 
@@ -40,7 +40,7 @@ It adds nobody, tells nobody, and the code works on exactly as before.
 | `you_blocked` | `person` | The caller blocked this person. |
 | `wait` | `try_again_at` | 10 wrong codes in 15 minutes, looked at and added together: a `wrong_code` counts here as it does in `add_friend`. |
 
-`person` is `{"name", "initials", "photo"}`, as in a row and **without the id**. `photo` is null unless the caller may open the person's page already, for example from a hangout they are both in.
+`person` is `{"name", "initials", "photo", "picture"}`, as in a row and **without the id**. `picture` is null unless the caller may open the person's page already, for example from a hangout they are both in.
 
 The answer does not say how long the code still works. `add_friend` answers `wrong_code` when it ran out meanwhile: say so.
 
@@ -67,7 +67,7 @@ The other phone is told nothing. While the code is on screen, read `my_friends()
 ```json
 {
   "count": 2,
-  "friends": [{ "id": "uuid", "name": "Example", "initials": "EP", "photo": null, "since": "2026-12-31T12:01:00+00:00" }]
+  "friends": [{ "id": "uuid", "name": "Example", "initials": "EP", "photo": null, "picture": null, "since": "2026-12-31T12:01:00+00:00" }]
 }
 ```
 
@@ -140,8 +140,8 @@ One order as above, with who can get its punches and who got some.
 ```json
 {
   "visit_id": "uuid", "cafe": {}, "brand_id": "uuid", "at": "", "until": "", "drinks": 4, "shared": 1, "can_share": 3,
-  "friends": [{ "id": "uuid", "name": "Example", "initials": "EP", "photo": null, "can_receive": true }],
-  "shares": [{ "id": "uuid", "person": { "id": "uuid", "name": "Example", "initials": "EP", "photo": null }, "punches": 1, "at": "" }]
+  "friends": [{ "id": "uuid", "name": "Example", "initials": "EP", "photo": null, "picture": null, "can_receive": true }],
+  "shares": [{ "id": "uuid", "person": { "id": "uuid", "name": "Example", "initials": "EP", "photo": null, "picture": null }, "punches": 1, "at": "" }]
 }
 ```
 

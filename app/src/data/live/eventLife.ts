@@ -19,7 +19,7 @@ import type {
   KnownEvent,
   EventRequest,
   JoinRequest,
-  NextEvent,
+  HomeEvent,
   OrganiserEvent,
   Place,
 } from '../types';
@@ -226,26 +226,36 @@ export function eventCardOf(event: EventJson, now: Date): EventCard {
   };
 }
 
-/** The next event the person is going to, for Home. */
-export async function nextEventAt(db: TypedSupabaseClient): Promise<NextEvent | null> {
-  const { data, error } = await db.rpc('my_events');
+type HomeJson = {
+  area: string | null;
+  event: (EventJson & { hosting: boolean; place: Place | null }) | null;
+  first_day: boolean;
+};
+
+/** What the server says for Home (my_home): their neighbourhood, their next event, and whether it is their first day. */
+export async function homeAnswer(
+  db: TypedSupabaseClient,
+): Promise<{ area: string; event: HomeEvent | null; newOnes: boolean }> {
+  const { data, error } = await db.rpc('my_home');
   if (error) throw error;
-  const now = new Date();
-  const next = (data as EventJson[])
-    .map((e) => eventCardOf(e, now))
-    .find((e) => e.mine.status === 'going');
-  return next
-    ? {
-        id: next.id,
-        title: next.title,
-        community: next.community.name,
-        communityId: next.community.id,
-        cafe: next.cafe,
-        startsAt: next.startsAt,
-        audience: next.audience,
-        ...(next.dayOnly ? { dayOnly: true, verification: next.verification } : {}),
-      }
-    : null;
+  const { area, event, first_day } = data as HomeJson;
+  const next = event && eventCardOf(event, new Date());
+  return {
+    area: area ?? '',
+    event: next && {
+      id: next.id,
+      title: next.title,
+      community: { id: next.community.id, name: next.community.name },
+      cafe: next.cafe,
+      place: event.place,
+      startsAt: next.startsAt,
+      endsAt: next.endsAt,
+      audience: next.audience,
+      ...(next.dayOnly ? { dayOnly: true, verification: next.verification } : {}),
+      hosting: event.hosting,
+    },
+    newOnes: first_day,
+  };
 }
 
 // ---------------------------------------------------------------------------------------------

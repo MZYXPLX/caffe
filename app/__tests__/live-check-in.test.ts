@@ -18,7 +18,7 @@ const MINE: CheckIn = {
   share: null,
   on: true,
 };
-const omar = { id: 'omar', name: 'Omar', initials: 'OF', photo: 'omar/one.jpg' };
+const omar = { id: 'omar', name: 'Omar', initials: 'OF', picture: 'omar/one.jpg' };
 const FRIEND = { person: omar, cafe: CAFE, until: '2027-01-24T11:30:00Z' };
 
 function setUp(answers: Record<string, unknown>, error: object | null = null, me = true) {
@@ -86,7 +86,10 @@ it('reads the map again when the café is gone, and throws when nothing got ther
 it('gives the friends at a café, with a link to the photo and nothing else of them', async () => {
   const { source } = setUp({ friends_at_cafes: { friends: [{ ...FRIEND, secret: 1 }] } });
   expect(await source.friends()).toEqual([
-    { ...FRIEND, person: { ...omar, photo: 'https://files/omar/one.jpg' } },
+    {
+      ...FRIEND,
+      person: { id: 'omar', name: 'Omar', initials: 'OF', photo: 'https://files/omar/one.jpg' },
+    },
   ]);
 });
 

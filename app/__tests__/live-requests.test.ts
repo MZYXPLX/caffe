@@ -159,6 +159,11 @@ const answers: Record<string, unknown> = {
   'rpc/communities_meet_at': {},
   'rpc/community_more': { meets_at: [], past: [] },
   'rpc/my_events': [EVENT_ITEM],
+  'rpc/my_home': {
+    area: null,
+    event: { ...EVENT_ITEM, hosting: false, place: null },
+    first_day: false,
+  },
   'rpc/event_page': EVENT_ITEM,
   'rpc/my_community_request': null,
   'rpc/community_announcements': [],
@@ -233,7 +238,7 @@ type Read = (s: Source) => Promise<unknown>;
 const explore: Read = (s) => s.explore();
 
 it.each<[string, Read, Read | undefined, number, number]>([
-  ['Home', (s) => s.home(), undefined, 8, 1],
+  ['Home', (s) => s.home(), undefined, 7, 1],
   ['Explore, opened first', explore, undefined, 4, 1],
   ['Explore, after Home', explore, (s) => s.home(), 3, 1],
   ['Communities', (s) => s.communities.tab(), undefined, 4, 1],

@@ -1,14 +1,12 @@
 // Friends and shared punches, from the server (docs/contracts/friends.md). Every rule is the
 // server's: this file only words the question and reads the answer.
 import type { TypedSupabaseClient } from '../../lib/supabase';
-import { friendPhotos, tagOf, type PhotoOf } from './friendPhotos';
+import { friendPhotos, tagOf, type PhotoOf, type TagJson } from './friendPhotos';
 import { rewardItemOf } from './map';
 import type {
   AddFriendResult,
-  CodePerson,
   Friend,
   FriendsSource,
-  FriendTag,
   LookResult,
   PunchShare,
   ShareAnswer,
@@ -31,7 +29,7 @@ type OrderJson = {
   can_share: number;
 };
 export type OptionsJson = OrderJson & {
-  friends: (FriendTag & { can_receive: boolean })[];
+  friends: (TagJson & { can_receive: boolean })[];
   shares: ShareMade[];
 };
 type LosesJson = { id: string; reward_text: string }[];
@@ -49,7 +47,7 @@ type DoneJson = {
 type HistoryJson = {
   id: string;
   way: 'given' | 'received';
-  person: FriendTag | null;
+  person: TagJson | null;
   punches: number;
   taken_back: number;
   cafe: CafeJson;
@@ -58,15 +56,15 @@ type HistoryJson = {
 };
 export type AddJson = {
   status: AddFriendResult['status'];
-  friend?: FriendTag;
-  person?: FriendTag;
+  friend?: TagJson;
+  person?: TagJson;
   try_again_at?: string;
   whose?: 'yours' | 'theirs';
 };
 
 export type LookJson = {
   status: LookResult['status'];
-  person?: CodePerson;
+  person?: Omit<TagJson, 'id'>;
   try_again_at?: string;
 };
 
@@ -118,8 +116,8 @@ export function lookResultOf(json: LookJson, photoOf: PhotoOf = NO_PHOTOS): Look
   switch (json.status) {
     case 'person':
     case 'you_blocked': {
-      const { name, initials, photo } = json.person!;
-      return { status: json.status, person: { name, initials, photo: photoOf(photo) } };
+      const { name, initials, picture } = json.person!;
+      return { status: json.status, person: { name, initials, photo: photoOf(picture ?? null) } };
     }
     case 'wait':
       return { status: json.status, tryAgainAt: json.try_again_at ?? '' };

@@ -295,7 +295,7 @@ describe('Home away from any café', () => {
       ...data,
       nearby: null,
       rewards: [],
-      nextEvent: null,
+      event: null,
       cards: [],
       firstReward: null,
       challenge: null,

@@ -131,6 +131,8 @@ function answer(name: string, args: Args) {
       return ok(owns ? run : null);
     case 'my_events':
       return ok([]);
+    case 'my_home':
+      return ok({ area: null, event: null, first_day: false });
     case 'my_owner_pin_is_set':
       return typeof myPin === 'string' ? fail(myPin) : ok(myPin);
     case 'make_counter_code':

@@ -1,5 +1,6 @@
 // The person page's rules (7.12 to 7.32, D98, D117), as the server has them. Pure.
-// - Up to 6 photos and 3 prompts of 80 characters. An answer has no phone number and no link.
+// - Up to 6 photos, 3 in each pile, and 3 prompts of 80 characters. An answer has no phone number and no link.
+// - The numbers count up to yesterday on your own page, and up to the end of last Sunday on somebody else's.
 // - A page set to "Only people in your hangouts" is private to everyone else (7.18), but a friend.
 // - Either of two people hid or blocked the other: neither page opens.
 // - The terms come before a first photo.
@@ -8,17 +9,22 @@ import {
   PAGE_LIMITS,
   type MeetingAccess,
   type MyPage,
+  type OpenPage,
   type PagePrompt,
   type PeopleResult,
   type PersonPage,
   type PersonReportReason,
+  type PhotoPile,
+  type PhotoPiles,
 } from '../../types/people';
+import { areaGroup } from '../../../lib/areas';
 import { initials } from '../../../lib/staffCopy';
-import type { PagesPart, SimPage, World } from '../types';
-import { showsName } from './communities';
+import { dayKey, dayStart, weekStart } from '../time';
+import type { PagesPart, SimBefore, SimPage, World } from '../types';
+import { eventState, showsName } from './communities';
 import { areFriends } from './friends';
 import { together as inOneHangout } from './hangoutTie';
-import { standingOf } from './loyalty';
+import { isVerified } from './verification';
 
 /** The simulated terms' version, and the one a phone may accept. */
 export const SIM_MEETING_TERMS = 'invented-1';
@@ -31,7 +37,10 @@ type Act = { part: PagesPart; result: PeopleResult };
 const refuse = (part: PagesPart, reason: string): Act => ({ part, result: no(reason) });
 
 export const pageOf = (part: PagesPart, id: string): SimPage => part.pages[id] ?? NOTHING_ADDED;
-const photosOf = (page: SimPage) => page.photos.filter((p) => !p.gone);
+const PILES: PhotoPile[] = ['coffee', 'activities'];
+/** The coffee pile first. */
+const photosOf = (page: SimPage) =>
+  PILES.flatMap((pile) => page.photos.filter((p) => p.pile === pile && !p.gone));
 const promptsOf = (page: SimPage): PagePrompt[] =>
   page.prompts.flatMap(({ key, answer, gone }) => {
     const found = PAGE_PROMPTS.find((p) => p.key === key);
@@ -60,32 +69,92 @@ export function apart(world: World, a: string, b: string): boolean {
   );
 }
 
-type Facts = Omit<Extract<PersonPage, { state: 'open' }>, 'state' | 'you' | 'photos' | 'prompts'>;
+/** Somebody who is verified has a picture; the source knows the file, if it was picked on this phone. */
+const pictureOf = (world: World, id: string) =>
+  isVerified(world.verification, id) ? { uri: null } : null;
+
+type Facts = Omit<OpenPage, 'state' | 'you' | 'photos' | 'prompts'>;
+
+const NOTHING_BEFORE: SimBefore = {
+  coffee: { visits: 0, cafes: 0, newThisMonth: 0 },
+  activities: { events: 0, eventsHosted: 0, hangouts: 0, hangoutsHosted: 0 },
+  communities: {},
+};
+
+/** The numbers of a page: what the world knows, and what was before it. */
+function numbersOf(world: World, id: string, now: number, own: boolean) {
+  const before = world.pages.before[id] ?? NOTHING_BEFORE;
+  const end = own ? dayStart(now) : weekStart(now);
+  const past = (at: string) => Date.parse(at) < end;
+  const events = world.communities.events;
+  const went = world.communities.attendance.filter((a) => a.userId === id && past(a.at));
+  const stops = [
+    ...world.loyalty.visits.filter((v) => v.userId === id && v.method === 'pass' && !v.undoneAt),
+    ...world.checkIns.checkIns.filter((c) => c.userId === id),
+    ...went
+      .flatMap((a) => events.find((e) => e.id === a.eventId) ?? [])
+      .map((e) => ({ cafeId: e.cafeId, at: e.startsAt })),
+  ].filter((v) => past(v.at));
+  const first = new Map<string, string>();
+  for (const { cafeId, at } of [...stops].sort((a, b) => a.at.localeCompare(b.at)))
+    if (!first.has(cafeId)) first.set(cafeId, at);
+  const month = dayKey(now).slice(0, 7);
+  const hosted = events.filter(
+    (e) => e.proposedBy === id && eventState(e, now) === 'done' && past(e.startsAt),
+  );
+  const beenTo = new Set([...went.map((a) => a.eventId), ...hosted.map((e) => e.id)]);
+  const hangouts = world.hangouts.hangouts.filter(
+    (h) => (h.by === id || h.guests.includes(id)) && !h.cancelledAt && past(h.startsAt),
+  );
+  return {
+    coffee: {
+      visits:
+        before.coffee.visits +
+        new Set(stops.map((v) => `${v.cafeId} ${dayKey(Date.parse(v.at))}`)).size,
+      cafes: before.coffee.cafes + first.size,
+      newThisMonth:
+        before.coffee.newThisMonth +
+        [...first.values()].filter((at) => dayKey(Date.parse(at)).startsWith(month)).length,
+    },
+    activities: {
+      events: before.activities.events + beenTo.size,
+      eventsHosted: before.activities.eventsHosted + hosted.length,
+      hangouts: before.activities.hangouts + hangouts.length,
+      hangoutsHosted: before.activities.hangoutsHosted + hangouts.filter((h) => h.by === id).length,
+    },
+    /** How many of them were this community's. */
+    eventsOf: (communityId: string) =>
+      (before.communities[communityId] ?? 0) +
+      events.filter((e) => e.communityId === communityId && beenTo.has(e.id)).length,
+    /** The tick, once the first scan counts. */
+    scanned:
+      before.coffee.visits > 0 ||
+      world.loyalty.visits.some(
+        (v) => v.userId === id && v.method === 'pass' && !v.undoneAt && past(v.at),
+      ),
+  };
+}
 
 /** The facts of someone with an account in the world. */
-function accountFacts(world: World, id: string, now: number): Facts | null {
+function accountFacts(world: World, id: string, now: number, own: boolean): Facts | null {
   const account = world.auth.accounts.find((a) => a.id === id);
   if (!account) return null;
-  const scans = world.loyalty.visits.filter(
-    (v) => v.userId === id && v.method === 'pass' && !v.undoneAt,
-  ).length;
-  const before = world.pages.before[id] ?? { cafeVisits: 0, hangouts: 0 };
-  const standing = standingOf(world.loyalty, id, CITY, now);
+  const { eventsOf, scanned, coffee, activities } = numbersOf(world, id, now, own);
   const joinedAt = new Date(account.createdAt);
   return {
     name: account.name ?? 'A Commotion member',
     initials: initials(account.name ?? ''),
-    scanned: scans + before.cafeVisits > 0,
-    area: account.area,
+    scanned,
+    picture: pictureOf(world, id),
+    area: areaGroup(account.area),
     city: CITY,
-    communities: joined(world, id).flatMap(({ shown, ...c }) => (shown ? [c] : [])),
+    communities: joined(world, id).flatMap(({ shown, ...c }) =>
+      shown ? [{ ...c, events: eventsOf(c.id) }] : [],
+    ),
     shared: [],
-    season: account.hiddenFromBoards
-      ? null
-      : { xp: standing?.xp ?? 0, rank: standing?.rank ?? null },
     since: `${joinedAt.getFullYear()}-${String(joinedAt.getMonth() + 1).padStart(2, '0')}`,
-    cafeVisits: scans + before.cafeVisits,
-    hangouts: before.hangouts,
+    coffee,
+    activities,
   };
 }
 
@@ -93,22 +162,24 @@ function accountFacts(world: World, id: string, now: number): Facts | null {
 function metFacts(world: World, id: string): Facts | null {
   const met = world.pages.met[id];
   if (!met) return null;
-  const { communities, ...facts } = met;
+  const { communities, pictured, ...facts } = met;
   return {
     ...facts,
     initials: initials(met.name),
+    picture: pictured ? { uri: null } : null,
+    area: met.area && areaGroup(met.area),
     city: met.area === null ? null : CITY,
-    communities: communities.flatMap((one) => {
+    communities: communities.flatMap(([one, events]) => {
       const c = world.communities.communities.find((x) => x.id === one);
-      return c ? [{ id: c.id, name: c.name, kind: c.kind }] : [];
+      return c ? [{ id: c.id, name: c.name, kind: c.kind, events }] : [];
     }),
     shared: [],
   };
 }
 
 /** What the world knows of somebody; null for nobody it knows. */
-export const factsOf = (world: World, id: string, now: number): Facts | null =>
-  metFacts(world, id) ?? accountFacts(world, id, now);
+export const factsOf = (world: World, id: string, now: number, own = false): Facts | null =>
+  metFacts(world, id) ?? accountFacts(world, id, now, own);
 
 /** `uriOf` finds a photo picked on this phone; the invented ones have none. */
 export function personPageOf(
@@ -120,7 +191,7 @@ export function personPageOf(
 ): PersonPage {
   const part = world.pages;
   if (part.left.includes(id)) return { state: 'left' };
-  const facts = factsOf(world, id, now);
+  const facts = factsOf(world, id, now, id === me);
   if (!facts || (id !== me && apart(world, me, id))) return { state: 'unavailable' };
   const page = pageOf(part, id);
   const together = areFriends(world, me, id) || inOneHangout(world, me, id, now);
@@ -132,7 +203,7 @@ export function personPageOf(
     ...facts,
     state: 'open',
     you: id === me,
-    photos: photosOf(page).map((p) => ({ id: p.id, uri: uriOf(p.id) })),
+    photos: photosOf(page).map(({ id: photo, pile }) => ({ id: photo, uri: uriOf(photo), pile })),
     prompts: promptsOf(page),
     shared:
       id === me
@@ -152,7 +223,8 @@ export function myPageOf(
   const area = world.auth.accounts.find((a) => a.id === me)?.area;
   return {
     audience: page.audience,
-    photos: photosOf(page).map((p) => ({ id: p.id, uri: uriOf(p.id) })),
+    picture: pictureOf(world, me),
+    photos: photosOf(page).map(({ id, pile }) => ({ id, uri: uriOf(id), pile })),
     prompts: promptsOf(page),
     choices: [...PAGE_PROMPTS],
     area: area ? `${area}, ${CITY}` : null,
@@ -174,31 +246,39 @@ const withPage = (part: PagesPart, me: string, change: Partial<SimPage>): Act =>
 export const setAudience = (part: PagesPart, me: string, audience: SimPage['audience']): Act =>
   withPage(part, me, { audience });
 
-export function addPhoto(part: PagesPart, me: string, id: string): Act {
+const isFull = (page: SimPage, pile: PhotoPile) =>
+  photosOf(page).filter((p) => p.pile === pile).length >= PAGE_LIMITS.pile;
+
+export function addPhoto(part: PagesPart, me: string, id: string, pile: PhotoPile): Act {
   if (accessOf(part, me).terms) return refuse(part, 'terms');
-  const { photos } = pageOf(part, me);
-  if (photosOf(pageOf(part, me)).length >= PAGE_LIMITS.photos) return refuse(part, 'six_photos');
-  return withPage(part, me, { photos: [...photos.filter((p) => !p.gone), { id }] });
+  const page = pageOf(part, me);
+  if (photosOf(page).length >= PAGE_LIMITS.photos) return refuse(part, 'six_photos');
+  if (isFull(page, pile)) return refuse(part, 'pile_full');
+  return withPage(part, me, { photos: [...page.photos.filter((p) => !p.gone), { id, pile }] });
 }
 
 function markPhoto(part: PagesPart, me: string, id: string, gone: boolean): Act {
-  const { photos } = pageOf(part, me);
-  if (!photos.some((p) => p.id === id)) return refuse(part, 'not_found');
-  return withPage(part, me, { photos: photos.map((p) => (p.id === id ? { id, gone } : p)) });
+  const page = pageOf(part, me);
+  const photo = page.photos.find((p) => p.id === id);
+  if (!photo) return refuse(part, 'not_found');
+  if (photo.gone && !gone && isFull(page, photo.pile)) return refuse(part, 'pile_full');
+  return withPage(part, me, {
+    photos: page.photos.map((p) => (p === photo ? { ...p, gone } : p)),
+  });
 }
 export const removePhoto = (part: PagesPart, me: string, id: string) =>
   markPhoto(part, me, id, true);
 export const restorePhoto = (part: PagesPart, me: string, id: string) =>
   markPhoto(part, me, id, false);
 
-export function orderPhotos(part: PagesPart, me: string, ids: string[]): Act {
+export function arrangePhotos(part: PagesPart, me: string, piles: PhotoPiles): Act {
   const page = pageOf(part, me);
   const now = photosOf(page).map((p) => p.id);
-  const sameOnes = ids.length === now.length && now.every((id) => ids.includes(id));
+  const next = PILES.flatMap((pile) => piles[pile].map((id) => ({ id, pile })));
+  const sameOnes = next.length === now.length && now.every((id) => next.some((p) => p.id === id));
   if (!sameOnes) return refuse(part, 'changed');
-  return withPage(part, me, {
-    photos: [...ids.map((id) => ({ id })), ...page.photos.filter((p) => p.gone)],
-  });
+  if (PILES.some((pile) => piles[pile].length > PAGE_LIMITS.pile)) return refuse(part, 'pile_full');
+  return withPage(part, me, { photos: [...next, ...page.photos.filter((p) => p.gone)] });
 }
 
 /** A phone number (7 digits or more) or a link (7.25). */

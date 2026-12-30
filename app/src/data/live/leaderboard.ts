@@ -3,6 +3,7 @@
 // a board and at which place; people are shown exactly as it returns them. The community board (11.2)
 // is read in ./communityNews and put in the screen's words here.
 import { daysBetween, monthName } from '../../lib/dates';
+import { LEADERBOARD_SHOWN } from '../../lib/leaderboardShown';
 import { initials } from '../../lib/staffCopy';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import type {
@@ -290,6 +291,8 @@ export function liveLeaderboard({ client, signedInUser }: LeaderboardTools): {
       },
     },
     async forOthers(db) {
+      // Hidden, and closed on the server too (docs/contracts/people.md).
+      if (!LEADERBOARD_SHOWN) return null;
       try {
         return await boardOf(db);
       } catch {

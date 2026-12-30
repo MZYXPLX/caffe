@@ -23,6 +23,7 @@ import {
   type ChatsSource,
 } from '../types/chats';
 import type { FriendTag } from '../types/friends';
+import type { TagJson } from './friendPhotos';
 
 export type ChatJson = {
   id: string;
@@ -31,7 +32,7 @@ export type ChatJson = {
   title: string | null;
   hangout_id: string | null;
   closes_at: string | null;
-  person: FriendTag | null;
+  person: TagJson | null;
   count: number;
   muted: boolean;
   unread: number;
@@ -57,11 +58,12 @@ export type MessageJson = {
   reactions: { reaction: string; count: number; mine: boolean; people: string[] }[] | null;
 };
 
-const tagOf = ({ id, name, initials, photo }: FriendTag): FriendTag => ({
+/** `photo` stays a path here: the engine asks for the link when a row shows it. */
+const tagOf = ({ id, name, initials, picture }: TagJson): FriendTag => ({
   id,
   name,
   initials,
-  photo: photo ?? null,
+  photo: picture ?? null,
 });
 
 export const chatOf = (json: ChatJson): Chat => ({
@@ -371,7 +373,7 @@ export function liveChats({
 
     photoFile: (chatId, messageId, path) =>
       keptPhoto(chatId, messageId, () => linkTo('chat-photos', path)),
-    personPicture: (path) => linkTo('person-photos', path),
+    personPicture: (path) => linkTo('verification-pictures', path),
   };
 }
 

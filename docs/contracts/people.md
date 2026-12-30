@@ -1,6 +1,6 @@
 # Contract: the person page and keeping people safe
 
-The server half of the person page (boards 7.12 to 7.32) and of blocking and reporting (7.20, 7.21, 21.19, 21.20), by D98, D114 and D117. Migrations `20261225200000` to `20261225230000`, tests 60 to 62. The app helpers build on "For the app", the hangouts server job on "For the hangouts job".
+The server half of the person page (boards 7.12 to 7.32) and of blocking and reporting (7.20, 7.21, 21.19, 21.20), by D98, D114 and D117. Migrations `20261225200000` to `20261225230000`, tests 60 to 62; the piles of photos and the numbers `20270124100000` and `20270124110000`, tests 230 and 231, and 222 for what nobody may see. The app helpers build on "For the app", the hangouts server job on "For the hangouts job".
 
 Everything here goes through functions. The tables are in the `private` schema and no client reads them. Every function of the app needs a signed-in person (`42501` otherwise) and returns JSON unless it says nothing.
 
@@ -14,12 +14,12 @@ A refusal is an error. Decide by the code and by `details`, which holds the word
 |---|---|---|
 | `CF070` | `terms` | The terms for meeting people are not accepted yet. Show them, call `accept_meeting_terms`, try again. |
 | `CF071` | `suspended` | The team suspended this person from hangouts, photos and messages. |
-| `CF072` | `six_photos` or `three_prompts` | The page is full. |
+| `CF072` | `six_photos`, `three_prompts` or `pile_full` | The page is full, or the pile has three photos. |
 | `CF073` | `words` | The text has a word the team does not allow. The app does not know which one. |
 | `CF074` | `contact` | "Leave out phone numbers and links" (7.25). |
 | `CF075` | `no_file` | No photo was uploaded at this path. |
 | `CF122` | `day` | Too much in 24 hours: 50 reports, 100 blocks or 100 hides. `hint` has the time from which it works again. |
-| `22023` | `path`, `answer`, `prompt`, `visibility`, `reason`, `note`, `version`, `adult`, `yourself`, `reports` | A value the app should not have sent. |
+| `22023` | `path`, `pile`, `answer`, `prompt`, `visibility`, `reason`, `note`, `version`, `adult`, `yourself`, `reports` | A value the app should not have sent. |
 | `P0002` | `not_found` | No such person, photo or prompt, or not one the caller may act on. Never says which. |
 | `55000` | `changed`, `removed`, `already_suspended`, `not_suspended` | Something changed in the meantime. Load again. |
 
@@ -43,29 +43,78 @@ Somebody's page as the caller may see it. `state` says which board to show.
   "name": "Example Person",
   "initials": "EP",
   "scanned": true,
-  "area": "Model Town",
+  "area": "Gulberg",
   "city": "Lahore",
-  "photos": [{ "id": "uuid", "path": "<person id>/<file id>.jpg" }],
+  "picture": "<person id>/<try id>/picture",
+  "photos": [{ "id": "uuid", "path": "<person id>/<file id>.jpg", "pile": "coffee" }],
   "prompts": [{ "key": "usual_order", "prompt": "My usual order", "answer": "Flat white" }],
-  "communities": [{ "id": "uuid", "name": "Example Readers", "kind": "Book circle" }],
+  "communities": [{ "id": "uuid", "name": "Example Readers", "kind": "Book circle", "events": 6 }],
   "shared": [{ "id": "uuid", "name": "Example Readers" }],
-  "season": { "xp": 120, "rank": 14 },
   "since": "2026-06",
+  "coffee": { "visits": 14, "cafes": 5, "new_this_month": 1 },
+  "activities": { "events": 9, "events_hosted": 2, "hangouts": 5, "hangouts_hosted": 1 },
+  "season": null,
   "cafe_visits": 14,
-  "hangouts": 0
+  "hangouts": 5
 }
 ```
 
 - `you`: this is the caller's own page, as others see it (7.22). It opens whatever `visibility` is, and `shared` is then empty.
-- `scanned`: the white tick. A barista scanned their code at a café or an event, once is enough. A visit added by phone number, or taken back, does not count.
-- `area` and `city` are null together when no home neighbourhood is set.
-- `photos`: in order, the first is the main one. Empty: show the initials (7.14).
+- `scanned`: the white tick. A barista scanned their code at a café or an event, once is enough. A visit added by phone number, or taken back, does not count. It shows once that first scan counts in the numbers below.
+- `area` is the group of the home neighbourhood, for example "Gulberg" for "Gulberg III". A neighbourhood that is in no group, such as Model Town, is its own group: there `area` is its name. Only `my_page()` and `my_home()` have the neighbourhood as the person set it, for the person alone. `area` and `city` are null together when none is set.
+- `picture`: the approved profile picture, a path in the bucket `verification-pictures`, `<person id>/<try id>/picture`. "The picture" below. Null: show the initials. It is none of the photos.
+- `photos`: each with its `pile`, `coffee` or `activities`, the coffee pile first and each in its order, at most three in each.
 - `prompts`: in order.
-- `communities`: only when the person shows their name in communities (12.9). `shared`: those both are in, and both show their name.
-- `season` is null when the person hides from the leaderboard: leave both chips out. `rank` null: "Not ranked yet".
+- `communities`: only when the person shows their name in communities (12.9). `events`: how many of its events they were scanned in at or held, counted as below. `shared`: those both are in, and both show their name.
+- `coffee` and `activities`: "The numbers" below.
 - `since` is a month, `YYYY-MM`.
-- `cafe_visits`: barista scans at cafés and events.
-- There is never a phone number, age, card or reward, and no exact join date.
+- `season`, `cafe_visits` and `hangouts` are for the app installed before 3b. `season` is always null, for everybody: no XP and no rank on a page. The other two are `coffee.visits` and `activities.hangouts`.
+- There is never a phone number, age, card or reward, no exact join date and no café by name. No visit is on it with a day or an hour: what the numbers tell somebody who reads them every week is under "The numbers".
+
+#### The numbers
+
+| Number | What counts |
+|---|---|
+| `coffee.visits` | Scans, check-ins and events, at most one a person, café and Lahore day. A scan that was taken back and a visit added by phone number do not count. |
+| `coffee.cafes` | The different cafés of those. |
+| `coffee.new_this_month` | Those whose first visit was in this calendar month. |
+| `activities.events` | Events that are over where the person was scanned in or marked there by hand, and those they hosted, each once. |
+| `activities.events_hosted` | Events that took place of a community they were an organiser or co-host of when it ended. |
+| `activities.hangouts` | Hangouts they started or were going to when it began, and to which at least one person was accepted. One that was ended after it began counts. One that was cancelled before, or that the team ended, does not. |
+| `activities.hangouts_hosted` | Those of them that they started. |
+
+- **When they move.** For the person, every number and the tick count up to yesterday in Lahore. **For everybody else they move once a week: they count up to the end of Sunday, from Monday at 6 in the morning.** So the page others read does not change while somebody is out, nor the day after. Whoever reads it every week learns that there was a visit in the week before, not on which day and not where; and a check-in with "Not now" is in it like any other visit.
+- The six hours are for whoever comes in on Sunday night, and for a scan that a barista takes back after midnight.
+- Two things can change a number of others between two Mondays, and neither says that the person is out. `coffee.new_this_month` begins at 0 for everybody on the first of a month. And a hangout or an event that is ended by the team, taken back or hidden afterwards, or a community the person no longer organises, is out of the count at once.
+- The page that a person sees "as others see it" has their own numbers, so it can be ahead of what others read.
+- **Women only:** events and hangouts for women are in these numbers only for the person and for verified women. For others the number is lower, and nothing on the page says so. Two people who compare what they read can tell.
+- **After 30 days.** Check-ins are deleted by whole Lahore days, the night after a day is 30 days back. Somebody who is busy at that second, checking in or deleting their account, is tried again, and else the next night. Two things stay, so that no number falls:
+  - `private.kept_visits`: one number per person, how many visits those check-ins were. Days with a scan or an event at the same café are left out, because those are counted from their own tables.
+  - `private.kept_cafes`: that the person has been to this café. No day, no time and no month. A new café of this month is worked out from what is not deleted yet.
+- No client and no server key can read the two tables. `person_page` counts with them, `my_home` asks whether the caller has one, and `my_data()` gives them to the person (`old_check_ins`: `visits`, and `cafes` by name). They go the moment the account is deleted, into no archive. An account that is put back starts without them, so its numbers may be lower.
+
+#### The picture
+
+The approved profile picture is the one image of a person in every row about them (friends, requests, chats, hangouts, friends at a café), and stands apart from the piles on their page. A photo of the page is never in a row: it may be a coffee.
+
+- A person in an answer has `picture`, the path, or null: then the initials. `photo` is beside it for the app installed before 3b and is always null, so that app shows the initials.
+- **Who may read the file** is checked each time a link is made: whoever may open the person's page at that moment. A path from before is worth nothing once the page is private, the two are not friends any more, or one blocked or hid the other. A private page gives no picture in a row either.
+- **The hosts of an event** are the one exception: an organiser or co-host may see the picture of somebody who has a place at an event of theirs, was there or has a payment for it, also when that page is private. They need it at the door and beside a payment (`paid-events.md`). Not after a block or a hide.
+- Load it as in `verification.md`, with a link of 60 seconds or less.
+
+#### XP and rank in other answers
+
+No answer the app reads for a page, a hangout, a friend or a chat has XP or a rank. What still has them:
+
+| Function | Whose |
+|---|---|
+| `season_board` | People's, by name: the leaderboard, whose code is kept and hidden. Closed: nobody signed in may call it. |
+| `community_board` | Communities, not people |
+| `my_past_seasons`, `season_result_to_open`, `my_challenges`, `event_check_in`, `my_data` | The caller's own |
+| `staff_scan` and `staff_undo_visit` | What one scan gave, for the barista who made it |
+| `ranked_cafes`, `cafe_reviews`, `owner_cafe`, `owner_reviews` | The rank of a café |
+
+**To open the leaderboard again:** first let `season_board` count other people's XP up to the same Monday as the numbers above, from `xp_ledger` and not from `season_totals`, which moves with every scan. Then `grant execute on function public.season_board(text, text) to authenticated`, and set `LEADERBOARD_SHOWN` in the app. Tests 17, 18, 24, 62 and 191 open it for themselves, so the kept code stays tested. An app that calls it while it is closed gets `42501` and leaves the leaderboard out.
 
 ### `my_page()`
 
@@ -74,12 +123,13 @@ What Edit your page needs (7.23 to 7.28).
 ```json
 {
   "visibility": "everyone",
-  "photos": [{ "id": "uuid", "path": "..." }],
+  "picture": null,
+  "photos": [{ "id": "uuid", "path": "...", "pile": "coffee" }],
   "prompts": [{ "key": "reading", "prompt": "I am reading", "answer": "..." }],
   "choices": [{ "key": "usual_order", "prompt": "My usual order", "answered": false }],
   "area": null,
   "communities": [{ "id": "uuid", "name": "Example Readers", "kind": "Book circle", "shown": false }],
-  "limits": { "photos": 6, "prompts": 3, "answer": 80 }
+  "limits": { "photos": 6, "pile": 3, "prompts": 3, "answer": 80 }
 }
 ```
 
@@ -93,8 +143,9 @@ Each saves at once and returns `my_page()` as it is afterwards.
 | Function | Notes | Refusals |
 |---|---|---|
 | `set_page_visibility(p_visibility text)` | `everyone` (the default), `hangouts` (only people in your hangouts) or `private` (nobody). The boards draw the first two; the third is there if it is wanted. | `22023 visibility` |
-| `add_page_photo(p_path text)` | After the upload. Goes last. For Undo within a minute of a removal, call it with the same path: the photo is back in its place. | `CF070`, `CF071`, `CF072`, `CF075`, `22023 path`, `55000 removed` (the team removed this one) |
-| `order_page_photos(p_photo_ids uuid[])` | Every photo of the page once, in the new order. | `55000 changed` |
+| `add_page_photo(p_path text, p_pile text default null)` | After the upload. Goes last in its pile. Without a pile, as from the app installed before 3b, the first with room: coffee, then activities. For Undo within a minute of a removal, call it with the same path and no pile: the photo is back in its place, or in the other pile when its own filled up meanwhile. | `CF070`, `CF071`, `CF072 six_photos`, `CF072 pile_full`, `CF075`, `22023 path`, `22023 pile`, `55000 removed` (the team removed this one) |
+| `arrange_page_photos(p_coffee uuid[], p_activities uuid[])` | Every photo of the page once, in its pile and in the new order. | `55000 changed`, `CF072 pile_full` |
+| `order_page_photos(p_photo_ids uuid[])` | For the app installed before 3b, which knows one list. The answer has the order it sent: the first ones are the coffee pile, as many as it had. | `55000 changed` |
 | `remove_page_photo(p_photo_id uuid)` | The file is kept, and nobody can read it any more. | `P0002` |
 | `set_page_prompt(p_prompt text, p_answer text)` | `p_prompt` is the key. Adds or changes. Undo works as for a photo. One line, 1 to 80 characters. | `CF071`, `CF072`, `CF073`, `CF074`, `22023 prompt`, `22023 answer` |
 | `remove_page_prompt(p_prompt text)` | | `P0002` |
@@ -182,12 +233,11 @@ Text that is saved already stays, and is not looked at again when something besi
 
 ## For the hangouts job
 
-Replace these two with `create or replace`, with the same arguments and `security definer`. Nothing else has to change for pages to open. `hangout_tie` already says `together` for two friends (`docs/contracts/friends.md`): keep that when you replace it.
+Replace this one with `create or replace`, with the same arguments and `security definer`. Nothing else has to change for pages to open. `hangout_tie` already says `together` for two friends (`docs/contracts/friends.md`): keep that when you replace it.
 
 | Function | Now | To become |
 |---|---|---|
 | `private.hangout_tie(p_viewer uuid, p_person uuid) returns text` | null for everybody | `together`: both going to the same hangout, the person asked to join the viewer's, or the person started one the viewer asked to join (7.18). `seen`: the viewer can tap the person in some other way, such as the starter or somebody going on a hangout page, or a name in a chat. null: neither. Do not look at blocks here. |
-| `private.hangouts_been_to(p_person uuid) returns integer` | 0 | How many hangouts the person was going to when they started. |
 
 `private.may_open_page(p_viewer uuid, p_person uuid) returns boolean` is the one check for a page and its photos. It asks `hangout_tie`, so **do not replace it**: it also holds the blocks, the hides, the switch and people who left.
 

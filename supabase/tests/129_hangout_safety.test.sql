@@ -177,7 +177,7 @@ $$;
 create function pg_temp.count_(viewer integer, person integer) returns integer language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.uid(viewer), 'role', 'authenticated')::text, true);
-  return private.hangouts_been_to(pg_temp.uid(person));
+  return (select count(*) from private.page_hangouts(pg_temp.uid(viewer), pg_temp.uid(person)));
 end $$;
 select is(pg_temp.count_(5, 8), 0, 'none yet');
 select pg_temp.past(501, 8, false, false, 10, 11);
@@ -190,6 +190,14 @@ update private.hangout_people set state = 'left', ended_at = now() - interval '4
 select is(pg_temp.count_(5, 10), 1, 'not one they left before it began');
 update private.hangout_people set ended_at = now() - interval '40 days' + interval '1 hour' where hangout_id = pg_temp.uid(501) and user_id = pg_temp.uid(10);
 select is(pg_temp.count_(5, 10), 2, 'but one they left after');
+update private.hangouts set cancelled_at = starts_at + interval '1 hour' where id = pg_temp.uid(501);
+select is(pg_temp.count_(5, 8), 2, 'one that was ended after it began took place');
+update private.hangouts set ended_reason = 'Not a hangout' where id = pg_temp.uid(501);
+select is(pg_temp.count_(5, 8), 1, 'not one the team ended');
+update private.hangouts set cancelled_at = null, ended_reason = null where id = pg_temp.uid(501);
+insert into private.hangouts (id, starter_id, title, starts_at, people, city) values (pg_temp.uid(506), pg_temp.uid(8), 'Today', now() - interval '1 second', 8, 'Testville');
+insert into private.hangout_people (hangout_id, user_id, state, accepted_at) values (pg_temp.uid(506), pg_temp.uid(10), 'accepted', now() - interval '1 day');
+select is(pg_temp.count_(5, 8) || ' ' || pg_temp.count_(8, 8), '2 2', 'one of today counts tomorrow, for themselves too');
 select pg_temp.past(505, 8, true, false, 9);
 select is(pg_temp.count_(5, 8) || ' ' || pg_temp.count_(9, 8) || ' ' || pg_temp.count_(8, 8), '2 3 3', 'a women-only one is counted for women and for the person');
 update private.hangout_people set user_id = null where hangout_id = pg_temp.uid(504);

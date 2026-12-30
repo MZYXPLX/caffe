@@ -1,5 +1,5 @@
 // Check-in, punch cards, rewards and the wallet (pages 9 and 10). Punches and XP stay apart.
-import type { Cafe } from './cafes';
+import type { Cafe, Place } from './cafes';
 
 /** A customer's punch card at one café brand. Punches and XP are separate currencies. */
 export type PunchCard = {
@@ -26,7 +26,10 @@ export const CHECK_IN_RADIUS_METRES = 150;
 /** A reward that is ready to claim at a café brand. */
 export type ReadyReward = {
   id: string;
+  /** The brand's nearest café; one of them with location off. */
   cafe: Cafe;
+  /** Where that café is. */
+  place: Place | null;
   /** The café's own words, for example "1 free drink". */
   item: string;
   /** The walk to the brand's nearest café; null with location off. */

@@ -172,7 +172,24 @@ select is(pg_temp.listed(), 'video 1', 'it has to go, and the picture stays');
 select is(pg_temp.deletes(1, (select video from f)) || pg_temp.deletes(3, (select video from f)) || pg_temp.deletes(8, (select picture from f)), '111', 'only what has to go, and not by just anybody');
 select is(pg_temp.deletes(8, (select video from f)), '0', 'the reviewer deletes it');
 
-select is(pg_temp.sees(1, (select picture from f)) || pg_temp.sees(3, (select picture from f)) || pg_temp.sees(0, (select picture from f)), '110', 'an approved picture opens for whoever was given its path');
+select is(pg_temp.sees(1, (select picture from f)) || pg_temp.sees(3, (select picture from f)) || pg_temp.sees(0, (select picture from f)), '100', 'an approved picture opens for nobody who only has its path');
+insert into private.friends (person_a, person_b) values (pg_temp.uid(1), pg_temp.uid(3));
+select is(pg_temp.sees(3, (select picture from f)), '1', 'for a friend it does');
+insert into private.page_settings (user_id, visibility) values (pg_temp.uid(1), 'private');
+select is(pg_temp.sees(3, (select picture from f)), '0', 'not once the page is private');
+delete from private.page_settings;
+delete from private.friends;
+select is(pg_temp.sees(3, (select picture from f)), '0', 'nor for a friend who was removed, who still has the path');
+insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(60), 'Door Brand', 6, 'One free drink');
+insert into public.cafes (id, brand_id, name, location, area, city, status, has_card)
+values (pg_temp.uid(61), pg_temp.uid(60), 'Door Café', extensions.st_point(31, 31, 4326)::extensions.geography, 'Door Area', 'Doorville', 'live', true);
+insert into public.communities (id, name, slug, kind, tag, area, often) values (pg_temp.uid(62), 'Door Readers', 'door-readers-101', 'Book circle', 'Books', 'Door Area', 'Every week');
+insert into public.community_roles (community_id, user_id, display_name) values (pg_temp.uid(62), pg_temp.uid(3), 'Host');
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status)
+values (pg_temp.uid(63), pg_temp.uid(62), pg_temp.uid(61), 'Evening', now() + interval '1 day', now() + interval '26 hours', 20, 'confirmed');
+select is(pg_temp.sees(3, (select picture from f)), '0', 'a host has nothing to do with somebody who is not coming');
+insert into public.event_rsvps (event_id, user_id, status) values (pg_temp.uid(63), pg_temp.uid(1), 'going');
+select is(pg_temp.sees(3, (select picture from f)) || pg_temp.sees(4, (select picture from f)), '10', 'with a place at their event the host has it at the door, and nobody else');
 insert into private.person_blocks (user_id, blocked_user_id) values (pg_temp.uid(1), pg_temp.uid(3));
 select is(pg_temp.sees(3, (select picture from f)), '0', 'not after a block');
 delete from auth.users where id = pg_temp.uid(1);

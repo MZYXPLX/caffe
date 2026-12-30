@@ -1,5 +1,5 @@
 // Pieces the person page screens share (7.12 to 7.32): the frame with the streets on top, a photo
-// or its marked placeholder, the two XP chips, a prompt, the facts and the grey shapes.
+// or its marked placeholder, a prompt, the facts and the grey shapes.
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronLeft, ImageIcon, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
@@ -190,8 +190,8 @@ export function PromptCard({ prompt }: { prompt: PagePrompt }) {
 export function Facts({ page }: { page: OpenPage }) {
   const rows: [string, string][] = [
     ['On Commotion since', monthOf(page.since)],
-    ['Café visits', String(page.cafeVisits)],
-    ['Hangouts', String(page.hangouts)],
+    ['Café visits', String(page.coffee.visits)],
+    ['Hangouts', String(page.activities.hangouts)],
   ];
   return (
     <View style={styles.rows} testID="page-facts">

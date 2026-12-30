@@ -118,6 +118,8 @@ function mockAnswer(name: string) {
       return ok(true);
     case 'my_events':
       return ok([]);
+    case 'my_home':
+      return ok({ area: null, event: null, first_day: false });
   }
   throw new Error(`No stand-in for ${name}`);
 }
