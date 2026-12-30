@@ -134,10 +134,11 @@ const HIGH_AS_DATA = new Map<string, string>(
     'components/season/ChallengeView steps': 'as many as the challenge asks for',
     'components/season/ChallengeView box': 'as its steps',
     'components/season/parts content': 'as the challenge in it',
-    'components/hangouts/parts openFoot': 'one for women says so, in a second row at 360 wide',
-    'components/hangouts/parts openCard': 'as its last row',
-    'components/hangouts/HangoutsTabView open': 'as the cards in it',
-    'components/hangouts/HangoutsTabView body': 'as the cards in it',
+    'components/hangouts/HangoutRow words':
+      'a long title takes a line more, and one for women says so',
+    'components/hangouts/HangoutRow row': 'as the words in it',
+    'components/hangouts/HangoutsTabView group': 'as the rows in it',
+    'components/hangouts/HangoutsTabView body': 'as the groups in it',
     'components/people/PersonPageView first': 'the answer under the name is optional',
     'components/people/PersonPageView numbers': 'how many cafés were new is left out without any',
     'components/owner/ManageCafeView bar': 'a bar of the chart: its height is the number',
@@ -172,6 +173,7 @@ const NOT_COMPARED = new Map<string, string>(
     'components/season/ChallengeView segment': 'as many as the challenge asks for, sharing the row',
     'components/communities/CommunitiesTabView icons': 'the plus comes only for who may submit one',
     'components/communities/CommunitiesTabView icon': 'as the row of icons',
+    'components/hangouts/HangoutsTabView chips': 'the third comes only for a verified woman',
   }),
 );
 /** Styles that only say "take the rest", "a line above" or how one row looks, with no place of their own. */

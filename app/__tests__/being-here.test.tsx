@@ -272,7 +272,7 @@ describe('on the sheet over the map', () => {
     await settle();
     if (screen.queryByTestId('meeting-terms-accept')) await tap('meeting-terms-accept');
     expect(view.getPathname()).toBe('/hangouts/start');
-    expect(screen.getByText(/^Fernhouse, /)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Where, Fernhouse, /)).toBeOnTheScreen();
   });
 });
 
