@@ -62,7 +62,7 @@ select pg_temp.act_as(pg_temp.id('person/12'));
 select public.block_person(pg_temp.her());
 select pg_temp.act_as(pg_temp.id('person/22'));
 select public.report_person(pg_temp.her(), 'Something else', 'A note'), public.tell_missing_cafe('Example Café', 'Gulberg III'),
-       public.submit_community_request('We meet and talk.', 'Books', 'https://www.instagram.com/example', 'Example', 'Every week', '10 to 20');
+       public.submit_community_request('Example', 'Books', 'We meet and talk.', 'instagram.com/example', '10 to 20', 'Every week');
 select pg_temp.act_as('22200000-0000-0000-0000-000000000001');
 select public.report_chat_message(m.id, 'Something else') from private.chat_messages m where m.client_id = pg_temp.id('test/message');
 insert into private.page_photos (id, user_id, path, position) values (pg_temp.id('test/photo'), pg_temp.her(), pg_temp.her() || '/test.jpg', 1);
@@ -120,7 +120,7 @@ create function pg_temp.given() returns table (name text, n integer, v text) lan
     ('p_answer:integer', 1, '1'), ('p_answer:text', 1, 'dismissed'), ('p_answer:text', 2, 'approve'), ('p_answer:text', 3, 'not_a_cafe'), ('p_capacity', 1, '10'), ('p_drinks', 1, '1'), ('p_height', 1, '100'), ('p_width', 1, '100'),
     ('p_people:integer', 1, '4'), ('p_people:text', 1, '10 to 20'), ('p_price', 1, '500'), ('p_seconds', 1, '6'), ('p_seq', 1, '1'), ('p_since', 1, '0'), ('p_stars', 1, '4'), ('p_xp', 1, '30'),
     ('p_about', 1, 'We meet and talk.'), ('p_account_name', 1, 'Example Name'), ('p_account_number', 1, '03000000000'), ('p_channel', 1, 'sms'),
-    ('p_display_name', 1, 'Example'), ('p_group', 1, 'Example'), ('p_key', 1, (select a.key from private.missing_cafe_asks a limit 1)), ('p_kind', 1, 'early'), ('p_kind', 2, 'Books'), ('p_kind', 3, 'photo'), ('p_link', 1, 'https://www.instagram.com/example'), ('p_method', 1, 'jazzcash'),
+    ('p_display_name', 1, 'Example'), ('p_group', 1, 'Example'), ('p_key', 1, (select a.key from private.missing_cafe_asks a limit 1)), ('p_kind', 1, 'early'), ('p_kind', 2, 'Books'), ('p_kind', 3, 'photo'), ('p_link', 1, 'instagram.com/example'), ('p_method', 1, 'jazzcash'),
     ('p_name', 1, 'Example'), ('p_note', 1, 'A note'), ('p_often', 1, 'Every week'), ('p_perk', 1, 'Double punch'), ('p_phone', 1, '+923000000222'), ('p_pin', 1, '4826'),
     ('p_problem', 1, 'no_refund'), ('p_problem', 2, 'Something else'), ('p_prompt', 1, 'talk_about'), ('p_reaction', 1, 'heart'), ('p_reason', 1, 'Something else'), ('p_refund_rule', 1, 'until_24h'),
     ('p_refund_text', 1, 'Money back.'), ('p_short_title', 1, 'Example'), ('p_slug', 1, 'example'), ('p_state', 1, 'approved'), ('p_step', 1, 'seen'), ('p_switch', 1, 'events'),
