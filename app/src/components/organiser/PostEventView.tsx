@@ -427,7 +427,13 @@ export function PostEventView({
         </View>
       ) : null}
 
-      <AskSheet picks visible={open === 'who'} title="Who can come" onClose={close} testID="who-can-come">
+      <AskSheet
+        picks
+        visible={open === 'who'}
+        title="Who can come"
+        onClose={close}
+        testID="who-can-come"
+      >
         <View>
           <View accessibilityRole="radiogroup" accessibilityLabel="Who can come">
             <ChoiceRow
@@ -466,7 +472,13 @@ export function PostEventView({
         onClose={close}
       />
 
-      <AskSheet picks visible={open === 'repeats'} title="Repeats" onClose={close} testID="repeats-sheet">
+      <AskSheet
+        picks
+        visible={open === 'repeats'}
+        title="Repeats"
+        onClose={close}
+        testID="repeats-sheet"
+      >
         <View accessibilityRole="radiogroup" accessibilityLabel="Repeats">
           {(['none', 'weekly', 'monthly'] as const).map((value) => (
             <ChoiceRow

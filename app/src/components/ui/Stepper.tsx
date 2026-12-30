@@ -70,7 +70,10 @@ export function Stepper({
   };
 
   return (
-    <View testID={testID} style={[plain ? styles.plain : styles.box, size === 'small' ? styles.near : null]}>
+    <View
+      testID={testID}
+      style={[plain ? styles.plain : styles.box, size === 'small' ? styles.near : null]}
+    >
       <StepButton
         icon="minus"
         label={decreaseLabel}
