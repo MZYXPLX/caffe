@@ -22,6 +22,8 @@ export type ReviewBlockProps = {
     name: string;
     initials: string;
     visitedAt: string;
+    /** From a check-in at a café without a punch card: nobody scanned them. */
+    checkedIn: boolean;
     stars: number;
     text: string;
     reply: string | null;
@@ -29,8 +31,6 @@ export type ReviewBlockProps = {
     mine?: boolean;
   };
   cafeName: string;
-  /** At a café without a punch card the person checked in; nobody scanned them. */
-  checkedIn?: boolean;
   /** Shows Report (or Edit on the customer's own) under the review. */
   onReport?: () => void;
   onEdit?: () => void;
@@ -41,7 +41,6 @@ export type ReviewBlockProps = {
 export function ReviewBlock({
   review,
   cafeName,
-  checkedIn = false,
   onReport,
   onEdit,
   bordered,
@@ -61,7 +60,7 @@ export function ReviewBlock({
             {review.mine ? `${review.name} (you)` : review.name}
           </Text>
           <Text variant="label" color="textMuted">
-            {`${checkedIn ? 'Checked in' : 'Verified visit'} · ${visited}`}
+            {`${review.checkedIn ? 'Checked in' : 'Verified visit'} · ${visited}`}
           </Text>
         </View>
         <View style={styles.stars} accessible accessibilityLabel={`${review.stars} of 5 stars`}>

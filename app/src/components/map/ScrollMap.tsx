@@ -27,7 +27,14 @@ import {
   useRef,
   useState,
 } from 'react';
-import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -42,6 +49,8 @@ import Animated, {
 import Svg, { Ellipse, Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import type { DoorPeople } from '../../lib/beingHere';
+import { bubblePlace, type Span } from '../../lib/map/bubbles';
 import type { Tone } from '../../lib/map/cafes';
 import {
   asideAmount,
@@ -82,6 +91,7 @@ import {
   type Addition,
   type CafeLook,
 } from '../../lib/cafeIcon';
+import { bubbleCount, Bubbles } from './Bubbles';
 import { CafeIconCanvasLoader } from './CafeIconCanvasLoader';
 import { BAND, streetWindow } from '../../lib/map/streets';
 import { MapStreets, StreetBands } from './MapStreets';
@@ -124,6 +134,8 @@ export type MapRow = {
   /** At most two marks; the rest are `more`. */
   marks: MapMark[];
   more: number;
+  /** Friends who are there, and the person themselves (5.16). Said with the café. */
+  people?: DoorPeople | null;
 };
 
 export type ScrollMapHandle = {
@@ -656,6 +668,10 @@ export const ScrollMap = memo(
                 <Row
                   key={id}
                   row={rowOf(id)}
+                  // Whose name stands in front of its bubbles.
+                  inFront={
+                    place !== null && place > 0 && rowOf(id).people ? rowOf(line[place - 1]!) : null
+                  }
                   place={place}
                   cols={cols}
                   width={width}
@@ -711,6 +727,8 @@ export const ScrollMap = memo(
 
 type RowProps = {
   row: MapRow;
+  /** The café before it, for one with bubbles. */
+  inFront: MapRow | null;
   /** Its place in the order; null once a filter has left it out, and it fades where it stood. */
   place: number | null;
   cols: number[];
@@ -746,6 +764,7 @@ const STEP_ACTIONS = [
 /** A row re-renders only when its own café, place, focus or reach changes. */
 const Row = memo(function Row({
   row,
+  inFront,
   place,
   cols,
   width,
@@ -881,6 +900,19 @@ const Row = memo(function Row({
     const ground = rowGround(front.value, slot.value, pos.value);
     return { transform: [{ translateX: aside * asideAmount(ground - LABEL_TOP, tall, buttons) }] };
   });
+  const { fontScale } = useWindowDimensions();
+  const { people } = row;
+  const bubbles = useMemo(() => {
+    if (!people) return null;
+    const nearer = inFront
+      ? nameSpan(inFront, columnAt(Math.max(0, at - 1), cols), width, fontScale, hasButtons)
+      : null;
+    // Behind the buttons the whole café waits for its name, bubbles too.
+    return bubblePlace(x, width, bubbleCount(people), nearer, hasButtons && !passes);
+  }, [people, inFront, at, cols, width, fontScale, hasButtons, x, passes]);
+  // A tap on a bubble is a tap on its café.
+  const hitLeft = Math.min(x - HIT.width / 2, bubbles?.left ?? x);
+  const hitRight = Math.max(x + HIT.width / 2, bubbles ? bubbles.left + bubbles.wide : x);
   const level = beside.dy;
   const markLayer = useAnimatedStyle(() => {
     const ground = rowGround(front.value, slot.value, pos.value);
@@ -1012,9 +1044,9 @@ const Row = memo(function Row({
           style={[
             styles.hit,
             {
-              left: x - HIT.width / 2,
+              left: hitLeft,
               top: GROUND - HIT.top,
-              width: HIT.width,
+              width: hitRight - hitLeft,
               height: HIT.height,
             },
           ]}
@@ -1032,6 +1064,19 @@ const Row = memo(function Row({
           />
           <Label row={row} x={x} width={width} filled style={inFocus} />
         </Animated.View>
+        {/* With the name: at full strength out of focus too, and gone where the name is. */}
+        {people && bubbles ? (
+          <Bubbles
+            people={people}
+            place={bubbles}
+            boxGround={GROUND}
+            buttons={buttons}
+            front={front}
+            slot={slot}
+            pos={pos}
+            testID={`bubbles-${row.id}`}
+          />
+        ) : null}
       </Animated.View>
       {row.marks.length > 0 ? (
         // Its own layer: tonight's marks stay bright when the café is out of focus (D67).
@@ -1081,6 +1126,22 @@ const labelGuess = (row: MapRow) => row.label.length * 7.4 + 22 + (row.diamond ?
 /** Where a label begins across the map: over its café, and inside the map's edges. */
 const labelLeft = (x: number, wide: number, width: number) =>
   Math.min(Math.max(x - wide / 2, EDGE), width - EDGE - wide);
+
+/**
+ * How far across the name of a row and its marks reach, wherever the name slides for the buttons: the
+ * bubbles of the café behind it keep clear of all of it.
+ */
+function nameSpan(row: MapRow, x: number, width: number, fontScale: number, buttons: boolean): Span {
+  const wide = labelGuess(row) * Math.min(Math.max(fontScale, 1), explore.maxLabelScale);
+  const left = labelLeft(x, wide, width);
+  const from = buttons ? left + asideShift(left, wide, width, EDGE) : left;
+  if (row.marks.length === 0) return { from, to: left + wide };
+  const marks = marksPlace(row, x, width);
+  return {
+    from: Math.min(from, marks.left),
+    to: Math.max(left + wide, marks.left + marks.rowWidth),
+  };
+}
 
 /** Where a row's marks stand across the map, centred over the café and kept on it. */
 function marksPlace(row: MapRow, x: number, width: number) {

@@ -2,11 +2,12 @@
 
 /** What the person tapped that needs an account (6.9). The title names it. */
 export type SignInWhy =
-  'card' | 'askCard' | 'plan' | 'join' | 'going' | 'review' | 'profile' | 'link' | 'plain';
+  'card' | 'askCard' | 'checkIn' | 'plan' | 'join' | 'going' | 'review' | 'profile' | 'link' | 'plain';
 
 const TITLES: Record<SignInWhy, string> = {
   card: 'Sign in to get your card',
   askCard: 'Sign in to ask for a punch card',
+  checkIn: 'Sign in to check in',
   plan: 'Sign in to plan a hangout',
   join: 'Sign in to join',
   going: 'Sign in to say you are going',

@@ -205,24 +205,29 @@ export function isHere(position: Place | null, cafe: Place): boolean {
 }
 
 /** A button of a café's sheet and page. */
-export type CafeButton = 'showCard' | 'route' | 'plan';
+export type CafeButton = 'showCard' | 'checkIn' | 'route' | 'plan' | 'start';
 
 /**
- * The two buttons of a café, the same on the sheet and on the page, the main one first
+ * The buttons of a café, the same on the sheet and on the page, the main one first
  * (docs/LAUNCH-FLOWS.md, the table in flow 5). Within 150 m, closed or not: hours can be wrong.
  *
  * | Where the person is | With a punch card | Without one |
  * |---|---|---|
  * | Further away, or not known | Route, Plan a hangout | the same |
- * | Within 150 m | Show my card, Plan a hangout | as further away |
+ * | Within 150 m | Show my card, Check in | Check in, Plan a hangout |
+ * | Checked in here | Show my card, Start a hangout | Start a hangout |
  *
- * Check in, Start a hangout and Open your hangout add their rows of that table with pieces 3a and 4.
+ * Checked in counts wherever the phone thinks it is: until they leave, they are here. Open your hangout
+ * adds its row of that table with piece 4.
  */
 export function cafeButtons(
   position: Place | null,
   cafe: Pick<MapCafe, 'lat' | 'lon' | 'slots'>,
-): [CafeButton, CafeButton] {
-  return isHere(position, cafe) && hasCard(cafe) ? ['showCard', 'plan'] : ['route', 'plan'];
+  checkedIn = false,
+): [CafeButton] | [CafeButton, CafeButton] {
+  if (checkedIn) return hasCard(cafe) ? ['showCard', 'start'] : ['start'];
+  if (!isHere(position, cafe)) return ['route', 'plan'];
+  return hasCard(cafe) ? ['showCard', 'checkIn'] : ['checkIn', 'plan'];
 }
 
 /** A drag on the café sheet this far up opens the full page; this far down puts it away. */

@@ -17,6 +17,7 @@ import {
   todayText,
   walkText,
 } from '../../lib/cafe';
+import type { AtCafe } from '../../lib/beingHere';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import {
   borderWidth,
@@ -30,6 +31,8 @@ import {
 } from '../../theme';
 import { ScreenScroll } from '../ScreenScroll';
 import { Button, Heading, Icon, PressableScale, Text, useLargeText } from '../ui';
+import type { BeingHere } from '../checkIn/useBeingHere';
+import { HereLine } from './BeingHere';
 import { CafeHero, cafeHeroHeight } from './CafeHero';
 import { ReviewBlock } from './ReviewBlock';
 import { WalkIns, walkInsOf } from './WalkIns';
@@ -55,12 +58,19 @@ export type CafePageActions = {
 export function CafePageView({
   page,
   cafeActions,
+  at,
+  here,
+  onCheckIn,
   startAt,
   ...actions
 }: {
   page: CafePage;
   /** The buttons it shares with the sheet. */
   cafeActions: CafeActions;
+  /** Who is at this café. */
+  at: AtCafe;
+  here: BeingHere;
+  onCheckIn: () => void;
   /** Opens with Rating and rank in view: a tap on the rating on the sheet. */
   startAt?: 'rating';
 } & CafePageActions) {
@@ -68,8 +78,8 @@ export function CafePageView({
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
   const { cafe, clock, position, details } = page;
-  const here = isHere(position, cafe);
-  const address = [details.address, here ? "You're here" : walkText(cafe.walkMinutes)]
+  const near = at.mine !== null || isHere(position, cafe);
+  const address = [details.address, near ? "You're here" : walkText(cafe.walkMinutes)]
     .filter(Boolean)
     .join(' · ');
   const pad = { paddingHorizontal: gutter };
@@ -116,6 +126,7 @@ export function CafePageView({
             </Heading>
             <CafeChip cafe={cafe} now={clock} />
           </View>
+          <HereLine at={at} here={here} onLetSee={() => void here.answer(true)} />
           <RatingLine cafe={cafe} visits onPress={() => toRating(!still)} />
           {details.description ? <Text color="textMuted">{details.description}</Text> : null}
           <View style={styles.lines}>
@@ -167,12 +178,7 @@ export function CafePageView({
 
         <Section title="Reviews" gutter={gutter}>
           {details.reviews.map((review) => (
-            <ReviewBlock
-              key={review.id}
-              review={review}
-              cafeName={cafe.name}
-              checkedIn={!hasCard(cafe)}
-            />
+            <ReviewBlock key={review.id} review={review} cafeName={cafe.name} />
           ))}
           {cafe.reviews > 0 ? (
             <Button
@@ -233,6 +239,8 @@ export function CafePageView({
           cafe={cafe}
           position={position}
           actions={cafeActions}
+          here={here}
+          onCheckIn={onCheckIn}
           onTurnOnLocation={actions.onTurnOnLocation}
         />
       </View>
@@ -240,26 +248,27 @@ export function CafePageView({
   );
 }
 
-/**
- * Under 5 reviews the part asks for one. At a café without a card a review needs a check-in, which
- * comes with piece 3a: until then the page only says that there is none.
- */
-function FirstReview({ page: { cafe }, onWrite }: { page: CafePage; onWrite: () => void }) {
+/** Under 5 reviews the part asks for one: from a scan of the card, or without one a check-in. */
+function FirstReview({ page, onWrite }: { page: CafePage; onWrite: () => void }) {
+  const { cafe, reviewAccess: access } = page;
   if (isRanked(cafe)) return null;
-  const card = hasCard(cafe);
-  if (!card && cafe.reviews > 0) return null;
+  // Staff, and somebody whose review the team removed, are not asked for one.
+  const never = access?.kind === 'staff' || (access?.kind === 'noVisit' && access.needs === null);
+  if (never && cafe.reviews > 0) return null;
+  const been = hasCard(cafe) ? 'Had your card scanned' : 'Checked in';
+  const none = cafe.reviews === 0;
   return (
     <View style={styles.box} testID="cafe-first-review">
       <Text variant="small" color="textMuted">
-        {!card
+        {never
           ? 'No reviews yet.'
-          : cafe.reviews === 0
-            ? `No reviews yet. Had your card scanned at ${cafe.shortName} in the last 30 days? Be the first to review it.`
-            : `${cafe.shortName} is new here. Had your card scanned in the last 30 days? Add your review.`}
+          : none
+            ? `No reviews yet. ${been} at ${cafe.shortName} in the last 30 days? Be the first to review it.`
+            : `${cafe.shortName} is new here. ${been} in the last 30 days? Add your review.`}
       </Text>
-      {card ? (
+      {never ? null : (
         <Button variant="secondary" size="compact" label="Write a review" onPress={onWrite} />
-      ) : null}
+      )}
     </View>
   );
 }

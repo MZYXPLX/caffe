@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CafeSheet, type CafeSheetHandle } from '../../../components/cafe/CafeSheet';
+import { useBeingHere } from '../../../components/checkIn/useBeingHere';
 import { ExploreTop, MapButtons, mapButtonsTop } from '../../../components/explore/ExploreTop';
 import { LocationOffBanner } from '../../../components/explore/LocationOffBanner';
 import { CafeSheetOutline } from '../../../components/outlines/cafe';
@@ -37,14 +38,18 @@ import { ReadFailed, SavedLine } from '../../../components/states';
 import {
   dataNow,
   useExplore,
+  useFriendsAtCafes,
   useCommunityPushes,
   useVerification,
+  type CheckIn,
   type Explore,
+  type FriendAtCafe,
   type MapCafe,
   type MapEvent,
   type Place,
 } from '../../../data';
 import { useAskLocationOnce, useTurnOnLocation } from '../../../lib/askLocation';
+import { atCafe, atTheDoor, type AtCafe, type DoorPeople } from '../../../lib/beingHere';
 import { distanceMetres, isRanked } from '../../../lib/cafe';
 import { cafeList } from '../../../lib/cafeList';
 import { haptics } from '../../../lib/haptics';
@@ -158,8 +163,10 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     () => (asks.events && !verified ? { ...asks, events: false } : asks),
     [asks, verified],
   );
+  const bring = selection?.bring ? selection.id : null;
   useEffect(() => {
-    select(start.selection);
+    // They checked in on a café's page that opened without the map: its sheet is what comes next.
+    if (!bring || start.selection) select(start.selection);
     // The filters are shared with the ranked list; a new preview state starts with its own. The
     // map itself waits for its data, which comes after this.
     setFilters(start.filters);
@@ -224,15 +231,31 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     return order.map((cafe) => ({ id: cafe.id, shown: kept.has(cafe) }));
   }, [order, shownList]);
   const weekShown = filters.events;
-  const rowOf = useMemo(
+  const plainRow = useMemo(
     () => (data ? rowsOf(data, weekShown, today) : noRow),
     [data, weekShown, today],
+  );
+
+  // Who is at a café: friends who let this person see them, and the person (5.16, 9.5 to 9.10). Asked
+  // for again every minute, so the map hears of it only when somebody came or left.
+  const here = useBeingHere();
+  const friends = useFriendsAtCafes();
+  const { mine } = here;
+  const doorsNow = JSON.stringify(doorsOf(mine, friends, sheetUp ? picked.id : null));
+  const doors = useMemo(() => new Map(JSON.parse(doorsNow) as Door[]), [doorsNow]);
+  const hereId = mine?.cafe.id ?? null;
+  const rowOf = useMemo(
+    () => (data ? withPeople(plainRow, doors, hereId, data) : noRow),
+    [data, plainRow, doors, hereId],
   );
 
   // The sheet is about 40% of the screen; large text grows it, up to most of the map.
   const sheetMax = view ? Math.round(view.height * size.sheetMaxShare) : window.height;
   const sheetPeek = Math.min(Math.round(window.height * sheet.peekFraction), sheetMax);
-  const card = data && !sheetUp ? cardFor(data, filters, shownList, focus, today, follow) : null;
+  const card =
+    data && !sheetUp
+      ? cardFor(data, filters, shownList, focus, today, follow, (id) => atCafe(id, mine, friends))
+      : null;
   // 5.9: the banner over the top of the map, which the card never reaches.
   const bannerUp = data !== null && !data.position && !sheetUp;
   const buttonsTop = mapButtonsTop(bannerUp ? bannerEnd : 0);
@@ -316,6 +339,19 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     },
     [shownList],
   );
+
+  // From the page of the café they checked in at: its café comes to the front, with its sheet over it. A
+  // filter that leaves it out gives way.
+  const mapReady = data !== null && view !== null;
+  useEffect(() => {
+    if (!bring || !mapReady) return;
+    const place = shownList.findIndex((cafe) => cafe.id === bring);
+    if (place >= 0) {
+      map.current?.goTo(place);
+      select({ id: bring, show: 'sheet' });
+    } else if (order.some((cafe) => cafe.id === bring)) setFilters(NO_FILTERS);
+    else select(null);
+  }, [bring, mapReady, shownList, order, select, setFilters]);
 
   // The same cafés as a list, with the same filters on (8.7).
   const openList = () => router.navigate('/explore/list' as Href);
@@ -473,6 +509,8 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             cafe={picked}
             now={data.clock}
             position={data.position}
+            at={atCafe(picked.id, mine, friends)}
+            here={here}
             peekHeight={sheetPeek}
             maxHeight={sheetMax}
             mapHeight={view.height}
@@ -539,6 +577,59 @@ function rowFor(data: Explore, cafe: MapCafe, week: boolean, today: Date): MapRo
   };
 }
 
+/** Who the bubbles at one café's door stand for. */
+type Door = [cafeId: string, people: DoorPeople];
+
+/** The cafés with somebody to show; `asking`: the café whose sheet asks about friends (9.5). */
+function doorsOf(
+  mine: CheckIn | null,
+  friends: readonly FriendAtCafe[],
+  asking: string | null,
+): Door[] {
+  const ids = new Set(friends.map((friend) => friend.cafe.id));
+  if (mine) ids.add(mine.cafe.id);
+  return [...ids].flatMap((id): Door[] => {
+    const people = atTheDoor(atCafe(id, mine, friends), id === asking && mine?.share === null);
+    return people ? [[id, people]] : [];
+  });
+}
+
+/**
+ * The rows with the people in them. A café where nobody is keeps the row it had, so nothing else on the map
+ * is drawn again as somebody comes or leaves. Where the person is, there is no walk to say (9.10).
+ */
+function withPeople(
+  plain: (id: string) => MapRow,
+  doors: ReadonlyMap<string, DoorPeople>,
+  hereId: string | null,
+  data: Explore,
+): (id: string) => MapRow {
+  const made = new Map<string, MapRow>();
+  return (id) => {
+    const people = doors.get(id) ?? null;
+    const here = id === hereId;
+    if (!people && !here) return plain(id);
+    const known = made.get(id);
+    if (known) return known;
+    const row = plain(id);
+    const cafe = here ? data.cafes.find((c) => c.id === id) : undefined;
+    const now = data.clock;
+    const spoken = cafe ? spokenCafe(cafe, now, true) : row.spoken;
+    const next: MapRow = {
+      ...row,
+      // With an event marked, the label may say when that is.
+      label:
+        cafe && row.marks.length === 0
+          ? labelText(cafe, { now, focus: false, when: null, here })
+          : row.label,
+      spoken: people?.spoken ? `${spoken}, ${people.spoken}` : spoken,
+      people,
+    };
+    made.set(id, next);
+    return next;
+  };
+}
+
 /** What the card over the map shows. */
 function cardFor(
   data: Explore,
@@ -547,6 +638,7 @@ function cardFor(
   focus: MapCafe | null,
   today: Date,
   follow: boolean,
+  who: (cafeId: string) => AtCafe,
 ): CardContent {
   if (filters.events) {
     if (!focus) return { kind: 'noEvents', follow };
@@ -573,6 +665,7 @@ function cardFor(
     now: data.clock,
     place: shown.indexOf(focus) + 1,
     count: shown.length,
+    at: who(focus.id),
   };
 }
 
