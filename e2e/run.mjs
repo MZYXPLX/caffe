@@ -420,11 +420,25 @@ function maestroLog(scratch) {
   return file ? path.join(scratch, file) : undefined;
 }
 
+/** What one flow may take in all. */
+const FLOW_LIMIT = 10 * 60_000;
+
+/**
+ * Android's own word for a broken phone: it believes that the app is still opening, for as long as the app
+ * runs. Maestro's touches wait for that, 5 s for the finger down and 5 s for up, so every tap takes 10 s and
+ * nothing that shows for a few seconds can be checked. A finger does not wait. e2e/README.md has the story.
+ */
+const STUCK = /Timed out waiting for animations to complete.*starting_reveal/;
+/** How often a flow starts again for that. After it the flow goes on as it is, and says so. */
+const STARTS = 2;
+
 /**
  * One flow with Maestro. Returns its time and, when it failed, the step it failed on. A flow that went
  * silent has `silent` as well: who had stopped answering (silence.mjs). `again`: its second run.
+ * `cut`: Maestro was stopped in the middle, so its driver is still on the phone. `stuck`: see STUCK;
+ * with `leave` the flow goes on all the same.
  */
-async function runFlow(file, quiet, again = false) {
+async function runFlow(file, quiet, { again = false, leave = false } = {}) {
   const name = path.basename(file, '.yaml');
   const dir = path.join(OUT, 'fail', name);
   const quietDir = path.join(dir, again ? 'silent-again' : 'silent');
@@ -433,10 +447,12 @@ async function runFlow(file, quiet, again = false) {
   fs.rmSync(scratch, { recursive: true, force: true });
   tryAdb('logcat', '-c');
   const started = Date.now();
-  const { code, output, silent } = await new Promise((resolve) => {
+  const { code, output, silent, cut, stuck } = await new Promise((resolve) => {
     let text = '';
     let last = Date.now();
     let asked;
+    let cut = false;
+    let stuck = false;
     const child = spawn(
       ...maestro(['--device', SERIAL, 'test', '--test-output-dir', scratch, '--debug-output', scratch, file]),
       { env, cwd: E2E, windowsHide: true, detached: !WINDOWS },
@@ -450,7 +466,10 @@ async function runFlow(file, quiet, again = false) {
     const closed = new Promise((done) => child.on('close', done));
     const stop = async () => {
       try {
-        if (child.exitCode === null && child.signalCode === null) stopTree(child);
+        if (child.exitCode === null && child.signalCode === null) {
+          stopTree(child);
+          cut = true;
+        }
       } catch {
         // It stopped by itself just now.
       }
@@ -458,10 +477,21 @@ async function runFlow(file, quiet, again = false) {
     };
     const ask = (alive) =>
       quiet.ask(quietDir, { alive, stop, opened: /Launch app .*COMPLETED/.test(text) });
+    let heard = '';
+    const phone = spawn(ADB, ['-s', SERIAL, 'logcat', '-s', 'WindowManager:W'], { env, windowsHide: true });
+    phone.on('error', () => {});
+    phone.stdout.on('data', (chunk) => {
+      heard = (heard + chunk).slice(-4000);
+      if (stuck || !STUCK.test(heard)) return;
+      stuck = true;
+      // A check that has failed stays failed.
+      if (!leave && !asked && !/FAILED|Exception:/.test(text)) void stop();
+    });
     const watch = setInterval(() => {
-      if (asked) return;
-      if (Date.now() - started > 10 * 60_000) {
-        text += '\nTimed out after 10 minutes.';
+      if (asked || cut) return;
+      if (Date.now() - started > FLOW_LIMIT) {
+        // Without the times one reads this as a hang at the last step: maestro.log has them.
+        text += `\nTimed out after ${FLOW_LIMIT / 60_000} minutes, ${Math.round((Date.now() - last) / 1000)} s into this step.`;
         void stop();
       } else if (Date.now() - last > SILENT) {
         text += `\nNothing more for ${SILENT / 1000} s.`;
@@ -470,12 +500,13 @@ async function runFlow(file, quiet, again = false) {
     }, 1000);
     void closed.then(async (status) => {
       clearInterval(watch);
+      phone.kill();
       // Maestro that loses its driver ends without a word: no step says FAILED and no check was made.
-      if (!asked && status !== 0 && /> Flow /.test(text) && !/FAILED|Exception:|Timed out|is not connected/.test(text)) {
+      if (!asked && !cut && status !== 0 && /> Flow /.test(text) && !/FAILED|Exception:|is not connected/.test(text)) {
         text += '\nMaestro stopped without a word.';
         asked = ask(false);
       }
-      resolve({ code: status, output: text, silent: await asked });
+      resolve({ code: status, output: text, silent: await asked, cut, stuck });
     });
   });
   const seconds = Math.round((Date.now() - started) / 1000);
@@ -491,8 +522,9 @@ async function runFlow(file, quiet, again = false) {
   }
   if (code === 0 && !silent) {
     fs.rmSync(scratch, { recursive: true, force: true });
-    return { name, seconds, passed: true, retried };
+    return { name, seconds, passed: true, retried, stuck };
   }
+  if (stuck && cut && !silent && !leave) return { name, seconds, passed: false, retried, cut, stuck };
   // Kept only for a failure: the picture, the app's log and Maestro's output.
   fs.mkdirSync(dir, { recursive: true });
   const to = silent ? quietDir : dir;
@@ -509,7 +541,7 @@ async function runFlow(file, quiet, again = false) {
   // What it was doing when it went silent: the last line before the one that says so.
   const doing = lines.filter((line) => /\.\.\.( COMPLETED)?$/.test(line)).at(-1) ?? 'its start';
   const step = silent ? `silent at: ${doing} (${silent.words})` : found.slice(0, 200);
-  return { name, seconds, passed: false, step, retried, ...(silent && { silent: silent.app }) };
+  return { name, seconds, passed: false, step, retried, cut, stuck, ...(silent && { silent: silent.app }) };
 }
 
 /** What a failure needs beside Maestro's words: the picture, the words on screen and the app's log. */
@@ -640,6 +672,15 @@ async function main() {
     const quiet = silence({ adb: ADB, serial: SERIAL, javaHome: JAVA_HOME, env, app: id, maestro });
     for (const flow of flows) {
       let result = await runFlow(flow, quiet);
+      let lostTime = 0;
+      for (let start = 1; start <= STARTS && result.stuck && result.cut && !result.silent; start += 1) {
+        console.log(`      ${result.name}: Android's opening animation is stuck, starting again.`);
+        lostTime += result.seconds;
+        await quiet.clean();
+        result = await runFlow(flow, quiet, { leave: start === STARTS });
+        result.retried.unshift(`Second try, after: Android's opening animation was stuck, so every touch took 10 s (${lostTime} s lost)`);
+      }
+      if (result.stuck && !result.cut) result.retried.unshift("Android's opening animation was stuck all along: every touch took 10 s.");
       // Maestro now and then loses the device between flows. That alone is tried once more, and a
       // flow that then passes is reported as unsteady.
       if (!result.passed && /is not connected/.test(result.step)) {
@@ -658,13 +699,14 @@ async function main() {
         const how = await quiet.restore();
         console.log(`      ${first.name}: ${how}${again ? ', running it once more' : ', no second run'}.`);
         if (again) {
-          result = await runFlow(flow, quiet, true);
+          result = await runFlow(flow, quiet, { again: true, leave: true });
           if (result.silent) await quiet.restore();
           result.retried.unshift(`Second run, after it went ${first.step}; ${how}`);
           result.seconds += first.seconds;
           result.second = true;
         }
       }
+      if (result.cut) await quiet.clean();
       results.push(result);
       fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 1));
       for (const line of result.retried) console.log(`      ${result.name}: ${line}`);

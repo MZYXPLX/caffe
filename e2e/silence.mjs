@@ -194,5 +194,5 @@ export function silence({ adb: ADB, serial, javaHome, env, app, maestro }) {
     return (await reads()) ? 'the phone was started again' : 'the phone still does not answer Maestro after a restart';
   }
 
-  return { ask, restore };
+  return { ask, restore, clean: dropDriver };
 }
