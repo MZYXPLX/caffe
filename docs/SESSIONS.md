@@ -2,6 +2,16 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 30 Dec 2026, PM 14 (piece 3a: check in and friends at a café)
+
+- **Merged:** the server ([#308](https://github.com/MZYXPLX/caffe/pull/308)), the screens ([#313](https://github.com/MZYXPLX/caffe/pull/313): check in [#311](https://github.com/MZYXPLX/caffe/pull/311), Friends and Messages [#309](https://github.com/MZYXPLX/caffe/pull/309), [#310](https://github.com/MZYXPLX/caffe/pull/310)), the six fixes of piece 2 ([#306](https://github.com/MZYXPLX/caffe/pull/306)), and the steady tap-through ([#312](https://github.com/MZYXPLX/caffe/pull/312)). FLOWRESULT
+- **A second look before the merge paid off:** a helper who had not built it found that a review gave the exact time and that the map's numbers moved when one person arrived. Both are closed, and test 222 now asks every function open to the app's roles before and after a check-in with "Not now".
+- **Why flows failed now and then:** Android's opening animation could get stuck at the first start, and every tap of Maestro then took 10 seconds. It became more frequent when the app began to open on the map.
+- **Test database:** `20270123100000` to `20270123130000`; counts the same before and after; tried with two invented accounts, rolled back.
+- **Preview:** update group `UPDATEGROUP`. Before it `a808b80e`, the six fixes.
+- **Cost:** about COST helper tokens, as the tool counted them.
+- **Next:** piece 3b. See `STATUS.md`, "Current task".
+
 ## 30 Dec 2026, PM 14 (piece 2: the screens)
 
 - **Merged:** [PR #305](https://github.com/MZYXPLX/caffe/pull/305), with the base ([#300](https://github.com/MZYXPLX/caffe/pull/300)), the café's sheet and page ([#301](https://github.com/MZYXPLX/caffe/pull/301)), the map ([#302](https://github.com/MZYXPLX/caffe/pull/302)), list and search ([#303](https://github.com/MZYXPLX/caffe/pull/303)) and the joining of all ([#304](https://github.com/MZYXPLX/caffe/pull/304)); and the admin's tour in a browser ([#298](https://github.com/MZYXPLX/caffe/pull/298)). All flows passed; "14-person-page" at its second try (it missed the 5 second Undo bar, a screen this piece does not change).
