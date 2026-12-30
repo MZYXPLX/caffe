@@ -107,7 +107,8 @@ export const rewardReadyWords = (cafeId: string, item: string, rewardId: string)
 export const withoutRewards = (inbox: InboxPart, rewardIds: readonly string[]): InboxPart => ({
   ...inbox,
   pushes: inbox.pushes.filter(
-    (p) => !((p.kind === 'reward' || p.kind === 'expiring') && p.about && rewardIds.includes(p.about)),
+    (p) =>
+      !((p.kind === 'reward' || p.kind === 'expiring') && p.about && rewardIds.includes(p.about)),
   ),
 });
 

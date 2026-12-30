@@ -186,7 +186,9 @@ export function noticesOf(
     .map(({ p }) => ({
       id: p.id,
       kind: KIND[p.kind],
-      title: p.list ? `${friendName(world, p.userId, p.list.from, p.kind)} ${p.list.title}` : p.title,
+      title: p.list
+        ? `${friendName(world, p.userId, p.list.from, p.kind)} ${p.list.title}`
+        : p.title,
       body: p.list?.body ?? p.body,
       at: p.at,
       read: p.readAt !== null,
