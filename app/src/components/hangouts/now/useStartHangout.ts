@@ -8,7 +8,7 @@ import type { MapCafe } from '../../../data';
 import { openCafeOnMap } from '../../../lib/openCafeOnMap';
 import { BEFORE_HANGOUT, useVerifyGate } from '../../../lib/verify/gate';
 import { useMeetingGate } from '../../people/MeetingGate';
-import { HANGOUT_FROM_MAP, HANGOUT_NOW_PATH, startAt } from './starting';
+import { HANGOUT_FROM_MAP, HANGOUT_NOW_PATH, startAt } from '../../../lib/startingHangout';
 
 export type StartHangout = {
   onStart: () => void;

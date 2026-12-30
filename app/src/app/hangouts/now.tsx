@@ -38,9 +38,11 @@ export default function HangoutNowScreen() {
   const { mine } = here;
   // Kept once it is over, so that the screen says so in place of going blank.
   const [known, setKnown] = useState<Known | null>(null);
+  const [had, setHad] = useState(false);
   const hangout = mine?.hangout;
-  if (hangout && (hangout.id !== known?.id || mine!.until !== known.until)) {
+  if (hangout && (!had || hangout.id !== known?.id || mine!.until !== known.until)) {
     setKnown({ id: hangout.id, title: hangout.title, until: mine!.until, cafe: mine!.cafe });
+    setHad(true);
   }
   const id = hangout?.id ?? known?.id ?? asked ?? null;
   const page = useHangoutPage(id);
@@ -49,18 +51,24 @@ export default function HangoutNowScreen() {
   const { act, busy, error, setError, sheets } = useHangoutAct();
 
   const read = page.status === 'ready' ? page.data : null;
+  // Its page was read before the check-in was: it stays as it was should the internet go.
+  if (!known && read?.status === 'on' && read.until && read.place?.kind === 'cafe') {
+    setKnown({ id: read.id, title: read.title, until: read.until, cafe: read.place.cafe });
+  }
   const people = requests.status === 'ready' ? requests.data : null;
   const until = hangout ? mine!.until : (read?.until ?? known?.until ?? null);
   // Drawn again when that moment comes: a hangout ends by itself.
   const end = until === null ? Infinity : Date.parse(until);
   const past = useTimeAt([end]) >= end;
   const ended = read ? read.status !== 'on' : page.status === 'ready';
+  // Its check-in was there and is not any more: they left, here or on another phone.
+  const left = had && !hangout && !here.waiting;
   const state =
     hangout && !past && !(read && ended)
       ? 'on'
-      : past || ended || (known !== null && !here.waiting)
+      : past || ended || left
         ? 'over'
-        : read
+        : read || known
           ? 'on'
           : page.status === 'error'
             ? 'failed'

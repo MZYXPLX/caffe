@@ -20,6 +20,7 @@ import { OWNER_SECTIONS } from './owner';
 import { PEOPLE_SECTIONS } from './people';
 import { SEASON_SECTIONS } from './season';
 import { SIGN_IN_HOME_SECTIONS } from './signInHome';
+import { START_HANGOUT_SECTIONS } from './startHangout';
 import { STATES_SECTIONS } from './states';
 import { VERIFY_SECTIONS } from './verify';
 
@@ -35,6 +36,7 @@ const SHEET_SECTIONS: BoardSection[] = [
   ...FRIENDS_SECTIONS,
   ...CHATS_SECTIONS,
   ...HANGOUTS_SECTIONS,
+  ...START_HANGOUT_SECTIONS,
   ...(LEADERBOARD_SHOWN ? SEASON_SECTIONS : []),
   ...COMMUNITIES_SECTIONS,
   ...ORGANISER_OWNER_SECTIONS,

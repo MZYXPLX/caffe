@@ -46,7 +46,7 @@ import {
 } from '../../theme';
 import { FLICK_SPEED } from '../../theme/motion';
 import { HereNote, spokenHere } from '../cafe/BeingHere';
-import { HANGOUT_FROM_MAP } from '../hangouts/now/starting';
+import { HANGOUT_FROM_MAP } from '../../lib/startingHangout';
 import {
   Button,
   CommunityMark,

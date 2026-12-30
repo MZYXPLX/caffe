@@ -252,12 +252,23 @@ describe('on the sheet over the map', () => {
     expect(sheet().getByTestId('cafe-second-action')).toHaveTextContent('Start a hangout');
   });
 
-  it('opens the hangout form with the café filled in', async () => {
+  it('starts one where they are checked in, on the same sheet', async () => {
     await openBoard('21.2 Hangouts tab, nothing open');
     await setLocation({ kind: 'cafe', cafeId: 'fernhouse' });
     await checkedIn('fernhouse', false);
     const view = await show('/explore?preview=selected&focus=fernhouse&at=1');
     await fireEvent.press(sheet().getByText('Start a hangout'));
+    await settle();
+    if (screen.queryByTestId('meeting-terms-accept')) await tap('meeting-terms-accept');
+    expect(view.getPathname()).toBe('/explore');
+    expect(sheet().getByText('Start now')).toBeOnTheScreen();
+  });
+
+  it('plans one with the café filled in, before checking in', async () => {
+    await openBoard('21.2 Hangouts tab, nothing open');
+    await setLocation({ kind: 'cafe', cafeId: 'fernhouse' });
+    const view = await show('/explore?preview=selected&focus=fernhouse&at=1');
+    await fireEvent.press(sheet().getByText('Plan a hangout'));
     await settle();
     if (screen.queryByTestId('meeting-terms-accept')) await tap('meeting-terms-accept');
     expect(view.getPathname()).toBe('/hangouts/start');

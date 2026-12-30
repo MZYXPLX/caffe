@@ -44,7 +44,7 @@ import { FLICK_SPEED, rubberBand, SHEET_GO_ON } from '../../theme/motion';
 import { Heading } from '../ui';
 import { useLargeText } from '../ui/textScale';
 import type { BeingHere } from '../checkIn/useBeingHere';
-import { stopStarting, useStarting } from '../hangouts/now/starting';
+import { sheetIsUp, stopStarting, useStarting } from '../../lib/startingHangout';
 import { useStartForm } from '../hangouts/now/useStartForm';
 import { AskAnswers, AskFriends, FriendsSeeYou, HereLine } from './BeingHere';
 import { AskForCard, CafeButtons, CafeChip, CardHere, DetailLine, RatingLine } from './parts';
@@ -116,8 +116,12 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
 ) {
   const [height, setHeight] = useState(Math.min(peekHeight, maxHeight));
   const { id } = cafe;
-  /** "Start a hangout" is open in the café's place. It goes no further up: there is no page of it. */
-  const opening = useStarting(id);
+  /**
+   * "Start a hangout" is open in the café's place, until theirs is on. It goes no further up: there is no
+   * page of it.
+   */
+  const asked = useStarting(id);
+  const opening = at.mine?.hangout ? null : asked;
   const starting = opening !== null;
   // How far the sheet travels from peek to the full page, and to below the screen.
   const full = starting
@@ -140,8 +144,8 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
       buttons.onOpenHangout();
     },
   };
-  const form = useStartForm({ n: opening, cafe, at, here, position, onClose });
-  useEffect(() => () => stopStarting(id), [id]);
+  const form = useStartForm({ n: asked, cafe, at, here, position, onClose });
+  useEffect(() => sheetIsUp(id), [id]);
   // Android back leads to the café again, not away from it.
   useEffect(() => {
     if (!starting) return;

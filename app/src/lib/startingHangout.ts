@@ -36,3 +36,19 @@ export function useStarting(cafeId: string): number | null {
   const starting = useSyncExternalStore(subscribe, read, read);
   return starting?.cafeId === cafeId ? starting.n : null;
 }
+
+const sheets = new Map<string, number>();
+/**
+ * A sheet of this café is up. Give what comes back when it goes: with it goes the start of a hangout, unless
+ * another sheet of the café took its place, as when the map starts afresh.
+ */
+export function sheetIsUp(cafeId: string): () => void {
+  sheets.set(cafeId, (sheets.get(cafeId) ?? 0) + 1);
+  return () => {
+    sheets.set(cafeId, sheets.get(cafeId)! - 1);
+    // Once whatever takes its place is there.
+    void Promise.resolve().then(() => {
+      if (!sheets.get(cafeId)) stopStarting(cafeId);
+    });
+  };
+}
