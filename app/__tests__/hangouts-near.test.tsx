@@ -362,6 +362,16 @@ describe('21.33 and 21.34 one that is on now', () => {
     expect(line()).toHaveAccessibleName('1 hangout near you now.');
     expect(screen.queryByLabelText(/Bilal/)).toBeNull();
   });
+
+  it('has the dot before the line only while one is on, and never speaks it', async () => {
+    await show('21.33 What other people see on the map');
+    expect(within(line()!).getByTestId('now-dot')).toBeOnTheScreen();
+    expect(line()).toHaveAccessibleName('1 hangout near you now.');
+    await screen.unmount();
+    await show('5.18 The line above the map');
+    expect(line()).toHaveAccessibleName(/this week\.$/);
+    expect(within(line()!).queryByTestId('now-dot')).toBeNull();
+  });
 });
 
 describe('21.29 back on the map while your own is on', () => {

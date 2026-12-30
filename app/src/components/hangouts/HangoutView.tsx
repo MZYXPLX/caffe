@@ -112,6 +112,9 @@ export function HangoutView({
   const chat = page.chatId !== null && (going ?? 0) > 0;
   const here = guests.length + (inIt ? 1 + (starter ? 1 : 0) : 0);
 
+  // With large text the foot is the last thing on the page, or nothing else would have room (21.24). So it is
+  // for somebody who is going: their main button is the chat, further up.
+  const ends = large || page.button === 'youAreGoing';
   const foot = (
     <View style={styles.foot}>
       {error ? <ErrorLine text={error} testID="hangout-error" /> : null}
@@ -132,7 +135,7 @@ export function HangoutView({
           onBack={act.onBack}
           right={
             yours ? (
-              <View style={styles.yours}>
+              <View testID="hangout-yours">
                 <Tag>You started it</Tag>
               </View>
             ) : locked ? undefined : (
@@ -146,8 +149,7 @@ export function HangoutView({
           }
         />
       }
-      // With large text it is the last thing on the page, or nothing else would have room (21.24).
-      bottom={large ? undefined : foot}
+      bottom={ends ? undefined : foot}
     >
       <SavedLine loaded={loaded} what="this hangout" />
       {one ? (
@@ -256,7 +258,7 @@ export function HangoutView({
           </View>
         </View>
       ) : null}
-      {large ? foot : null}
+      {ends ? foot : null}
     </PeopleScreen>
   );
 }
@@ -452,8 +454,6 @@ function State({ page, check, busy, ...act }: Foot & { check: MyVerification['st
 
 export const styles = StyleSheet.create({
   page: { gap: space[5] },
-  // At the top of the bar, not in its middle (21.10).
-  yours: { alignSelf: 'flex-start' },
   flex: { flex: 1, minWidth: 0 },
   head: { gap: 6 },
   card: {

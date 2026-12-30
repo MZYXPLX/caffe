@@ -481,7 +481,7 @@ function HangoutRow({
       end={
         isOn ? (
           <View style={styles.now}>
-            <View style={styles.dot} />
+            <NowDot />
             <Text variant="small" weight="semibold">
               Now
             </Text>
@@ -500,6 +500,9 @@ function HangoutRow({
     />
   );
 }
+
+/** The dot of what is on now: on its row, and on the line above the map (21.33). */
+export const NowDot = () => <View style={styles.dot} testID="now-dot" />;
 
 function EventRow({
   event,
