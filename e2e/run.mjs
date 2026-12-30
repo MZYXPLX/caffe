@@ -395,7 +395,7 @@ async function calm() {
 
 /**
  * Opens a newly installed app once and closes it. The very first start is the slowest there is, and on a
- * slow machine one in four got Android's opening animation stuck (see STUCK). After this none did. What it
+ * slow machine one in four got Android's opening animation stuck (see STUCK). After this it is rare. What it
  * keeps out of the flows is said out loud instead: how long that start held the app's main thread.
  */
 async function openOnce(id) {
