@@ -4,11 +4,9 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { FriendTag } from '../../data';
-import { colors, space } from '../../theme';
+import { colors, paperShadow, space } from '../../theme';
 import { Picture, Text } from '../ui';
 
-/** Paper lies on the page and on other paper: a near edge and a soft one. */
-const PAPER_SHADOW = '0px 1px 5px rgba(0, 0, 0, 0.35), 0px 10px 24px rgba(0, 0, 0, 0.5)';
 /** The paper has a set size, so what is written on it grows only so far. */
 export const ON_PAPER = 1.5;
 
@@ -65,7 +63,7 @@ export function PhotoPrint({
 }
 
 const styles = StyleSheet.create({
-  paper: { backgroundColor: colors.text, boxShadow: PAPER_SHADOW },
+  paper: { backgroundColor: colors.text, boxShadow: paperShadow },
   photoPrint: { ...PHOTO_PRINT, padding: space[3] },
   photo: {
     width: PHOTO,
