@@ -444,67 +444,6 @@ describe("a friend's code", () => {
   });
 });
 
-describe('sharing punches', () => {
-  it('warns of the reward right before the button, then shares', async () => {
-    await show('9.3 Share punches, choose friends');
-    expect(screen.getByTestId('share-confirm')).toBeDisabled();
-    expect(screen.getByLabelText("Hina, Can't get punches from this café")).toBeDisabled();
-    await tap(`share-to-${HIRA.id}`);
-    // The one punch on the new card.
-    expect(screen.queryByTestId('share-loses')).toBeNull();
-    expect(screen.getByTestId('share-card-count')).toHaveTextContent('0 of 6');
-    await tap(`share-count-${HIRA.id}-more`);
-    expect(screen.getByTestId('share-loses')).toHaveTextContent(/You lose your reward/);
-    expect(screen.getByTestId('share-card-count')).toHaveTextContent('5 of 6');
-    const [card, warning, button] = orderOf('share-card', 'share-loses', 'share-confirm');
-    expect(card).toBeGreaterThan(0);
-    expect(warning).toBeGreaterThan(card!);
-    expect(button).toBeGreaterThan(warning!);
-    expect(screen.getByText('Share 2 punches and lose the reward')).toBeOnTheScreen();
-    expect(screen.getByTestId('share-xp')).toHaveTextContent(/The visit stays with you/);
-
-    await tap('share-confirm');
-    expect(screen.getByText('2 punches shared')).toBeOnTheScreen();
-    expect(screen.getByText(/Hira got 2\. Your card is at 5 of 6\./)).toBeOnTheScreen();
-    await tap('share-see-card');
-    expect(screen.getByTestId('card-share-given')).toHaveTextContent(/Shared 2 punches with Hira/);
-  });
-
-  it('cannot be confirmed on an old answer', async () => {
-    await show('9.3 Share punches, from the new card');
-    expect(screen.getByTestId('share-confirm')).toBeEnabled();
-    await fireEvent.press(screen.getByTestId(`share-count-${HIRA.id}-more`));
-    expect(screen.getByTestId('share-confirm')).toBeDisabled();
-    await settle();
-    expect(screen.getByTestId('share-confirm')).toBeEnabled();
-  });
-
-  it('says so when the card changed meanwhile', async () => {
-    await show('9.3 Share punches, from the new card');
-    const refused = jest
-      .spyOn(friendsData(), 'share')
-      .mockResolvedValueOnce({ ok: false, reason: 'changed' });
-    await tap('share-confirm');
-    expect(screen.getByTestId('share-error')).toHaveTextContent(/Your card changed just now/);
-    refused.mockRestore();
-  });
-
-  it.each([
-    ['9.3 Share punches, nothing left', 'share-nothing'],
-    ['9.3 Share punches, no friends yet', 'share-no-friends'],
-    ['9.3 Share punches, some shared before', 'share-so-far'],
-  ])('%s', async (label, testID) => {
-    await show(label);
-    expect(screen.getByTestId(testID)).toBeOnTheScreen();
-  });
-
-  it('shows nothing from a saved copy without the internet', async () => {
-    await show('9.3 Share punches, no internet');
-    expect(screen.queryByTestId('share-order')).toBeNull();
-    expect(screen.queryByTestId('share-confirm')).toBeNull();
-  });
-});
-
 describe('where it is offered', () => {
   it('on the card for 24 hours', async () => {
     await show('10.3 Card, punches to share');

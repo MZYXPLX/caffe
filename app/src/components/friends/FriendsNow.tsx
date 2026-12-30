@@ -49,11 +49,7 @@ export function FriendsNow({
       bottom={
         <View style={styles.actions}>
           {sharing ? (
-            <Button
-              label="Share your punches"
-              onPress={() => router.back()}
-              testID="add-share"
-            />
+            <Button label="Share your punches" onPress={() => router.back()} testID="add-share" />
           ) : (
             <Button
               label="See your friends"

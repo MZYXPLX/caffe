@@ -1,0 +1,116 @@
+# Sharing an order's punches (10.8 to 10.10). From the end of a check-in: one goes to a friend, the card is one
+# lower, and the way to share is gone. Then out of a full card, where the drink goes away with it.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- runFlow: common/home.yaml
+# One drink: 4 of 6 becomes 5 of 6.
+- runFlow: common/preview-barista.yaml
+- tapOn: '1'
+- openLink: caffe://
+- extendedWaitUntil:
+    visible: {id: explore}
+    timeout: 15000
+- runFlow: common/home.yaml
+- runFlow: common/show-card.yaml
+- extendedWaitUntil:
+    visible: {id: check-in-success}
+    timeout: 30000
+- scrollUntilVisible:
+    element: {id: success-share}
+- tapOn: {id: success-share}
+- extendedWaitUntil:
+    visible: {id: share-order}
+    timeout: 15000
+# Hina owns the café, so she is not in the list. Nothing can be shared until somebody is chosen.
+- assertNotVisible: 'Hina'
+- assertVisible: {id: share-confirm, enabled: false}
+- scrollUntilVisible:
+    element: {id: share-give-hira}
+    centerElement: true
+- tapOn: {id: share-give-hira}
+- extendedWaitUntil:
+    visible: {id: share-confirm, enabled: true}
+    timeout: 15000
+- assertVisible: 'Share 1 punch'
+- assertNotVisible: {id: share-loses}
+- scrollUntilVisible:
+    element: 'Your card after: 4 of 6, 2 more for your reward'
+- tapOn: {id: share-confirm}
+- extendedWaitUntil:
+    visible: 'Hira has your punch'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Your Grove Coffee card, 4 of 6, 2 more for your reward'
+- scrollUntilVisible:
+    element: {id: share-done-back}
+- tapOn: {id: share-done-back}
+# Back at the end of the check-in: what was added, the card as it is, and no way to share it twice.
+- extendedWaitUntil:
+    visible: {id: check-in-shared}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Your Grove Coffee card, 4 of 6, 2 more for your reward'
+- scrollUntilVisible:
+    element: {id: success-done}
+- assertNotVisible: {id: success-share}
+- tapOn: {id: success-done}
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- assertVisible: 'Punch card, 4 of 6'
+- scrollUntilVisible:
+    element: {id: card-share-given}
+- assertNotVisible: {id: share-offer}
+- assertVisible: 'Shared 1 punch with Hira.*'
+# An order that filled the card: a reward, and 1 punch on a new one. That punch goes first, and the second
+# takes the reward with it.
+- openLink: caffe://preview?board=10.3%20Card%2C%20punches%20to%20share
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 60000
+- scrollUntilVisible:
+    element: {id: share-offer}
+    centerElement: true
+- tapOn: {id: share-offer}
+- extendedWaitUntil:
+    visible: {id: share-order}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: share-give-hira}
+    centerElement: true
+- tapOn: {id: share-give-hira}
+- extendedWaitUntil:
+    visible: 'Share 1 punch'
+    timeout: 15000
+- assertNotVisible: {id: share-loses}
+- tapOn: {id: share-give-hira}
+- extendedWaitUntil:
+    visible: 'Your free drink at Grove Coffee goes away.'
+    timeout: 15000
+- assertVisible: 'Share 2 punches and lose the reward'
+# Taken away again, the drink stays.
+- tapOn: {id: share-less-hira}
+- extendedWaitUntil:
+    notVisible: {id: share-loses}
+    timeout: 15000
+- tapOn: {id: share-give-hira}
+- extendedWaitUntil:
+    visible: 'Share 2 punches and lose the reward'
+    timeout: 15000
+- tapOn: {id: share-confirm}
+- extendedWaitUntil:
+    visible: 'Hira has your 2 punches'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Your Grove Coffee card, 5 of 6, 1 more for your reward'
+- scrollUntilVisible:
+    element: {id: share-done-back}
+- tapOn: {id: share-done-back}
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- assertVisible: 'Punch card, 5 of 6'
+- scrollUntilVisible:
+    element: {id: card-share-given}
+- assertNotVisible: {id: share-offer}

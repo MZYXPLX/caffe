@@ -91,7 +91,9 @@ function Sharing({ visit }: { visit: string }) {
   const back = useBack(cafe?.id);
   const under = usePageUnder();
   const backTo =
-    cafe && (!under || under.pathname === '/(tabs)/wallet/[cafe]') ? `${cafe.name} card` : undefined;
+    cafe && (!under || under.pathname === '/(tabs)/wallet/[cafe]')
+      ? `${cafe.name} card`
+      : undefined;
 
   const open = share.status === 'ready' && order !== null && order.canShare > 0 && !late && !done;
   const nobody = open && order.friends.length === 0;
@@ -113,9 +115,7 @@ function Sharing({ visit }: { visit: string }) {
   }, [send, open, order, share]);
 
   if (done) {
-    return (
-      <ShareDoneView made={done.made} cafe={done.order.cafe.name} look={look} onDone={back} />
-    );
+    return <ShareDoneView made={done.made} cafe={done.order.cafe.name} look={look} onDone={back} />;
   }
   if (share.status !== 'ready') {
     const loading = share.status === 'loading';

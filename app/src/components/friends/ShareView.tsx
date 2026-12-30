@@ -187,11 +187,7 @@ function FriendRow({
   };
   return (
     <View
-      style={[
-        styles.friend,
-        first ? null : styles.divider,
-        wide && on ? styles.underName : null,
-      ]}
+      style={[styles.friend, first ? null : styles.divider, wide && on ? styles.underName : null]}
       testID={`share-friend-${friend.id}`}
     >
       <View style={[styles.person, wide && on ? null : styles.flex]}>

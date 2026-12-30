@@ -274,10 +274,10 @@ export const FRIENDS_SECTIONS: BoardSection[] = [
         () => share(),
       ),
       board(
-        '10.8 Share punches, the 24 hours end in 10 seconds',
+        '10.8 Share punches, the 24 hours end in a minute',
         async () => {
           await plainOrder();
-          await skipAhead(DAY_MS - 10_000);
+          await skipAhead(DAY_MS - 60_000);
         },
         () => share(`${HIRA.id}:1`),
       ),

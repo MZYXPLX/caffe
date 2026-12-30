@@ -99,7 +99,9 @@ it('Profile can hide a person from it', async () => {
 
 it('sharing punches says the XP stays', async () => {
   await open('10.8 Share punches');
-  expect(await screen.findByTestId('share-stays')).toHaveTextContent(/XP from this order stays with/);
+  expect(await screen.findByTestId('share-stays')).toHaveTextContent(
+    /XP from this order stays with/,
+  );
 });
 
 it('deleting an account names the XP and the rank', () => {
