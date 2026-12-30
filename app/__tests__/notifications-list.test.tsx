@@ -6,6 +6,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
 import Notifications from '../src/app/notifications';
+import { ChatLine } from '../src/components/chats/ChatLine';
 import { chatsData, dataSource, type Notice } from '../src/data';
 import { ASK_WITHIN_MS, useAskNotifications } from '../src/lib/askNotifications';
 import { AuthProvider } from '../src/lib/auth';
@@ -26,6 +27,7 @@ const app = {
   _layout: () => (
     <AuthProvider>
       <Stack screenOptions={{ headerShown: false }} />
+      <ChatLine />
     </AuthProvider>
   ),
   explore: Asks,

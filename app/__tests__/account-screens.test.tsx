@@ -397,8 +397,8 @@ describe('Notifications (7.8)', () => {
       ['Earlier', 1],
     ]);
     expect([23, 22, 21].map((day) => noticeTime(at(day), now))).toEqual([
-      '9:00 am',
-      '9:00 am',
+      '9 am',
+      '9 am',
       '21 Dec',
     ]);
     for (const link of [
