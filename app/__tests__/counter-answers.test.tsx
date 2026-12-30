@@ -731,7 +731,8 @@ describe('what became of a try', () => {
     ...read(scanOf(punches, rewards, more)),
     payload,
   });
-  const text = (scan: ReturnType<typeof now>, at = LATE, of = tried) => settle(of, scan, at)?.text;
+  const text = (scan: ReturnType<typeof now>, at = LATE, of: Unanswered = tried) =>
+    settle(of, scan, at)?.text;
 
   it('is read off their visits, whatever the number on the card', () => {
     expect(text(now(1, visited(9), [REWARD]))).toMatch(/the 9 punches are on the card already\.$/);
