@@ -54,7 +54,9 @@ it('tells the server which café, and nothing of where the phone is', async () =
 });
 
 it('answers about friends, leaves, and reads where the person is', async () => {
-  const { source, rpc, checkInChanged, nowChanged } = setUp({ share_check_in: { ...MINE, share: true } });
+  const { source, rpc, checkInChanged, nowChanged } = setUp({
+    share_check_in: { ...MINE, share: true },
+  });
   expect(await source.share('one', true)).toMatchObject({ ok: true, checkIn: { share: true } });
   expect(await source.leave('one')).toBeNull();
   expect(await source.mine()).toBeNull();
@@ -75,6 +77,7 @@ it.each([
   [{ code: 'CF220', details: 'day_limit' }, 'day_limit'],
   [{ code: 'CF220', details: 'too_often' }, 'too_often'],
   [{ code: '55000', details: 'over' }, 'over'],
+  [{ code: 'CF187', details: 'hangout_on' }, 'hangout_on'],
 ])('words %j as %s', async (error, reason) => {
   expect(checkInRefusalOf(error)).toBe(reason);
   expect(await setUp({}, error).source.checkIn('cafe-1', 'one')).toEqual({ ok: false, reason });
@@ -234,4 +237,23 @@ describe('what the phone keeps', () => {
     };
     expect(fromCopy(page, true)).toEqual({ reviewAccess: null });
   });
+});
+
+it('asks before their hangout ends, and says so when they know it', async () => {
+  const on = setUp({}, { code: 'CF187', details: 'hangout_on', hint: 'mine' });
+  expect(await on.source.checkIn('cafe-2', 'two')).toEqual({
+    ok: false,
+    reason: 'hangout_on',
+    hangoutId: 'mine',
+  });
+  expect(on.nowChanged).toHaveBeenCalledTimes(1);
+  const { source, rpc } = setUp({ check_in: MINE });
+  await source.checkIn('cafe-2', 'two', { endHangout: true });
+  expect(rpc.mock.calls[0]?.[1]).toMatchObject({ p_end_hangout: true });
+});
+
+it('has the hangout that is on in the check-in', async () => {
+  const hangout = { id: 'mine', title: 'Coffee and a chat', waiting: 2 };
+  const { source } = setUp({ my_check_in: { ...MINE, hangout: { ...hangout, people: 3 } } });
+  expect((await source.mine())?.hangout).toEqual(hangout);
 });

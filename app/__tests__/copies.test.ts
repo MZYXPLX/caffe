@@ -6,6 +6,7 @@ import {
   fromCopy,
   NEVER_FROM_A_COPY,
   ONLY_WITH_ITS_AGE,
+  withoutPlaces,
   type Kept,
   type KeptName,
 } from '../src/data/copies';
@@ -80,6 +81,21 @@ describe('a kept copy', () => {
     const found = await Promise.all(Object.values(READS).map((read) => read()));
     const names = new Set(fields(found).map((field) => field.name));
     for (const name of ['placesLeft', 'going', 'rewards', 'scanned']) expect(names).toContain(name);
+  });
+
+  it('has none that is on now, and says nowhere, however the tab was kept', async () => {
+    await loadWorld();
+    const tab = (await simSource.hangouts.tab())!;
+    expect(tab.onNow.length).toBeGreaterThan(0);
+    expect(tab.yours.some((h) => h.where !== null)).toBe(true);
+    // Kept by a version that knew none of it: the names are there all the same.
+    const { onNow: _on, ownNow: _own, ...before } = tab;
+    for (const kept of [withoutPlaces(tab), fromCopy(tab, true), fromCopy(before, false)]) {
+      expect(kept).toMatchObject({ ownNow: null, onNow: [] });
+      expect(fields(kept).filter(({ name, value }) => name === 'where' && value)).toEqual([]);
+    }
+    // One that is on in any other list of a read.
+    expect(withoutPlaces({ list: [tab.onNow[0], tab.open[0]] }).list).toHaveLength(1);
   });
 
   it('never says that punches can still be shared, or with whom', () => {
