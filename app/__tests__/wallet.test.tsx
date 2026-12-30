@@ -8,7 +8,7 @@ import RewardScreen from '../src/app/(tabs)/wallet/[cafe]/reward';
 import CardScreen from '../src/app/(tabs)/wallet/[cafe]/index';
 import WalletScreen from '../src/app/(tabs)/wallet/index';
 import RedeemScreen from '../src/app/redeem';
-import { dataSource, type KnownCard, type WalletCard, type WalletReward } from '../src/data';
+import { dataSource, type KnownCard, type WalletReward } from '../src/data';
 import {
   ferrow,
   groveCoffee,
