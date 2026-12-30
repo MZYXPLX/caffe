@@ -432,6 +432,25 @@ it('asks every 2 seconds whether the reward is redeemed, and says so once', asyn
   stopWatch();
 });
 
+it('reads the card again when a reward was taken back while its code shows', async () => {
+  jest.useFakeTimers();
+  tables.rewards!.push(reward());
+  expect(await liveSource.rewardEnd(REWARD)).toBeNull();
+  const changed = jest.fn();
+  const stopWatch = liveSource.watch(['cards'], changed);
+  const stop = liveSource.watchRedeem(CAFE, REWARD);
+  await jest.advanceTimersByTimeAsync(2000);
+  const at = '2026-12-21T10:00:00Z';
+  Object.assign(tables.rewards![0]!, { voided_at: at });
+  await jest.advanceTimersByTimeAsync(4000);
+  expect(changed).toHaveBeenCalledTimes(1);
+  expect(await liveSource.rewardEnd(REWARD)).toEqual({ how: 'takenBack', at });
+  Object.assign(tables.rewards![0]!, { voided_at: null, redeemed_at: at });
+  expect(await liveSource.rewardEnd(REWARD)).toEqual({ how: 'used', at });
+  stop();
+  stopWatch();
+});
+
 it('stops asking about a reward when the code leaves the screen', async () => {
   jest.useFakeTimers();
   tables.rewards!.push(reward());

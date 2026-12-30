@@ -507,6 +507,20 @@ describe("the server's answers", () => {
     expect(peopleChanged).toHaveBeenCalledTimes(2);
   });
 
+  it('has everything read again after a share, also when its answer was lost', async () => {
+    const rpc = jest.fn();
+    const changed = jest.fn();
+    const friends = liveFriends({
+      client: () => ({ rpc }) as unknown as TypedSupabaseClient,
+      signedInUser: async () => 'me',
+      peopleChanged: jest.fn(),
+      changed,
+    });
+    rpc.mockResolvedValueOnce({ data: null, error: { code: '', message: 'no answer' } });
+    await expect(friends.share('v', [], [], 'r')).rejects.toBeTruthy();
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
   it('reads an order, and a refusal by its code and details', () => {
     const options = optionsOf({
       visit_id: 'v',

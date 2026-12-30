@@ -37,6 +37,10 @@ export type ScanOk = {
   maxDrinks: number;
   phoneMasked: string | null;
   memberSince: string | null;
+  /** Their newest visit here in the last hour, on the server's clock. Undefined: it did not say. */
+  lastVisit?: { at: string; drinks: number } | null;
+  /** The rewards they used here in the last hour. Undefined: it did not say. */
+  redeemed?: string[];
 };
 
 export type PassProblem =
@@ -194,6 +198,17 @@ function passProblem(data: Json): PassProblem | null {
   }
 }
 
+/** `last_visit` and `redeemed_rewards`, where the server says them. */
+function lately(data: Json): Pick<ScanOk, 'lastVisit' | 'redeemed'> {
+  const { last_visit: visit, redeemed_rewards: used } = data;
+  const at = isObject(visit) ? text(visit.at) : null;
+  const drinks = isObject(visit) ? whole(visit.drinks) : null;
+  return {
+    ...(visit === null ? { lastVisit: null } : at && drinks ? { lastVisit: { at, drinks } } : null),
+    ...(Array.isArray(used) ? { redeemed: used.flatMap((id) => text(id) ?? []) } : null),
+  };
+}
+
 export function parseScan(data: unknown): ScanResult {
   if (!isObject(data)) return UNREAD;
   const problem = passProblem(data);
@@ -211,6 +226,7 @@ export function parseScan(data: unknown): ScanResult {
     maxDrinks,
     phoneMasked: text(data.phone_masked),
     memberSince: text(data.member_since),
+    ...lately(data),
   };
 }
 
@@ -329,15 +345,20 @@ type Answer = { data: unknown; error: { code?: string | null } | null };
 /** How long the counter waits for an answer. A queue cannot wait for the phone to give up. */
 export const ANSWER_MS = 10_000;
 
-/** `late` is told what the server answered when that came after the counter had stopped waiting. */
+/**
+ * Then it stops the request: one that is still on its way could land after the barista read that
+ * nothing was added, and had added it again. `late` is for a request that cannot be stopped: it is
+ * told what the server answered after all.
+ */
 async function call<T>(
-  request: () => PromiseLike<Answer>,
+  request: (stop: AbortSignal) => PromiseLike<Answer>,
   parse: (data: unknown) => T,
   late?: (result: T | CallError) => void,
 ): Promise<T | CallError> {
+  const stop = new AbortController();
   const asked = (async (): Promise<T | CallError> => {
     try {
-      const { data, error } = await request();
+      const { data, error } = await request(stop.signal);
       return error ? { status: 'error', kind: counterErrorKind(error) } : parse(data);
     } catch {
       return NETWORK;
@@ -350,6 +371,7 @@ async function call<T>(
   const answer = await Promise.race([asked, waited]);
   clearTimeout(timer);
   if (answer) return answer;
+  stop.abort();
   if (late) void asked.then(late);
   return NETWORK;
 }
@@ -361,12 +383,11 @@ export function scanPass(
   payload: string,
 ): Promise<ScanResult> {
   return call(
-    () => source.rpc('staff_scan', { p_shift_token: shiftToken, p_payload: payload }),
+    (stop) => source.rpc('staff_scan', { p_shift_token: shiftToken, p_payload: payload }, stop),
     parseScan,
   );
 }
 
-/** Records one visit. The same code a second time returns the first result (`repeat`). */
 /** The digits a customer reads out for a reward. Uses nothing up. */
 export function scanDigits(
   source: CounterSource,
@@ -374,27 +395,27 @@ export function scanDigits(
   digits: string,
 ): Promise<DigitsResult> {
   return call(
-    () => source.rpc('staff_scan_digits', { p_shift_token: shiftToken, p_digits: digits }),
+    (stop) =>
+      source.rpc('staff_scan_digits', { p_shift_token: shiftToken, p_digits: digits }, stop),
     parseDigits,
   );
 }
 
+/** Records one visit. The same code a second time returns the first result (`repeat`). */
 export function recordVisit(
   source: CounterSource,
   shiftToken: string,
   payload: string,
   drinks: number,
-  late?: (result: RecordResult) => void,
 ): Promise<RecordResult> {
   return call<RecordResult>(
-    () =>
-      source.rpc('staff_record_visit', {
-        p_shift_token: shiftToken,
-        p_payload: payload,
-        p_drinks: drinks,
-      }),
+    (stop) =>
+      source.rpc(
+        'staff_record_visit',
+        { p_shift_token: shiftToken, p_payload: payload, p_drinks: drinks },
+        stop,
+      ),
     parseRecord,
-    late,
   );
 }
 
@@ -406,12 +427,12 @@ export function redeemReward(
   rewardId: string,
 ): Promise<RedeemResult> {
   return call(
-    () =>
-      source.rpc('staff_redeem_reward', {
-        p_shift_token: shiftToken,
-        p_payload: payload,
-        p_reward_id: rewardId,
-      }),
+    (stop) =>
+      source.rpc(
+        'staff_redeem_reward',
+        { p_shift_token: shiftToken, p_payload: payload, p_reward_id: rewardId },
+        stop,
+      ),
     parseRedeem,
   );
 }
@@ -431,7 +452,8 @@ export function undoVisit(
   visitId: string,
 ): Promise<UndoResult> {
   return call(
-    () => source.rpc('staff_undo_visit', { p_shift_token: shiftToken, p_visit_id: visitId }),
+    (stop) =>
+      source.rpc('staff_undo_visit', { p_shift_token: shiftToken, p_visit_id: visitId }, stop),
     parseUndo,
   );
 }

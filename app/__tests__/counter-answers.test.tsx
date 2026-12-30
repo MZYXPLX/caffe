@@ -11,6 +11,7 @@ import { CounterProvider } from '../src/lib/counterMode';
 import { haptics } from '../src/lib/haptics';
 import {
   digitsCopy,
+  NOT_YET_MS,
   settle,
   UNANSWERED_MS,
   unsureProblem,
@@ -59,6 +60,8 @@ const scanOf = (punches: number, rewards: object[] = [], more = {}) => ({
   already_recorded: false,
   max_drinks: 20,
   member_since: '2026-09-03T10:00:00+00:00',
+  last_visit: null,
+  redeemed_rewards: [],
   ...more,
 });
 const recorded = (punches: number, added: number, more = {}) => ({
@@ -70,6 +73,10 @@ const recorded = (punches: number, added: number, more = {}) => ({
   rewards_created: [],
   card: card(punches),
   ...more,
+});
+/** Their newest visit here, as the next scan says it. */
+const visited = (drinks: number, at = '2026-12-14T05:00:00.5+00:00') => ({
+  last_visit: { at, drinks },
 });
 const LOST: RpcAnswer = { error: { code: '' } };
 const STALE: RpcAnswer = { data: { status: 'invalid_pass', reason: 'code' } };
@@ -136,6 +143,11 @@ function later(answer: RpcAnswer) {
   });
   return { ask: () => wait, arrive: () => act(async () => give()) };
 }
+/** For each time a function was asked: whether the counter stopped the request. */
+const stopped = (fake: Awaited<ReturnType<typeof onShift>>, name: string) =>
+  fake.rpc.mock.calls.flatMap(([fn], i) =>
+    fn === name ? [fake.rpc.mock.results[i]!.value.stop?.aborted ?? null] : [],
+  );
 const recordings = (fake: Awaited<ReturnType<typeof onShift>>) =>
   fake.rpc.mock.calls.filter(([fn]) => fn === 'staff_record_visit').map(([, args]) => args);
 
@@ -153,7 +165,7 @@ describe('an Add with no answer', () => {
 
   it('is told by the next scan: on the card already', async () => {
     const fake = await onShift({
-      staff_scan: inTurn({ data: scanOf(4) }, { data: scanOf(0, [REWARD]) }),
+      staff_scan: inTurn({ data: scanOf(4) }, { data: scanOf(0, [REWARD], visited(2)) }),
       staff_record_visit: inTurn(LOST),
     });
     await scan();
@@ -183,8 +195,9 @@ describe('an Add with no answer', () => {
     await unlock();
     expect(screen.getByTestId('scanner-notice')).toHaveTextContent(/^No answer yet for Ayesha/);
     await scan(NEXT_PASS);
+    // A moment later the server may still be at work on it.
     expect(await screen.findByTestId('scan-earlier')).toHaveTextContent(
-      'The last try did not go through. The 1 punch is not on the card.',
+      'The 1 punch is not on the card yet.',
     );
     await press('scan-add');
     expect(await screen.findByText('1 punch added for Ayesha Rana')).toBeOnTheScreen();
@@ -209,11 +222,13 @@ describe('an Add with no answer', () => {
     );
   });
 
-  it('gives up waiting after 10 seconds, and shows the visit when its answer comes late', async () => {
+  it('stops the request after 10 seconds, so that it cannot land after the next scan', async () => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
     const success = jest.spyOn(haptics, 'success');
     const slow = later({ data: recorded(5, 1) });
-    await onShift({ staff_record_visit: slow.ask });
+    const again = later({ data: recorded(5, 1, { repeat: true }) });
+    const asks = [slow, again];
+    const fake = await onShift({ staff_record_visit: () => asks.shift()!.ask() });
     await scan();
     await fireEvent.press(await screen.findByTestId('scan-add'));
     success.mockClear();
@@ -222,11 +237,117 @@ describe('an Add with no answer', () => {
       jest.advanceTimersByTime(ANSWER_MS);
     });
     expect(await screen.findByTestId('scan-error')).toHaveTextContent(/^No answer/);
-    // Two asks are out now: whichever comes, it shows once and buzzes once.
+    expect(stopped(fake, 'staff_record_visit')).toEqual([true]);
+    // What was asked first says no more: the second ask has the answer, as an ordinary Add.
     await press('scan-add');
     await slow.arrive();
+    expect(screen.queryByTestId('punches-added')).toBeNull();
+    await again.arrive();
     expect(await screen.findByText('1 punch added for Ayesha Rana')).toBeOnTheScreen();
+    expect(screen.queryByTestId('added-repeat')).toBeNull();
     expect(success).toHaveBeenCalledTimes(1);
+    expect(stopped(fake, 'staff_record_visit')).toEqual([true, false]);
+  });
+
+  it('always says that another number was not added, however late the first answer comes', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+    const first = later({ data: recorded(5, 1) });
+    const second = later({ data: recorded(5, 1, { repeat: true }) });
+    const asks = [first, second];
+    await onShift({ staff_record_visit: () => asks.shift()!.ask() });
+    await scan();
+    await fireEvent.press(await screen.findByTestId('scan-add'));
+    await act(async () => {
+      jest.advanceTimersByTime(ANSWER_MS);
+    });
+    await screen.findByTestId('scan-error');
+    await press('drinks-more');
+    await press('drinks-more');
+    await press('scan-add');
+    await first.arrive();
+    await second.arrive();
+    expect(await screen.findByTestId('added-note')).toHaveTextContent(
+      /^The first try had gone through with 1 punch, so the 3 were not added\./,
+    );
+  });
+
+  it('is told by the visit when the punch has gone to a friend since', async () => {
+    const before = visited(3, '2026-12-14T04:40:00+00:00');
+    await onShift({
+      // One punch more, and one given away: the same number as before.
+      staff_scan: inTurn({ data: scanOf(4, [], before) }, { data: scanOf(4, [], visited(1)) }),
+      staff_record_visit: inTurn(LOST),
+    });
+    await scan();
+    await fireEvent.press(await screen.findByTestId('scan-add'));
+    await screen.findByTestId('scan-error');
+    await press('scan-cancel');
+    await scan(NEXT_PASS);
+    expect(await screen.findByTestId('scan-earlier')).toHaveTextContent(
+      'The last try went through: the 1 punch was added already.',
+    );
+  });
+
+  describe('for two customers', () => {
+    const OMAR = 'caffe1:d0000000-0000-4000-8000-000000000002:222222';
+    const omar = scanOf(2, [], {
+      customer: { display_name: 'Omar Sheikh' },
+      member_since: '2026-10-01T10:00:00+00:00',
+    });
+    const bothLost = async () => {
+      await onShift({
+        staff_scan: inTurn(
+          { data: scanOf(4) },
+          { data: omar },
+          { data: scanOf(5, [], visited(1)) },
+        ),
+        staff_record_visit: () => LOST,
+      });
+      for (const payload of [PASS, OMAR]) {
+        await scan(payload);
+        await fireEvent.press(await screen.findByTestId('scan-add'));
+        await screen.findByTestId('scan-error');
+        await press('scan-cancel');
+      }
+    };
+
+    it('remembers both', async () => {
+      await bothLost();
+      expect(screen.getByTestId('scanner-notice')).toHaveTextContent(
+        'No answer yet for Ayesha and Omar. Scan their codes again to see what went through.',
+      );
+      await scan(NEXT_PASS);
+      expect(await screen.findByTestId('scan-earlier')).toHaveTextContent(
+        'The last try went through: the 1 punch is on the card already.',
+      );
+    });
+
+    it('is not asked about again once a scan has told', async () => {
+      await bothLost();
+      await scan(NEXT_PASS);
+      await screen.findByTestId('scan-earlier');
+      await press('scan-cancel');
+      await press('counter-end-shift');
+      await unlock();
+      expect(screen.getByTestId('scanner-notice')).toHaveTextContent(/^No answer yet for Omar\./);
+    });
+
+    it('says whose try is not known when the shift ends while another is served', async () => {
+      await onShift({
+        staff_scan: inTurn({ data: scanOf(4) }, { data: omar }),
+        staff_record_visit: inTurn(LOST, { error: { code: 'CF003' } }),
+      });
+      for (const payload of [PASS, OMAR]) {
+        if (screen.queryByTestId('scan-cancel')) await press('scan-cancel');
+        await scan(payload);
+        await fireEvent.press(await screen.findByTestId('scan-add'));
+        if (payload === PASS) await screen.findByTestId('scan-error');
+      }
+      // Omar's did not go through, and that is known.
+      expect(await screen.findByText(counterCopy.shiftEndedFirst)).toBeOnTheScreen();
+      await unlock();
+      expect(screen.getByTestId('scanner-notice')).toHaveTextContent(/^No answer yet for Ayesha\./);
+    });
   });
 
   it('says that nothing was added when the server did answer', async () => {
@@ -245,7 +366,7 @@ describe('a Redeem with no answer', () => {
 
   it('says that the reward may have been used, and the next scan says that it was', async () => {
     await onShift({
-      staff_scan: inTurn(ready, { data: scanOf(0) }),
+      staff_scan: inTurn(ready, { data: scanOf(0, [], { redeemed_rewards: ['r1'] }) }),
       staff_redeem_reward: inTurn(LOST, STALE),
     });
     await scan();
@@ -257,6 +378,22 @@ describe('a Redeem with no answer', () => {
     await scan(NEXT_PASS);
     expect(await screen.findByTestId('scan-earlier')).toHaveTextContent(
       'The last try went through: 1 free drink was redeemed.',
+    );
+  });
+
+  it('is not taken for used when the reward went with its punches', async () => {
+    await onShift({
+      // They shared the order that had filled the card.
+      staff_scan: inTurn(ready, { data: scanOf(5) }),
+      staff_redeem_reward: inTurn(LOST),
+    });
+    await scan();
+    await fireEvent.press(await screen.findByTestId('scan-redeem'));
+    await screen.findByTestId('scan-error');
+    await press('scan-close');
+    await scan(NEXT_PASS);
+    expect(await screen.findByTestId('scan-earlier')).toHaveTextContent(
+      'The last try did not go through. The reward is no longer on their card.',
     );
   });
 
@@ -589,25 +726,56 @@ describe('what became of a try', () => {
     drinks: 9,
   };
 
-  it('is read off the card, over a full card and a new number of slots', () => {
-    const wider = { ...tried, card: { ...tried.card, newSlots: 8 } };
-    const now = read({ ...scanOf(7, [REWARD]), card: card(7, [REWARD], 8) });
-    expect(settle(wider, now, 1000)?.text).toMatch(/^The last try went through: the 9 punches/);
-    expect(settle(wider, before, 1000)?.text).toMatch(/^The last try did not go through/);
-    expect(settle(wider, read(scanOf(5)), 1000)?.text).toMatch(/^The card has changed/);
+  const LATE = NOT_YET_MS;
+  const now = (punches: number, more = {}, rewards: object[] = [], payload = NEXT_PASS) => ({
+    ...read(scanOf(punches, rewards, more)),
+    payload,
+  });
+  const text = (scan: ReturnType<typeof now>, at = LATE, of: Unanswered = tried) =>
+    settle(of, scan, at)?.text;
+
+  it('is read off their visits, whatever the number on the card', () => {
+    expect(text(now(1, visited(9), [REWARD]))).toMatch(/the 9 punches are on the card already\.$/);
+    expect(text(now(4, visited(9)))).toMatch(/the 9 punches were added already\.$/);
+    expect(text(now(4))).toMatch(/^The last try did not go through/);
+    // Another visit than the one that was tried, or a server that does not say.
+    expect(text(now(5, visited(1)))).toMatch(/^The card has changed/);
+    expect(text(now(4, { last_visit: undefined }))).toMatch(/^The card has changed/);
+  });
+
+  it('goes by the visit after the one that was there before', () => {
+    const seen = { ...tried, lastVisit: { at: '2026-12-14T04:40:00+00:00', drinks: 9 } };
+    expect(text(now(4, visited(9, seen.lastVisit.at)), LATE, seen)).toMatch(/did not go through/);
+    expect(text(now(4, visited(9, '2026-12-14T04:20:00+00:00')), LATE, seen)).toMatch(/did not/);
+    expect(text(now(4, visited(9)), LATE, seen)).toMatch(/went through/);
+  });
+
+  it('is not on the card "yet" for the first minute', () => {
+    expect(settle(tried, now(4), LATE - 1)).toMatchObject({
+      text: 'The 9 punches are not on the card yet.',
+      yet: true,
+    });
+    expect(settle(tried, now(4), LATE)?.yet).toBeUndefined();
+    const [reward] = read(scanOf(0, [REWARD])).card.rewards;
+    const { payload, at, customerName, memberSince, card: before } = tried;
+    const who = { payload, at, customerName, memberSince, card: before };
+    const redeem: Unanswered = { ...who, what: 'redeem', reward: reward! };
+    expect(text(now(0, {}, [REWARD]), 1000, redeem)).toBe('The reward is not used yet.');
+    expect(text(now(0, {}, [REWARD]), LATE, redeem)).toMatch(/The reward was not used\.$/);
   });
 
   it('is said of the same person only, and not for ever', () => {
-    const other = read(scanOf(4, [], { customer: { display_name: 'Hira Baig' } }));
-    expect(settle(tried, other, 1000)).toBeNull();
-    const namesake = read(scanOf(4, [], { member_since: '2026-01-01T00:00:00Z' }));
-    expect(settle(tried, namesake, 1000)).toBeNull();
-    expect(settle(tried, before, UNANSWERED_MS + 1)).toBeNull();
-    // Their first visit here made the card, so they had no date before it.
+    expect(settle(tried, now(4, { customer: { display_name: 'Hira Baig' } }), LATE)).toBeNull();
+    const elsewhere = 'caffe1:d0000000-0000-4000-8000-000000000009:111111';
+    const namesake = now(4, { member_since: '2026-01-01T00:00:00Z' }, [], elsewhere);
+    expect(settle(tried, namesake, LATE)).toBeNull();
+    // They signed in on a new phone.
+    expect(settle(tried, now(4, {}, [], elsewhere), LATE)).not.toBeNull();
+    expect(settle(tried, now(4), UNANSWERED_MS + 1)).toBeNull();
+    // Their first visit here made the card, so they had no date before it. Another newcomer is not them.
     const first = { ...tried, memberSince: null, card: read(scanOf(0)).card, drinks: 1 };
-    expect(settle(first, read(scanOf(1)), 1000)?.text).toMatch(
-      /the 1 punch is on the card already/,
-    );
+    expect(text(now(1, visited(1)), LATE, first)).toMatch(/the 1 punch is on the card already/);
+    expect(settle(first, now(1, visited(1), [], elsewhere), LATE)).toBeNull();
   });
 
   it('asks somebody who signed out to sign in again', () => {

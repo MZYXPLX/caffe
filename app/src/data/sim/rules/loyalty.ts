@@ -14,7 +14,7 @@ import {
   rewardTextOf,
   type BrandTerms,
 } from '../../invented';
-import { DAY_MS, MINUTE_MS, dayKey, dayStart, seasonKey, windowOf } from '../time';
+import { DAY_MS, HOUR_MS, MINUTE_MS, dayKey, dayStart, seasonKey, windowOf } from '../time';
 import { passCode } from '../../../lib/totp';
 import {
   brandById,
@@ -295,6 +295,14 @@ export function staffScan(
   if (done && done.undoneAt !== null) return { status: 'undone' };
 
   const card = cardOf(loyalty, pass.userId, brand.id);
+  // The last hour at this café, for a counter phone whose try got no answer (20270128160000).
+  const lately = (at: string | null) => at !== null && Date.parse(at) > now - HOUR_MS;
+  const last = liveVisitsAt(loyalty, pass.userId, shift.cafeId)
+    .filter((v) => v.drinks > 0 && lately(v.at))
+    .reduce<SimVisit | null>((a, b) => (a && Date.parse(a.at) >= Date.parse(b.at) ? a : b), null);
+  const redeemed = loyalty.rewards.filter(
+    (r) => r.userId === pass.userId && r.redeemedCafeId === shift.cafeId && lately(r.redeemedAt),
+  );
   const phone = people.accounts.find((a) => a.id === pass.userId)?.phone ?? null;
   return {
     status: 'ok',
@@ -308,6 +316,8 @@ export function staffScan(
     member_since: card?.joinedAt ?? null,
     xp_drinks_left: xpDrinksLeft(loyalty, pass.userId, shift.cafeId, now),
     first_visit: liveVisitsAt(loyalty, pass.userId, shift.cafeId).length === 0,
+    last_visit: last && { at: last.at, drinks: last.drinks },
+    redeemed_rewards: redeemed.map((r) => r.id),
   };
 }
 
