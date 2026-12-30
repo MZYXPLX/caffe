@@ -112,7 +112,12 @@ describe('the seed matches the boards', () => {
   });
 
   test('Home and the map read the same events', () => {
-    expect(homeOf(view)!.nextEvent!.id).toBe(TONIGHT);
+    expect(homeOf(view)!.event).toMatchObject({
+      id: TONIGHT,
+      community: { id: 'margin-notes' },
+      cafe: { id: 'juniper' },
+      hosting: false,
+    });
     const map = exploreOf(view).events;
     expect(map.find((e) => e.id === TONIGHT)).toMatchObject({ day: 0, going: 14, capacity: 20 });
     expect(map.find((e) => e.id === 'tuesday-boards')).toMatchObject({ going: 16, capacity: 16 });

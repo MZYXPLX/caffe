@@ -394,7 +394,7 @@ describe('Home', () => {
       rewards: [],
       cards: [],
       firstReward: null,
-      nextEvent: null,
+      event: null,
       challenge: null,
       challengeCount: 0,
       suggestion: null,

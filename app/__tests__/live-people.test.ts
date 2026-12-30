@@ -5,7 +5,7 @@ import { livePeople } from '../src/data/live/people';
 import type { TypedSupabaseClient } from '../src/lib/supabase';
 
 const ME = '11111111-1111-4111-8111-111111111111';
-const EMPTY = { prompts: [], choices: [], area: null, communities: [] };
+const EMPTY = { picture: null, prompts: [], choices: [], area: null, communities: [] };
 
 function setUp(answers: Record<string, unknown> = {}, error: object | null = null) {
   const rpc = jest.fn(async (name: string, _args?: object) => ({
@@ -29,12 +29,12 @@ function setUp(answers: Record<string, unknown> = {}, error: object | null = nul
 }
 
 it('reads a page with links that last a minute, and does not ask for them twice', async () => {
-  const photos = [{ id: 'p1', path: `${ME}/one.jpg` }];
+  const photos = [{ id: 'p1', path: `${ME}/one.jpg`, pile: 'activities' }];
   const { people, createSignedUrls, from } = setUp({
     my_page: { visibility: 'everyone', photos, ...EMPTY },
   });
   expect((await people.myPage())!.photos).toEqual([
-    { id: 'p1', uri: `https://files/${ME}/one.jpg` },
+    { id: 'p1', uri: `https://files/${ME}/one.jpg`, pile: 'activities' },
   ]);
   await people.myPage();
   expect(from).toHaveBeenCalledWith('person-photos');
@@ -44,18 +44,37 @@ it('reads a page with links that last a minute, and does not ask for them twice'
 
 it('uploads a photo to a new file of your own, then adds it', async () => {
   const { people, upload, rpc, peopleChanged } = setUp();
-  expect(await people.addPhoto({ uri: 'data:', bytes: new Uint8Array([1]) })).toEqual({ ok: true });
+  const photo = { uri: 'data:', bytes: new Uint8Array([1]) };
+  expect(await people.addPhoto(photo, 'activities')).toEqual({ ok: true });
   const path = upload.mock.calls[0]![0];
   expect(path).toMatch(
     new RegExp(`^${ME}/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.jpg$`),
   );
-  expect(rpc).toHaveBeenCalledWith('add_page_photo', { p_path: path });
+  expect(rpc).toHaveBeenCalledWith('add_page_photo', { p_path: path, p_pile: 'activities' });
   expect(peopleChanged).toHaveBeenCalledTimes(1);
+});
+
+it('reads the profile picture from its own bucket, and sends every photo with its pile', async () => {
+  const { people, from, createSignedUrls, rpc } = setUp({
+    my_page: { visibility: 'everyone', photos: [], ...EMPTY, picture: `${ME}/face.jpg` },
+  });
+  expect((await people.myPage())!.picture).toEqual({ uri: `https://files/${ME}/face.jpg` });
+  expect(from.mock.calls).toEqual([['verification-pictures']]);
+  expect(createSignedUrls).toHaveBeenCalledTimes(1);
+  await people.arrangePhotos({ coffee: ['p2'], activities: ['p1', 'p3'] });
+  expect(rpc).toHaveBeenLastCalledWith('arrange_page_photos', {
+    p_coffee: ['p2'],
+    p_activities: ['p1', 'p3'],
+  });
 });
 
 it('undoes a removal with the same file', async () => {
   const { people, rpc } = setUp({
-    my_page: { visibility: 'everyone', photos: [{ id: 'p1', path: 'one.jpg' }], ...EMPTY },
+    my_page: {
+      visibility: 'everyone',
+      photos: [{ id: 'p1', path: 'one.jpg', pile: 'coffee' }],
+      ...EMPTY,
+    },
   });
   await people.myPage();
   await people.removePhoto('p1');

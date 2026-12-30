@@ -19,7 +19,7 @@ import type {
   KnownEvent,
   EventRequest,
   JoinRequest,
-  NextEvent,
+  HomeEvent,
   OrganiserEvent,
   Place,
 } from '../types';
@@ -226,8 +226,8 @@ export function eventCardOf(event: EventJson, now: Date): EventCard {
   };
 }
 
-/** The next event the person is going to, for Home. */
-export async function nextEventAt(db: TypedSupabaseClient): Promise<NextEvent | null> {
+/** The next event the person is going to, for Home. Replaced by the server's own answer (my_home). */
+export async function homeEventAt(db: TypedSupabaseClient): Promise<HomeEvent | null> {
   const { data, error } = await db.rpc('my_events');
   if (error) throw error;
   const now = new Date();
@@ -238,12 +238,14 @@ export async function nextEventAt(db: TypedSupabaseClient): Promise<NextEvent | 
     ? {
         id: next.id,
         title: next.title,
-        community: next.community.name,
-        communityId: next.community.id,
+        community: { id: next.community.id, name: next.community.name },
         cafe: next.cafe,
+        place: null,
         startsAt: next.startsAt,
+        endsAt: next.endsAt,
         audience: next.audience,
         ...(next.dayOnly ? { dayOnly: true, verification: next.verification } : {}),
+        hosting: false,
       }
     : null;
 }

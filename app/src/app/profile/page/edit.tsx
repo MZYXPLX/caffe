@@ -91,15 +91,24 @@ export default function EditPageScreen() {
         error={error ?? gate.error}
         onBack={back}
         onAddPhoto={() => gate.addPhoto('edit')}
-        onRetryPhoto={() => upload && void addPagePhoto(upload.photo)}
+        onRetryPhoto={() => upload && void addPagePhoto(upload.photo, upload.pile)}
         onRemovePhoto={removePhoto}
         onOrder={(ids) =>
           void save({
+            // The first ones in the grid are the coffee pile's, as many as it had.
             apply: (now) => ({
               ...now,
-              photos: [...now.photos].sort((a, b) => placeOf(ids, a.id) - placeOf(ids, b.id)),
+              photos: [...now.photos]
+                .sort((a, b) => placeOf(ids, a.id) - placeOf(ids, b.id))
+                .map((photo, i) => ({ ...photo, pile: now.photos[i]!.pile })),
             }),
-            write: () => peopleData().orderPhotos(ids),
+            write: () => {
+              const coffee = page.photos.filter((p) => p.pile === 'coffee').length;
+              return peopleData().arrangePhotos({
+                coffee: ids.slice(0, coffee),
+                activities: ids.slice(coffee),
+              });
+            },
           })
         }
         onPrompt={({ key }) => router.push(`/profile/page/answer?prompt=${key}` as Href)}

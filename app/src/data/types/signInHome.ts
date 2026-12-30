@@ -1,6 +1,6 @@
 // Sign-in and Home (pages 6 and 7).
 import type { Cafe, Place } from './cafes';
-import type { NextEvent } from './communities';
+import type { EventAudience } from './communities';
 import type { Challenge, ChallengeSuggestion, Season } from './season';
 import type { KnownPunchCard, PunchCard, ReadyReward } from './wallet';
 
@@ -12,7 +12,32 @@ export type CounterInvite = {
   xpEarned: number;
 };
 
-/** Everything Home shows (canvas 2 and 2b). A part with nothing to show is null or empty. */
+/** The next event the person goes to or hosts (7.1, 7.36), until it ends. */
+export type HomeEvent = {
+  id: string;
+  title: string;
+  /** Its mark is found by the id (communityMarks.ts). */
+  community: { id: string; name: string };
+  cafe: Cafe;
+  /** Where the café is. Null when only the day is known. */
+  place: Place | null;
+  startsAt: string;
+  endsAt: string;
+  audience: EventAudience;
+  /**
+   * Only the day and the city or neighbourhood are known, as in EventCard: from a copy, or, with
+   * `verification`, because this person is not verified ("Verify to see where").
+   */
+  dayOnly?: boolean;
+  verification?: 'needed' | null;
+  /** They organise it, so there is no ticket: it opens the organiser's page of the event. */
+  hosting: boolean;
+};
+
+/**
+ * Everything Home shows (canvas 2 and 2b). A part with nothing to show is null or empty. Where the person
+ * is checked in, and which friends are out, is asked beside it and never kept (useCheckIn.ts).
+ */
 export type Home = {
   customer: { firstName: string; initials: string; area: string; newNotifications: number };
   /**
@@ -28,8 +53,10 @@ export type Home = {
   } | null;
   /** Null while only a copy is known. */
   rewards: ReadyReward[] | null;
-  nextEvent: NextEvent | null;
+  event: HomeEvent | null;
   cards: PunchCard[];
+  /** The first day (7.2): no card, visit, friend or event yet. */
+  newOnes: boolean;
   /** How far off the very first reward is, until one has been earned. */
   firstReward: { cafeName: string; punchesAway: number } | null;
   challenge: Challenge | null;

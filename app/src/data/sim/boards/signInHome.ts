@@ -2,11 +2,30 @@
 import { PUSHES_WORK } from '../../../lib/firstVersion';
 import { PHONE_CODES } from '../../../lib/phoneCodes';
 import { AYESHA, HINA, HIRA, MARGIN_NOTES } from '../../invented';
-import { playAsCustomer, setLocation, simSaveProfile, simSendCode, simSignOut } from '../actions';
+import {
+  playAsCustomer,
+  setLocation,
+  setTimeOfDay,
+  simSaveProfile,
+  simSendCode,
+  simSignInWith,
+  simSignOut,
+} from '../actions';
+import { counterScanPass } from '../counter';
 import { SIM_LINKS } from '../roleLinks';
 import { changePerson } from '../rules/person';
 import { currentWorld, updateWorld } from '../store';
-import { board, fresh, none, type BoardRoute, type BoardSection } from './kit';
+import { checkedIn, friendsAt } from './atCafes';
+import {
+  board,
+  fresh,
+  GROVE,
+  minutes,
+  none,
+  SPOT,
+  type BoardRoute,
+  type BoardSection,
+} from './kit';
 
 /** Hira's counter invite, as the WhatsApp link opens it. */
 function hiraInvite(): string {
@@ -17,6 +36,32 @@ function hiraInvite(): string {
 }
 
 const home = (): BoardRoute => ({ pathname: '/home', tab: true });
+
+/** Ayesha is at a café without friends there and has checked in; her friends do not see it. */
+async function hereAt(cafeId: string, clock = minutes(14, 30)) {
+  await setLocation({ kind: 'cafe', cafeId });
+  await setTimeOfDay(clock);
+  await friendsAt('', 0);
+  await checkedIn(cafeId, false);
+}
+
+/** 7.36: seven in the evening, away from a café, with nobody out. The October read starts at nine. */
+async function readTonight(hosting: boolean) {
+  await setLocation(SPOT);
+  await setTimeOfDay(minutes(19));
+  await friendsAt('', 0);
+  if (!hosting) return;
+  updateWorld(({ communities }) => ({
+    communities: {
+      ...communities,
+      roles: [
+        ...communities.roles,
+        { communityId: MARGIN_NOTES, userId: AYESHA.id, role: 'cohost' as const },
+      ],
+      rsvps: communities.rsvps.filter((r) => r.userId !== AYESHA.id),
+    },
+  }));
+}
 
 /** Signed out, so the invite's sign-in runs as it would on Hira's own phone. */
 const signedOut = () => simSignOut();
@@ -144,6 +189,36 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
     boards: [
       board('7.1 Home, a returning customer', none, home),
       board('7.2 Home, the first day', () => playAsCustomer(HIRA.id), home),
+      board('7.1 Home, checked in at a café', () => hereAt(GROVE), home),
+      board(
+        '7.2 Home, somebody new',
+        async () => {
+          await simSignOut();
+          await setLocation(SPOT);
+          await simSignInWith('google');
+        },
+        home,
+      ),
+      board(
+        '7.35 Home, an ordinary evening',
+        async () => {
+          await setLocation(SPOT);
+          await setTimeOfDay(minutes(17, 30));
+          await friendsAt(GROVE, 1);
+        },
+        home,
+      ),
+      board('7.36 Home, your event is tonight', () => readTonight(false), home),
+      board('7.36 Home, an event you host', () => readTonight(true), home),
+      board(
+        '7.38 Home, after your card is full',
+        async () => {
+          await hereAt(GROVE);
+          await counterScanPass(GROVE, 2);
+        },
+        home,
+      ),
+      board('7.39 Home, at a café without a punch card', () => hereAt('fernhouse'), home),
       // The map's start place: Grove 4 min, Lantern 9 min, as on the board.
       board('7.1 Home, not near a café', () => setLocation({ kind: 'spot' }), home),
       board('7.1 Home, nobody signed in', signedOut, home),
