@@ -2,14 +2,13 @@
 // becomes the shared event button (board 3.7, 12.7).
 import { failedText } from '../../lib/connection';
 import type { EventCard, EventPage, ManagedNeed } from '../../data';
-import { clock, dayMonth, daysBetween, longDay } from '../../lib/dates';
+import { clock, dayMonth, daysBetween, longDay, shortDay } from '../../lib/dates';
 import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
 import { EVENT_TICKETS } from '../../lib/eventTickets';
 import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
+import { lahore } from '../../lib/lahore';
 import { rupees } from '../../lib/rupees';
 import type { EventButtonState } from '../ui/EventButton';
-
-const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** "9 to 11 pm", or "11 am to 1 pm" across noon. */
 export function timeRange(start: Date, end: Date): string {
@@ -26,7 +25,7 @@ function dayText(start: Date, now: Date): string {
   const days = daysBetween(now, start);
   if (days === 0) return 'today';
   if (days === 1) return 'tomorrow';
-  return `${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
+  return shortDay(start);
 }
 const capital = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
 
@@ -34,10 +33,10 @@ const capital = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
 export function shortWhen(start: Date, now: Date, dayOnly = false): string {
   if (dayOnly) return capital(dayText(start, now));
   const days = daysBetween(now, start);
-  if (days === 0) return `${start.getHours() >= 17 ? 'Tonight' : 'Today'} ${clock(start)}`;
+  if (days === 0) return `${lahore(start).hour >= 17 ? 'Tonight' : 'Today'} ${clock(start)}`;
   if (days === 1) return `Tomorrow ${clock(start)}`;
-  if (days > 1 && days < 7) return `${SHORT_DAYS[start.getDay()]} ${clock(start)}`;
-  return `${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
+  if (days > 1 && days < 7) return `${shortDay(start).slice(0, 3)} ${clock(start)}`;
+  return shortDay(start);
 }
 
 /** Whether someone waits in a community you organise: the line is then in the caution colour. */
@@ -49,7 +48,7 @@ export const needsYou = (need: ManagedNeed | undefined): boolean => need !== und
  */
 export function whenLine(event: HasDay & Pick<EventCard, 'endsAt'>, long = false): string {
   const start = new Date(event.startsAt);
-  const day = long ? longDay(start) : `${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
+  const day = long ? longDay(start) : shortDay(start);
   if (event.dayOnly) return day;
   return `${day} · ${timeRange(start, new Date(event.endsAt))}`;
 }

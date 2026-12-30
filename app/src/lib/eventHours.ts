@@ -3,6 +3,8 @@
 // confirmed never stop an event. The project owner may change it later (events outside opening hours),
 // so change it here and nowhere else.
 
+import { lahore, lahoreMidnight } from './lahore';
+
 const MINUTE_MS = 60_000;
 
 /** Opening hours in minutes after midnight; `closes` past 24 hours runs into the next day. */
@@ -18,18 +20,12 @@ export type CafeHours = {
   hoursConfirmed?: boolean;
 };
 
-/** Midnight at the start of the day `ms` falls in, in the phone's time zone. */
-function dayStart(ms: number): number {
-  const d = new Date(ms);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-}
-
 /** The hours on the day `ms` falls in: empty on a closed day, null where any time will do. */
 export function hoursOn(cafe: CafeHours, ms: number): { opens: number; closes: number }[] | null {
   if (cafe.hoursConfirmed === false) return null;
   if (!cafe.week) return [cafe];
   if (cafe.week.every((day) => day.length === 0)) return null;
-  return cafe.week[new Date(ms).getDay()]!;
+  return cafe.week[lahore(ms).day]!;
 }
 
 /**
@@ -39,8 +35,8 @@ export function hoursOn(cafe: CafeHours, ms: number): { opens: number; closes: n
  */
 export function insideHours(cafe: CafeHours, startsAt: number, endsAt: number): boolean {
   if (endsAt <= startsAt) return false;
-  const day = dayStart(startsAt);
-  const days = cafe.week ? [day, dayStart(day - 1)] : [day];
+  const day = lahoreMidnight(startsAt);
+  const days = cafe.week ? [day, lahoreMidnight(startsAt, -1)] : [day];
   return days.some((from) => {
     const hours = hoursOn(cafe, from);
     return (

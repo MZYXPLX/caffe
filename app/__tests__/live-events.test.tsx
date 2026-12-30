@@ -15,6 +15,7 @@ import { weekHoursOf } from '../src/data/live/eventLife';
 import { liveSource } from '../src/data/live/source';
 import { hasCard } from '../src/lib/cafe';
 import { insideHours } from '../src/lib/eventHours';
+import { lahoreMoment } from '../src/lib/lahore';
 import { selected, type InnerFilter } from '../testing/embeds';
 import { eventItem, lockedItem } from '../testing/eventItems';
 import { wholeEvent } from '../testing/wholeEvent';
@@ -724,7 +725,7 @@ it('tells every screen after a write, and not when nothing was saved', async () 
 });
 
 it('keeps an event inside the hours of its own day', () => {
-  const at = (day: number, hour: number) => new Date(2027, 0, day, hour).getTime();
+  const at = (day: number, hour: number) => lahoreMoment(2027, 0, day, hour);
   // Monday 4 January 2027, with Friday night running past midnight.
   const week = weekHoursOf({ mon: [['09:00', '17:00']], fri: [['18:00', '02:00']] });
   const cafe = { opens: 0, closes: 0, week };

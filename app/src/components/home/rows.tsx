@@ -9,6 +9,7 @@ import { walkText } from '../../lib/cafe';
 import { clock, daysBetween, shortDay } from '../../lib/dates';
 import { EVENT_TICKETS } from '../../lib/eventTickets';
 import type { HomeReward } from '../../lib/homeFirst';
+import { lahore } from '../../lib/lahore';
 import { borderWidth, colors, space, tapTarget } from '../../theme';
 import { shortWhen } from '../communities/format';
 import {
@@ -79,7 +80,7 @@ export function whenText(event: HomeEvent, now: Date): string {
   const days = daysBetween(now, start);
   const day =
     days === 0
-      ? start.getHours() >= 17
+      ? lahore(start).hour >= 17
         ? 'Tonight'
         : 'Today'
       : days === 1

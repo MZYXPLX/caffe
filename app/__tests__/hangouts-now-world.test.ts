@@ -10,6 +10,7 @@ import { SIM_MEETING_TERMS } from '../src/data/sim/rules/pages';
 import { FRIEND_NOW, STRANGER_NOW } from '../src/data/sim/seed/hangouts';
 import { forgetWorldForTests, resetWorld, updateWorld } from '../src/data/sim/store';
 import { HOUR_MS } from '../src/data/sim/time';
+import { lahoreMoment } from '../src/lib/lahore';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
 
@@ -24,7 +25,10 @@ const MINE = 'hangout-mine';
 const start = (id = 'mine', checkInId = 'here') => hangouts.startNow({ id, checkInId, ...first });
 
 beforeEach(async () => {
-  jest.useFakeTimers({ now: new Date(2026, 11, 15, 15), doNotFake: ['nextTick', 'setImmediate'] });
+  jest.useFakeTimers({
+    now: new Date(lahoreMoment(2026, 11, 15, 15)),
+    doNotFake: ['nextTick', 'setImmediate'],
+  });
   forgetWorldForTests();
   await loadWorld();
   await resetWorld();

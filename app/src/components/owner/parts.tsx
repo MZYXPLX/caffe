@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { WeekFigure } from '../../data';
 import { dayMonth } from '../../lib/dates';
+import { lahore } from '../../lib/lahore';
 import {
   borderWidth,
   circle,
@@ -31,15 +32,15 @@ import { Body, Icon, Text } from '../ui';
 
 const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-export const shortDay = (date: Date) => SHORT_DAYS[date.getDay()]!;
+export const shortDay = (date: Date) => SHORT_DAYS[lahore(date).day]!;
 
 /** "Sat 31 Oct". */
 export const dayLine = (date: Date) => `${shortDay(date)} ${dayMonth(date)}`;
 
 /** "Fri 23 to Thu 29 Oct", or "Fri 27 Nov to Thu 3 Dec" across a month. */
 export function rangeLine(from: Date, to: Date): string {
-  const sameMonth = from.getMonth() === to.getMonth();
-  const start = sameMonth ? `${shortDay(from)} ${from.getDate()}` : dayLine(from);
+  const sameMonth = lahore(from).month === lahore(to).month;
+  const start = sameMonth ? `${shortDay(from)} ${lahore(from).date}` : dayLine(from);
   return `${start} to ${dayLine(to)}`;
 }
 

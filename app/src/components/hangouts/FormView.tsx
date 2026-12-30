@@ -87,11 +87,7 @@ const STEPS = 192;
 const NEAR = 4;
 
 const HALF_HOURS = Array.from({ length: 48 }, (_, i) => i * 30);
-/** By the calendar, so that it stays the same time of day whatever the clocks do. */
-export const momentOf = (day: number, time: number) => {
-  const d = new Date(day);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, time).getTime();
-};
+export const momentOf = (day: number, time: number) => day + time * 60_000;
 const TO_COME = 'Pick a time that is still to come';
 /** From here on the title says how much room is left, so that it does not just stop. */
 const NEARLY_FULL = 50;
@@ -658,8 +654,8 @@ export function nearestFirst(cafes: readonly MapCafe[]): MapCafe[] {
 
 /** The day of a moment, and its minutes, for the form. */
 export const whenFields = (startsAt: string): Pick<HangoutFields, 'day' | 'time'> => {
-  const at = new Date(startsAt);
-  return { day: midnight(at.getTime()), time: at.getHours() * 60 + at.getMinutes() };
+  const at = Date.parse(startsAt);
+  return { day: midnight(at), time: (at - midnight(at)) / 60_000 };
 };
 
 function Choice({

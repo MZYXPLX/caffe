@@ -19,6 +19,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { OrganiserEvent } from '../../data';
 import { clock, daysBetween } from '../../lib/dates';
 import { EVENT_TICKETS } from '../../lib/eventTickets';
+import { lahore } from '../../lib/lahore';
 import { borderWidth, colors, space, tapTarget } from '../../theme';
 import { AskSheet } from '../communities/parts';
 import { timeRange } from '../communities/format';
@@ -77,7 +78,7 @@ function whenSpoken(startsAt: string, now: number): string {
   const start = new Date(startsAt);
   const days = daysBetween(new Date(now), start);
   const at = clock(start);
-  if (days === 0) return `${start.getHours() >= 17 ? 'tonight' : 'today'} at ${at}`;
+  if (days === 0) return `${lahore(start).hour >= 17 ? 'tonight' : 'today'} at ${at}`;
   if (days === 1) return `tomorrow at ${at}`;
   return `on ${shortDay(startsAt)} at ${at}`;
 }

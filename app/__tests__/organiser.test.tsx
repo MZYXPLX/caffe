@@ -20,6 +20,7 @@ import { postEvent, timeProblem } from '../src/data/sim/rules/communities';
 import { currentWorld } from '../src/data/sim/store';
 import { getAppEnv } from '../src/lib/appEnv';
 import { insideHours } from '../src/lib/eventHours';
+import { lahoreMoment } from '../src/lib/lahore';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
@@ -77,7 +78,7 @@ const JUNIPER = 'juniper';
 
 describe('the café hours rule, kept in one place (13.5, D73)', () => {
   const cafe = { opens: 8 * 60, closes: 23 * 60 };
-  const day = new Date(2026, 11, 20).getTime();
+  const day = lahoreMoment(2026, 11, 20);
 
   it('allows an event inside the hours and refuses one outside', () => {
     expect(insideHours(cafe, day + 21 * HOUR, day + 23 * HOUR)).toBe(true);

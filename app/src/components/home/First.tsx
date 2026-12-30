@@ -6,6 +6,7 @@ import { EVENT_TICKETS } from '../../lib/eventTickets';
 import { lastFirst, type HomeFirst } from '../../lib/homeFirst';
 import { hutTone, rewardReady } from '../../lib/map/cafes';
 import { daysBetween } from '../../lib/dates';
+import { lahore } from '../../lib/lahore';
 import { timeRange } from '../communities/format';
 import type { BeingHere } from '../checkIn/useBeingHere';
 import { FirstDay } from './FirstDay';
@@ -17,7 +18,7 @@ import type { HomeLinks } from './links';
 export function tonightWord(event: Pick<HomeEvent, 'startsAt'>, now: Date): string {
   const start = new Date(event.startsAt);
   if (start <= now || daysBetween(now, start) < 0) return 'on now';
-  return start.getHours() >= 17 ? 'tonight' : 'today';
+  return lahore(start).hour >= 17 ? 'tonight' : 'today';
 }
 
 export function First({

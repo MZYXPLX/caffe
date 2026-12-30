@@ -1,6 +1,7 @@
 // Boards of page 14 (Café owner), each labelled by its number on the sheet (design/BOARDS.md).
 // Hina owns Grove Coffee and is signed in on her own phone with her own number: no PIN. Second
 // Draft has asked to hold its Sunday writing hours at Grove, as board 14.3 draws it.
+import { lahore } from '../../../lib/lahore';
 import { HINA, STAFF } from '../../invented';
 import { playAsCustomer } from '../actions';
 import { worldNow } from '../counter';
@@ -67,7 +68,7 @@ async function secondDraftAsks(): Promise<string> {
   const world = await loadWorld();
   const now = worldNow(world);
   let day = dayStart(now) + 7 * DAY_MS;
-  while (new Date(day).getDay() !== 0) day += DAY_MS;
+  while (lahore(day).day !== 0) day += DAY_MS;
   let eventId = '';
   updateWorld(({ communities }) => {
     const done = postEvent(
@@ -100,7 +101,7 @@ async function secondDraftAsks(): Promise<string> {
 async function tuesdayBoardsAsks() {
   const now = worldNow(await loadWorld());
   let day = dayStart(now) + 7 * DAY_MS;
-  while (new Date(day).getDay() !== 0) day += DAY_MS;
+  while (lahore(day).day !== 0) day += DAY_MS;
   updateWorld(({ communities }) => {
     const done = postEvent(
       communities,

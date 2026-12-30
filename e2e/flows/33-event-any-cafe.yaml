@@ -38,7 +38,9 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: event-button, text: 'Join the waitlist'}
     timeout: 60000
-- assertVisible: 'All [0-9]+ places are taken'
+# What the button is about stands at the end of the page.
+- scrollUntilVisible:
+    element: 'All [0-9]+ places are taken'
 - tapOn: {id: event-button, text: 'Join the waitlist'}
 - extendedWaitUntil:
     visible: "You're [0-9]+(st|nd|rd|th) on the waitlist"

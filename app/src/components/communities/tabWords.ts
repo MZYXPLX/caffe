@@ -2,6 +2,7 @@
 // somebody not verified or in a saved copy, it is never "tonight": the word would say something about the time.
 import type { CommunityRow, EventCard, ManagedNeed } from '../../data';
 import { clock, daysBetween, shortDay } from '../../lib/dates';
+import { lahore } from '../../lib/lahore';
 import { needsYou, timeRange, weekStatus } from './format';
 
 /** From this hour an event of today is tonight's. */
@@ -15,7 +16,7 @@ const capital = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
 function dayWord({ startsAt, dayOnly }: Day, now: Date): string {
   const start = new Date(startsAt);
   const days = daysBetween(now, start);
-  if (days === 0) return !dayOnly && start.getHours() >= TONIGHT ? 'tonight' : 'today';
+  if (days === 0) return !dayOnly && lahore(start).hour >= TONIGHT ? 'tonight' : 'today';
   return days === 1 ? 'tomorrow' : shortDay(start);
 }
 

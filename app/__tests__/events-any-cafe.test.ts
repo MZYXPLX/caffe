@@ -30,12 +30,12 @@ import { HOUR_MS } from '../src/data/sim/time';
 import type { World } from '../src/data/sim/types';
 import type { EventPage } from '../src/data/types';
 import { hasCard } from '../src/lib/cafe';
+import { lahoreMoment } from '../src/lib/lahore';
 import { wholeEvent } from '../testing/wholeEvent';
 import { BOARD_START, homeView } from '../testing/world';
 
 const NOW = BOARD_START;
-const at = (hour: number, minute = 0, days = 0) =>
-  new Date(2026, 11, 15 + days, hour, minute).getTime();
+const at = (hour: number, minute = 0, days = 0) => lahoreMoment(2026, 11, 15 + days, hour, minute);
 
 const MN = 'margin-notes';
 const TONIGHT = 'margin-notes';

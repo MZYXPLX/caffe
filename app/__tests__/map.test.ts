@@ -65,6 +65,7 @@ import {
   streetWindow,
 } from '../src/lib/map/streets';
 import { besideShift } from '../src/components/map/ScrollMap';
+import { lahoreMoment } from '../src/lib/lahore';
 import { colors, mixColor, STREET_INK } from '../src/theme';
 import { boardExplore } from '../testing/world';
 
@@ -78,7 +79,7 @@ const cafe = (id: string) => data.cafes.find((c) => c.id === id)!;
 const ids = (cafes: { id: string }[]) => cafes.map((c) => c.id);
 const at = (hour: number, minute = 0) => hour * 60 + minute;
 /** A Monday, so "later this week" days have fixed names. */
-const MONDAY = new Date(2026, 11, 14);
+const MONDAY = new Date(lahoreMoment(2026, 11, 14));
 
 describe('the order up the map', () => {
   it('stands the nearest café at the front with location on (canvas 3a)', () => {

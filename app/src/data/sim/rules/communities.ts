@@ -22,6 +22,7 @@
 // Nothing here keeps state: each takes the part (and what else it reads) and returns it changed.
 import { hasCard } from '../../../lib/cafe';
 import { insideHours } from '../../../lib/eventHours';
+import { lahore, lahoreMoment } from '../../../lib/lahore';
 import type { PageInput, Posted } from '../../communityTypes';
 import { BRANDS, CITY_CAFES, STAFF } from '../../invented';
 import { DAY_MS, HOUR_MS, MINUTE_MS, dayKey, dayStart, minutesOfDay, seasonKey } from '../time';
@@ -732,9 +733,8 @@ export function timeProblem(cafeId: string, startsAt: number, endsAt: number, no
 const capacityOk = (n: number) => Number.isInteger(n) && n >= CAPACITY_MIN && n <= CAPACITY_MAX;
 
 function addMonths(ms: number, months: number): number {
-  const date = new Date(ms);
-  date.setMonth(date.getMonth() + months);
-  return date.getTime();
+  const { year, month, date, hour, minute } = lahore(ms);
+  return lahoreMoment(year, month + months, date, hour, minute);
 }
 
 /** What posting it answered, also when the same form comes again. */

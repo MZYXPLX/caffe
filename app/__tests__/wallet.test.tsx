@@ -24,6 +24,7 @@ import type { Brand, CardVisit } from '../src/data/types';
 import { getAppEnv } from '../src/lib/appEnv';
 import { windowAt } from '../src/lib/checkIn';
 import { haptics } from '../src/lib/haptics';
+import { lahoreMoment } from '../src/lib/lahore';
 import {
   brandAreas,
   cardFace,
@@ -92,7 +93,7 @@ jest.mock('../src/components/ui/QrCode', () => {
 const reduceMotion = jest.mocked(AccessibilityInfo.isReduceMotionEnabled);
 
 /** 15 Dec 2026, 10 am on the phone: the boards' "since 3 Sep" and "24 Oct" fall from here. */
-const NOW = new Date(2026, 11, 15, 10, 0);
+const NOW = new Date(lahoreMoment(2026, 11, 15, 10, 0));
 /** Twelve seconds into a code window: "Changes in 0:18". */
 const OPENED_AT = NOW.getTime() + 12_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -206,23 +207,31 @@ describe('Rewards expire (CLAUDE.md "Rewards")', () => {
   });
 
   it('drops expired rewards and puts the one that expires first at the front', () => {
-    const later = reward('later', new Date(2026, 11, 30));
-    const soon = reward('soon', new Date(2026, 11, 18));
-    const gone = reward('gone', new Date(2026, 11, 15, 9, 59));
+    const later = reward('later', new Date(lahoreMoment(2026, 11, 30)));
+    const soon = reward('soon', new Date(lahoreMoment(2026, 11, 18)));
+    const gone = reward('gone', new Date(lahoreMoment(2026, 11, 15, 9, 59)));
     expect(readyRewards([later, gone, soon], NOW).map((r) => r.id)).toEqual(['soon', 'later']);
   });
 
   it('says when a reward expires from 7 days before, and not until then', () => {
     expect(EXPIRY_NOTICE_DAYS).toBe(7);
     const notice = (expires: Date) => expiryNotice(expires, NOW);
-    expect(notice(new Date(2026, 11, 22, 10, 1))).toBeNull();
-    expect(notice(new Date(2026, 11, 22, 10, 0))).toBe('Expires in 7 days, on 22 Dec');
-    expect(notice(new Date(2026, 11, 20, 18, 10))).toBe('Expires in 5 days, on 20 Dec');
-    expect(notice(new Date(2026, 11, 16, 18, 10))).toBe('Expires tomorrow at 6:10\u00a0pm');
-    expect(notice(new Date(2026, 11, 15, 18, 10))).toBe('Expires today at 6:10\u00a0pm');
+    expect(notice(new Date(lahoreMoment(2026, 11, 22, 10, 1)))).toBeNull();
+    expect(notice(new Date(lahoreMoment(2026, 11, 22, 10, 0)))).toBe(
+      'Expires in 7 days, on 22 Dec',
+    );
+    expect(notice(new Date(lahoreMoment(2026, 11, 20, 18, 10)))).toBe(
+      'Expires in 5 days, on 20 Dec',
+    );
+    expect(notice(new Date(lahoreMoment(2026, 11, 16, 18, 10)))).toBe(
+      'Expires tomorrow at 6:10\u00a0pm',
+    );
+    expect(notice(new Date(lahoreMoment(2026, 11, 15, 18, 10)))).toBe(
+      'Expires today at 6:10\u00a0pm',
+    );
     // Once expired it is gone from Wallet, so it says nothing.
-    expect(notice(new Date(2026, 11, 15, 9, 0))).toBeNull();
-    expect(expiryNotice(new Date(2026, 11, 20, 18, 10), NOW, 'Reward expires')).toBe(
+    expect(notice(new Date(lahoreMoment(2026, 11, 15, 9, 0)))).toBeNull();
+    expect(expiryNotice(new Date(lahoreMoment(2026, 11, 20, 18, 10)), NOW, 'Reward expires')).toBe(
       'Reward expires in 5 days, on 20 Dec',
     );
   });
@@ -251,7 +260,7 @@ describe('Where a reward is used (D48)', () => {
   it('names the café of each visit on a chain card, and not on a single café', () => {
     const visit: CardVisit = {
       id: 'v',
-      at: new Date(2026, 9, 24, 8, 40).toISOString(),
+      at: new Date(lahoreMoment(2026, 9, 24, 8, 40)).toISOString(),
       punches: 2,
       by: 'Bilal',
       joined: false,
@@ -377,8 +386,8 @@ describe('Wallet words (canvas 8a to 8d)', () => {
     expect(visitDetail(grove!.history[0]!, grove!.brand)).toBe('24 Oct, 8:40\u00a0am · by Bilal');
     expect(visitTitle(ferrowCard!.history[0]!)).toBe('1 punch · joined at the counter');
     expect(filledText(NOW, NOW)).toBe('Card full today');
-    expect(filledText(new Date(2026, 11, 14, 18), NOW)).toBe('Card full yesterday');
-    expect(filledText(new Date(2026, 9, 24), NOW)).toBe('Card full on 24 Oct');
+    expect(filledText(new Date(lahoreMoment(2026, 11, 14, 18)), NOW)).toBe('Card full yesterday');
+    expect(filledText(new Date(lahoreMoment(2026, 9, 24)), NOW)).toBe('Card full on 24 Oct');
   });
 
   it('leads each card, reward and code to its route', () => {

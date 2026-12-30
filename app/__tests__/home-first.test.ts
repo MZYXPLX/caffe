@@ -3,10 +3,11 @@
 import type { Explore, HomeEvent, MapCafe, PunchCard, ReadyReward } from '../src/data';
 import type { CheckIn, FriendAtCafe } from '../src/data/types/checkIn';
 import { cafeNearHome, homeFirst, homeRewards, homeRows, isTonight } from '../src/lib/homeFirst';
+import { lahoreMoment } from '../src/lib/lahore';
 
-const NOW = new Date(2026, 9, 29, 14, 30);
+const NOW = new Date(lahoreMoment(2026, 9, 29, 14, 30));
 const at = (hour: number, minute = 0, day = 29) =>
-  new Date(2026, 9, day, hour, minute).toISOString();
+  new Date(lahoreMoment(2026, 9, day, hour, minute)).toISOString();
 
 const HERE_PLACE = { lat: 31.5, lon: 74.34 };
 /** So many metres north of where the person is. */

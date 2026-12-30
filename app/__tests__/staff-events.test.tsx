@@ -10,6 +10,7 @@ import { forgetWorldForTests, updateWorld } from '../src/data/sim/store';
 import { getAppEnv } from '../src/lib/appEnv';
 import { AuthProvider } from '../src/lib/auth';
 import { CounterProvider } from '../src/lib/counterMode';
+import { lahoreMoment } from '../src/lib/lahore';
 import { answerByLine, requestWhen } from '../src/lib/staffEvents';
 import { openBoard, punchesOf } from '../testing/world';
 
@@ -113,10 +114,10 @@ describe('event requests on the counter phone (17.1)', () => {
   }
 
   it('words the time and the deadline', () => {
-    const start = new Date(2026, 9, 29, 21, 0).toISOString();
-    const end = new Date(2026, 9, 29, 23, 0).toISOString();
+    const start = new Date(lahoreMoment(2026, 9, 29, 21, 0)).toISOString();
+    const end = new Date(lahoreMoment(2026, 9, 29, 23, 0)).toISOString();
     expect(requestWhen(start, end)).toBe('Thu 29 Oct · 9 to 11\u00a0pm');
-    expect(answerByLine(new Date(2026, 9, 24, 18, 0).toISOString())).toBe(
+    expect(answerByLine(new Date(lahoreMoment(2026, 9, 24, 18, 0)).toISOString())).toBe(
       'Answer by Sat 24 Oct, 6\u00a0pm, or the request lapses.',
     );
   });

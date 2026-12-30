@@ -2,6 +2,7 @@
 // the Events filter on the map, 5.6 to 5.8). Every community, person and event here is made up.
 // Days count from the world's today (0 is today); times are minutes after midnight.
 import { monthName } from '../../lib/dates';
+import { lahore, lahoreMidnight } from '../../lib/lahore';
 import type { MapEvent } from '../types';
 import { groveCoffee, juniper, lantern, oakline } from './cafes';
 import { at } from './places';
@@ -201,9 +202,9 @@ export type EventPlan = {
 export function planDay(day: EventPlan['day'], start: Date): number {
   if (typeof day === 'number') return day;
   for (let d = day.from; d <= (day.upTo ?? day.from + 62); d++) {
-    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + d);
-    if (date.getDay() !== day.weekday) continue;
-    if (day.firstOfMonth && date.getDate() > 7) continue;
+    const at = lahore(lahoreMidnight(start, d));
+    if (at.day !== day.weekday) continue;
+    if (day.firstOfMonth && at.date > 7) continue;
     return d;
   }
   return day.otherwise ?? day.from;

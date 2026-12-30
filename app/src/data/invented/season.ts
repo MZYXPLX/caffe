@@ -1,11 +1,13 @@
 // Invented seasons and challenges (page 11): the challenges every season has, the names on the
 // board around Ayesha, the field of later seasons, and the history from before the world began.
 // The names are made up; none is a real person.
+import { lahore, lahoreMoment } from '../../lib/lahore';
 import type { ChallengeSuggestion } from '../types';
 
 /** Midnight at the end of the month `now` is in. */
 export function endOfMonth(now: Date): string {
-  return new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59).toISOString();
+  const { year, month } = lahore(now);
+  return new Date(lahoreMoment(year, month + 1, 0, 23, 59)).toISOString();
 }
 
 /** What a challenge counts, from the visits of one person in one season. */
@@ -139,7 +141,7 @@ const monthOf = (season: string) => season.slice(season.indexOf(':') + 1);
 
 function monthBounds(season: string): [number, number] {
   const [year, month] = monthOf(season).split('-').map(Number) as [number, number];
-  return [new Date(year, month - 1, 1).getTime(), new Date(year, month, 1).getTime()];
+  return [lahoreMoment(year, month - 1, 1), lahoreMoment(year, month, 1)];
 }
 
 /** 0.85 to 1.15, fixed for a person in a season, so each month's order differs a little. */

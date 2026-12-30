@@ -3,7 +3,8 @@
 import { failedText } from '../../lib/connection';
 import { WORDS_REFUSED } from '../../lib/pageRefusal';
 import type { OrganiserEvent } from '../../data';
-import { clock, dayMonth, daysBetween } from '../../lib/dates';
+import { clock, daysBetween, shortDay as dayOf } from '../../lib/dates';
+import { lahore } from '../../lib/lahore';
 import { timeRange } from '../communities/format';
 
 /** A community's mark (13.2). */
@@ -13,20 +14,15 @@ export const MARK_HELP =
 export const MARK_TOO_SMALL =
   'This picture is too small for a mark. Pick one of at least 512 by 512 px.';
 
-const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
 /** "Sat 14 Nov". */
-export const shortDay = (at: string | number) => {
-  const d = new Date(at);
-  return `${SHORT_DAYS[d.getDay()]} ${dayMonth(d)}`;
-};
+export const shortDay = (at: string | number) => dayOf(new Date(at));
 
 /** "Tonight 9 to 11 pm", "Tomorrow 7 to 9 pm", "Sat 14 Nov, 5 to 7 pm". */
 export function whenText(event: { startsAt: string; endsAt: string }, now: number): string {
   const start = new Date(event.startsAt);
   const range = timeRange(start, new Date(event.endsAt));
   const days = daysBetween(new Date(now), start);
-  if (days === 0) return `${start.getHours() >= 17 ? 'Tonight' : 'Today'} ${range}`;
+  if (days === 0) return `${lahore(start).hour >= 17 ? 'Tonight' : 'Today'} ${range}`;
   if (days === 1) return `Tomorrow ${range}`;
   return `${shortDay(event.startsAt)}, ${range}`;
 }

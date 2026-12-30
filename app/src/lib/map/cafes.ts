@@ -2,8 +2,9 @@
 // are open, the order they stand in up the map, which ones a filter keeps, what colour each hut
 // is, and the words on its label, in the card and for a screen reader. No drawing here.
 import type { Explore, MapCafe, MapEvent } from '../../data';
-import { clock } from '../dates';
+import { clock, shortDay } from '../dates';
 import { LEADERBOARD_SHOWN } from '../firstVersion';
+import { lahore, lahoreMidnight } from '../lahore';
 
 export type Tone = 'pink' | 'cyan' | 'white';
 /** The three chips over the map. A filter takes cafés off the map; it never dims them. */
@@ -335,8 +336,7 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** "Tue" for an event so many days from `today`. */
 export function weekday(day: number, today: Date): string {
-  const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + day);
-  return WEEKDAYS[date.getDay()]!;
+  return WEEKDAYS[lahore(lahoreMidnight(today, day)).day]!;
 }
 
 /** What a host café's label says with Events on: "9 pm" today, else the day, "Tue". */
@@ -357,16 +357,13 @@ export function eventHours({ starts, ends }: Pick<MapEvent, 'starts' | 'ends'>):
   return `${sameHalf ? from.slice(0, -3) : from} to ${to}`;
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 /** An event's line in a list of several (5.7): "Tonight, 7 to 9 pm" or "Sat 7 Nov, 8 am". */
 export function eventListWhen(event: MapEvent, today: Date): string {
   if (event.day === 0) {
     const day = eventDay(event, today);
     return `${day[0]!.toUpperCase()}${day.slice(1)}, ${eventHours(event)}`;
   }
-  const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + event.day);
-  return `${weekday(event.day, today)} ${date.getDate()} ${MONTHS[date.getMonth()]}, ${timeOfDay(event.starts)}`;
+  return `${shortDay(new Date(lahoreMidnight(today, event.day)))}, ${timeOfDay(event.starts)}`;
 }
 
 /** A few places left: a list row then counts against the capacity (canvas C1b, "9 of 12"). */

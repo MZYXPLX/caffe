@@ -1,5 +1,6 @@
 // What the preview page's controls and the simulated sign-in do to the world (D63). Each changes
 // the world through the store, so every screen reading the parts it changes reads again.
+import { lahore, lahoreMoment } from '../../lib/lahore';
 import { CITY_CAFES, counterStaffAt, STAFF } from '../invented';
 import { worldNow } from './counter';
 import type { Provider } from '../../lib/signInProblem';
@@ -90,9 +91,10 @@ export async function skipAhead(ms: number): Promise<void> {
 export async function skipToNextMonth(): Promise<void> {
   await loadWorld();
   updateWorld((world) => {
-    const now = new Date(worldNow(world));
-    const target = new Date(now.getFullYear(), now.getMonth() + 1, 1, 10, 0).getTime();
-    return moveClock(world, world.clock.offsetMs + roundToWindows(target - now.getTime()));
+    const now = worldNow(world);
+    const { year, month } = lahore(now);
+    const target = lahoreMoment(year, month + 1, 1, 10);
+    return moveClock(world, world.clock.offsetMs + roundToWindows(target - now));
   });
 }
 

@@ -12,6 +12,7 @@ import { setConnection } from '../src/data/sim/connection';
 import { updateWorld } from '../src/data/sim/store';
 import { getAppEnv } from '../src/lib/appEnv';
 import { clock, daysLeftText, greeting, longDay, startsText } from '../src/lib/dates';
+import { lahoreMoment } from '../src/lib/lahore';
 import { checkServer } from '../src/lib/supabase';
 import { useAskedCafe } from '../src/lib/openCafeOnMap';
 import { colors } from '../src/theme';
@@ -44,7 +45,7 @@ const mockGetAppEnv = jest.mocked(getAppEnv);
 const hidden = { includeHiddenElements: true };
 
 /** The day the canvas draws: Thursday 29 October, in the evening. */
-const BOARD_NOW = new Date(2026, 9, 29, 20, 0);
+const BOARD_NOW = new Date(lahoreMoment(2026, 9, 29, 20, 0));
 
 beforeEach(() => {
   jest.useFakeTimers({ now: BOARD_NOW });
@@ -482,7 +483,8 @@ describe('Dev and staging way into the preview page', () => {
 });
 
 describe('dates', () => {
-  const at = (hour: number, day = 29, minute = 0) => new Date(2026, 9, day, hour, minute);
+  const at = (hour: number, day = 29, minute = 0) =>
+    new Date(lahoreMoment(2026, 9, day, hour, minute));
 
   it('greets morning, afternoon and evening', () => {
     expect([4, 5, 11, 12, 16, 17, 23].map((hour) => greeting(at(hour)))).toEqual([

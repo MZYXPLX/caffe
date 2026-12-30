@@ -10,6 +10,7 @@ import type {
 } from '../data';
 import { clock, dayMonth, daysBetween, longDay, shortDay } from './dates';
 import { ENOUGH_FOR_TODAY } from './dayLimit';
+import { lahore } from './lahore';
 
 export const CHATS_PATH = '/chats';
 export const chatPath = (id: string) => `/chats/${encodeURIComponent(id)}`;
@@ -74,9 +75,7 @@ export function dayText(at: Date, now: Date): string {
   const days = daysBetween(at, now);
   if (days <= 0) return 'Today';
   if (days === 1) return 'Yesterday';
-  return at.getFullYear() === now.getFullYear()
-    ? longDay(at)
-    : `${dayMonth(at)} ${at.getFullYear()}`;
+  return lahore(at).year === lahore(now).year ? longDay(at) : `${dayMonth(at)} ${lahore(at).year}`;
 }
 
 /** The time of a chat in the list: the clock today, the day before that. */
