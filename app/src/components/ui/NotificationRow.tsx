@@ -58,7 +58,7 @@ export function NotificationRow({
     >
       <View style={styles.mark}>
         {mark ?? (
-          <View style={styles.tile} testID={testID ? `${testID}-icon` : undefined}>
+          <View style={styles.tile} testID="notification-icon">
             <Icon icon={icon} size="detail" color={colour} />
           </View>
         )}

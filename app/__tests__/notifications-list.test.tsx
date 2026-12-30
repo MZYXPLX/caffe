@@ -61,7 +61,7 @@ describe('a row of the notifications (7.8)', () => {
     expect(within(row(/Hira would like to join/)).getByText('H', seen)).toBeOnTheScreen();
     expect(within(row(/Margin Notes has a new event/)).getByText('MN', seen)).toBeOnTheScreen();
     // No icon is left on any of them: a café has its building.
-    expect(screen.queryAllByTestId(/^notice-.*-icon$/, seen)).toHaveLength(0);
+    expect(screen.queryAllByTestId('notification-icon', seen)).toHaveLength(0);
   });
 
   it('keeps the icon of its kind where the phone cannot tell who it is about', async () => {
@@ -88,8 +88,9 @@ describe('a row of the notifications (7.8)', () => {
     await settle();
     await settle();
     for (const id of ['1', '2', '3', '4']) {
+      const icon = within(screen.getByTestId(`notice-${id}`));
       expect(
-        screen.getByTestId(`notice-${id}-icon`, { includeHiddenElements: true }),
+        icon.getByTestId('notification-icon', { includeHiddenElements: true }),
       ).toBeOnTheScreen();
     }
   });

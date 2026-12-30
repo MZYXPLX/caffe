@@ -138,13 +138,7 @@ async function oneOfEach() {
         'Thank you.',
         '/explore/reviews/grove-coffee',
       ],
-      [
-        -7,
-        'reward',
-        'Your reward is ready at Lantern',
-        '1 free drink',
-        '/wallet/lantern/reward',
-      ],
+      [-7, 'reward', 'Your reward is ready at Lantern', '1 free drink', '/wallet/lantern/reward'],
       [
         -6,
         'community',
@@ -152,13 +146,7 @@ async function oneOfEach() {
         'October read, 9 pm',
         '/communities/margin-notes',
       ],
-      [
-        0.1,
-        'punch',
-        '2 punches at Grove Coffee',
-        '2 more for your reward',
-        '/wallet/grove-coffee',
-      ],
+      [0.1, 'punch', '2 punches at Grove Coffee', '2 more for your reward', '/wallet/grove-coffee'],
       [
         0.2,
         'card_here',
