@@ -96,7 +96,7 @@ select pg_temp.visit(n, 5, interval '2 hours') from generate_series(10, 16) n;
 -- ---------------------------------------------------------------------------
 select pg_temp.login(9);
 select throws_ok($$ select public.post_review(pg_temp.cafe(1), 5) $$, 'CF021', null, 'no visit to this café: refused, one to another of its brand does not help');
-select is(public.review_draft(pg_temp.cafe(1)), '{"access": {"kind": "noVisit"}, "mine": null}'::jsonb, 'draft: no visit');
+select is(public.review_draft(pg_temp.cafe(1)), '{"access": {"kind": "noVisit", "needs": "scan", "last_visit_at": null}, "mine": null}'::jsonb, 'draft: no visit');
 select pg_temp.login(7);
 select throws_ok($$ select public.post_review(pg_temp.cafe(1), 5) $$, 'CF021', null, 'a visit a second over 30 days ago: refused');
 select pg_temp.login(8);
@@ -168,11 +168,11 @@ select is(pg_temp.names(public.cafe_reviews(pg_temp.cafe(1), 'recent', 2, 5)), '
 select is(public.cafe_reviews(pg_temp.cafe(1)) - array['reviews', 'rank', 'tags'],
   jsonb_build_object('cafe_id', pg_temp.cafe(1), 'count', 5, 'rating', 3.4000, 'parts', null,
     'spread', '[2, 0, 2, 0, 1]'::jsonb, 'total', 5,
-    'access', jsonb_build_object('kind', 'open', 'visited_at', now() - interval '5 days')),
+    'access', jsonb_build_object('kind', 'open', 'visited_at', now() - interval '5 days', 'checked_in', false)),
   'the summary: count, average, spread from 5 stars down, access');
 select is(public.cafe_reviews(pg_temp.cafe(1)) -> 'reviews' -> 3,
   jsonb_build_object('id', pg_temp.rid(3, 1), 'name', 'Careem Butt', 'initials', 'CB',
-    'visited_at', now() - interval '3 days', 'created_at', now(), 'edited_at', now(), 'stars', 1,
+    'visited_at', now() - interval '3 days', 'checked_in', false, 'created_at', now(), 'edited_at', now(), 'stars', 1,
     'tags', '[]'::jsonb, 'text', '', 'reply', 'Sorry about that.', 'mine', false),
   'one review: name, initials, visit date and the reply, and no account id');
 select is(public.cafe_reviews(pg_temp.cafe(1)) -> 'reviews' -> 0 -> 'mine', 'true'::jsonb, 'own review is marked');

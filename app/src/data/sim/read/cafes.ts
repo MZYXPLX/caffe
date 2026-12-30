@@ -33,7 +33,7 @@ export function cafePageOf(view: View, id: string): CafePage | null {
   const events = mapEventsOf(view.world, view.now).filter((e) => e.cafeId === id);
   return (
     page && {
-      ...pageWithReviews(page, view.world, view.world.auth.session?.userId ?? null),
+      ...pageWithReviews(page, view.world, view.world.auth.session?.userId ?? null, view.now),
       events,
     }
   );

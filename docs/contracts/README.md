@@ -10,6 +10,7 @@ What the server answers, for whoever builds a screen or another server job on it
 | [`pushes.md`](pushes.md) | How any job tells a person something, and what a locked screen may say |
 | [`verification.md`](verification.md) | Verifying people: the app's part, the reviewers' page, and the files that have to go |
 | [`friends.md`](friends.md) | Friends by a code, and sharing an order's punches with them |
+| [`check-in.md`](check-in.md) | "Check in", friends at a café, and what a check-in means for reviews and a café's visits |
 | [`chat.md`](chat.md) | Chats between two friends and in a hangout: messages, photos, reactions, reports, and what is kept for how long |
 | [`hangouts.md`](hangouts.md) | Hangouts: starting, asking and answering, who gets the place, leaving, reports, and the group chat |
 | [`communities.md`](communities.md) | Following a community and its alerts, its photos and mark, invite links, where it meets, its past events |
@@ -93,6 +94,7 @@ A `CF` code has one meaning. A new job takes numbers that are not in this table 
 | `CF211` | `organiser` | Whoever runs a community cannot leave it | `communities.md` |
 | `CF212` | `not_in` | No alerts without joining or following | `communities.md` |
 | `CF213` | `removed` | The team took this picture off the page | `communities.md` |
+| `CF220` | `day_limit`, `too_often` | Five other cafés, or twenty check-ins, today already | `check-in.md` |
 
 These codes are Postgres's own, so many functions share them:
 

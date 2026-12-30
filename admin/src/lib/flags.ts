@@ -11,6 +11,7 @@ export const FLAG_KINDS = {
   share_kept: 'Shared punches an undo could not take back',
   share_ring: 'The same people sharing punches',
   share_receiver: 'Gets far more punches than they buy',
+  check_in_burst: 'Check-ins at many cafés in a short time',
 } as const;
 
 export type FlagKind = keyof typeof FLAG_KINDS;
@@ -73,6 +74,19 @@ export function flagText(flag: Pick<Flag, 'kind' | 'detail' | 'barista' | 'custo
       return `${person} and ${count(d.people, 'other person', 'other people')} shared punches with each other on ${count(d.days, 'day', 'days')} in one week, ${count(d.punches, 'punch', 'punches')} in all.`;
     case 'share_receiver':
       return `${person} got ${count(d.received, 'punch', 'punches')} from ${count(d.people, 'person', 'people')} in 30 days and bought ${count(d.bought, 'drink', 'drinks')}.`;
+    case 'check_in_burst': {
+      // Which cafés is not said: the team sees no check-in.
+      const quick = typeof d.cafes === 'number' && d.cafes >= 5;
+      const days = typeof d.days === 'number' && d.days >= 3;
+      return [
+        quick &&
+          `${person} checked in at ${count(d.cafes, 'café', 'cafés')} within ${count(d.hours, 'hour', 'hours')}.`,
+        days &&
+          `${person} checked in at 5 cafés a day on ${count(d.days, 'day', 'days')} in one week.`,
+      ]
+        .filter(Boolean)
+        .join(' ');
+    }
   }
 }
 

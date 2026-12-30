@@ -31,10 +31,16 @@ type ItemJson = {
   text: string;
   reply: string | null;
   mine: boolean;
+  /** Not there from a server without check-ins; so are the last four below. */
+  checked_in?: boolean;
 };
 type AccessJson = {
   kind: 'open' | 'noVisit' | 'staff' | 'signedOut' | 'removed';
   visited_at?: string;
+  checked_in?: boolean;
+  terms?: string;
+  needs?: 'scan' | 'check_in';
+  last_visit_at?: string | null;
 };
 type ReviewsJson = ScoreJson & {
   parts: ReviewParts | null;
@@ -90,18 +96,36 @@ const LATEST = 2;
 
 /**
  * A review the Commotion team removed cannot be written again. The app has no words for that, so it
- * shows the closed state it has.
+ * shows the closed state it has, which then says that nothing opens it.
  */
-export const accessOf = ({ kind, visited_at }: AccessJson): ReviewAccess =>
-  kind === 'open'
-    ? { kind, visitedAt: visited_at! }
-    : { kind: kind === 'removed' ? 'noVisit' : kind };
+export function accessOf(json: AccessJson): ReviewAccess {
+  switch (json.kind) {
+    case 'open':
+      return {
+        kind: 'open',
+        visitedAt: json.visited_at!,
+        checkedIn: json.checked_in ?? false,
+        terms: json.terms ?? null,
+      };
+    case 'noVisit':
+      return {
+        kind: 'noVisit',
+        needs: json.needs === 'check_in' ? 'checkIn' : 'scan',
+        lastVisitAt: json.last_visit_at ?? null,
+      };
+    case 'removed':
+      return { kind: 'noVisit', needs: null, lastVisitAt: null };
+    default:
+      return { kind: json.kind };
+  }
+}
 
 const itemOf = (r: ItemJson): ReviewItem => ({
   id: r.id,
   name: r.name,
   initials: r.initials,
   visitedAt: r.visited_at,
+  checkedIn: r.checked_in ?? false,
   stars: r.stars,
   tags: r.tags,
   text: r.text,
@@ -114,6 +138,7 @@ const ownerItemOf = (r: OwnerItemJson): OwnerReview => ({
   name: r.name,
   initials: r.initials,
   visitedAt: r.visited_at,
+  checkedIn: r.checked_in ?? false,
   stars: r.stars,
   text: r.text,
   reply: r.reply,
@@ -496,6 +521,7 @@ export function withReviews<T extends CafeReads>(
         const { coffee, atmosphere, service } = row ?? {};
         return {
           ...page,
+          reviewAccess: { kind: 'signedOut' },
           cafe: withScore(page.cafe, row ?? undefined),
           details: {
             ...page.details,
@@ -521,10 +547,20 @@ export function withReviews<T extends CafeReads>(
           scores: found.parts,
           tags: found.tags,
           reviews: found.reviews.map((r) => {
-            const { id: reviewId, name, initials, visitedAt, stars, text, reply } = itemOf(r);
-            return { id: reviewId, name, initials, visitedAt, stars, text, reply };
+            const {
+              id: reviewId,
+              name,
+              initials,
+              visitedAt,
+              checkedIn,
+              stars,
+              text,
+              reply,
+            } = itemOf(r);
+            return { id: reviewId, name, initials, visitedAt, checkedIn, stars, text, reply };
           }),
         },
+        reviewAccess: accessOf(found.access),
       };
     },
   };

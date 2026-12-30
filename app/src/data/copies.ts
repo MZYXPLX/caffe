@@ -17,6 +17,7 @@ import type {
   Wallet,
   WalletCard,
 } from './types';
+import type { CheckIn, FriendAtCafe } from './types/checkIn';
 import type { PunchShare } from './types/friends';
 import type { HangoutsTab } from './types/hangouts';
 import type { MyPage, PersonPage } from './types/people';
@@ -61,8 +62,8 @@ export type CopyKey<T> = {
 
 /**
  * Never from a copy, however it is marked: places at an event, its button, its price, what the person
- * pays there and until when, who is checked, a code, and whether an order's punches can still be
- * shared, and with whom.
+ * pays there and until when, who is checked, a code, whether an order's punches can still be shared,
+ * and with whom, and whether they may review a café.
  */
 export const NEVER_FROM_A_COPY = [
   'placesLeft',
@@ -75,6 +76,7 @@ export const NEVER_FROM_A_COPY = [
   'codeFor',
   'canShare',
   'canReceive',
+  'reviewAccess',
 ] as const;
 
 /**
@@ -129,6 +131,13 @@ function hangoutInCopy(all: Record<string, unknown>): Record<string, unknown> | 
     : { ...all, ...unknown };
 }
 
+/**
+ * Where somebody is at a café: a friend who let this person see it, or the person's own check-in. Never
+ * on the phone, whatever read it is in (docs/contracts/check-in.md).
+ */
+const saysWhoIsWhere = (all: Record<string, unknown>): boolean =>
+  'cafe' in all && 'until' in all && ('person' in all || ('share' in all && 'on' in all));
+
 /** Lists that are about where events are: the map's and a café's events, past ones, usual cafés. */
 const LISTS_OF_PLACES: ReadonlySet<string> = new Set([
   'events',
@@ -150,7 +159,10 @@ const withoutLinks = (photos: unknown): unknown =>
       )
     : photos;
 
-/** A read as the phone may keep it: nothing in it says when or where an event or a hangout is. */
+/**
+ * A read as the phone may keep it: nothing in it says when or where an event or a hangout is, or who is
+ * at a café.
+ */
 export function withoutPlaces<T>(copy: T): T {
   if (Array.isArray(copy)) {
     return copy
@@ -159,6 +171,7 @@ export function withoutPlaces<T>(copy: T): T {
   }
   if (!copy || typeof copy !== 'object') return copy;
   const all = copy as Record<string, unknown>;
+  if (saysWhoIsWhere(all)) return null as T;
   const hangout = hangoutInCopy(all);
   const event = hangout === undefined ? eventInCopy(all) : hangout;
   if (event === null) return null as T;
@@ -204,16 +217,18 @@ function hidden<T>(copy: T, old: boolean): T {
   return out as T;
 }
 
-/** The fields in T, at any depth, that would have to be hidden and cannot be, and any function. */
+/** What in T, at any depth, would have to be hidden and cannot be, where somebody is, and any function. */
 type Unsafe<T> = T extends (...args: never[]) => unknown
   ? 'a function'
-  : T extends readonly (infer Item)[]
-    ? Unsafe<Item>
-    : T extends object
-      ? {
-          [K in keyof T]-?: K extends Hidden ? (null extends T[K] ? never : K) : Unsafe<T[K]>;
-        }[keyof T]
-      : never;
+  : T extends CheckIn | FriendAtCafe
+    ? 'where somebody is'
+    : T extends readonly (infer Item)[]
+      ? Unsafe<Item>
+      : T extends object
+        ? {
+            [K in keyof T]-?: K extends Hidden ? (null extends T[K] ? never : K) : Unsafe<T[K]>;
+          }[keyof T]
+        : never;
 
 /** Does not compile while a kept read holds one of the fields above as a value that cannot be null. */
 export const EVERY_COPY_CAN_BE_HIDDEN: [Unsafe<Kept[KeptName]>] extends [never]
