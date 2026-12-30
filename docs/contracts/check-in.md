@@ -121,7 +121,8 @@ Do not add a count of today, or one below 10, to an answer.
 
 ## What is kept
 
-- A check-in is deleted 30 days after it was made (`commotion-daily-old-check-ins`).
-- Deleting the account takes the person out of their check-ins at once. The archive holds nothing of them, so an account that is put back is nowhere. The café keeps its count.
-- `my_data()` has the person's own of the last 30 days under `check_ins`: `cafe`, `at`, `until`, `friends_could_see`.
+- A check-in is deleted the night after its day is 30 days back in Lahore (`commotion-daily-old-check-ins`): whole days, so at most 31 days after it was made.
+- What stays of it, for the numbers on the person's own page: one more visit in a number per person, and that the person has been to this café. No day and no time (`people.md`, "The numbers").
+- Deleting the account takes the person out of their check-ins at once, and deletes what stayed of the old ones. The archive holds nothing of either, so an account that is put back is nowhere. The café keeps its count.
+- `my_data()` has the person's own of the last 30 days under `check_ins`: `cafe`, `at`, `until`, `friends_could_see`; and what stayed of older ones under `old_check_ins`: `visits`, `cafes`.
 - **Flag** `check_in_burst`, once a night in a step of its own (`commotion-daily-find-check-in-flags`), over the last seven full days: 5 cafés within two hours, or 5 cafés a day on 3 of 7 days. It refuses nothing. `detail` has `cafes`, `hours` and `days`, and never which cafés. The team reads flags, and nowhere where a person is.

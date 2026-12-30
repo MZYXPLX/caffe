@@ -200,7 +200,7 @@ No notice says where a hangout is, and none names its neighbourhood. Nobody is t
 
 ### What it does not touch
 
-No XP, no punches, and nothing on the Explore map. `person_page().hangouts` counts the hangouts that took place, that the person started or was going to when they began, and to which at least one person was accepted. For somebody who is not a verified woman it leaves out the women-only ones.
+No XP, no punches, and nothing on the Explore map. A person's page counts the hangouts they started or were going to, up to yesterday, and how many they started (`people.md`, "The numbers").
 
 ## Who may open whose page
 
