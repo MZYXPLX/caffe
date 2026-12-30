@@ -213,8 +213,12 @@ select ok(not exists (select 1 from public.notifications where source_key like '
   'join: the notice does not say who asked');
 
 -- Check-ins of the month ---------------------------------------------------------------------------
--- The places as every visit of the last 30 days gives them. Since 20270121110000 the map counts those visits
--- itself, from the day of the card on, and no longer reads the counts by month.
+-- The places as every visit of the 30 whole days up to yesterday gives them, from 10 on (20270123130000). Since
+-- 20270121110000 the map counts those visits itself, from the day of the card on, and no longer reads the counts by
+-- month.
+create function pg_temp.today() returns timestamptz language sql as $$
+  select date_trunc('day', now() at time zone 'Asia/Karachi') at time zone 'Asia/Karachi'
+$$;
 create function pg_temp.places_from_visits(p_city text) returns table (id uuid, place int, popular boolean) language sql as $$
   with counted as (
     select c.id, n.last_30_days,
@@ -224,11 +228,11 @@ create function pg_temp.places_from_visits(p_city text) returns table (id uuid, 
       cross join lateral (
         select count(*)::integer as last_30_days from public.visits v
          where v.cafe_id = c.id and v.undone_at is null and v.drinks > 0 and c.has_card
-           and v.created_at > now() - interval '30 days' and v.created_at >= c.card_since
+           and v.created_at >= pg_temp.today() - interval '30 days' and v.created_at < pg_temp.today() and v.created_at >= c.card_since
       ) n
      where c.status = 'live' and c.city = p_city
   )
-  select k.id, case when k.last_30_days > 0 then k.place end, k.last_30_days > 0 and k.place <= 3 and k.in_area >= 10
+  select k.id, case when k.last_30_days >= 10 then k.place end, k.last_30_days >= 10 and k.place <= 3 and k.in_area >= 10
     from counted k order by k.id
 $$;
 create function pg_temp.places(p_city text) returns table (id uuid, place int, popular boolean) language sql as $$
@@ -252,13 +256,13 @@ create function pg_temp.visits(p_cafe int, p_count int, p_at timestamptz) return
 $$;
 
 update public.cafes set card_since = now() - interval '90 days' where city = 'Followton';
-select pg_temp.visits(2, 5, now()), pg_temp.visits(3, 7, now()), pg_temp.visits(4, 6, now() - interval '30 days' + interval '1 second'),
-       pg_temp.visits(5, 9, now() - interval '30 days'), pg_temp.visits(12, 2, now());
+select pg_temp.visits(2, 10, now() - interval '1 day'), pg_temp.visits(3, 12, now() - interval '1 day'), pg_temp.visits(4, 11, pg_temp.today() - interval '30 days'),
+       pg_temp.visits(5, 15, pg_temp.today() - interval '30 days 1 second'), pg_temp.visits(7, 15, now()), pg_temp.visits(12, 2, now() - interval '1 day');
 select is(pg_temp.wrong(), 0::bigint, 'month: every count is that of the visits');
 select results_eq($$ select * from pg_temp.places('Followton') $$, $$ select * from pg_temp.places_from_visits('Followton') $$,
   'month: the map says the same places as counting the visits');
 select is((select string_agg(right(id::text, 2) || ' ' || place, ', ' order by place) from pg_temp.places('Followton') where popular), '03 1, 04 2, 02 3',
-  'month: by visits, for 30 days and not a moment longer');
+  'month: by visits, for 30 days up to yesterday and not a moment longer');
 
 -- A scan and its undo.
 select pg_temp.login_anon();

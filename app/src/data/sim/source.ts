@@ -34,6 +34,7 @@ import {
 } from './read';
 import { simAccount } from './accountSource';
 import { simCardAsks } from './cardAsksSource';
+import { simCheckIn } from './checkInSource';
 import { simRoleLinks } from './roleLinks';
 import { simCommunities } from './communitySource';
 import { simOwner, withSavedLooks } from './ownerSource';
@@ -67,6 +68,7 @@ const PARTS: Record<Topic, PartName[]> = {
   verification: ['verification'],
   hangouts: ['hangouts'],
   cardAsks: ['person'],
+  checkIn: ['checkIns'],
 };
 
 /** The last time the phone was asked where it is, and for which setting of the world. */
@@ -249,6 +251,7 @@ const world: DataSource = withSavedLooks({
   hangouts: simHangouts,
   payments: simPayments,
   cardAsks: simCardAsks,
+  checkIn: simCheckIn,
 
   now: () => {
     const world = currentWorld();

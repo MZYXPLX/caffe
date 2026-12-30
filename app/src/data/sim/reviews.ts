@@ -1,6 +1,7 @@
 // The reviews part of the simulated world (boards 8.6, 8.10 to 8.13), and its rules from CLAUDE.md
 // (Reviews, Ranking, Trust):
-// - only a customer with a verified visit to the café in the last 30 days may review it;
+// - only a customer with a verified visit to the café in the last 30 days may review it; at a café
+//   without a punch card a check-in is that visit, and the review says so;
 // - one review per customer per café: writing again edits it;
 // - staff never review their own café;
 // - overall stars 1 to 5 are required; coffee, atmosphere and service are optional; up to 3 tags
@@ -9,6 +10,7 @@
 // - the score and rank follow the ranking rule (lib/ranking) with every review counted.
 // The invented cafés carry their review counts and averages (invented/explore); the reviews kept
 // here are the ones a screen shows in full. A review the customer writes is added to the count.
+import { hasCard } from '../../lib/cafe';
 import { rankCafes } from '../../lib/ranking';
 import { BRANDS, CITY_CAFES, STAFF, type InventedCity } from '../invented';
 import {
@@ -27,7 +29,8 @@ import {
   type ReviewToReport,
 } from '../reviewTypes';
 import type { CafeDetails, CafePage, CafeReview, MapCafe } from '../types';
-import { DAY_MS } from './time';
+import { lastCheckInAt } from './rules/checkIns';
+import { DAY_MS, dayStart } from './time';
 import type { World } from './types';
 
 export type SimReview = {
@@ -45,6 +48,8 @@ export type SimReview = {
   tags: string[];
   text: string;
   reply: string | null;
+  /** From a check-in at a café without a punch card. */
+  checkedIn: boolean;
   /** Invented before the world began: already in the café's count and average. */
   seeded: boolean;
 };
@@ -191,6 +196,12 @@ const PLAIN: { name: string; text: string; tags: string[] }[] = [
   },
 ];
 
+/** A café without a punch card has no barista who scans: there a check-in is the visit. */
+const withCard = (cafeId: string) => {
+  const cafe = CITY_CAFES.find((c) => c.id === cafeId);
+  return cafe === undefined || hasCard(cafe);
+};
+
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, '-');
 const iso = (ms: number) => new Date(ms).toISOString();
 
@@ -208,6 +219,7 @@ function seedOne(cafeId: string, seed: Seed, start: number, k: number): SimRevie
     tags: seed.tags,
     text: seed.text,
     reply: seed.reply ?? null,
+    checkedIn: !withCard(cafeId),
     seeded: true,
   };
 }
@@ -248,12 +260,17 @@ export function verifiedVisitAt(
   cafeId: string,
   now: number,
 ): string | null {
-  const since = now - REVIEW_VISIT_DAYS * DAY_MS;
+  const latest = lastVisitAt(world, userId, cafeId, now);
+  return latest && Date.parse(latest) >= now - REVIEW_VISIT_DAYS * DAY_MS ? latest : null;
+}
+
+/** The latest one ever, or null. */
+function lastVisitAt(world: World, userId: string, cafeId: string, now: number): string | null {
   let latest: string | null = null;
   for (const visit of world.loyalty.visits) {
     if (visit.userId !== userId || visit.cafeId !== cafeId || visit.undoneAt) continue;
     const at = Date.parse(visit.at);
-    if (at < since || at > now) continue;
+    if (at > now) continue;
     if (!latest || at > Date.parse(latest)) latest = visit.at;
   }
   return latest;
@@ -267,8 +284,17 @@ export function reviewAccess(
 ): ReviewAccess {
   if (!userId) return { kind: 'signedOut' };
   if (isStaffAt(userId, cafeId)) return { kind: 'staff' };
+  const terms = termsToAccept(world.reviews, userId);
   const visitedAt = verifiedVisitAt(world, userId, cafeId, now);
-  return visitedAt ? { kind: 'open', visitedAt } : { kind: 'noVisit' };
+  if (visitedAt) return { kind: 'open', visitedAt, checkedIn: false, terms };
+  const byCard = withCard(cafeId);
+  const checkedInAt = byCard ? null : lastCheckInAt(world, userId, cafeId, now);
+  if (checkedInAt) return { kind: 'open', visitedAt: checkedInAt, checkedIn: true, terms };
+  return {
+    kind: 'noVisit',
+    needs: byCard ? 'scan' : 'checkIn',
+    lastVisitAt: lastVisitAt(world, userId, cafeId, now),
+  };
 }
 
 /** The invented server's version of the review terms. */
@@ -329,7 +355,11 @@ export function writeReview(
     cafeId,
     authorId: userId,
     name: nameOf(world, userId),
-    visitedAt: access.visitedAt,
+    // Of a check-in only the day: others read this while the person may still be there.
+    visitedAt: access.checkedIn
+      ? iso(dayStart(Date.parse(access.visitedAt)) + DAY_MS / 2)
+      : access.visitedAt,
+    checkedIn: access.checkedIn,
     at: iso(now),
     stars: input.stars,
     parts: input.parts,
@@ -488,6 +518,7 @@ function itemOf(review: SimReview, userId: string | null): ReviewItem {
     name: review.name,
     initials: initialsOf(review.name),
     visitedAt: review.visitedAt,
+    checkedIn: review.checkedIn,
     stars: review.stars,
     tags: review.tags,
     text: review.text,
@@ -541,17 +572,23 @@ function partsWith(
 }
 
 /** The café page with the world's reviews: the latest two the customer sees, and the scores. */
-export function pageWithReviews(page: CafePage, world: World, userId: string | null): CafePage {
+export function pageWithReviews(
+  page: CafePage,
+  world: World,
+  userId: string | null,
+  now: number,
+): CafePage {
   const part = world.reviews;
   const mine = added(part).get(page.cafe.id) ?? [];
   const before = page.cafe.reviews - mine.length;
   const latest: CafeReview[] = visibleReviews(part, userId, page.cafe.id, 'recent')
     .slice(0, 2)
-    .map(({ id, name, initials, visitedAt, stars, text, reply }) => ({
+    .map(({ id, name, initials, visitedAt, checkedIn, stars, text, reply }) => ({
       id,
       name,
       initials,
       visitedAt,
+      checkedIn,
       stars,
       text,
       reply,
@@ -562,6 +599,7 @@ export function pageWithReviews(page: CafePage, world: World, userId: string | n
   }));
   return {
     ...page,
+    reviewAccess: reviewAccess(world, userId, page.cafe.id, now),
     details: {
       ...page.details,
       reviews: latest,

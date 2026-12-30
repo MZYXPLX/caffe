@@ -538,6 +538,11 @@ describe('profile', () => {
     expect(screen.getByText(/kept with your account/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('sign-out-confirm'));
     await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/explore'));
+    // "I've left" first: afterwards nothing on this phone could say it.
+    expect(fake.rpc.mock.calls.map(([name]) => name).slice(-2)).toEqual([
+      'leave_cafe',
+      'revoke_device',
+    ]);
     expect(fake.rpc).toHaveBeenCalledWith('revoke_device', expect.anything());
     expect(fake.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });

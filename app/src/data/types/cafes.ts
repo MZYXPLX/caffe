@@ -1,5 +1,6 @@
 // Cafés, the Explore map, the café page, ranked lists and search (pages 5 and 8).
 import type { CafeLook } from '../../lib/cafeIcon';
+import type { ReviewAccess } from '../reviewTypes';
 import type { MapEvent } from './communities';
 import type { CafeReview } from './reviews';
 
@@ -182,6 +183,11 @@ export type CafePage = {
   /** Where the customer is; null with location off. */
   position: Place | null;
   details: CafeDetails;
+  /**
+   * Whether this person may review the café, and if not, why. Null while that is not known, as from the
+   * copy on the phone.
+   */
+  reviewAccess?: ReviewAccess | null;
   /** Events at the café this week: one on for checking in opens "Check in" while it is closed (D73). */
   events?: MapEvent[];
 };

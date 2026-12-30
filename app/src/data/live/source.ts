@@ -30,6 +30,7 @@ import type {
 } from '../types';
 import { liveAccount } from './account';
 import { liveCardAsks } from './cardAsks';
+import { liveCheckIn } from './checkIn';
 import { liveRoleLinks } from './roleLinks';
 import { homeChallengeOf, liveChallenges, withChallenges } from './challenges';
 import { liveChats } from './chats';
@@ -129,6 +130,9 @@ const hangoutsChanged = () =>
 /** Only what shows whether the person asked for a card reads again. */
 const cardAsksChanged = () =>
   [...listeners].forEach(([listener, topics]) => topics.includes('cardAsks') && listener());
+/** Only what shows where the person is, and the page and reviews of a café, read again: not the map. */
+const checkInChanged = () =>
+  [...listeners].forEach(([listener, topics]) => topics.includes('checkIn') && listener());
 /** The cards, and with them the map and the cafés' pages, read again. */
 const cafesChanged = () =>
   [...listeners].forEach(([listener, topics]) => topics.includes('cards') && listener());
@@ -547,6 +551,7 @@ export const liveSource: DataSource = {
   hangouts: liveHangouts({ client, signedInUser, hangoutsChanged }),
   payments: livePayments({ client, signedInUser, changed }),
   cardAsks: liveCardAsks({ client, signedInUser, cardAsksChanged, cafesChanged }),
+  checkIn: liveCheckIn({ client, signedInUser, checkInChanged, cafesChanged }),
   season: { ...leaderboard.season, ...challenges.season },
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),

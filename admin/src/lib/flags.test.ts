@@ -40,6 +40,16 @@ describe('flagText', () => {
       { received: 12, bought: 1, people: 3 },
       'Sara got 12 punches from 3 people in 30 days and bought 1 drink.',
     ],
+    [
+      'check_in_burst',
+      { cafes: 5, hours: 2, days: 1 },
+      'Sara checked in at 5 cafés within 2 hours.',
+    ],
+    [
+      'check_in_burst',
+      { cafes: 2, hours: 2, days: 3 },
+      'Sara checked in at 5 cafés a day on 3 days in one week.',
+    ],
   ] as const)('%s', (kind, detail, words) => {
     expect(flag(kind, detail)).toBe(words);
   });

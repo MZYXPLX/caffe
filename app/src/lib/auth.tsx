@@ -30,6 +30,7 @@ import { isOnline, phoneConnected } from './connection';
 import { authCopy, sendCodeError, sendCodeWait, verifyCodeError } from './authErrors';
 import { getCounterConfig } from './counter';
 import { ensureDeviceRegistered, revokeThisDevice } from './device';
+import { leaveCafe } from './leaveCafe';
 import { secondsLeft } from './otp';
 import { signInWithProvider, withServerWait } from './providerSignIn';
 import { syncPush } from './push';
@@ -220,6 +221,8 @@ function useServerAuth(client: TypedSupabaseClient | null): AuthContextValue {
         const keepName = async ({ name }: { name?: string | null }) => {
           if (name) await keepAppleName(name);
         };
+        // Signed in already, and this may be somebody else.
+        await leaveCafe(client);
         return await withServerWait(async (answered) => {
           await signInWithProvider(client, provider, keepName, answered);
           return { ok: true, ...(await settleSignUp(client)) };
@@ -277,7 +280,7 @@ function useServerAuth(client: TypedSupabaseClient | null): AuthContextValue {
     [client],
   );
 
-  const signOut = useCallback(async () => {
+  const endSession = useCallback(async () => {
     if (!client) return;
     try {
       await revokeThisDevice(client);
@@ -290,14 +293,20 @@ function useServerAuth(client: TypedSupabaseClient | null): AuthContextValue {
     if (onReviewServer()) await startAgainOn('production');
   }, [client]);
 
+  const signOut = useCallback(async () => {
+    if (client) await leaveCafe(client);
+    await endSession();
+  }, [client, endSession]);
+
   // Banned while signed in: any call can say so (docs/contracts/erase-and-ban.md).
   useEffect(() => {
     if (!client) return;
     return watchBanned(() => {
       setBanned(true);
-      signOut().catch(() => {});
+      // Nobody sees where a banned person is, and the server takes no "I've left" from them.
+      endSession().catch(() => {});
     });
-  }, [client, signOut]);
+  }, [client, endSession]);
 
   return useMemo<AuthContextValue>(
     () => ({
