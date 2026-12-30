@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { EVENT_TICKETS } from '../../lib/eventTickets';
 import { timeLeftText, useTimeLeft } from '../../lib/timeLeft';
 import { circle, colors, radii, space, tapTarget, type ColorToken } from '../../theme';
-import { Button, type ButtonProps } from './Button';
+import { Button } from './Button';
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
@@ -340,13 +340,11 @@ export function EventAction({
   state,
   onPress,
   onTicket,
-  size,
   disabled = false,
   testID = 'event-button',
 }: {
   state: EventButtonState;
   onPress?: () => void;
-  size?: ButtonProps['size'];
   /** Open my ticket (EVENT_TICKETS). */
   onTicket?: () => void;
   disabled?: boolean;
@@ -357,7 +355,6 @@ export function EventAction({
     <Button
       label={button.label}
       variant={button.quiet ? 'secondary' : 'primary'}
-      size={size}
       disabled={disabled}
       onPress={button.ticket ? onTicket : onPress}
       testID={testID}

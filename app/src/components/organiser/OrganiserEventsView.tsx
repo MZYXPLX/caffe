@@ -234,9 +234,6 @@ function RowLink({
   );
 }
 
-/** Over and under one small line: together a tap target. */
-const LINK_ROOM = 14;
-
 export const styles = StyleSheet.create({
   head: {
     gap: 6,
@@ -259,16 +256,14 @@ export const styles = StyleSheet.create({
     // The scale is about its middle: as wide as the row.
     alignSelf: 'stretch',
   },
-  /** Its two lines and the room that makes them a tap target, which `linkUp` takes back. */
   eventShort: {
     minHeight: tapTarget.regular,
-    paddingBottom: space[1],
     alignSelf: 'stretch',
   },
-  /** Closer to the words over it than its tap area. The room is around the words, so larger ones keep it. */
+  /** Closer to the words over it than its tap area. */
   link: {
     alignSelf: 'flex-start',
-    paddingVertical: LINK_ROOM,
+    minHeight: tapTarget.regular,
     marginTop: -space[1],
     marginBottom: -10,
     paddingRight: space[4],
@@ -278,7 +273,7 @@ export const styles = StyleSheet.create({
   },
   /** In the line right under the café: its tap area reaches over that one. */
   linkUp: {
-    marginTop: -LINK_ROOM - space[1],
+    marginTop: -18,
   },
   linkWords: {
     flexShrink: 1,

@@ -3,7 +3,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { createRef } from 'react';
+import { createRef, type ComponentRef } from 'react';
 import { Platform, StyleSheet, Text, type ScrollView } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 
@@ -49,7 +49,7 @@ function covered() {
 }
 
 describe('a page that got shorter', () => {
-  const page = createRef<ScrollView>();
+  const page = createRef<ComponentRef<typeof ScrollView>>();
   const open = async (os: 'android' | 'ios') => {
     jest.replaceProperty(Platform, 'OS', os);
     await render(
@@ -62,7 +62,7 @@ describe('a page that got shorter', () => {
     });
     await scrollTo(900);
     // React Native's own stand-in for it is one for all pages.
-    const back = jest.spyOn(page.current!, 'scrollTo');
+    const back = jest.mocked(page.current!.scrollTo);
     back.mockClear();
     return back;
   };

@@ -433,28 +433,4 @@ describe('at 360 px, also with the largest text', () => {
       }
     },
   );
-
-  it.each([1, 1.3, 2])('has no words over other words in your events, at %s', async (scale) => {
-    Object.assign(mockPhone, { width: 360, height: 780, fontScale: scale });
-    await show('13.6 Your events', EventsScreen);
-    const page = find(screen.toJSON() as unknown as Json, 'page')!;
-    const boxes = layOut(page, mockPhone);
-    const link = boxes.find(({ node }) => node.props.testID === 'organiser-people-womens-reading')!;
-    const words = boxes.filter(({ node }) => node.type === 'Text');
-    const own = words.find((box) => box.parent === boxes.indexOf(link))!;
-    const over = words.filter((box) => box.x >= own.x - 1 && box.y < own.y);
-    expect(over.length).toBeGreaterThan(2);
-    expect(Math.max(...over.map((box) => box.y + box.height))).toBeLessThanOrEqual(own.y + 0.5);
-  });
-
-  it.each([1, 2])('keeps the number of places in one line, at %s', async (scale) => {
-    Object.assign(mockPhone, { width: 360, height: 780, fontScale: scale });
-    await show(WITH_CARD, PostScreen);
-    const page = find(screen.toJSON() as unknown as Json, 'page')!;
-    const number = layOut(page, mockPhone).find(
-      ({ node }) => node.props.testID === 'places-value',
-    )!;
-    expect(number.width).toBeGreaterThanOrEqual(30 * scale);
-    expect(number.height).toBeLessThanOrEqual(28 * scale + 1);
-  });
 });

@@ -92,8 +92,6 @@ export function MapCard(props: MapCardProps) {
   const events =
     content.kind === 'event' || content.kind === 'events' || content.kind === 'noEvents';
   const label = content.kind === 'cafe' ? 'Café in focus' : events ? 'Events' : 'Nothing to show';
-  // With large text the card scrolls instead (5.11).
-  const tight = !useLargeText() && content.kind === 'event' && maxHeight < EVENT_CARD;
   return (
     <View
       testID="map-card"
@@ -104,13 +102,9 @@ export function MapCard(props: MapCardProps) {
       <View style={[styles.handle, events ? null : styles.handleGap]} />
       <ScrollView
         bounces={false}
-        contentContainerStyle={[
-          styles.content,
-          events ? styles.eventsGap : null,
-          tight ? styles.tight : null,
-        ]}
+        contentContainerStyle={[styles.content, events ? styles.eventsGap : null]}
       >
-        <Body {...props} tight={tight} />
+        <Body {...props} />
       </ScrollView>
     </View>
   );
@@ -125,8 +119,7 @@ function Body({
   onEvent,
   onCommunities,
   onNoCards,
-  tight,
-}: MapCardProps & { tight: boolean }) {
+}: MapCardProps) {
   switch (content.kind) {
     case 'cafe':
       return <CafeInFocus {...content} onCafe={onCafe} onCafePage={onCafePage} onStep={onStep} />;
@@ -173,7 +166,7 @@ function Body({
         />
       );
     case 'event':
-      return <OneEvent {...content} tight={tight} onEvent={onEvent} />;
+      return <OneEvent {...content} onEvent={onEvent} />;
     case 'events':
       return <SeveralEvents {...content} onEvent={onEvent} />;
   }
@@ -402,14 +395,11 @@ function OneEvent({
   cafe,
   event,
   today,
-  tight,
   onEvent,
 }: {
   cafe: MapCafe;
   event: MapEvent;
   today: Date;
-  /** On a short map: closer, without the bar, and your place where the count stands. */
-  tight: boolean;
   onEvent: (event: MapEvent) => void;
 }) {
   const title = `${event.community.name} at ${cafe.shortName}`;
@@ -440,8 +430,6 @@ function OneEvent({
       <View style={styles.spread}>
         {going === null ? (
           <NotYet width={110} height={20} />
-        ) : tight && place ? (
-          <EventLine state={place} />
         ) : (
           <Text variant="small" tabular>{`${going} of ${capacity} going`}</Text>
         )}
@@ -457,23 +445,21 @@ function OneEvent({
         </>
       ) : (
         <>
-          {tight ? null : (
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={`${going} of ${capacity} places taken`}
+            style={styles.bar}
+          >
             <View
-              accessible
-              accessibilityRole="progressbar"
-              accessibilityLabel={`${going} of ${capacity} places taken`}
-              style={styles.bar}
-            >
-              <View
-                style={[
-                  styles.barFill,
-                  { width: `${Math.round(Math.min(1, going / capacity) * 100)}%` },
-                ]}
-              />
-            </View>
-          )}
+              style={[
+                styles.barFill,
+                { width: `${Math.round(Math.min(1, going / capacity) * 100)}%` },
+              ]}
+            />
+          </View>
           {/* Going, or Join the waitlist when it is full (12.7). */}
-          {place && !tight ? <EventLine state={place} /> : null}
+          {place ? <EventLine state={place} /> : null}
           {place || hosts ? (
             <Button
               variant="secondary"
@@ -483,11 +469,7 @@ function OneEvent({
               testID="map-card-see-event"
             />
           ) : (
-            <EventAction
-              state={mapButton(event, going)}
-              size={tight ? 'compact' : 'regular'}
-              onPress={() => onEvent(event)}
-            />
+            <EventAction state={mapButton(event, going)} onPress={() => onEvent(event)} />
           )}
         </>
       )}
@@ -599,11 +581,6 @@ export const styles = StyleSheet.create({
     gap: space[3],
     paddingTop: space[3],
   },
-  tight: {
-    gap: 6,
-    paddingTop: 2,
-    paddingBottom: 14,
-  },
   cafe: {
     gap: 6,
   },
@@ -686,9 +663,6 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.text,
   },
 });
-
-/** What an event's card needs as board 5.6 draws it, with a title of two lines or a place of your own. */
-const EVENT_CARD = 236;
 
 /**
  * With large text the card may take up to this much of the map: shorten the map, never the text
