@@ -13,6 +13,7 @@ import { EventRequest } from '../src/components/staff/EventRequest';
 import { communitiesData, dataSource } from '../src/data';
 import { weekHoursOf } from '../src/data/live/eventLife';
 import { liveSource } from '../src/data/live/source';
+import { hasCard } from '../src/lib/cafe';
 import { insideHours } from '../src/lib/eventHours';
 import { selected, type InnerFilter } from '../testing/embeds';
 import { eventItem, lockedItem } from '../testing/eventItems';
@@ -24,6 +25,7 @@ const ME = mockMe;
 const OTHER = id(2);
 const CAFE = id(3);
 const BRAND = id(4);
+const OTHER_CAFE = id(6);
 const ROOM = id(5);
 const EVENT = id(7);
 const WAITING = id(8);
@@ -476,6 +478,40 @@ describe('the organiser', () => {
     });
     answers.organiser_events = () => no('42501', 'not_organiser');
     expect(await data().organiser(ROOM)).toBeNull();
+  });
+
+  it('has every café to choose from, with what each is, and what became of an event', async () => {
+    const garden = { id: OTHER_CAFE, name: 'Fernhouse', area: 'Gulberg III', city: 'Lahore' };
+    const [grove] = answers.explore_map!({}).data as Row[];
+    answers.explore_map = () =>
+      ok([
+        grove,
+        { ...grove, ...garden, has_card: false, slots: null, hours: null, hours_confirmed: false },
+      ]);
+    const cafe = { ...garden, building: 'garden', paint: 'olive', has_card: false };
+    const posted = { cafe_id: garden.id, cafe, asked: false, answer_by: null };
+    const reason = 'The café objected.';
+    answers.organiser_events = () =>
+      ok([
+        item({ ...posted, starts_at: hours(48) }),
+        item({ ...posted, id: WAITING, state: 'cancelled', cancel_reason: reason }),
+      ]);
+    const view = (await data().organiser(ROOM))!;
+    expect(view.cafes.map((c) => [c.name, hasCard(c), c.hoursConfirmed])).toEqual([
+      ['Grove Coffee', true, true],
+      ['Fernhouse', false, false],
+    ]);
+    // Nobody said when it is open, so no time is outside its hours.
+    expect(insideHours(view.cafes[1]!, Date.parse(hours(1)), Date.parse(hours(3)))).toBe(true);
+    expect(view.events).toMatchObject([
+      { asked: false, answerBy: null, cafe: { name: 'Fernhouse' }, cafeHasCard: false },
+      { state: 'cancelled', cancelReason: reason },
+    ]);
+  });
+
+  it('has no button at an event they run, whatever the server says', async () => {
+    button = { ...button, organiser: true };
+    expect(await data().event(EVENT)).toMatchObject({ organiser: true, button: null });
   });
 
   it('has the organiser’s tools on the community page', async () => {

@@ -949,6 +949,7 @@ export type Database = {
       events: {
         Row: {
           approval: boolean
+          asked: boolean
           audience: string
           cafe_id: string
           cancel_reason: string | null
@@ -960,6 +961,7 @@ export type Database = {
           description: string
           ends_at: string
           id: string
+          moved_at: string | null
           repeats: string
           series_id: string | null
           starts_at: string
@@ -973,6 +975,7 @@ export type Database = {
         }
         Insert: {
           approval?: boolean
+          asked?: boolean
           audience?: string
           cafe_id: string
           cancel_reason?: string | null
@@ -984,6 +987,7 @@ export type Database = {
           description?: string
           ends_at: string
           id?: string
+          moved_at?: string | null
           repeats?: string
           series_id?: string | null
           starts_at: string
@@ -994,6 +998,7 @@ export type Database = {
         }
         Update: {
           approval?: boolean
+          asked?: boolean
           audience?: string
           cafe_id?: string
           cancel_reason?: string | null
@@ -1005,6 +1010,7 @@ export type Database = {
           description?: string
           ends_at?: string
           id?: string
+          moved_at?: string | null
           repeats?: string
           series_id?: string | null
           starts_at?: string
@@ -2354,6 +2360,25 @@ export type Database = {
       }
       post_announcement: {
         Args: { p_community_id: string; p_event_id?: string; p_text: string }
+        Returns: Json
+      }
+      post_event: {
+        Args: {
+          p_approval?: boolean
+          p_audience?: string
+          p_cafe_id: string
+          p_capacity: number
+          p_community_id: string
+          p_description?: string
+          p_ends_at: string
+          p_id: string
+          p_note?: string
+          p_price?: Json
+          p_repeat?: string
+          p_starts_at: string
+          p_title: string
+          p_walk_ins?: boolean
+        }
         Returns: Json
       }
       post_review: {
