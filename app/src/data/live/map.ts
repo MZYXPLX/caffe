@@ -360,8 +360,6 @@ export function homeOf(input: {
   rows: WalletRows;
   /** Every live café. */
   cafes: readonly PlacedCafeRow[];
-  /** Whether the person ever earned a reward, used or not. */
-  everRewarded: boolean;
   position: Place | null;
   now: Date;
 }): Home {
@@ -399,10 +397,6 @@ export function homeOf(input: {
     : undefined;
   const there = closest && cardAt(closest.row.brand_id);
 
-  const nextReward = [...held].sort(
-    (a, b) => a.card.slots - a.card.punches - (b.card.slots - b.card.punches),
-  )[0];
-
   return {
     customer: { ...nameParts(input.displayName), area: '', newNotifications: 0 },
     nearby: closest
@@ -426,13 +420,6 @@ export function homeOf(input: {
     event: null,
     cards: held.map((h) => h.face),
     newOnes: false,
-    firstReward:
-      !input.everRewarded && nextReward
-        ? {
-            cafeName: nextReward.cafe.name,
-            punchesAway: nextReward.card.slots - nextReward.card.punches,
-          }
-        : null,
     challenge: null,
     challengeCount: 0,
     suggestion: null,

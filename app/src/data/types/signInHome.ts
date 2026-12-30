@@ -57,8 +57,6 @@ export type Home = {
   cards: PunchCard[];
   /** The first day (7.2): no card, visit, friend or event yet. */
   newOnes: boolean;
-  /** How far off the very first reward is, until one has been earned. */
-  firstReward: { cafeName: string; punchesAway: number } | null;
   challenge: Challenge | null;
   /** Challenges under way, the shown one included. */
   challengeCount: number;
