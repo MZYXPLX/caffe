@@ -180,7 +180,7 @@ describe('the map', () => {
       '1 more for your reward',
     ]);
     expect(spokenCafe(cafes[1]!, 18 * 60)).toBe(
-      'Grove Coffee, your card, reward ready, open until 11 pm',
+      'Grove Coffee, your card, reward ready, open until 11\u00a0pm',
     );
   });
 
@@ -235,7 +235,7 @@ describe('the map', () => {
     answer('explore_map', [row({ events: [late] })]);
     const { events } = (await liveSource.explore())!;
     expect(events[0]).toMatchObject({ day: 0, starts: -90, ends: 60 });
-    expect(eventHours(events[0]!)).toBe('10:30 pm to 1 am');
+    expect(eventHours(events[0]!)).toBe('10:30\u00a0pm to 1\u00a0am');
   });
 
   it('says a café’s visits in the last 30 days, or nothing where the server does not', async () => {
@@ -412,7 +412,7 @@ describe('the café page', () => {
       description: 'Quiet upstairs.',
       address: '18-B Example Road',
       photos: [],
-      week: [{ days: 'Every day', hours: '8 am to 11 pm', today: true }],
+      week: [{ days: 'Every day', hours: '8\u00a0am to 11\u00a0pm', today: true }],
       rewardText: '6 punches = 1 free drink',
       scores: null,
       tags: [],
@@ -454,14 +454,14 @@ describe('opening hours', () => {
   };
 
   it.each([
-    [22, '01:00', true, 'Open until 2 am'],
-    [22, '03:00', false, 'Closed now · opens 8 am'],
-    [22, '11:45', true, 'Closes at 12 pm, in 15 min'],
-    [22, '13:00', false, 'Closed now · opens 2 pm'],
-    [22, '21:00', false, 'Closed now · opens 9 am tomorrow'],
+    [22, '01:00', true, 'Open until 2\u00a0am'],
+    [22, '03:00', false, 'Closed now · opens 8\u00a0am'],
+    [22, '11:45', true, 'Closes at 12\u00a0pm, in 15 min'],
+    [22, '13:00', false, 'Closed now · opens 2\u00a0pm'],
+    [22, '21:00', false, 'Closed now · opens 9\u00a0am tomorrow'],
     // Thursday closes at 1:30 am on Friday; the night before Thursday it was closed.
-    [24, '01:00', false, 'Closed now · opens 9 am'],
-    [24, '23:00', true, 'Open until 1:30 am'],
+    [24, '01:00', false, 'Closed now · opens 9\u00a0am'],
+    [24, '23:00', true, 'Open until 1:30\u00a0am'],
     [25, '15:00', true, 'Open 24 hours'],
   ])('on the %i at %s', (day, time, open, line) => {
     expect(says(day, time)).toEqual([open, line]);
@@ -469,10 +469,10 @@ describe('opening hours', () => {
 
   it('writes the week, days alike together, with today marked', () => {
     expect(weekOf(hours, lahore(27, '10:00'))).toEqual([
-      { days: 'Monday', hours: '6 pm to 2 am', today: false },
-      { days: 'Tuesday', hours: '8 am to 12 pm, 2 pm to 8 pm', today: false },
+      { days: 'Monday', hours: '6\u00a0pm to 2\u00a0am', today: false },
+      { days: 'Tuesday', hours: '8\u00a0am to 12\u00a0pm, 2\u00a0pm to 8\u00a0pm', today: false },
       { days: 'Wednesday', hours: 'Closed', today: false },
-      { days: 'Thursday', hours: '9 am to 1:30 am', today: false },
+      { days: 'Thursday', hours: '9\u00a0am to 1:30\u00a0am', today: false },
       { days: 'Friday', hours: 'Open 24 hours', today: false },
       { days: 'Saturday and Sunday', hours: 'Closed', today: true },
     ]);

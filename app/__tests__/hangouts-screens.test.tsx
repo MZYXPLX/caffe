@@ -128,7 +128,7 @@ describe('the tab', () => {
       expect.stringMatching(/^Coffee on Sunday, .* · Grove Coffee, 2 people want to join$/),
     );
     expect(rows('hangouts-yours')).toContainEqual(
-      expect.stringMatching(/^Coffee and chess, Tomorrow, 4 pm · Grove Coffee, You're going$/),
+      expect.stringMatching(/^Coffee and chess, Tomorrow, 4\spm · Grove Coffee, You're going$/),
     );
     // Somebody else's: the area, and the place never.
     expect(rows('hangouts-open')[0]).toMatch(

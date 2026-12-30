@@ -9,7 +9,7 @@ appId: app.thecommotion.staging
     visible: {id: event-locked}
     timeout: 60000
 - assertNotVisible: '.*Juniper.*'
-- assertNotVisible: '.*9 to 11 pm.*'
+- assertNotVisible: '.*9 to 11.pm.*'
 # "Verify to see where" opens verification, and it comes back to the event.
 - scrollUntilVisible:
     element: {id: locked-verify}
@@ -30,7 +30,7 @@ appId: app.thecommotion.staging
 - tapOn: 'A verified woman'
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: '.*9 to 11 pm.*'
+    visible: '.*9 to 11.pm.*'
     timeout: 15000
 - assertNotVisible: {id: event-locked}
 # Waiting for the team: that, and no button to verify again.
