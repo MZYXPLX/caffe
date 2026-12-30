@@ -20,11 +20,10 @@ export const WalletOutline = () => (
       <Scene size="wallet" />
     </View>
     <View>
-      {/* A card has 6 to 12 cups: ten and more take a second line on a narrow phone. */}
-      {[6, 6, 10].map((cups, i) => (
+      {[0, 1].map((i) => (
         <RowPlace key={i} first={i === 0} picture={<Building width={ROW_PICTURE} />}>
           <Line width="44%" />
-          <CupRow cups={cups} />
+          <CupRow />
           <Line variant="small" width="66%" />
         </RowPlace>
       ))}
