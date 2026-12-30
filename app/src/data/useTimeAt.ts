@@ -12,20 +12,29 @@ export const NOW_OLD_MS = 2.5 * NOW_AGAIN_MS;
 
 export const dataTime = () => dataSource().now().getTime();
 
-/** The time now, and again at each of these times and when the app comes to the front. */
+/**
+ * The time now, and again at each of these times, when the app comes to the front and when the clock is
+ * set. The invented world's goes back in the evening: it starts at 5 pm, once it is loaded.
+ */
 export function useTimeAt(times: number[]): number {
   const [now, setNow] = useState(dataTime);
   const next = Math.min(...times.filter((t) => t > now));
   useEffect(() => {
+    const read = () => setNow(dataTime());
     const front = AppState.addEventListener('change', (state) => {
-      if (state === 'active') setNow(dataTime());
+      if (state === 'active') read();
     });
-    return () => front.remove();
+    const stop = dataSource().watch(['clock'], read);
+    return () => {
+      front.remove();
+      stop();
+    };
   }, []);
   useEffect(() => {
-    if (next === Infinity) return;
-    // A step at a time: the clock of the invented world can be moved.
-    const wait = Math.min(Math.max(next - dataTime(), 0) + 1, NOW_AGAIN_MS);
+    // Set back between the first draw and the watch above.
+    const isBack = dataTime() < now;
+    if (next === Infinity && !isBack) return;
+    const wait = isBack ? 0 : Math.min(Math.max(next - dataTime(), 0) + 1, NOW_AGAIN_MS);
     const timer = setTimeout(() => setNow(dataTime()), wait);
     return () => clearTimeout(timer);
   }, [next, now]);
