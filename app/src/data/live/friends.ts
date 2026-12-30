@@ -269,33 +269,36 @@ export function liveFriends({
         }),
       ),
     async share(visitId, wishes, loses, requestId) {
-      const done = await answer(
-        (db) =>
-          db.rpc('share_punches', {
-            p_visit_id: visitId,
-            p_shares: wishesJson(wishes),
-            p_loses: loses,
-            p_request_id: requestId,
-          }),
-        async (json: DoneJson, db) => ({
-          punches: json.punches,
-          shares: madeOf(
-            json.shares,
-            await photosFor(
-              db,
-              json.shares.map((s) => s.person),
+      try {
+        return await answer(
+          (db) =>
+            db.rpc('share_punches', {
+              p_visit_id: visitId,
+              p_shares: wishesJson(wishes),
+              p_loses: loses,
+              p_request_id: requestId,
+            }),
+          async (json: DoneJson, db) => ({
+            punches: json.punches,
+            shares: madeOf(
+              json.shares,
+              await photosFor(
+                db,
+                json.shares.map((s) => s.person),
+              ),
             ),
-          ),
-          card: {
-            slots: json.card.slots,
-            punches: json.card.punches,
-            rewardsReady: json.card.rewards_ready,
-          },
-        }),
-      );
-      // Shared, or refused because something moved: what the phone shows is behind either way.
-      changed();
-      return done;
+            card: {
+              slots: json.card.slots,
+              punches: json.card.punches,
+              rewardsReady: json.card.rewards_ready,
+            },
+          }),
+        );
+      } finally {
+        // Shared, refused because something moved, or no answer and nobody knows: what the phone shows may be
+        // behind each time, on the card under this page too.
+        changed();
+      }
     },
     async history() {
       const db = await signedIn();

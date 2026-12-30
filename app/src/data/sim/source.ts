@@ -203,6 +203,15 @@ const world: DataSource = withSavedLooks({
         : { patch: null, result: null };
     }),
 
+  rewardEnd: async (rewardId) => {
+    const { auth, loyalty } = await loadWorld();
+    const reward = loyalty.rewards.find(
+      (r) => r.id === rewardId && r.userId === auth.session?.userId,
+    );
+    const at = reward?.redeemedAt ?? reward?.voidedAt;
+    return at ? { how: reward?.redeemedAt ? 'used' : 'takenBack', at } : null;
+  },
+
   watchRedeem(cafeId, rewardId) {
     return later(() => {
       const settings = currentWorld()?.settings;

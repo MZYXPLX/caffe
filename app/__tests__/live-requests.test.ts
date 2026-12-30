@@ -256,8 +256,8 @@ it.each<[string, Read, Read | undefined, number, number]>([
   ['a café page, opened first', (s) => s.cafePage(CAFE), undefined, 6, 1],
   ['a community page', (s) => s.communities.community(ROOM), undefined, 5, 1],
   ['an event page', (s) => s.communities.event(EVENT), undefined, 1, 1],
-  ['the wallet', (s) => s.wallet(), undefined, 3, 1],
-  ['one card', (s) => s.walletCard(CAFE), undefined, 3, 1],
+  ['the wallet', (s) => s.wallet(), undefined, 4, 1],
+  ['one card', (s) => s.walletCard(CAFE), undefined, 4, 1],
 ])('%s', async (_screen, read, before, requests, waves) => {
   expect(await cost(read, before)).toEqual({ requests, waves });
 });

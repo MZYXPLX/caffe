@@ -155,7 +155,9 @@ describe('a scan on the server during an event', () => {
 
     await press('added-undo');
     expect(
-      screen.getByText("Ayesha's Larkspur card goes back to 3 of 6. You cannot redo this."),
+      screen.getByText(
+        "Ayesha's Larkspur card goes back to 3 of 6. Punches they shared from this order go too. You cannot redo this.",
+      ),
     ).toBeOnTheScreen();
     await press('undo-yes');
     expect(await screen.findByTestId('scanner-notice')).toHaveTextContent(

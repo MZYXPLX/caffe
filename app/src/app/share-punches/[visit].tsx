@@ -12,6 +12,7 @@ import { useShare } from '../../components/friends/useShare';
 import type { SceneCafe } from '../../components/home/HomeScene';
 import { ShareOutline } from '../../components/outlines/friends';
 import { PeopleScreen } from '../../components/people/parts';
+import { ErrorLine } from '../../components/ErrorLine';
 import { SignInGate } from '../../components/SignInGate';
 import { ReadFailed } from '../../components/states';
 import { Button } from '../../components/ui';
@@ -88,6 +89,9 @@ function Sharing({ visit }: { visit: string }) {
   const card = useWalletCard(cafe?.id);
   const look: SceneCafe | null =
     (card.status === 'ready' && card.data?.brand.cafes.find((one) => one.id === cafe?.id)) || null;
+  // As the server has it now, never a kept copy of before the scan.
+  const held =
+    card.status === 'ready' && !card.updating && card.asOf === undefined ? card.data : null;
   const back = useBack(cafe?.id);
   const under = usePageUnder();
   const backTo =
@@ -130,7 +134,11 @@ function Sharing({ visit }: { visit: string }) {
         {loading ? (
           <ShareOutline />
         ) : (
-          <ReadFailed plain needs="Sharing punches needs" onRetry={share.retry} />
+          <>
+            {/* It may have been shared: reading the order again failed as well. */}
+            {share.error ? <ErrorLine text={share.error} testID="share-error" /> : null}
+            <ReadFailed plain needs="Sharing punches needs" onRetry={share.retry} />
+          </>
         )}
       </PeopleScreen>
     );
@@ -188,6 +196,7 @@ function Sharing({ visit }: { visit: string }) {
   return (
     <ShareView
       order={order}
+      held={held}
       now={dataNow()}
       backTo={backTo}
       onBack={back}

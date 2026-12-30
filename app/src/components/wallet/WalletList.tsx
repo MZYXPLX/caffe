@@ -19,6 +19,7 @@ import { WalletOutline } from '../outlines/wallet';
 import { ScreenScroll } from '../ScreenScroll';
 import { MyCodeButton, ReadFailed, SavedLine, useOffline } from '../states';
 import { Arrive, Body, Heading, MiniPunchRow, spokenCount, Text } from '../ui';
+import { SignInForCards, useSignedOut } from './NoCard';
 import { BackArrow } from './parts';
 import { CardRow, RewardRow, rewardState, whereText } from './rows';
 import { WalletEmpty } from './WalletEmpty';
@@ -61,6 +62,7 @@ export function WalletList({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const offline = useOffline();
+  const signedOut = useSignedOut();
   const ready = loaded.status === 'ready';
   const savedAt = ready ? (loaded.asOf ?? loaded.savedAt ?? null) : null;
   const [first, ...others] = rewards;
@@ -105,6 +107,8 @@ export function WalletList({
         <View style={styles.street}>
           <FirstCard card={onStreet} onPress={() => onCard(onStreet)} />
         </View>
+      ) : signedOut ? (
+        <SignInForCards />
       ) : (
         <WalletEmpty cafe={nearest} clock={clock} onCafe={onCafe} onFindCafe={onFindCafe} />
       )}

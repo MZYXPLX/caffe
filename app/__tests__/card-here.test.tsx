@@ -1,6 +1,6 @@
 // The notification for a café that has a punch card now (7.8, its row on 7.9): whoever asked for the card
 // reads it, and a tap opens the café.
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import NotificationsScreen from '../src/app/notifications';
 import { AuthProvider } from '../src/lib/auth';
@@ -19,7 +19,7 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 
-it('shows the ticket in pink, what it says and opens the café', async () => {
+it('shows the café, not in pink, what it says and opens it', async () => {
   await openBoard('7.8 Notifications, a café has a punch card now');
   await render(
     <AuthProvider>
@@ -32,7 +32,11 @@ it('shows the ticket in pink, what it says and opens the café', async () => {
   const drawn = JSON.stringify(row, (key, value) =>
     ['parent', '_fiber', 'unstable_fiber', 'return'].includes(key) ? undefined : value,
   );
-  expect(drawn).toContain(colors.pink);
+  // The café's building in place of the icon. Its sign is pink only where the person holds a card.
+  expect(
+    within(row).queryByTestId('notification-icon', { includeHiddenElements: true }),
+  ).toBeNull();
+  expect(drawn).not.toContain(colors.pink);
   await fireEvent.press(row);
   expect(mockRouter.navigate).toHaveBeenLastCalledWith('/explore/cafe/juniper');
 });
