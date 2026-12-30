@@ -284,6 +284,9 @@ const UNTOLD = -3;
 /** Where a row stands that a filter has left out: never in focus. */
 const LEFT_OUT = -9;
 
+/** After this the map has opened, and the streets outside the screen are drawn too. */
+const OPENED = 1000;
+
 /** Longer than a filter's change takes: the fade, and the camera spring to its end. */
 const CLOSED_UP = 1500;
 
@@ -512,8 +515,18 @@ export const ScrollMap = memo(
       return () => clearTimeout(done);
     }, [before]);
 
+    // The map opens with the streets on screen and as far as one café's move goes, wherever the card
+    // or the sheet puts the front row. The next ones come after that, or at once with a touch.
+    const [opened, setOpened] = useState(false);
+    useEffect(() => {
+      if (opened) return;
+      const done = setTimeout(() => setOpened(true), OPENED);
+      return () => clearTimeout(done);
+    }, [opened]);
+
     const goTo = useCallback(
       (place: number) => {
+        setOpened(true);
         const { now: at, height: tall, reduceMotion: cut } = latest.current;
         if (at.line.length === 0) return;
         const to = Math.min(Math.max(0, place), at.line.length - 1);
@@ -552,6 +565,7 @@ export const ScrollMap = memo(
           'worklet';
           // A swipe while the map still moves goes one café on from where it is heading.
           drag.set({ start: pos.value, from: target.value, mode: 0, down: true });
+          scheduleOnRN(setOpened, true);
         },
         onUpdate: (event: { translationY: number }) => {
           'worklet';
@@ -604,8 +618,11 @@ export const ScrollMap = memo(
 
     const near = around(line, step, height);
     const stretches = before ? [near, before] : [near];
+    const isOpening = !opened && version === 0;
     const spans = spansOf(
-      stretches.map(({ from, to }) => streetWindow(from, to, front, height, line.length)),
+      (isOpening ? [{ from: startPlace - 1, to: startPlace + 1 }] : stretches).map(({ from, to }) =>
+        streetWindow(from, to, front, height, line.length),
+      ),
     );
     // Furthest first, so a nearer café stands in front. One a filter has just left out fades under all.
     const drawn = [...new Set(stretches.flatMap(({ ids }) => ids))]

@@ -571,10 +571,17 @@ describe('the scroll-up map', () => {
         Array.from({ length: far - near + 1 }, (_, k) => far - k),
       );
       for (const band of whole) {
-        expect(streetBand(width, cafes, height, band.index)).toEqual(band);
+        // It may reach further past the cafés than this height needs, never less far.
+        const { scene } = streetBand(width, cafes, height, band.index)!;
+        expect(scene.view).toEqual(band.scene.view);
+        const wanted = new Set(band.scene.shapes.map(String));
+        expect(scene.shapes.filter((shape) => wanted.has(String(shape)))).toEqual(
+          band.scene.shapes,
+        );
       }
       // The same object again, so its picture is not recorded twice.
       expect(streetBand(width, cafes, height, near)).toBe(streetBand(width, cafes, height, near));
+      expect(streetBand(width, cafes, 460, near)).toBe(streetBand(width, cafes, 397, near));
     }
   });
 
