@@ -31,7 +31,11 @@ export function SceneFrame({
   foot,
   testID,
 }: {
-  scene: Omit<HangoutSceneProps, 'ground'>;
+  /**
+   * A hangout's picture, or another one (an event's, 13.16): what draws it with its café that far down, and
+   * how far under the café the words begin.
+   */
+  scene: Omit<HangoutSceneProps, 'ground'> | { draw: (ground: number) => ReactNode; under: number };
   top: ReactNode;
   /** Under the top row: that this may be old. */
   note?: ReactNode;
@@ -46,7 +50,11 @@ export function SceneFrame({
   const [words, setWords] = useState(0);
   const [feet, setFeet] = useState(0);
   const [noted, setNoted] = useState(0);
-  const under = Math.round(((scene.cafe ? HANGOUT_SCENE.words : STREET_WORDS) * width) / 390);
+  const own = 'draw' in scene ? scene : null;
+  const under = Math.round(
+    ((own?.under ?? ('cafe' in scene && scene.cafe ? HANGOUT_SCENE.words : STREET_WORDS)) * width) /
+      390,
+  );
   const end = Math.max(insets.bottom + space[4], space[8]);
   const measured = words > 0 && feet > 0;
   const drawn = sceneGround(width) + under;
@@ -59,7 +67,11 @@ export function SceneFrame({
   return (
     <View style={styles.screen} testID={testID}>
       <ScreenScroll contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
-        {measured || roomy ? <HangoutScene {...scene} ground={from - under} /> : null}
+        {!(measured || roomy) ? null : 'draw' in scene ? (
+          scene.draw(from - under)
+        ) : (
+          <HangoutScene {...scene} ground={from - under} />
+        )}
         {top}
         {note ? (
           <View
