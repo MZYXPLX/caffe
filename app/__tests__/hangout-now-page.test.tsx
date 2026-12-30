@@ -56,6 +56,7 @@ const app = {
   '(tabs)/hangouts': Stub,
   'chats/[id]': ChatScreen,
   'hangouts/[id]/index': HangoutScreen,
+  'hangouts/now': Stub,
   'hangouts/[id]/requests': HangoutRequestsScreen,
   'hangouts/[id]/report': ReportHangoutScreen,
   'person/[id]/index': Stub,
@@ -282,6 +283,27 @@ describe('its chat', () => {
     await tap('chat-more');
     off('chat-menu-leave');
   });
+});
+
+it('sends who started it to the screen of their own', async () => {
+  await show('21.11 Requests, on now');
+  const view = await renderRouter(app, { initialUrl: `/hangouts/${MINE_NOW}` });
+  await settle();
+  expect(view.getPathname()).toBe('/hangouts/now');
+});
+
+it('stands higher and smaller where the words and buttons need the room', async () => {
+  mockPhone = { width: 360, height: 640, scale: 2, fontScale: 1 };
+  await show('21.35 On now');
+  const laid = (testID: string, height: number) =>
+    fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout: { height } } });
+  // Nothing is drawn before it is known where, so that it does not jump.
+  expect(screen.queryByTestId('hangout-scene', inScene)).toBeNull();
+  await laid('hangout-words', 122);
+  await laid('hangout-foot', 108);
+  expect(screen.getByTestId('hangout-scene', inScene)).toBeTruthy();
+  // Its words end over the buttons: 640, less 32 under them, 108, 16 between, and 122.
+  expect(screen.getByTestId('hangout-words')).toHaveStyle({ marginTop: 362 - 48 });
 });
 
 it('takes requests while it is on', async () => {

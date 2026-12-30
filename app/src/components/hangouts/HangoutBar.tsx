@@ -32,7 +32,7 @@ export function HangoutBar({
   const { width } = useWindowDimensions();
   const over = page.status === 'over';
   const place = over ? null : page.place;
-  const { cafe, tone } = useHangoutCafe(place ?? undefined);
+  const { cafe, tone, closed } = useHangoutCafe(place ?? undefined);
   const now = dataNow();
   const old = asOf === undefined || over ? null : `As of ${asOfText(asOf, now)}`;
   const closes = chatCloses(page.startsAt, now);
@@ -56,7 +56,7 @@ export function HangoutBar({
         testID="chat-hangout"
       >
         {large ? null : cafe ? (
-          <CafeIcon cafe={cafe} width={CAFE} tone={tone} />
+          <CafeIcon cafe={cafe} width={CAFE} tone={tone} closed={closed} />
         ) : (
           <Icon icon={over ? Clock : MapPin} size="inline" />
         )}

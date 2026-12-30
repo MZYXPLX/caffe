@@ -2,7 +2,8 @@
 // the café (21.36, 21.42), having asked (21.37), let in (21.38), and when it is over. The café is on this
 // screen only when the server gave it with this answer.
 import { Flag, Navigation } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 
 import type { HangoutPage, HangoutPerson, Loaded, MyVerification } from '../../data';
 import { untilText } from '../../lib/beingHere';
@@ -37,6 +38,7 @@ export function NowPageView({
   page,
   cafe,
   tone,
+  closed,
   walk,
   now,
   check,
@@ -49,6 +51,7 @@ export function NowPageView({
   /** Its building, once the map is read; null while the person may not know the café. */
   cafe: SceneCafe | null;
   tone: 'pink' | 'white';
+  closed: boolean;
   walk: number | null;
   now: Date;
   /** How the person's own check stands; null while it is read. */
@@ -62,6 +65,21 @@ export function NowPageView({
   const going = mine === 'going' && !over;
   const place = !over && page.place?.kind === 'cafe' ? page.place.cafe : null;
   const name = starter?.name ?? 'The starter';
+  const headline = over
+    ? 'This hangout is over'
+    : going && place
+      ? `${name} is at ${place.name}`
+      : mine === 'asked'
+        ? 'Request sent'
+        : title;
+  // A yes, or the end, comes while the page is open: an iPhone has no live region that says it.
+  const said = useRef(headline);
+  useEffect(() => {
+    if (said.current === headline) return;
+    said.current = headline;
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(headline);
+  }, [headline]);
+
   const people: SceneBubble[] =
     over || !starter ? [] : [{ name: starter.name, photo: starter.photo, look: 'here' }];
   if (mine === 'asked' && !over) people.push({ name: null, look: 'asking' });
@@ -71,7 +89,7 @@ export function NowPageView({
       close={!going}
       onBack={act.onBack}
       right={
-        locked ? undefined : (
+        locked || mine === 'starter' ? undefined : (
           <TopIcon
             icon={Flag}
             label="Report this hangout"
@@ -85,7 +103,7 @@ export function NowPageView({
   return (
     <SceneFrame
       testID="hangout"
-      scene={{ cafe: place && cafe, tone, people }}
+      scene={{ cafe: place && cafe, tone, closed, people }}
       top={top}
       note={
         loaded.status === 'ready' && old ? (
@@ -108,11 +126,11 @@ export function NowPageView({
       }
     >
       {over ? (
-        <Over page={page} now={now} />
+        <Over title={headline} page={page} now={now} />
       ) : going && place ? (
         <Words
           small
-          title={`${name} is at ${place.name}`}
+          title={headline}
           when={`${title} · ${page.until ? untilText(page.until) : 'on now'}`}
           testID="hangout-place"
         >
@@ -120,7 +138,7 @@ export function NowPageView({
         </Words>
       ) : mine === 'asked' ? (
         <Words
-          title="Request sent"
+          title={headline}
           when={`${title} · ${page.until ? untilText(page.until) : 'on now'}`}
           testID="hangout-is-sent"
         >
@@ -128,7 +146,7 @@ export function NowPageView({
         </Words>
       ) : (
         <Words
-          title={title}
+          title={headline}
           when={`${whenText(page, now)} · ${place?.name ?? hangoutArea(page)}`}
           testID={place ? 'hangout-place' : 'hangout-area'}
         >
@@ -192,11 +210,11 @@ function Words({
 }
 
 /** Its two hours are up, or who started it left the café: nobody is told which. The place is gone. */
-function Over({ page, now }: { page: HangoutPage; now: Date }) {
+function Over({ title, page, now }: { title: string; page: HangoutPage; now: Date }) {
   const at = page.startsAt ? new Date(page.startsAt) : null;
   const closes = page.chatId ? chatCloses(page.startsAt, now) : null;
   return (
-    <Words title="This hangout is over" when={page.title} testID="hangout-is-over">
+    <Words title={title} when={page.title} testID="hangout-is-over">
       {[
         at ? `It was on ${shortDay(at)} at ${clock(at)}.` : '',
         closes ? `The chat stays open until ${closes}.` : '',

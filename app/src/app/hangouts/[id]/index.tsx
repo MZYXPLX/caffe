@@ -1,9 +1,10 @@
 // One hangout (21.6, 21.7, 21.9, 21.10), one that is on now (21.35 to 21.38, 21.42), and the sheets that ask before leaving it (21.18) and before
 // cancelling it (21.17). A notice and a link open it too, also while signed out.
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { ownFace, PersonCircle } from '../../../components/friends/parts';
+import { HANGOUT_NOW_PATH } from '../../../components/hangouts/now/starting';
 import { useHangoutCafe } from '../../../components/hangouts/onNow';
 import { NowPageView } from '../../../components/hangouts/NowPageView';
 import { HangoutView, styles } from '../../../components/hangouts/HangoutView';
@@ -73,6 +74,11 @@ export default function HangoutScreen() {
         signInText="Sign in to see this hangout."
       />
     );
+  }
+
+  // Your own that is on has a screen of its own, with who asks and who comes (21.28).
+  if (page.now && page.mine === 'starter' && page.status === 'on') {
+    return <Redirect href={`${HANGOUT_NOW_PATH}?id=${encodeURIComponent(id)}` as Href} />;
   }
 
   const open = (next: Sheet) => {

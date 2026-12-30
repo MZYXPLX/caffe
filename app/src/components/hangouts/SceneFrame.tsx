@@ -18,8 +18,8 @@ import {
 
 /** From where the bubbles point to the first line of the words, on the boards without a café. */
 const STREET_WORDS = 98;
-/** Under the top row, the least that is kept for the scene. */
-const LOWEST = 120;
+/** The highest the café or the bubbles may stand, as on the screen of who started it (HangoutNowView). */
+const HIGHEST = 150;
 /** A screen as tall as the boards has room for them as they are drawn. */
 const BOARD_HEIGHT = 800;
 
@@ -47,10 +47,10 @@ export function SceneFrame({
   const [feet, setFeet] = useState(0);
   const [noted, setNoted] = useState(0);
   const under = Math.round(((scene.cafe ? HANGOUT_SCENE.words : STREET_WORDS) * width) / 390);
-  const end = insets.bottom + space[4];
+  const end = Math.max(insets.bottom + space[4], space[8]);
   const measured = words > 0 && feet > 0;
   const drawn = sceneGround(width) + under;
-  const least = insets.top + tapTarget.regular + LOWEST;
+  const least = HIGHEST + under;
   const from = measured
     ? Math.max(least, Math.min(drawn, height - end - feet - space[4] - words))
     : drawn;
@@ -91,6 +91,7 @@ export function SceneFrame({
           <View
             style={styles.foot}
             onLayout={({ nativeEvent }) => setFeet(Math.round(nativeEvent.layout.height))}
+            testID={`${testID}-foot`}
           >
             {foot}
           </View>

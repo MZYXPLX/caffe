@@ -3,6 +3,7 @@
 import { useExplore, type HangoutPage } from '../../data';
 import { untilText } from '../../lib/beingHere';
 import { clock, daysBetween } from '../../lib/dates';
+import { hoursStatus } from '../../lib/cafe';
 import { hangoutWhen } from '../../lib/hangouts';
 import type { SceneCafe } from '../home/HomeScene';
 
@@ -13,16 +14,19 @@ const CHAT_HOURS = 24;
 export function useHangoutCafe(place: HangoutPage['place'] | undefined): {
   cafe: SceneCafe | null;
   tone: 'pink' | 'white';
+  closed: boolean;
   walk: number | null;
 } {
   const map = useExplore();
-  if (place?.kind !== 'cafe') return { cafe: null, tone: 'white', walk: null };
+  if (place?.kind !== 'cafe') return { cafe: null, tone: 'white', closed: false, walk: null };
   const { id, name } = place.cafe;
-  const known = map.status === 'ready' ? map.data?.cafes.find((one) => one.id === id) : undefined;
+  const data = map.status === 'ready' ? map.data : null;
+  const known = data?.cafes.find((one) => one.id === id);
   return {
     // Not before the map is read: it would stand there as another building first.
     cafe: map.status === 'loading' ? null : { id, name, look: known?.look },
     tone: known && known.punches !== null ? 'pink' : 'white',
+    closed: Boolean(data && known && hoursStatus(known, data.clock) === 'closed'),
     walk: known?.walkMinutes ?? null,
   };
 }
