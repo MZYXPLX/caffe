@@ -397,6 +397,25 @@ describe('a Redeem with no answer', () => {
     );
   });
 
+  it('is not called unused when the digits of that reward open nothing', async () => {
+    await onShift({
+      staff_scan: () => ready,
+      staff_redeem_reward: () => LOST,
+      staff_scan_digits: () => ({ data: { status: 'wrong_digits' } }),
+    });
+    await scan();
+    await fireEvent.press(await screen.findByTestId('scan-redeem'));
+    await screen.findByTestId('scan-error');
+    await press('scan-close');
+    await press('scanner-digits');
+    for (const digit of '4821') await press(`digits-pad-${digit}`);
+    const said = await screen.findByTestId('digits-said');
+    expect(said).toHaveTextContent(
+      /^No reward here has that code now\. Ayesha's may have been used/,
+    );
+    expect(said).not.toHaveTextContent(/Nothing was used/);
+  });
+
   it('is told by the drinks added after it', async () => {
     await onShift({
       staff_scan: () => ready,

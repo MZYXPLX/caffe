@@ -26,6 +26,7 @@ import {
   addFailed,
   connectionProblem,
   digitsCopy,
+  digitsWrong,
   firstTryCounted,
   inviteFailed,
   lastVisitFrom,
@@ -427,7 +428,7 @@ export function ShiftFlow({
     return {
       line:
         result.status === 'wrong_digits'
-          ? digitsCopy.wrong
+          ? digitsWrong(stillOpen(tried.current, source.now()))
           : result.status === 'wait'
             ? { tone: 'caution', text: '', waits: result.seconds }
             : result.kind === 'network'
