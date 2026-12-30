@@ -445,7 +445,7 @@ describe('Ask for notifications (18.3)', () => {
     await openBoard('7.3 Settings');
     await renderRouter(app, { initialUrl: '/ask-notifications' });
     const hidden = { includeHiddenElements: true };
-    expect(screen.getByText('Margin Notes, 9\u00a0pm', hidden)).toBeTruthy();
+    expect(screen.getByText('Margin Notes at Juniper, 9\u00a0pm', hidden)).toBeTruthy();
     expect(screen.queryByText(/Juniper/, hidden)).toBeNull();
   });
 

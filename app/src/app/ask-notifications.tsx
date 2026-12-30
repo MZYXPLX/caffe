@@ -82,7 +82,7 @@ function AskNotifications() {
         />
         <Example
           mark={<CommunityMark name="Margin Notes" />}
-          title={'Margin Notes, 9\u00a0pm'}
+          title={'Margin Notes at Juniper, 9\u00a0pm'}
           line="You have a place at October read."
         />
         <Example
