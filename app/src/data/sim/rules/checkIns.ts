@@ -100,8 +100,6 @@ export function checkIn(
   if (!cafeOf(cafeId)) return refuse('not_found');
   const here = nowOf(part, me, now);
   if (here?.cafeId === cafeId) return done(world, part, here, now);
-  const own = ownNowOf(world, me, now);
-  if (own && !endHangout) return refuse('hangout_on', own.id);
 
   const today = part.checkIns.filter(
     (c) => c.userId === me && Date.parse(c.at) >= dayStart(now) && Date.parse(c.at) <= now,
@@ -109,6 +107,8 @@ export function checkIn(
   const others = new Set(today.map((c) => c.cafeId).filter((other) => other !== cafeId));
   if (others.size >= CAFES_A_DAY) return refuse('day_limit');
   if (today.length >= TIMES_A_DAY) return refuse('too_often');
+  const own = ownNowOf(world, me, now);
+  if (own && !endHangout) return refuse('hangout_on', own.id);
 
   const made: SimCheckIn = {
     id,
@@ -156,10 +156,13 @@ const REGULARS = [
 function whereIs(world: World, me: string, userId: string, now: number) {
   if (world.checkIns.checkIns.some((c) => c.userId === userId)) {
     const theirs = nowOf(world.checkIns, userId, now);
-    if (theirs?.share) return theirs;
+    if (!theirs) return null;
     const h = ownNowOf(world, userId, now);
-    const sees = h?.now?.checkInId === theirs?.id && (!h?.womenOnly || isWoman(world, me));
-    return theirs && h?.now && sees ? { cafeId: theirs.cafeId, until: h.now.until } : null;
+    const sees = h && !apart(world, me, userId) && (!h.womenOnly || isWoman(world, me));
+    if (h?.now && sees) return { cafeId: theirs.cafeId, until: h.now.until };
+    // Else the two hours and no more: a longer end would say that there is a hangout.
+    const until = Math.min(Date.parse(theirs.until), Date.parse(theirs.at) + VISIT_MS);
+    return theirs.share && until > now ? { cafeId: theirs.cafeId, until: iso(until) } : null;
   }
   const regular = REGULARS.find((r) => r.userId === userId);
   if (!regular) return null;

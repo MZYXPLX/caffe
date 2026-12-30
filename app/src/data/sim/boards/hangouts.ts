@@ -73,9 +73,9 @@ export const mine =
       };
     });
   };
-/** The check-in and the hangout of `mineNow`. */
+/** The check-in and the hangout of `mineNow`, by the ids for a route. */
 export const HERE = '00000000-0000-4000-8000-0000000000c1';
-export const MINE_NOW = '00000000-0000-4000-8000-0000000000a1';
+export const MINE_NOW = 'hangout-mine-now';
 
 /** Ayesha checked in at a café twenty minutes ago; `share`: what she answered about friends. */
 export const checkedIn =
@@ -107,7 +107,7 @@ export const mineNow =
       const { patch } = startNow(
         world,
         AYESHA.id,
-        { id: MINE_NOW, checkInId: HERE, ...START_NOW_FIRST, womenOnly: false },
+        { id: 'mine-now', checkInId: HERE, ...START_NOW_FIRST, womenOnly: false },
         worldNow(world),
       );
       const h = patch?.hangouts?.hangouts.find((one) => one.id === MINE_NOW);
