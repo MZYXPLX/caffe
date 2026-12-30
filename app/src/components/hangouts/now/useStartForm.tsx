@@ -10,6 +10,7 @@ import {
   dataNow,
   HANGOUT_LIMITS,
   hangoutsData,
+  START_NOW_FIRST,
   useExplore,
   useVerification,
   type HangoutRefusal,
@@ -29,8 +30,6 @@ import { Button, Icon, PressableScale, Text, TextField, useLargeText } from '../
 import { useHangoutAct } from '../useHangoutAct';
 import { HANGOUT_FROM_MAP, stopStarting } from './starting';
 
-const TITLE = 'Coffee and a chat';
-const PEOPLE = 3;
 /** A neighbourhood with fewer cafés than this would give the café away, so it is not said. */
 const AREA_FROM_CAFES = 3;
 
@@ -49,8 +48,7 @@ type Form = {
 const fresh = (n: number | null): Form => ({
   n,
   id: uuid.v4(),
-  title: TITLE,
-  people: PEOPLE,
+  ...START_NOW_FIRST,
   womenOnly: false,
   titleError: null,
   over: null,

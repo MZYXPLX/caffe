@@ -15,6 +15,7 @@ import type { HereProblem } from '../../checkIn/useBeingHere';
 import { HereProblemLine } from '../../cafe/BeingHere';
 import { ErrorLine } from '../../ErrorLine';
 import type { SceneCafe } from '../../home/HomeScene';
+import { ReadFailed } from '../../states';
 import { PersonCircle } from '../../friends/parts';
 import { Arrive, Button, Heading, Icon, PressableScale, Text } from '../../ui';
 import { HANGOUT_SCENE, HangoutScene, sceneGround, type SceneBubble } from './HangoutScene';
@@ -30,7 +31,8 @@ const USUAL = { words: 116, buttons: 144, card: 232 };
 /** Between the words and the buttons, at the least. */
 const APART = space[6];
 
-export type HangoutNowState = 'loading' | 'on' | 'over';
+/** `failed`: opened without internet, and this phone does not know of it. */
+export type HangoutNowState = 'loading' | 'failed' | 'on' | 'over';
 
 export type HangoutNowProps = {
   state: HangoutNowState;
@@ -136,7 +138,11 @@ export function HangoutNowView(props: HangoutNowProps) {
         showsVerticalScrollIndicator={false}
       >
         <HangoutScene cafe={cafe} tone={tone} closed={closed} people={people} ground={ground} />
-        {asking || state === 'loading' ? null : (
+        {state === 'failed' ? (
+          <View style={{ marginTop: ground, paddingHorizontal: screenGutter(window.width) }}>
+            <ReadFailed needs="Your hangout needs" />
+          </View>
+        ) : asking || state === 'loading' ? null : (
           <Words
             {...props}
             top={ground + HANGOUT_SCENE.words * scale}

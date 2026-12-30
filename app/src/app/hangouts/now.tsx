@@ -8,13 +8,13 @@ import { useBeingHere } from '../../components/checkIn/useBeingHere';
 import { comingText, HangoutNowView } from '../../components/hangouts/now/HangoutNowView';
 import { useHangoutAct } from '../../components/hangouts/useHangoutAct';
 import {
-  dataNow,
   hangoutsData,
   useExplore,
   useHangoutPage,
   useHangoutRequests,
   type HangoutPerson,
 } from '../../data';
+import { useTimeAt } from '../../data/useTimeAt';
 import { hoursStatus } from '../../lib/cafe';
 import { chatPath } from '../../lib/chats';
 import { NOT_WAITING, personPath } from '../../lib/hangouts';
@@ -39,8 +39,8 @@ export default function HangoutNowScreen() {
   // Kept once it is over, so that the screen says so in place of going blank.
   const [known, setKnown] = useState<Known | null>(null);
   const hangout = mine?.hangout;
-  if (hangout && (hangout.id !== known?.id || mine.until !== known.until)) {
-    setKnown({ id: hangout.id, title: hangout.title, until: mine.until, cafe: mine.cafe });
+  if (hangout && (hangout.id !== known?.id || mine!.until !== known.until)) {
+    setKnown({ id: hangout.id, title: hangout.title, until: mine!.until, cafe: mine!.cafe });
   }
   const id = hangout?.id ?? known?.id ?? asked ?? null;
   const page = useHangoutPage(id);
@@ -50,9 +50,10 @@ export default function HangoutNowScreen() {
 
   const read = page.status === 'ready' ? page.data : null;
   const people = requests.status === 'ready' ? requests.data : null;
-  const until = hangout ? mine.until : (read?.until ?? known?.until ?? null);
-  useAtMoment(until);
-  const past = until !== null && Date.parse(until) <= dataNow().getTime();
+  const until = hangout ? mine!.until : (read?.until ?? known?.until ?? null);
+  // Drawn again when that moment comes: a hangout ends by itself.
+  const end = until === null ? Infinity : Date.parse(until);
+  const past = useTimeAt([end]) >= end;
   const ended = read ? read.status !== 'on' : page.status === 'ready';
   const state =
     hangout && !past && !(read && ended)
@@ -61,9 +62,11 @@ export default function HangoutNowScreen() {
         ? 'over'
         : read
           ? 'on'
-          : !here.waiting && id === null
-            ? 'over'
-            : 'loading';
+          : page.status === 'error'
+            ? 'failed'
+            : !here.waiting && id === null
+              ? 'over'
+              : 'loading';
 
   const place = read?.place?.kind === 'cafe' ? read.place.cafe : (known?.cafe ?? null);
   const map = explore.status === 'ready' ? explore.data : null;
@@ -124,16 +127,4 @@ export default function HangoutNowScreen() {
       {sheets}
     </>
   );
-}
-
-/** Draws the screen again when that moment comes: a hangout ends by itself. */
-function useAtMoment(moment: string | null) {
-  const [, again] = useState(0);
-  useEffect(() => {
-    if (moment === null) return;
-    const wait = Date.parse(moment) - dataNow().getTime();
-    if (wait <= 0) return;
-    const timer = setTimeout(() => again((n) => n + 1), wait + 50);
-    return () => clearTimeout(timer);
-  }, [moment]);
 }
