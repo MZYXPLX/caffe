@@ -82,16 +82,16 @@ select is((select p.xp_paid from public.challenge_progress p where p.user_id = p
   'the challenge is finished and paid all the same');
 select is(pg_temp.xp(1), 140, 'two drinks, a first visit and the challenge are counted');
 select public.staff_undo_visit('tok-190', (select m.visit from made m where m.n = 1));
-select is(pg_temp.news(1), 'visit_undone | Visit undone at Quiet Café | 2 punches from that visit were taken off. | card', 'an undo speaks of punches');
+select is(pg_temp.news(1), 'visit_undone | A visit was undone at Quiet Café | 2 punches from that visit were taken off. | card', 'an undo speaks of punches');
 select is(pg_temp.xp(1), 0, 'and takes the XP back without a word');
 insert into made select 2, pg_temp.rec(2, 1, -1);
 select pg_temp.news(2);
 select public.staff_undo_visit('tok-190', (select m.visit from made m where m.n = 2));
-select is(pg_temp.news(2), 'visit_undone | Visit undone at Quiet Café | 1 punch from that visit was taken off. | card', 'one punch');
+select is(pg_temp.news(2), 'visit_undone | A visit was undone at Quiet Café | 1 punch from that visit was taken off. | card', 'one punch');
 insert into made select 3, pg_temp.rec(3, 0, -1, 1);
 select pg_temp.news(3);
 select public.staff_undo_visit('tok-190', (select m.visit from made m where m.n = 3));
-select is(pg_temp.news(3), 'visit_undone | Visit undone at Quiet Café | No punches came with that visit, so none were taken off. | card',
+select is(pg_temp.news(3), 'visit_undone | A visit was undone at Quiet Café | No punches came with that visit, so none were taken off. | card',
   'checked in at an event without a drink: the card, not the leaderboard');
 
 -- Seasons ---------------------------------------------------------------------------------------

@@ -128,11 +128,11 @@ select is(pg_temp.news(1), 'reward_used | Reward used at Notice Café 1 | 1 free
 select pg_temp.keep('v3', pg_temp.rec(2, 1, -1));
 select is(pg_temp.news(2), 'punches | 1 punch added at Notice Café 1 | 5 more for your reward. | card', 'one punch');
 select public.staff_undo_visit('tok-33', pg_temp.kept('v3')::uuid);
-select is(pg_temp.news(2), 'visit_undone | Visit undone at Notice Café 1 | 1 punch and the XP from that visit were taken off. | card', 'its undo');
+select is(pg_temp.news(2), 'visit_undone | A visit was undone at Notice Café 1 | 1 punch and the XP from that visit were taken off. | card', 'its undo');
 select pg_temp.keep('v4', pg_temp.rec(3, 0, -1, 1));
 select is(pg_temp.news(3), 'nothing', 'checked in at an event with no drink: no punches to tell');
 select public.staff_undo_visit('tok-33', pg_temp.kept('v4')::uuid);
-select is(pg_temp.news(3), 'visit_undone | Visit undone at Notice Café 1 | The XP from that visit was taken off. | leaderboard', 'and its undo');
+select is(pg_temp.news(3), 'visit_undone | A visit was undone at Notice Café 1 | The XP from that visit was taken off. | leaderboard', 'and its undo');
 
 insert into public.challenges (id, season_id, kind, params, title, short_title, xp, starts_at, ends_at)
 select pg_temp.id('ca', 1), s.id, 'new_cafes', '{"goal": 1}', 'Visit one new café', 'One new café', 80, s.starts_at, s.ends_at

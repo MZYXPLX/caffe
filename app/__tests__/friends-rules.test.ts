@@ -211,10 +211,15 @@ describe('sharing punches', () => {
     // It is what sharing then does, and its rewards are the yes that sharing asks for.
     for (const { punches, card: after, loses: gone } of options.after) {
       const plan = await simFriends.preview(visit, [{ personId: HIRA.id, punches }]);
-      expect(plan).toMatchObject({ ok: true, data: { card: after, loses: gone.map(({ id }) => ({ id })) } });
+      expect(plan).toMatchObject({
+        ok: true,
+        data: { card: after, loses: gone.map(({ id }) => ({ id })) },
+      });
     }
     const ids = options.after[1]!.loses.map((r) => r.id);
-    expect(await simFriends.share(visit, [{ personId: HIRA.id, punches: 2 }], ids, 'one')).toMatchObject({
+    expect(
+      await simFriends.share(visit, [{ personId: HIRA.id, punches: 2 }], ids, 'one'),
+    ).toMatchObject({
       ok: true,
       data: { card: options.after[1]!.card },
     });
@@ -274,16 +279,32 @@ describe('sharing punches', () => {
     const notices = await simSource.account.notices();
     expect(notices?.[0]).toMatchObject({
       kind: 'punches',
-      title: 'Ayesha shared 1 punch with you',
-      body: 'At Grove Coffee. 4 more for your reward.',
+      title: 'Ayesha sent you 1 punch at Grove Coffee',
+      body: '4 more for your reward.',
       target: { screen: 'card', cafeId: GROVE },
     });
-    // The push, which anybody can read on a locked screen, names nobody.
-    expect(world().inbox.pushes.at(-1)!.title).toBe('1 punch from a friend at Grove Coffee');
+    // A locked screen says the same.
+    expect(world().inbox.pushes.at(-1)).toMatchObject({
+      title: 'Ayesha sent you 1 punch at Grove Coffee',
+      body: '4 more for your reward.',
+    });
     expect(await simFriends.history()).toMatchObject([
       { way: 'received', person: { name: 'Ayesha' }, punches: 1 },
     ]);
   });
+});
+
+it('names nobody to a friend who is kept apart from the payer', async () => {
+  const visit = await order(3);
+  await playAsCustomer(HIRA.id);
+  await simPeople.hide(AYESHA.id);
+  await playAsCustomer(AYESHA.id);
+  await give(visit, { [HIRA.id]: 1 });
+  expect(world().inbox.pushes.at(-1)!.title).toBe('A friend sent you 1 punch at Grove Coffee');
+  await playAsCustomer(HIRA.id);
+  expect((await simSource.account.notices())?.[0]!.title).toBe(
+    'A friend sent you 1 punch at Grove Coffee',
+  );
 });
 
 describe('the barista undoes a shared order', () => {
@@ -304,6 +325,16 @@ describe('the barista undoes a shared order', () => {
     await order(3);
     expect(await counterUndoLast()).toMatchObject({ status: 'undone', punches_removed: 3 });
     expect([card(AYESHA.id), ready(AYESHA.id)]).toEqual([4, 0]);
+  });
+
+  it('tells the payer and the friend', async () => {
+    const visit = await order(3);
+    await give(visit, { [HIRA.id]: 2 });
+    await counterUndoLast();
+    const told = world().inbox.pushes.filter((p) => p.kind === 'undone');
+    expect(told.map((p) => [p.userId, p.title]).sort()).toEqual(
+      [AYESHA.id, HIRA.id].sort().map((id) => [id, 'A visit was undone at Grove Coffee']),
+    );
   });
 
   it('leaves the friend a reward they used', async () => {
@@ -443,7 +474,7 @@ describe("the server's answers", () => {
         {
           punches: 1,
           card: { slots: 6, punches: 5 },
-          loses: [{ id: 'r', reward_text: '1 free drink' }],
+          loses: [{ id: 'r', reward_text: '6 punches = 1 free drink' }],
         },
       ],
     });

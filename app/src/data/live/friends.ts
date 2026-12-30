@@ -97,7 +97,7 @@ export const optionsOf = (json: OptionsJson, photoOf: PhotoOf = NO_PHOTOS): Shar
   after: json.after.map(({ punches, card, loses }) => ({
     punches,
     card,
-    loses: loses.map((r) => ({ id: r.id, rewardText: r.reward_text })),
+    loses: loses.map((r) => ({ id: r.id, rewardText: rewardItemOf(r.reward_text) })),
   })),
 });
 

@@ -31,6 +31,7 @@ import {
 import { areFriends, friendsOf, tagOf } from './friends';
 import { sendPush } from './inbox';
 import { isBrandStaff, REWARD_LIFE_MS } from './loyalty';
+import { apart } from './pages';
 
 export const SHARE_WITHIN_MS = DAY_MS;
 
@@ -291,15 +292,21 @@ export function sharePunches(
     };
     const got = receive({ ...loyalty, seq }, share, brand);
     loyalty = got.loyalty;
-    inbox = sharePushes(inbox, share, got.made, cardOf(loyalty, personId, brand.id)!.punches, now);
+    const after = cardOf(loyalty, personId, brand.id)!.punches;
+    inbox = sharePushes(inbox, share, payerFor(world, share), got.made, after, now);
   }
   return { patch: { loyalty, inbox }, result: done(loyalty, brand) };
 }
 
-/** What the friend is told. The push names nobody: anybody can read it on a locked screen. */
+/** Who the friend reads it is from: nobody by name once either hid or blocked the other. */
+const payerFor = (world: World, { from, to }: SimShare) =>
+  (apart(world, to, from) ? null : tagOf(world, from)?.name) ?? 'A friend';
+
+/** What the friend is told, in the list and on a locked screen. */
 function sharePushes(
   inbox: InboxPart,
   share: SimShare,
+  payer: string,
   made: readonly SimReward[],
   punches: number,
   now: number,
@@ -310,18 +317,15 @@ function sharePushes(
   const line = made.length
     ? 'Your card is full. Your reward is ready.'
     : `${brand.slots - punches} more for your reward.`;
+  const sent = `sent you ${punchesText(share.punches)} at ${where}`;
   let next = sendPush(
     inbox,
     {
       userId: share.to,
       kind: 'punch',
-      title: `${punchesText(share.punches)} from a friend at ${where}`,
+      title: `${payer} ${sent}`,
       body: line,
-      list: {
-        from: share.from,
-        title: `shared ${punchesText(share.punches)} with you`,
-        body: `At ${where}. ${line}`,
-      },
+      list: { from: share.from, title: sent, body: line },
       link: made.length ? `${card}/reward` : card,
     },
     now,
@@ -363,7 +367,7 @@ export function sharesUndonePushes(
           {
             userId: s.to,
             kind: 'undone',
-            title: `Shared punches taken back at ${cafeOf(s.cafeId).name}`,
+            title: `A visit was undone at ${cafeOf(s.cafeId).name}`,
             body: `${punchesText(s.takenBack!)} from a friend went off your card, because the order was undone at the counter.`,
             link: `/wallet/${encodeURIComponent(s.cafeId)}`,
           },

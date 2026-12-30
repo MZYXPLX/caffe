@@ -56,7 +56,10 @@ export type ShareOrder = {
 /** `person` is null when they left, or when either blocked the other. */
 export type ShareMade = { id: string; person: FriendTag | null; punches: number; at: string };
 
-/** The payer's card after sharing so many punches, and the rewards that go away with them. */
+/**
+ * The payer's card after sharing so many punches, and the rewards that go away with them. `rewardText` is
+ * what one gives, in the café's words: "1 free drink".
+ */
 export type ShareAfter = {
   punches: number;
   card: { slots: number; punches: number };

@@ -182,7 +182,7 @@ export function undonePush(
     {
       userId: visit.userId,
       kind: 'undone',
-      title: `Visit undone at ${cafeName(visit.cafeId)}`,
+      title: `A visit was undone at ${cafeName(visit.cafeId)}`,
       body: undoneWords(visit.drinks),
       link: cardLink(visit.cafeId),
     },
