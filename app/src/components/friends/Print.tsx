@@ -26,7 +26,7 @@ export function Print({
 export const PHOTO_PRINT = { width: 172, height: 212 } as const;
 const PHOTO = 148;
 
-/** Somebody's picture on a print, or their initials where there is none, and their first name. */
+/** Somebody's picture on a print, or their first letter where there is none, and their first name. */
 export function PhotoPrint({
   person,
   turn,
@@ -43,7 +43,7 @@ export function PhotoPrint({
           <Picture uri={photo} onGone={() => setFailed(photo)} />
         ) : (
           <Text variant="headline" maxFontSizeMultiplier={ON_PAPER}>
-            {person.initials}
+            {person.initials.slice(0, 1)}
           </Text>
         )}
       </View>

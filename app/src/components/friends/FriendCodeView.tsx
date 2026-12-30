@@ -2,13 +2,14 @@
 // nobody holds it up at the counter: a photo print with your picture and name under it, a white timer,
 // never a pink one, and a line that says what it is not.
 import { ScanLine } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { cancelAnimation, useSharedValue } from 'react-native-reanimated';
 
 import type { PersonPage } from '../../data';
 import { useBrightScreen } from '../../lib/brightness';
 import { easing, timeTo } from '../../lib/motion';
+import { OnScreen } from '../../lib/onScreen';
 import { colors, space } from '../../theme';
 import { ChangingCode } from '../checkIn/PassCode';
 import { FriendCodeOutline } from '../outlines/friends';
@@ -54,6 +55,10 @@ export function FriendCodeView({
   const news = added.filter((friend) => !seen.has(friend.id));
   useBrightScreen(shown !== null && !expired && news.length === 0);
 
+  // The page says itself what needs the internet, so no line under it calls the page an old one.
+  const screen = useContext(OnScreen);
+  useEffect(() => screen?.drawsLine(), [screen]);
+
   if (news.length > 0) {
     return (
       <FriendsNow friends={news} onClose={() => setSeen(new Set(added.map((one) => one.id)))} />
@@ -63,6 +68,8 @@ export function FriendCodeView({
   const open = me?.state === 'open' ? me : null;
   const link = shown?.links[shown.turn];
   const size = width - 2 * EDGE;
+  // No code at all: theirs would not work now either.
+  const nothing = !shown && code.failed;
   return (
     <PeopleScreen
       top={<BackTo page="Friends" onBack={onBack} />}
@@ -70,15 +77,17 @@ export function FriendCodeView({
       gap={space[3]}
       testID="friend-code-screen"
       bottom={
-        <Button
-          icon={ScanLine}
-          label="Scan their code"
-          onPress={onScan}
-          testID="friend-code-scan"
-        />
+        nothing ? null : (
+          <Button
+            icon={ScanLine}
+            label="Scan their code"
+            onPress={onScan}
+            testID="friend-code-scan"
+          />
+        )
       }
     >
-      {!shown && code.failed ? (
+      {nothing ? (
         <ReadFailed needs="A friend code needs" plain code={false} onRetry={code.renew} />
       ) : (
         <>

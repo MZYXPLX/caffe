@@ -15,7 +15,7 @@ import { Button, Heading, Picture, Text } from '../ui';
 /** A person in a row of these screens. */
 export const ROW_CIRCLE = 44;
 
-/** The photo, or the initials where there is none or it did not load. */
+/** The photo, or the first letter where there is none or it did not load: these rows say first names. */
 export function PersonCircle({
   person,
   size = 40,
@@ -35,7 +35,7 @@ export function PersonCircle({
         <Picture uri={photo} face={size} onGone={() => setFailed(photo)} />
       ) : (
         <Text variant={size >= ROW_CIRCLE ? 'body' : 'label'} weight="semibold">
-          {person.initials}
+          {person.initials.slice(0, 1)}
         </Text>
       )}
     </View>

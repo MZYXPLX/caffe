@@ -249,6 +249,9 @@ describe('my code', () => {
   it('needs the internet, and says so', async () => {
     await show('7.43 Your friend code, no internet');
     expect(screen.getByText('A friend code needs the internet.')).toBeOnTheScreen();
+    expect(screen.getByTestId('try-again')).toBeOnTheScreen();
+    expect(screen.queryByTestId('friend-code-scan')).toBeNull();
+    expect(screen.queryByTestId('saved-line')).toBeNull();
     expect(screen.queryByTestId('friend-qr')).toBeNull();
   });
 
