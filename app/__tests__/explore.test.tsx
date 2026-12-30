@@ -20,6 +20,7 @@ import { getAppEnv } from '../src/lib/appEnv';
 import { cafeList } from '../src/lib/cafeList';
 import { frontRow } from '../src/lib/map/scroll';
 import { colors } from '../src/theme';
+import { find, layOut as boxesOf, type Json } from '../testing/layout';
 import { colourUses } from '../testing/screenJson';
 import { boardExplore, openBoard } from '../testing/world';
 
@@ -78,10 +79,10 @@ beforeEach(() => {
 });
 
 /** Explore as a board opens it, or with no params on the board's world. */
-async function renderExplore(board?: string, width = 390) {
+async function renderExplore(board?: string, width = 390, height = 560) {
   const { params } = await openBoard(board ?? '5.1 Explore, the map');
   mockParams = board && params ? params : {};
-  await renderMap(width);
+  await renderMap(width, height);
 }
 
 /** Explore on the phone's own location. */
@@ -91,11 +92,11 @@ async function renderOnThePhonesLocation() {
   await renderMap(390);
 }
 
-async function renderMap(width: number) {
+async function renderMap(width: number, height = 560) {
   await render(<ExploreScreen />);
   await act(async () => {});
   await fireEvent(screen.getByTestId('map-area'), 'layout', {
-    nativeEvent: { layout: { width, height: 560 } },
+    nativeEvent: { layout: { width, height } },
   });
   await act(async () => {});
 }
@@ -481,6 +482,22 @@ describe('C1a to C1c Events on', () => {
     expect(card().getByText('Night Sketch at Fernhouse')).toBeOnTheScreen();
     expect(card().getByRole('button', { name: 'Going' })).toBeOnTheScreen();
     expect(card().queryByText(/card|partner/i)).toBeNull();
+  });
+
+  it.each([
+    ['5.6 Events on, no place yet', 'event-button'],
+    ['5.6 Events on, at a café without a card', 'event-button'],
+    ['5.6 Events on, one tonight', 'map-card-see-event'],
+    ['5.6 Events on, you run it', 'map-card-see-event'],
+  ])('%s: the whole button shows on the map of a small phone', async (board, button) => {
+    mockWindow = { ...mockWindow, width: 360, height: 640 };
+    await renderExplore(board, 360, 349);
+    await act(async () => new Promise((done) => setTimeout(done, 50)));
+    const tree = find(screen.toJSON() as unknown as Json, 'map-card')!;
+    const boxes = boxesOf(tree, { width: 360, height: 349, fontScale: 1 });
+    const box = boxes.find(({ node }) => node.props.testID === button)!;
+    expect(box.height).toBeGreaterThanOrEqual(48);
+    expect(box.y + box.height - boxes[0]!.y).toBeLessThanOrEqual(cardMaxHeight(349));
   });
 
   it('has no Going for whoever runs it', async () => {

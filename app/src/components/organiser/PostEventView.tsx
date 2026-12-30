@@ -21,6 +21,7 @@ import { rupees } from '../payments/copy';
 import { usePriceDraft } from '../payments/PriceFields';
 import { NewEventPriceView } from '../payments/PriceView';
 import { Button, Heading, Stepper, Text } from '../ui';
+import { useTextScale } from '../ui/textScale';
 import { ToggleRow } from '../ui/Toggle';
 import { CafePicker, cafeOrder } from './CafePicker';
 import {
@@ -44,8 +45,8 @@ export const NOTE_MAX = 300;
 export const PLACES = { least: 4, most: 60, usual: 20 } as const;
 /** How many of a repeating event are posted at once, as the server does. */
 export const RUN = { weekly: 'Four weeks in a row', monthly: 'Three months in a row' } as const;
-/** The two buttons of the stepper with the number between them. */
-const STEPS = 168;
+/** The two buttons of the stepper, and the number between them, which grows with the text. */
+const STEPS = { buttons: 136, number: 32 };
 
 export type PostDraft = {
   title?: string;
@@ -171,6 +172,7 @@ export function PostEventView({
     () => cafes.filter((c) => theirCafes.includes(c.id)).length,
     [cafes, theirCafes],
   );
+  const textScale = Math.min(2, useTextScale());
   const [title, setTitle] = useState(draft.title ?? from?.title ?? '');
   const [description, setDescription] = useState(draft.description ?? from?.description ?? '');
   const [note, setNote] = useState(draft.note ?? '');
@@ -314,7 +316,7 @@ export function PostEventView({
             <Text variant="small" weight="semibold" style={styles.grow}>
               Places
             </Text>
-            <View style={styles.steps}>
+            <View style={{ width: STEPS.buttons + STEPS.number * textScale }}>
               <Stepper
                 plain
                 value={capacity}
@@ -535,9 +537,6 @@ export const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: space[3],
-  },
-  steps: {
-    width: STEPS,
   },
   over: {
     borderTopWidth: borderWidth.hairline,
