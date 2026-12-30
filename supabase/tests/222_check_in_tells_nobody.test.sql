@@ -31,13 +31,17 @@ insert into who values ('signed out', null), ('a stranger', pg_temp.id('person/2
   ('the team', pg_temp.id('person/24'));
 insert into public.admins (user_id) values (pg_temp.id('person/24'));
 
--- Two cafés without a card. At Juniper is tonight's event, where she goes. Both have guests: Juniper is busy and shows its
--- visits, the other is one short of showing them.
-update public.cafes set has_card = false where id in (pg_temp.id('cafe/2'), pg_temp.id('cafe/5'));
+-- Two cafés that had a card and have none now, so their staff are still there, and a counter phone. At Juniper is tonight's
+-- event, where she goes. Both have guests: Juniper is busy and shows its visits, the other is one short of showing them.
 insert into public.cafe_staff (id, cafe_id, user_id, display_name, role)
 values (pg_temp.id('test/1'), pg_temp.id('cafe/2'), pg_temp.id('person/18'), 'Works there', 'barista'),
        (pg_temp.id('test/2'), pg_temp.id('cafe/5'), pg_temp.id('person/18'), 'Works there', 'barista'),
        (pg_temp.id('test/3'), pg_temp.id('cafe/5'), pg_temp.id('owner-account/2'), 'Owns both', 'owner');
+insert into public.counter_devices (id, cafe_id) select pg_temp.id('test/counter/' || n), pg_temp.id('cafe/' || n) from generate_series(1, 2) n;
+insert into private.staff_shifts (token_hash, counter_device_id, cafe_id, cafe_staff_id, started_at, expires_at)
+select private.secret_digest('tells-' || n), pg_temp.id('test/counter/' || n), pg_temp.id('cafe/' || n), pg_temp.id('barista/' || n), now(), now() + interval '12 hours'
+  from generate_series(1, 2) n;
+update public.cafes set has_card = false where id in (pg_temp.id('cafe/2'), pg_temp.id('cafe/5'));
 insert into private.check_ins (user_id, id, cafe_id, created_at, ends_at, left_at, counted)
 select pg_temp.id('person/' || p), gen_random_uuid(), pg_temp.id('cafe/' || v.cafe), now() - v.ago, now() - v.ago + interval '2 hours', now() - v.ago, true
   from (values (2, 8, 19, interval '1 day 1 minute'), (2, 8, 17, interval '1 second'), (5, 8, 16, interval '1 day 1 minute'), (5, 18, 20, interval '1 second')) v(cafe, a, b, ago),
@@ -58,16 +62,12 @@ select pg_temp.act_as(pg_temp.id('person/22'));
 select public.report_person(pg_temp.her(), 'Something else', 'A note');
 insert into private.page_photos (id, user_id, path, position) values (pg_temp.id('test/photo'), pg_temp.her(), pg_temp.her() || '/test.jpg', 1);
 insert into public.community_roles (community_id, user_id, role, display_name) values (pg_temp.id('community/run'), pg_temp.id('person/17'), 'co-host', 'Her organiser');
--- Her phone, and the counter phones of a café with a card and of Juniper.
+-- Her phone, and the secret of one more counter phone.
 insert into public.devices (id, user_id, platform) values (pg_temp.id('test/phone'), pg_temp.her(), 'android');
 insert into private.device_secrets (device_id, totp_secret) values (pg_temp.id('test/phone'), extensions.gen_random_bytes(20));
 select pg_temp.act_as(pg_temp.id('owner-account/1'));
 update codes set counter = (select r.counter_secret from public.register_counter_device(pg_temp.id('cafe/1')) r);
 select pg_temp.act_as(null);
-insert into public.counter_devices (id, cafe_id) select pg_temp.id('test/counter/' || n), pg_temp.id('cafe/' || n) from generate_series(1, 2) n;
-insert into private.staff_shifts (token_hash, counter_device_id, cafe_id, cafe_staff_id, started_at, expires_at)
-select private.secret_digest('tells-' || n), pg_temp.id('test/counter/' || n), pg_temp.id('cafe/' || n), pg_temp.id('barista/' || n), now(), now() + interval '12 hours'
-  from generate_series(1, 2) n;
 
 -- ---------------------------------------------------------------------------
 -- What is asked
@@ -113,8 +113,8 @@ create function pg_temp.given() returns table (name text, n integer, v text) lan
     ('p_about', 1, 'We meet and talk.'), ('p_account_name', 1, 'Example Name'), ('p_account_number', 1, '03000000000'), ('p_channel', 1, 'sms'),
     ('p_display_name', 1, 'Example'), ('p_group', 1, 'Example'), ('p_key', 1, 'example'), ('p_kind', 1, 'Book circle'), ('p_link', 1, ''), ('p_method', 1, 'jazzcash'),
     ('p_name', 1, 'Example'), ('p_note', 1, 'A note'), ('p_often', 1, 'Every week'), ('p_perk', 1, 'Double punch'), ('p_phone', 1, '+923000000222'), ('p_pin', 1, '4826'),
-    ('p_problem', 1, 'Something else'), ('p_prompt', 1, 'Example'), ('p_reaction', 1, 'heart'), ('p_reason', 1, 'Something else'), ('p_refund_rule', 1, 'until_24h'),
-    ('p_refund_text', 1, 'Money back.'), ('p_short_title', 1, 'Example'), ('p_slug', 1, 'example'), ('p_state', 1, 'approved'), ('p_step', 1, 'seen'), ('p_switch', 1, 'friends'),
+    ('p_problem', 1, 'no_refund'), ('p_prompt', 1, 'talk_about'), ('p_reaction', 1, 'heart'), ('p_reason', 1, 'Something else'), ('p_refund_rule', 1, 'until_24h'),
+    ('p_refund_text', 1, 'Money back.'), ('p_short_title', 1, 'Example'), ('p_slug', 1, 'example'), ('p_state', 1, 'approved'), ('p_step', 1, 'seen'), ('p_switch', 1, 'events'),
     ('p_tag', 1, 'Books'), ('p_text', 1, 'Good beans'), ('p_title', 1, 'Example'), ('p_token', 1, 'ExponentPushToken[example]'), ('p_version', 1, private.app_terms_version()),
     ('p_visibility', 1, 'private'), ('p_whatsapp', 1, ''), ('p_path', 1, 'example.jpg'), ('p_role', 1, 'organiser'), ('p_platform', 1, 'android'), ('p_building', 1, 'kiosk'),
     ('p_paint', 1, 'brick'), ('p_hours', 1, '{}'), ('p_params', 1, '{}'), ('p_shares', 1, '[]'), ('p_loses', 1, '{}'),
