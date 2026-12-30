@@ -144,7 +144,7 @@ select is(pg_temp.keys(1, 4), 'area,button,community,day,id,mine,status,title,ve
 select is((pg_temp.as_person(1, $$select public.event_page(pg_temp.id('e', 1))$$)::jsonb) - 'id' - 'community' - 'day',
   '{"title": "December read", "area": "Gulberg III", "verify": true, "status": "confirmed", "button": {"kind": "verify"},
     "mine": {"status": "going", "walk_in": false}}'::jsonb, 'a place from before the rule is kept, and does not say where');
-select is(pg_temp.as_person(1, $$select public.event_page(pg_temp.id('e', 3)) ->> 'title'$$), 'Page Turners', 'a title that names the café gives way to the community''s name');
+select is(pg_temp.as_person(1, $$select public.event_page(pg_temp.id('e', 3)) ->> 'title'$$), 'An event by Page Turners', 'a title that names the café gives way to "An event by" and the community''s name');
 select is(pg_temp.as_person(2, $$select public.event_page(pg_temp.id('e', 3)) ->> 'title'$$), 'Poems at LANTERN', 'not for a verified person');
 select is(pg_temp.as_person(1, $$select count(*) from jsonb_array_elements(public.community_events()) x where x -> 'community' ->> 'id' like 'a04%'$$), '2', 'not verified: two open events on the tab');
 select is(pg_temp.as_person(2, $$select count(*) from jsonb_array_elements(public.community_events()) x where x -> 'community' ->> 'id' like 'a04%'$$), '2', 'a verified man: the same two');
@@ -236,7 +236,7 @@ create function pg_temp.texts() returns text language sql as $$
       || pg_temp.as_person(1, 'select count(*) from jsonb_array_elements(public.community_announcements(pg_temp.id(''a'', 1))) x where x ->> ''text'' ~ ''Copse End''')
 $$;
 select is(pg_temp.areas(), 'Lahore', 'one café: the city, in every function');
-select is(pg_temp.texts(), 'Page Turners / 0', 'one café: nor by the title or an announcement');
+select is(pg_temp.texts(), 'An event by Page Turners / 0', 'one café: nor by the title or an announcement');
 select is(coalesce(pg_temp.as_person(w.n, k.q), '') ~* 'copse', false, 'one café: ' || w.n || ' does not read the neighbourhood: ' || k.way)
   from (values (0), (1), (5), (7)) w(n)
   cross join (select way, q from ways union all values ('its page', 'select public.event_page(pg_temp.id(''e'', 11))::text'), ('my data', 'select public.my_data()::text')) k;
@@ -254,7 +254,7 @@ update public.cafes set city = 'Lahore' where id = pg_temp.id('c', 4);
 select is(pg_temp.areas(), 'Copse End', 'two cafés: the neighbourhood, at once and in every function');
 select is(pg_temp.texts(), 'A walk in Copse End / 1', 'and the title and the announcement as written');
 update public.cafes set status = 'paused' where id = pg_temp.id('c', 4);
-select is(pg_temp.areas() || ' ' || pg_temp.texts(), 'Lahore Page Turners / 0', 'one leaves: the city again');
+select is(pg_temp.areas() || ' ' || pg_temp.texts(), 'Lahore An event by Page Turners / 0', 'one leaves: the city again');
 update public.cafes set status = case id when pg_temp.id('c', 3) then 'paused' else 'live' end::public.cafe_status where id in (pg_temp.id('c', 3), pg_temp.id('c', 4));
 select is(pg_temp.areas(), 'Lahore', 'also when the one on hold is the café it is at');
 select is(private.names_place('A walk in Copse End', pg_temp.id('c', 3)), '{}'::text[], 'the organisers'' warnings stay for the café and its street');

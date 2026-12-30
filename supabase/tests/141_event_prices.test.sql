@@ -122,9 +122,9 @@ select is(pg_temp.as_person(4, format('select public.set_event_price(%L, %s)', p
   ($$500, 'none', '', 'card', 'Sana', '03001234567'$$, 'method'), ($$500, 'none', '', 'jazzcash', 'S', '03001234567'$$, 'account_name'),
   ($$500, 'none', '', 'easypaisa', 'Sana', '+923001234567'$$, 'account_number'), ($$500, 'none', '', 'bank', 'Sana', '03001234567'$$, 'bank'),
   ($$500, 'none', '', 'bank', 'Sana', '1234567', 'Example Bank'$$, 'account_number')) x(args, got);
-select is(pg_temp.go(n, 1), 'going', 'going while it is free: ' || n) from unnest(array[2, 4]) n;
+select is(pg_temp.go(n, 1), got, 'going while it is free: ' || n) from (values (2, 'going'), (4, 'CF225 host')) x(n, got);
 select is(pg_temp.price(4, 1), '{"held": 1, "events": 1}', 'an allowed organiser sets one, and who was going has to pay');
-select is(pg_temp.at(2, 1) || ' ' || pg_temp.at(4, 1), 'held going', 'their place is held, and an organiser does not pay');
+select is(pg_temp.at(2, 1) || ' ' || coalesce(pg_temp.at(4, 1), 'none'), 'held none', 'their place is held, and an organiser has none to pay for');
 select is((select concat_ws(' ', p.hold, p.rs, p.until between now() + interval '23 hours' and now() + interval '25 hours') from private.payments p where p.id = pg_temp.pay(2, 1)), 'early 1500 t', 'for 24 hours, at this price');
 select is(pg_temp.told(2, 'pay_hold'), 1::bigint, 'and they are told');
 select is(pg_temp.told(4, 'pay_details') || ' ' || pg_temp.told(5, 'pay_details') || ' ' || pg_temp.told(10, 'pay_details'), '1 1 0', 'every organiser of it hears of the details');
