@@ -86,7 +86,7 @@ describe('the person page rules', () => {
     expect(blockPerson(world, ME, ME).result).toEqual({ ok: false, reason: 'yourself' });
   });
 
-  it('counts up to yesterday: a check-in or a scan of today moves no number', () => {
+  it('counts up to yesterday on your own page: a check-in or a scan of today moves no number', () => {
     const before = open(world, ME);
     const visit = { userId: ME, cafeId: 'juniper', until: '', leftAt: null, share: false };
     const at = (ms: number) => ({ ...visit, id: `c-${ms}`, at: new Date(NOW - ms).toISOString() });
@@ -100,6 +100,29 @@ describe('the person page rules', () => {
       return page.state === 'open' && page.coffee.visits;
     };
     expect(visits(checkedIn(24 * 3_600_000))).toBe(Number(visits(world)) + 1);
+  });
+
+  it('counts for others up to the end of Sunday, from Monday at six', () => {
+    const at = new Date(2026, 11, 22, 15);
+    const visit = { userId: ME, cafeId: 'juniper', until: '', leftAt: null, share: false };
+    const out: World = {
+      ...world,
+      checkIns: {
+        checkIns: [...world.checkIns.checkIns, { ...visit, id: 'c', at: at.toISOString() }],
+      },
+    };
+    const page = (w: World, day: number, hour: number) =>
+      personPageOf(w, OMAR_PAGE, ME, new Date(2026, 11, day, hour).getTime(), none);
+    // Out on Tuesday: nothing to see on Wednesday or on Sunday, nor on Monday before six.
+    for (const [day, hour] of [
+      [23, 9],
+      [27, 23],
+      [28, 5],
+    ] as const) {
+      expect(page(out, day, hour)).toEqual(page(world, day, hour));
+      expect(page(out, day, hour).state).toBe('open');
+    }
+    expect(page(out, 28, 6)).not.toEqual(page(world, 28, 6));
   });
 
   it('asks for the terms before a first photo, and keeps to three in a pile', () => {

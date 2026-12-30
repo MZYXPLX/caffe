@@ -4,8 +4,9 @@
 --   person_page   coffee {visits, cafes, new_this_month}, activities {events, events_hosted, hangouts, hangouts_hosted},
 --                 events for each community, the profile picture, a pile for each photo; season is always null
 --
--- Every number, and the tick, counts up to yesterday in Lahore. A number that counted today would go up while the person
--- sits in the café, also after "Not now": whoever may open the page could wait for it.
+-- For the person, every number and the tick count up to yesterday in Lahore. For everybody else they move once a week: they
+-- count up to the end of Sunday, from Monday at 6 in the morning. Whoever may open the page could otherwise read, the day
+-- after, that the person was out and did not show it.
 --
 -- Nothing is counted twice and nothing is stored that can be counted: scans, events and hangouts stay in their tables. Only
 -- check-ins are deleted after 30 days, so of those two things are kept, for the person's page alone:
@@ -13,8 +14,11 @@
 --   private.kept_cafes    that the person has been to this café, without a day
 -- No role reads them. Both go with the account, at once and into no archive, and are in "Export my data".
 --
--- Replaced, otherwise as it was: private.delete_old_check_ins (20270123120000_check_in_keeping.sql), which now deletes whole
--- days, so that no day is counted in two parts. Gone: private.page_season, private.hangouts_been_to.
+-- Replaced: private.delete_old_check_ins (20270123120000_check_in_keeping.sql), which now deletes whole days, so that no
+-- day is counted in two parts, and goes person by person. Gone: private.page_season, private.hangouts_been_to.
+--
+-- Closed: public.season_board. The leaderboard is hidden, and nobody reads the XP of others. docs/contracts/people.md says
+-- how to open it again.
 
 create table private.kept_visits (
   user_id uuid primary key references public.users (id) on delete cascade,
@@ -29,9 +33,21 @@ alter table private.kept_visits enable row level security;
 alter table private.kept_cafes enable row level security;
 revoke all on table private.kept_visits, private.kept_cafes from public, anon, authenticated, service_role;
 
--- The cafés and days of a person's scans and events. A scan that was taken back, or a visit added by phone number, is none.
--- Being at an event may be written down a day late: the day is still the event's.
-create function private.scan_days(p_person uuid)
+-- The first day that does not count yet. For the person: today. For others: the Monday of this week, and on Monday before 6
+-- in the morning still that of the week before, so that whoever comes in on Sunday night, and a barista's undo, are past.
+create function private.counted_before(p_viewer uuid, p_person uuid, p_now timestamptz default now())
+returns date
+language sql
+stable
+set search_path = ''
+as $$
+  select case when p_viewer = p_person then private.lahore_date(p_now)
+              else date_trunc('week', (p_now at time zone 'Asia/Karachi') - interval '6 hours')::date end
+$$;
+
+-- The cafés and days of a person's scans and events before a day. A scan that was taken back, or a visit added by phone
+-- number, is none. Being at an event may be written down a day late: the day is still the event's.
+create function private.scan_days(p_person uuid, p_before date)
 returns table (cafe_id uuid, day date)
 language sql
 stable
@@ -40,38 +56,76 @@ as $$
   select v.cafe_id, private.lahore_date(v.created_at)
     from public.visits v
    where v.user_id = p_person and v.method = 'pass' and v.undone_at is null
-     and private.lahore_date(v.created_at) < private.lahore_date(now())
+     and private.lahore_date(v.created_at) < p_before
   union
   select e.cafe_id, private.lahore_date(least(a.created_at, e.ends_at))
     from public.event_attendance a
     join public.events e on e.id = a.event_id
-   where a.user_id = p_person and private.lahore_date(a.created_at) < private.lahore_date(now())
+   where a.user_id = p_person and private.lahore_date(a.created_at) < p_before
 $$;
 
--- The night after a day is 30 days back, its check-ins go. A scan or an event at that café on that day is a visit already.
-create or replace function private.delete_old_check_ins()
+-- One person's check-ins from before a moment, or those of the people who left. A scan or an event at that café on that day
+-- is a visit already. The person comes first, as in a check-in and in deleting an account.
+create function private.delete_check_ins_of(p_person uuid, p_before timestamptz)
 returns void
-language sql
+language plpgsql
 volatile
 set search_path = ''
 as $$
+begin
+  if p_person is null then
+    delete from private.check_ins k where k.user_id is null and k.created_at < p_before;
+    return;
+  end if;
+  perform 1 from public.users u where u.id = p_person for key share;
   with gone as (
-    delete from private.check_ins k
-     where k.created_at < (date_trunc('day', now() at time zone 'Asia/Karachi') - interval '30 days') at time zone 'Asia/Karachi'
-    returning k.user_id, k.cafe_id, private.lahore_date(k.created_at) as day
-  ), days as (
-    select distinct g.user_id, g.cafe_id, g.day from gone g where g.user_id is not null
+    delete from private.check_ins k where k.user_id = p_person and k.created_at < p_before
+    returning k.cafe_id, private.lahore_date(k.created_at) as day
   ), counted as (
     insert into private.kept_visits as v (user_id, visits)
-    select d.user_id, count(*)::integer
-      from days d
-     where not exists (select 1 from private.scan_days(d.user_id) s where s.cafe_id = d.cafe_id and s.day = d.day)
-     group by d.user_id
+    select p_person, count(*)::integer
+      from (select g.cafe_id, g.day from gone g
+            except
+            select s.cafe_id, s.day from private.scan_days(p_person, private.lahore_date(now())) s) d
+    having count(*) > 0
     on conflict (user_id) do update set visits = v.visits + excluded.visits
   )
   insert into private.kept_cafes (user_id, cafe_id)
-  select distinct d.user_id, d.cafe_id from days d
-  on conflict do nothing
+  select distinct p_person, g.cafe_id from gone g
+  on conflict do nothing;
+end;
+$$;
+
+-- The night after a day is 30 days back, its check-ins go. For somebody who is busy it waits half a second, shorter than
+-- PostgreSQL takes to look for two that wait for each other: so it is this one that gives way, for that person alone. It
+-- comes back to them twice, and else the next night.
+create or replace function private.delete_old_check_ins()
+returns void
+language plpgsql
+volatile
+set search_path = ''
+set lock_timeout = '500ms'
+as $$
+declare
+  c_before constant timestamptz :=
+    (date_trunc('day', now() at time zone 'Asia/Karachi') - interval '30 days') at time zone 'Asia/Karachi';
+  v_person uuid;
+  v_left uuid[] := array(select distinct k.user_id from private.check_ins k where k.created_at < c_before);
+begin
+  for v_try in 1..3 loop
+    foreach v_person in array v_left loop
+      begin
+        perform private.delete_check_ins_of(v_person, c_before);
+        v_left := array_remove(v_left, v_person);
+      exception when lock_not_available or deadlock_detected then
+        null;
+      end;
+    end loop;
+  end loop;
+  if cardinality(v_left) > 0 then
+    raise warning 'the old check-ins of % people were busy, and go the next night', cardinality(v_left);
+  end if;
+end;
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -89,7 +143,7 @@ as $$
   select e.id, e.community_id, bool_or(x.hosted)
     from (select a.event_id, false as hosted
             from public.event_attendance a
-           where a.user_id = p_person and private.lahore_date(a.created_at) < private.lahore_date(now())
+           where a.user_id = p_person and private.lahore_date(a.created_at) < (select private.counted_before(p_viewer, p_person))
           union all
           select o.id, true
             from public.community_roles r
@@ -97,7 +151,7 @@ as $$
            where r.user_id = p_person and r.created_at <= o.ends_at
              and not o.withdrawn and private.event_state(o) = 'done') x
     join public.events e on e.id = x.event_id
-   where private.lahore_date(e.ends_at) < private.lahore_date(now())
+   where private.lahore_date(e.ends_at) < (select private.counted_before(p_viewer, p_person))
      and (e.audience <> 'women' or p_viewer = p_person or private.is_verified_woman(p_viewer))
    group by e.id, e.community_id
 $$;
@@ -113,7 +167,7 @@ as $$
   select h.id, h.starter_id is not distinct from p_person
     from private.hangouts_with(p_person) w(id)
     join private.hangouts h on h.id = w.id
-   where private.lahore_date(h.starts_at) < private.lahore_date(now())
+   where private.lahore_date(h.starts_at) < (select private.counted_before(p_viewer, p_person))
      and (h.cancelled_at is null or (h.cancelled_at > h.starts_at and h.ended_reason is null))
      and (h.starter_id = p_person
           or exists (select 1 from private.hangout_people p
@@ -129,11 +183,11 @@ stable
 set search_path = ''
 as $$
   with days as materialized (
-    select s.cafe_id, s.day from private.scan_days(p_person) s
+    select s.cafe_id, s.day from private.scan_days(p_person, private.counted_before(p_viewer, p_person)) s
     union
     select k.cafe_id, private.lahore_date(k.created_at)
       from private.check_ins k
-     where k.user_id = p_person and private.lahore_date(k.created_at) < private.lahore_date(now())
+     where k.user_id = p_person and private.lahore_date(k.created_at) < (select private.counted_before(p_viewer, p_person))
   ), cafes as (
     select d.cafe_id, min(d.day) as first_day from days d group by d.cafe_id
   ), kept as (
@@ -148,7 +202,7 @@ as $$
       'visits', (select count(*) from days)
                 + coalesce((select v.visits from private.kept_visits v where v.user_id = p_person), 0),
       'cafes', (select count(*) from (select c.cafe_id from cafes c union select k.cafe_id from kept k) t),
-      -- A check-in of this month is not deleted yet, so what is kept was before it.
+      -- A check-in of this month is not deleted yet, so what is kept was before it. A new month begins at none for everybody.
       'new_this_month', (select count(*) from cafes c
                           where c.first_day >= date_trunc('month', private.lahore_date(now())::timestamp)::date
                             and not exists (select 1 from kept k where k.cafe_id = c.cafe_id))),
@@ -197,11 +251,10 @@ begin
       'you', v_you,
       'name', v_name,
       'initials', private.initials(v_name),
-      -- A visit by phone number is not a scan, and one that was taken back is no visit. The first ever shows a day later,
-      -- as the numbers do.
+      -- A visit by phone number is not a scan, and one that was taken back is no visit. The first ever shows when it counts.
       'scanned', exists (select 1 from public.visits v
                           where v.user_id = p_person_id and v.method = 'pass' and v.undone_at is null
-                            and private.lahore_date(v.created_at) < private.lahore_date(now())),
+                            and private.lahore_date(v.created_at) < private.counted_before(v_viewer, p_person_id)),
       'picture', private.profile_picture(v_viewer, p_person_id),
       'photos', private.shown_photos(p_person_id, v_you),
       'prompts', private.shown_prompts(p_person_id),
@@ -264,6 +317,7 @@ begin
 end $$;
 
 revoke all on function
-  private.delete_old_check_ins(), private.scan_days(uuid), private.page_events(uuid, uuid), private.page_hangouts(uuid, uuid),
-  private.page_numbers(uuid, uuid)
+  private.delete_old_check_ins(), private.delete_check_ins_of(uuid, timestamptz), private.counted_before(uuid, uuid, timestamptz),
+  private.scan_days(uuid, date), private.page_events(uuid, uuid), private.page_hangouts(uuid, uuid), private.page_numbers(uuid, uuid)
   from public, anon, authenticated;
+revoke execute on function public.season_board(text, text) from anon, authenticated;

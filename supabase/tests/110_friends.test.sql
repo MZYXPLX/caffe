@@ -63,7 +63,7 @@ select is(pg_temp.add(3, (select c ->> 'code' from shown)) ->> 'status', 'added'
 select is(pg_temp.names(1) || ' ' || pg_temp.names(3), 'P03 P01', 'they are friends at once, both ways');
 select is(pg_temp.add(2, 'https://thecommotion.app/f/' || pg_temp.code(1)) - 'friend', '{"status": "added"}'::jsonb, 'the whole link works too');
 select is(pg_temp.add(2, pg_temp.code(1)) -> 'friend',
-  jsonb_build_object('id', pg_temp.uid(1), 'name', 'P01', 'initials', 'PE', 'photo', null), 'a friend is a first name, initials and a photo');
+  jsonb_build_object('id', pg_temp.uid(1), 'name', 'P01', 'initials', 'PE', 'photo', null, 'picture', null), 'a friend is a first name, initials and a picture');
 select is(pg_temp.add(2, pg_temp.code(1)) ->> 'status', 'already', 'scanning again changes nothing');
 select is(pg_temp.add(1, pg_temp.code(2)) ->> 'status', 'already', 'nor does scanning back');
 select is((select count(*)::int from private.friends), 2, 'one row for a pair');

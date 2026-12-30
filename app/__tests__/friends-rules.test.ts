@@ -350,7 +350,7 @@ describe("the server's answers", () => {
   });
 
   it('reads whose code a link has, and never keeps an id', () => {
-    const person = { id: 'x', name: 'Maham', initials: 'MI', photo: 'a/b.jpg' };
+    const person = { id: 'x', name: 'Maham', initials: 'MI', picture: 'a/b.jpg' };
     expect(lookResultOf({ status: 'person', person }, (path) => path && `signed ${path}`)).toEqual({
       status: 'person',
       person: { name: 'Maham', initials: 'MI', photo: 'signed a/b.jpg' },
@@ -402,7 +402,7 @@ describe("the server's answers", () => {
       drinks: 4,
       shared: 1,
       can_share: 3,
-      friends: [{ id: 'f', name: 'Example', initials: 'EP', photo: 'x.jpg', can_receive: false }],
+      friends: [{ id: 'f', name: 'Example', initials: 'EP', picture: 'x.jpg', can_receive: false }],
       shares: [],
     });
     expect(options).toMatchObject({ canShare: 3, friends: [{ canReceive: false, photo: null }] });

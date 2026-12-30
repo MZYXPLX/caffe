@@ -16,6 +16,16 @@ export function dayStart(ms: number): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
 
+/**
+ * The first moment that does not count yet in the numbers of somebody else's page: Monday, and before 6 am on Monday
+ * still the Monday before.
+ */
+export function weekStart(ms: number): number {
+  const d = new Date(ms - 6 * 3_600_000);
+  const sinceMonday = (d.getDay() + 6) % 7;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - sinceMonday).getTime();
+}
+
 const two = (n: number) => String(n).padStart(2, '0');
 
 /** "2026-12-15". */

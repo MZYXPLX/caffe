@@ -1,5 +1,5 @@
--- The numbers on a person's page (20270124110000): what counts, up to yesterday, and still after a check-in is deleted. And
--- that no answer about somebody moves when they walk into a café. Names are invented.
+-- The numbers on a person's page (20270124110000): what counts, and still after a check-in is deleted; up to yesterday for
+-- the person, once a week for everybody else. And that no page moves when somebody walks into a café. Names are invented.
 begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
@@ -57,8 +57,8 @@ select pg_temp.act(1, format('select public.block_person(%L)', pg_temp.uid(5))),
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(200), 'Example Brand', 6, 'One free drink');
 insert into public.cafes (id, brand_id, name, location, area, city, status, has_card)
 select pg_temp.uid(200 + n), pg_temp.uid(200), 'Example ' || n, extensions.st_point(74.34 + n * 0.01, 31.51, 4326)::extensions.geography, 'Gulberg III', 'Lahore', 'live', n <> 4
-  from generate_series(1, 5) n;
-insert into public.cafe_staff (id, cafe_id, display_name, role) select pg_temp.uid(210 + n), pg_temp.uid(200 + n), 'Barista', 'barista' from unnest(array[1, 2, 3, 5]) n;
+  from generate_series(1, 6) n;
+insert into public.cafe_staff (id, cafe_id, display_name, role) select pg_temp.uid(210 + n), pg_temp.uid(200 + n), 'Barista', 'barista' from unnest(array[1, 2, 3, 5, 6]) n;
 create sequence pg_temp.windows;
 create function pg_temp.scan(cafe integer, p_at timestamptz, p_method text default 'pass', p_undone boolean default false, p_event integer default null) returns uuid language sql as $$
   insert into public.visits (user_id, cafe_id, staff_id, drinks, method, code_window, created_at, undone_at, undone_staff_id, event_id)
@@ -70,6 +70,12 @@ create function pg_temp.checked_in(cafe integer, p_at timestamptz) returns void 
   insert into private.check_ins (user_id, id, cafe_id, created_at, ends_at, left_at, counted)
   values (pg_temp.uid(1), gen_random_uuid(), pg_temp.uid(200 + cafe), p_at, p_at + interval '2 hours', p_at + interval '1 hour', true)
 $$;
+
+-- First everybody reads up to yesterday, so that what counts can be asked on any day of the week. "Once a week" below has the
+-- real step back.
+create temporary table real_step as select pg_get_functiondef('private.counted_before'::regproc) as def;
+create or replace function private.counted_before(p_viewer uuid, p_person uuid, p_now timestamptz default now()) returns date
+language sql stable set search_path = '' as $$ select private.lahore_date(p_now) $$;
 
 -- ---------------------------------------------------------------------------
 -- Visits and cafés
@@ -164,13 +170,66 @@ update private.check_ins set created_at = created_at - interval '1 day', ends_at
 select is(pg_temp.n(3), format('13 5 %s | 5 2 | 2 1', 2 * pg_temp.m()), 'the next day it counts: two cafés, one of them new, and the event');
 
 -- ---------------------------------------------------------------------------
+-- Once a week
+-- ---------------------------------------------------------------------------
+do $$ begin execute (select def from real_step); end $$;
+-- Every quarter of an hour of three weeks. 1 March 2027 is a Monday.
+create temporary table quarters as select t from generate_series('2027-03-01 00:00+05'::timestamptz, '2027-03-21 23:45+05', '15 minutes') t;
+select is((select string_agg(x.step || ' from ' || x.since, ', ' order by x.step)
+             from (select private.counted_before(pg_temp.uid(2), pg_temp.uid(1), q.t) as step, to_char(min(q.t) at time zone 'Asia/Karachi', 'Dy HH24:MI') as since from quarters q group by 1) x),
+  '2027-02-22 from Mon 00:00, 2027-03-01 from Mon 06:00, 2027-03-08 from Mon 06:00, 2027-03-15 from Mon 06:00', 'for others the numbers move on Monday at six, and stay the same until the next one');
+select ok((select bool_and(private.counted_before(pg_temp.uid(1), pg_temp.uid(1), q.t) = private.lahore_date(q.t)) from quarters q), 'for herself they count up to yesterday');
+
+-- This week as others have it: its Monday, or before six on a Monday the one before.
+create temporary table week as select private.counted_before(pg_temp.uid(2), pg_temp.uid(1)) as monday, pg_temp.page(1) as own, pg_temp.page(3) as others;
+create function pg_temp.on_day(p_day date, p_time interval) returns timestamptz language sql stable as $$ select (p_day + p_time) at time zone 'Asia/Karachi' $$;
+create function pg_temp.more(viewer integer) returns text language sql as $$
+  select format('%s visits, %s events, %s hangouts', x.now #>> '{coffee,visits}', x.now #>> '{activities,events}', x.now #>> '{activities,hangouts}')
+    from (select (select jsonb_object_agg(g.key, (select jsonb_object_agg(e.key, e.value::text::integer - (g.value ->> e.key)::integer) from jsonb_each(pg_temp.page(viewer) -> g.key) e))
+                    from week w, jsonb_each(jsonb_build_object('coffee', case viewer when 1 then w.own else w.others end -> 'coffee',
+                                                               'activities', case viewer when 1 then w.own else w.others end -> 'activities')) g) as now) x
+$$;
+-- On that Monday: a check-in with "Not now", an event and a hangout.
+select pg_temp.checked_in(4, pg_temp.on_day(monday, '12 hours')) from week;
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status)
+select pg_temp.uid(509), pg_temp.uid(401), pg_temp.uid(206), 'This week', pg_temp.on_day(monday, '1 hour'), pg_temp.on_day(monday, '2 hours'), 20, 'confirmed' from week;
+insert into public.event_attendance (event_id, user_id, visit_id, created_at)
+select pg_temp.uid(509), pg_temp.uid(1), pg_temp.scan(6, pg_temp.on_day(monday, '1 hour'), p_event => 509), pg_temp.on_day(monday, '1 hour') from week;
+insert into private.hangouts (id, starter_id, title, starts_at, people, city) select pg_temp.uid(604), pg_temp.uid(3), 'This week', pg_temp.on_day(monday, '3 hours'), 4, 'Lahore' from week;
+insert into private.hangout_people (hangout_id, user_id, state, accepted_at) values (pg_temp.uid(604), pg_temp.uid(1), 'accepted', pg_temp.day(10));
+select is(pg_temp.page(3), (select others from week), 'out this week: a friend reads the page she read before');
+select is(pg_temp.more(1), case when monday < private.lahore_date(now()) then '2 visits, 1 events, 1 hangouts' else '0 visits, 0 events, 0 hangouts' end, 'she reads it herself the day after') from week;
+-- A week later, which is the same as all of it a week earlier.
+update private.check_ins k set created_at = k.created_at - interval '7 days', ends_at = k.ends_at - interval '7 days', left_at = k.left_at - interval '7 days'
+  from week w where k.user_id = pg_temp.uid(1) and k.created_at = pg_temp.on_day(w.monday, '12 hours');
+update public.visits set created_at = created_at - interval '7 days' where event_id = pg_temp.uid(509);
+update public.event_attendance set created_at = created_at - interval '7 days' where event_id = pg_temp.uid(509);
+update public.events set starts_at = starts_at - interval '7 days', ends_at = ends_at - interval '7 days' where id = pg_temp.uid(509);
+update private.hangouts set starts_at = starts_at - interval '7 days' where id = pg_temp.uid(604);
+select is(pg_temp.more(n), '2 visits, 1 events, 1 hangouts', 'the Monday after, for person ' || n) from unnest(array[1, 3]) n;
+
+-- A scan on Sunday night that the barista takes back after midnight never counts.
+create temporary table late as select pg_temp.scan(1, pg_temp.on_day(monday - 1, '23 hours 57 minutes')) as id from week;
+update public.visits v set undone_at = pg_temp.on_day(w.monday, '4 minutes'), undone_staff_id = v.staff_id from week w, late l where v.id = l.id;
+select is(pg_temp.more(n), '2 visits, 1 events, 1 hangouts', 'a scan that was taken back after midnight, for person ' || n) from unnest(array[1, 3]) n;
+select is(private.counted_before(pg_temp.uid(2), pg_temp.uid(1), pg_temp.on_day(monday, '4 minutes')), monday - 7, 'and nobody else saw it come and go') from week;
+
+-- The tick keeps to the same step.
+insert into public.visits (user_id, cafe_id, staff_id, drinks, method, code_window, created_at)
+select pg_temp.uid(3), pg_temp.uid(201), pg_temp.uid(211), 1, 'pass', 1, pg_temp.on_day(monday, '1 hour') from week;
+select is(pg_temp.page(1, 3) ->> 'scanned', 'false', 'scanned for the first time this week: no tick for others yet');
+update public.visits set created_at = created_at - interval '7 days' where user_id = pg_temp.uid(3);
+select is(pg_temp.page(1, 3) ->> 'scanned', 'true', 'a week later there is');
+
+-- ---------------------------------------------------------------------------
 -- What the page never says
 -- ---------------------------------------------------------------------------
 select ok(p ->> 'season' is null and p ? 'season' and p::text !~* '"(xp|rank|place|points)"', 'no XP and no rank for person ' || n) from generate_series(1, 6) n, pg_temp.page(n) p where p ->> 'state' = 'open';
 select is(pg_temp.page(2) ->> 'area' || ', ' || (pg_temp.page(2) ->> 'city'), 'Gulberg, Lahore', 'the group of her neighbourhood');
 select ok(pg_temp.page(2)::text !~ 'Gulberg III', 'never the exact one');
 select is(pg_temp.act(1, 'select public.my_page()')::jsonb ->> 'area', 'Gulberg III', 'which only she reads');
-select ok(pg_temp.page(2)::text !~ 'Example [1-5]|\d\d:\d\d|\d{4}-\d\d-\d\d', 'no café, no day and no hour');
+select ok(not has_function_privilege(r, 'public.season_board(text, text)', 'execute'), 'the board with everybody''s XP is closed for ' || r) from unnest(array['anon', 'authenticated']) r;
+select ok(pg_temp.page(2)::text !~ 'Example [1-6]|\d\d:\d\d|\d{4}-\d\d-\d\d', 'no café, no day and no hour');
 -- Everything else somebody can be told about her, by the functions about people.
 select ok(pg_temp.act(v, q) !~* '"(xp|rank)"', format('no XP and no rank in %s for %s', q, v))
   from unnest(array[2, 3]) v,
@@ -184,13 +243,15 @@ select ok(not has_table_privilege(r, t, 'select') and not has_table_privilege(r,
   from unnest(array['anon', 'authenticated', 'service_role']) r, unnest(array['private.kept_visits', 'private.kept_cafes']) t;
 select ok(not has_function_privilege(r, f, 'execute'), r || ' cannot call ' || f)
   from unnest(array['anon', 'authenticated']) r,
-       unnest(array['private.scan_days(uuid)', 'private.page_events(uuid, uuid)', 'private.page_hangouts(uuid, uuid)', 'private.page_numbers(uuid, uuid)']) f;
+       unnest(array['private.scan_days(uuid, date)', 'private.counted_before(uuid, uuid, timestamptz)', 'private.delete_check_ins_of(uuid, timestamptz)', 'private.page_events(uuid, uuid)', 'private.page_hangouts(uuid, uuid)', 'private.page_numbers(uuid, uuid)']) f;
 select is(pg_temp.act(1, 'select public.my_data()')::jsonb -> 'old_check_ins', '{"visits": 4, "cafes": ["Example 1", "Example 2", "Example 4"]}'::jsonb, 'it is in her export');
 select is(pg_temp.act(2, 'select public.my_data()')::jsonb -> 'old_check_ins', '{"visits": 0, "cafes": []}'::jsonb, 'and in nobody else''s');
 select private.archive_account(pg_temp.uid(1));
 select is((select count(*) from private.kept_visits) + (select count(*) from private.kept_cafes), 0::bigint, 'it goes with the account');
 select ok(not a.data ?| array['private.kept_visits', 'private.kept_cafes'], 'and into no archive') from private.archived_accounts a where a.user_id = pg_temp.uid(1);
 select is(pg_temp.page(2), '{"state": "left"}'::jsonb, 'her page says that she left');
+select private.restore_account(a.id) from private.archived_accounts a where a.user_id = pg_temp.uid(1);
+select is(pg_temp.act(1, 'select public.my_data()')::jsonb -> 'old_check_ins', '{"visits": 0, "cafes": []}'::jsonb, 'an account that is put back starts without it');
 
 select * from finish();
 rollback;

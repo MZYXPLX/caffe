@@ -77,7 +77,20 @@ select is(pg_temp.add(3, 1, 'coffee'), 'CF070 terms', 'not before the terms');
 select is(pg_temp.act(2, format('select public.add_page_photo(%L, ''coffee'')', pg_temp.file(1, 8))), '22023 path', 'nor from the folder of another person');
 select is(pg_temp.piles(pg_temp.act(2, format('select public.person_page(%L)', pg_temp.uid(1)))), '2 5 6 | 1 3 4', 'a friend sees them in their piles');
 select is(pg_temp.act(2, format('select public.person_page(%L) #>> ''{photos,0,id}''', pg_temp.uid(1))), pg_temp.photo(1, 2)::text, 'the first of the coffee pile first');
-select is((private.person_tag(pg_temp.uid(2), pg_temp.uid(1))) ->> 'photo', pg_temp.file(1, 2), 'which is the one in a row about them');
+
+-- The profile picture is none of the photos: it is the one the team approved.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at) values (pg_temp.uid(1), array['straight', 'left', 'right'], now(), 'waiting', false, 5, now());
+select is(pg_temp.act(2, format('select public.person_page(%L) ->> ''picture''', pg_temp.uid(1))), null, 'one that waits for the team is on no page');
+update private.verification_tries t set state = 'approved', woman = false, decided_at = now() where t.user_id = pg_temp.uid(1);
+create function pg_temp.picture() returns text language sql as $$ select t.picture_path from private.verification_tries t where t.user_id = pg_temp.uid(1) and t.state = 'approved' $$;
+select is(pg_temp.act(n, format('select public.person_page(%L) ->> ''picture''', pg_temp.uid(1))), pg_temp.picture(), 'an approved one is, for person ' || n) from unnest(array[1, 2]) n;
+select is(pg_temp.act(1, 'select public.my_page() ->> ''picture'''), pg_temp.picture(), 'and in what they edit');
+select is(private.person_tag(pg_temp.uid(2), pg_temp.uid(1)) - array['id', 'name', 'initials'], jsonb_build_object('photo', null, 'picture', pg_temp.picture()), 'a row about them has it too, and no photo of the page');
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at) values (pg_temp.uid(1), array['straight', 'left', 'right'], now(), 'waiting', false, 5, now());
+select is(pg_temp.act(2, format('select public.person_page(%L) ->> ''picture''', pg_temp.uid(1))), pg_temp.picture(), 'while a new one waits the old one stays');
+select pg_temp.act(1, $$select public.set_page_visibility('private')$$);
+select is(pg_temp.act(2, format('select public.person_page(%L)', pg_temp.uid(1)))::jsonb ->> 'state' || coalesce(private.person_tag(pg_temp.uid(2), pg_temp.uid(1)) ->> 'picture', ', none'), 'private, none', 'a private page gives none, in a row either');
+select pg_temp.act(1, $$select public.set_page_visibility('everyone')$$);
 
 -- Arranging
 select is(pg_temp.arrange(1, array[4, 2, 3], array[6, 1, 5]), '4 2 3 | 6 1 5', 'the order in both, and from one to the other');

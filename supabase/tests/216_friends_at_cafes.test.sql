@@ -75,7 +75,7 @@ select is(pg_temp.sees(2), 'nobody', 'she said not now: nobody sees it');
 select pg_temp.act(1, format('select public.share_check_in(%L, true, 2)', pg_temp.uid(1001)));
 select is(pg_temp.sees(2), 'Sana 01', 'after a yes a friend does');
 select is(pg_temp.act(2, 'select public.friends_at_cafes()')::jsonb, jsonb_build_object('friends', jsonb_build_array(jsonb_build_object(
-    'person', jsonb_build_object('id', pg_temp.uid(1), 'name', 'Sana', 'initials', 'ST', 'photo', null),
+    'person', jsonb_build_object('id', pg_temp.uid(1), 'name', 'Sana', 'initials', 'ST', 'photo', null, 'picture', null),
     'cafe', jsonb_build_object('id', pg_temp.uid(201), 'name', 'There Café 01', 'area', 'There Area'),
     'until', now() + interval '2 hours'))), 'the first name, the café and until when, and nothing more');
 select is(pg_temp.sees(1), 'nobody', 'she is not a friend of herself');
@@ -199,10 +199,12 @@ select pg_temp.befriend(11, 12), pg_temp.befriend(11, 13), pg_temp.befriend(11, 
 select pg_temp.go(12, 2, 8), pg_temp.go(13, 1, 9);
 select is(pg_temp.sees(11), 'Adil 02, Maha 01, Omar 02', 'by name, at cafés with a card and without');
 insert into private.page_photos (user_id, path, position) values (pg_temp.uid(12), pg_temp.uid(12) || '/a.jpg', 1);
-select is(pg_temp.act(11, 'select public.friends_at_cafes()')::jsonb -> 'friends' -> 0 -> 'person' ->> 'photo', pg_temp.uid(12) || '/a.jpg', 'with the picture');
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, woman, decided_at)
+values (pg_temp.uid(12), array['straight', 'left', 'right'], now(), 'approved', false, 5, now(), false, now());
+select is(pg_temp.act(11, 'select public.friends_at_cafes()')::jsonb -> 'friends' -> 0 -> 'person' ->> 'picture', (select t.picture_path from private.verification_tries t where t.user_id = pg_temp.uid(12)), 'with the approved picture');
 insert into private.page_settings (user_id, visibility) values (pg_temp.uid(12), 'private')
 on conflict (user_id) do update set visibility = excluded.visibility;
-select is(pg_temp.act(11, 'select public.friends_at_cafes()')::jsonb -> 'friends' -> 0 -> 'person' ->> 'photo', null, 'whose page is private shows none, as in the list of friends');
+select is(pg_temp.act(11, 'select public.friends_at_cafes()')::jsonb -> 'friends' -> 0 -> 'person' ->> 'picture', null, 'whose page is private shows none, as in the list of friends');
 
 select * from finish();
 rollback;

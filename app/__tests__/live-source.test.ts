@@ -93,6 +93,8 @@ jest.mock('../src/data/location', () => ({
   phonePosition: jest.fn(async () => null),
   positionIfAllowed: jest.fn(async () => null),
 }));
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
 jest.mock('../src/lib/supabase', () => ({ getSupabase: () => mockClient() }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn(() => 'dev') }));
 

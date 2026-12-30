@@ -9,10 +9,12 @@
 3. Only after "Allow friends to see you're here" can the person's friends see that they are at that café. Off until they say yes, and asked at each check-in.
 4. It ends after two hours, or before with "I've left", a check-in at another café, signing out (with internet), removing the friend, a block, or deleting the account.
 5. Nobody else sees it: no other user, no café, no organiser. The team sees a warning when somebody checks in at very many cafés, without which cafés.
-6. A check-in is deleted after 30 days: the night after its day is 30 days back, so at most 31 days after it was made. At a café without a punch card it is counted as one visit, without a name, and it gives the right to a review.
-   What stays with the person, until they delete the account: how many visits their old check-ins were, as one number, and which cafés they were at. No day, no time, and not how often they were at which café. It is for the numbers on their own page. It is in "Export my data", nobody else can read it, and it goes at once when the account is deleted.
+6. A check-in is deleted after 30 days: the night after its day is 30 days back, so at most 31 days after it was made (one night more for somebody who is checking in or deleting their account at that second). At a café without a punch card it is counted as one visit, without a name, and it gives the right to a review.
+   What stays with the person, until they delete the account: how many visits their old check-ins were, as one number, and which cafés they were at. No day and no time. For somebody with one old café the two together say how often they were there. It is for the numbers on their own page. It is in "Export my data", it goes at once when the account is deleted, and nobody else can read it: others see only the totals on the page.
+   A warning for the team (point 5) stays too: how many cafés, on how many days, without which cafés.
 7. A review from a check-in says "Checked in" and the day, not the hour. No review gives other people an hour, of the visit or of the writing. That a new review is there can be seen at once.
-8. The number of visits people see is that up to yesterday, and only from 10. So nobody can tell from a number that one person has just come in. The numbers on a person's page (visits, cafés, events, hangouts) also count up to yesterday, and name no café and no day. A café shows as busy from ten people within an hour, without saying how many.
+8. The number of visits a café shows is that up to yesterday, and only from 10. So nobody can tell from it that one person has just come in. A café shows as busy from ten people within an hour, without saying how many.
+9. The numbers on a person's page (visits, cafés, events, hangouts) name no café and no day. The person sees their own up to yesterday. Everybody else sees them move once a week: up to the end of Sunday, from Monday at 6 in the morning. So nobody reads the same day or the next that somebody was out. Somebody who looks every week can tell that there was a visit in the week before, also when the person said "Not now", but not which day or where.
 
 ## The privacy page
 
@@ -47,7 +49,7 @@ And at the end of "Cafés":
 
 And under "Other people on Commotion", after the text about the café you are checked in at:
 
-> Your page shows how many cafés, visits, events and hangouts you have been to, up to yesterday. It does not say which cafés or when.
+> Your page shows how many cafés, visits, events and hangouts you have been to. Other people see these numbers change once a week, on Monday, for the week before. They do not see which cafés or which days. A check-in you did not share with friends counts too.
 
 ### How long we keep it
 

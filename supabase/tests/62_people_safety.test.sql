@@ -3,6 +3,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
+-- The leaderboard is hidden and its board is closed (20270124110000). Opened here, so that the kept code stays tested.
+grant execute on function public.season_board(text, text) to authenticated;
 
 create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
   select ('62000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
@@ -145,7 +147,7 @@ select is((select r.snapshot - 'photos' from private.people_reports r where r.re
 select is((select count(*) from public.notifications n where n.user_id = pg_temp.uid(1)), 0::bigint, 'the person hears nothing');
 select pg_temp.act(n, format('select public.report_page_photo(%L, ''Not their own photo'')', pg_temp.photo(1, 1))) from generate_series(3, 4) n;
 select is(jsonb_array_length(pg_temp.page(5, 1) -> 'photos'), 1, 'two people reported a photo: others do not see it');
-select is(private.person_tag(pg_temp.uid(5), pg_temp.uid(1)) ->> 'photo', pg_temp.file(1, 2), 'the next one takes its place');
+select is(pg_temp.page(5, 1) #>> '{photos,0,path}', pg_temp.file(1, 2), 'the next one takes its place');
 select is(jsonb_array_length(pg_temp.page(1, 1) -> 'photos'), 2, 'its owner is told nothing');
 select pg_temp.report(4, 5);
 update private.people_reports set answer_by = now() - interval '1 hour' where person_id = pg_temp.uid(5);

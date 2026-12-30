@@ -12,8 +12,6 @@ select a as friend from load.friends order by n limit 1 \gset
 select set_config('request.jwt.claims', json_build_object('sub', :'verified', 'role', 'authenticated')::text, false);
 set role authenticated;
 \o /dev/null
-\echo == season_board
-select public.season_board('Lahore');
 \echo == my_challenges
 select public.my_challenges('Lahore');
 \echo == my_events

@@ -157,7 +157,9 @@ select is(pg_temp.record(pg_temp.try_in(1, 'waiting'), true, true), 'approved', 
 select ok(private.is_verified(pg_temp.uid(1)) and private.is_verified_woman(pg_temp.uid(1)), 'verified, and as a woman');
 select lives_ok(format('select private.require_verified(%L)', pg_temp.uid(1)), 'and let in');
 insert into kept values ('old', to_jsonb(pg_temp.path(pg_temp.try_in(1, 'approved'), 'picture')));
-select is(private.profile_picture(pg_temp.uid(3), pg_temp.uid(1)), (select v #>> '{}' from kept where k = 'old'), 'others can be given the picture');
+select is(private.profile_picture(pg_temp.uid(3), pg_temp.uid(1)), null, 'somebody who shares nothing with them is not given the picture');
+insert into private.friends (person_a, person_b) values (pg_temp.uid(1), pg_temp.uid(3));
+select is(private.profile_picture(pg_temp.uid(3), pg_temp.uid(1)), (select v #>> '{}' from kept where k = 'old'), 'a friend is');
 insert into private.person_blocks (user_id, blocked_user_id) values (pg_temp.uid(2), pg_temp.uid(1));
 select ok(private.profile_picture(pg_temp.uid(2), pg_temp.uid(1)) is null and private.profile_picture(pg_temp.uid(1), pg_temp.uid(1)) is not null
   and private.profile_picture(pg_temp.uid(1), pg_temp.uid(3)) is null, 'not after a block, always your own, and not one there is none of');

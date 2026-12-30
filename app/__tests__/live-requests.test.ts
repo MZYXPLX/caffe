@@ -238,7 +238,7 @@ type Read = (s: Source) => Promise<unknown>;
 const explore: Read = (s) => s.explore();
 
 it.each<[string, Read, Read | undefined, number, number]>([
-  ['Home', (s) => s.home(), undefined, 8, 1],
+  ['Home', (s) => s.home(), undefined, 7, 1],
   ['Explore, opened first', explore, undefined, 4, 1],
   ['Explore, after Home', explore, (s) => s.home(), 3, 1],
   ['Communities', (s) => s.communities.tab(), undefined, 4, 1],

@@ -170,8 +170,8 @@ values (pg_temp.uid(1), pg_temp.uid(201), pg_temp.uid(202), 1, 'phone', null, nu
 select is((select (p ->> 'scanned') || ' ' || (p ->> 'cafe_visits') from pg_temp.page(3, 1) p), 'false 0', 'added by phone, or taken back: no tick and no visit');
 insert into public.visits (user_id, cafe_id, staff_id, drinks, method, code_window)
 select pg_temp.uid(1), pg_temp.uid(201), pg_temp.uid(202), 1, 'pass', k from generate_series(2, 3) k;
-select is((select (p ->> 'scanned') || ' ' || (p ->> 'cafe_visits') from pg_temp.page(n, 1) p), 'false 0', 'scanned today: that shows tomorrow') from unnest(array[1, 3]) n;
-update public.visits v set created_at = v.created_at - interval '1 day' * (v.code_window - 1) where v.user_id = pg_temp.uid(1) and v.code_window in (2, 3);
+select is((select (p ->> 'scanned') || ' ' || (p ->> 'cafe_visits') from pg_temp.page(n, 1) p), 'false 0', 'scanned today: that shows later') from unnest(array[1, 3]) n;
+update public.visits v set created_at = v.created_at - interval '1 day' * (v.code_window + 6) where v.user_id = pg_temp.uid(1) and v.code_window in (2, 3);
 select is((select (p ->> 'scanned') || ' ' || (p ->> 'cafe_visits') from pg_temp.page(3, 1) p), 'true 2', 'scanned on two days');
 select pg_temp.act(1, $$select public.set_home_area('Page Area')$$);
 select is((select (p ->> 'area') || ', ' || (p ->> 'city') from pg_temp.page(3, 1) p), 'Page Area, Pageville', 'the neighbourhood');
@@ -192,8 +192,7 @@ select pg_temp.act(1, $$select public.set_page_visibility('everyone')$$);
 select is(pg_temp.state(2, 1) || pg_temp.state(3, 1) || pg_temp.state(4, 1), 'openopenunavailable', 'everyone: whoever meets them');
 
 -- A row or a name in the chat --------------------------------------------------------------------------------------
-select is(private.person_tag(pg_temp.uid(3), pg_temp.uid(1)), jsonb_build_object('id', pg_temp.uid(1), 'name', 'Zarmina', 'initials', 'ZE', 'photo', pg_temp.file(1, 1)), 'the first name and the main photo');
-select is(private.person_tag(pg_temp.uid(4), pg_temp.uid(1)) ->> 'photo', null, 'no photo where the page does not open');
+select is(private.person_tag(pg_temp.uid(3), pg_temp.uid(1)), jsonb_build_object('id', pg_temp.uid(1), 'name', 'Zarmina', 'initials', 'ZE', 'photo', null, 'picture', null), 'the first name; no photo of the page');
 
 -- People who left ---------------------------------------------------------------------------------------------------
 select is(pg_temp.page(3, 88), '{"state": "left"}'::jsonb, 'nobody has this account');

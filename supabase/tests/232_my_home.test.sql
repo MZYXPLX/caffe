@@ -55,6 +55,16 @@ select is(pg_temp.short(1), 'Chess night', 'until it ends');
 select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(pg_temp.home(1)) k), 'area event first_day', 'three things');
 select is(pg_temp.home(n) -> 'first_day', 'false'::jsonb, 'not the first day any more for person ' || n) from unnest(array[1, 3, 5]) n;
 
+-- What nobody is shown is not on Home either, and an organiser who is not verified is told no more than others.
+update public.events set withdrawn = true where id = pg_temp.uid(505);
+select is(pg_temp.short(1), 'none', 'one that was taken back');
+update public.events set withdrawn = false where id = pg_temp.uid(505);
+update public.communities set hidden_at = now() where id = pg_temp.uid(400);
+select is(pg_temp.short(n), 'none', 'a hidden community has no event, for person ' || n) from unnest(array[1, 3, 5]) n;
+update public.communities set hidden_at = null where id = pg_temp.uid(400);
+insert into public.community_roles (community_id, user_id, role, display_name) values (pg_temp.uid(400), pg_temp.uid(6), 'co-host', 'Person 6');
+select is(pg_temp.home(6) #> '{event,place}', 'null'::jsonb, 'an organiser who is not verified: no place');
+
 -- The first of anything ends the first day.
 insert into public.cards (user_id, brand_id) values (pg_temp.uid(4), pg_temp.uid(200));
 select is(pg_temp.home(4) -> 'first_day', 'false'::jsonb, 'a card');

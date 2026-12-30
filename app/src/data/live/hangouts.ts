@@ -22,8 +22,6 @@ type PersonJson = {
   id: string;
   name: string;
   initials: string;
-  /** In person-photos. */
-  photo: string | null;
   /** In verification-pictures. */
   picture: string | null;
   since: string;
@@ -197,7 +195,6 @@ export function draftJson({ title, startsAt, people, womenOnly, place }: Hangout
   };
 }
 
-const PHOTOS = 'person-photos';
 const PICTURES = 'verification-pictures';
 const LINK_SECONDS = 60;
 /** A link is used again while it has this long left, so a list read twice does not load twice. */
@@ -226,36 +223,19 @@ export function liveHangouts({
     db: TypedSupabaseClient,
     people: (PersonJson | null | undefined)[],
   ): Promise<LinkOf> {
-    const look = async (bucket: string, all: string[]) => {
-      const missing = [...new Set(all)].filter(
-        (path) => (links.get(`${bucket}/${path}`)?.until ?? 0) < Date.now(),
-      );
-      if (missing.length === 0) return;
+    const paths = [...new Set(people.flatMap((p) => p?.picture ?? []))];
+    const missing = paths.filter((path) => (links.get(path)?.until ?? 0) < Date.now());
+    if (missing.length > 0) {
       const until = Date.now() + LINK_SECONDS * 1000 - SPARE_MS;
       const { data } = await db.storage
-        .from(bucket)
+        .from(PICTURES)
         .createSignedUrls(missing, LINK_SECONDS)
         .catch(() => ({ data: null }));
       data?.forEach(({ path, signedUrl }) => {
-        if (path && signedUrl) links.set(`${bucket}/${path}`, { uri: signedUrl, until });
+        if (path && signedUrl) links.set(path, { uri: signedUrl, until });
       });
-    };
-    await Promise.all([
-      look(
-        PHOTOS,
-        people.flatMap((p) => p?.photo ?? []),
-      ),
-      look(
-        PICTURES,
-        people.flatMap((p) => (p && !p.photo && p.picture ? p.picture : [])),
-      ),
-    ]);
-    return ({ photo, picture }) =>
-      (photo
-        ? links.get(`${PHOTOS}/${photo}`)?.uri
-        : picture
-          ? links.get(`${PICTURES}/${picture}`)?.uri
-          : null) ?? null;
+    }
+    return ({ picture }) => (picture ? (links.get(picture)?.uri ?? null) : null);
   }
   const pageFrom = async (db: TypedSupabaseClient, json: HangoutPageJson) =>
     hangoutPageOf(json, await linksFor(db, [json.starter, ...(json.guests ?? [])]));

@@ -6,6 +6,8 @@
 begin isolation level repeatable read;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
+-- The leaderboard is hidden and its board is closed (20270124110000). Opened here, so that the kept code stays tested.
+grant execute on function public.season_board(text, text) to authenticated;
 
 -- As in test 20.
 create function pg_temp.snap() returns table (tbl text, line jsonb) language plpgsql as $$

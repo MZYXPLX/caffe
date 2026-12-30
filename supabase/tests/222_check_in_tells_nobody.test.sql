@@ -370,14 +370,24 @@ select is(public.share_check_in(pg_temp.id('test/check-in/3'), true, 2) ->> 'sha
 select pg_temp.act_as(null);
 select pg_temp.look('yes');
 select is((select string_agg(distinct c.who || ', ' || c.name, E'\n') from pg_temp.changes('review', 'yes') c), 'a friend, friends_at_cafes', 'now her friend is told, and nobody else');
--- As it was before the review of this work: the hour in a review. And her visit as one of yesterday, which counts.
+-- As it was before the review of this work: the hour in a review. And her visits as ones of last week, which count.
 create or replace function private.day_only(p_at timestamptz) returns timestamptz language sql stable set search_path = '' as $$ select p_at $$;
 -- Both of hers at Juniper: the second there on one day is no second visit.
-update private.check_ins k set created_at = k.created_at - interval '1 day', ends_at = k.ends_at - interval '1 day', left_at = k.left_at - interval '1 day' where k.user_id = pg_temp.her();
+update private.check_ins k set created_at = k.created_at - interval '8 days', ends_at = k.ends_at - interval '8 days', left_at = k.left_at - interval '8 days' where k.user_id = pg_temp.her();
 select pg_temp.look('it would show');
 select matches(pg_temp.hours('review', 'it would show'), 'cafe_reviews.reviews.created_at', 'an hour in a review would fail this test');
 select ok(exists (select 1 from pg_temp.changes('review', 'it would show') c where c.who = 'signed out' and c.name = 'explore_map' and c.value = '13'), 'and so would a visit that counts at once');
 select ok(exists (select 1 from pg_temp.changes('review', 'it would show') c where c.who = 'a friend' and c.name = 'person_page'), 'also on her page');
+
+-- ---------------------------------------------------------------------------
+-- A barista scans her
+-- ---------------------------------------------------------------------------
+select isnt(private.record_visit_core((select c from public.cafes c where c.id = pg_temp.id('cafe/1')), (select b from public.brands b where b.id = pg_temp.id('brand/1')),
+  pg_temp.id('owner/1'), pg_temp.her(), 'pass', null, private.code_window(now()), 2), null, 'two drinks at Grove, with punches and XP');
+select pg_temp.look('scanned');
+select is((select string_agg(distinct format('%s, %s%s', c.who, c.name, c.path), E'\n') from pg_temp.changes('it would show', 'scanned') c where c.who not in ('works there', 'owns the café', 'the team')),
+  null, 'nobody can tell but the café and the team');
+select ok(exists (select 1 from pg_temp.changes('it would show', 'scanned') c where c.who = 'owns the café'), 'who do see it');
 
 select * from finish();
 rollback;

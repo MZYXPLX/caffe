@@ -38,7 +38,6 @@ const HOME_LOAD = [
   'rpc/my_challenges',
   // Their neighbourhood and next event, sent at the same moment as the cards.
   'rpc/my_home',
-  'rpc/season_board',
   'users',
   'visits',
 ];
