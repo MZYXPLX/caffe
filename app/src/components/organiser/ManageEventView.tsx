@@ -18,6 +18,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { OrganiserEvent } from '../../data';
 import { clock, daysBetween } from '../../lib/dates';
+import { EVENT_TICKETS } from '../../lib/eventTickets';
 import { borderWidth, colors, space, tapTarget } from '../../theme';
 import { AskSheet } from '../communities/parts';
 import { timeRange } from '../communities/format';
@@ -290,7 +291,7 @@ export function ManageEventView({
                 {`${event.waitlist} on the waitlist`}
               </Text>
             ) : null}
-            {event.perk === 'double_punch' ? (
+            {EVENT_TICKETS && event.perk === 'double_punch' ? (
               <Text variant="small" color="pink">
                 {`${capital(cafe)} gives a double punch at this event.`}
               </Text>

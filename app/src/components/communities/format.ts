@@ -40,38 +40,8 @@ export function shortWhen(start: Date, now: Date, dayOnly = false): string {
   return `${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
 }
 
-/** "Next: tonight, 9 pm", "Next: Sat 31 Oct" (12.1). */
-export function nextLine(start: Date, now: Date, dayOnly = false): string {
-  if (dayOnly) return `Next: ${dayText(start, now)}`;
-  const days = daysBetween(now, start);
-  if (days === 0) return `Next: ${start.getHours() >= 17 ? 'tonight' : 'today'}, ${clock(start)}`;
-  if (days === 1) return `Next: tomorrow, ${clock(start)}`;
-  return `Next: ${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
-}
-
 /** Whether someone waits in a community you organise: the line is then in the caution colour. */
 export const needsYou = (need: ManagedNeed | undefined): boolean => need !== undefined;
-
-/** The one thing a Managed by you row says (12.15): who waits, then the next event. */
-export function managedLine(need: ManagedNeed | undefined, next: HasDay | null, now: Date): string {
-  if (need?.kind === 'people') {
-    return `${need.count} ${need.count === 1 ? 'person' : 'people'} waiting for your answer`;
-  }
-  if (need) return `${need.cafe} has not answered yet`;
-  if (!next) return 'No event planned';
-  const start = new Date(next.startsAt);
-  if (next.dayOnly) return `Next event: ${dayText(start, now)}`;
-  const days = daysBetween(now, start);
-  const day =
-    days === 0
-      ? start.getHours() >= 17
-        ? 'tonight'
-        : 'today'
-      : days === 1
-        ? 'tomorrow'
-        : `${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
-  return `Next event: ${day}, ${clock(start)}`;
-}
 
 /**
  * "Thu 29 Oct · 9 to 11 pm" on cards; "Thursday 29 Oct · 9 to 11 pm" on the event page. Only the day

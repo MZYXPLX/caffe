@@ -342,7 +342,7 @@ describe('walking in', () => {
 });
 
 describe('the café’s perk', () => {
-  it('shows on the organiser’s event, and to nobody else until hosts can scan', async () => {
+  it('shows to nobody until hosts can scan, not on the organiser’s event either', async () => {
     tables.events![0]!.perk = 'double_punch';
     await show(EventScreen, { id: EVENT });
     expect(screen.getByTestId('event-page')).toBeOnTheScreen();
@@ -354,7 +354,8 @@ describe('the café’s perk', () => {
 
     answers.organiser_events = () => ok([item({ perk: 'double_punch' })]);
     await show(ManageEventScreen, { communityId: ROOM, eventId: EVENT });
-    expect(screen.getByText(/gives a double punch at this event/)).toBeOnTheScreen();
+    expect(screen.getByTestId('manage-event')).toBeOnTheScreen();
+    expect(screen.queryByText(/double punch/i)).toBeNull();
   });
 
   it('is in what a scan at the event gave', async () => {
