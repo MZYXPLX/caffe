@@ -48,7 +48,7 @@ const TABS = '(tabs)';
 const MAP = 'explore';
 
 /** The page that shows of a route, through the navigators inside it. */
-function pageOf(route: Route): Page {
+export function pageOf(route: Route): Page {
   const names = [route.name];
   let leaf = route;
   while (leaf.state) {

@@ -6,11 +6,17 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { FriendTag } from '../../data';
+import type { FriendTag, OpenPage } from '../../data';
 import { MY_FRIEND_CODE_PATH } from '../../lib/friends';
 import { borderWidth, circle, colors, screenGutter, space } from '../../theme';
 import { styles as people, TopIcon } from '../people/parts';
 import { Button, Heading, Picture, Text } from '../ui';
+
+/** The person's own round: their approved picture, never a photo of their page, which may be a coffee. */
+export const ownFace = (page: OpenPage | null): Pick<FriendTag, 'initials' | 'photo'> => ({
+  initials: page?.initials ?? '',
+  photo: page?.picture?.uri ?? null,
+});
 
 /** A person in a row of these screens. */
 export const ROW_CIRCLE = 44;
@@ -42,11 +48,11 @@ export function PersonCircle({
   );
 }
 
-/** The arrow back, with the name of the page it leads to. */
-export function BackTo({ page, onBack }: { page: string; onBack: () => void }) {
+/** The arrow back, with the name of the page it leads to (lib/backName). */
+export function BackTo({ page, onBack }: { page: string | undefined; onBack: () => void }) {
   return (
     <View style={people.top}>
-      <TopIcon icon={ChevronLeft} label={`Back to ${page}`} onPress={onBack} />
+      <TopIcon icon={ChevronLeft} label={page ? `Back to ${page}` : 'Back'} onPress={onBack} />
       <Text
         weight="semibold"
         style={people.flex}

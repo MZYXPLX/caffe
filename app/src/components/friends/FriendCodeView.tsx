@@ -17,7 +17,7 @@ import { firstNameOf, PeopleScreen } from '../people/parts';
 import { ReadFailed } from '../states';
 import { Button, CodeTimer, Heading, PressableScale, QrCode, Text } from '../ui';
 import { FriendsNow } from './FriendsNow';
-import { BackTo, PersonCircle } from './parts';
+import { BackTo, ownFace, PersonCircle } from './parts';
 import { ON_PAPER, Print } from './Print';
 import { SHOWN_MS, useFriendCode, useJustAdded } from './useFriendCode';
 
@@ -36,11 +36,14 @@ const NOT_THE_PASS = 'Not for the counter. The barista scans your card, not this
 
 export function FriendCodeView({
   me,
+  backTo,
   onBack,
   onScan,
   startExpired,
 }: {
   me: PersonPage | null;
+  /** The name of the screen Back leads to. */
+  backTo: string | undefined;
   onBack: () => void;
   /** The camera, for their code. */
   onScan: () => void;
@@ -72,7 +75,7 @@ export function FriendCodeView({
   const nothing = !shown && code.failed;
   return (
     <PeopleScreen
-      top={<BackTo page="Friends" onBack={onBack} />}
+      top={<BackTo page={backTo} onBack={onBack} />}
       streets={false}
       gap={space[3]}
       testID="friend-code-screen"
@@ -111,10 +114,7 @@ export function FriendCodeView({
                   <View style={styles.me} testID={open ? 'friend-code-me' : undefined}>
                     {open ? (
                       <>
-                        <PersonCircle
-                          person={{ initials: open.initials, photo: open.photos[0]?.uri ?? null }}
-                          size={48}
-                        />
+                        <PersonCircle person={ownFace(open)} size={48} />
                         <Text
                           variant="code"
                           color="bg"

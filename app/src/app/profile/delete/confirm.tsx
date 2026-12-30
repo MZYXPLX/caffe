@@ -14,6 +14,7 @@ import { SignInGate } from '../../../components/SignInGate';
 import { Body, Button, Heading, Icon, TextField } from '../../../components/ui';
 import { accountData, useSignIns, type DeleteResult, type Proof } from '../../../data';
 import { useAuth } from '../../../lib/auth';
+import { useBackName } from '../../../lib/backName';
 import { proofProvider } from '../../../lib/signInMethods';
 import { problemText, providerName } from '../../../lib/signInProblem';
 import { forgetOffer } from '../../../lib/verify/offered';
@@ -35,11 +36,12 @@ const FAILED =
 
 export default function DeleteAccountConfirmScreen() {
   const router = useRouter();
+  const backTo = useBackName('Settings');
   return (
     <FormScreen
       testID="delete-account-confirm"
       street
-      title="Delete account"
+      backTo={backTo}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
     >
       <Heading accessibilityRole="header">Make sure it is you</Heading>

@@ -27,6 +27,7 @@ import {
   PrivatePage,
   useTickLine,
 } from '../../../components/people/PersonPageView';
+import { SignInGate } from '../../../components/SignInGate';
 import { ReadFailed } from '../../../components/states';
 import { Button, Text, useLargeText } from '../../../components/ui';
 import {
@@ -39,14 +40,44 @@ import {
   usePersonPage,
   type JoinAsk,
 } from '../../../data';
+import { useAuth } from '../../../lib/auth';
 import { failedText } from '../../../lib/connection';
 import { ENOUGH_FOR_TODAY } from '../../../lib/dayLimit';
-import { NOT_WAITING } from '../../../lib/hangouts';
+import { NOT_WAITING, personPath } from '../../../lib/hangouts';
 import { space } from '../../../theme';
 
 const NOT_SAVED = 'Could not save. Try again.';
 
+/** Everybody signed in can open one, verified or not. From a push, it can be opened signed out. */
 export default function PersonScreen() {
+  const router = useRouter();
+  const { status } = useAuth();
+  const { id, hangout, ask } = useLocalSearchParams<{
+    id: string;
+    hangout?: string;
+    ask?: string;
+  }>();
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
+  if (status === 'signedIn') return <Person onBack={back} />;
+  return (
+    <PeopleScreen
+      top={<PeopleTop onBack={back} />}
+      testID="person-page"
+      streets={status === 'signedOut'}
+      gap={space[2]}
+    >
+      <SignInGate
+        title="Sign in to see this page"
+        next={personPath(id, hangout, Boolean(ask))}
+        outline={<PersonOutline />}
+      >
+        {null}
+      </SignInGate>
+    </PeopleScreen>
+  );
+}
+
+function Person({ onBack: back }: { onBack: () => void }) {
   const router = useRouter();
   const params = useLocalSearchParams<{
     id: string;
@@ -65,7 +96,6 @@ export default function PersonScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
   const top = <PeopleTop onBack={back} />;
   const page = loaded.status === 'ready' ? loaded.data : null;
   const name = page?.state === 'open' ? page.name : '';
@@ -188,7 +218,8 @@ export default function PersonScreen() {
         streets={false}
         gap={space[2]}
         onTouch={tick.onTouch}
-        top={<PeopleTop onBack={back} right={more} />}
+        // Nobody reports, hides or blocks themselves.
+        top={<PeopleTop onBack={back} right={page.you ? undefined : more} />}
         bottom={
           askBar ??
           (isFriend ? <MessageFriend friend={{ id, name: firstNameOf(page.name) }} /> : undefined)

@@ -11,6 +11,7 @@ import { ReadFailed } from '../../../components/states';
 import {
   peopleData,
   useMyPage,
+  useOwnPage,
   useVerification,
   type PagePhoto,
   type PhotoPiles,
@@ -44,6 +45,9 @@ export default function EditPageScreen() {
   const { page, waiting, upload, undo } = usePageChanges(
     loaded.status === 'ready' ? loaded.data : null,
   );
+  // Others read the larger area ("Gulberg"), which only the page itself knows.
+  const own = useOwnPage();
+  const seen = own.status === 'ready' && own.data?.state === 'open' ? own.data : null;
   const checked = useVerification();
   const gate = useMeetingGate();
   const [error, setError] = useState<string | null>(null);
@@ -101,6 +105,7 @@ export default function EditPageScreen() {
     <>
       <EditPageView
         page={page}
+        shownArea={[seen?.area, seen?.city].filter(Boolean).join(', ') || null}
         pictureWaits={
           // Never from a saved copy: only an answer of now says that something waits.
           checked.status === 'ready' &&

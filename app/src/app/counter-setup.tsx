@@ -85,7 +85,7 @@ export default function CounterSetupScreen() {
         <IconTile icon={Smartphone} />
         <Heading>Make this the counter phone</Heading>
         <Body color="textMuted">
-          The café&apos;s owner makes a code on their own phone: Profile, Manage café, then Counter
+          The café&apos;s owner makes a code on their own phone: Settings, Manage café, then Counter
           phone. Type it here within 10 minutes.
         </Body>
         <TextField

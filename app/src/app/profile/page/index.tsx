@@ -19,6 +19,7 @@ import { SignInGate } from '../../../components/SignInGate';
 import { ReadFailed, SavedLine } from '../../../components/states';
 import { Icon, Text } from '../../../components/ui';
 import { peopleData, useOwnPage } from '../../../data';
+import { useAuth } from '../../../lib/auth';
 import { CHANGE_PICTURE } from '../../../lib/verify/gate';
 import { space, tapTarget } from '../../../theme';
 
@@ -26,6 +27,7 @@ export default function YourPageScreen() {
   const router = useRouter();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/home' as Href));
   const tick = useTickLine();
+  const { status } = useAuth();
   return (
     <PeopleScreen
       testID="your-page"
@@ -37,16 +39,18 @@ export default function YourPageScreen() {
           onBack={back}
           right={
             <>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Edit your page"
-                onPress={() => router.push('/profile/page/edit' as Href)}
-                style={styles.edit}
-                testID="your-page-edit"
-              >
-                <Icon icon={Pencil} size="alert" />
-                <Text weight="semibold">Edit</Text>
-              </Pressable>
+              {status === 'signedOut' ? null : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Edit your page"
+                  onPress={() => router.push('/profile/page/edit' as Href)}
+                  style={styles.edit}
+                  testID="your-page-edit"
+                >
+                  <Icon icon={Pencil} size="alert" />
+                  <Text weight="semibold">Edit</Text>
+                </Pressable>
+              )}
               <TopIcon
                 icon={Settings}
                 label="Settings"

@@ -82,6 +82,7 @@ function HomeScreen() {
         picture={picture}
         now={now}
         // Nobody signed in has a page: Settings has the ways in.
+        pageName={signedOut ? 'Settings' : 'Your page'}
         onPage={open(signedOut ? '/profile' : '/profile/page')}
         onNotifications={open('/notifications')}
         onWallet={open(HOME_PATHS.wallet)}

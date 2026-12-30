@@ -6,10 +6,7 @@ appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - runFlow: common/home.yaml
-- tapOn: {id: home-profile}
-- extendedWaitUntil:
-    visible: {id: profile-name}
-    timeout: 15000
+- runFlow: common/settings.yaml
 - assertVisible: 'Settings'
 - assertVisible: 'Ayesha Rana'
 # Friends and the picture are on Your page now.
@@ -32,12 +29,16 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: toggle-show-name, checked: false}
     timeout: 15000
-# Both are kept after leaving.
+# Both are kept after leaving. Back leads over Your page to Home, as she came.
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home-check-in}
+    visible: {id: your-page-settings}
     timeout: 15000
-- tapOn: {id: home-profile}
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: 'home-first-.*'}
+    timeout: 15000
+- runFlow: common/settings.yaml
 - extendedWaitUntil:
     visible: {id: profile-name, text: 'Ayesha Malik'}
     timeout: 15000
@@ -46,9 +47,13 @@ appId: app.thecommotion.staging
     centerElement: true
 - assertVisible: {id: toggle-show-name, checked: false}
 - runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: your-page-settings}
+    timeout: 15000
+- runFlow: common/back.yaml
 # A notification: unread, opens the reward it is about, and is read after that.
 - extendedWaitUntil:
-    visible: {id: home-check-in}
+    visible: {id: 'home-first-.*'}
     timeout: 15000
 - tapOn: 'Notifications.*'
 - extendedWaitUntil:

@@ -93,7 +93,7 @@ function AskNotifications() {
       <Heading accessibilityRole="header">Know when a reward is ready</Heading>
       <Body color="textMuted">
         We send a push for your punches, rewards, and events you said you are going to. You choose
-        which ones in Profile.
+        which ones in Settings.
       </Body>
       <View style={styles.promise}>
         <Icon icon={Bell} size="inline" />

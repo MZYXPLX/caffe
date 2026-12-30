@@ -39,6 +39,8 @@ jest.mock('../src/lib/firstVersion', () => ({
   ...jest.requireActual('../src/lib/firstVersion'),
   useFirstVersion: () => mockFirstVersion,
 }));
+// These screens stand alone here, with no page under them (ways-back.test.tsx has the real router).
+jest.mock('../src/lib/backName', () => ({ useBackName: (otherwise: string) => otherwise }));
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   usePathname: () => '/somewhere',
@@ -359,7 +361,7 @@ describe('phone screen', () => {
         <SignInPhoneScreen />
       </AuthProvider>,
     );
-    expect(screen.getByText('Sign in to see your profile')).toBeOnTheScreen();
+    expect(screen.getByText('Sign in to see your settings')).toBeOnTheScreen();
     expect(
       screen.getByText(
         'Your punches and rewards are kept under your mobile number. We will send a 6-digit code by WhatsApp or SMS.',

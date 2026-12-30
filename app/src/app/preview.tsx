@@ -482,7 +482,7 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
         {services === 'server' ? (
           <Body small color="textMuted">
             On the test server a real counter phone is used: an owner makes a code in Manage café,
-            and this phone takes it in Profile.
+            and this phone takes it in Settings.
           </Body>
         ) : (
           <>

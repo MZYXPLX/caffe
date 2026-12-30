@@ -30,6 +30,7 @@ import {
   type HangoutPerson,
 } from '../../data';
 import { useAuth } from '../../lib/auth';
+import { useBackName } from '../../lib/backName';
 import {
   CHATS_PATH,
   chatPath,
@@ -47,13 +48,14 @@ const NOBODY: HangoutPerson[] = [];
 
 export default function ChatsScreen() {
   const router = useRouter();
+  const backTo = useBackName('Friends');
   return (
     <PeopleScreen
       testID="chats"
       gap={space[5]}
       top={
         <BackTo
-          page="Friends"
+          page={backTo}
           onBack={() => (router.canGoBack() ? router.back() : router.replace(FRIENDS_PATH as Href))}
         />
       }

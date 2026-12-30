@@ -14,6 +14,7 @@ import { SignInGate } from '../../../components/SignInGate';
 import { Body, Button, Card, EmptyState, Heading, Icon, Text } from '../../../components/ui';
 import { useAccountLosses, useFriends, type AccountLosses } from '../../../data';
 import { useAuth } from '../../../lib/auth';
+import { useBackName } from '../../../lib/backName';
 import { LEADERBOARD_SHOWN, useFirstVersion } from '../../../lib/firstVersion';
 import { PHONE_CODES } from '../../../lib/phoneCodes';
 import { colors, space } from '../../../theme';
@@ -50,11 +51,12 @@ export function lossLines(losses: AccountLosses, friends = false): string[] {
 
 export default function DeleteAccountScreen() {
   const router = useRouter();
+  const backTo = useBackName('Settings');
   return (
     <FormScreen
       testID="delete-account"
       street
-      title="Settings"
+      backTo={backTo}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
     >
       <Heading accessibilityRole="header">Delete your account</Heading>

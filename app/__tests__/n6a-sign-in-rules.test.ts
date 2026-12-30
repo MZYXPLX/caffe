@@ -19,7 +19,8 @@ describe('6.9 why sign-in was asked', () => {
   it('reads it from where the person was going when no reason is given', () => {
     expect(whyOf(undefined, '/check-in?cafe=grove-coffee')).toBe('card');
     expect(whyOf(undefined, '/write-review/grove-coffee')).toBe('review');
-    expect(whyOf(undefined, '/profile')).toBe('profile');
+    expect(whyOf(undefined, '/profile')).toBe('settings');
+    expect(whyOf(undefined, '/profile/page')).toBe('page');
     expect(whyOf('nonsense', '/explore')).toBe('plain');
   });
 
