@@ -37,7 +37,7 @@ import {
   simVerifyCode,
   skipAhead,
 } from '../src/data/sim';
-import { counterScanPass } from '../src/data/sim/counter';
+import { COUNTER_DELAY_MS, counterScanPass } from '../src/data/sim/counter';
 import { forgetWorldForTests } from '../src/data/sim/store';
 import { liveSource } from '../src/data/live/source';
 import { getAppEnv } from '../src/lib/appEnv';
@@ -186,6 +186,35 @@ describe('what happens in the world', () => {
       expect(onScan.mock.calls[0][0]).toMatchObject({
         cafe: { id: 'lantern-model-town' },
         punches: 1,
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('scans the code with no café named, and it lands whichever café scanned it', async () => {
+    jest.useFakeTimers();
+    try {
+      await loadWorld();
+      await setCounter({ scanDrinks: 1 });
+      const onScan = jest.fn();
+      let stop = dataSource().watchCheckIns('', onScan);
+      // On screen, as somebody who opened "Show my card" with no café in mind has it.
+      await dataSource().checkInPass('');
+      await jest.advanceTimersByTimeAsync(COUNTER_DELAY_MS);
+      stop();
+      expect(onScan).toHaveBeenCalledTimes(1);
+      expect(onScan.mock.calls[0][0]).toMatchObject({ cafe: { id: 'grove-coffee' }, punches: 1 });
+
+      await setCounter({ scanDrinks: 0 });
+      stop = dataSource().watchCheckIns('', onScan);
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(await counterScanPass('lantern-model-town', 2)).not.toBeNull();
+      await jest.advanceTimersByTimeAsync(0);
+      stop();
+      expect(onScan.mock.calls[1][0]).toMatchObject({
+        cafe: { id: 'lantern-model-town' },
+        punches: 2,
       });
     } finally {
       jest.useRealTimers();

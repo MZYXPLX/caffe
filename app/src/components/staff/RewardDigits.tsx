@@ -3,12 +3,13 @@
 // nothing is used up before the barista taps Redeem there.
 import { CircleAlert } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useCounterNow } from '../../lib/counterSource';
 import { digitsCopy, digitsWait, type DigitsSaid } from '../../lib/staffCopy';
 import { borderWidth, buttonHeight, colors, radii, space } from '../../theme';
 import { CounterPage } from '../counter/CounterPage';
+import { ROOMY_HEIGHT } from '../counter/PinnedActions';
 import { PIN_LENGTH, PinPad } from '../PinPad';
 import { Body, Button, Icon, Text } from '../ui';
 
@@ -67,6 +68,7 @@ export function RewardDigits({
     : said?.waits === undefined
       ? said
       : null;
+  const roomy = useWindowDimensions().height >= ROOMY_HEIGHT;
 
   return (
     <CounterPage
@@ -77,6 +79,7 @@ export function RewardDigits({
       onActivity={onActivity}
       top={space[2]}
       pinned
+      saying={Boolean(line)}
       footer={
         <>
           <PinPad
@@ -97,10 +100,10 @@ export function RewardDigits({
               label="Back to the scanner"
               onPress={onBack}
             />
-          ) : (
+          ) : roomy ? (
             // The pad stays where it is when the button comes.
             <View style={styles.room} />
-          )}
+          ) : null}
         </>
       }
     >

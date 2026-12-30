@@ -105,7 +105,7 @@ export function CounterPage({
           )}
         </ScrollView>
         {pinned && footer ? (
-          <PinnedActions over={over} style={styles.footer}>
+          <PinnedActions testID="counter-actions" over={over} style={styles.footer}>
             {footer}
           </PinnedActions>
         ) : null}

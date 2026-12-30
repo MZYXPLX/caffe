@@ -49,12 +49,27 @@ appId: app.thecommotion.staging
 - assertVisible: 'Keep it until .*'
 - assertVisible: 'It works at any Lantern café.'
 - assertVisible: {id: reward-route}
+# First with the simulated barista not redeeming: they need 2.5 seconds, and the code would be gone before it
+# was looked at. Kept, the reward is as it was.
+- runFlow: common/preview-barista.yaml
+- tapOn: 'Redeem a reward code that shows'
+- runFlow: common/back.yaml
 - tapOn: {id: redeem}
 - extendedWaitUntil:
     visible: {id: redeem-card}
     timeout: 15000
-# At once: the simulated barista redeems 2.5 seconds after the code shows, so only the way there is checked here
-# (05-redeem.yaml has the code itself).
+- scrollUntilVisible:
+    element: {id: keep-reward}
+- tapOn: {id: keep-reward}
+- extendedWaitUntil:
+    visible: {id: reward-ready}
+    timeout: 15000
+- assertVisible: 'Keep it until .*'
+# Then they redeem it, and it is used.
+- runFlow: common/preview-barista.yaml
+- tapOn: 'Redeem a reward code that shows'
+- runFlow: common/back.yaml
+- tapOn: {id: redeem}
 - extendedWaitUntil:
     visible: {id: reward-used}
     timeout: 30000
