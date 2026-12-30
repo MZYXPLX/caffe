@@ -244,7 +244,7 @@ function LiveCamera({
             {"Scan the customer's code"}
           </Heading>
           <Body small color="textMuted" style={styles.centre}>
-            They tap Show my card. The code changes every 30 seconds.
+            It is on their card and changes every 30 seconds.
           </Body>
         </View>
       </>
