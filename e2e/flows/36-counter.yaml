@@ -1,6 +1,7 @@
 # What the barista reads at the counter. (a) An order past the end of the card: three drinks for Ayesha, who
 # is at 4 of 6. (b) It is undone, and the reward goes with it. (c) A refused code says that nothing was added.
 # (d) No answer from the server: the phone never says that nothing was added, and the next scan tells.
+# (e) The 4 digits of a reward, typed: a wrong code uses nothing, the right one opens the reward to redeem.
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
@@ -66,3 +67,29 @@ appId: app.thecommotion.staging
     timeout: 30000
 - assertVisible: 'The last try went through: the 2 punches are on the card already\.'
 - assertNotVisible: 'Nothing was added.*'
+# (e) Her reward at Grove is ready and her phone shows 4821 under its code.
+- openLink: caffe://preview?board=16.4%20Code%20of%20a%20reward%2C%20to%20type
+- extendedWaitUntil:
+    visible: {id: digits-pad}
+    timeout: 30000
+- repeat:
+    times: 4
+    commands:
+      - tapOn: {id: digits-pad-1}
+- extendedWaitUntil:
+    visible: {id: digits-said}
+    timeout: 15000
+- assertVisible: 'Nothing was used\. No reward here has that code now\. .*'
+- tapOn: {id: digits-pad-4}
+- tapOn: {id: digits-pad-8}
+- tapOn: {id: digits-pad-2}
+- tapOn: {id: digits-pad-1}
+- extendedWaitUntil:
+    visible: {id: scan-result}
+    timeout: 15000
+- assertVisible: 'Reward ready: 1 free drink'
+- tapOn: {id: scan-redeem, text: 'Redeem free drink'}
+- extendedWaitUntil:
+    visible: {id: reward-redeemed}
+    timeout: 15000
+- assertVisible: 'Reward redeemed: .*'

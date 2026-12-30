@@ -326,7 +326,7 @@ export type Doing = 'scan' | 'add' | 'redeem';
 const NOTHING = 'Nothing was added.';
 
 /** A scan, an Add or a Redeem that changed nothing, and what to say to the customer. */
-export function scanProblem(result: Refused, doing: Doing = 'scan'): Problem {
+export function scanProblem(result: Refused, doing: Doing = 'scan', typed = false): Problem {
   const nothing = doing === 'redeem' ? 'The reward was not used.' : NOTHING;
   switch (result.status) {
     case 'invalid_pass':
@@ -348,7 +348,9 @@ export function scanProblem(result: Refused, doing: Doing = 'scan'): Problem {
             doing === 'scan'
               ? `${nothing} Ask them to show the code on their screen now. A screenshot does not work.`
               : // It was good when it was scanned, and changed while the barista was busy.
-                `${nothing} It changed after you scanned it. Ask them to show the new code.`,
+                typed
+                ? `${nothing} It changed after you typed it. Ask them to read out the new one.`
+                : `${nothing} It changed after you scanned it. Ask them to show the new code.`,
         },
       }[result.reason];
     case 'code_used':
@@ -370,6 +372,35 @@ export function scanProblem(result: Refused, doing: Doing = 'scan'): Problem {
         message: `${nothing} Staff cannot earn punches where they work.`,
       };
   }
+}
+
+// The digits of a reward ---------------------------------------------------------------
+
+/** What the screen for the digits says under them. `waits`: seconds until this phone may try again. */
+export type DigitsSaid = { tone: 'caution' | 'danger'; text: string; waits?: number };
+
+export const digitsCopy = {
+  title: "Type a reward's code",
+  lead: 'The 4 digits under the code on their phone.',
+  typed: 'Digits typed',
+  wrong: {
+    tone: 'caution',
+    text: 'Nothing was used. No reward here has that code now. Ask them to read out the 4 digits on their screen.',
+  },
+  network: {
+    tone: 'danger',
+    text: 'No connection. Nothing was used. Check the connection, then type the code again.',
+  },
+  other: {
+    tone: 'danger',
+    text: 'Nothing was used. The fault is ours, not theirs. Type the code again.',
+  },
+} satisfies Record<string, string | DigitsSaid>;
+
+/** After too many wrong ones on this phone. A scan works all the while. */
+export function digitsWait(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  return `Too many wrong codes. Nothing was used. Scan their code, or type again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
 }
 
 /** A scan that got no answer, or an error. A scan by itself never adds anything. */

@@ -671,6 +671,8 @@ describe('Redeem (10.5)', () => {
   const AT_GROVE = '10.5 Redeem at Grove';
   const AT_LANTERN = '10.5 Redeem at a chain (Lantern)';
 
+  const readOut = () => screen.queryByTestId('redeem-read-out');
+
   it('shows the code in the pink frame, the time left and 4 digits to read out', async () => {
     await redeeming('grove-coffee', 'grove', AT_GROVE);
     const code = (await dataSource().redeemPass('grove-coffee', readyAt('grove')))!;
@@ -678,29 +680,38 @@ describe('Redeem (10.5)', () => {
     expect(screen.getByTestId('redeem-what')).toHaveTextContent('1 free drink at Grove Coffee');
     expect(shownCode()).toBe(code.codeFor(W));
     expect(screen.getByTestId('pass-timer')).toHaveAccessibleName('New code in 18 seconds');
-    const digits = code.digitsFor!(W);
-    expect(digits).toMatch(/^\d{4}$/);
-    expect(screen.getByTestId('redeem-read-out')).toHaveTextContent(
-      `Or read out this code${digits}`,
-    );
-    await pass(18_000);
-    expect(shownCode()).toBe(code.codeFor(W + 1));
-    expect(screen.getByTestId('redeem-read-out')).toHaveTextContent(
-      `Or read out this code${code.digitsFor!(W + 1)}`,
-    );
+    await pass(1);
+    const first = (await dataSource().rewardDigits(readyAt('grove')))!;
+    expect(first.digits).toMatch(/^\d{4}$/);
+    expect(readOut()).toHaveTextContent(`Or read out this code${first.digits}`);
+    // The code changes every 30 seconds and the digits do not. New ones come before they end.
+    await pass(60_000);
+    expect(shownCode()).not.toBe(code.codeFor(W));
+    expect(readOut()).toHaveTextContent(`Or read out this code${first.digits}`);
+    await pass(31_000);
+    const next = (await dataSource().rewardDigits(readyAt('grove')))!;
+    expect(next.digits).not.toBe(first.digits);
+    expect(readOut()).toHaveTextContent(`Or read out this code${next.digits}`);
   });
 
-  it('shows no digits where the counter cannot take them', async () => {
-    const { digitsFor: _, ...plain } = await (async () => {
-      await openBoard(AT_GROVE);
-      return (await dataSource().redeemPass('grove-coffee', readyAt('grove')))!;
-    })();
-    jest.spyOn(dataSource(), 'redeemPass').mockResolvedValue(plain);
-    mockParams = { cafe: 'grove-coffee', reward: plain.reward.id };
+  it('leaves the digits out without internet, and the code works as before', async () => {
+    await openBoard(AT_GROVE);
+    const ask = jest.spyOn(dataSource(), 'rewardDigits').mockRejectedValue(new Error('offline'));
+    mockParams = { cafe: 'grove-coffee', reward: readyAt('grove') };
     await render(<RedeemScreen />);
-    await pass(0);
+    await pass(1);
     expect(screen.getByTestId('redeem-card')).toBeTruthy();
-    expect(screen.queryByTestId('redeem-read-out')).toBeNull();
+    expect(readOut()).toBeNull();
+    ask.mockResolvedValue({ digits: '4821', goodFor: 120, askAgainIn: 90 });
+    await pass(15_000);
+    expect(readOut()).toHaveTextContent('Or read out this code4821');
+    // It is gone again: these stay until they end, and not a second longer.
+    ask.mockRejectedValue(new Error('offline'));
+    await pass(118_000);
+    expect(readOut()).toHaveTextContent('Or read out this code4821');
+    await pass(3_000);
+    expect(readOut()).toBeNull();
+    ask.mockRestore();
   });
 
   it('keeps the reward from "Not now" and from Close: showing the code redeems nothing', async () => {

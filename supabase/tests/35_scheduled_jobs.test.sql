@@ -59,7 +59,8 @@ select results_eq($$ select jobname::text, schedule::text, active from cron.job 
     ('commotion-daily-old-notifications', '24 19 * * *', true), ('commotion-daily-open-month', '18 19 * * *', true),
     ('commotion-daily-rewards-ending', '0 7 * * *', true), ('commotion-daily-season-ending', '30 19 * * *', true),
     ('commotion-pushes', '* * * * *', true),
-    ('commotion-quarter-hour', '*/15 * * * *', true), ('commotion-share-flags', '42 19 * * *', true) $$,
+    ('commotion-quarter-hour', '*/15 * * * *', true), ('commotion-reward-digits', '*/10 * * * *', true),
+    ('commotion-share-flags', '42 19 * * *', true) $$,
   'one schedule of each name');
 
 -- A reward that ends --------------------------------------------------------------------------

@@ -410,6 +410,20 @@ All four are called by the counter phone as `anon` with the shift token from `co
 | `already_redeemed` | `redeemed_at`, `cafe_id` and `cafe_name` of the redemption. |
 | `expired` | `expires_at`. |
 
+**The 4 digits of a reward** (board 10.5, migration `20270128120000_reward_digits.sql`) are for a code that cannot be scanned. They redeem nothing: they lead to the same screen as a scan, and only the barista's tap redeems.
+
+`my_reward_digits(reward_id, device_id)`, for the signed-in customer's phone, gives the digits of one ready reward of their own: `{status: 'ok', digits, good_for, ask_again_in}`, both in seconds from now. They are good for 2 minutes. Asked again in their last 30 seconds it gives new ones, and the old ones work until they end. No other live code of the brand has the same digits, nor one that ended in the last 10 minutes. `{status: 'none'}` where the reward is not ready or not theirs, or where another phone has their code now.
+
+`staff_scan_digits(shift_token, digits)`, for the counter phone:
+
+| Answer | Meaning |
+|---|---|
+| as `staff_scan`, with `payload` and `reward_id` | `payload` is that customer's pass, made by the server: the counter hands it to `staff_redeem_reward` or `staff_record_visit` like a scanned one, so the same locks and limits hold. It works for 30 to 60 seconds, or up to 90 straight after an order. |
+| `wrong_digits` | One answer for digits that never were, that ran out, of another brand, and of a reward that is used, ended or undone. |
+| `wait` | 10 wrong ones on this counter phone in 15 minutes. `try_again_in`, in seconds. Scanning still works. |
+
+The rows are in `private.reward_digits` and `private.digit_tries`, which no client reads. The job `commotion-reward-digits` clears them every 10 minutes.
+
 `staff_undo_visit(shift_token, visit_id)` takes back a visit, in one transaction.
 
 | status | Meaning |

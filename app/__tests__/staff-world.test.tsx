@@ -22,6 +22,7 @@ import {
 import { homeOf, walletCardAt, type View } from '../src/data/sim/read';
 import { readyRewardsOf } from '../src/data/sim/rules/loyalty';
 import { forgetWorldForTests } from '../src/data/sim/store';
+import { digitsCopy } from '../src/lib/staffCopy';
 import { getAppEnv } from '../src/lib/appEnv';
 import { AuthProvider } from '../src/lib/auth';
 import { counterCopy, saveCounterConfig } from '../src/lib/counter';
@@ -444,6 +445,12 @@ describe('the staff boards on the preview page', () => {
     '16.1 Scanner, after an Add with no answer': /^No answer yet for Ayesha\./,
     '16.4 Scan result, reward ready': 'Reward ready: 1 free drink',
     '16.4 Scan result, two rewards ready': '2 rewards ready: 1 free drink each',
+    '16.4 Code of a reward, to type': 'The 4 digits under the code on their phone.',
+    '16.4 Code of a reward, wrong': digitsCopy.wrong.text,
+    '16.4 Code of a reward, too many wrong': /^Too many wrong codes\. .* in 15 minutes\.$/,
+    '16.4 Code of a reward, no connection': digitsCopy.network.text,
+    '16.5 Code of a reward, changed before Redeem':
+      'The reward was not used. It changed after you typed it. Ask them to read out the new one.',
     '16.4 Redeem, no answer': /^No answer from Commotion\. Tap Redeem again/,
     '16.4 Reward redeemed': 'Reward redeemed: 1 free drink',
     '16.9 Punches added': 'Undo is available for 7 more minutes',
