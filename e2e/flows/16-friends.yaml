@@ -83,8 +83,9 @@ appId: app.thecommotion.staging
 - scrollUntilVisible:
     element: {id: success-done}
 - tapOn: {id: success-done}
+# "Keep it for later": Home, where it waits.
 - extendedWaitUntil:
-    visible: {id: card-detail}
+    visible: {id: 'home-first-.*'}
     timeout: 15000
 - openLink: caffe://wallet/grove-coffee
 - extendedWaitUntil:

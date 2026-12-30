@@ -87,7 +87,8 @@ appId: app.thecommotion.staging
 - runFlow: common/community-leave.yaml
 - assertVisible: {id: tab-bar}
 
-# 15 drinks at Grove Coffee fill her first card. Done on the punches asks the second and last time.
+# 15 drinks at Grove Coffee fill her first card. "Keep it for later" leads to Home and asks the second and last
+# time.
 - runFlow: common/preview-barista.yaml
 - tapOn: '15'
 - runFlow: common/back.yaml
@@ -101,10 +102,7 @@ appId: app.thecommotion.staging
 - tapOn: {id: success-done}
 - runFlow: common/ask-answer.yaml
 # More full cards, and it never asks again. The counter takes a code once, so this waits for the next.
-- extendedWaitUntil:
-    visible: {id: card-check-in}
-    timeout: 15000
-- tapOn: {id: card-check-in}
+- runFlow: common/show-card.yaml
 - extendedWaitUntil:
     visible: {id: check-in-success}
     timeout: 45000
@@ -112,4 +110,4 @@ appId: app.thecommotion.staging
     element: {id: success-done}
 - tapOn: {id: success-done}
 - runFlow: common/ask-stays-away.yaml
-- assertVisible: {id: card-detail}
+- assertVisible: {id: 'home-first-.*'}
