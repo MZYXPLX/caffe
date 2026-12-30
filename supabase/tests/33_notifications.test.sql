@@ -114,19 +114,19 @@ select pg_temp.keep('v1', pg_temp.rec(1, 2, -1));
 select is((select x.target from public.notifications x where x.user_id = pg_temp.uid(1)),
   jsonb_build_object('screen', 'card', 'cafeId', pg_temp.id('c1', 1)), 'the target has the ids of the screen');
 select pg_temp.rec(1, 2, -1);
-select is(pg_temp.news(1), 'punches | 2 punches added at Notice Café 1 | 4 more for your reward. | card',
+select is(pg_temp.news(1), 'punches | 2 punches at Notice Café 1 | 4 more for your reward. | card',
   'a scan is told, and its repeat is not');
 select pg_temp.keep('v2', pg_temp.rec(1, 5, 0));
-select is(pg_temp.news(1), 'punches | 5 punches added at Notice Café 1 | Your card is full. A free drink is ready. | reward'
-    || E'\nreward_ready | Reward ready at Notice Café 1 | 1 free drink. Redeem at the counter. | reward',
+select is(pg_temp.news(1), 'punches | 5 punches at Notice Café 1 | Your card is full. A free drink is ready. | card'
+    || E'\nreward_ready | Your reward is ready at Notice Café 1 | 1 free drink. Get it at the counter. | reward',
   'a full card and its reward');
 select public.staff_redeem_reward('tok-33', pg_temp.pass(1, 1),
   (select r.id from public.rewards r where r.user_id = pg_temp.uid(1)));
-select is(pg_temp.news(1), 'reward_used | Reward used at Notice Café 1 | 1 free drink. Your card is at 1 of 6. | card',
+select is(pg_temp.news(1), 'reward_used | You used your reward at Notice Café 1 | 1 free drink. Your card is at 1 of 6. | card',
   'a reward used at the counter');
 
 select pg_temp.keep('v3', pg_temp.rec(2, 1, -1));
-select is(pg_temp.news(2), 'punches | 1 punch added at Notice Café 1 | 5 more for your reward. | card', 'one punch');
+select is(pg_temp.news(2), 'punches | 1 punch at Notice Café 1 | 5 more for your reward. | card', 'one punch');
 select public.staff_undo_visit('tok-33', pg_temp.kept('v3')::uuid);
 select is(pg_temp.news(2), 'visit_undone | A visit was undone at Notice Café 1 | 1 punch and the XP from that visit were taken off. | card', 'its undo');
 select pg_temp.keep('v4', pg_temp.rec(3, 0, -1, 1));
@@ -295,7 +295,7 @@ select is(pg_temp.act(0, 'select public.my_settings()'), '42501', 'signed out: n
 -- Asking (18.3) -------------------------------------------------------------------------------------
 create function pg_temp.due(n integer) returns text language sql as $$ select pg_temp.act(n, 'select public.notice_ask_due()') $$;
 select is(pg_temp.due(25), 'false', 'nothing has happened yet: not on the first launch');
-select is(pg_temp.due(10), 'true', 'going to an event');
+select is(pg_temp.due(10), 'true', 'going to a first event');
 select pg_temp.rec(6, 1, -1);
 select is(pg_temp.due(6), 'true', 'a first punch');
 select pg_temp.act(6, 'select public.mark_notice_asked()');

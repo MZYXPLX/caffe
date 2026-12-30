@@ -29,7 +29,7 @@ import {
   takeFromCard,
 } from './cards';
 import { areFriends, friendsOf, tagOf } from './friends';
-import { sendPush } from './inbox';
+import { rewardReadyWords, sendPush } from './inbox';
 import { isBrandStaff, REWARD_LIFE_MS } from './loyalty';
 import { apart } from './pages';
 
@@ -313,7 +313,6 @@ function sharePushes(
 ): InboxPart {
   const brand = brandById(share.brandId)!;
   const where = cafeOf(share.cafeId).name;
-  const card = `/wallet/${encodeURIComponent(share.cafeId)}`;
   const line = made.length
     ? 'Your card is full. Your reward is ready.'
     : `${brand.slots - punches} more for your reward.`;
@@ -326,7 +325,7 @@ function sharePushes(
       title: `${payer} ${sent}`,
       body: line,
       list: { from: share.from, title: sent, body: line },
-      link: made.length ? `${card}/reward` : card,
+      link: `/wallet/${encodeURIComponent(share.cafeId)}`,
     },
     now,
   );
@@ -336,9 +335,7 @@ function sharePushes(
       {
         userId: share.to,
         kind: 'reward',
-        title: `Reward ready at ${where}`,
-        body: `${brand.rewardItem}. Redeem at the counter.`,
-        link: `${card}/reward`,
+        ...rewardReadyWords(share.cafeId, brand.rewardItem),
         about: reward.id,
       },
       now,

@@ -3,8 +3,9 @@
 // before a reward expires), and notes from the simulated barista, who has no screens of their own.
 // Pure: each takes the inbox and returns it with the new item.
 import { CITY_CAFES } from '../../invented';
+import { daysBetween } from '../../../lib/dates';
 import { LEADERBOARD_SHOWN } from '../../../lib/firstVersion';
-import { expiryNotice, EXPIRY_NOTICE_DAYS, rewardName } from '../../../lib/wallet';
+import { EXPIRY_NOTICE_DAYS, rewardName } from '../../../lib/wallet';
 import { DAY_MS } from '../time';
 import type {
   CounterNote,
@@ -97,10 +98,14 @@ const aReward = (item: string) => {
   return `${/^[aeiou]/i.test(name) ? 'An' : 'A'} ${name}`;
 };
 
-/**
- * The pushes a recorded visit sends its customer (canvas Notifications): the punches, and a
- * "Reward ready" for each full card.
- */
+/** "Your reward is ready at Lantern", which opens it. */
+export const rewardReadyWords = (cafeId: string, item: string) => ({
+  title: `Your reward is ready at ${cafeName(cafeId)}`,
+  body: `${item}. Get it at the counter.`,
+  link: rewardLink(cafeId),
+});
+
+/** The pushes a recorded visit sends its customer (7.9): the punches, and one for each full card. */
 export function visitPushes(
   inbox: InboxPart,
   visit: { userId: string; cafeId: string; brandId: string; drinks: number; rewardIds: string[] },
@@ -117,11 +122,11 @@ export function visitPushes(
     {
       userId: visit.userId,
       kind: 'punch',
-      title: `${visit.drinks} ${punchWord(visit.drinks)} added at ${where}`,
+      title: `${visit.drinks} ${punchWord(visit.drinks)} at ${where}`,
       body: full
         ? `Your card is full. ${aReward(brand.rewardItem)} is ready.`
         : `${left} more for your reward.`,
-      link: full ? rewardLink(visit.cafeId) : cardLink(visit.cafeId),
+      link: cardLink(visit.cafeId),
     },
     now,
   );
@@ -131,9 +136,7 @@ export function visitPushes(
       {
         userId: visit.userId,
         kind: 'reward',
-        title: `Reward ready at ${where}`,
-        body: `${brand.rewardItem}. Redeem at the counter.`,
-        link: rewardLink(visit.cafeId),
+        ...rewardReadyWords(visit.cafeId, brand.rewardItem),
         about: rewardId,
       },
       now,
@@ -155,7 +158,7 @@ export function redeemedPush(
     {
       userId: reward.userId,
       kind: 'redeemed',
-      title: `Reward used at ${cafeName(reward.cafeId)}`,
+      title: `You used your reward at ${cafeName(reward.cafeId)}`,
       body: `${reward.item}. Your card is at ${punches} of ${slots}.`,
       link: cardLink(reward.cafeId),
     },
@@ -210,14 +213,15 @@ export function dueNotices(
     const due = expires - EXPIRY_NOTICE_DAYS * DAY_MS;
     if (now < due || now >= expires) continue;
     const brand = brandById(reward.brandId);
-    const when = expiryNotice(new Date(expires), new Date(now), 'It expires');
+    const days = daysBetween(new Date(now), new Date(expires));
+    const when = days < 1 ? 'today' : days === 1 ? 'in 1 day' : `in ${days} days`;
     next = sendPush(
       next,
       {
         userId: reward.userId,
         kind: 'expiring',
-        title: `Your reward at ${brand?.name ?? cafeName(reward.cafeId)} expires soon`,
-        body: `${reward.item}. ${when ?? 'It expires soon'}.`,
+        title: `Your reward at ${brand?.name ?? cafeName(reward.cafeId)} ends ${when}`,
+        body: `${reward.item}. Get it at the counter.`,
         link: rewardLink(reward.cafeId),
         about: reward.id,
       },

@@ -321,7 +321,9 @@ describe('what happens in the world', () => {
     // Lantern's has gone by then; Grove's, earned today, is in its last week.
     const all = notices();
     expect(all).toHaveLength(2);
-    expect(all.at(-1)).toMatchObject({ title: 'Your reward at Grove Coffee expires soon' });
+    expect(all.at(-1)).toMatchObject({
+      title: expect.stringMatching(/^Your reward at Grove Coffee ends in \d days$/),
+    });
     await skipAhead(60_000);
     expect(notices()).toHaveLength(2);
   });

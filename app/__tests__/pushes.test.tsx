@@ -220,13 +220,36 @@ describe('a tap on the phone’s notification', () => {
     expect(mockAccount.markNoticeRead).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['nobody is signed in', 'signedOut', 'off'],
-    ['the phone is a café’s counter', 'signedIn', 'on'],
-  ])('opens nothing when %s', async (_, status, counter) => {
+  it.each<[string, unknown, string]>([
+    ['its screen', event, '/communities/event/e1'],
+    [
+      'the page of a hangout where somebody asks to join, which leads on',
+      { id: '8', kind: 'hangout', target: { screen: 'hangoutRequests', hangoutId: 'h1' } },
+      '/hangouts/h1',
+    ],
+    [
+      'a friend’s hangout as one that is on',
+      { id: '8', kind: 'friend_hangout', target: { screen: 'hangout', hangoutId: 'h1' } },
+      '/hangouts/h1?now=1',
+    ],
+    ['the list for one about nothing', { id: null, kind: 'team', target: null }, '/notifications'],
+  ])('asks somebody who is signed out to sign in, then opens %s', async (_, data, path) => {
+    tapped(data);
+    mockAuth = { client, status: 'loading', userId: null };
+    const view = await render(app());
+    expect(mockNavigate).not.toHaveBeenCalled();
+    mockAuth = { client, status: 'signedOut', userId: null };
+    await view.rerender(app());
+    await view.rerender(app());
+    expect(mockNavigate.mock.calls).toEqual([[`/sign-in?next=${encodeURIComponent(path)}`]]);
+    expect(mockAccount.markNoticeRead).not.toHaveBeenCalled();
+    expect(phone.clearLastNotificationResponse).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens nothing on a café’s counter phone', async () => {
     tapped(event);
-    mockAuth = { client, status, userId: null };
-    mockCounter = counter;
+    mockAuth = { client, status: 'signedIn', userId: ME };
+    mockCounter = 'on';
     await render(app());
     expect(mockNavigate).not.toHaveBeenCalled();
     expect(phone.clearLastNotificationResponse).toHaveBeenCalled();

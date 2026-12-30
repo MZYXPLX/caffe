@@ -15,7 +15,8 @@ import { devicePlatform } from '../lib/device';
 import { PUSHES_WORK } from '../lib/firstVersion';
 import { haptics } from '../lib/haptics';
 import { refreshBadge, stopPushes, syncPush } from '../lib/push';
-import { openNotice } from './account/openNotice';
+import { noticePath, openNotice } from './account/openNotice';
+import { signInHref } from './SignInGate';
 import { TopBanner } from './TopBanner';
 
 /** How long a push stays over the screen. */
@@ -56,6 +57,7 @@ function PushesOn() {
   const [banner, setBanner] = useState<Arrived | null>(null);
   const known = status !== 'loading' && counter !== 'loading';
   const on = Boolean(client) && status === 'signedIn' && counter === 'off';
+  const toSignIn = Boolean(client) && status === 'signedOut' && counter === 'off';
 
   // The app shows its own banner, so the phone shows none while the app is open.
   useEffect(() => {
@@ -116,6 +118,7 @@ function PushesOn() {
 
   // A tap on the phone's own notification, also the one that started the app: that one waits until
   // it is known who is signed in. It is forgotten at once, so the next start does not open it again.
+  // Somebody who is signed out by now signs in first, and then it opens.
   const tap = Notifications.useLastNotificationResponse();
   const opened = useRef<string | null>(null);
   useEffect(() => {
@@ -125,7 +128,8 @@ function PushesOn() {
     opened.current = push.key;
     Notifications.clearLastNotificationResponse();
     if (on) open(push);
-  }, [known, on, open, tap]);
+    else if (toSignIn) router.navigate(signInHref(noticePath(push) ?? '/notifications'));
+  }, [known, on, open, router, tap, toSignIn]);
 
   const key = banner?.key;
   useEffect(() => {
