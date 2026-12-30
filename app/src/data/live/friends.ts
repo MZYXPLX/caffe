@@ -31,6 +31,7 @@ type OrderJson = {
 export type OptionsJson = OrderJson & {
   friends: (TagJson & { can_receive: boolean })[];
   shares: ShareMade[];
+  after: { punches: number; card: { slots: number; punches: number }; loses: LosesJson }[];
 };
 type LosesJson = { id: string; reward_text: string }[];
 type PreviewJson = {
@@ -93,6 +94,11 @@ export const optionsOf = (json: OptionsJson, photoOf: PhotoOf = NO_PHOTOS): Shar
   ...orderOf(json),
   friends: json.friends.map((f) => ({ ...tagOf(f, photoOf), canReceive: f.can_receive })),
   shares: madeOf(json.shares, photoOf),
+  after: json.after.map(({ punches, card, loses }) => ({
+    punches,
+    card,
+    loses: loses.map((r) => ({ id: r.id, rewardText: r.reward_text })),
+  })),
 });
 
 export function addResultOf(json: AddJson, photoOf: PhotoOf = NO_PHOTOS): AddFriendResult {
@@ -132,6 +138,7 @@ const REFUSALS: Record<string, ShareRefusal> = {
   CF112: 'not_enough',
   CF113: 'not_friends',
   CF114: 'cannot_receive',
+  CF240: 'already_shared',
   P0002: 'not_found',
   '42501': 'signed_out',
   '22023': 'refused',

@@ -85,6 +85,7 @@ const REFUSED: Record<ShareRefusal, string> = {
   undone: 'The barista undid this order, so there is nothing to share.',
   changed: 'Your card changed just now. See what sharing does to it, then share again.',
   too_late: 'The 24 hours to share these punches are over.',
+  already_shared: 'You already shared this order. Each order can be shared once.',
   not_enough: 'Fewer punches are left to share than you chose. Choose again.',
   not_friends: 'Somebody here is not your friend any more. Choose again.',
   cannot_receive: 'Somebody here cannot get punches from this café. Choose again.',

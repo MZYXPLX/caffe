@@ -1,5 +1,6 @@
 // Sharing an order's punches with friends, as the server does it (docs/contracts/friends.md). Pure.
-// - One punch a drink, for 24 hours, each once. A perk's punches stay with the payer.
+// - One punch a drink, for 24 hours. A perk's punches stay with the payer.
+// - Once for each order: after one share it is done, also when punches are left in it.
 // - The running card's punches go first, then the newest full card opens and its reward goes away.
 //   A punch in a card whose reward was collected stays.
 // - Only the punch moves: the visit and the XP stay with the payer.
@@ -40,12 +41,11 @@ const cafeOf = (cafeId: string) => ({
   name: CITY_CAFES.find((c) => c.id === cafeId)?.name ?? 'the café',
 });
 
-/** How many punches of a visit its payer can still share, whatever the time is. */
+/** How many punches of a visit its payer can share, whatever the time is: none after one share. */
 function leftToShare(loyalty: LoyaltyPart, visit: SimVisit, brand: BrandTerms, now: number) {
-  if (visit.undoneAt !== null) return 0;
-  const shared = sharedOf(loyalty, visit.id);
+  if (visit.undoneAt !== null || sharedOf(loyalty, visit.id) > 0) return 0;
   const own = punchSources(loyalty, visit.userId, brand, now).find((s) => s.visitId === visit.id);
-  return Math.max(0, Math.min(visit.drinks - shared, own ? own.held - own.collected : 0));
+  return Math.max(0, Math.min(visit.drinks, own ? own.held - own.collected : 0));
 }
 
 const sharedOf = (loyalty: LoyaltyPart, visitId: string) =>
@@ -157,6 +157,14 @@ export function shareOptionsOf(
     shares: sharesOf(world.loyalty)
       .filter((s) => s.visitId === visitId)
       .map((s) => ({ id: s.id, person: tagOf(world, s.to), punches: s.punches, at: s.at })),
+    after: Array.from({ length: order.canShare }, (_, i) => {
+      const { punches, opens } = planTake(world.loyalty, me, brand, i + 1, now);
+      return {
+        punches: i + 1,
+        card: { slots: brand.slots, punches },
+        loses: opens.map((r) => ({ id: r.id, rewardText: r.item })),
+      };
+    }),
   };
 }
 
@@ -199,17 +207,17 @@ function planShare(
   const punches = wishes.reduce((sum, w) => sum + w.punches, 0);
   if (punches < 1 || wishes.some((w) => w.punches < 1 || w.personId === me)) return no('refused');
   if (visit.undoneAt !== null) return no('undone');
+  if (sharedOf(loyalty, visit.id) > 0) return no('already_shared');
   if (msOf(visit.at) + SHARE_WITHIN_MS <= now) return no('too_late');
   if (wishes.some((w) => !areFriends(world, me, w.personId))) return no('not_friends');
   if (wishes.some((w) => isBrandStaff(w.personId, brand))) return no('cannot_receive');
-  const left = leftToShare(loyalty, visit, brand, now) - punches;
-  if (left < 0) return no('not_enough');
+  if (punches > leftToShare(loyalty, visit, brand, now)) return no('not_enough');
   const plan = planTake(loyalty, me, brand, punches, now);
   const loses: LostReward[] = plan.opens.map(({ id, item }) => ({ id, item }));
   const card = { slots: brand.slots, punches: plan.punches };
   return {
     ok: true,
-    data: { visit, brand, preview: { punches, canShareAfter: left, card, loses } },
+    data: { visit, brand, preview: { punches, canShareAfter: 0, card, loses } },
   };
 }
 
