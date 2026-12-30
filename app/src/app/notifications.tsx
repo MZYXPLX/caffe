@@ -82,7 +82,7 @@ function NoticeList({ notices }: { notices: Notice[] }) {
   const now = dataNow();
   const open = (notice: Notice) => {
     if (!notice.read) void accountData().markNoticeRead(notice.id);
-    openNotice(router, notice.target);
+    openNotice(router, notice);
   };
   return groupNotices(notices, now).map((group) => (
     <View key={group.label} style={styles.group}>

@@ -64,6 +64,7 @@ import { atCafe, atTheDoor, type AtCafe, type DoorPeople } from '../../../lib/be
 import { distanceMetres, isRanked } from '../../../lib/cafe';
 import { cafeList } from '../../../lib/cafeList';
 import { hangoutPath, START_PATH } from '../../../lib/hangouts';
+import { openHangoutPath } from '../../../lib/startingHangout';
 import { haptics } from '../../../lib/haptics';
 import { goWayBack, takeAskedCafe, useAskedCafe, useWayBack } from '../../../lib/openCafeOnMap';
 import { setRewardReady } from '../../../lib/rewardDot';
@@ -656,7 +657,7 @@ const NearHere = forwardRef<
         ref={ref}
         busy={busy}
         error={error}
-        onHangout={({ id, locked }) => (locked ? verify() : go(hangoutPath(id)))}
+        onHangout={(hangout) => (hangout.locked ? verify() : go(openHangoutPath(hangout)))}
         onEvent={({ id }) => go(`/communities/event/${encodeURIComponent(id)}`)}
         onVerify={verify}
         // One at a time: theirs opens, with a line that says so, as on the Hangouts tab.

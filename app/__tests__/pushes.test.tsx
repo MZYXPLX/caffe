@@ -263,7 +263,7 @@ describe('a push about a hangout', () => {
 
   it.each<[NoticeKind, NoticeTarget, string]>([
     // Its page says so when it is over by then.
-    ['friend_hangout', { screen: 'hangout', hangoutId: 'h1' }, '/hangouts/h1'],
+    ['friend_hangout', { screen: 'hangout', hangoutId: 'h1' }, '/hangouts/h1?now=1'],
     ['hangout_soon', { screen: 'hangout', hangoutId: 'h1' }, '/hangouts/h1'],
     ['hangout', { screen: 'hangout', hangoutId: 'h1' }, '/hangouts/h1'],
     ['hangout_message', { screen: 'chat', chatId: 'c1' }, '/chats/c1'],

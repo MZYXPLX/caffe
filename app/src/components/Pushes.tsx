@@ -28,6 +28,7 @@ type Arrived = {
   /** Its row in the list, or null when it has none. */
   notice: string | null;
   target: NoticeTarget | null;
+  kind: string | null;
 };
 
 /** What the server put in the push (claim_pushes): {id, kind, target}. Anything else opens the list. */
@@ -40,6 +41,7 @@ function read({ request }: Notifications.Notification): Arrived {
     text: body ?? '',
     notice: typeof data?.id === 'string' ? data.id : null,
     target: typeof target?.screen === 'string' ? target : null,
+    kind: typeof data?.kind === 'string' ? data.kind : null,
   };
 }
 
@@ -105,9 +107,9 @@ function PushesOn() {
   }, [client, status]);
 
   const open = useCallback(
-    ({ notice, target }: Arrived) => {
+    ({ notice, ...about }: Arrived) => {
       if (notice) void accountData().markNoticeRead(notice);
-      openNotice(router, target, '/notifications');
+      openNotice(router, about, '/notifications');
     },
     [router],
   );

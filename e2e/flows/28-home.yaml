@@ -10,7 +10,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: home-first-here}
     timeout: 60000
-- assertVisible: "You're here · until .* pm"
+- assertVisible: "You're here · until .*.pm"
 # Both buttons stand over the tab bar without scrolling, also on this short phone: the lower one is tapped.
 - assertVisible: 'Show my card'
 - tapOn: 'Start a hangout.*'
@@ -53,7 +53,7 @@ appId: app.thecommotion.staging
 # Your own hangout is on: its page, then the map, and "I've left" on Home ends it.
 - openLink: caffe://preview?board=7.37
 - extendedWaitUntil:
-    visible: 'Your hangout is on · until .* pm'
+    visible: 'Your hangout is on · until .*.pm'
     timeout: 60000
 - tapOn: 'Open your hangout.*'
 - extendedWaitUntil:

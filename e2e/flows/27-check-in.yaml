@@ -38,7 +38,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: check-in-seen}
     timeout: 15000
-- assertVisible: {id: check-in-until, text: 'Until .* [ap]m'}
+- assertVisible: {id: check-in-until, text: 'Until .*.[ap]m'}
 - assertVisible: 'Start a hangout'
 - tapOn: {id: ive-left}
 - extendedWaitUntil:
