@@ -28,7 +28,7 @@ export function FreshCommunityView({
   onBack: () => void;
   onShare: () => void;
   onEvent: (id: string) => void;
-  onOrganiser: (tool: 'propose' | 'edit' | 'events') => void;
+  onOrganiser: (tool: 'post' | 'edit' | 'events') => void;
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -51,8 +51,8 @@ export function FreshCommunityView({
     {
       step: 'event',
       icon: Calendar,
-      title: 'Propose your first event',
-      line: 'At a café with a punch card. It answers within 48 hours.',
+      title: 'Post your first event',
+      line: 'At any café. One with a punch card answers within 48 hours.',
     },
   ];
   const left = all.filter(({ step }) => !steps[step]);
@@ -108,7 +108,7 @@ export function FreshCommunityView({
                 key={step}
                 accessibilityRole="button"
                 accessibilityLabel={`${title}. ${line}`}
-                onPress={() => onOrganiser(step === 'event' ? 'propose' : 'edit')}
+                onPress={() => onOrganiser(step === 'event' ? 'post' : 'edit')}
                 style={[styles.row, i > 0 ? styles.divider : null]}
                 testID={`first-${step}`}
               >
@@ -130,16 +130,16 @@ export function FreshCommunityView({
         <View>
           <SectionTitle>Upcoming events</SectionTitle>
           {nextEvent ? (
-            <NextEventCard event={nextEvent} member onPress={() => onEvent(nextEvent.id)} />
+            <NextEventCard event={nextEvent} member={false} onPress={() => onEvent(nextEvent.id)} />
           ) : (
             <View style={styles.card} testID="no-event">
               <Text variant="small" color="textMuted">
-                No events yet. Your first one shows here once the café accepts it.
+                No events yet. Your first one shows here once it is posted.
               </Text>
             </View>
           )}
         </View>
-        {/* Not on the board: once one is proposed, the café's answer and who asks to join are here. */}
+        {/* Not on the board: once there is one, the café's answer and who asks to join are here. */}
         {steps.event ? (
           <Button
             variant="secondary"

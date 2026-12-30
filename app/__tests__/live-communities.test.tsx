@@ -729,7 +729,8 @@ describe('the screens', () => {
   it('the tab opens a community, with the bell in its bar', async () => {
     await show(CommunitiesScreen);
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeOnTheScreen();
-    expect(screen.queryByText(/map/)).toBeNull();
+    // The live map has the events too, since live/explore.ts reads them.
+    expect(screen.getByText('Join one and its events show here and on the map.')).toBeOnTheScreen();
     await tap('chip-Running');
     expect(screen.queryByTestId(`discover-${ROOM}`)).toBeNull();
     await tap(`discover-${RUN}`);
