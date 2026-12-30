@@ -462,7 +462,7 @@ const STARTS = 2;
 /**
  * One flow with Maestro. Returns its time and, when it failed, the step it failed on. A flow that went
  * silent has `silent` as well: who had stopped answering (silence.mjs). `again`: its second run.
- * `cut`: Maestro was stopped in the middle, so its driver is still on the phone. `stuck`: see STUCK;
+ * `cut`: Maestro was stopped in the middle, so it has to be cleaned up after. `stuck`: see STUCK;
  * with `leave` the flow goes on all the same.
  */
 async function runFlow(file, quiet, { again = false, leave = false } = {}) {
@@ -728,7 +728,7 @@ async function main() {
         if (again) {
           result = await runFlow(flow, quiet, { again: true, leave: true });
           if (result.silent) await quiet.restore();
-          result.retried.unshift(`Second run, after it went ${first.step}; ${how}`);
+          result.retried.unshift(...first.retried, `Second run, after it went ${first.step}; ${how}`);
           result.seconds += first.seconds;
           result.second = true;
         }

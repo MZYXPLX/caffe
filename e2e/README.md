@@ -136,7 +136,7 @@ In December 2026 this was 37 of 136 first starts on GitHub's slower machines. It
 
 An app that freezes seldom gets this far: Maestro goes on, does not find the next thing and says `FAILED` within half a minute (tried by stopping the app's process).
 
-**Maestro was stopped from outside.** Its driver then stays on the phone, and the next Maestro dies in its first seconds with "Device server died" (only in `maestro.log`). So the driver is taken off after every flow that was stopped.
+**Maestro was stopped from outside.** For 21 seconds it is then still on Maestro's own list (`~/.maestro/sessions`), so the next Maestro believes that the phone's driver is in use, starts none and dies in its first seconds with "Device server died" (only in `maestro.log`). So after every flow that was stopped, its driver is taken off the phone and its name off the list.
 
 ## Speed
 

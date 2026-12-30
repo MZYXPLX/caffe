@@ -4,6 +4,7 @@
 // clean phone. An app that froze or stopped is a failure of the app, whatever Maestro did.
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 /**
@@ -165,8 +166,17 @@ export function silence({ adb: ADB, serial, javaHome, env, app, maestro }) {
     return { app: state, words: words.join('; ') };
   }
 
-  /** Takes Maestro's driver off the phone, as Maestro does at a normal end. */
+  /**
+   * After a Maestro that was stopped: takes its driver off the phone and its name out of Maestro's list, as
+   * it does itself at a normal end. While it is on that list, for 21 s, the next Maestro takes the phone's
+   * driver for one in use, starts none of its own and dies at once ("Device server died").
+   */
   async function dropDriver() {
+    const list = path.join(os.homedir(), '.maestro', 'sessions');
+    if (fs.existsSync(list)) {
+      const others = fs.readFileSync(list, 'utf8').split('\n').filter((line) => !line.includes(`_${serial}_`));
+      fs.writeFileSync(list, others.join('\n'));
+    }
     for (const name of DRIVER_PACKAGES) await shell(15, `am force-stop ${name}`);
     for (const name of DRIVER_PACKAGES) await shell(30, `pm uninstall ${name}`);
     await adb(10, 'forward', '--remove-all');
