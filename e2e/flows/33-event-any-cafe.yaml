@@ -1,0 +1,78 @@
+# An event at a café without a punch card (12.6, 12.7, 12.26, 5.6): find it on the map, take a place and give
+# it back, wait for a place at a full one, and what somebody who is not verified reads. The button is always
+# at the bottom, so nothing here scrolls to it.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+# On the map with Events on: the same card as at any café, and Going leads to the event's page.
+- openLink: caffe://preview?board=5.6%20Events%20on%2C%20at%20a%20caf%C3%A9%20without%20a%20card
+- extendedWaitUntil:
+    visible: 'Night Sketch at Fernhouse, .* · .*'
+    timeout: 60000
+- tapOn: {id: event-button, text: 'Going'}
+- extendedWaitUntil:
+    visible: {id: event-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: event-cafe}
+- scrollUntilVisible:
+    element: '6 of 15 going · open to all'
+# Take a place, and give it back. Nothing says a ticket or a scan yet.
+- tapOn: {id: event-button, text: 'Going'}
+- extendedWaitUntil:
+    visible: "You're going"
+    timeout: 15000
+- assertNotVisible: '.*[Tt]icket.*'
+- assertNotVisible: {id: event-button}
+- scrollUntilVisible:
+    element: '7 of 15 going · open to all'
+    direction: UP
+- tapOn: {id: event-give}
+- extendedWaitUntil:
+    visible: {id: event-button, text: 'Going'}
+    timeout: 15000
+- assertNotVisible: "You're going"
+- assertVisible: '6 of 15 going · open to all'
+# Full: the waitlist, the place in it, and off it again.
+- openLink: caffe://preview?board=12.7%20Event%20button%3A%20join%20waitlist
+- extendedWaitUntil:
+    visible: {id: event-button, text: 'Join the waitlist'}
+    timeout: 60000
+# What the button is about stands at the end of the page.
+- scrollUntilVisible:
+    element: 'All [0-9]+ places are taken'
+- tapOn: {id: event-button, text: 'Join the waitlist'}
+- extendedWaitUntil:
+    visible: "You're [0-9]+(st|nd|rd|th) on the waitlist"
+    timeout: 15000
+- tapOn: {id: event-button, text: 'Leave the waitlist'}
+- extendedWaitUntil:
+    visible: {id: event-button, text: 'Join the waitlist'}
+    timeout: 15000
+# Whoever runs it takes no place: the button leads to their own page of it.
+- openLink: caffe://preview?board=12.6%20Event%20page%3A%20you%20run%20it
+- extendedWaitUntil:
+    visible: {id: event-manage}
+    timeout: 60000
+- assertNotVisible: {id: event-button}
+- tapOn: {id: event-manage}
+- extendedWaitUntil:
+    notVisible: {id: event-page}
+    timeout: 15000
+# Called off by the team: that, and nothing to tap.
+- openLink: caffe://preview?board=12.7%20Event%20button%3A%20cancelled%20by%20our%20team
+- extendedWaitUntil:
+    visible: 'Cancelled by Commotion'
+    timeout: 60000
+- assertNotVisible: {id: event-button}
+# Not verified: whose it is, the day and the area. Its title names the café, so it is not said either.
+- openLink: caffe://preview?board=12.26%20Event%20page%3A%20a%20title%20that%20names%20the%20caf%C3%A9
+- extendedWaitUntil:
+    visible: {id: event-locked}
+    timeout: 60000
+- assertVisible: 'An event by Night Sketch'
+- assertVisible: 'A café in .*'
+- assertVisible: {id: locked-verify}
+- assertNotVisible: '.*Fernhouse.*'
+- assertNotVisible: '.*[0-9].(am|pm).*'
+- assertNotVisible: '.* going.*'

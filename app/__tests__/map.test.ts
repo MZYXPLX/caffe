@@ -65,6 +65,7 @@ import {
   streetWindow,
 } from '../src/lib/map/streets';
 import { besideShift } from '../src/components/map/ScrollMap';
+import { lahoreMoment } from '../src/lib/lahore';
 import { colors, mixColor, STREET_INK } from '../src/theme';
 import { boardExplore } from '../testing/world';
 
@@ -78,7 +79,7 @@ const cafe = (id: string) => data.cafes.find((c) => c.id === id)!;
 const ids = (cafes: { id: string }[]) => cafes.map((c) => c.id);
 const at = (hour: number, minute = 0) => hour * 60 + minute;
 /** A Monday, so "later this week" days have fixed names. */
-const MONDAY = new Date(2026, 11, 14);
+const MONDAY = new Date(lahoreMoment(2026, 11, 14));
 
 describe('the order up the map', () => {
   it('stands the nearest café at the front with location on (canvas 3a)', () => {
@@ -257,7 +258,7 @@ describe('huts and labels', () => {
       'Grove Coffee, your card, 4 min walk, open until 6\u00a0pm',
     );
     expect(spokenCafe(cafe('juniper'), at(17))).toBe(
-      'Juniper, counts toward your challenge, Try 3 partner cafés you have not visited, 7 min walk, open until 10\u00a0pm',
+      'Juniper, counts toward your challenge, Try 3 new cafés with a punch card, 7 min walk, open until 10\u00a0pm',
     );
     expect(spokenCafe({ ...cafe('juniper'), challenge: false }, at(17))).toBe(
       'Juniper, 7 min walk, open until 10\u00a0pm',
@@ -346,7 +347,7 @@ describe('the card over the map', () => {
     });
     expect(focusNote(cafe('juniper'))).toEqual({
       tone: 'cyan',
-      text: 'Challenge: Try 3 partner cafés you have not visited',
+      text: 'Challenge: Try 3 new cafés with a punch card',
     });
     const juniper = { ...cafe('juniper'), challenge: false };
     expect(focusNote(juniper)).toEqual({ tone: 'white', text: '4.3 · #4 in Gulberg' });

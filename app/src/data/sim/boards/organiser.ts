@@ -3,6 +3,7 @@
 // Its October read is at Juniper tonight, 14 of 20 going; Juniper has not answered the book swap;
 // Nightjar declined the late reading night; three people asked to join the women's reading evening.
 import { uuid } from 'expo';
+import { lahoreMidnight } from '../../../lib/lahore';
 
 import {
   AYESHA,
@@ -77,13 +78,8 @@ const manage = (eventId: string, path = '', params: Record<string, string> = {})
 async function movedTime(id: string, hour: number): Promise<Record<string, string>> {
   const world = await loadWorld();
   const event = world.communities.events.find((e) => e.id === id)!;
-  const start = new Date(event.startsAt);
-  start.setDate(start.getDate() + 7);
-  start.setHours(hour, 0, 0, 0);
-  return {
-    startsAt: String(start.getTime()),
-    endsAt: String(start.getTime() + 2 * 3_600_000),
-  };
+  const start = lahoreMidnight(Date.parse(event.startsAt), 7) + hour * 3_600_000;
+  return { startsAt: String(start), endsAt: String(start + 2 * 3_600_000) };
 }
 
 /** Answers requests to the women's reading evening as Zara. */
@@ -101,10 +97,7 @@ const FERNHOUSE = 'fernhouse';
 
 /** Midnight, so many days from the world's today. */
 async function dayFrom(days: number): Promise<Date> {
-  const day = new Date(worldNow(await loadWorld()));
-  day.setHours(0, 0, 0, 0);
-  day.setDate(day.getDate() + days);
-  return day;
+  return new Date(lahoreMidnight(worldNow(await loadWorld()), days));
 }
 
 const NOVEMBER_READ = {

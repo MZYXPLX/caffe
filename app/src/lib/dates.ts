@@ -1,5 +1,7 @@
-// Dates as the app writes them (CLAUDE.md "Formats": "31 Oct", "6 pm"), in the phone's own time.
+// Dates as the app writes them (CLAUDE.md "Formats": "31 Oct", "6 pm"), on Lahore's
+// clock (./lahore).
 // Written out here rather than with Intl, so every phone says the same words.
+import { lahore, lahoreMidnight } from './lahore';
 
 const MONTHS = [
   'January',
@@ -20,15 +22,15 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Morning from 5, afternoon from noon, evening from 5 pm until 5 am. */
 export function greeting(now: Date): 'Morning' | 'Afternoon' | 'Evening' {
-  const hour = now.getHours();
+  const { hour } = lahore(now);
   if (hour >= 5 && hour < 12) return 'Morning';
   return hour >= 12 && hour < 17 ? 'Afternoon' : 'Evening';
 }
 
-export const monthName = (date: Date) => MONTHS[date.getMonth()]!;
+export const monthName = (date: Date) => MONTHS[lahore(date).month]!;
 
 /** "31 Oct". */
-export const dayMonth = (date: Date) => `${date.getDate()} ${monthName(date).slice(0, 3)}`;
+export const dayMonth = (date: Date) => `${lahore(date).date} ${monthName(date).slice(0, 3)}`;
 
 /** "June 2026", from "2026-06". */
 export function monthOf(month: string): string {
@@ -37,29 +39,27 @@ export function monthOf(month: string): string {
 }
 
 /** "Thu 29 Oct". */
-export const shortDay = (date: Date) => `${DAYS[date.getDay()]!.slice(0, 3)} ${dayMonth(date)}`;
+export const shortDay = (date: Date) => `${DAYS[lahore(date).day]!.slice(0, 3)} ${dayMonth(date)}`;
 
 /** "Thursday 29 Oct". */
-export const longDay = (date: Date) => `${DAYS[date.getDay()]} ${dayMonth(date)}`;
+export const longDay = (date: Date) => `${DAYS[lahore(date).day]} ${dayMonth(date)}`;
 
 /** "9 pm", "8:30 am". The space does not break: "pm" never stands alone on the next line. */
 export function clock(date: Date): string {
-  const hour = date.getHours() % 12 || 12;
-  const minutes = date.getMinutes();
-  const half = date.getHours() < 12 ? 'am' : 'pm';
-  return `${hour}${minutes ? `:${String(minutes).padStart(2, '0')}` : ''}\u00a0${half}`;
+  const { hour, minute } = lahore(date);
+  const half = hour < 12 ? 'am' : 'pm';
+  return `${hour % 12 || 12}${minute ? `:${String(minute).padStart(2, '0')}` : ''}\u00a0${half}`;
 }
 
 /** Calendar days from `from` to `to`: 0 on the same day. */
 export function daysBetween(from: Date, to: Date): number {
-  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
-  return Math.round((day(to) - day(from)) / DAY_MS);
+  return Math.round((lahoreMidnight(to) - lahoreMidnight(from)) / DAY_MS);
 }
 
 /** "tonight 9 pm", "tomorrow 9 pm", "Saturday 31 Oct, 9 pm". */
 export function startsText(start: Date, now: Date): string {
   const days = daysBetween(now, start);
-  if (days === 0) return `${start.getHours() >= 17 ? 'tonight' : 'today'} ${clock(start)}`;
+  if (days === 0) return `${lahore(start).hour >= 17 ? 'tonight' : 'today'} ${clock(start)}`;
   if (days === 1) return `tomorrow ${clock(start)}`;
   return `${longDay(start)}, ${clock(start)}`;
 }

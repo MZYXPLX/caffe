@@ -393,7 +393,7 @@ async function tap(testID: string) {
   await fireEvent.press(screen.getByTestId(testID));
   await settle();
 }
-async function tapButton(name: string) {
+async function tapButton(name: string | RegExp) {
   await fireEvent.press(screen.getByRole('button', { name }));
   await settle();
 }
@@ -748,7 +748,7 @@ describe('the screens', () => {
     await show(CommunitiesScreen);
     expect(screen.getByTestId('communities-sign-in')).toBeOnTheScreen();
     await show(EventScreen, { id: EVENT });
-    await tapButton('Sign in');
+    await tapButton('Sign in to see where');
     expect(mockRouter.push).toHaveBeenCalledWith(
       `/sign-in?next=${encodeURIComponent(`/communities/event/${EVENT}`)}`,
     );
@@ -809,8 +809,8 @@ describe('the screens', () => {
     await tapButton('Going');
     expect(screen.getByTestId('name-ask')).toBeOnTheScreen();
     await tap('name-hide');
-    expect(screen.getByText('You are going')).toBeOnTheScreen();
-    await tapButton('Cancel');
+    expect(screen.getByText("You're going")).toBeOnTheScreen();
+    await tapButton(/^Cancel my place/);
     await tapButton('Going');
     expect(screen.queryByTestId('name-ask')).toBeNull();
   });
@@ -819,7 +819,7 @@ describe('the screens', () => {
     tables.events![0]!.capacity = 1;
     await show(EventScreen, { id: EVENT });
     expect(screen.getByText('1 of 1 going · waitlist open')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Join waitlist' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Join the waitlist' })).toBeOnTheScreen();
   });
 
   it('says why Going was refused, and with no network keeps the page', async () => {
@@ -841,23 +841,20 @@ describe('the screens', () => {
     tables.events![0]!.status = 'cancelled';
     refuse = 'CF011';
     await tapButton('Going');
-    expect(screen.getByText('This event is not open any more.')).toBeOnTheScreen();
-    expect(screen.getByText('Event cancelled')).toBeOnTheScreen();
-    expect(screen.getByText('Nothing else is needed from you.')).toBeOnTheScreen();
+    // The page itself says why, so no second line does.
+    expect(screen.getByText('This event is cancelled')).toBeOnTheScreen();
+    expect(screen.getByText(/You don't have to do anything\./)).toBeOnTheScreen();
+    expect(screen.queryByTestId('event-button')).toBeNull();
   });
 
-  it('on now says how to get there, and that the person is checked in after the scan', async () => {
+  it('on now says until when, and that the person has a place', async () => {
     Object.assign(tables.events![0]!, { starts_at: hours(-1), ends_at: hours(1) });
     tables.event_rsvps!.push({ event_id: EVENT, user_id: ME, status: 'going' });
     await show(EventScreen, { id: EVENT });
     expect(screen.getByText(/^On now, until/)).toBeOnTheScreen();
     expect(screen.getByText('2 going')).toBeOnTheScreen();
-    // Where the phone is is not known here.
-    expect(screen.getByTestId('route')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /Check in|Cancel|Walk in/ })).toBeNull();
-    after = { here: { xp: 30 } };
-    await show(EventScreen, { id: EVENT });
-    expect(screen.getByTestId('checked-in')).toBeOnTheScreen();
+    expect(screen.getByText('You have a place.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Check in|Route|Walk in/ })).toBeNull();
   });
 
   it('over says how many came, the XP, and what is next', async () => {
@@ -883,13 +880,12 @@ describe('the screens', () => {
     expect(await data().event(EVENT)).toMatchObject({ myAttendance: { xp: 0, noXp: 'staff' } });
   });
 
-  it('over and not scanned says so, and offers no help while there is nobody to write to', async () => {
+  it('over and not scanned: nothing about being seen, until hosts can scan at the door', async () => {
     Object.assign(tables.events![0]!, { starts_at: hours(-3), ends_at: hours(-1) });
     tables.event_rsvps!.push({ event_id: EVENT, user_id: ME, status: 'going' });
     await show(EventScreen, { id: EVENT });
-    expect(screen.getByTestId('missed')).toBeOnTheScreen();
-    expect(screen.queryByText(/tell us/)).toBeNull();
-    expect(screen.queryByTestId('missed-help')).toBeNull();
+    expect(screen.getByText('This event is over')).toBeOnTheScreen();
+    expect(screen.queryByTestId('missed')).toBeNull();
     // Nobody was scanned at it, so nothing is said of how many came.
     expect(screen.queryByText(/came/)).toBeNull();
   });

@@ -48,11 +48,11 @@ import { mayAttend } from '../src/data/sim/rules/eventAccess';
 import { passPayload } from '../src/data/sim/rules/loyalty';
 import { HOUR_MS, MINUTE_MS, windowOf } from '../src/data/sim/time';
 import type { CommunitiesPart, World } from '../src/data/sim/types';
+import { lahore, lahoreMoment } from '../src/lib/lahore';
 import { wholeEvent } from '../testing/wholeEvent';
 import { BOARD_START, homeView } from '../testing/world';
 
-const at = (hour: number, minute = 0, days = 0) =>
-  new Date(2026, 11, 15 + days, hour, minute).getTime();
+const at = (hour: number, minute = 0, days = 0) => lahoreMoment(2026, 11, 15 + days, hour, minute);
 
 const MN = 'margin-notes';
 const TONIGHT = 'margin-notes';
@@ -871,12 +871,12 @@ describe('events fall on their weekday', () => {
     for (let offset = 0; offset < 7; offset++) {
       const start = new Date(BOARD_START + offset * 24 * HOUR_MS);
       const day = (id: string) => planDay(WORLD_EVENTS.find((e) => e.id === id)!.day, start);
-      const weekday = (id: string) => new Date(start.getTime() + day(id) * 24 * HOUR_MS).getDay();
+      const weekday = (id: string) => lahore(start.getTime() + day(id) * 24 * HOUR_MS).day;
       expect(weekday('runners-saturday')).toBe(6);
       expect(weekday('second-draft-sunday')).toBe(0);
       expect(weekday('open-verse-friday')).toBe(5);
       expect(
-        new Date(start.getTime() + day('open-verse-friday') * 24 * HOUR_MS).getDate(),
+        lahore(start.getTime() + day('open-verse-friday') * 24 * HOUR_MS).date,
       ).toBeLessThanOrEqual(7);
       // After this week, so the map's Events board (5.6) keeps its two cafés.
       expect(day('runners-saturday')).toBeGreaterThanOrEqual(7);
@@ -887,12 +887,12 @@ describe('events fall on their weekday', () => {
   test('Tuesday Boards on the next Tuesday, except from a Tuesday start, when it stays this week', () => {
     const tuesdayBoards = WORLD_EVENTS.find((e) => e.id === 'tuesday-boards')!.day;
     // A Tuesday start (the tests' and pictures'): day 3, so 5.6 keeps it later this week.
-    expect(new Date(BOARD_START).getDay()).toBe(2);
+    expect(lahore(BOARD_START).day).toBe(2);
     expect(planDay(tuesdayBoards, new Date(BOARD_START))).toBe(3);
     // A Thursday start: the Tuesday five days on.
     const thursday = new Date(BOARD_START + 2 * 24 * HOUR_MS);
     const day = planDay(tuesdayBoards, thursday);
     expect(day).toBe(5);
-    expect(new Date(thursday.getTime() + day * 24 * HOUR_MS).getDay()).toBe(2);
+    expect(lahore(thursday.getTime() + day * 24 * HOUR_MS).day).toBe(2);
   });
 });

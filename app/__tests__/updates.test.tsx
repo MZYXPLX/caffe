@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { EnvStatus } from '../src/components/EnvStatus';
 import { UpdateNotice } from '../src/components/UpdateNotice';
 import { getAppEnv } from '../src/lib/appEnv';
+import { lahoreMoment } from '../src/lib/lahore';
 import { formatUpdateTime } from '../src/lib/updates';
 
 jest.mock(
@@ -116,7 +117,7 @@ describe('Running update on the status line', () => {
   it('shows the running update by its message and date', async () => {
     updates.isEmbeddedLaunch = false;
     updates.updateId = '0f9c2f5e-1111-4222-8333-944455556666';
-    updates.createdAt = new Date(2026, 11, 14, 15, 5);
+    updates.createdAt = new Date(lahoreMoment(2026, 11, 14, 15, 5));
     process.env.EXPO_PUBLIC_UPDATE_MESSAGE = 's0-phone-previews: step 2';
     await render(<EnvStatus appEnv="staging" />);
     expect(screen.getByTestId('env-update')).toHaveTextContent(
@@ -136,7 +137,7 @@ describe('Running update on the status line', () => {
   });
 
   it('writes times on a 12 hour clock', () => {
-    expect(formatUpdateTime(new Date(2026, 0, 3, 0, 9))).toBe('3 Jan, 12:09 am');
-    expect(formatUpdateTime(new Date(2026, 9, 31, 12, 0))).toBe('31 Oct, 12:00 pm');
+    expect(formatUpdateTime(new Date(lahoreMoment(2026, 0, 3, 0, 9)))).toBe('3 Jan, 12:09 am');
+    expect(formatUpdateTime(new Date(lahoreMoment(2026, 9, 31, 12, 0)))).toBe('31 Oct, 12:00 pm');
   });
 });

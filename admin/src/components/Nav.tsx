@@ -16,6 +16,7 @@ const LINKS = [
   { href: '/missing-cafes', label: 'Missing cafés' },
   { href: '/communities', label: 'Communities' },
   { href: '/community-requests', label: 'Community requests' },
+  { href: '/events', label: 'Events' },
   { href: '/paid-events', label: 'Paid events' },
   { href: '/verification', label: 'Verification' },
   { href: '/people-reports', label: 'People reports' },

@@ -15,6 +15,7 @@ import { weekHoursOf } from '../src/data/live/eventLife';
 import { liveSource } from '../src/data/live/source';
 import { hasCard } from '../src/lib/cafe';
 import { insideHours } from '../src/lib/eventHours';
+import { lahoreMoment } from '../src/lib/lahore';
 import { selected, type InnerFilter } from '../testing/embeds';
 import { eventItem, lockedItem } from '../testing/eventItems';
 import { wholeEvent } from '../testing/wholeEvent';
@@ -255,12 +256,12 @@ async function tap(testID: string) {
 describe('the button', () => {
   it.each([
     ['going', { kind: 'going', places_left: 3 }, 'none', 'Going'],
-    ['youAreGoing', { kind: 'youAreGoing' }, 'going', 'You are going'],
-    ['joinWaitlist', { kind: 'joinWaitlist' }, 'none', 'Join waitlist'],
+    ['youAreGoing', { kind: 'youAreGoing' }, 'going', "You're going"],
+    ['joinWaitlist', { kind: 'joinWaitlist' }, 'none', 'Join the waitlist'],
     ['onWaitlist', { kind: 'onWaitlist', position: 3 }, 'waitlist', /3rd on the waitlist/],
     ['request', { kind: 'request' }, 'none', 'Request to join'],
     ['requestSent', { kind: 'requestSent' }, 'pending', 'Request sent'],
-    ['cancelled', { kind: 'cancelled' }, 'none', 'Event cancelled'],
+    ['cancelled', { kind: 'cancelled' }, 'none', 'This event is cancelled'],
   ])('shows %s as the server says', async (kind, from, status, words) => {
     button = { audience: 'open', mine: { status, position: 3 }, button: from };
     if (kind === 'cancelled') {
@@ -293,9 +294,11 @@ describe('the button', () => {
     await tap('event-button');
     expect(screen.getByText(/2nd on the waitlist/)).toBeOnTheScreen();
     expect(screen.queryByText(/full/)).toBeNull();
+    // They asked for a place, so it says where that place went.
+    expect(screen.getByText(/went to somebody else just before you/)).toBeOnTheScreen();
     // They are not going, so nothing says they are.
-    expect(screen.queryByText(/You are going to/)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Leave waitlist' }));
+    expect(screen.queryByText(/You're going/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Leave the waitlist' }));
     await settle();
     expect(called('rsvp_cancel')).toEqual([{ p_event_id: EVENT }]);
   });
@@ -320,11 +323,11 @@ describe('walking in', () => {
       return ok({ status: 'going' });
     };
     await show(EventScreen, { id: EVENT });
-    expect(screen.getByText(/^2 places left/)).toBeOnTheScreen();
+    expect(screen.getByText('Walk-ins welcome. 2 places left.')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Walk in' }));
     await settle();
     expect(called('walk_in')).toEqual([{ p_event_id: EVENT }]);
-    await fireEvent.press(screen.getByRole('button', { name: 'Give the place back' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Cancel my place/ }));
     await settle();
     expect(called('rsvp_cancel')).toEqual([{ p_event_id: EVENT }]);
   });
@@ -340,25 +343,20 @@ describe('walking in', () => {
 });
 
 describe('the café’s perk', () => {
-  const LINE = /Each drink you order at this event adds 2 punches to your Grove Coffee card/;
-
-  it('shows on the event and the organiser’s event, not on the community’s page', async () => {
-    await show(EventScreen, { id: EVENT });
-    expect(screen.queryByTestId('event-perk')).toBeNull();
-    await screen.unmount();
-
+  it('shows to nobody until hosts can scan, not on the organiser’s event either', async () => {
     tables.events![0]!.perk = 'double_punch';
     await show(EventScreen, { id: EVENT });
-    expect(screen.getByText(LINE)).toBeOnTheScreen();
+    expect(screen.getByTestId('event-page')).toBeOnTheScreen();
+    expect(screen.queryByText(/double punch/i)).toBeNull();
     await screen.unmount();
     await show(CommunityScreen, { id: ROOM });
-    // Not on the community's page until the counter gives it (piece 5b).
-    expect(screen.queryByText('Double punch')).toBeNull();
+    expect(screen.queryByText(/double punch/i)).toBeNull();
     await screen.unmount();
 
     answers.organiser_events = () => ok([item({ perk: 'double_punch' })]);
     await show(ManageEventScreen, { communityId: ROOM, eventId: EVENT });
-    expect(screen.getByText(/gives a double punch at this event/)).toBeOnTheScreen();
+    expect(screen.getByTestId('manage-event')).toBeOnTheScreen();
+    expect(screen.queryByText(/double punch/i)).toBeNull();
   });
 
   it('is in what a scan at the event gave', async () => {
@@ -727,7 +725,7 @@ it('tells every screen after a write, and not when nothing was saved', async () 
 });
 
 it('keeps an event inside the hours of its own day', () => {
-  const at = (day: number, hour: number) => new Date(2027, 0, day, hour).getTime();
+  const at = (day: number, hour: number) => lahoreMoment(2027, 0, day, hour);
   // Monday 4 January 2027, with Friday night running past midnight.
   const week = weekHoursOf({ mon: [['09:00', '17:00']], fri: [['18:00', '02:00']] });
   const cafe = { opens: 0, closes: 0, week };

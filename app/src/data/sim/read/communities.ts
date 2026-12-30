@@ -250,7 +250,8 @@ export function buttonOf(
   ) {
     return { kind: 'walkIn', placesLeft: card.placesLeft };
   }
-  if (card.phase !== 'upcoming' || now >= msOf(card.startsAt)) return null;
+  // Until the start, also in the half hour before it: a place can still be taken and given back.
+  if (now >= msOf(card.startsAt)) return null;
   switch (card.mine.status) {
     case 'going':
       return { kind: 'youAreGoing' };

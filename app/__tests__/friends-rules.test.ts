@@ -26,6 +26,7 @@ import {
   shareWords,
   wishesOf,
 } from '../src/lib/friends';
+import { lahoreMoment } from '../src/lib/lahore';
 import type { TypedSupabaseClient } from '../src/lib/supabase';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
@@ -323,18 +324,20 @@ describe('the words', () => {
   });
 
   it('says when, who, and hides an order that ran out', () => {
-    const now = new Date(2026, 11, 23, 17, 0);
-    expect(momentText(new Date(2026, 11, 24, 17, 14).toISOString(), now)).toBe(
+    const now = new Date(lahoreMoment(2026, 11, 23, 17, 0));
+    expect(momentText(new Date(lahoreMoment(2026, 11, 24, 17, 14)).toISOString(), now)).toBe(
       '5:14\u00a0pm tomorrow',
     );
-    expect(momentText(new Date(2026, 11, 23, 17, 14).toISOString(), now)).toBe('5:14\u00a0pm');
+    expect(momentText(new Date(lahoreMoment(2026, 11, 23, 17, 14)).toISOString(), now)).toBe(
+      '5:14\u00a0pm',
+    );
     expect(namesText(['Hira', 'Omar', 'Maham'])).toBe('Hira, Omar and Maham');
-    const until = new Date(2026, 11, 23, 16, 59).toISOString();
+    const until = new Date(lahoreMoment(2026, 11, 23, 16, 59)).toISOString();
     expect(canShareNow({ canShare: 2, until } as never, now)).toBe(false);
   });
 
   it('puts shares among the visits by time', () => {
-    const at = (h: number) => new Date(2026, 11, 23, h).toISOString();
+    const at = (h: number) => new Date(lahoreMoment(2026, 11, 23, h)).toISOString();
     const entries = historyWith(
       [{ id: 'v1', at: at(9) } as never, { id: 'v2', at: at(12) } as never],
       [{ id: 's1', at: at(10) } as never],

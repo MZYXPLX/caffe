@@ -20,6 +20,7 @@ import { postEvent, timeProblem } from '../src/data/sim/rules/communities';
 import { currentWorld } from '../src/data/sim/store';
 import { getAppEnv } from '../src/lib/appEnv';
 import { insideHours } from '../src/lib/eventHours';
+import { lahoreMoment } from '../src/lib/lahore';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
@@ -77,7 +78,7 @@ const JUNIPER = 'juniper';
 
 describe('the café hours rule, kept in one place (13.5, D73)', () => {
   const cafe = { opens: 8 * 60, closes: 23 * 60 };
-  const day = new Date(2026, 11, 20).getTime();
+  const day = lahoreMoment(2026, 11, 20);
 
   it('allows an event inside the hours and refuses one outside', () => {
     expect(insideHours(cafe, day + 21 * HOUR, day + 23 * HOUR)).toBe(true);
@@ -270,13 +271,12 @@ describe('13.6 Your events', () => {
 });
 
 describe('13.7 and 13.9 Manage one event and cancel it', () => {
-  it('shows how many are going, the perk and a door QR that only opens the community', async () => {
+  it('shows how many are going and a door QR that only opens the community', async () => {
     await show('13.18 Manage one event', ManageScreen);
     expect(screen.getByText('14 of 20 going')).toBeOnTheScreen();
     expect(screen.queryByTestId('manage-on')).toBeNull();
     // Tickets and who is here are not there yet, and nothing speaks of them.
-    expect(screen.queryByText(/ticket|scan/i)).toBeNull();
-    expect(screen.getByText('Juniper gives a double punch at this event.')).toBeOnTheScreen();
+    expect(screen.queryByText(/ticket|scan|double punch/i)).toBeNull();
     await tap('manage-qr');
     expect(screen.getByTestId('door-qr')).toBeOnTheScreen();
     expect(screen.getByText(/It does not check anyone in/)).toBeOnTheScreen();

@@ -101,6 +101,5 @@ export {
   StatusBox,
   StatusCard,
   type EventButtonKind,
-  type EventButtonProps,
   type EventButtonState,
 } from './EventButton';

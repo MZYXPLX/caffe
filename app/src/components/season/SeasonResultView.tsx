@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { SeasonResult } from '../../data';
 import { dayMonth } from '../../lib/dates';
+import { lahore } from '../../lib/lahore';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { borderWidth, colors, radii, space } from '../../theme';
 import { CountUp, Heading, Text } from '../ui';
@@ -18,7 +19,7 @@ export const RESULT_FOOTNOTE =
 /** "Lahore · 1 to 31 Dec". */
 export function resultLine(r: SeasonResult): string {
   const start = new Date(r.startsAt);
-  return `${r.city} · ${start.getDate()} to ${dayMonth(new Date(r.endsAt))}`;
+  return `${r.city} · ${lahore(start).date} to ${dayMonth(new Date(r.endsAt))}`;
 }
 
 /** Better or worse than the month before, in words. */

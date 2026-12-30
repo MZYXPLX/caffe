@@ -129,9 +129,9 @@ describe('walking in', () => {
     expect(pushes().filter((p) => p.title === 'Ayesha is walking in')).toHaveLength(2);
   });
 
-  it('can be given back until the scan', async () => {
+  it('can be given back', async () => {
     await show('A12 Event page, walked in', EventScreen);
-    await fireEvent.press(screen.getByRole('button', { name: 'Give the place back' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Cancel my place/ }));
     await settle();
     expect(screen.getByRole('button', { name: 'Walk in' })).toBeOnTheScreen();
   });

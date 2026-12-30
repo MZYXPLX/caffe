@@ -157,7 +157,6 @@ const HIGH_WHEN_LARGE = new Map<string, string>(
 /** Parts that only some people or events have: no outline can know, and what is under them moves down. */
 const ONLY_SOMETIMES = new Map<string, string>(
   Object.entries({
-    'components/communities/EventPageView perk': 'the café gives a perk',
     'components/people/PersonPageView prompt': 'they answered a prompt',
   }),
 );

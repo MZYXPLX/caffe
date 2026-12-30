@@ -9,6 +9,7 @@ import { COMMUNITIES_SECTIONS } from './communities';
 import { COUNTER_STAFF_SECTIONS } from './counterStaff';
 import { CHATS_SECTIONS } from './chats';
 import { EVENT_ACCESS_SECTIONS } from './eventAccess';
+import { EVENT_PAGE_SECTIONS } from './eventPage';
 import { PAYMENT_SECTIONS } from './payments';
 import { FRIENDS_SECTIONS } from './friends';
 import { HANGOUTS_SECTIONS } from './hangouts';
@@ -43,6 +44,7 @@ const SHEET_SECTIONS: BoardSection[] = [
   ...HANGOUTS_NOW_SECTIONS,
   ...(LEADERBOARD_SHOWN ? SEASON_SECTIONS : []),
   ...COMMUNITIES_SECTIONS,
+  ...EVENT_PAGE_SECTIONS,
   ...ORGANISER_OWNER_SECTIONS,
   ...OWNER_SECTIONS,
   ...COUNTER_STAFF_SECTIONS,

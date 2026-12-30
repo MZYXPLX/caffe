@@ -11,12 +11,14 @@ import HomeScreen from '../src/app/(tabs)/home';
 import HangoutNowScreen from '../src/app/hangouts/now';
 import { ExploreStateProvider } from '../src/components/explore/selection';
 import { sceneAt, sceneOn } from '../src/components/home/HomeScene';
+import { SimBanner } from '../src/components/SimBanner';
 import { dataSource, type StartNow } from '../src/data';
 import { AYESHA, HIRA_PAGE, OMAR_PAGE } from '../src/data/invented';
 import { setTimeOfDay } from '../src/data/sim/actions';
 import { MINE_NOW, mineNow } from '../src/data/sim/boards/hangouts';
 import { setConnection } from '../src/data/sim/connection';
 import { worldNow } from '../src/data/sim/counter';
+import { tell } from '../src/data/sim/rules/hangouts';
 import { NOT_STARTED } from '../src/data/sim/seed/verification';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
 import type { SimHangout } from '../src/data/sim/types';
@@ -560,6 +562,52 @@ describe('while it is on, elsewhere', () => {
     await fireEvent.press(screen.getByText('Open your hangout'));
     await settle();
     expect(view.getPathname()).toBe('/hangouts/now');
+  });
+});
+
+describe('the banner of somebody who asks', () => {
+  const withBanner = {
+    ...app,
+    _layout: () => (
+      <>
+        {app._layout()}
+        <SimBanner />
+      </>
+    ),
+  };
+  const open = async (label: string) => {
+    const { pathname, params } = await openBoard(label);
+    const query = new URLSearchParams(params as Record<string, string>);
+    const view = await renderRouter(withBanner, { initialUrl: `${pathname}?${query}` });
+    await settle();
+    return view;
+  };
+  const somebodyAsks = () =>
+    act(async () => {
+      const told = { title: 'Someone asks to join your hangout', path: '/requests' };
+      updateWorld((world) => ({
+        inbox: tell(world.inbox, own()[0]!, [AYESHA.id], told, worldNow(world)),
+      }));
+      await jest.advanceTimersByTimeAsync(600);
+    });
+
+  // The question comes up there by itself, and a banner would lie over the way back to the map.
+  it('is not over the hangout they ask to join, nor on the map after it', async () => {
+    const view = await open('21.28 Your hangout is on');
+    await somebodyAsks();
+    expect(screen.queryByTestId('sim-banner')).toBeNull();
+    await tap('hangout-now-close');
+    expect(view.getPathname()).toBe('/explore');
+    expect(screen.queryByTestId('sim-banner')).toBeNull();
+  });
+
+  it('leads to the hangout from any other screen, and is gone there', async () => {
+    const view = await open('7.37 Home, your own hangout is on');
+    await somebodyAsks();
+    await tap('sim-banner');
+    expect(view.getPathname()).toBe('/hangouts/now');
+    await somebodyAsks();
+    expect(screen.queryByTestId('sim-banner')).toBeNull();
   });
 });
 

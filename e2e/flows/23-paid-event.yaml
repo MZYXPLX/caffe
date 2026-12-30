@@ -13,11 +13,8 @@ appId: app.thecommotion.staging
 - scrollUntilVisible:
     element: 'Full refund if you cancel at least 24 hours before the start.'
 - assertNotVisible: '.*03000000000.*'
-- scrollUntilVisible:
-    element: 'Going'
-    centerElement: true
-# Take a place: it is held, and the account to pay to shows.
-- tapOn: 'Going'
+# Take a place: the button says what it costs. It is held, and the account to pay to shows.
+- tapOn: {id: event-button, text: 'Going, Rs 500'}
 - extendedWaitUntil:
     visible: 'Your place is held'
     timeout: 15000
@@ -57,8 +54,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: event-page}
     timeout: 15000
-- scrollUntilVisible:
-    element: 'You are going'
+- assertVisible: "You're going"
 # Not received: why, and one more picture can be sent.
 - openLink: caffe://preview?board=P4
 - extendedWaitUntil:

@@ -13,7 +13,8 @@ import {
 } from './account';
 import { CafePageOutline, CafeSheetOutline, ReviewsOutline } from './cafe';
 import { ChatOutline, ChatsOutline } from './chats';
-import { CommunitiesOutline, CommunityOutline, EventOutline } from './communities';
+import { CommunitiesOutline, CommunityOutline } from './communities';
+import { EventOutline } from './event';
 import {
   CommunityRequestOutline,
   CommunitySettingsOutline,

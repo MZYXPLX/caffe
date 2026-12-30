@@ -4,6 +4,7 @@
 import { neededCafes, neededFor, type City } from '../../lib/challengeCafes';
 import type { Database } from '../../lib/database.types';
 import { clock, dayMonth, longDay, monthName } from '../../lib/dates';
+import { lahoreMoment } from '../../lib/lahore';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import type { DataSource } from '../source';
 import type {
@@ -87,7 +88,7 @@ export function seasonChallengesOf(json: ChallengesJson): SeasonChallenges {
   const [year, month] = json.season.split('-').map(Number);
   return {
     id: json.season,
-    month: monthName(new Date(year!, month! - 1, 1)),
+    month: monthName(new Date(lahoreMoment(year!, month! - 1, 1))),
     // In 11.3's order already.
     challenges: json.challenges.map(challengeOf),
     xpEarned: json.xp_earned,

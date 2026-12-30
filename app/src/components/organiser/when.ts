@@ -2,7 +2,8 @@
 // in half hours, and which of them the café's hours allow. The hours rule itself is
 // `insideHours` in lib/eventHours, the same one the data layer refuses with.
 import { insideHours, type CafeHours } from '../../lib/eventHours';
-import { clock, dayMonth } from '../../lib/dates';
+import { clock, shortDay } from '../../lib/dates';
+import { lahoreMidnight } from '../../lib/lahore';
 
 const MINUTE_MS = 60_000;
 export const STEP_MINUTES = 30;
@@ -13,23 +14,14 @@ export const SHORTEST = STEP_MINUTES;
 /** Without a choice, an event runs two hours. */
 export const USUAL_LENGTH = 120;
 
-const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** Midnight of the day `ms` falls in. */
+export const midnight = (ms: number): number => lahoreMidnight(ms);
 
-/** Midnight of the day `ms` falls in, in the phone's time zone. */
-export function midnight(ms: number): number {
-  const d = new Date(ms);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-}
-
-/** Midnight `days` after the day `ms` falls in, by the calendar (safe across clock changes). */
-export function addDays(ms: number, days: number): number {
-  const d = new Date(ms);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime();
-}
+/** Midnight `days` after the day `ms` falls in. */
+export const addDays = (ms: number, days: number): number => lahoreMidnight(ms, days);
 
 /** "Thu 26 Nov". */
-export const dayLabel = (ms: number) =>
-  `${SHORT_DAYS[new Date(ms).getDay()]} ${dayMonth(new Date(ms))}`;
+export const dayLabel = (ms: number) => shortDay(new Date(ms));
 
 /** "9 pm", "8:30 pm". */
 export const timeLabel = (ms: number) => clock(new Date(ms));

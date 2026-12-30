@@ -11,6 +11,7 @@ import { KNOWN_WITHIN_MS } from '../src/components/account/openNotice';
 import { PUSH_BANNER_MS, Pushes } from '../src/components/Pushes';
 import type { NoticeKind, NoticeTarget } from '../src/data';
 import * as device from '../src/lib/device';
+import { showsHangout } from '../src/lib/hangoutOnScreen';
 import { pushesTurnedOnBy, stopPushes, syncPush } from '../src/lib/push';
 import type { TypedSupabaseClient } from '../src/lib/supabase';
 
@@ -293,6 +294,23 @@ describe('a push about a hangout', () => {
     await act(async () => {});
     expect(mockNavigate).toHaveBeenLastCalledWith('/hangouts/h1/requests');
     await view.unmount();
+  });
+
+  it('is no banner over the hangout they ask to join, where the question comes up', async () => {
+    await render(app());
+    await arrive(asks);
+    expect(screen.getByTestId('push-banner')).toBeOnTheScreen();
+    // They go there another way.
+    await act(async () => showsHangout('h1'));
+    expect(screen.queryByTestId('push-banner')).toBeNull();
+    mockAccount.noticeArrived.mockClear();
+    await arrive(asks);
+    expect(screen.queryByTestId('push-banner')).toBeNull();
+    expect(mockAccount.noticeArrived).toHaveBeenCalledWith(asks.target);
+    // Another one of theirs, a planned one.
+    await arrive(about('hangout', { screen: 'hangoutRequests', hangoutId: 'h2' }));
+    expect(screen.getByTestId('push-banner')).toBeOnTheScreen();
+    await act(async () => showsHangout(null));
   });
 
   it('opens its page when that is not known in time, which leads on by itself', async () => {
