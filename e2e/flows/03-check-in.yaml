@@ -33,7 +33,8 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: check-in-success}
     timeout: 30000
-- assertVisible: '1 punch added at Grove Coffee'
+- assertVisible: '1 punch added'
+- assertVisible: {id: success-where, text: 'Grove Coffee'}
 - assertVisible: 'Grove Coffee punch card, 5 of 6'
 - scrollUntilVisible:
     element: {id: success-done}

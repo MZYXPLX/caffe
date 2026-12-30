@@ -1,0 +1,96 @@
+# "Check in" and friends at a café (5.16, 8.17, 8.23, 9.5 to 9.11). Hira is at Grove, where Ayesha is, and
+# Omar at Fernhouse, which has no punch card. She checks in there from its page: not now, then she lets
+# friends see her, then she leaves. Without internet nothing is made. Then at Grove, beside "Show my card".
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- assertVisible: '.*Hira is here.*'
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'At Fernhouse'
+- tapOn: 'At Fernhouse'
+- runFlow: common/back.yaml
+- openLink: caffe://explore/cafe/fernhouse
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- extendedWaitUntil:
+    visible: 'Omar is here'
+    timeout: 15000
+# The question comes over the map, with nobody told yet.
+- tapOn: {id: cafe-main-action}
+- extendedWaitUntil:
+    visible: {id: check-in-ask}
+    timeout: 15000
+- assertVisible: {id: allow-friends}
+- tapOn: {id: allow-not-now}
+- extendedWaitUntil:
+    visible: {id: cafe-checked-in}
+    timeout: 15000
+- assertNotVisible: {id: check-in-ask}
+# A change of mind.
+- tapOn: {id: let-friends-see}
+- extendedWaitUntil:
+    visible: {id: check-in-seen}
+    timeout: 15000
+- assertVisible: {id: check-in-until, text: 'Until .* [ap]m'}
+- assertVisible: 'Start a hangout'
+- tapOn: {id: ive-left}
+- extendedWaitUntil:
+    visible: {id: cafe-main-action}
+    timeout: 15000
+- assertNotVisible: {id: cafe-here}
+# No internet: it says so, and it is not made later either.
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'No internet'
+- tapOn: 'No internet'
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: cafe-main-action}
+    timeout: 15000
+- tapOn: {id: cafe-main-action}
+- extendedWaitUntil:
+    visible: {id: check-in-offline}
+    timeout: 15000
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Online'
+- tapOn: 'Online'
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'At Grove'
+- tapOn: 'At Grove'
+- runFlow: common/back.yaml
+- assertNotVisible: {id: check-in-ask}
+# With a punch card "Show my card" stays the main button, and Check in is beside it.
+- openLink: caffe://explore/cafe/grove-coffee
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- assertVisible: 'Show my card'
+- tapOn: {id: cafe-second-action}
+- extendedWaitUntil:
+    visible: {id: allow-friends}
+    timeout: 15000
+- tapOn: {id: allow-friends}
+- extendedWaitUntil:
+    visible: {id: check-in-seen}
+    timeout: 15000
+# Its page says who is there with her.
+- openLink: caffe://explore/cafe/grove-coffee
+- extendedWaitUntil:
+    visible: 'You and Hira are here'
+    timeout: 15000
+- assertVisible: 'Friends can see you until .*'
+- tapOn: {id: ive-left}
+- extendedWaitUntil:
+    visible: 'Hira is here'
+    timeout: 15000
