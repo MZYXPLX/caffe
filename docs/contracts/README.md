@@ -15,6 +15,7 @@ What the server answers, for whoever builds a screen or another server job on it
 | [`chat.md`](chat.md) | Chats between two friends and in a hangout: messages, photos, reactions, reports, and what is kept for how long |
 | [`hangouts.md`](hangouts.md) | Hangouts: starting, asking and answering, who gets the place, leaving, reports, and the group chat |
 | [`communities.md`](communities.md) | Following a community and its alerts, its photos and mark, invite links, where it meets, its past events |
+| [`posting-events.md`](posting-events.md) | Posting an event at any café, moving it, who is asked and who is told |
 | [`events-access.md`](events-access.md) | Who sees an event and who may come: verified people only, women-only events, walk-ins, and a place that stays hidden until then |
 
 Two functions belong to several contracts. `public.my_data()` returns the part of each, in its newest migration. `public.check_request()` runs before every request, and there can be only one.
@@ -75,7 +76,7 @@ A `CF` code has one meaning. A new job takes numbers that are not in this table 
 | `CF113` | `not_friends` | One of them is not a friend | `friends.md` |
 | `CF114` | `cannot_receive` | One of them cannot get punches from this café | `friends.md` |
 | `CF121` | `closed` | Nobody can write in this chat any more | `chat.md` |
-| `CF122` | `minute`, `day`, `photos` | Too many messages, reactions or photos at once, or too much in a day: hangouts and what is asked for them, requests for a community, requests to cafés, reports, blocks, hides, proofs of payment, follows and pictures of a community; `hint` has the time from which it works again | `chat.md`, `hangouts.md`, `people.md`, `communities.md` |
+| `CF122` | `minute`, `day`, `photos` | Too many messages, reactions or photos at once, or too much in a day: hangouts and what is asked for them, requests for a community, requests to cafés, postings of a community, reports, blocks, hides, proofs of payment, follows and pictures of a community; `hint` has the time from which it works again | `chat.md`, `hangouts.md`, `people.md`, `communities.md`, `posting-events.md` |
 | `CF123` | `deleted` | The message was deleted, so it takes no reply and no reaction | `chat.md` |
 | `CF160` | `waiting` | A verification is waiting for its answer | `verification.md` |
 | `CF161` | `limit` | Too many tries to be verified | `verification.md` |

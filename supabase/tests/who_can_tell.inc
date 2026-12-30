@@ -123,7 +123,7 @@ create function pg_temp.given() returns table (name text, n integer, v text) lan
     ('p_hidden', 1, 'true'), ('p_last_ok', 1, 'true'), ('p_muted', 1, 'true'), ('p_on', 1, 'true'), ('p_open', 1, 'true'), ('p_received', 1, 'true'),
     ('p_sent', 1, 'true'), ('p_share', 1, 'true'), ('p_woman', 1, 'true'), ('p_women_only', 1, 'false'),
     ('p_answer:integer', 1, '1'), ('p_answer:text', 1, 'not_a_cafe'), ('p_answer:text', 2, 'approve'), ('p_answer:text', 3, 'dismissed'), ('p_capacity', 1, '10'), ('p_drinks', 1, '1'), ('p_height', 1, '100'), ('p_width', 1, '100'),
-    ('p_people:integer', 1, '4'), ('p_people:text', 1, '10 to 20'), ('p_price', 1, '500'), ('p_seconds', 1, '6'), ('p_seq', 1, '1'), ('p_since', 1, '0'), ('p_stars', 1, '4'), ('p_xp', 1, '30'),
+    ('p_people:integer', 1, '4'), ('p_people:text', 1, '10 to 20'), ('p_price', 1, '500'), ('p_price:jsonb', 1, null), ('p_seconds', 1, '6'), ('p_seq', 1, '1'), ('p_since', 1, '0'), ('p_stars', 1, '4'), ('p_xp', 1, '30'),
     ('p_about', 1, 'We meet and talk.'), ('p_account_name', 1, 'Example Name'), ('p_account_number', 1, '03000000000'), ('p_channel', 1, 'sms'),
     ('p_display_name', 1, 'Example'), ('p_group', 1, 'Example'), ('p_key', 1, (select a.key from private.missing_cafe_asks a limit 1)), ('p_kind', 1, 'early'), ('p_kind', 2, 'Books'), ('p_kind', 3, 'photo'), ('p_link', 1, 'instagram.com/example'), ('p_method', 1, 'jazzcash'),
     ('p_name', 1, 'Example'), ('p_note', 1, 'A note'), ('p_often', 1, 'Every week'), ('p_perk', 1, 'double_punch'), ('p_phone', 1, '+923000000222'), ('p_pin', 1, '4826'),
