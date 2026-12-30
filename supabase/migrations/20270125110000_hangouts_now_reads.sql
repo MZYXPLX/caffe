@@ -87,7 +87,9 @@ begin
   end if;
 
   return v_item || jsonb_build_object(
-      'starts_at', h.starts_at, 'women_only', h.women_only, 'people', h.people, 'going', v_going,
+      'starts_at', h.starts_at, 'women_only', h.women_only,
+      -- A friend who is not verified reads how many places are left. With how many there are, that would count who is going.
+      'people', case when v_access <> 'friend' then h.people end, 'going', case when v_access <> 'friend' then v_going end,
       'places_left', greatest(0, h.people - v_going),
       -- Once it is over, when that was is for those who were in it: it can be the minute the starter left the café.
       'until', case when v_in or v_status = 'on' then h.ends_at end,
@@ -128,6 +130,8 @@ begin
         from private.hangout_people g
        where g.hangout_id = h.id and g.state = 'accepted' and g.user_id is not null and g.user_id <> p_viewer
          and (v_access in ('starter', 'going') or private.hangout_joinable(h))
+         -- Who is going is for people who are verified, also among the starter's friends.
+         and v_access <> 'friend'
          -- The starter needs everybody here, to be able to remove them.
          and (v_access = 'starter' or not private.kept_apart(p_viewer, g.user_id))),
     'place', private.hangout_place(p_viewer, h),

@@ -97,7 +97,8 @@ $$;
 -- ---------------------------------------------------------------------------
 
 -- starter, going, open, friend, locked or none. New is "friend": a friend of the starter who is not verified, while it is
--- on now. They get what "open" gets, and the place, and cannot ask. For women-only ones there is no such answer.
+-- on now. They get the place, until when, who started it and how many places are left, and nothing about who is going. They
+-- cannot ask. For women-only ones there is no such answer.
 create or replace function private.hangout_access(p_user uuid, h private.hangouts)
 returns text
 language plpgsql

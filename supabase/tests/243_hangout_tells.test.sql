@@ -79,6 +79,8 @@ select is(pg_temp.differ('on', 'joined'),
 a friend, not verified: hangout_page hangouts_near my_hangouts
 let in: ask_hangout chat_changes chat_page chat_typing clear_chat hangout_page hangouts_near leave_hangout mark_chat_read mute_chat my_chats my_data my_hangouts report_from_hangout send_chat_message set_chat_open withdraw_hangout_request
 waits: ask_hangout hangout_page hangouts_near my_data my_hangouts withdraw_hangout_request', 'who can tell that somebody is in: whoever reads who is going, so nobody outside who is not verified');
+select is((select string_agg(distinct c.name || c.path, ', ') from pg_temp.changes('on', 'joined') c where c.who = 'a friend, not verified'),
+  'hangout_page.places_left, hangouts_near.hangouts.places_left, my_hangouts.on_now.places_left', 'a friend who is not verified reads how many places are left, and nothing else about who is going');
 select is(pg_temp.told_where('on', 'joined'), 'let in', 'who is let in reads where');
 
 select pg_temp.act_as(pg_temp.her());

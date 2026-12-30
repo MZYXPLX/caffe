@@ -14,7 +14,7 @@ Everything goes through functions. The tables are in the `private` schema and no
 |---|---|---|
 | starter | Who started it. | Everything. |
 | going | Accepted, and still verified. | Everything, with the place. |
-| friend | While one is on now: a friend of the starter who is not verified, when it is open to all. | What `open` gives, with the place. The button is `verify`. |
+| friend | While one is on now: a friend of the starter who is not verified, when it is open to all. | The title, the place, the area, until when it is on, who started it and `places_left`. Nothing about who is going: `guests` is empty, and `people` and `going` are null. The button is `verify`. |
 | open | A verified person. For a women-only hangout a verified woman. | Everything but the place and the chat. A friend of the starter gets the place too, while it is on now. |
 | locked | Somebody who is not verified, when the hangout is open to all. | Title, day, area and `"verify": true`. Not who started it, and not the time. |
 | none | Women-only and not a verified woman. Either of this person and the starter blocked or hid the other. Either of this person and somebody going blocked the other. This person is suspended. | The same as for a hangout that does not exist. |
@@ -27,7 +27,7 @@ What each of them reads of one, by whether it is on. "Friend": they are friends 
 |---|---|---|---|
 | Accepted | place, chat | place, chat | chat, until 24 hours after the start |
 | Friend, verified | area, time, "Ask to join" | **café**, "Ask to join" | gone |
-| Friend, not verified | title, day, area | **café**, who, until when, "Verify it's you" | gone |
+| Friend, not verified | title, day, area | **café**, who started it, until when, places left, "Verify it's you" | gone |
 | Verified | area, time, "Ask to join" | area, until when, "Ask to join" | gone |
 | Not verified | title, day, area | title, "now", area | gone |
 | Signed out, blocked or hidden either way, a block with somebody going, suspended | nothing | nothing | nothing |
@@ -95,7 +95,7 @@ Locked, and this is all of it: `id`, `title`, `verify` true, `status`, `day`, `a
 - `where`: the name of the café or the place, for whoever gets the place and while they get it. Else null.
 - `coming`: for the starter, the first names of who is going, in the order they were accepted. Null for everybody else.
 - `area` is the neighbourhood, its group ("Gulberg") or null: write the city alone. See "Where it is" below. The starter and who gets the place read the neighbourhood itself.
-- `people` is how many can come, without the starter. `going` is how many were accepted.
+- `people` is how many can come, without the starter. `going` is how many were accepted. Both are null for a friend who is not verified: with `places_left` either would count who is going.
 - `starter` is a person, or null: they deleted their account, or the hangout started or was cancelled and the viewer is not in it.
 - `mine.status`: `starter`, `going`, `asked`, `declined` or `none`. `declined` is also somebody whom the starter removed: never say which.
 - `waiting` is there only for the starter: how many wait for an answer.
@@ -148,7 +148,7 @@ Null for the starter, and for somebody who was declined: leave the button out.
 
 **`hangout_page`** adds:
 
-- `guests`: the people going, in the order they were accepted, without the caller and without people whom the caller hid. Empty when the hangout is neither to come nor on now and the caller is not in it.
+- `guests`: the people going, in the order they were accepted, without the caller and without people whom the caller hid. Always empty for a friend who is not verified. Empty when the hangout is neither to come nor on now and the caller is not in it.
 - `place`: null for everybody but the starter, the people going and, while it is on now, the starter's friends. Null for them too once it was cancelled or is over (the starter keeps it for 30 days).
 
 ```json

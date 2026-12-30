@@ -92,7 +92,7 @@ begin
   perform dblink_send_query('b', 'select ' || second);
   for i in 1..50 loop
     perform pg_sleep(0.1);
-    v_waits := exists (select 1 from pg_locks l where not l.granted);
+    v_waits := exists (select 1 from pg_locks l where l.locktype in ('transactionid', 'tuple') and not l.granted);
     exit when v_waits or dblink_is_busy('b') = 0;
   end loop;
   perform dblink_exec('a', 'commit');

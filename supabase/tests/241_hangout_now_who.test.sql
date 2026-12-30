@@ -74,8 +74,8 @@ friend with a block with 12: nothing', 'on now: a friend sees the café');
 select is((select p - array['id', 'day'] from pg_temp.page(8, pg_temp.h(1)) p),
   '{"title": "Coffee and a chat", "status": "on", "now": true, "area": "Old Town", "city": "Nowville", "verify": true, "until": null, "where": null, "coming": null, "mine": {"status": "none"}, "button": {"kind": "verify"}}', 'not verified: the title, "now" and the area');
 select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(pg_temp.page(9, pg_temp.h(1))) k), (select string_agg(k, ' ' order by k) from jsonb_object_keys(pg_temp.page(4, pg_temp.h(1))) k), 'a friend who is not verified: what a stranger who is verified reads');
-select is((select concat_ws(' | ', p ->> 'verify', p ->> 'chat_id', p ->> 'coming', p #>> '{place,cafe,name}', p #>> '{starter,name}', p #>> '{guests,0,name}', (p ->> 'until')::timestamptz - now()) from pg_temp.page(9, pg_temp.h(1)) p),
-  'false | Paper Lantern | Person1 | Person12 | 02:00:00', 'and the café');
+select is((select concat_ws(' | ', p ->> 'verify', p ->> 'chat_id', p ->> 'coming', p #>> '{place,cafe,name}', p #>> '{starter,name}', p ->> 'places_left', p ->> 'area', (p ->> 'until')::timestamptz - now()) from pg_temp.page(9, pg_temp.h(1)) p),
+  'false | Paper Lantern | Person1 | 2 | Old Town | 02:00:00', 'and the café');
 select is((select concat_ws(' | ', p ->> 'place', p ->> 'chat_id', p ->> 'coming', p #>> '{starter,name}', p #>> '{guests,0,name}', (p ->> 'until')::timestamptz - now()) from pg_temp.page(4, pg_temp.h(1)) p), 'Person1 | Person12 | 02:00:00', 'who has everything but that');
 select is(pg_temp.page(1, pg_temp.h(1)) ->> 'coming', '["Person12"]', 'the starter reads who is coming');
 select is(pg_temp.page(12, pg_temp.h(1)) ->> 'coming', null, 'nobody else gets it as a list of its own');
@@ -83,7 +83,12 @@ select is(pg_temp.page(12, pg_temp.h(1)) ->> 'coming', null, 'nobody else gets i
 select is((select string_agg(pg_temp.act(n, format('select public.person_page(%L) ->> ''state''', pg_temp.uid(1))), ' ' order by n) from unnest(array[4, 5, 8, 9, 12, 13]) n), 'open open unavailable open open open', 'whoever may see it and is verified opens her page, and her friends');
 select is(pg_temp.act(1, format('select public.person_page(%L) ->> ''state''', pg_temp.uid(13))), 'open', 'and she that of who asks');
 select is(pg_temp.act(9, format('select public.person_page(%L) ->> ''state''', pg_temp.uid(12))), 'unavailable', 'a friend who is not verified does not open the page of who is going');
-select is((select concat_ws(' ', g ->> 'name', g ->> 'picture') from (select pg_temp.page(9, pg_temp.h(1)) #> '{guests,0}' as g) x), 'Person12', 'nor gets their picture');
+select is((select concat_ws(' ', p ->> 'guests', p ->> 'people', p ->> 'going', p ->> 'coming', p ->> 'waiting') from pg_temp.page(9, pg_temp.h(1)) p), '[]', 'nor reads who or how many are going, or how many places there were');
+select is((select string_agg(concat_ws(' ', x.value ->> 'title', x.value ->> 'where', x.value ->> 'places_left', x.value ->> 'people', x.value ->> 'going', x.value ->> 'coming'), ', ') from (
+    select value from jsonb_array_elements(pg_temp.act(9, 'select public.my_hangouts()')::jsonb -> 'on_now') union all select value from jsonb_array_elements(pg_temp.act(9, 'select public.hangouts_near()')::jsonb -> 'hangouts') where (value ->> 'now')::boolean) x),
+  'Coffee and a chat Paper Lantern 2, Coffee and a chat Paper Lantern 2', 'nor in a list');
+select unalike(pg_temp.act(9, 'select public.my_hangouts()') || pg_temp.act(9, 'select public.hangouts_near()') || pg_temp.page(9, pg_temp.h(1)) || pg_temp.act(9, 'select public.friends_at_cafes()'), '%Person12%', 'the name of who is going is in none of it');
+select is((select concat_ws(' ', p ->> 'people', p ->> 'going', p #>> '{guests,0,name}') from pg_temp.page(3, pg_temp.h(1)) p), '3 1 Person12', 'a verified friend reads all of that');
 
 -- Her friends at the café: "Not now" holds but for the hangout.
 select is((select string_agg(p.n || ' ' || pg_temp.friends(p.n), ', ' order by p.o) from people p where p.n not in (12, 13, 14)),
