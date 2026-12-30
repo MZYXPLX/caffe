@@ -230,6 +230,29 @@ describe('on the sheet over the map', () => {
     expect(sheet().getByTestId('check-in-seen')).toBeOnTheScreen();
   });
 
+  it('is gone with the account that signs out, also without internet', async () => {
+    await board(AT_FERNHOUSE);
+    await tap('cafe-main-action');
+    await tap('allow-friends');
+    expect(bubbles('fernhouse')).toBeOnTheScreen();
+    // Nobody can be asked any more: what this phone knew is all there is.
+    const spy = jest
+      .spyOn(dataSource().checkIn, 'mine')
+      .mockRejectedValue(new Error('No internet'));
+    mockAuth = { status: 'signedOut' };
+    await act(async () => setConnection('offline'));
+    await settle();
+    expect(bubbles('fernhouse')).toBeNull();
+    expect(sheet().queryByTestId('check-in-seen')).toBeNull();
+    expect(sheet().getByTestId('cafe-main-action')).toHaveTextContent('Check in');
+    // Nor does whoever signs in next see it.
+    mockAuth = { status: 'signedIn' };
+    await act(async () => setConnection('online'));
+    await settle();
+    expect(bubbles('fernhouse')).toBeNull();
+    spy.mockRestore();
+  });
+
   it('is not made without internet, and nothing is sent later (9.11)', async () => {
     await board(AT_FERNHOUSE);
     await act(async () => setConnection('offline'));

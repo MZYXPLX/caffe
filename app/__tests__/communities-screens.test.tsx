@@ -139,6 +139,14 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
     expect(screen.getByTestId('joined')).toBeOnTheScreen();
   });
 
+  it('not verified: an announcement that says where or when is not read out (A6)', async () => {
+    await show('A6 Community page, not verified', CommunityScreen);
+    expect(
+      screen.getByText('It says where or when an event is. Verify to read it.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/on the shelf by the window/)).toBeNull();
+  });
+
   it('joined: Joined and the alerts line open the settings', async () => {
     await show('12.4 Community page: joined', CommunityScreen);
     expect(screen.getByText('Event alerts on')).toBeOnTheScreen();

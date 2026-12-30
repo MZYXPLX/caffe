@@ -7,14 +7,14 @@ import AnnounceScreen from '../src/app/organiser/[communityId]/announce';
 import EditScreen from '../src/app/organiser/[communityId]/edit';
 import EventsScreen from '../src/app/organiser/[communityId]/index';
 import PostedScreen from '../src/app/organiser/[communityId]/posted';
-import ProposeScreen from '../src/app/organiser/[communityId]/propose';
 import ChangeScreen from '../src/app/organiser/[communityId]/event/[eventId]/change';
 import ManageScreen from '../src/app/organiser/[communityId]/event/[eventId]/index';
 import RequestsScreen from '../src/app/organiser/[communityId]/event/[eventId]/requests';
-import { cafeOrder } from '../src/components/organiser/ProposeEventView';
 import { endChoices, firstTimes, midnight, startChoices } from '../src/components/organiser/when';
-import { communitiesData } from '../src/data';
+import { changeText } from '../src/components/organiser/ChangeEventView';
+import { shareText } from '../src/components/organiser/shareEvent';
 import { CITY_CAFES } from '../src/data/invented';
+import { skipAhead } from '../src/data/sim/actions';
 import { worldNow } from '../src/data/sim/counter';
 import { postEvent, timeProblem } from '../src/data/sim/rules/communities';
 import { currentWorld } from '../src/data/sim/store';
@@ -33,6 +33,7 @@ const mockRouter = {
   push: jest.fn(),
   back: jest.fn(),
   replace: jest.fn(),
+  dismissTo: jest.fn(),
   canGoBack: () => true,
 };
 let mockParams: Record<string, string> = {};
@@ -119,7 +120,7 @@ describe('13.1 the community page with the organiser tools', () => {
     expect(screen.getByText(/86 members/)).toBeOnTheScreen();
     const tools = within(screen.getByTestId('organiser-tools'));
     for (const [label, pathname] of [
-      ['Post an event', '/organiser/[communityId]/propose'],
+      ['Post an event', '/organiser/[communityId]/post'],
       ['Edit page', '/organiser/[communityId]/edit'],
       ['Announce', '/organiser/[communityId]/announce'],
       ['Manage your events', '/organiser/[communityId]'],
@@ -202,38 +203,7 @@ describe('13.3 and 13.4 announcements', () => {
   });
 });
 
-describe('13.5 Propose an event', () => {
-  it('sends a request the café sees on the counter phone and in Manage café', async () => {
-    await show('13.5 Propose an event', ProposeScreen);
-    expect(screen.getByDisplayValue('November read, first half')).toBeOnTheScreen();
-    await tap('propose-send');
-    const made = part().events.find((e) => e.title === 'November read, first half')!;
-    expect(made.status).toBe('requested');
-    const requests = await communitiesData().requests(made.cafeId);
-    expect(requests?.some((r) => r.eventId === made.id)).toBe(true);
-    expect(mockRouter.replace).toHaveBeenCalledWith({
-      pathname: '/organiser/[communityId]',
-      params: { communityId: 'margin-notes' },
-    });
-  });
-
-  it('greys out times the café is closed', async () => {
-    await show('13.5 Propose an event', ProposeScreen);
-    await tap('pick-start');
-    const sheet = within(screen.getByTestId('pick-sheet'));
-    expect(sheet.getAllByText('Closed').length).toBeGreaterThan(0);
-    expect(sheet.getByText(/Times it is closed cannot be picked/)).toBeOnTheScreen();
-  });
-
-  it('lists the community’s cafés first', () => {
-    const cafes = CITY_CAFES.map((c) => ({ ...c, walkMinutes: 5 }));
-    expect(
-      cafeOrder(cafes as never, ['lantern', JUNIPER])
-        .map((c) => c.id)
-        .slice(0, 2),
-    ).toEqual(['lantern', JUNIPER]);
-  });
-
+describe('13.5 the rule for a run', () => {
   it('a repeating event makes a run the café answers once', async () => {
     await openBoard('13.6 Your events');
     const juniper = CITY_CAFES.find((c) => c.id === JUNIPER)!;
@@ -261,47 +231,93 @@ describe('13.5 Propose an event', () => {
 });
 
 describe('13.6 Your events', () => {
-  it('lists every event with its state, declined last', async () => {
+  it('lists every event, soonest first, with where it stands', async () => {
     await show('13.6 Your events', EventsScreen);
-    expect(screen.getByText(/Accepted · 14 of 20 going/)).toBeOnTheScreen();
-    expect(screen.getByText(/Waiting for Juniper, until/)).toBeOnTheScreen();
-    expect(screen.getByText(/Accepted · 3 people want to join/)).toBeOnTheScreen();
+    expect(screen.getByText('Accepted · 14 of 20 going')).toBeOnTheScreen();
+    expect(screen.getByText(/^Waiting for Juniper, until /)).toBeOnTheScreen();
+    expect(screen.getByText('3 people want to join')).toBeOnTheScreen();
     expect(screen.getByText('Declined by Nightjar')).toBeOnTheScreen();
     const ids = screen
       .getAllByTestId(/^organiser-event-/)
       .map((n) => String(n.props.testID).replace('organiser-event-', ''));
-    expect(ids.at(-1)).toBe('late-reading');
+    // Over or cancelled ones are under all that are still to come.
+    const events = part().events.filter((e) => ids.includes(e.id));
+    const starts = ids.map((id) => Date.parse(events.find((e) => e.id === id)!.startsAt));
+    const coming = starts.filter((at) => at > now());
+    expect(coming).toEqual([...coming].sort((a, b) => a - b));
+    expect(starts.slice(0, coming.length)).toEqual(coming);
+    expect(ids.slice(0, 2)).toEqual(['margin-notes', 'late-reading']);
   });
 
-  it('opens Manage, Approve, and Propose filled in for a declined one', async () => {
+  it('opens the event, who wants to join, and the form again for a declined one', async () => {
     await show('13.6 Your events', EventsScreen);
+    const goes = (pathname: string, more: Record<string, string>) =>
+      expect(mockRouter.push).toHaveBeenLastCalledWith({
+        pathname,
+        params: { communityId: 'margin-notes', ...more },
+      });
     await tap('organiser-event-margin-notes');
-    expect(mockRouter.push).toHaveBeenLastCalledWith({
-      pathname: '/organiser/[communityId]/event/[eventId]',
-      params: { communityId: 'margin-notes', eventId: 'margin-notes' },
-    });
+    goes('/organiser/[communityId]/event/[eventId]', { eventId: 'margin-notes' });
     await tap('organiser-event-womens-reading');
-    expect(mockRouter.push).toHaveBeenLastCalledWith({
-      pathname: '/organiser/[communityId]/event/[eventId]/requests',
-      params: { communityId: 'margin-notes', eventId: 'womens-reading' },
-    });
-    await tap('organiser-event-late-reading');
-    expect(mockRouter.push).toHaveBeenLastCalledWith({
-      pathname: '/organiser/[communityId]/propose',
-      params: { communityId: 'margin-notes', from: 'late-reading' },
-    });
+    goes('/organiser/[communityId]/event/[eventId]', { eventId: 'womens-reading' });
+    await tap('organiser-people-womens-reading');
+    goes('/organiser/[communityId]/event/[eventId]/requests', { eventId: 'womens-reading' });
+    await tap('organiser-again-late-reading');
+    goes('/organiser/[communityId]/post', { from: 'late-reading' });
+    await tap('events-post');
+    goes('/organiser/[communityId]/post', {});
   });
 });
 
 describe('13.7 and 13.9 Manage one event and cancel it', () => {
-  it('shows places, the perk and a door QR that only opens the community', async () => {
-    await show('13.7 Manage one event', ManageScreen);
+  it('shows how many are going, the perk and a door QR that only opens the community', async () => {
+    await show('13.18 Manage one event', ManageScreen);
     expect(screen.getByText('14 of 20 going')).toBeOnTheScreen();
-    expect(screen.getByText('Accepted by Juniper')).toBeOnTheScreen();
+    expect(screen.queryByTestId('manage-on')).toBeNull();
+    // Tickets and who is here are not there yet, and nothing speaks of them.
+    expect(screen.queryByText(/ticket|scan/i)).toBeNull();
     expect(screen.getByText('Juniper gives a double punch at this event.')).toBeOnTheScreen();
     await tap('manage-qr');
     expect(screen.getByTestId('door-qr')).toBeOnTheScreen();
     expect(screen.getByText(/It does not check anyone in/)).toBeOnTheScreen();
+  });
+
+  it('while it is on: until when, and no way to cancel it any more', async () => {
+    await show('13.7 Manage one event, while it is on', ManageScreen);
+    expect(screen.getByText('On now, until 11 pm')).toBeOnTheScreen();
+    expect(screen.queryByTestId('manage-cancel')).toBeNull();
+    expect(screen.queryByText(/ticket|scan|came/i)).toBeNull();
+  });
+
+  it('sent to the café: until when it can answer, and nothing to announce', async () => {
+    await show('13.18 Manage one event, sent to the café', ManageScreen);
+    expect(screen.getByTestId('manage-state')).toHaveTextContent(/^Waiting for Juniper, until /);
+    for (const id of ['manage-announce', 'manage-page', 'manage-qr', 'manage-again']) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
+    expect(screen.getByTestId('manage-change')).toBeOnTheScreen();
+    expect(screen.getByTestId('manage-cancel')).toBeOnTheScreen();
+  });
+
+  it('nobody answered: it says so by itself, and another café can be picked', async () => {
+    await show('13.18 Manage one event, sent to the café', ManageScreen);
+    const event = part().events.find((e) => e.id === 'book-swap')!;
+    await act(async () => skipAhead(Date.parse(event.answerBy!) - now() + 60_000));
+    await settle();
+    expect(screen.getByTestId('manage-state')).toHaveTextContent('No answer from Juniper');
+    expect(screen.queryByTestId('manage-cancel')).toBeNull();
+    await tap('manage-again');
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/organiser/[communityId]/post',
+      params: { communityId: 'margin-notes', from: 'book-swap' },
+    });
+  });
+
+  it('declined: in red words, with another café', async () => {
+    await show('13.18 Manage one event, declined', ManageScreen);
+    expect(screen.getByTestId('manage-state')).toHaveTextContent('Declined by Nightjar');
+    expect(screen.getByTestId('manage-again')).toBeOnTheScreen();
+    expect(screen.queryByTestId('manage-change')).toBeNull();
   });
 
   it('cancels after asking, and everyone going gets a push', async () => {
@@ -312,7 +328,7 @@ describe('13.7 and 13.9 Manage one event and cancel it', () => {
     expect(part().events.find((e) => e.id === 'margin-notes')!.status).toBe('cancelled');
     const pushes = world().inbox.pushes.filter((p) => p.about === 'margin-notes');
     expect(pushes.some((p) => p.body === 'Juniper lost power')).toBe(true);
-    expect(mockRouter.replace).toHaveBeenCalledWith({
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith({
       pathname: '/organiser/[communityId]',
       params: { communityId: 'margin-notes' },
     });
@@ -340,7 +356,7 @@ describe('13.8 Change an event', () => {
   });
 
   it('only places changed: the button says Save and it changes at once', async () => {
-    await openBoard('13.7 Manage one event');
+    await openBoard('13.18 Manage one event');
     mockParams = { communityId: 'margin-notes', eventId: 'margin-notes' };
     await render(<ChangeScreen />);
     await settle();
@@ -351,7 +367,7 @@ describe('13.8 Change an event', () => {
   });
 
   it('never fewer places than people going', async () => {
-    await openBoard('13.7 Manage one event');
+    await openBoard('13.18 Manage one event');
     mockParams = { communityId: 'margin-notes', eventId: 'margin-notes' };
     await render(<ChangeScreen />);
     await settle();
@@ -361,15 +377,74 @@ describe('13.8 Change an event', () => {
   });
 
   it('in the last 3 hours time and café are locked', async () => {
-    await openBoard('13.7 Manage one event');
-    const { setTimeOfDay } = jest.requireActual('../src/data/sim/actions');
-    await setTimeOfDay(19 * 60);
+    await show('13.8 Change an event, less than 3 hours to go', ChangeScreen);
+    expect(screen.getByTestId('change-locked')).toBeOnTheScreen();
+    expect(screen.getByTestId('pick-start').props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByTestId('change-cafe').props.accessibilityState.disabled).toBe(true);
+    // The rest still changes at once.
+    await tap('change-walk-ins');
+    await tap('walk-ins-no');
+    await tap('walk-ins-done');
+    await tap('change-save');
+    expect(part().events.find((e) => e.id === 'margin-notes')!.walkIns).toBe(false);
+  });
+
+  it('another café with a card is asked; one without a card is not', async () => {
+    await openBoard('13.18 Manage one event');
     mockParams = { communityId: 'margin-notes', eventId: 'margin-notes' };
     await render(<ChangeScreen />);
     await settle();
-    expect(screen.getByTestId('change-locked')).toBeOnTheScreen();
-    expect(screen.getByTestId('pick-start').props.accessibilityState.disabled).toBe(true);
+    await tap('change-cafe');
+    await tap('cafe-lantern');
+    expect(screen.getByRole('button', { name: 'Send to Lantern' })).toBeOnTheScreen();
+    expect(screen.getByTestId('change-warning')).toHaveTextContent(
+      /^You changed the café\. Lantern gets a new request and has 48 hours to accept\. The old time and café stand until it does\.$/,
+    );
+    await tap('change-cafe');
+    await tap('cafe-fernhouse');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeOnTheScreen();
+    expect(screen.getByTestId('change-warning')).toHaveTextContent(
+      /^You changed the café\. It changes as soon as you save, and everyone going gets a push\.$/,
+    );
+    // Back at its own café nothing has changed.
+    await tap('change-cafe');
+    await tap('cafe-juniper');
+    expect(screen.queryByTestId('change-warning')).toBeNull();
   });
+
+  it('one that waits for a café goes on as soon as it is at one without a card', () => {
+    const waits = { accepted: false, cafeChanged: true, going: 0, pushes: true };
+    expect(changeText('the café', { name: 'Fernhouse', asked: false }, waits)).toEqual({
+      bold: 'You changed the café.',
+      rest: ' It is on as soon as you save, and people can join.',
+    });
+    // Nothing stands yet, so nothing is said to stand.
+    expect(changeText('the café', { name: 'Grove', asked: true }, waits).rest).toBe(
+      ' Grove gets a new request and has 48 hours to accept.',
+    );
+  });
+
+  it('asks before what was changed is lost', async () => {
+    await show('13.8 Change an event', ChangeScreen);
+    await tap('top-back');
+    expect(screen.getByTestId('leave-sheet')).toBeOnTheScreen();
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+});
+
+it('what a host sends to people never names the café or the time', () => {
+  const words = shareText(
+    {
+      title: 'October read',
+      startsAt: '2026-10-27T16:00:00.000Z',
+      endsAt: '2026-10-27T18:00:00.000Z',
+    },
+    { name: 'Margin Notes' },
+    'Lahore',
+    'https://thecommotion.app/i/ABC',
+  );
+  expect(words).toMatch(/^.+, Margin Notes\. .+, Lahore\. On Commotion\. https:\S+$/);
+  expect(words).not.toMatch(/\d ?pm/);
 });
 
 describe('13.10 to 13.12 Approve people', () => {

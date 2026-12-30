@@ -138,7 +138,7 @@ select is((select concat_ws(' ', p ->> 'starter', p ->> 'guests', p ->> 'until')
 select isnt(pg_temp.page(12, pg_temp.h(1)) ->> 'until', null, 'but for who was in it');
 select is(pg_temp.friends(2) || ', ' || pg_temp.friends(3) || ', ' || pg_temp.friends(9), 'nobody, nobody, nobody', 'and no friend sees her, not one second longer');
 select is(pg_temp.act(4, format('select public.person_page(%L) ->> ''state''', pg_temp.uid(1))), 'open', 'her page stays open for the planned one');
-select pg_temp.do_(1, 'cancel_hangout', pg_temp.p(1));
+select is(pg_temp.do_(1, 'cancel_hangout', pg_temp.p(1)), 'ok', 'she cancels that one');
 select is(pg_temp.act(4, format('select public.person_page(%L) ->> ''state''', pg_temp.uid(1))), 'unavailable', 'and closes with it');
 
 -- Who comes to one that is on now is at the café now too ----------------------------------------------
@@ -204,7 +204,7 @@ select is(pg_temp.act(3, format('select public.report_hangout(%L, ''Something el
 select is(pg_temp.act(4, format('select public.person_page(%L) ->> ''state''', pg_temp.uid(1))), 'unavailable', 'and her page does not open for a man');
 select is(pg_temp.act(5, format('select public.person_page(%L) ->> ''state''', pg_temp.uid(1))), 'open', 'but for a woman');
 select pg_temp.act(1, 'select public.leave_cafe()');
-select pg_temp.do_(1, 'cancel_hangout', (select id from women_planned));
+select is(pg_temp.do_(1, 'cancel_hangout', (select id from women_planned)), 'ok', 'the planned one is cancelled');
 
 -- The line above the map and its list -----------------------------------------------------------------
 -- 20 to 25 start; 26 looks and is verified, 27 is a verified woman, 28 is not verified, 29 a friend of 20 who is not.
@@ -272,7 +272,7 @@ select pg_temp.uid(600 + e.n), pg_temp.uid(950 + e.c), pg_temp.uid(200 + e.cafe)
 select is(pg_temp.act(28, 'select public.hangouts_near()')::jsonb -> 'events' -> 0,
   jsonb_build_object('id', pg_temp.uid(601), 'title', 'Short stories', 'day', private.lahore_date(now()) + 1, 'area', 'Old Town', 'group', 'Old Town', 'community', jsonb_build_object('id', pg_temp.uid(950), 'name', 'Example Readers', 'mark', (select m.mark from public.communities m where m.id = pg_temp.uid(950)))), 'title, day, area and community, and no hour');
 select is((select string_agg(concat_ws(' | ', x.value ->> 'title', x.value ->> 'area', coalesce(x.value ->> 'group', '-')), ', ' order by x.o) from jsonb_array_elements(pg_temp.act(28, 'select public.hangouts_near()')::jsonb -> 'events') with ordinality x(value, o)),
-  'Short stories | Old Town | Old Town, Example Readers | Nowville | -, Example Readers | Old Town | Old Town', 'none for women, of a hidden community, not confirmed or later; and a title or area that says where is not told');
+  'Short stories | Old Town | Old Town, An event by Example Readers | Nowville | -, An event by Example Readers | Old Town | Old Town', 'none for women, of a hidden community, not confirmed or later; and a title or area that says where is not told');
 select is(pg_temp.act(27, 'select public.hangouts_near()')::jsonb -> 'events', '[]', 'a verified person has them on the map');
 
 select * from finish();

@@ -117,6 +117,10 @@ export function useBeingHere(): BeingHere {
   if (last.n !== now.n) now = { ...now, n: last.n, mine: last.mine };
   else if (read !== undefined && read !== now.read) now = { ...now, read, mine: read };
   if (now !== known) setKnown(now);
+  // Whoever holds the phone now may be somebody else.
+  useEffect(() => {
+    if (signedOut) setDone({ mine: null, declined: null, hangout: null });
+  }, [signedOut]);
   const [problem, setProblem] = useState<HereProblem | null>(null);
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
@@ -127,11 +131,12 @@ export function useBeingHere(): BeingHere {
       ? { ...now.mine!, share: false }
       : now.mine;
   const kept = noInternet() && last.hangout?.of === said?.id ? last.hangout : null;
-  const mine = !on
-    ? null
-    : kept && !said!.hangout
-      ? { ...said!, hangout: { ...kept!.is, waiting: 0 } }
-      : said;
+  const mine =
+    !on || signedOut
+      ? null
+      : kept && !said!.hangout
+        ? { ...said!, hangout: { ...kept!.is, waiting: 0 } }
+        : said;
   const { mine: heard } = now;
   useEffect(() => {
     if (heard && !noInternet()) keepHangout(heard);

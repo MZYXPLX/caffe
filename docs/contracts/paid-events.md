@@ -42,7 +42,7 @@ Each is listed again in the pull request under "Choices the owner can change".
 - **Not received.** The first time, the person is told the reason and can send one more proof within 12 hours; the place stays held. A second "Not received", or no new proof in time, and the place goes. After the start, once the person was scanned in, or when the event has become free, "Not received" is only written down: it takes no place, and it still counts as an answer.
 - **Two "Not received" answers stop a person** from holding places at paid events (`CF193`), whether both are at one event or at two. An answer that the host later changed to "Received" does not count. The team can lift it, and sees who gave each answer and how often that host says it.
 - **A host can change "Not received" to "Received"**, at any time, because a transfer can arrive late. If the place is gone and there is room before the start, the person gets it back; otherwise a refund is owed. "Received" cannot be changed.
-- **Organisers do not pay at their own events.** An organiser or co-host of the community who taps Going is going.
+- **Organisers take no place at their own events**, so there is nothing to pay: `CF225 host` (`events-access.md`, "Hosts"). Who becomes a host gives up the places they hold there, by the refund rule, and a proof that is answered with "Received" later gives them no place but a refund.
 - **Walking in from home is paid in the app.** On an event with a price `walk_in` answers `"status": "held"` with `payment`. Once the proof is sent the person is going, `walk_in` is true and the organisers are told who walks in. They can give the place back until the scan. Somebody who just comes to the door is scanned in if walk-ins are on and there is room, and pays the host there, with no payment in the app: also somebody stopped by two "Not received" answers, because at the door the host sees the money. The barista never handles or sees any of it. Attendance, XP and punches do not change with a price.
 - **A proof is deleted 90 days after the event ends**, and with the account when it is erased. The host's payment details, the host's notes and the record of who read the details go at the same time. While a report on a payment is open, they wait. The amounts, the answers and the refunds stay.
 
@@ -57,7 +57,7 @@ The host chooses one, and can add up to 200 characters of their own. Both are sh
 | `until_24h` | Full refund if you cancel at least 24 hours before the start. |
 | `until_start` | Full refund if you cancel before the start. |
 
-Whatever the rule says, a refund is owed when the organisers cancel the event or the team ends it (for a payment whose last proof the host has not refused), and when the person cancels after the time or the café changed since their place was held.
+Whatever the rule says, a refund is owed when the organisers cancel the event or the team cancels it, with `team_cancel_event` or by hiding the community (for a payment whose last proof the host has not refused), and when the person cancels after the time or the café changed since their place was held.
 
 `refund` on a payment is null, or:
 

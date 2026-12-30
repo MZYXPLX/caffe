@@ -4,13 +4,15 @@ The server half of the owner's direction of 23 Dec 2026, section 5 (D125, D126).
 
 **The one rule.** The server never sends where an event is to somebody who is not verified, in any answer, count, text or notification.
 
+Changed by piece 5a (migrations `20270126130000` to `20270126160000`, tests 255 to 259): an event can be at any active café, nothing about a locked event moves with the clock, hosts take no place, and the team can cancel an event.
+
 ## Three answers
 
 `private.event_access(p_user uuid, p_event public.events) returns text` is the only way to ask who may see an event. Every function below asks it.
 
 | Answer | Who | Gets |
 |---|---|---|
-| `full` | A verified person. For a women-only event a verified woman, or a verified organiser. The host café's own staff, whose café it is. | Everything. |
+| `full` | A verified person. For a women-only event a verified woman, or a verified organiser. The own staff of a host café with a card (`has_card`), whose café it is. A café without a card has no staff: who is still on the list of one that lost its card is a guest like any other. | Everything. |
 | `locked` | Everybody else, signed out too, when the event is open to all. An organiser who is not verified, for their own events. | Title, community, day, neighbourhood or city (see `area`), and `"verify": true`. |
 | `none` | Women-only and not a verified woman, an organiser or the host café's staff. A hidden community. An event that was taken back before it was confirmed. | The same as for an event that does not exist. |
 
@@ -30,7 +32,7 @@ Show `locked` as "Verify to see where", and null as "This event isn't available 
   "community": { "id": "uuid", "name": "Margin Notes", "kind": "Book circle", "mark": null },
   "day": "2026-12-31", "area": "Gulberg III",
   "starts_at": "2026-12-31T14:00:00+00:00", "ends_at": "2026-12-31T16:00:00+00:00",
-  "cafe": { "id": "uuid", "brand_id": "uuid", "name": "Grove Coffee", "short_name": "Grove", "area": "Gulberg III", "city": "Lahore", "building": "kiosk", "paint": "olive" },
+  "cafe": { "id": "uuid", "brand_id": "uuid", "name": "Grove Coffee", "short_name": "Grove", "area": "Gulberg III", "city": "Lahore", "building": "kiosk", "paint": "olive", "has_card": true },
   "going": 9, "capacity": 20, "places_left": 11,
   "audience": "open", "approval": false, "perk": "none",
   "walk_ins": true, "walk_in_open": false,
@@ -49,18 +51,42 @@ Locked, and this is all of it:
 }
 ```
 
-- `status` is `confirmed`, `cancelled` or `done`. `day` is the date in Lahore.
+- `status` is `confirmed`, `cancelled` or `done`. `day` is the date in Lahore. `cafe.has_card`: a café with a punch card. Without one `cafe.brand_id` is null as a rule, and there is no counter.
 - `audience` is `open` or `women`. `approval` true: the organisers answer each request. The old kind `adults` is gone, because the whole app is 18 and over; its events became open ones with approval.
 - `walk_in_open`: walk-ins are on, and it is between 30 minutes before the start and the end. Whether there is room is `places_left`.
 - `mine.status`: `none`, `going`, `waitlist` with `position`, `pending`, `declined`, `closed` (a request nobody answered before the start). `walk_in` is true for a place taken with "Walk in".
-- **`area`** is the neighbourhood. For somebody who may not see the café it is the city instead ("Lahore") when the neighbourhood has fewer than two active partner cafés, because there it would say which café it is. Active is `live` with a punch card (`has_card`), as events are only at those: a café without a card, a draft or a café on hold does not count, and neither does one in another city. It is counted each time it is asked, so the same event can say the city today and the neighbourhood tomorrow. Show it as it comes. `private.area_tells(cafe)` decides, for every function, notice and push; a server job that names the neighbourhood of an event asks `private.shown_area(event, access)`.
-- A locked title that names the café or its street is the community's name instead, and so is one that names a neighbourhood with fewer than two active cafés. `private.shown_title(event, access)` gives it.
+- **`area`** is the neighbourhood. For somebody who may not see the café it is the city instead ("Lahore") when the neighbourhood has fewer than two active cafés, because there it would say which café it is. Active is `live`, with or without a punch card, as events can be at all of those; a draft, a café on hold and one in another city do not count. It is counted each time it is asked, so the same event can say the city today and the neighbourhood tomorrow. Show it as it comes. `private.area_tells(cafe)` decides, for every function, notice and push; a server job that names the neighbourhood of an event asks `private.shown_area(event, access)`.
+- **What a title gives away.** A locked title that names the café or its street, or a neighbourhood with fewer than two active cafés, is "An event by Margin Notes" instead. When the community's own name does that too, it is "An event by a community". `private.shown_title(event, access)` gives it, for every list, notice and link; in the middle of a sentence `private.tell` makes it "an event by". The name is found with other capitals, spaces, accents, "&" for "and", with or without a last "s" and the words Café, Coffee, House, Co. A short name of one or two letters counts only as a word of its own. One word of a longer name does not ("Sorrel" for "Sorrel & Rye") unless it is the café's `short_name`.
+
+### Nothing that moves with the clock
+
+Somebody who is not verified reads the title, the community, the day and the area, and nothing that says at what time it is. So for them:
+
+- An event is on until the end of its day in Lahore, also when it is over: it stays in the lists, with `"status": "confirmed"` and the button Verify. The next day it is `done` and gone. One that runs past midnight is over with its first day.
+- Lists are sorted by day; within a day the full ones by their start, then the locked ones by the community's name. Sort locked ones no other way in the app.
+- `mine` has no `position` and is never `closed`. `my_rsvps` has no position either, and `rsvp_cancel` answers only `{"status": "cancelled"}`, with `refund` where there is one.
+- Going, asking and walking in answer `CF164` before anything that the time decides. Giving a place back works until the end of the day.
+- An announcement about an event that says a time ("doors at 7") waits for the verification, as one that says where.
+- `community_board` counts up to yesterday, because a scan says that an event is on. The export has `day`, and `starts_at` null.
+- A title that has a time in it stays as it was written, and an organiser who is not verified reads the times of their own events in `organiser_events`.
+
+`private.shown_state`, `private.shown_place` and `private.event_over`, each with what `event_access` said, are what a new function asks in place of `event_state`, `my_place` and `ends_at <= now()`.
+
+### Hosts
+
+The organiser and the co-hosts of a community take no place at its events.
+
+- `rsvp_going` and `walk_in` answer `CF225 host`. A host who is not verified gets `CF164` first, and a man who runs an event for women `P0002`, as before.
+- `button` is null in `event_page` and `event_button`, also when the event is cancelled; `organiser` is true. The page has "Manage this event" there. A host who is not verified has `verify`, as everybody.
+- They are not in `going`, `places_left`, `event_shown_going` or `attended`. Somebody who became a host after an event was a guest at it.
+- Who becomes a host gives up every place, spot and request at the community's events that have not started: the waitlist moves, and a payment is settled by the refund rule, as when they give it back. A trigger on `community_roles` does it, also for an account that is put back. The migration did it once for who was a host then.
+- At the counter nothing has changed yet: a host who is scanned at their own event is recorded as before, and is in no number above.
 
 ### Functions
 
 | Function | Who | |
 |---|---|---|
-| `community_events(p_community_id uuid default null)` | anyone, signed out too | Confirmed events that are not over, the soonest first: of one community, or of all. |
+| `community_events(p_community_id uuid default null)` | anyone, signed out too | Confirmed events that are not over, by day (see "Nothing that moves with the clock"): of one community, or of all. |
 | `event_page(p_event_id uuid)` | anyone, signed out too | One event, or null: not available to you. It is the whole screen in one request. Full ones also have `description`, `button`, `cancelled`, `organisers` (`name`, `role`), `organiser` (the person is one), `shown` (as `event_shown_going`), `show_name` (`show`, `asked`: the person's own answer) and in `cafe` `address`, `lat`, `lon`, `punches`; since 24 Dec 2026 also `here`, `attended`, `staff` and `next` (`communities.md`, "The page"). Locked ones have only `button` as well: `{"kind": "verify"}`. |
 | `my_events()` | signed in | The events the person has a place at, waits for or asked to join, not over yet. Someone who is not verified gets theirs locked. |
 | `event_button(p_event_id uuid)` | signed in | As before, with `approval`, `walk_ins`, `walk_in_open` and `verify`. Null: not available. Locked: only `verify`, `status`, `mine` and `button`. |
@@ -94,8 +120,9 @@ A refusal is an error. Decide by the code and by `details`.
 | `CF171` | `not_on` | Walk-ins open 30 minutes before the start and close at the end. |
 | `CF013` | `full` | No place left. |
 | `CF015` | `declined` | The organisers could not give this person a place. |
+| `CF225` | `host` | They run this event, so they take no place at it. |
 
-Going, waiting, asking and walking in at a women-only event answer `P0002` to anybody who is not a verified woman, a verified man and the event's own organiser too. Only an organiser or co-host of it who is not verified gets `CF164`, as at every event. `CF011`, `CF012`, `CF014`, `CF016` to `CF018` are as before.
+Going, waiting, asking and walking in at a women-only event answer `P0002` to anybody who is not a verified woman, a verified man and a man who runs it too. Only an organiser or co-host of it who is not verified gets `CF164`, as at every event. `CF011`, `CF012`, `CF014`, `CF016` to `CF018` are as before.
 
 What only an owner or an organiser may ask answers `42501` for no event and for an event that is not theirs, in the same words: `owner_event_perk`, `owner_set_event_perk`, `owner_answer_event` and `event_join_requests`. `event_page`, `event_button`, `owner_event_request` and `owner_event_run` answer null for both.
 
@@ -109,11 +136,11 @@ What only an owner or an organiser may ask answers `42501` for no event and for 
 
 ### Announcements
 
-`community_announcements` leaves out those about a women-only event for whom it is not available. For somebody who is not verified, an announcement that gives away the café of any of the community's events (its name, its street, or its neighbourhood where that has fewer than two active cafés) has `"text": null, "verify": true`.
+`community_announcements` leaves out those about a women-only event for whom it is not available. For somebody who is not verified, an announcement that gives away the café of any of the community's events (its name, its street, or its neighbourhood where that has fewer than two active cafés), or that is about an event and says a time, has `"text": null, "verify": true`. Say "It says where or when an event is" there.
 
 ### The community board
 
-`community_board` answers each person with the events they may know of. A verified woman's board counts every attendance. Everybody else's is counted, and ranked, without women-only events. `cafes` is empty for a person who is not verified. A closed season keeps both.
+`community_board` answers each person with the events they may know of. A verified woman's board counts every attendance. Everybody else's is counted, and ranked, without women-only events. For a person who is not verified `cafes` is empty and today is not counted yet. A closed season keeps both.
 
 `going_count(events)`, `places_left(events)` and `perk(events)` are the server's alone: the app reads these numbers in `event_page` and the lists.
 
@@ -143,6 +170,20 @@ A reviewer in whose scope the person is, or an admin.
 `p_note`, 1 to 300 characters, says why. It is kept with who and when in `private.verification_changes`, reviewers read it (also in `verification_request`, as `changes`), and the person never does. `P0002 not_found`: no verified person, or outside the reviewer's scope. `22023 note`. `55000 no_change`: that is the answer already.
 
 **Their places.** Taken back: every place, spot and request at events that are not over is given up, and the waitlist moves. Corrected to not a woman: the same for women-only events. Attendance that a barista recorded stays, with its XP. The person is told that something was changed, never what the note says. Notices that say where an event is are deleted from their list.
+
+### Events, for the team
+
+Admins only (`42501` otherwise).
+
+| Function | |
+|---|---|
+| `team_events(p_query text default '', p_without_card boolean default false, p_offset integer default 0)` | `{"total": 12, "events": [...]}`, 50 at a time: what is on or to come, the soonest first, then what was, the last first. `p_query` looks in the title, the community and the café. `p_without_card`: only at cafés without a card. A request that the hosts took back is not in it. |
+| `team_event(p_event_id uuid)` | One, with more. `P0002 not_found`. |
+| `team_cancel_event(p_event_id uuid, p_reason text, p_whole_run boolean default false)` | `{"cancelled": ["uuid", ...]}`. With `p_whole_run` all of the run that are not over, also ones before this one. |
+
+An item: `id`, `title`, `state` (`requested`, `confirmed`, `done`, `cancelled`, `declined`, `lapsed`), `community` (`id`, `name`), `cafe` (`id`, `name`, `area`, `city`, `has_card`), `starts_at`, `ends_at`, `going`, `capacity`, `price` in rupees or null, `run_left` (null for an event on its own, else how many of the run can still be cancelled), `hosts` (`id`, `name`, `role`) and `by_team`. `team_event` adds `description`, `audience`, `approval`, `walk_ins`, `address`, `waitlist`, `asking`, `paying`, `run` (`id`, `starts_at`, `state`, `going`) and `cancelled` (`at`, `by_team`, `by_id`, `by`, `reason`) or null.
+
+**Cancelling.** The reason has 1 to 300 characters (`22023 reason`). Guests get the notice they get when a host cancels, places that somebody is paying for end at once, and who paid is owed the money as when a host cancels (`paid-events.md`). The hosts are told once, with the reason. On the page `cancelled.by` is "Commotion", and `cancelled.reason` is for the hosts only: it can name the café, or who complained. `55000 no_change`: it is cancelled already, by whoever. `CF011 not_open`: it is over. Who did it and why is in `private.team_cancellations`; `team_hide_community` writes there too.
 
 ## Every way an event's café could reach a client
 

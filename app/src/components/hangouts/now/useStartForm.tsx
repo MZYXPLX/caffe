@@ -7,12 +7,16 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import {
+  checkInData,
   dataNow,
   HANGOUT_LIMITS,
   hangoutsData,
   START_NOW_FIRST,
   useExplore,
   useVerification,
+  type CheckIn,
+  type HangoutAnswer,
+  type HangoutPage,
   type HangoutRefusal,
   type MapCafe,
   type Place,
@@ -44,6 +48,8 @@ type Form = {
   titleError: string | null;
   /** "Start now" was tapped: should no answer come, theirs may be on all the same. */
   tried: boolean;
+  /** No answer came, and nobody could say since whether theirs is on. */
+  unsure: boolean;
   /** The check-in the server says is over. */
   over: string | null;
 };
@@ -54,6 +60,7 @@ const fresh = (n: number | null): Form => ({
   womenOnly: false,
   titleError: null,
   tried: false,
+  unsure: false,
   over: null,
 });
 
@@ -116,18 +123,46 @@ export function useStartForm({
     if (started) open.current(started);
   }, [started]);
 
+  const isOn = (checkIn: CheckIn, id: string) => {
+    hangoutStarted(checkIn);
+    haptics.success();
+    AccessibilityInfo.announceForAccessibility(hangoutOnText(checkIn));
+    show(id);
+  };
+  /**
+   * After a try without an answer: whether theirs is on all the same. It opens then, whatever was changed
+   * since. Nothing else can be tapped meanwhile. Throws when nobody can say; the next try asks first.
+   */
+  const foundOn = async (): Promise<boolean> => {
+    hangoutsData().refresh();
+    const found = await checkInData().mine();
+    set({ unsure: false });
+    if (!found?.hangout) return false;
+    isOn(found, found.hangout.id);
+    return true;
+  };
+
   const start = () => {
     if (!mine) return;
     set({ titleError: null, tried: true });
+    const what = { id: form.id, checkInId: mine.id, title, people, womenOnly };
     void act(
-      () => hangoutsData().startNow({ id: form.id, checkInId: mine.id, title, people, womenOnly }),
+      // Null: it was on already, and is open.
+      async (): Promise<HangoutAnswer<HangoutPage | null>> => {
+        if (form.unsure && (await foundOn())) return { ok: true, data: null };
+        try {
+          return await hangoutsData().startNow(what);
+        } catch (error) {
+          set({ unsure: true });
+          if (await foundOn()) return { ok: true, data: null };
+          throw error;
+        }
+      },
       (page) => {
+        if (!page) return;
         const until = page.until ?? mine.until;
         const hangout = { id: page.id, title: page.title, waiting: page.waiting ?? 0 };
-        hangoutStarted({ ...mine, until, hangout });
-        haptics.success();
-        AccessibilityInfo.announceForAccessibility(hangoutOnText({ until }));
-        show(page.id);
+        isOn({ ...mine, until, hangout }, page.id);
       },
       ({ reason, until, hangoutId }) => {
         if (reason === 'not_here') set({ over: mine.id });
@@ -149,6 +184,7 @@ export function useStartForm({
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={`${title}. Change the title`}
+        disabled={busy}
         onPress={() => setWriting(title)}
         style={styles.title}
         testID="start-title"
@@ -169,6 +205,7 @@ export function useStartForm({
             icon={Minus}
             label="Fewer people"
             off={people <= HANGOUT_LIMITS.least}
+            busy={busy}
             onPress={() => set({ people: people - 1 })}
             testID="start-fewer"
           />
@@ -176,6 +213,7 @@ export function useStartForm({
             icon={Plus}
             label="More people"
             off={people >= HANGOUT_LIMITS.most}
+            busy={busy}
             onPress={() => set({ people: people + 1 })}
             testID="start-more"
           />
@@ -189,6 +227,7 @@ export function useStartForm({
               key={String(only)}
               accessibilityRole="radio"
               accessibilityState={{ checked: womenOnly === only }}
+              disabled={busy}
               onPress={() => {
                 if (womenOnly === only) return;
                 haptics.light();
@@ -306,12 +345,15 @@ function Step({
   icon,
   label,
   off,
+  busy,
   onPress,
   testID,
 }: {
   icon: LucideIcon;
   label: string;
   off: boolean;
+  /** Something is on its way: it does nothing, and looks the same. */
+  busy: boolean;
   onPress: () => void;
   testID: string;
 }) {
@@ -320,7 +362,7 @@ function Step({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: off }}
-      disabled={off}
+      disabled={off || busy}
       onPress={() => {
         haptics.light();
         onPress();

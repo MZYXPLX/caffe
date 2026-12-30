@@ -130,7 +130,7 @@ create function pg_temp.given() returns table (name text, n integer, v text) lan
     ('p_problem', 1, 'no_refund'), ('p_problem', 2, 'Something else'), ('p_prompt', 1, 'talk_about'), ('p_reaction', 1, 'heart'), ('p_reason', 1, 'Something else'), ('p_refund_rule', 1, 'until_24h'),
     ('p_refund_text', 1, 'Money back.'), ('p_short_title', 1, 'Example'), ('p_slug', 1, 'example'), ('p_state', 1, 'approved'), ('p_step', 1, 'seen'), ('p_switch', 1, 'events'),
     ('p_tag', 1, 'Books'), ('p_text', 1, 'Good beans'), ('p_title', 1, 'Example'), ('p_token', 1, 'ExponentPushToken[example]'), ('p_version', 1, private.app_terms_version()),
-    ('p_visibility', 1, 'private'), ('p_whatsapp', 1, ''), ('p_path', 1, 'example.jpg'), ('p_role', 1, 'organiser'), ('p_role', 2, 'co-host'), ('p_platform', 1, 'android'), ('p_building', 1, 'kiosk'),
+    ('p_visibility', 1, 'private'), ('p_whole_run', 1, 'false'), ('p_without_card', 1, 'false'), ('p_offset', 1, '0'), ('p_whatsapp', 1, ''), ('p_path', 1, 'example.jpg'), ('p_role', 1, 'organiser'), ('p_role', 2, 'co-host'), ('p_platform', 1, 'android'), ('p_building', 1, 'kiosk'),
     ('p_paint', 1, 'brick'), ('p_params', 1, '{"goal": 4, "before_minutes": 720}'),
     ('p_hours', 1, (select jsonb_object_agg(d, '[["12:00", "00:00"]]'::jsonb)::text from unnest(array['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) d)), ('p_shares', 1, '[]'), ('p_loses', 1, '{}'),
     ('p_starts_at', 1, pg_temp.at_day(3, time '19:00')::text), ('p_ends_at', 1, pg_temp.at_day(3, time '21:00')::text)

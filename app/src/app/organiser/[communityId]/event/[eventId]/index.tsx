@@ -19,10 +19,12 @@ import {
   useMayCharge,
 } from '../../../../../data';
 import { readAgain } from '../../../../../data/useData';
+import { needsCafe } from '../../../../../components/organiser/OrganiserEventsView';
+import { failedText } from '../../../../../lib/connection';
 import { useVerifyGate } from '../../../../../lib/verify/gate';
 
 export default function ManageEventScreen() {
-  const { view, loaded, now, params, go, swap, back } = useOrganiserRoute<{
+  const { view, loaded, now, params, go, swap, back, events } = useOrganiserRoute<{
     eventId: string;
     cancel?: string;
   }>();
@@ -69,6 +71,8 @@ export default function ManageEventScreen() {
           : null
       }
       paid={paid}
+      again={needsCafe(event, view.events, now)}
+      onAgain={() => go('/organiser/[communityId]/post', { from: eventId })}
       onPrice={() => go('/organiser/[communityId]/event/[eventId]/price', { eventId })}
       onPayments={() => go('/organiser/[communityId]/event/[eventId]/payments', { eventId })}
       showCancel={asking}
@@ -92,6 +96,7 @@ export default function ManageEventScreen() {
       onCancelClose={() => setAsking(false)}
       onCancel={async (reason, scope) => {
         setCancelling(true);
+        setError(null);
         try {
           const result = await communitiesData().cancelEvent(eventId, reason, scope);
           if (!result.ok) return setError(refusalText(result.reason));
@@ -100,7 +105,9 @@ export default function ManageEventScreen() {
           if (paid > 0) {
             return swap('/organiser/[communityId]/event/[eventId]/payments', { eventId });
           }
-          swap('/organiser/[communityId]');
+          events();
+        } catch {
+          setError(failedText('It was not cancelled. Try again.'));
         } finally {
           setCancelling(false);
         }

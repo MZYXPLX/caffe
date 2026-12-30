@@ -8,7 +8,7 @@ import EventScreen from '../src/app/communities/event/[id]';
 import OrganiserEventsScreen from '../src/app/organiser/[communityId]';
 import ManageEventScreen from '../src/app/organiser/[communityId]/event/[eventId]';
 import ApproveScreen from '../src/app/organiser/[communityId]/event/[eventId]/requests';
-import ProposeEventScreen from '../src/app/organiser/[communityId]/propose';
+import PostEventScreen from '../src/app/organiser/[communityId]/post';
 import { EventRequest } from '../src/components/staff/EventRequest';
 import { communitiesData, dataSource } from '../src/data';
 import { weekHoursOf } from '../src/data/live/eventLife';
@@ -92,6 +92,7 @@ const mockRouter = {
   push: jest.fn(),
   back: jest.fn(),
   replace: jest.fn(),
+  dismissTo: jest.fn(),
   canGoBack: () => true,
 };
 let mockParams: Record<string, string> = {};
@@ -520,7 +521,11 @@ describe('the organiser', () => {
     answers.organiser_events = () =>
       ok([item({ state: 'declined', decline_reason: 'We are closed then' })]);
     await show(OrganiserEventsScreen, { communityId: ROOM });
-    expect(screen.getByText('Declined by Grove Coffee. We are closed then')).toBeOnTheScreen();
+    expect(screen.getByText('Declined by Grove Coffee')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /^Pick another café for/ })).toBeOnTheScreen();
+    await show(ManageEventScreen, { communityId: ROOM, eventId: EVENT });
+    expect(screen.getByTestId('manage-state')).toHaveTextContent('Declined by Grove Coffee');
+    expect(screen.getByText('We are closed then')).toBeOnTheScreen();
   });
 
   it('posts an event with its price in one call, and says a refusal in the screen’s words', async () => {
@@ -588,9 +593,9 @@ describe('the organiser', () => {
     });
     expect(called('post_event')[1]).toMatchObject({ p_price: null });
     answers.post_event = () => no('22023', 'cafe_closed');
-    await show(ProposeEventScreen, { communityId: ROOM, title: 'Poems' });
+    await show(PostEventScreen, { communityId: ROOM, title: 'Poems', cafe: CAFE });
     expect(screen.queryByText(/push/)).toBeNull();
-    await tap('propose-send');
+    await tap('post-send');
     expect(
       screen.getByText('Grove Coffee is closed then. Pick a time inside its hours.'),
     ).toBeOnTheScreen();
@@ -608,7 +613,8 @@ describe('the organiser', () => {
 
     await show(ManageEventScreen, { communityId: ROOM, eventId: EVENT, cancel: '1' });
     expect(screen.getByTestId('manage-qr')).toBeOnTheScreen();
-    expect(screen.getByText('Grove Coffee has not set an event perk.')).toBeOnTheScreen();
+    // No perk, no word about it.
+    expect(screen.queryByText(/perk|double punch/)).toBeNull();
     expect(screen.queryByText(/push/)).toBeNull();
     await fireEvent.press(screen.getByText('All that are left'));
     await tap('cancel-confirm');

@@ -145,7 +145,7 @@ describe('an organiser', () => {
   });
 
   it('is told when the words name the café, and by which of them', async () => {
-    await openBoard('13.7 Manage one event');
+    await openBoard('13.18 Manage one event');
     const about = { cafeId: 'juniper' };
     const warned = (text: string) => simCommunities.textWarnings(TONIGHT, text, about);
     expect(await warned("Upstairs at Juniper's")).toEqual(['cafe']);

@@ -45,6 +45,8 @@ export type HangoutNowProps = {
   title: string | null;
   until: string | null;
   womenOnly: boolean;
+  /** They have friends, so somebody was told. */
+  told: boolean;
   /** Who waits for an answer, the first who asked first. */
   waiting: readonly HangoutPerson[];
   /** Who is coming, in the order they were accepted. */
@@ -53,8 +55,10 @@ export type HangoutNowProps = {
   full: boolean;
   busy: boolean;
   error: string | null;
-  /** "I've left" did not get through. */
+  /** "I've left" did not get through, or their check-in could not be read. */
   problem: HereProblem | null;
+  /** Their check-in is known: before that "I've left" is grey. */
+  canLeave: boolean;
   /** What stands for the words while nothing is known. */
   outline: ReactNode;
   /** Preview only: the card put away. */
@@ -260,10 +264,12 @@ function Words({
   title,
   until,
   womenOnly,
+  told,
   waiting,
   guests,
   error,
   problem,
+  canLeave,
   busy,
   onBack,
   onChat,
@@ -295,11 +301,13 @@ function Words({
           ]
         : []
       : [
-          womenOnly
-            ? "We've told your friends who are verified women."
-            : "We've told your friends.",
+          !told
+            ? null
+            : womenOnly
+              ? "We've told your friends who are verified women."
+              : "We've told your friends.",
           "We'll tell you when someone asks.",
-        ]
+        ].filter(Boolean)
     : onChat && !chatClosed
       ? ['The chat stays open for a day from the start.']
       : [];
@@ -352,7 +360,7 @@ function Words({
             size="compact"
             label="I've left"
             accessibilityLabel="I've left. This ends your hangout"
-            disabled={busy}
+            disabled={busy || !canLeave}
             onPress={onLeave}
             testID="hangout-now-left"
           />

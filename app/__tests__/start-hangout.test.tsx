@@ -3,7 +3,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { Text } from 'react-native';
+import { AppState, Text } from 'react-native';
 
 import ExploreScreen from '../src/app/(tabs)/explore';
 import CafeScreen from '../src/app/(tabs)/explore/cafe/[id]';
@@ -11,7 +11,7 @@ import HomeScreen from '../src/app/(tabs)/home';
 import HangoutNowScreen from '../src/app/hangouts/now';
 import { ExploreStateProvider } from '../src/components/explore/selection';
 import { sceneAt, sceneOn } from '../src/components/home/HomeScene';
-import { dataSource } from '../src/data';
+import { dataSource, type StartNow } from '../src/data';
 import { AYESHA, HIRA_PAGE, OMAR_PAGE } from '../src/data/invented';
 import { setTimeOfDay } from '../src/data/sim/actions';
 import { MINE_NOW, mineNow } from '../src/data/sim/boards/hangouts';
@@ -199,11 +199,94 @@ describe('Start a hangout (21.27)', () => {
       return done;
     });
     await tap('start-now');
-    if (view.getPathname() !== '/hangouts/now') await tap('start-now');
     spy.mockRestore();
-    expect(new Set(ids).size).toBe(1);
+    expect(ids).toHaveLength(1);
     expect(view.getPathname()).toBe('/hangouts/now');
     expect(own()).toHaveLength(1);
+  });
+
+  describe('when the answer is lost', () => {
+    /**
+     * A server that tells nothing by itself, as the real one: `starts` got there, no answer came, and only
+     * reading the check-in says that one is on.
+     */
+    let restore = () => {};
+    afterEach(() => restore());
+    function silent({ arrives = true } = {}) {
+      const { hangouts, checkIn } = dataSource();
+      const { mine } = checkIn;
+      const server = { starts: [] as StartNow[], reading: async () => {} };
+      const spies = [
+        jest.spyOn(hangouts, 'startNow').mockImplementation(async (what) => {
+          server.starts.push(what);
+          throw new Error('The answer was lost');
+        }),
+        jest.spyOn(checkIn, 'mine').mockImplementation(async () => {
+          await server.reading();
+          const is = await mine();
+          const [first] = server.starts;
+          if (!is || !first || !arrives) return is;
+          return { ...is, hangout: { id: first.id, title: first.title, waiting: 0 } };
+        }),
+      ];
+      restore = () => spies.forEach((spy) => spy.mockRestore());
+      return server;
+    }
+
+    it('asks at once whether it is on, and opens it', async () => {
+      const view = await board('21.27 Start a hangout now');
+      const server = silent();
+      await tap('start-now');
+      expect(server.starts).toHaveLength(1);
+      expect(view.getPathname()).toBe('/hangouts/now');
+      expect(screen.getByText('Your hangout is on')).toBeOnTheScreen();
+    });
+
+    it('lets nothing else be tapped until it knows', async () => {
+      const view = await board('21.27 Start a hangout now');
+      const server = silent({ arrives: false });
+      let know = () => {};
+      server.reading = () => new Promise<void>((resolve) => (know = resolve));
+      await tap('start-now');
+      for (const id of ['start-now', 'start-title', 'start-more', 'start-fewer', 'start-women'])
+        expect(screen.getByTestId(id)).toBeDisabled();
+      server.reading = async () => {};
+      await act(async () => know());
+      await settle();
+      expect(screen.getByTestId('start-now')).toBeEnabled();
+      expect(view.getPathname()).toBe('/explore');
+    });
+
+    it('keeps everything when it did not get there', async () => {
+      const view = await board('21.27 Start a hangout now');
+      const server = silent({ arrives: false });
+      await tap('start-more');
+      await tap('start-women');
+      await tap('start-now');
+      expect(view.getPathname()).toBe('/explore');
+      expect(screen.getByTestId('start-error')).toHaveTextContent('Could not start it. Try again.');
+      expect(screen.getByText('Up to 4 people')).toBeOnTheScreen();
+      expect(screen.getByTestId('start-women')).toBeChecked();
+      await tap('start-now');
+      expect(server.starts).toHaveLength(2);
+      expect(server.starts[1]).toEqual(server.starts[0]);
+    });
+
+    it('asks before it sends another choice, and opens the one that is on', async () => {
+      const view = await board('21.27 Start a hangout now');
+      const server = silent();
+      server.reading = async () => {
+        throw new Error('No answer either');
+      };
+      await tap('start-now');
+      expect(view.getPathname()).toBe('/explore');
+      expect(screen.getByTestId('start-error')).toBeOnTheScreen();
+      await tap('start-women');
+      server.reading = async () => {};
+      await tap('start-now');
+      expect(server.starts).toMatchObject([{ womenOnly: false }]);
+      expect(view.getPathname()).toBe('/hangouts/now');
+    });
   });
 
   it('says that the check-in is over, and offers to check in again', async () => {
@@ -316,6 +399,24 @@ describe('Your hangout is on (21.28 to 21.31)', () => {
     expect(screen.getByText('Your hangout is on')).toBeOnTheScreen();
   });
 
+  it('puts the card away with the answer, before anything is read again', async () => {
+    await board('21.30 Somebody asks to join');
+    const { hangouts } = dataSource();
+    const spy = jest.spyOn(hangouts, 'answer').mockImplementation(async (id, personId) => {
+      const is = (await hangouts.requests(id))!;
+      const [asks, waiting] = [
+        is.waiting.filter((one) => one.id === personId),
+        is.waiting.filter((one) => one.id !== personId),
+      ];
+      return { ok: true, data: { ...is, waiting, guests: [...is.guests, ...asks] } };
+    });
+    await tap('ask-accept');
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+    expect(screen.queryByTestId('hangout-now-ask')).toBeNull();
+    expect(screen.getByText(/ is coming$/)).toBeOnTheScreen();
+  });
+
   it('has nobody to let in once every place is taken', async () => {
     await board('21.31 Everybody you wanted is coming, and one more asks');
     expect(screen.getByText('Hira and 1 other are coming')).toBeOnTheScreen();
@@ -332,6 +433,42 @@ describe('Your hangout is on (21.28 to 21.31)', () => {
     expect(view.getPathname()).toBe('/explore');
     expect(checkIns()).toHaveLength(0);
     expect(stillOn()).toHaveLength(0);
+  });
+
+  it("keeps I've left grey until the check-in is known, and says when it cannot be read", async () => {
+    Object.assign(AppState, { currentState: 'active' });
+    await openBoard('21.31 You accepted them');
+    let fail = (_: Error) => {};
+    const spy = jest
+      .spyOn(dataSource().checkIn, 'mine')
+      .mockImplementation(() => new Promise((_, reject) => (fail = reject)));
+    await show(`/hangouts/now?id=${MINE_NOW}`);
+    expect(screen.getByText('Hira is coming')).toBeOnTheScreen();
+    expect(screen.getByTestId('hangout-now-left')).toBeDisabled();
+    expect(screen.queryByTestId('check-in-error')).toBeNull();
+    await act(async () => fail(new Error('No answer')));
+    await settle();
+    expect(screen.getByTestId('hangout-now-left')).toBeDisabled();
+    expect(screen.getByTestId('check-in-error')).toHaveTextContent(
+      'Could not read your check-in. Trying again.',
+    );
+    spy.mockRestore();
+    // Asked again while the screen shows.
+    await settle(21_000);
+    expect(screen.getByTestId('hangout-now-left')).toBeEnabled();
+    expect(screen.queryByTestId('check-in-error')).toBeNull();
+  });
+
+  it('says that friends were told only to somebody who has friends', async () => {
+    const view = await board('21.28 Your hangout is on');
+    expect(screen.getByTestId('hangout-now-lines')).toHaveTextContent(/^We've told your friends\./);
+    await view.unmount();
+    const spy = jest.spyOn(dataSource().friends, 'list').mockResolvedValue([]);
+    await board('21.28 Your hangout is on');
+    expect(screen.getByTestId('hangout-now-lines')).toHaveTextContent(
+      /^We'll tell you when someone asks\.$/,
+    );
+    spy.mockRestore();
   });
 
   it('says that it is over when it ends while the screen is open', async () => {
