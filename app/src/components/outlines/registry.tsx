@@ -134,7 +134,7 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   'owner/[cafeId]/reviews/[reviewId]/report': {
     'the review to report': () => <OwnerReportOutline />,
   },
-  profile: { 'your profile': () => <ProfileOutline /> },
+  profile: { 'your settings': () => <ProfileOutline /> },
   'profile/blocked': { 'who you blocked': () => <BlockedOutline /> },
   'profile/delete/index': { 'what you have': () => <DeleteAccountOutline /> },
   'profile/delete/confirm': { 'which sign-in to use': () => <DeleteConfirmOutline /> },

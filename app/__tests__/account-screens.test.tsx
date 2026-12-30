@@ -89,9 +89,9 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe('Profile (7.3, 7.4)', () => {
+describe('Settings (7.3, 7.4)', () => {
   it('changes a notification switch at once', async () => {
-    await open('7.3 Profile and settings', '/profile');
+    await open('7.3 Settings', '/profile');
     expect(screen.getByTestId('toggle-punches')).toBeChecked();
     expect(screen.getByTestId('toggle-events')).toBeChecked();
     await press('toggle-events');
@@ -104,40 +104,41 @@ describe('Profile (7.3, 7.4)', () => {
   });
 
   it('greys the switches while the phone shows no notifications, with a way to turn them on', async () => {
-    await open('7.3 Profile, notifications off on the phone', '/profile');
+    await open('7.3 Settings, notifications off on the phone', '/profile');
     expect(screen.getByTestId('toggle-punches')).toBeDisabled();
     await press('phone-settings');
     expect(screen.getByTestId('toggle-punches')).toBeEnabled();
   });
 
-  it('leads to friends (D128)', async () => {
-    await open('7.3 Profile and settings', '/profile');
-    await press('profile-friends');
-    expect(screen.getByText('Friends screen')).toBeOnTheScreen();
+  it('has no row that moved to Your page, and no phone number', async () => {
+    await open('7.3 Settings', '/profile');
+    expect(screen.queryByTestId('profile-friends')).toBeNull();
+    expect(screen.queryByTestId('profile-page')).toBeNull();
+    expect(screen.queryByTestId('profile-change-photo')).toBeNull();
+    expect(screen.queryByTestId('profile-phone')).toBeNull();
+    expect(screen.getByRole('header', { name: 'Settings' })).toBeOnTheScreen();
   });
 
-  it('picks a home neighbourhood', async () => {
-    await open('7.3 Profile and settings', '/profile');
-    expect(screen.getByLabelText('Home neighbourhood, Gulberg III')).toBeOnTheScreen();
+  it('picks a home area', async () => {
+    await open('7.3 Settings', '/profile');
+    expect(screen.getByLabelText('Home area, Gulberg III')).toBeOnTheScreen();
     await press('profile-area');
     const other = screen.getAllByRole('radio').find((r) => !r.props.accessibilityState.checked)!;
     const name = String(other.props.accessibilityLabel);
     await fireEvent.press(other);
     await settle();
-    expect(screen.getByLabelText(`Home neighbourhood, ${name}`)).toBeOnTheScreen();
+    expect(screen.getByLabelText(`Home area, ${name}`)).toBeOnTheScreen();
   });
 
-  it('sends a new photo through the check, and keeps the old one meanwhile', async () => {
-    await open('7.3 Profile and settings', '/profile');
-    expect(screen.getByText('AR', { includeHiddenElements: true })).toBeOnTheScreen();
-    expect(screen.getByLabelText('Verified. You can join events and hangouts')).toBeOnTheScreen();
-    await press('profile-change-photo');
-    expect(screen.getByText('Verify screen, picture')).toBeOnTheScreen();
+  it('keeps the way to the person\u2019s own check', async () => {
+    await open('7.3 Settings', '/profile');
+    await press('profile-verify');
+    expect(screen.getByText(/Verify screen/)).toBeOnTheScreen();
   });
 
   it('hands over the person\u2019s own data', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
-    await open('7.3 Profile and settings', '/profile');
+    await open('7.3 Settings', '/profile');
     await press('profile-export');
     const { message } = share.mock.calls[0]![0] as { message: string };
     expect(message).toContain('Name: Ayesha Rana');
@@ -145,15 +146,15 @@ describe('Profile (7.3, 7.4)', () => {
     expect(message).not.toContain('Hira');
   });
 
-  it('shows how they sign in, with their own address, and adds Apple', async () => {
-    const view = await open('7.3 Profile and settings', '/profile');
-    expect(await screen.findByText('ayesha.rana@example.com')).toBeOnTheScreen();
+  it('adds Apple, and shows no address anywhere', async () => {
+    const view = await open('7.3 Settings', '/profile');
+    expect(screen.queryByText(/@/)).toBeNull();
     await press('profile-add-sign-in');
     expect(view.getPathname()).toBe('/profile/sign-ins');
     expect(screen.queryByTestId('continue-google')).toBeNull();
     await press('continue-apple');
     expect(await screen.findByText('Apple is connected.')).toBeOnTheScreen();
-    expect(screen.getByText('Email hidden')).toBeOnTheScreen();
+    expect(screen.queryByText(/@|Email/)).toBeNull();
     expect(screen.queryByTestId('continue-apple')).toBeNull();
     // Both on: nothing is left to add.
     await act(async () => router.back());
@@ -162,7 +163,7 @@ describe('Profile (7.3, 7.4)', () => {
   });
 
   it('opens the same account with the sign-in that was added, and never a new one', async () => {
-    await open('7.3 Profile and settings', '/profile/sign-ins');
+    await open('7.3 Settings', '/profile/sign-ins');
     await press('continue-apple');
     await screen.findByText('Apple is connected.');
     const people = currentWorld()!.auth.accounts.length;
@@ -173,7 +174,7 @@ describe('Profile (7.3, 7.4)', () => {
   });
 
   it('says so when that sign-in has an account of its own', async () => {
-    await openBoard('7.3 Profile and settings');
+    await openBoard('7.3 Settings');
     await simSignInWith('apple');
     await playAsCustomer('ayesha');
     await renderRouter(app, { initialUrl: '/profile/sign-ins' });
@@ -184,7 +185,7 @@ describe('Profile (7.3, 7.4)', () => {
   });
 
   it('shows an owner their café, and opens it', async () => {
-    const view = await open('7.4 Profile, a café owner', '/profile');
+    const view = await open('7.4 Settings, a café owner', '/profile');
     await fireEvent.press(await screen.findByText('Manage Grove Coffee'));
     await settle();
     expect(view.getPathname()).toBe('/owner/grove-coffee');
@@ -203,7 +204,7 @@ describe('Profile (7.3, 7.4)', () => {
   });
 
   it('says so where the server has none of it yet, and makes nothing up', async () => {
-    await openBoard('7.3 Profile and settings');
+    await openBoard('7.3 Settings');
     jest.spyOn(dataSource().account, 'settings').mockResolvedValue(null);
     jest.spyOn(dataSource().account, 'exportData').mockResolvedValue(null);
     await renderRouter(app, { initialUrl: '/profile' });
@@ -223,6 +224,7 @@ describe('Delete account (7.5 to 7.7)', () => {
     expect(screen.getByText(/punch cards, with \d+ punch/)).toBeOnTheScreen();
     expect(screen.getByText(/ready at Lantern/)).toBeOnTheScreen();
     expect(screen.queryByText(/XP/)).toBeNull();
+    expect(screen.getByText('Your friends, and your chats with them')).toBeOnTheScreen();
     expect(screen.getByTestId('delete-next')).toBeDisabled();
     await press('delete-understood');
     await press('delete-next');
@@ -430,7 +432,7 @@ describe('Help (7.10)', () => {
 
 describe('Ask for notifications (18.3)', () => {
   it('keeps both buttons below the part that scrolls, so a small phone never cuts them', async () => {
-    await openBoard('7.3 Profile and settings');
+    await openBoard('7.3 Settings');
     await renderRouter(app, { initialUrl: '/ask-notifications' });
     await settle();
     const scrolls = (from: ReturnType<typeof screen.getByTestId>) => {
@@ -445,7 +447,7 @@ describe('Ask for notifications (18.3)', () => {
   });
 
   it('is due after the first punch, counts as asked, and turns them on', async () => {
-    await openBoard('7.3 Profile and settings');
+    await openBoard('7.3 Settings');
     expect(await dataSource().account.askDue()).toBe(false);
     await playAsCustomer(HIRA.id);
     expect(await dataSource().account.askDue()).toBe(true);
@@ -460,10 +462,10 @@ describe('Ask for notifications (18.3)', () => {
 
 describe('360px wide with the largest text', () => {
   it.each([
-    ['7.3 Profile and settings', '/profile', 'Delete my account'],
+    ['7.3 Settings', '/profile', 'Delete my data and account'],
     ['7.5 Delete account, what goes', '/profile/delete', 'Keep my account'],
     ['7.6 Delete account, make sure it is you', '/profile/delete/confirm', 'Keep my account'],
-    ['7.3 Profile, add another sign-in', '/profile/sign-ins', 'Add another sign-in'],
+    ['7.3 Settings, add another sign-in', '/profile/sign-ins', 'Add another sign-in'],
     ['7.7 Delete account, done', '/profile/delete/done', 'Close'],
     ['7.8 Notifications', '/notifications', 'Mark all as read'],
     ['7.10 Help', '/profile/help', 'Message the Commotion team'],

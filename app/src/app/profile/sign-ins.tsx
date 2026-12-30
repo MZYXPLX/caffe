@@ -21,7 +21,7 @@ export default function SignInsScreen() {
   return (
     <FormScreen
       testID="sign-ins"
-      title="Profile"
+      title="Settings"
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
     >
       <Heading accessibilityRole="header">Add another sign-in</Heading>
