@@ -2,6 +2,18 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 30 Dec 2026, PM 15 (piece 3b: Home, Your page and Settings)
+
+- **Merged:** the server ([#320](https://github.com/MZYXPLX/caffe/pull/320)), the screens ([#324](https://github.com/MZYXPLX/caffe/pull/324): Settings [#318](https://github.com/MZYXPLX/caffe/pull/318), pages [#321](https://github.com/MZYXPLX/caffe/pull/321), Home [#322](https://github.com/MZYXPLX/caffe/pull/322), joined [#323](https://github.com/MZYXPLX/caffe/pull/323), flows [#325](https://github.com/MZYXPLX/caffe/pull/325), looks [#326](https://github.com/MZYXPLX/caffe/pull/326) and [#327](https://github.com/MZYXPLX/caffe/pull/327)), and a check of the app's very first start ([#319](https://github.com/MZYXPLX/caffe/pull/319)). All 29 flows passed at the first try on the last commit; the first full run had five failures.
+- **The second look paid off again:** a helper who had not built the server part found that numbers that move every day tell a friend that somebody was out yesterday, and that the hidden leaderboard let anybody watch a person's XP move at a scan. Both are closed.
+- **What the flows found in the app:** on Android no photo could be dragged on Edit your page, and a punch card opened at its café offered the route instead of "Show my card".
+- **What the pictures found:** words broken in the middle at the largest text, and on a short phone the choice of pile under the buttons.
+- **Test database:** `20270124100000` to `20270124130000`; counts the same before and after; tried with two invented people, rolled back.
+- **Preview:** update group `4c01a7ba`, from `1bd06241`.
+- **Mind this:** two runs of `android-flows.yml` on one branch cancel each other, also a push during a run. Pictures get a branch of their own.
+- **Cost:** about 2,500,000 helper tokens (server 293,000, leak review 330,000, Home 226,000, pages 209,000, Settings and first start 181,000, joining 353,000, flows 222,000, pictures of Home and Settings 353,000, of the pages 329,000), as the tool counted them.
+- **Handover:** to a fresh PM for piece 4. See `STATUS.md`, "Current task", and `pm-15-handover.md` in the shared notes.
+
 ## 30 Dec 2026, PM 14 (piece 3a: check in and friends at a café)
 
 - **Merged:** the server ([#308](https://github.com/MZYXPLX/caffe/pull/308)), the screens ([#313](https://github.com/MZYXPLX/caffe/pull/313): check in [#311](https://github.com/MZYXPLX/caffe/pull/311), Friends and Messages [#309](https://github.com/MZYXPLX/caffe/pull/309), [#310](https://github.com/MZYXPLX/caffe/pull/310)), the six fixes of piece 2 ([#306](https://github.com/MZYXPLX/caffe/pull/306)), and the steady tap-through ([#312](https://github.com/MZYXPLX/caffe/pull/312)). All 26 flows passed; flow 25 at its second run, after it learned to scroll past "Omar is here".

@@ -23,7 +23,7 @@ One at a time. What each holds and when it is done: `LAUNCH-FLOWS.md`, "The piec
 - [ ] 1 What is broken: the video, counter mode, the cut-off button, the first real notification
 - [x] 2 Cafés with or without a punch card (30 Dec 2026)
 - [x] 3a Check in and friends at a café (30 Dec 2026; the check with two real phones is on the owner's final list)
-- [ ] 3b Home, Your page, Settings
+- [x] 3b Home, Your page, Settings (30 Dec 2026)
 - [ ] 4 Hangouts
 - [ ] 5a Posting events at any café
 - [ ] 5b Tickets and the door

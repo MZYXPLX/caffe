@@ -19,22 +19,23 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Current task
 
-**PM 14, 30 Dec 2026: piece 3a, check in and friends at a café, is done:** on `main`, on the test database and in a preview. **Next: piece 3b, Home, Your page and Settings.** Its brief is in the handover note; a fresh PM starts it.
+**PM 15, 30 Dec 2026: piece 3b, Home, Your page and Settings, is done:** on `main`, on the test database and in a preview. **Next: piece 4, hangouts.** Brainstorm sends its brief; a fresh PM starts it.
 
 | Piece | Pull requests |
 |---|---|
-| 2, cafés with or without a punch card | [#293](https://github.com/MZYXPLX/caffe/pull/293), [#295](https://github.com/MZYXPLX/caffe/pull/295), [#296](https://github.com/MZYXPLX/caffe/pull/296) (server, D158 to D160), [#305](https://github.com/MZYXPLX/caffe/pull/305) (screens), [#306](https://github.com/MZYXPLX/caffe/pull/306) (six small fixes), [#294](https://github.com/MZYXPLX/caffe/pull/294), [#298](https://github.com/MZYXPLX/caffe/pull/298) |
-| 3a, the server: check in, who sees it, reviews and visits without a card (D161, `contracts/check-in.md`, `PRIVACY-CHECK-IN.md` as a draft) | [#308](https://github.com/MZYXPLX/caffe/pull/308) |
-| 3a, the screens: check in, friends on the map and at a café, Friends and Messages in the new look | [#313](https://github.com/MZYXPLX/caffe/pull/313), which holds [#309](https://github.com/MZYXPLX/caffe/pull/309), [#310](https://github.com/MZYXPLX/caffe/pull/310) and [#311](https://github.com/MZYXPLX/caffe/pull/311) |
-| The tap-through made steady: Android's opening animation could get stuck, and every tap then took 10 seconds | [#312](https://github.com/MZYXPLX/caffe/pull/312) |
+| 2, cafés with or without a punch card (D158 to D160) | [#293](https://github.com/MZYXPLX/caffe/pull/293), [#295](https://github.com/MZYXPLX/caffe/pull/295), [#296](https://github.com/MZYXPLX/caffe/pull/296), [#305](https://github.com/MZYXPLX/caffe/pull/305), [#306](https://github.com/MZYXPLX/caffe/pull/306), [#294](https://github.com/MZYXPLX/caffe/pull/294), [#298](https://github.com/MZYXPLX/caffe/pull/298) |
+| 3a, check in and friends at a café (D161, `contracts/check-in.md`) | [#308](https://github.com/MZYXPLX/caffe/pull/308) (server), [#313](https://github.com/MZYXPLX/caffe/pull/313) (screens), [#312](https://github.com/MZYXPLX/caffe/pull/312) (steady tap-through), [#314](https://github.com/MZYXPLX/caffe/pull/314), [#316](https://github.com/MZYXPLX/caffe/pull/316) |
+| 3b, the server: two piles of photos, the numbers on a page, what Home asks, who sees a picture (D162, `contracts/people.md`, `contracts/home.md`, `PRIVACY-CHECK-IN.md` as a draft) | [#320](https://github.com/MZYXPLX/caffe/pull/320) |
+| 3b, the screens: Home, Your page and other people's pages, Settings | [#324](https://github.com/MZYXPLX/caffe/pull/324), which holds [#318](https://github.com/MZYXPLX/caffe/pull/318), [#321](https://github.com/MZYXPLX/caffe/pull/321), [#322](https://github.com/MZYXPLX/caffe/pull/322), [#323](https://github.com/MZYXPLX/caffe/pull/323), [#325](https://github.com/MZYXPLX/caffe/pull/325), [#326](https://github.com/MZYXPLX/caffe/pull/326) and [#327](https://github.com/MZYXPLX/caffe/pull/327) |
+| A check of the app's very first start, once in each full run | [#319](https://github.com/MZYXPLX/caffe/pull/319) |
 
-**Not there yet, on purpose:** a café's small sheet opened from Friends and Home (3b), the hangouts line above the map and "your hangout is on, it ends too" (4), "Verify to join" (5a), the event screen's own look (5b), "Is this your café?" (hidden until there is a WhatsApp number).
+**Not there yet, on purpose:** the hangouts line above the map, "your hangout is on" on Home and at "I've left", the switch for friends' hangouts (4), "Verify to join" (5a), the ticket and the event screen's own look (5b; until then "Ticket" opens the event's page), help on WhatsApp and "Is this your café?" (hidden until there is a number).
 
-**Two small faults, found on the way:** a chat could jump away from the newest message when a sheet came or went while the phone was busy, mended in [PR #314](https://github.com/MZYXPLX/caffe/pull/314); and the app's very first start had become slower since it opens on the map, mended in [PR #316](https://github.com/MZYXPLX/caffe/pull/316). The streets are now drawn once into an image each, those on screen first. On 6 emulators, 36 first starts each: the longest standstill went from 858 to 550 ms, the map with its cafés comes after 2.0 s instead of 2.8 s, for 16 to 21 MB more memory (about double that is expected on a 1,080 px phone). Not measured on a real phone. The 550 ms that are left come from the rest of the first screen.
+**How fast it starts:** after [PR #316](https://github.com/MZYXPLX/caffe/pull/316) the longest standstill at the first start is 550 ms on an emulator. Not measured on a real phone.
 
 **A small job for later:** flow `26-find-a-cafe` is unsteady on the simulated iPhone. It failed at three different places, also on `main` before PR #316 ([run 52699812375](https://github.com/MZYXPLX/caffe/actions/runs/52699812375)), and passed one time in three on that branch. Settle it before piece 7, which checks everything on both phones.
 
-**A new PM starts here.** PM 14 hands over after this piece: its steps had grown to 300,000 tokens. Besides this page, the note `pm-14-handover.md` in Brainstorm's shared notes folder has the brief of 3b in short and how the work ran.
+**A new PM starts here.** PM 15 hands over after this piece. Besides this page, the note `pm-15-handover.md` in Brainstorm's shared notes folder says how the work ran.
 
 **The boards** are on the owner's computer, in `C:/Claude Shenanigans/commotion-launch-designs` (`INDEX.md` first). They are approved, but private until the owner says the official sheet may be saved: do not copy boards or pictures into this repository. Where a board and `LAUNCH-FLOWS.md` disagree on behaviour, the flows win; on looks, the board wins.
 
@@ -47,7 +48,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 | 1 | The verification video, the way out of counter mode, the cut-off button on 18.3, the first real notification | 1.5 to 3 hours |
 | 2, done | Cafés with or without a punch card, opening on Explore, page, search, list, "Show my card" | 4 to 5 |
 | 3a, done | Check in, friends at a café, reviews and visits at a café without a card | 3 |
-| 3b | Home, Your page, Settings | 2 to 3 |
+| 3b, done | Home, Your page, Settings | 5 |
 | 4 | Hangouts now and planned, the line above the map | 4 to 5 |
 | 5a | Posting events at any café, the Communities tab | 3 |
 | 5b | Tickets, the door, by hand, double punch, the ranking | 4 to 5 |
@@ -57,7 +58,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 ### For the owner's final review
 
 On their own phone:
-- A new verification video (Profile, the row about their check) is sent without the app closing. If it fails, the next opening of "Verify it's you" offers "Copy the report", and it is fixed then.
+- A new verification video (Home, your initials, the gear, the row about their check) is sent without the app closing. If it fails, the next opening of "Verify it's you" offers "Copy the report", and it is fixed then.
 - Whether the first notification came (29 Dec, 1:28 pm UTC, 6:28 pm in Lahore).
 - What needs two real phones: a scan, friends, a shared punch, a chat; a check-in: one phone checks in, the other sees it, and stops seeing it after "I've left" (tried on the test server with two invented accounts); later a hangout that starts now, a ticket at the door.
 - A friend's code read by the camera, with the light on; vibration; how smooth the map feels with friends on it.
@@ -80,6 +81,18 @@ Choices made while building, which they can change:
 - Without a photo a person is one letter. Your friend code is on pure white, so that cameras read it. A closed hangout chat leaves the list.
 - "Check in" on a café's full page goes back to the map, where the question comes.
 - Distances from an hour's walk on are in a straight line, in whole kilometres.
+- The numbers on somebody else's page (visits, cafés, events, hangouts) move once a week, on Monday morning. On your own page they count up to yesterday. With daily numbers a friend could see that you were out yesterday although you chose "Not now".
+- After the check-ins are deleted (30 days) the app still remembers how many visits a person made and which cafés they have been to, without a day or time. Only they can ask for it, and it goes with the account.
+- Small pictures of people in rows show the picture checked by video, or initials. Photos of the piles show only on the page.
+- Photos people already had: the first three are in Coffee, the rest in Activities.
+- A page shows the area in general ("Gulberg"), never "Gulberg III".
+- Several friends out: Home shows who checked in last, and "1 more friend is out".
+- An event counts as "tonight" on Home from that morning until it ends.
+- On the first day Home shows the nearest café, also for somebody who came with a community's invite.
+- A friend's page has a "Message" button at the foot; the board has none.
+- "Only people in your hangouts" for your page still lets your friends open it, and the screen says so.
+- With location off a punch card offers "Show my card", because the code works without location; the café's sheet offers Route.
+- The people's leaderboard no longer answers the app. XP and seasons go on counting, and it can be opened again. The communities' ranking is not touched.
 - **Double punch at an event:** the first 3 drinks of each guest (piece 5b).
 
 ### For the one native build, near the end
@@ -123,9 +136,9 @@ Everything of piece 1 is merged and on the owner's phone ([PR #275](https://gith
 - **iPhone** ([PR #258](https://github.com/MZYXPLX/caffe/pull/258), [PR #267](https://github.com/MZYXPLX/caffe/pull/267)): it builds, starts and goes back by a swipe on a simulated iPhone, and the keyboard, sheets and lists of times stay clear of the island and the home bar. All 25 flows have passed there since 24 Dec, see below. Apple's review rules are compared with the app in `STORE-LISTINGS.md`.
 - **Chat stays at the newest message** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): closing the keyboard could leave the list one keyboard too high. The cause is proved by tests that run the library's own code, and flow 17 passed 3 of 3. Not tried on an iPhone.
 
-**The test database, `caffe-dev`,** has every migration up to `20270123130000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. Four of its 43 cafés have no punch card since 30 Dec, so that asking for one can be tried; a card is given back in the admin, on the café's page. The two Vault secrets and the owner's word list are in since 25 Dec.
+**The test database, `caffe-dev`,** has every migration up to `20270124130000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. Four of its 43 cafés have no punch card since 30 Dec, so that asking for one can be tried; a card is given back in the admin, on the café's page. The two Vault secrets and the owner's word list are in since 25 Dec.
 
-**The owner's phone** can take update group `f53093b6` from `main` (30 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
+**The owner's phone** can take update group `4c01a7ba` from `main` (30 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
 
 **Open work**
 
