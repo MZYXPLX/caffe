@@ -110,7 +110,8 @@ export function CardRow({
 }) {
   const { brand, slots, punches } = card;
   const area = brandAreas(brand);
-  const rule = [cardRule(card), area].filter(Boolean).join(' · ');
+  // With large text it breaks after the dot, not before it.
+  const rule = [cardRule(card), area].filter(Boolean).join('\u00a0· ');
   return (
     <Row
       first={first}

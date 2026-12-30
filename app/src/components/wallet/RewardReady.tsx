@@ -175,7 +175,8 @@ export function RewardReady({
       ready={!saved}
       title={rewardHeading(reward.item, brand)}
       onClose={onClose}
-      more={why ? WHY : 0}
+      // Not while it is only being checked: the café would move when the answer comes.
+      more={(saved ? offline : closed) ? WHY : 0}
       footer={
         <>
           {directions.failed ? <ErrorLine text={DIRECTIONS_ERROR} testID="route-error" /> : null}

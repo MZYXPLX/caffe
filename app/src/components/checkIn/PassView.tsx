@@ -32,7 +32,7 @@ import { useLargeText } from '../ui/textScale';
 import { ChangingCode } from './PassCode';
 
 /** The board draws its street 1.35 times the map's size, on a phone 390 wide; smaller under large text and on a short phone. */
-const STREET = { scale: 1.35 / 390, icon: 96, ground: 88 / 112, small: 0.65 };
+const STREET = { scale: 1.35 / 390, icon: 96, ground: 88 / 112, underLarge: 0.65, short: 0.55 };
 /** The words over the dimmed code have the tile's room; the line over the frame says it at full size. */
 const ON_CODE_MAX = 1.4;
 
@@ -103,7 +103,8 @@ export function PassView({
   const { width, height } = useWindowDimensions();
   const pad = { paddingHorizontal: screenGutter(width) };
   /** With large text or on a short phone the café is smaller, so that the card under it stays in view. */
-  const size = useLargeText() || height < frame.room ? STREET.small : 1;
+  const large = useLargeText();
+  const size = height < frame.room ? STREET.short : large ? STREET.underLarge : 1;
   // Brighter while a live code shows; back as it expires, closes or the app goes away.
   useBrightScreen(!expired);
   const { cafe, card } = pass;
