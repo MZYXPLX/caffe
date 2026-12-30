@@ -214,7 +214,7 @@ $$, 'every table is closed and has row security');
 select is_empty($$
   select p.proname from pg_proc p
    where p.pronamespace = 'private'::regnamespace
-     and p.proname in ('may_open_page', 'blocked_between', 'person_tag', 'shown_photos', 'write_people_report', 'answer_people_reports', 'my_people_data', 'page_season')
+     and p.proname in ('may_open_page', 'blocked_between', 'person_tag', 'shown_photos', 'write_people_report', 'answer_people_reports', 'my_people_data', 'page_numbers')
      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
 $$, 'and so are the helpers');
 

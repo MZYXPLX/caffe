@@ -58,7 +58,7 @@ insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.ui
 insert into public.cafes (id, brand_id, name, location, area, city, status, has_card)
 select pg_temp.uid(200 + n), pg_temp.uid(200), 'Example ' || n, extensions.st_point(74.34 + n * 0.01, 31.51, 4326)::extensions.geography, 'Gulberg III', 'Lahore', 'live', n <> 4
   from generate_series(1, 5) n;
-insert into public.cafe_staff (id, cafe_id, display_name, role) select pg_temp.uid(210 + n), pg_temp.uid(200 + n), 'Barista', 'barista' from generate_series(1, 5) n;
+insert into public.cafe_staff (id, cafe_id, display_name, role) select pg_temp.uid(210 + n), pg_temp.uid(200 + n), 'Barista', 'barista' from unnest(array[1, 2, 3, 5]) n;
 create sequence pg_temp.windows;
 create function pg_temp.scan(cafe integer, p_at timestamptz, p_method text default 'pass', p_undone boolean default false, p_event integer default null) returns uuid language sql as $$
   insert into public.visits (user_id, cafe_id, staff_id, drinks, method, code_window, created_at, undone_at, undone_staff_id, event_id)

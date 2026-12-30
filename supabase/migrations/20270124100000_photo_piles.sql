@@ -48,22 +48,27 @@ as $$
    where p.user_id = p_person and p.removed_at is null and (p_all or not private.photo_held(p.id))
 $$;
 
--- A row about a person: their first photo is the first of the page.
+-- A row about a person: their first photo is the first of the page. In plpgsql, which keeps its plan
+-- (20270116100000_load_fixes.sql).
 create or replace function private.person_tag(p_viewer uuid, p_person uuid)
 returns jsonb
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-  select jsonb_build_object('id', p_person, 'name', private.first_name(p_person),
-           'initials', private.initials(private.customer_name(p_person)),
-           'photo', case when private.may_open_page(p_viewer, p_person) then (
-             select p.path from private.page_photos p
-              where p.user_id = p_person and p.removed_at is null
-                and (p_viewer = p_person or not private.photo_held(p.id))
-              order by p.pile = 'activities', p.position, p.id limit 1) end)
-   where private.is_person(p_person)
+begin
+  if not private.is_person(p_person) then
+    return null;
+  end if;
+  return jsonb_build_object('id', p_person, 'name', private.first_name(p_person),
+    'initials', private.initials(private.customer_name(p_person)),
+    'photo', case when private.may_open_page(p_viewer, p_person) then (
+      select p.path from private.page_photos p
+       where p.user_id = p_person and p.removed_at is null
+         and (p_viewer = p_person or not private.photo_held(p.id))
+       order by p.pile = 'activities', p.position, p.id limit 1) end);
+end;
 $$;
 
 create or replace function public.my_page()

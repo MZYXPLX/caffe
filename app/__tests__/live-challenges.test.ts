@@ -167,6 +167,7 @@ beforeEach(() => {
   mockVisits = [visit('v-1', '2026-12-10T05:00:00Z'), visit('v-2', '2026-12-14T03:12:00Z')];
   mockAnswers = {
     my_events: ok([]),
+    my_home: ok({ area: null, event: null, first_day: false }),
     my_challenges: ok(list([card(), fresh, paid], 80)),
     challenge_detail: ok(null),
     explore_map: ok([]),

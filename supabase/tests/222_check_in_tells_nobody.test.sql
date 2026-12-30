@@ -372,10 +372,12 @@ select pg_temp.look('yes');
 select is((select string_agg(distinct c.who || ', ' || c.name, E'\n') from pg_temp.changes('review', 'yes') c), 'a friend, friends_at_cafes', 'now her friend is told, and nobody else');
 -- As it was before the review of this work: the hour in a review. And her visit as one of yesterday, which counts.
 create or replace function private.day_only(p_at timestamptz) returns timestamptz language sql stable set search_path = '' as $$ select p_at $$;
-update private.check_ins k set created_at = k.created_at - interval '1 day', ends_at = k.ends_at - interval '1 day' where k.user_id = pg_temp.her() and k.left_at is null;
+-- Both of hers at Juniper: the second there on one day is no second visit.
+update private.check_ins k set created_at = k.created_at - interval '1 day', ends_at = k.ends_at - interval '1 day', left_at = k.left_at - interval '1 day' where k.user_id = pg_temp.her();
 select pg_temp.look('it would show');
 select matches(pg_temp.hours('review', 'it would show'), 'cafe_reviews.reviews.created_at', 'an hour in a review would fail this test');
 select ok(exists (select 1 from pg_temp.changes('review', 'it would show') c where c.who = 'signed out' and c.name = 'explore_map' and c.value = '13'), 'and so would a visit that counts at once');
+select ok(exists (select 1 from pg_temp.changes('review', 'it would show') c where c.who = 'a friend' and c.name = 'person_page'), 'also on her page');
 
 select * from finish();
 rollback;

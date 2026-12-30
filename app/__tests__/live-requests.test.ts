@@ -159,6 +159,11 @@ const answers: Record<string, unknown> = {
   'rpc/communities_meet_at': {},
   'rpc/community_more': { meets_at: [], past: [] },
   'rpc/my_events': [EVENT_ITEM],
+  'rpc/my_home': {
+    area: null,
+    event: { ...EVENT_ITEM, hosting: false, place: null },
+    first_day: false,
+  },
   'rpc/event_page': EVENT_ITEM,
   'rpc/my_community_request': null,
   'rpc/community_announcements': [],

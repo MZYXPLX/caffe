@@ -98,7 +98,7 @@ begin
   foreach q in array array[
     'select jsonb_agg(to_jsonb(x)) from public.explore_cafes(''Thereville'') x', 'select public.explore_map(''Thereville'')',
     format('select public.cafe_page(%L)', pg_temp.uid(201)), format('select public.cafe_reviews(%L)', pg_temp.uid(201)),
-    format('select public.person_page(%L)', pg_temp.uid(1)), 'select public.my_friends()', 'select public.my_data()',
+    format('select public.person_page(%L)', pg_temp.uid(1)), 'select public.my_friends()', 'select public.my_data()', 'select public.my_home()',
     'select public.my_check_in()', 'select public.my_chats()', 'select public.my_blocked_people()',
     format('select public.owner_cafe(%L)', pg_temp.uid(201)), format('select public.community_more(%L)', pg_temp.uid(400)),
     'select jsonb_agg(to_jsonb(x)) from public.communities_meet_at() x',
@@ -120,8 +120,8 @@ select is((select string_agg(a.n || ' ' || a.what, ', ') from asked a
 select cmp_ok((select count(*) from asked a where a.answer !~ '^[0-9A-Z]{5}( |$)' and a.answer <> 'null'), '>', 40::bigint, 'most of them did answer');
 select is((select string_agg(p.oid::regprocedure::text, ', ' order by p.proname) from pg_proc p
             where p.pronamespace = 'public'::regnamespace and p.prosrc like '%private.check_ins%'
-              and p.proname not in ('check_in', 'share_check_in', 'leave_cafe', 'my_check_in', 'friends_at_cafes', 'my_data')), null,
-  'and no other public function reads the check-ins at all');
+              and p.proname not in ('check_in', 'share_check_in', 'leave_cafe', 'my_check_in', 'friends_at_cafes', 'my_data', 'my_home')), null,
+  'and no other public function reads the check-ins at all: my_home only asks whether the caller has one');
 select is((select count(*) from pg_publication_tables t where t.tablename = 'check_ins'), 0::bigint, 'they are not sent out live either');
 
 -- ---------------------------------------------------------------------------

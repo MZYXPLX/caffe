@@ -39,7 +39,8 @@ select pg_temp.uid(500 + n), pg_temp.uid(400), pg_temp.uid(201), title, now() + 
 
 select is(pg_temp.home(4), '{"area": null, "event": null, "first_day": true}'::jsonb, 'somebody new');
 insert into public.event_rsvps (event_id, user_id, status) select pg_temp.uid(500 + e), pg_temp.uid(n), 'going' from unnest(array[1, 2, 3]) n, unnest(array[1, 2, 3, 5]) e;
-insert into public.event_rsvps (event_id, user_id, status) values (pg_temp.uid(504), pg_temp.uid(2), 'going'), (pg_temp.uid(504), pg_temp.uid(1), 'going'), (pg_temp.uid(505), pg_temp.uid(6), 'waitlist');
+insert into public.event_rsvps (event_id, user_id, status, queued_at) values
+  (pg_temp.uid(504), pg_temp.uid(2), 'going', null), (pg_temp.uid(504), pg_temp.uid(1), 'going', null), (pg_temp.uid(505), pg_temp.uid(6), 'waitlist', now());
 select is(pg_temp.short(2), 'For women', 'the next one she goes to: not one that is over, only asked for or cancelled');
 select is(pg_temp.short(1), 'Chess night', 'one that somebody may not see is not there, also with a place in it');
 select is(pg_temp.short(5), 'For women, hosting', 'an organiser: the next one of their community');
