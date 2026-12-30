@@ -18,7 +18,7 @@ function event(
     id,
     title: id,
     community: { id: by, name: by },
-    cafe: { ...dayOnlyCafe('Gulberg III', 'corner'), id: 'grove', name: 'Grove Coffee' },
+    cafe: { ...dayOnlyCafe('Gulberg III'), id: 'grove', name: 'Grove Coffee' },
     startsAt: new Date(from).toISOString(),
     endsAt: new Date(from + hours * 3_600_000).toISOString(),
     phase: 'upcoming',

@@ -1,6 +1,6 @@
 // Who may know of an event, and who may be at it, as the server has it
 // (docs/contracts/events-access.md). Pure: it reads the world and changes nothing.
-import { dayOf, endOfDay, eventBy, namesPlace } from '../../eventDay';
+import { dayOf, endOfDay, eventBy, namesPlace, saysTime } from '../../eventDay';
 import { CITY, CITY_CAFES } from '../../invented';
 import type { TextWarning } from '../../communityTypes';
 import type { SimCommunityEvent, World } from '../types';
@@ -102,7 +102,14 @@ export function stillComing(
   return now < Date.parse(access === 'full' ? event.endsAt : endOfDay(event.startsAt));
 }
 
-/** Whether an announcement names a café of one of the community's events. */
+/** Whether an announcement, where it is about an event, says its time, or a café of the community. */
+export const announcementTells = (
+  world: World,
+  { communityId, eventId, text }: { communityId: string; eventId: string | null; text: string },
+): boolean =>
+  (eventId !== null && saysTime(text)) || announcementSaysWhere(world, communityId, text);
+
+/** Whether a text of a community names a café of one of its events. */
 export function announcementSaysWhere(world: World, communityId: string, text: string): boolean {
   const { events } = world.communities;
   const cafes = new Set(events.filter((e) => e.communityId === communityId).map((e) => e.cafeId));

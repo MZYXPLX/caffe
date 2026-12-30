@@ -31,6 +31,24 @@ export const dayOnlyCafe = (area: string): Cafe => ({
   city: '',
 });
 
+const CLOCK = String.raw`([01]?\d|2[0-3])`;
+const BEFORE = 'at|from|by|until|till|around';
+const NUMBERS = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve';
+/** The ways a text says a time, as private.says_time has them on the server. */
+const TIMES = [
+  String.raw`(^|[^0-9a-z])${CLOCK}([:.][0-5]\d)? ?(am|pm|a\.m|p\.m|o.?clock)([^a-z]|$)`,
+  String.raw`(^|[^0-9:.])${CLOCK}:[0-5]\d(\D|$)`,
+  String.raw`\b(${BEFORE}) ${CLOCK}([:.][0-5]\d)?([^0-9a-z]|$)`,
+  String.raw`\b(${BEFORE}) (half past |quarter (past|to) )?(${NUMBERS})\b`,
+  String.raw`\b(noon|midday|midnight)\b`,
+].map((times) => new RegExp(times));
+
+/** Whether a text says at what time something is. */
+export const saysTime = (text: string): boolean => {
+  const plainly = text.normalize('NFKC').toLowerCase();
+  return TIMES.some((times) => times.test(plainly));
+};
+
 /** Letters and digits only, so "Grove Coffee's" is still Grove Coffee. */
 const plain = (text: string) =>
   ` ${text
