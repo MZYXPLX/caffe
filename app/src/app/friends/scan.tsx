@@ -1,4 +1,4 @@
-// Scan a friend's code (D128): the camera, then what the code did.
+// Scan a friend's code (7.44): the camera, then what the code did.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
@@ -10,8 +10,6 @@ import { SignInGate } from '../../components/SignInGate';
 import { friendsData } from '../../data';
 import { useAuth } from '../../lib/auth';
 import { FRIENDS_PATH, MY_FRIEND_CODE_PATH, SCAN_FRIEND_PATH } from '../../lib/friends';
-
-const TITLE = "Scan a friend's code";
 
 export default function ScanFriendScreen() {
   const router = useRouter();
@@ -33,7 +31,7 @@ export default function ScanFriendScreen() {
   }, [read, status, add]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace(FRIENDS_PATH as Href));
-  const top = <PeopleTop title={TITLE} onBack={back} />;
+  const top = <PeopleTop close onBack={back} />;
   if (status !== 'signedIn') {
     return (
       <PeopleScreen top={top} testID="friend-scan-off">
@@ -50,6 +48,7 @@ export default function ScanFriendScreen() {
         outcome={outcome}
         top={top}
         onAgain={clear}
+        onClose={clear}
         onRetry={() => scan(last.current || (read ?? ''))}
       />
     );
@@ -59,7 +58,7 @@ export default function ScanFriendScreen() {
     <FriendCamera
       onRead={scan}
       onBack={back}
-      onMyCode={() => router.push(MY_FRIEND_CODE_PATH as Href)}
+      onMyCode={() => router.replace(MY_FRIEND_CODE_PATH as Href)}
       off={camera ?? false}
       codes={friendsData().simulatedCodes}
     />

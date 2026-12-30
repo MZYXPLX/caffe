@@ -1,6 +1,6 @@
-// Friends and shared punches (D128). None of it is on the design sheet, so each state carries the
-// number of the board it opens from: 7.3 Profile, 7.8 Notifications, 9.3 Check-in success and 10.3 a
-// card. Ayesha starts with three friends: Hina, who owns Grove, Hira and Omar.
+// Friends (7.42 to 7.45) and shared punches (D128). A friend's code opened as a link and sharing are not
+// on the design sheet, so they carry the number of the board they open from: 7.3 Settings, 7.8
+// Notifications, 9.3 Check-in success and 10.3 a card. Ayesha starts with three friends: Hina, who owns Grove, Hira and Omar.
 import { AYESHA, BILAL_PAGE, HIRA, MAHAM_PAGE, OMAR_PAGE } from '../../invented';
 import { playAsCustomer, setCounter, setLocation, skipAhead } from '../actions';
 import { setConnection } from '../connection';
@@ -77,28 +77,28 @@ const card = (): BoardRoute => ({ pathname: `/wallet/${GROVE}`, tab: true });
 export const FRIENDS_SECTIONS: BoardSection[] = [
   {
     title: 'Friends',
-    note: 'Not on the design sheet. In "somebody scans it", Maham does so 3 seconds after the code shows. The simulated scan under the camera has a code for each case.',
+    note: 'In "somebody scans it", Maham does so 3 seconds after the code shows. The simulated scan under the camera has a code for each case.',
     boards: [
-      board('7.3 Friends, the list', none, () => friends()),
-      board('7.3 Friends, none yet', noFriends, () => friends()),
+      board('7.42 Friends', none, () => friends()),
+      board('7.42 Friends, none yet', noFriends, () => friends()),
       board(
-        '7.3 Friends, no internet',
+        '7.42 Friends, no internet',
         () => setConnection('offline'),
         () => friends(),
       ),
-      board('7.3 My friend code', none, () => friends('/code')),
-      board('7.3 My friend code, somebody scans it', mahamScans, () => friends('/code')),
-      board('7.3 My friend code, run out', none, () => friends('/code', { preview: 'expired' })),
+      board('7.43 Your friend code', none, () => friends('/code')),
+      board('7.43 Your friend code, somebody scans it', mahamScans, () => friends('/code')),
+      board('7.43 Your friend code, run out', none, () => friends('/code', { preview: 'expired' })),
       board(
-        '7.3 My friend code, no internet',
+        '7.43 Your friend code, no internet',
         () => setConnection('offline'),
         () => friends('/code'),
       ),
-      board("7.3 Scan a friend's code", none, () => friends('/scan')),
-      board('7.3 Scan, the camera not allowed yet', none, () =>
+      board("7.44 Scan a friend's code", none, () => friends('/scan')),
+      board('7.44 Scan, the camera not allowed yet', none, () =>
         friends('/scan', { camera: 'ask' }),
       ),
-      board('7.3 Scan, the camera refused', none, () => friends('/scan', { camera: 'refused' })),
+      board('7.44 Scan, the camera refused', none, () => friends('/scan', { camera: 'refused' })),
       board(
         '7.3 A code opened: it asks',
         () => codeOf(MAHAM_PAGE),
@@ -147,7 +147,7 @@ export const FRIENDS_SECTIONS: BoardSection[] = [
         () => link(),
       ),
       board(
-        '7.3 Scanned: your 20 for the day',
+        '7.44 Scanned: your 20 for the day',
         async () => {
           await codeOf(MAHAM_PAGE);
           await atTheLimit(AYESHA.id);
@@ -155,16 +155,16 @@ export const FRIENDS_SECTIONS: BoardSection[] = [
         scanned,
       ),
       board(
-        '7.3 Scanned: their 20 for the day',
+        '7.44 Scanned: their 20 for the day',
         async () => {
           await codeOf(MAHAM_PAGE);
           await atTheLimit(MAHAM_PAGE);
         },
         scanned,
       ),
-      board('7.3 Scanned: added', () => codeOf(MAHAM_PAGE), scanned),
-      board('7.3 Scanned: friends already', () => codeOf(OMAR_PAGE), scanned),
-      board('7.3 Scanned: out of date', () => codeOf(MAHAM_PAGE, -CODE_LAST_MS), scanned),
+      board('7.45 You are friends now', () => codeOf(MAHAM_PAGE), scanned),
+      board('7.44 Scanned: friends already', () => codeOf(OMAR_PAGE), scanned),
+      board('7.44 Scanned: out of date', () => codeOf(MAHAM_PAGE, -CODE_LAST_MS), scanned),
       board(
         '7.3 A code opened: no internet',
         async () => {
@@ -173,10 +173,10 @@ export const FRIENDS_SECTIONS: BoardSection[] = [
         },
         () => link(),
       ),
-      board('7.3 Scanned: not a friend code', none, () =>
+      board('7.44 Scanned: not a friend code', none, () =>
         friends('/scan', { read: 'https://example.com/menu' }),
       ),
-      board('7.3 Scanned: a card code', none, () =>
+      board('7.44 Scanned: a card code', none, () =>
         friends('/scan', { read: 'caffe1:shown-by-mistake:000000' }),
       ),
     ],

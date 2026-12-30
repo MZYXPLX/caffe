@@ -33,6 +33,14 @@ export const nameIn = (people: readonly FriendTag[], id: string | null): string 
 export const isClosed = (chat: Chat, now: Date): boolean =>
   chat.state === 'closed' || (chat.closesAt !== null && Date.parse(chat.closesAt) <= now.getTime());
 
+/** The chats of Messages: a hangout's leaves the list when it closes (7.46). */
+export const listed = <T extends Chat>(chats: readonly T[], now: Date): T[] =>
+  chats.filter((chat) => chat.kind === 'friends' || !isClosed(chat, now));
+
+/** How many messages in them are new, without the muted ones. */
+export const unreadIn = (chats: readonly Chat[], now: Date): number =>
+  listed(chats, now).reduce((sum, chat) => sum + (chat.muted ? 0 : chat.unread), 0);
+
 export const unreadText = (count: number): string => (count > 99 ? '99+' : String(count));
 
 export type Mark = 'sent' | 'delivered' | 'read';
@@ -111,6 +119,13 @@ export function notSentText(reason: ChatRefusal | null, until: string | null): s
     default:
       return 'Not sent. Tap to try again';
   }
+}
+
+/** Under one's own message that is not in the chat yet (7.47). It also goes by itself, with the internet. */
+export function waitingText({ state, reason, until }: Waiting, offline: boolean): string {
+  if (state === 'failed') return notSentText(reason, until);
+  if (state === 'sending') return 'Sending';
+  return offline ? notSentText(null, null) : 'Waiting to be sent';
 }
 
 /** Why nobody can write here, in place of the text field (21.15). */
@@ -237,7 +252,7 @@ export function createRows() {
 }
 
 /** What a screen reader says for a row: who, what, when, and how far it got. */
-export function rowLabel(row: ChatRow, name: string, now: Date): string {
+export function rowLabel(row: ChatRow, name: string, now: Date, offline = false): string {
   const { message, waiting } = row;
   const reply = message?.reply ?? waiting?.reply;
   const photo = message?.photo ?? waiting?.photo;
@@ -253,11 +268,7 @@ export function rowLabel(row: ChatRow, name: string, now: Date): string {
     message ? (message.state === 'ok' ? message.text : messageText(message)) : row.text,
     `${dayText(at, now)}, ${clock(at)}`,
     row.mark ? MARKS[row.mark] : '',
-    waiting
-      ? waiting.state === 'failed'
-        ? notSentText(waiting.reason, waiting.until)
-        : 'Waiting to be sent'
-      : '',
+    waiting ? waitingText(waiting, offline) : '',
     row.reacted,
   ];
   return parts.filter(Boolean).join('. ');

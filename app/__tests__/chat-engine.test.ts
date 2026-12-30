@@ -28,7 +28,7 @@ const message = (text: string) => {
 };
 
 async function begin(source: () => ChatsSource = () => dataSource().chats) {
-  await openBoard('21.14 Chat with a friend, no messages yet');
+  await openBoard('7.47 Chat with a friend, no messages yet');
   const engine = createChatEngine(source);
   engine.start(ME);
   await settle();
@@ -145,7 +145,7 @@ describe('sending', () => {
 
 describe('the live line', () => {
   it('moves the marks, shows typing and then the answer', async () => {
-    await openBoard('21.14 Chat with a friend');
+    await openBoard('7.47 Chat with a friend');
     const engine = createChatEngine(() => dataSource().chats);
     engine.start(ME);
     engine.show(OMAR_CHAT);
@@ -172,7 +172,7 @@ describe('the live line', () => {
   });
 
   it('loads older ones without a gap or a double', async () => {
-    await openBoard('21.14 Chat with a friend, a long one');
+    await openBoard('7.47 Chat with a friend, a long one');
     const engine = createChatEngine(() => dataSource().chats);
     engine.start(ME);
     engine.show(OMAR_CHAT);
@@ -298,7 +298,7 @@ describe('putting answers together', () => {
   });
 
   it('hands out the same row while nothing in it changed', async () => {
-    await openBoard('21.14 Chat with a friend');
+    await openBoard('7.47 Chat with a friend');
     const page = await dataSource().chats.page(OMAR_CHAT);
     if (!page.ok) throw new Error('No page');
     const { chat, messages } = page.data;

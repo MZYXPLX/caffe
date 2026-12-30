@@ -24,6 +24,7 @@ import {
   useOpenChat,
   useWaiting,
   type ChatAnswer,
+  type FriendTag,
   type HeldChat,
   type OpenChat,
   type Waiting,
@@ -51,6 +52,7 @@ import { HangoutBar } from '../hangouts/HangoutBar';
 import { BlockTop } from '../map/BlockTop';
 import { ChatOutline } from '../outlines/chats';
 import { PageModal } from '../PageModal';
+import { useFriendsAtCafes } from '../friends/useFriendsAtCafes';
 import { useMeetingGate } from '../people/MeetingGate';
 import { MessageScreen, Middle, PeopleScreen, PeopleTop, TopIcon } from '../people/parts';
 import { Button, Icon, Text } from '../ui';
@@ -59,7 +61,7 @@ import { ClosedBar, Composer, type Written } from './Composer';
 import { HoldPlace, type MessageList } from './HoldPlace';
 import { MessageMenu, Notice } from './MessageMenu';
 import { MessageRow, type RowActions } from './MessageRow';
-import { Unread } from './parts';
+import { ChatCircle, Unread } from './parts';
 
 const FAILED = 'Could not do that. Try again.';
 
@@ -303,9 +305,9 @@ function Ready({
   }));
   const renderMessage = useCallback(
     ({ currentMessage }: { currentMessage: ChatRow }) => (
-      <MessageRow row={currentMessage} chatId={chat.id} {...steady} />
+      <MessageRow row={currentMessage} chatId={chat.id} offline={!online} {...steady} />
     ),
-    [chat.id, steady],
+    [chat.id, online, steady],
   );
   const [listProps] = useState(() => ({
     onScrollBeginDrag: () => {
@@ -347,12 +349,16 @@ function Ready({
         }
       : null;
   const typing = open.typing.map(nameOf).filter((n) => n !== DELETED_ACCOUNT);
+  const out = useFriendsAtCafes();
+  const cafe = chat.kind === 'friends' && chat.person ? out[chat.person.id] : undefined;
   const under =
     typing.length > 0
       ? `${typing.join(' and ')} ${typing.length > 1 ? 'are' : 'is'} typing`
       : chat.kind === 'group'
         ? whoText(chat.people, me)
-        : null;
+        : cafe
+          ? `At ${cafe.cafeName}`
+          : null;
   const title = chatTitle(chat);
   // Once it is over there is no place to say.
   const bar = at && at.status !== 'cancelled' && at.status !== 'over' ? at : null;
@@ -363,6 +369,7 @@ function Ready({
       {bar ? <BlockTop /> : null}
       <Top
         line={!bar}
+        friend={chat.kind === 'friends' ? chat.person : null}
         title={title}
         under={under}
         onBack={onBack}
@@ -567,6 +574,7 @@ function Ready({
 
 function Top({
   line,
+  friend,
   title,
   under,
   onBack,
@@ -575,6 +583,8 @@ function Top({
 }: {
   /** A line under it. The card of a hangout is its edge already (21.14). */
   line: boolean;
+  /** The other one, in a chat with a friend: their picture leads to their page. */
+  friend: FriendTag | null;
   title: string;
   under: string | null;
   onBack: () => void;
@@ -582,8 +592,9 @@ function Top({
   onMore: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const edge = screenGutter(useWindowDimensions().width);
   return (
-    <View style={[styles.top, line ? styles.edge : null, { paddingTop: insets.top }]}>
+    <View style={[styles.top, { paddingTop: insets.top }]}>
       <TopIcon icon={ChevronLeft} label="Back" onPress={onBack} />
       <Pressable
         accessibilityRole={onTitle ? 'button' : 'header'}
@@ -594,14 +605,17 @@ function Top({
         style={styles.title}
         testID="chat-title"
       >
-        <Text weight="semibold" numberOfLines={2}>
-          {title}
-        </Text>
-        {under ? (
-          <Text variant="label" color="textMuted" numberOfLines={2} testID="chat-under">
-            {under}
+        {friend ? <ChatCircle person={friend} size={36} /> : null}
+        <View style={styles.names}>
+          <Text weight="semibold" numberOfLines={2}>
+            {title}
           </Text>
-        ) : null}
+          {under ? (
+            <Text variant="label" color="textMuted" numberOfLines={2} testID="chat-under">
+              {under}
+            </Text>
+          ) : null}
+        </View>
       </Pressable>
       <TopIcon
         icon={EllipsisVertical}
@@ -609,6 +623,7 @@ function Top({
         onPress={onMore}
         testID="chat-more"
       />
+      {line ? <View style={[styles.edge, { left: edge, right: edge }]} /> : null}
     </View>
   );
 }
@@ -705,16 +720,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   edge: {
-    borderBottomWidth: borderWidth.hairline,
-    borderBottomColor: colors.line,
+    position: 'absolute',
+    bottom: 0,
+    height: borderWidth.hairline,
+    backgroundColor: colors.line,
   },
   title: {
     flex: 1,
     minWidth: 0,
-    minHeight: tapTarget.regular,
+    minHeight: 56,
     paddingVertical: space[1],
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
   },
+  names: { flex: 1, minWidth: 0 },
   day: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3] },
   rule: { flex: 1, height: borderWidth.hairline, backgroundColor: colors.line },
   nothing: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[1] },

@@ -1,7 +1,14 @@
-// The camera that reads a friend's code: QR codes only, and only while this screen shows. Before the
-// phone asks for the camera our own words say why; refused for good, the way on is its settings.
+// The camera that reads a friend's code (7.44): QR codes only, and only while this screen shows. It
+// fills the screen, with a frame in the shape of the print the code is on. Before the phone asks for the
+// camera our own words say why; refused for good, the way on is its settings.
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { CameraOff, QrCode as QrIcon, ScanLine } from 'lucide-react-native';
+import {
+  CameraOff,
+  Flashlight,
+  FlashlightOff,
+  QrCode as QrIcon,
+  ScanLine,
+} from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -20,7 +27,8 @@ import type { SimulatedFriendCode } from '../../data';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { AskSheet } from '../communities/parts';
 import { Middle, PeopleTop } from '../people/parts';
-import { Body, Button, Heading, Icon, Text } from '../ui';
+import { Body, Button, Icon, Text } from '../ui';
+import { ON_PAPER } from './Print';
 
 const WHY = "The camera reads the code on your friend's phone. Nothing is recorded.";
 const OFF =
@@ -43,8 +51,9 @@ export function FriendCamera({
   codes?: () => Promise<SimulatedFriendCode[]>;
 }) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const gutter = screenGutter(width);
+  const [torch, setTorch] = useState(false);
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const [drawn, setDrawn] = useState(off);
   const [failed, setFailed] = useState(false);
@@ -74,9 +83,7 @@ export function FriendCamera({
 
   let middle: ReactNode;
   let action: ReactNode = null;
-  if (running) {
-    middle = <Corners />;
-  } else if (permission === null && !drawn) {
+  if (permission === null && !drawn) {
     middle = <ActivityIndicator color={colors.text} accessibilityLabel="Starting the camera" />;
   } else if (granted) {
     middle = (
@@ -119,21 +126,82 @@ export function FriendCamera({
       );
   }
 
-  return (
-    <View style={styles.screen} testID={running ? 'friend-scan' : 'friend-scan-off'}>
-      {running ? (
+  const simulated = codes ? <Simulated codes={codes} onPick={handle} /> : null;
+  if (running) {
+    // As wide as the board's, and smaller on a short phone, so that all of the frame shows.
+    const frame = height < 720 ? 232 : 296;
+    const shade = { paddingHorizontal: gutter, backgroundColor: colors.scrim };
+    return (
+      <View style={styles.screen} testID="friend-scan">
         <CameraView
           testID="friend-camera"
           style={StyleSheet.absoluteFill}
           facing="back"
+          enableTorch={torch}
           barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
           onBarcodeScanned={({ data }) => handle(data)}
           onMountError={() => setFailed(true)}
         />
-      ) : null}
-      <View style={[styles.bar, { paddingTop: insets.top }]}>
-        <PeopleTop title="Scan a friend's code" onBack={onBack} />
+        <ScrollView contentContainerStyle={styles.over} bounces={false}>
+          <View style={{ backgroundColor: colors.scrim, paddingTop: insets.top }}>
+            <PeopleTop close onBack={onBack} />
+          </View>
+          <View style={[shade, styles.head]}>
+            <Text variant="code" accessibilityRole="header" style={styles.centred}>
+              {"Scan a friend's code"}
+            </Text>
+          </View>
+          <View style={styles.across}>
+            <View style={styles.shade} />
+            <View style={[styles.frame, { width: frame }]}>
+              <View style={{ height: frame - 2 * EDGE }} />
+              <View style={styles.band}>
+                <Text
+                  variant="section"
+                  color="bg"
+                  accessibilityRole="text"
+                  maxFontSizeMultiplier={ON_PAPER}
+                  style={styles.centred}
+                >
+                  Hold their code here
+                </Text>
+              </View>
+            </View>
+            <View style={styles.shade} />
+          </View>
+          <View style={[shade, styles.under, { paddingBottom: insets.bottom + space[4] }]}>
+            <Text variant="small" style={styles.centred}>
+              They open Friends, then Add a friend.
+            </Text>
+            {simulated}
+            <View style={styles.ways}>
+              <Button
+                variant="quiet"
+                label="Show my code instead"
+                onPress={onMyCode}
+                style={styles.mine}
+                testID="friend-scan-mine"
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={torch ? 'Turn off the torch' : 'Turn on the torch'}
+                accessibilityState={{ selected: torch }}
+                onPress={() => setTorch((on) => !on)}
+                style={styles.torch}
+                testID="friend-torch"
+              >
+                <Icon icon={torch ? FlashlightOff : Flashlight} />
+              </Pressable>
+            </View>
+          </View>
+        </ScrollView>
       </View>
+    );
+  }
+
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top }]} testID="friend-scan-off">
+      <PeopleTop close onBack={onBack} />
       <ScrollView contentContainerStyle={[styles.middle, { paddingHorizontal: gutter }]}>
         {middle}
       </ScrollView>
@@ -143,16 +211,6 @@ export function FriendCamera({
           { paddingHorizontal: gutter, paddingBottom: insets.bottom + space[4] },
         ]}
       >
-        {running ? (
-          <View style={styles.words}>
-            <Heading level="section" style={styles.centred}>
-              {"Point at your friend's code"}
-            </Heading>
-            <Body small color="textMuted" style={styles.centred}>
-              It is in their Profile, under Friends, My code.
-            </Body>
-          </View>
-        ) : null}
         {action}
         <Button
           variant="secondary"
@@ -161,7 +219,7 @@ export function FriendCamera({
           onPress={onMyCode}
           testID="friend-scan-mine"
         />
-        {codes ? <Simulated codes={codes} onPick={handle} /> : null}
+        {simulated}
       </View>
     </View>
   );
@@ -224,33 +282,41 @@ function Simulated({
   );
 }
 
-/** Where to hold the code. Drawn over the picture, and read out by nobody. */
-function Corners() {
-  return (
-    <View
-      style={styles.corners}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <View style={[styles.corner, styles.topLeft]} />
-      <View style={[styles.corner, styles.topRight]} />
-      <View style={[styles.corner, styles.bottomLeft]} />
-      <View style={[styles.corner, styles.bottomRight]} />
-    </View>
-  );
-}
-
 const EDGE = 3;
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  bar: { backgroundColor: colors.bg },
-  middle: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
-  foot: {
-    paddingTop: space[4],
+  // On the picture: what is around the frame is dimmed, so the words on it can be read in any light.
+  over: { flexGrow: 1 },
+  head: { paddingTop: space[4], paddingBottom: 28 },
+  across: { flexDirection: 'row' },
+  shade: { flex: 1, backgroundColor: colors.scrim },
+  frame: { borderWidth: EDGE, borderColor: colors.text },
+  band: {
+    minHeight: 72,
+    paddingHorizontal: space[2],
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.text,
+  },
+  under: { flexGrow: 1, paddingTop: 28, gap: space[4] },
+  ways: {
+    marginTop: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: space[3],
+  },
+  mine: { flexShrink: 1 },
+  torch: {
+    width: tapTarget.staff,
+    height: tapTarget.staff,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.button,
     backgroundColor: colors.bg,
   },
-  words: { gap: space[1] },
+  middle: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
+  foot: { paddingTop: space[4], gap: space[3] },
   centred: { textAlign: 'center' },
   simulated: {
     minHeight: tapTarget.regular,
@@ -264,34 +330,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   open: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  corners: { width: 232, height: 232 },
-  corner: { position: 'absolute', width: 40, height: 40, borderColor: colors.text },
-  topLeft: {
-    top: 0,
-    left: 0,
-    borderTopWidth: EDGE,
-    borderLeftWidth: EDGE,
-    borderTopLeftRadius: radii.inner,
-  },
-  topRight: {
-    top: 0,
-    right: 0,
-    borderTopWidth: EDGE,
-    borderRightWidth: EDGE,
-    borderTopRightRadius: radii.inner,
-  },
-  bottomLeft: {
-    bottom: 0,
-    left: 0,
-    borderBottomWidth: EDGE,
-    borderLeftWidth: EDGE,
-    borderBottomLeftRadius: radii.inner,
-  },
-  bottomRight: {
-    bottom: 0,
-    right: 0,
-    borderBottomWidth: EDGE,
-    borderRightWidth: EDGE,
-    borderBottomRightRadius: radii.inner,
-  },
 });

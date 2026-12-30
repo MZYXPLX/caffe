@@ -60,7 +60,7 @@ export const colors = {
    * edges. It has the value of the mustard paint and a name of its own: paint is only for buildings.
    */
   light: '#C2A038',
-  /** The one shadow: a sheet over the map, black at 50% (see `sheetShadow` in layout.ts). */
+  /** Under a sheet over the map, black at 50% (see `sheetShadow` in layout.ts). */
   shadow: '#000000',
   /** Light modules of a QR code, so scanners read it (board 3.8). */
   qrLight: '#FFFFFF',

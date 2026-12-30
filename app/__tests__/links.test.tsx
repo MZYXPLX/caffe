@@ -195,7 +195,7 @@ it('a friend\u2019s link asks after signing in: nobody is added before the butto
   };
   expect(friends()).toBe(false);
   await press('friend-ask-add');
-  expect(await screen.findByText('You and Maham are friends')).toBeOnTheScreen();
+  expect(await screen.findByLabelText('Maham is your friend now')).toBeOnTheScreen();
   expect(friends()).toBe(true);
 });
 

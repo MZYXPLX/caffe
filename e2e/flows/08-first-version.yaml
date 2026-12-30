@@ -109,10 +109,12 @@ appId: app.thecommotion.staging
     visible: {id: profile}
     timeout: 15000
 - assertNotVisible: 'Manage.*'
-# Profile has her page, her name, the switch for showing it, friends and the people she blocked, her
+# Profile has her page, her friends, her name, the switch for showing it, the people she blocked, her
 # data, Delete account and Sign out. Push switches on Android only, no Help, and nothing to hide from.
 # Delete account opens; flow 11 goes through it.
 - assertVisible: {id: profile-page}
+- scrollUntilVisible:
+    element: {id: profile-friends}
 - scrollUntilVisible:
     element: {id: profile-name}
 - scrollUntilVisible:
@@ -135,7 +137,6 @@ appId: app.thecommotion.staging
 - scrollUntilVisible:
     element: {id: profile-blocked}
     centerElement: true
-- assertVisible: {id: profile-friends}
 - assertNotVisible: {id: profile-help}
 - scrollUntilVisible:
     element: {id: profile-export}
