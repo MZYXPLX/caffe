@@ -118,6 +118,12 @@ describe('the seed matches the boards', () => {
     expect(page.askName).toBe(false);
   });
 
+  test('a place can be given back until the start, also in the half hour before it', () => {
+    const buttonAt = (now: number) => wholeEvent(eventPageOf({ ...view, now }, TONIGHT)).button;
+    expect(buttonAt(at(20, 45))).toEqual({ kind: 'youAreGoing' });
+    expect(buttonAt(at(21))).toBeNull();
+  });
+
   test('Home and the map read the same events', () => {
     expect(homeOf(view)!.event).toMatchObject({
       id: TONIGHT,
