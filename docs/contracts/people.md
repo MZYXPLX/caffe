@@ -226,7 +226,7 @@ Since `20270112100000_words_everywhere.sql` the same list and the same refusal, 
 - a person's name in their own row (`public.users.display_name`). A refused name from Google or Apple is left empty instead (`sign-in.md`);
 - `post_review` and `owner_reply_review`;
 - `submit_community_request`, `edit_community_page`, `post_announcement`;
-- `propose_event` (title, description, note to the café), `change_event`, `cancel_event`, and the reason in `owner_answer_event` and `counter_answer_event`;
+- `post_event` and `propose_event` (title, description, note to the café; with a price also the text about refunds), `change_event`, `cancel_event`, and the reason in `owner_answer_event` and `counter_answer_event`;
 - `set_event_price` (`p_refund_text`, not the account's name or the bank) and the note in `answer_payment`.
 
 Text that is saved already stays, and is not looked at again when something beside it changes. Notes with a report and what the team writes are not looked at. The app says: "A word here is not allowed on Commotion. Change it and try again."

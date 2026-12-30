@@ -93,9 +93,9 @@ select is(pg_temp.act(-1, $$insert into public.counter_devices (cafe_id) values 
 select is(pg_temp.act(3, $$select public.team_make_role_link('owner', 'Hina', pg_temp.uid(202))$$), '55000 no_card', 'no link that makes an owner');
 select is(pg_temp.act(3, $$select public.team_make_role_link('owner', 'Hina', pg_temp.uid(299))$$), 'P0002 not_found', 'no such café');
 
--- No events and no challenges.
+-- Events, but no challenges. Nobody there is asked: tests 250 to 254.
 select is(coalesce(pg_temp.act(-1, format($$select private.check_event_time(pg_temp.uid(%s), now() + interval '1 day', now() + interval '26 hours')$$, n)), ''), got, 'an event at ' || n)
-  from (values (201, ''), (202, '22023 not_partner'), (203, '22023 not_partner')) v(n, got);
+  from (values (201, ''), (202, ''), (203, ''), (299, '22023 not_partner')) v(n, got);
 select is(private.area_tells(pg_temp.uid(201)), true, 'the only café with a card in the area: its name would tell where an event is');
 update public.cafes set has_card = true where id = pg_temp.uid(203);
 select is(private.area_tells(pg_temp.uid(201)), false, 'two with a card: it does not');

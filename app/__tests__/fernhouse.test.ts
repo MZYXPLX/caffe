@@ -78,8 +78,13 @@ it('has the person at its door when the preview page puts them there', async () 
   expect(cafeButtons(position, cafe)).toEqual(['checkIn', 'plan']);
 });
 
-it('takes no events yet, as on the server', () => {
+it('takes events at any time, for nobody confirmed its hours', () => {
   const now = Date.UTC(2026, 11, 15, 8);
-  const starts = now + 26 * 60 * 60 * 1000;
-  expect(timeProblem(ID, starts, starts + 60 * 60 * 1000, now)).toBe('not_partner');
+  const hour = 60 * 60 * 1000;
+  // Every hour of tomorrow, also at night.
+  const problems = Array.from({ length: 24 }, (_, i) => now + (26 + i) * hour).map((starts) =>
+    timeProblem(ID, starts, starts + hour, now),
+  );
+  expect(problems).toEqual(Array(24).fill(null));
+  expect(timeProblem(ID, now - hour, now + hour, now)).toBe('in_the_past');
 });

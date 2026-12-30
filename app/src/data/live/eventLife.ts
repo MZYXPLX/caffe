@@ -485,31 +485,6 @@ const priceArgs = ({ rs, refundRule, refundText, details }: PriceTerms) => ({
   bank: details.bank,
 });
 
-/** post_event, until ../../lib/database.types has it. */
-type PostArgs = {
-  p_id: string;
-  p_community_id: string;
-  p_cafe_id: string;
-  p_title: string;
-  p_starts_at: string;
-  p_ends_at: string;
-  p_capacity: number;
-  p_description: string;
-  p_audience: EventAudience;
-  p_approval: boolean;
-  p_walk_ins: boolean;
-  p_repeat: OrganiserEvent['repeat'];
-  p_note: string;
-  p_price: ReturnType<typeof priceArgs> | null;
-};
-type Answered = { data: unknown; error: { code: string; details: string } | null };
-const postEvent = (db: TypedSupabaseClient, args: PostArgs) =>
-  (db.rpc as unknown as (name: string, args: PostArgs) => PromiseLike<Answered>).call(
-    db,
-    'post_event',
-    args,
-  );
-
 const at = (ms: number | undefined) => (ms === undefined ? undefined : new Date(ms).toISOString());
 
 export function liveEventLife({
@@ -642,7 +617,7 @@ export function liveEventLife({
 
     post: (input) =>
       write(async ({ db }) => {
-        const { data, error } = await postEvent(db, {
+        const { data, error } = await db.rpc('post_event', {
           p_id: input.id,
           p_community_id: input.communityId,
           p_cafe_id: input.cafeId,

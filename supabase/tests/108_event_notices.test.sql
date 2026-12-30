@@ -168,7 +168,7 @@ insert into public.event_rsvps (event_id, user_id, status) select pg_temp.id('e'
 update public.event_rsvps set updated_at = now() - interval '1 day' where event_id = pg_temp.id('e', 3);
 delete from public.notifications;
 select private.tell_events_soon();
-select ok(pg_temp.heard(2, 'event_soon') ~ 'at Lantern Coffee House, .* / Show your code at the counter\.', 'soon: where, for a verified person');
+select ok(pg_temp.heard(2, 'event_soon') ~ 'at Lantern Coffee House, .* / You have a place at Poems at Lantern\.', 'soon: where, for a verified person');
 select ok(pg_temp.heard(1, 'event_soon') ~ 'Verify to see where, and to be let in\.' and pg_temp.heard(1, 'event_soon') !~* 'lantern', 'and what to do, for who is not');
 
 -- The café's answer and a request that ran out ------------------------------------------------------------------------------

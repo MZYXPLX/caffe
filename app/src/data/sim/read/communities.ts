@@ -67,6 +67,7 @@ import {
 } from '../rules/communities';
 import {
   announcementSaysWhere,
+  announcementTells,
   eventAccess,
   mayAttend,
   shownArea,
@@ -469,7 +470,7 @@ export function communityPageOf(view: View, communityId: string): CommunityPage 
       return !about || eventAccess(world, about, userId) !== 'none';
     })
     .sort((a, b) => msOf(b.at) - msOf(a.at))
-    .map((a) => ({ a, hidden: !verified && announcementSaysWhere(world, communityId, a.text) }))
+    .map((a) => ({ a, hidden: !verified && announcementTells(world, a) }))
     .map(({ a, hidden }) => ({
       id: a.id,
       author: personName(world, a.authorId),

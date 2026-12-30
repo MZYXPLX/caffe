@@ -8,7 +8,7 @@ The server half of the owner's direction of 23 Dec 2026, section 5, the paid lin
 
 ## How it goes
 
-1. An organiser the team approved for it puts a price on an event, with a refund rule and where to pay.
+1. An organiser the team approved for it puts a price on an event, with a refund rule and where to pay: in the posting (`p_price` of `post_event`, `posting-events.md`) or later (`set_event_price`), with the same checks.
 2. A verified person taps Going. The place is **held**, for 24 hours before the event and for 10 minutes while it is on. They see the details, pay the host outside the app and send one picture as proof.
 3. The place stays held while the host has not answered. The host taps "Received" or "Not received".
 4. Received: the person is going. Not received: one more proof can be sent, then the place goes.
