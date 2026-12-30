@@ -289,6 +289,8 @@ export function checkInVisitOf(input: {
   cafe: CafeRow;
   brand: BrandRow;
   card: CardRow | null;
+  /** The first name of the barista (`my_visit_baristas`); null when it is not known (yet). */
+  by?: string | null;
   /** Every ledger row of this visit, in the order written. */
   ledger: readonly LedgerRow[];
   /** Every XP row of this visit. */
@@ -319,7 +321,7 @@ export function checkInVisitOf(input: {
   return {
     visitId: visit.id,
     cafe: cafeOf(input.cafe),
-    confirmedBy: UNNAMED_BARISTA,
+    confirmedBy: input.by ?? UNNAMED_BARISTA,
     at: visit.created_at,
     punches: visitPunches(visit.id, mine, ['visit']),
     ...(perkPunches > 0 ? { perkPunches } : {}),

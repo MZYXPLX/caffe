@@ -137,17 +137,20 @@ const REFUSALS: Record<string, ShareRefusal> = {
   CF111: 'too_late',
   CF112: 'not_enough',
   CF113: 'not_friends',
-  CF114: 'cannot_receive',
   CF240: 'already_shared',
   P0002: 'not_found',
   '42501': 'signed_out',
   '22023': 'refused',
 };
 type DbError = { code?: string; details?: string | null };
-/** Null for an error that is not a refusal: it did not get there, and may be tried again. */
+/**
+ * Null for an error that is not a refusal: it did not get there, and may be tried again. One of the server's own codes
+ * that this app does not know is still a no: nothing was shared.
+ */
 export function shareRefusalOf(error: DbError): ShareRefusal | null {
   if (error.code === '55000') return error.details === 'undone' ? 'undone' : 'changed';
-  return REFUSALS[error.code ?? ''] ?? null;
+  const code = error.code ?? '';
+  return REFUSALS[code] ?? (/^CF\d{3}$/.test(code) ? 'refused' : null);
 }
 
 const wishesJson = (wishes: ShareWish[]) =>

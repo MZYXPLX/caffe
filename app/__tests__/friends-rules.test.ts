@@ -25,6 +25,7 @@ import {
   readFriendText,
   shareWords,
   wishesOf,
+  refusedText,
 } from '../src/lib/friends';
 import type { TypedSupabaseClient } from '../src/lib/supabase';
 
@@ -248,13 +249,14 @@ describe('sharing punches', () => {
     expect(await give(visit, { [HIRA.id]: 4 })).toEqual({ ok: false, reason: 'not_enough' });
   });
 
-  it('refuses staff, strangers, an old order and an undone one', async () => {
+  it('refuses staff as it refuses strangers, and an old order', async () => {
     const visit = await order(3);
-    expect(await give(visit, { [HINA.id]: 1 })).toEqual({ ok: false, reason: 'cannot_receive' });
+    // Hina is a friend and works there: nothing says so.
     expect(await give(visit, { [MAHAM_PAGE]: 1 })).toEqual({ ok: false, reason: 'not_friends' });
+    expect(await give(visit, { [HINA.id]: 1 })).toEqual({ ok: false, reason: 'not_friends' });
+    expect(await give(visit, { [HINA.id]: 9 })).toEqual({ ok: false, reason: 'not_friends' });
     const options = await simFriends.options(visit);
     expect(options!.friends.map((f) => [f.name, f.canReceive])).toEqual([
-      ['Hina', false],
       ['Hira', true],
       ['Omar', true],
     ]);
@@ -294,7 +296,40 @@ describe('sharing punches', () => {
   });
 });
 
-it('names nobody to a friend who is kept apart from the payer', async () => {
+/** Who the notice, the push and the history of this person say that the punch came from. */
+async function saidFrom(userId: string) {
+  await playAsCustomer(userId);
+  const notices = await simSource.account.notices();
+  const pushes = world().inbox.pushes.filter((p) => p.userId === userId && p.kind === 'punch');
+  const [share] = (await simFriends.history())!;
+  await playAsCustomer(AYESHA.id);
+  return [
+    notices!.find((n) => n.kind === 'punches')!.title.split(' sent ')[0],
+    pushes.at(-1)!.title.split(' sent ')[0],
+    share!.person?.name ?? 'A friend',
+  ];
+}
+
+it('lets nobody see that the payer hid them', async () => {
+  await simPeople.hide(HIRA.id);
+  await give(await order(3), { [HIRA.id]: 1 });
+  expect(await saidFrom(HIRA.id)).toEqual(['Ayesha', 'Ayesha', 'Ayesha']);
+  // Who hid the other reads no name.
+  expect((await simFriends.history())![0]!.person).toBeNull();
+});
+
+it.each([
+  ['removed', () => simFriends.remove(HIRA.id)],
+  ['blocked', () => simPeople.block(HIRA.id)],
+])('takes the name out of the notice and the history of a friend who is %s', async (_how, act) => {
+  await give(await order(3), { [HIRA.id]: 1 });
+  expect(await saidFrom(HIRA.id)).toEqual(['Ayesha', 'Ayesha', 'Ayesha']);
+  await act();
+  // What a locked screen said was said.
+  expect(await saidFrom(HIRA.id)).toEqual(['A friend', 'Ayesha', 'A friend']);
+});
+
+it('names nobody to a friend who hid the payer', async () => {
   const visit = await order(3);
   await playAsCustomer(HIRA.id);
   await simPeople.hide(AYESHA.id);
@@ -337,15 +372,42 @@ describe('the barista undoes a shared order', () => {
     );
   });
 
-  it('leaves the friend a reward they used', async () => {
+  const hiraHas = (punches: number) =>
     updateWorld((w) => ({
       loyalty: {
         ...w.loyalty,
         cards: w.loyalty.cards.map((c) =>
-          c.userId === HIRA.id && c.brandId === 'grove' ? { ...c, punches: 5 } : c,
+          c.userId === HIRA.id && c.brandId === 'grove' ? { ...c, punches } : c,
         ),
       },
     }));
+
+  it('tells the friend that a reward went with it, and not any more that it is ready', async () => {
+    hiraHas(5);
+    const hers = () => world().inbox.pushes.filter((p) => p.userId === HIRA.id);
+    await give(await order(3), { [HIRA.id]: 2 });
+    expect(hers().at(-1)).toMatchObject({ title: 'Your reward is ready at Grove Coffee' });
+    await counterUndoLast();
+    expect(hers().filter((p) => p.kind === 'reward')).toEqual([]);
+    expect(hers().at(-1)!.body).toBe(
+      '2 punches from a friend went off your card, because the order was undone at the counter. Your reward went with it.',
+    );
+  });
+
+  it('tells the payer the same of a reward of their own', async () => {
+    // Ayesha has 4 of 6: three more fill it.
+    const hers = () => world().inbox.pushes.filter((p) => p.userId === AYESHA.id);
+    const rewards = () => hers().flatMap((p) => (p.kind === 'reward' ? [p.about] : []));
+    const others = rewards();
+    await order(3);
+    expect(rewards()).toHaveLength(others.length + 1);
+    await counterUndoLast();
+    expect(rewards()).toEqual(others);
+    expect(hers().at(-1)!.body).toMatch(/taken off\. Your reward went with it\.$/);
+  });
+
+  it('leaves the friend a reward they used', async () => {
+    hiraHas(5);
     const visit = await order(3);
     await give(visit, { [HIRA.id]: 2 });
     updateWorld((w) => ({
@@ -502,7 +564,9 @@ describe("the server's answers", () => {
     ]);
     expect(shareRefusalOf({ code: '55000', details: 'undone' })).toBe('undone');
     expect(shareRefusalOf({ code: '55000', details: 'changed' })).toBe('changed');
-    expect(shareRefusalOf({ code: 'CF114' })).toBe('cannot_receive');
+    // One this app does not know, as a server from before may answer: still a no, not a lost answer.
+    expect(shareRefusalOf({ code: 'CF114', details: 'cannot_receive' })).toBe('refused');
+    expect(refusedText('refused')).toBe('Could not share. Choose again.');
     expect(shareRefusalOf({ code: 'CF240', details: 'already_shared' })).toBe('already_shared');
     // Not a refusal: it may be tried again.
     expect(shareRefusalOf({ code: 'PGRST301' })).toBeNull();

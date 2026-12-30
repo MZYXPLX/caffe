@@ -213,10 +213,10 @@ select is(pg_temp.told(23, 'punches'), 'P20 sent you 1 punch at Share Café 1 | 
 update private.push_outbox set status = 'sent' where user_id = pg_temp.uid(23);
 select pg_temp.act(23, format('select public.block_person(%L)', pg_temp.uid(20)));
 select is(pg_temp.told(23, 'punches'), 'A friend sent you 1 punch at Share Café 1 | 5 more for your reward. | P20 sent you 1 punch at Share Café 1 | 5 more for your reward.', 'one that went out went out');
--- Hidden before, by either: still told, without the name.
+-- Hidden before: still told, and only the one who hid the other reads no name.
 select pg_temp.act(24, format('select public.hide_person(%L)', pg_temp.uid(25)));
 select ok(pg_temp.order_for('g', 25, 2, '24:1 26:1') like '{%' and pg_temp.order_for('h', 24, 1, '25:1') like '{%', 'the two who are kept apart share with each other');
-select is(pg_temp.told(24, 'punches') like '%A friend sent you 1 punch at Share Café 1 | % | the push too%' and pg_temp.told(25, 'punches') like '%A friend sent you 1 punch%', true, 'neither reads the name of the other');
+select is(pg_temp.told(24, 'punches') like '%A friend sent you 1 punch at Share Café 1 | % | the push too%' and pg_temp.told(25, 'punches') like '%P24 sent you 1 punch at Share Café 1 | % | the push too%', true, 'who hid the other reads no name, and the other cannot tell');
 select is(pg_temp.told(26, 'punches'), 'P25 sent you 1 punch at Share Café 1 | 5 more for your reward. | the push too', 'the others do');
 
 -- The barista takes the order back ---------------------------------------------------------------------------------
