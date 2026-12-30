@@ -4,6 +4,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
+import { findBoard } from '../src/data/sim/boards';
+
 const ROOT = join(__dirname, '..', '..');
 const FLOWS = join(ROOT, 'e2e', 'flows');
 const SRC = join(ROOT, 'app', 'src');
@@ -75,4 +77,15 @@ it('finds every id of the flows in the app', () => {
   expect(inApp('home-check-in')).toBe(false);
   const missing = flows.filter(({ id }) => !inApp(id) && !GONE_FOR_GOOD.includes(id));
   expect(missing.map(({ id, where }) => `${where}: ${id}`)).toEqual([]);
+});
+
+// A state is named in words: "the fifth of 7.1" becomes another one as soon as somebody adds a state.
+it('opens the preview at boards that are there, by number or by name', () => {
+  const links = filesIn(FLOWS, /\.yaml$/).flatMap((file) =>
+    [...readFileSync(file, 'utf8').matchAll(/preview\?board=([^\s'"&]+)(&n=\d+)?/g)].map(
+      ([, board, nth]) => ({ file: relative(FLOWS, file), board: decodeURIComponent(board!), nth }),
+    ),
+  );
+  expect(links.length).toBeGreaterThan(20);
+  expect(links.filter(({ board, nth }) => nth || !findBoard(board))).toEqual([]);
 });

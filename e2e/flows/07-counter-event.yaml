@@ -5,7 +5,7 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- openLink: caffe://preview?board=16.3&n=2
+- openLink: caffe://preview?board=16.3%20Scan%20result%2C%20while%20an%20event%20is%20on
 - extendedWaitUntil:
     visible: {id: scan-result}
     timeout: 30000

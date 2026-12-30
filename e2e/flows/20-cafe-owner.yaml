@@ -5,7 +5,7 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- openLink: caffe://preview?board=14.1&n=3
+- openLink: caffe://preview?board=14.1%20Manage%20caf%C3%A9%3A%20two%20requests%20waiting
 - extendedWaitUntil:
     visible: {id: manage-cafe}
     timeout: 30000
