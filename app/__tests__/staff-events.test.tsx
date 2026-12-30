@@ -1,12 +1,12 @@
 // The counter phone and events: a scan while one is on is an ordinary scan, and an owner on shift answers
 // event requests (17.1). On the simulated world, through the boards.
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
 
 import CounterScreen from '../src/app/counter';
 import { BOOK_SWAP_EVENT, MARGIN_NOTES_EVENT, STAFF } from '../src/data/invented';
 import { BOARD_SECTIONS, currentWorld, flushWorld, playAsCounter } from '../src/data/sim';
-import { forgetWorldForTests } from '../src/data/sim/store';
+import { forgetWorldForTests, updateWorld } from '../src/data/sim/store';
 import { getAppEnv } from '../src/lib/appEnv';
 import { AuthProvider } from '../src/lib/auth';
 import { CounterProvider } from '../src/lib/counterMode';
@@ -146,6 +146,22 @@ describe('event requests on the counter phone (17.1)', () => {
       'Event accepted. Margin Notes has been told.',
     );
     expect(bookSwap()).toMatchObject({ status: 'confirmed', perk: 'double_punch' });
+  });
+
+  it('a request that ran out under the owner says that no answer means no', async () => {
+    await openRequestBoard();
+    await act(async () => {
+      updateWorld((world) => ({
+        communities: {
+          ...world.communities,
+          events: world.communities.events.map((e) =>
+            e.id === BOOK_SWAP_EVENT ? { ...e, answerBy: new Date(0).toISOString() } : e,
+          ),
+        },
+      }));
+    });
+    await press('request-accept');
+    expect(await screen.findByText(/No answer means no\.$/)).toBeOnTheScreen();
   });
 
   it('asks for a reason before it declines', async () => {
