@@ -44,7 +44,7 @@ const app = {
   'communities/request': RequestScreen,
   'communities/event/[id]': () => <Text>Event</Text>,
   'organiser/[communityId]/edit': EditPageScreen,
-  'organiser/[communityId]/propose': () => <Text>Propose</Text>,
+  'organiser/[communityId]/post': () => <Text>Post</Text>,
 };
 
 // The router's test library runs on fake timers.
