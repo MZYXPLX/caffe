@@ -111,7 +111,7 @@ describe.each([
   beforeEach(() => setFirstVersion(first));
 
   it.each([
-    ['7.3 Profile and settings', 'profile'],
+    ['7.3 Settings', 'profile'],
     ['7.8 Notifications', 'notifications'],
     ['12.3 Community page', 'community-page'],
     ['12.4 Community page: joined', 'community-page'],
@@ -140,7 +140,7 @@ describe.each([
   });
 
   it('has no push switches on Profile', async () => {
-    await open('7.3 Profile and settings');
+    await open('7.3 Settings');
     expect(screen.getByTestId('toggle-show-name')).toBeOnTheScreen();
     expect(screen.queryByText('Notifications')).toBeNull();
     for (const id of ['toggle-punches', 'toggle-events', 'phone-settings', 'notices-unavailable']) {
@@ -150,7 +150,7 @@ describe.each([
 
   it('never opens the question about notifications, though it is due', async () => {
     const asked = jest.spyOn(PhoneNotifications, 'requestPermissionsAsync');
-    await openBoard('7.3 Profile and settings');
+    await openBoard('7.3 Settings');
     await playAsCustomer(HIRA.id);
     const view = await renderRouter(app, { initialUrl: '/ask-notifications' });
     await waitFor(() => expect(view.getPathname()).toBe('/explore'));

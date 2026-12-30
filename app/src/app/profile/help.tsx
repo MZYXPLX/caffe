@@ -42,7 +42,7 @@ const QUESTIONS: { icon: LucideIcon; question: string; answer: string }[] = [
     icon: Pencil,
     question: 'I want another way to sign in',
     answer:
-      'In Profile, under Sign-in, tap Add another sign-in. Google and Apple then open the same account.',
+      'In Settings, under Your data, tap Add another sign-in. Google and Apple then open the same account.',
   },
 ];
 
@@ -50,15 +50,15 @@ export default function HelpScreen() {
   const router = useRouter();
   const [open, setOpen] = useState<number | null>(0);
   const { message, toast } = useTeamMessage();
-  // Opened from sign-in there is no profile behind it to name.
-  const fromProfile = useAuthIfAny()?.status === 'signedIn';
+  // Opened from sign-in there are no settings behind it to name.
+  const fromSettings = useAuthIfAny()?.status === 'signedIn';
 
   return (
     <View style={styles.screen}>
       <FormScreen
         testID="help"
         street
-        title={fromProfile ? 'Profile' : undefined}
+        title={fromSettings ? 'Settings' : undefined}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/explore' as Href))}
       >
         <Heading accessibilityRole="header">Help</Heading>

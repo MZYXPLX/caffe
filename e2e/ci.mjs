@@ -12,6 +12,7 @@ const FLOWS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'flows');
  * USUAL and still runs. Copy new times from a run's table when the machines finish far apart.
  */
 const SECONDS = {
+  '00-first-start': 40,
   '01-sign-in': 93,
   '02-wallet-card': 29,
   '03-check-in': 136,

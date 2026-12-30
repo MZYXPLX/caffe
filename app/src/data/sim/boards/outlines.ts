@@ -104,7 +104,7 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   'owner/[cafeId]/look': [pair('Icon and colour', "the café's look", '14.8 Icon and colour')],
   '(tabs)/hangouts': [pair('Hangouts tab', 'hangouts', '21.1 Hangouts tab, none of your own')],
   ...(LEADERBOARD_SHOWN ? LEADERBOARD_PAIRS : {}),
-  profile: [pair('Profile', 'your profile', '7.3 Profile and settings')],
+  profile: [pair('Settings', 'your settings', '7.3 Settings')],
   notifications: [pair('Notifications', 'your notifications', '7.8 Notifications')],
   'profile/blocked': [pair('People you blocked', 'who you blocked', '7.17 People you blocked')],
   'profile/delete/index': [
@@ -120,7 +120,7 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
     ),
   ],
   'profile/sign-ins': [
-    pair('Add another sign-in', 'how you sign in', '7.3 Profile, add another sign-in'),
+    pair('Add another sign-in', 'how you sign in', '7.3 Settings, add another sign-in'),
   ],
   'profile/page/index': [pair('Your page', 'your page', '7.22 Your page, as others see it')],
   'profile/page/edit': [pair('Edit your page', 'your page', '7.23 Edit your page')],

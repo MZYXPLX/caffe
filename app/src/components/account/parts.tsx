@@ -1,5 +1,5 @@
-// Pieces the profile and account screens share (7.3 to 7.11): a titled group of rows in a card, a
-// row that opens something, a plain line under a card, a read that failed, and the message to the
+// Pieces the profile and account screens share (7.3 to 7.11): a titled group of rows with no box round them, a
+// row that opens something, a plain line under a group, a read that failed, and the message to the
 // Commotion team.
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronRight, MessageCircle } from 'lucide-react-native';
@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAppEnv } from '../../lib/appEnv';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
 import { PartFailed, ReadFailed } from '../states';
-import { Card, Heading, Icon, Label, PressableScale, Text, Toast } from '../ui';
+import { Heading, Icon, Label, PressableScale, Text, Toast } from '../ui';
 
 export function Group({
   title,
@@ -20,7 +20,7 @@ export function Group({
 }: {
   title: string;
   children: ReactNode;
-  /** A line under the card. */
+  /** A line under the rows. */
   note?: string;
   testID?: string;
 }) {
@@ -29,9 +29,7 @@ export function Group({
       <Heading level="section" accessibilityRole="header">
         {title}
       </Heading>
-      <Card bordered style={styles.card}>
-        {children}
-      </Card>
+      <View>{children}</View>
       {note ? <Label color="textMuted">{note}</Label> : null}
     </View>
   );
@@ -123,10 +121,6 @@ export function useTeamMessage(): { message: (() => void) | null; toast: ReactNo
 export const styles = StyleSheet.create({
   group: {
     gap: space[2],
-  },
-  card: {
-    paddingVertical: 0,
-    paddingHorizontal: space[4],
   },
   row: {
     minHeight: 60,
