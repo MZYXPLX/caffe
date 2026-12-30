@@ -27,7 +27,7 @@ begin
 end $$;
 create function pg_temp.go(n integer, p_cafe integer, p_id integer, p_share text default 'true') returns text language sql as $$
   select left(pg_temp.act(n, format('select public.check_in(%L, %L)', pg_temp.uid(200 + p_cafe), pg_temp.uid(1000 + p_id))), 5)
-      || case when p_share <> 'null' then left(pg_temp.act(n, format('select public.share_check_in(%L, %s)', pg_temp.uid(1000 + p_id), p_share)), 0) else '' end
+      || case when p_share <> 'null' then left(pg_temp.act(n, format('select public.share_check_in(%L, %s, 1)', pg_temp.uid(1000 + p_id), p_share)), 0) else '' end
 $$;
 -- Whom person n sees, and where: "Sana 01, Omar 03", or the refusal.
 create function pg_temp.sees(n integer) returns text language plpgsql as $$
@@ -70,9 +70,9 @@ select pg_temp.befriend(1, 2), pg_temp.befriend(1, 3), pg_temp.befriend(1, 4), p
 select is(pg_temp.sees(2), 'nobody', 'nobody is anywhere yet');
 select pg_temp.go(1, 1, 1, 'null');
 select is(pg_temp.sees(2), 'nobody', 'she checked in and was not asked yet: nobody sees it');
-select pg_temp.act(1, format('select public.share_check_in(%L, false)', pg_temp.uid(1001)));
+select pg_temp.act(1, format('select public.share_check_in(%L, false, 1)', pg_temp.uid(1001)));
 select is(pg_temp.sees(2), 'nobody', 'she said not now: nobody sees it');
-select pg_temp.act(1, format('select public.share_check_in(%L, true)', pg_temp.uid(1001)));
+select pg_temp.act(1, format('select public.share_check_in(%L, true, 2)', pg_temp.uid(1001)));
 select is(pg_temp.sees(2), 'Sana 01', 'after a yes a friend does');
 select is(pg_temp.act(2, 'select public.friends_at_cafes()')::jsonb, jsonb_build_object('friends', jsonb_build_array(jsonb_build_object(
     'person', jsonb_build_object('id', pg_temp.uid(1), 'name', 'Sana', 'initials', 'ST', 'photo', null),
@@ -130,7 +130,7 @@ select is((select count(*) from pg_publication_tables t where t.tablename = 'che
 select is(pg_temp.sees(3), 'Sana 01', 'Bilal sees her');
 select pg_temp.go(1, 2, 2, 'null');
 select is(pg_temp.sees(3), 'nobody', 'a check-in elsewhere ends it, and the new one is not shown before she says so');
-select pg_temp.act(1, format('select public.share_check_in(%L, true)', pg_temp.uid(1002)));
+select pg_temp.act(1, format('select public.share_check_in(%L, true, 1)', pg_temp.uid(1002)));
 select is(pg_temp.sees(3), 'Sana 02', 'then he sees the new one, and only that');
 select pg_temp.act(1, format('select public.leave_cafe(%L)', pg_temp.uid(1002)));
 select is(pg_temp.sees(3), 'nobody', 'I''ve left');

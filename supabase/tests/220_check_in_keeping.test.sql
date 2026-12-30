@@ -53,7 +53,7 @@ select pg_temp.tour(4, pg_temp.day(d) + interval '9 hours', 5, 120) from unnest(
 select pg_temp.tour(5, pg_temp.day(d) + interval '9 hours', 4, 1) from generate_series(1, 7) d;     -- 4 a day all week
 select pg_temp.tour(6, pg_temp.day(0), 5, 0);                               -- 5 at once, today: tonight's run says nothing of today
 select pg_temp.tour(7, pg_temp.day(1) - interval '1 hour', 5, 20);          -- 5 in 2 hours over midnight
-select is((select concat_ws(' ', s.step, s.error) from private.daily_step('find_flags') s), 'find_flags', 'the nightly step goes well');
+select is((select concat_ws(' ', s.step, s.error) from private.daily_step('find_check_in_flags') s), 'find_check_in_flags', 'the nightly step goes well');
 select is(pg_temp.flags(), '1 {"days": 1, "cafes": 5, "hours": 2}, 3 {"days": 3, "cafes": 2, "hours": 2}, 7 {"days": 0, "cafes": 5, "hours": 2}',
   '5 cafés within 2 hours, or 5 a day on 3 of 7 days, and nobody else');
 select private.find_check_in_flags();
@@ -89,7 +89,7 @@ insert into private.friends (person_a, person_b) values (pg_temp.uid(1), pg_temp
 delete from private.check_ins;
 select pg_temp.tour(1, now() - interval '3 days', 2, 10);
 select pg_temp.act(1, format('select public.check_in(%L, %L)', pg_temp.uid(203), pg_temp.uid(1002)));
-select pg_temp.act(1, format('select public.share_check_in(%L, true)', pg_temp.uid(1002)));
+select pg_temp.act(1, format('select public.share_check_in(%L, true, 1)', pg_temp.uid(1002)));
 select is(jsonb_array_length(pg_temp.act(2, 'select public.friends_at_cafes()')::jsonb -> 'friends'), 1, 'a friend sees her');
 select private.archive_account(pg_temp.uid(1));
 select is((select count(*) || ' ' || count(k.user_id) || ' ' || count(k.share) || ' ' || count(*) filter (where k.left_at is null) from private.check_ins k), '3 0 0 0',
@@ -107,6 +107,16 @@ select is((select count(*) from private.check_ins k where k.user_id is null), 4:
 
 select ok(not has_function_privilege('authenticated', f, 'execute'), f || ' is not for the app')
   from unnest(array['private.find_check_in_flags(timestamptz)', 'private.delete_old_check_ins()']) f;
+
+-- ---------------------------------------------------------------------------
+-- A search that breaks takes no other flag with it
+-- ---------------------------------------------------------------------------
+create or replace function private.find_check_in_flags(p_at timestamptz default now()) returns void language plpgsql as $$
+begin
+  raise exception 'broken for the test';
+end $$;
+select is((select concat_ws(' ', s.step, s.error) from private.daily_step('find_flags') s), 'find_flags', 'the other flags are looked for all the same');
+select is((select concat_ws(' ', s.step, s.error) from private.daily_step('find_check_in_flags') s), 'find_check_in_flags P0001 broken for the test', 'and the log says which one broke');
 
 select * from finish();
 rollback;

@@ -4,7 +4,8 @@
 -- Replaced, otherwise as they were:
 --   private.review_access   an open one also has checked_in, and terms while there are terms to accept; without a
 --                           visit it says what is needed and when the last one was
---   private.review_item     also checked_in
+--   private.review_item     also checked_in; of somebody else's review only the days
+--   public.review_to_report only the day
 --   public.post_review      also from a check-in
 
 -- ---------------------------------------------------------------------------
@@ -19,6 +20,17 @@ comment on column public.reviews.checked_in is
   'True: rests on a check-in at a café without a punch card, "Checked in". Else on the visit in visit_id, "Verified visit".';
 comment on column public.reviews.visited_at is
   'When that visit was. Of a check-in only the day is told, as noon in Lahore: a review says nothing of when somebody was where.';
+
+-- A moment as everybody else is told it: the day, as noon in Lahore.
+create function private.day_only(p_at timestamptz)
+returns timestamptz
+language sql
+stable
+set search_path = ''
+as $$
+  select (private.lahore_date(p_at) + time '12:00') at time zone 'Asia/Karachi'
+$$;
+revoke all on function private.day_only(timestamptz) from public, anon, authenticated;
 
 -- The visit in the last 30 days a review here can rest on; no row without one. A scan at an event with no drink is
 -- none where there is no card.
@@ -81,7 +93,9 @@ as $$
   end
 $$;
 
--- One review as screens show it: the app's ReviewItem, without the writer's account id.
+-- One review as screens show it: the app's ReviewItem, without the writer's account id. Of somebody else's the three
+-- times are days only: a review is often written at the table, and its hour with a name would say who is where. They
+-- stay in order by the real times, which are the server's.
 create or replace function private.review_item(p_review public.reviews, p_viewer uuid)
 returns jsonb
 language sql
@@ -93,16 +107,40 @@ as $$
     'id', (p_review).id,
     'name', n.name,
     'initials', private.initials(n.name),
-    'visited_at', (p_review).visited_at,
+    'visited_at', case when n.mine then (p_review).visited_at else private.day_only((p_review).visited_at) end,
     'checked_in', (p_review).checked_in,
-    'created_at', (p_review).created_at,
-    'edited_at', (p_review).edited_at,
+    'created_at', case when n.mine then (p_review).created_at else private.day_only((p_review).created_at) end,
+    'edited_at', case when n.mine then (p_review).edited_at else private.day_only((p_review).edited_at) end,
     'stars', (p_review).stars,
     'tags', (p_review).tags,
     'text', (p_review).body,
     'reply', (select y.body from public.review_replies y where y.review_id = (p_review).id),
-    'mine', coalesce((p_review).user_id = p_viewer, false))
-    from (select private.customer_name((p_review).user_id) as name) n
+    'mine', n.mine)
+    from (select private.customer_name((p_review).user_id) as name, coalesce((p_review).user_id = p_viewer, false) as mine) n
+$$;
+
+-- What a report opens with (8.12). As in 20261225230000_people_blocked_and_data.sql, with the day alone.
+create or replace function public.review_to_report(p_review_id uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object('id', r.id, 'cafe_id', c.id, 'cafe_name', c.name,
+           'author', private.customer_name(r.user_id), 'visited_at', private.day_only(r.visited_at),
+           'mine', r.user_id = (select auth.uid()))
+    from public.reviews r
+    join public.cafes c on c.id = r.cafe_id
+   where r.id = p_review_id
+     and r.removed_at is null
+     and c.status = 'live'
+     and not exists (select 1 from public.hidden_people h
+                      where h.user_id = (select auth.uid()) and h.hidden_user_id = r.user_id)
+     and not private.blocked_between((select auth.uid()), r.user_id)
+     and not exists (select 1 from public.review_reports x
+                      where x.review_id = r.id and x.source = 'customer'
+                        and x.reporter_id = (select auth.uid()))
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -166,8 +204,7 @@ begin
   end if;
 
   select o.visit_id, o.checked_in,
-         case when o.checked_in then (private.lahore_date(o.visited_at) + time '12:00') at time zone 'Asia/Karachi'
-              else o.visited_at end as visited_at
+         case when o.checked_in then private.day_only(o.visited_at) else o.visited_at end as visited_at
     into v_visit from private.review_rests_on(v_user, p_cafe_id) o;
   v_edited := exists (select 1 from public.reviews r where r.cafe_id = p_cafe_id and r.user_id = v_user);
 

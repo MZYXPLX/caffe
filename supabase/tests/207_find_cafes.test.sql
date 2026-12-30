@@ -89,7 +89,9 @@ select pg_temp.uid(20000 + n), case when n <= 100 then pg_temp.uid(10000 + n) en
 insert into public.cafe_staff (id, cafe_id, display_name) values (pg_temp.uid(3), pg_temp.uid(20001), 'Barista');
 alter table public.visits disable trigger user;
 insert into public.visits (user_id, cafe_id, staff_id, drinks, code_window, created_at)
-select pg_temp.uid(1), pg_temp.uid(20001 + n % 100), pg_temp.uid(3), 1, n, now() - n * interval '25 seconds' from generate_series(1, 100000) n;
+select pg_temp.uid(1), pg_temp.uid(20001 + n % 100), pg_temp.uid(3), 1, n,
+       -- Up to yesterday: today's count from tomorrow on.
+       date_trunc('day', now() at time zone 'Asia/Karachi') at time zone 'Asia/Karachi' - n * interval '25 seconds' from generate_series(1, 100000) n;
 alter table public.visits enable trigger user;
 analyze public.cafes;
 analyze public.visits;
