@@ -2,7 +2,7 @@
 // first, what stays under it, where each part leads, and the dates it writes. What comes before what is
 // tested on its own (home-first.test.ts).
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import HomeScreen from '../src/app/(tabs)/home';
 import { dataSource } from '../src/data';
