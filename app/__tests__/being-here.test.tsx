@@ -223,7 +223,8 @@ describe('on the sheet over the map', () => {
     expect(mine()).toMatchObject([{ share: false, leftAt: null }]);
     expect(sheet().getByTestId('cafe-checked-in')).toBeOnTheScreen();
     expect(sheet().queryByTestId('check-in-ask')).toBeNull();
-    expect(bubbles('fernhouse')).toBeNull();
+    // They see themselves on their own map; what friends see is the server's to say.
+    expect(bubbles('fernhouse')).not.toBeNull();
     await tap('let-friends-see');
     expect(mine()).toMatchObject([{ share: true }]);
     expect(sheet().getByTestId('check-in-seen')).toBeOnTheScreen();

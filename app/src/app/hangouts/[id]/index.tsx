@@ -4,7 +4,6 @@ import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-route
 import { useState } from 'react';
 
 import { ownFace, PersonCircle } from '../../../components/friends/parts';
-import { HANGOUT_NOW_PATH } from '../../../components/hangouts/now/starting';
 import { useHangoutCafe } from '../../../components/hangouts/onNow';
 import { NowPageView } from '../../../components/hangouts/NowPageView';
 import { HangoutView, styles } from '../../../components/hangouts/HangoutView';
@@ -34,6 +33,7 @@ import {
   requestsPath,
   toldText,
 } from '../../../lib/hangouts';
+import { HANGOUT_NOW_PATH } from '../../../lib/startingHangout';
 import { VERIFY } from '../../../lib/verify/gate';
 
 type Sheet = 'leave' | 'cancel' | null;

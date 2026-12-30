@@ -5,6 +5,9 @@ import { borderWidth, colors, explore, radii, space } from '../../theme';
 import { Button, Text } from '../ui';
 import { useLargeText } from '../ui/textScale';
 
+/** How far down the map it usually ends, until it is measured. */
+export const USUAL_BANNER_END = 74;
+
 export function LocationOffBanner({
   ranked,
   onTurnOn,

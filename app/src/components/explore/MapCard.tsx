@@ -32,7 +32,7 @@ import {
   walkText,
   type Tone,
 } from '../../lib/map/cafes';
-import { FRONT_HIGHEST_LARGE, FRONT_OVER_SHEET } from '../../lib/map/scroll';
+import { FRONT_HIGHEST, FRONT_HIGHEST_LARGE, FRONT_OVER_SHEET } from '../../lib/map/scroll';
 import {
   borderWidth,
   colors,
@@ -663,7 +663,8 @@ export function cardMaxHeight(mapHeight: number, largeText = false, bannerEnd = 
   const under = Math.max(0, mapHeight - bannerEnd);
   const most = (height: number) => {
     const usual = Math.round(height * explore.cardMaxShare);
-    if (!largeText) return usual;
+    // On a short map the box gives way first: the café in front stands clear above it.
+    if (!largeText) return Math.min(usual, Math.max(0, height - FRONT_HIGHEST - explore.cardGap));
     const clear = height - FRONT_HIGHEST_LARGE - FRONT_OVER_SHEET;
     return Math.max(usual, Math.min(Math.round(height * LARGE_TEXT_CARD_SHARE), clear));
   };
