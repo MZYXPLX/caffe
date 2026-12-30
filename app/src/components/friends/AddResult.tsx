@@ -1,15 +1,8 @@
-// What a friend's code did, scanned or opened as a link: one plain answer for each case. It never says
+// What a friend's code did, scanned or opened as a link: you are friends now (7.45), their page where you
+// were already, or one plain answer for each other case. It never says
 // why a code did not work beyond what the server tells, so nobody learns that they are blocked.
 import { useRouter, type Href } from 'expo-router';
-import {
-  Ban,
-  CircleAlert,
-  Clock,
-  ScanLine,
-  UserCheck,
-  UserRound,
-  type LucideIcon,
-} from 'lucide-react-native';
+import { Ban, CircleAlert, Clock, ScanLine, UserRound, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
@@ -20,6 +13,7 @@ import { haptics } from '../../lib/haptics';
 import { space } from '../../theme';
 import { MessageScreen, Middle } from '../people/parts';
 import { Button } from '../ui';
+import { FriendsNow } from './FriendsNow';
 
 export type AddOutcome =
   | AddFriendResult
@@ -110,25 +104,16 @@ export function useAddFriend(): Adding & {
 
 type Words = { icon: LucideIcon; title: string; line: string };
 
-export function addWords(outcome: AddOutcome, now: Date): Words {
+/** These two are a screen of their own, and no words. */
+type Told = Exclude<AddOutcome, { status: 'added' | 'already' }>;
+
+export function addWords(outcome: Told, now: Date): Words {
   switch (outcome.status) {
-    case 'added':
-      return {
-        icon: UserCheck,
-        title: `You and ${outcome.friend.name} are friends`,
-        line: "You can open each other's page and share punches.",
-      };
-    case 'already':
-      return {
-        icon: UserCheck,
-        title: `You and ${outcome.friend.name} are friends already`,
-        line: 'Nothing changed.',
-      };
     case 'wrong_code':
       return {
         icon: Clock,
         title: 'This code has run out',
-        line: 'A friend code changes every few minutes. Ask your friend for the new one.',
+        line: 'Ask them to open it again.',
       };
     case 'unusable':
       return {
@@ -169,14 +154,14 @@ export function addWords(outcome: AddOutcome, now: Date): Words {
     case 'check_in':
       return {
         icon: ScanLine,
-        title: 'This is a punch card code',
-        line: 'It is for the barista. Your friend code is in Profile, under Friends, My code.',
+        title: "That's a punch card",
+        line: 'Ask for their friend code.',
       };
     case 'not_ours':
       return {
         icon: CircleAlert,
         title: 'This is not a friend code',
-        line: 'Ask your friend to open Profile, then Friends, then My code.',
+        line: 'They open Friends, then Add a friend.',
       };
     case 'failed':
       return {
@@ -187,30 +172,46 @@ export function addWords(outcome: AddOutcome, now: Date): Words {
   }
 }
 
-export function AddResult({
-  outcome,
-  top,
-  onAgain,
-  onRetry,
-}: {
-  outcome: AddOutcome;
+type ResultProps = {
   top: ReactNode;
   /** Back to the camera. */
   onAgain: () => void;
   /** The same code once more, after it did not get there. */
   onRetry: () => void;
-}) {
+  /** Where it was scanned or opened, after somebody was added. */
+  onClose: () => void;
+};
+
+export function AddResult({ outcome, onClose, ...rest }: ResultProps & { outcome: AddOutcome }) {
+  if (outcome.status === 'added')
+    return <FriendsNow friends={[outcome.friend]} onClose={onClose} />;
+  if (outcome.status === 'already') return <TheirPage id={outcome.friend.id} top={rest.top} />;
+  return <Answer outcome={outcome as Told} {...rest} />;
+}
+
+/** Friends already: it opens their page, in place of this one (7.44). */
+function TheirPage({ id, top }: { id: string; top: ReactNode }) {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace(`/person/${encodeURIComponent(id)}` as Href);
+  }, [router, id]);
+  return <MessageScreen top={top}>{null}</MessageScreen>;
+}
+
+function Answer({
+  outcome,
+  top,
+  onAgain,
+  onRetry,
+}: Omit<ResultProps, 'onClose'> & { outcome: Told }) {
   const router = useRouter();
   const [words] = useState(() => addWords(outcome, dataNow()));
   const { status } = outcome;
-  const good = status === 'added' || status === 'already';
   useEffect(() => {
-    if (status === 'added') haptics.success();
-    else if (!good) haptics.warning();
+    haptics.warning();
     AccessibilityInfo.announceForAccessibility(`${words.title}. ${words.line}`);
-  }, [status, good, words]);
+  }, [words]);
 
-  const toFriends = () => router.dismissTo(FRIENDS_PATH as Href);
   // Nothing new can be scanned until then.
   const waits = status === 'wait' || (outcome.status === 'day_limit' && outcome.whose === 'yours');
   return (
@@ -219,19 +220,7 @@ export function AddResult({
       top={top}
       bottom={
         <View style={styles.actions}>
-          {good ? (
-            <>
-              <Button label="See my friends" onPress={toFriends} testID="add-friends" />
-              <Button
-                variant="secondary"
-                label={`Open ${outcome.friend.name}'s page`}
-                onPress={() =>
-                  router.push(`/person/${encodeURIComponent(outcome.friend.id)}` as Href)
-                }
-                testID="add-page"
-              />
-            </>
-          ) : status === 'failed' ? (
+          {status === 'failed' ? (
             <Button label="Try again" onPress={onRetry} testID="add-retry" />
           ) : status === 'you_blocked' ? (
             <Button
@@ -240,7 +229,11 @@ export function AddResult({
               testID="add-blocked"
             />
           ) : waits ? (
-            <Button label="See my friends" onPress={toFriends} testID="add-friends" />
+            <Button
+              label="See your friends"
+              onPress={() => router.dismissTo(FRIENDS_PATH as Href)}
+              testID="add-friends"
+            />
           ) : (
             <Button icon={ScanLine} label="Scan again" onPress={onAgain} testID="add-again" />
           )}

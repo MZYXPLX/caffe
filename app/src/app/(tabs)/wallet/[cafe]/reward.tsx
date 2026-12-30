@@ -1,6 +1,7 @@
 // A reward ready (canvas 8c), opened from a card in Wallet, from Home's "Rewards ready" and from
-// "See my reward" after a check-in (7b). With no reward ready, the card shows instead.
+// "Get my free drink" after a scan (9.4), which goes on to its code. With no reward ready, the card shows.
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useEffect } from 'react';
 
 import { useSwipeBack } from '../../../../components/SwipeBack';
 import { NoCard } from '../../../../components/wallet/NoCard';
@@ -10,7 +11,11 @@ import { cardHref, redeemHref, withReadyRewards } from '../../../../lib/wallet';
 
 export default function RewardScreen() {
   const router = useRouter();
-  const { cafe } = useLocalSearchParams<{ cafe: string }>();
+  const { cafe, get } = useLocalSearchParams<{
+    cafe: string;
+    /** Set: straight on to the code of the first one (10.5). */
+    get?: string;
+  }>();
   const loaded = useWalletCard(cafe);
   const now = dataNow();
 
@@ -18,10 +23,20 @@ export default function RewardScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/wallet' as Href));
   useSwipeBack(back);
 
-  if (loaded.status !== 'ready' || !loaded.data)
-    return <NoCard reward loaded={loaded} onBack={back} />;
-  const { rewards, ...card } = withReadyRewards(loaded.data, now);
-  const nearest = card.brand.cafes[0]!;
+  const data = loaded.status === 'ready' ? loaded.data : null;
+  const found = data ? withReadyRewards(data, now) : null;
+  const nearest = found?.brand.cafes[0]!;
+  const first = found?.rewards?.[0]?.id;
+  // Over this page, which Back from the code comes to.
+  const code = get && first ? redeemHref(nearest.id, first) : null;
+  useEffect(() => {
+    if (!code) return;
+    router.setParams({ get: undefined });
+    router.push(code as Href);
+  }, [code, router]);
+
+  if (!found) return <NoCard reward loaded={loaded} onBack={back} />;
+  const { rewards, ...card } = found;
   // A kept copy cannot say whether the reward still waits.
   if (!rewards) return <NoCard reward loaded={{ status: 'loading' }} onBack={back} />;
   if (!rewards.length) return <Redirect href={cardHref(nearest.id) as Href} />;

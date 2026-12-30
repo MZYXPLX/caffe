@@ -171,6 +171,21 @@ describe('the map while it moves', () => {
   });
 });
 
+/**
+ * A clock that is still, with a frame every 16 ms as on a phone. Reanimated's own stand-in for a frame
+ * takes no time at all, so a second of a moving map was a thousand frames of every café on it.
+ */
+function stillClock() {
+  jest.useFakeTimers();
+  jest
+    .spyOn(globalThis, 'requestAnimationFrame')
+    .mockImplementation((frame) => Number(setTimeout(() => frame(performance.now()), 16)));
+}
+function clockGoesOn() {
+  jest.mocked(globalThis.requestAnimationFrame).mockRestore();
+  jest.useRealTimers();
+}
+
 describe('a long map', () => {
   const asked: string[] = [];
   const row = (id: string): MapRow => ({
@@ -322,7 +337,7 @@ describe('a long map', () => {
   });
 
   it('goes far without drawing the way there, with motion on too', async () => {
-    jest.useFakeTimers();
+    stillClock();
     try {
       await render(longMap(cafes(1200), rows(), false));
       await act(async () => map.current!.goTo(900));
@@ -339,7 +354,7 @@ describe('a long map', () => {
       });
       expect(focused()).toHaveAccessibleName('Café 0');
     } finally {
-      jest.useRealTimers();
+      clockGoesOn();
     }
   });
 
@@ -347,7 +362,7 @@ describe('a long map', () => {
     const view = await render(longMap(cafes(60)));
     await goTo(40);
     // Only from here: the map's own news of where it stands does not come on a clock that is still.
-    jest.useFakeTimers();
+    stillClock();
     try {
       await view.rerender(longMap(cafes(60, (k) => k >= 36 && k < 48)));
       await act(async () => {});
@@ -358,7 +373,7 @@ describe('a long map', () => {
       expect(there()).toEqual(from(36, 47));
       expect(focused()).toHaveAccessibleName('Café 40');
     } finally {
-      jest.useRealTimers();
+      clockGoesOn();
     }
   });
 

@@ -1,71 +1,72 @@
-import { Check, Lock } from 'lucide-react-native';
+import { Check } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { styles as list } from '../../app/friends';
 import { STAYS_WITH_YOU } from '../../lib/xpWords';
-import { space } from '../../theme';
-import { QR_SIZE } from '../checkIn/PassCode';
+import { colors, space } from '../../theme';
 import { styles as result } from '../friends/AddResult';
 import { ASK_CIRCLE } from '../friends/AskFriend';
-import { styles as mine } from '../friends/FriendCodeView';
+import { EDGE, styles as mine, usePrintWidth } from '../friends/FriendCodeView';
+import { styles as list } from '../friends/FriendRow';
+import { ROW_CIRCLE } from '../friends/parts';
 import { styles as share } from '../friends/ShareView';
 import { MessageScreen, RowsCard, styles as people } from '../people/parts';
 import { NoticeBox } from '../states';
-import { Heading, Icon, Text } from '../ui';
+import { Heading } from '../ui';
 import { styles as code } from '../ui/QrCode';
 import { Block, ButtonPlace, IconPlace, Line, Outline, Round } from './parts';
 
-/** Your friends (D128), under the two ways to add one. */
+/** Your friends (7.42): the rows. What stands above and below them is real. */
 export const FriendsOutline = () => (
-  <Outline name="your friends" style={list.list}>
-    <View style={list.private}>
-      <Icon icon={Lock} size="inline" color="textMuted" />
-      <Text variant="small" color="textMuted" style={list.words}>
-        Only you see this list.
-      </Text>
-    </View>
-    <RowsCard>
-      {(['34%', '46%', '40%'] as const).map((width, i) => (
-        <View key={width} style={[list.row, i > 0 ? list.divider : null]}>
-          <View style={list.person}>
-            <Round size={40} />
-            <View style={list.words}>
-              <Line width={width} />
-              <Line variant="label" width="72%" />
-            </View>
+  <Outline name="your friends">
+    {(['34%', '46%', '40%'] as const).map((width, i) => (
+      <View key={width} style={[list.row, i > 0 ? list.divider : null]}>
+        <View style={list.person}>
+          <View style={list.side}>
+            <Round size={ROW_CIRCLE} />
           </View>
-          <View style={people.topIcon}>
-            <IconPlace size="regular" />
+          <View style={people.flex}>
+            <Line width={width} />
           </View>
+        </View>
+        <View style={people.topIcon}>
+          <IconPlace size="regular" />
+        </View>
+        <View style={list.more}>
           <View style={people.topIcon}>
             <IconPlace size="regular" />
           </View>
         </View>
-      ))}
-    </RowsCard>
+      </View>
+    ))}
   </Outline>
 );
 
-/** The card of my friend code: who I am, the code and its time. What is said around it is real. */
-export const FriendCodeOutline = () => (
-  <Outline name="your friend code" style={mine.card}>
-    <View style={mine.me}>
-      <Round size={48} />
-      <Line variant="section" width={84} />
-    </View>
-    <Block width={QR_SIZE} height={QR_SIZE} />
-    <View style={mine.timer}>
-      <View style={code.timer}>
-        <View style={code.track} />
+/** As the paper lies, in grey: it turns white with the code on it. */
+const paper = { backgroundColor: colors.surface, transform: [{ rotate: '-2deg' }] } as const;
+
+/** The print of your friend code, and its time. What is said around it is real. */
+export function FriendCodeOutline() {
+  const width = usePrintWidth();
+  return (
+    <Outline name="your friend code" style={[mine.stage, { width }]}>
+      <View style={[mine.print, paper]}>
+        <Block width={width - 2 * EDGE} height={width - 2 * EDGE} />
+        <View style={mine.me}>
+          <Round size={48} />
+          <Line variant="code" width={84} />
+        </View>
+      </View>
+      <View style={[code.timer, code.slim]}>
+        <View style={[code.track, code.slimTrack]} />
         <View style={code.timerRow}>
           <Line variant="small" width={84} />
           <Line variant="small" width={32} />
         </View>
       </View>
-    </View>
-  </Outline>
-);
+    </Outline>
+  );
+}
 
 /** Whose code a link has, before it is known; without `asks`, what came of a scanned one. */
 export const AddFriendOutline = ({ asks = true }: { asks?: boolean }) => (

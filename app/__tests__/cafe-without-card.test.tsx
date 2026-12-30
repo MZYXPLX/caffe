@@ -5,10 +5,12 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { CafePageView } from '../src/components/cafe/CafePageView';
 import type { CafeActions } from '../src/components/cafe/useCafeActions';
 import { CafeSheet } from '../src/components/cafe/CafeSheet';
+import type { BeingHere } from '../src/components/checkIn/useBeingHere';
 import { MapCard } from '../src/components/explore/MapCard';
 import { RankedRow } from '../src/components/explore/RankedRows';
 import type { CafePage, MapCafe } from '../src/data';
 import { mapCafeOf, weekOf, type ExploreRow } from '../src/data/live/explore';
+import { NOBODY_HERE } from '../src/lib/beingHere';
 import { hasCard, hoursLine, hoursStatus } from '../src/lib/cafe';
 import { trueAdditions } from '../src/lib/map/additions';
 import { focusNote, spokenCafe } from '../src/lib/map/cafes';
@@ -69,6 +71,14 @@ const row: ExploreRow = {
 };
 const cafe = mapCafeOf(row, { lat: 31.52, lon: 74.35 }, NOW);
 const none = () => {};
+const here: BeingHere = {
+  mine: null,
+  busy: false,
+  problem: null,
+  checkIn: async () => null,
+  answer: async () => true,
+  leave: async () => {},
+};
 
 describe('what the app reads', () => {
   it('has no card, no punches and no reward', () => {
@@ -117,7 +127,7 @@ describe('the screens there are', () => {
   it('shows the card over the map', async () => {
     await render(
       <MapCard
-        content={{ kind: 'cafe', cafe, now: at(18), place: 1, count: 30 }}
+        content={{ kind: 'cafe', cafe, now: at(18), place: 1, count: 30, at: NOBODY_HERE }}
         maxHeight={400}
         onLayout={none}
         onCafe={none}
@@ -139,6 +149,8 @@ describe('the screens there are', () => {
         cafe={cafe}
         now={at(18)}
         position={null}
+        at={NOBODY_HERE}
+        here={here}
         peekHeight={300}
         maxHeight={500}
         mapHeight={700}
@@ -188,6 +200,9 @@ describe('the screens there are', () => {
       <CafePageView
         page={page}
         cafeActions={{ ...actions, ...facts }}
+        at={NOBODY_HERE}
+        here={here}
+        onCheckIn={none}
         onBack={none}
         onShare={none}
         onReviews={none}
@@ -206,9 +221,14 @@ describe('the screens there are', () => {
     expect(screen.getByRole('header', { name: 'No punch card here yet' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Ask for a punch card here' }));
     expect(actions.onAsk).toHaveBeenCalledTimes(1);
-    // Nothing on it that is not there: no photos, no card, no button to write a review.
+    // Nothing on it that is not there: no photos and no card. A check-in is enough for a review.
     expect(screen.queryByTestId('cafe-photo')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Write a review' })).toBeNull();
+    expect(
+      screen.getByText(
+        'No reviews yet. Checked in at Fernhouse in the last 30 days? Be the first to review it.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Write a review' })).toBeOnTheScreen();
     expect(screen.queryByText(/verified|partner|null/)).toBeNull();
   });
 

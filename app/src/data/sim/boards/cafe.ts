@@ -6,13 +6,13 @@ import { worldNow } from '../counter';
 import { sendPush } from '../rules/inbox';
 import { loadWorld, updateWorld } from '../store';
 import type { Location } from '../types';
+import { board, friendsAt } from './atCafes';
 import { visitAgo } from './counterStaff';
 import {
   GROVE,
   SPOT,
   AT_GROVE,
   fresh,
-  board,
   minutes,
   none,
   explore,
@@ -156,6 +156,30 @@ export const CAFE_SECTIONS: BoardSection[] = [
         '8.23 Full café page, you are here, no punch card',
         () => setLocation(AT_FERNHOUSE),
         () => fernhouse(),
+      ),
+      board(
+        '8.5 Café sheet, you are here and so is a friend',
+        async () => {
+          await setLocation(AT_GROVE);
+          await friendsAt(GROVE, 1);
+        },
+        () => explore('selected'),
+      ),
+      board(
+        '8.17 Café sheet, no punch card, two friends here',
+        async () => {
+          await setLocation(AT_FERNHOUSE);
+          await friendsAt(FERNHOUSE, 2);
+        },
+        () => explore('selected', FERNHOUSE),
+      ),
+      board(
+        '8.22 Full café page, you are here and so is a friend',
+        async () => {
+          await setLocation(AT_GROVE);
+          await friendsAt(GROVE, 1);
+        },
+        () => explore('page'),
       ),
       board(
         '8.5 You are here, after closing',

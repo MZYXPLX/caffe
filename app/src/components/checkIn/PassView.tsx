@@ -25,6 +25,7 @@ import { CafeOnGround } from '../cafe/CafeHero';
 import { LotStreets } from '../explore/EmptyLot';
 import { ScreenScroll } from '../ScreenScroll';
 import { Button, formatSeconds, Icon, PressableScale, PunchCups, QrCode, Text } from '../ui';
+import { CardCount, rewardLine } from './CardCount';
 import { passFrame as frame } from './frame';
 import { useLargeText } from '../ui/textScale';
 import { ChangingCode } from './PassCode';
@@ -319,12 +320,8 @@ function TimerFill({ progress, width }: { progress: SharedValue<number>; width: 
   return <Animated.View testID="pass-timer-fill" style={[styles.fill, look]} />;
 }
 
-/**
- * The card here and how far its reward is; at a café they have no card at yet, what starts one. With
- * large text both in one line, as on the sheet (8.27).
- */
+/** The card here and how far its reward is; at a café they have no card at yet, what starts one. */
 function Reward({ pass: { cafe, card } }: { pass: CheckInPass }) {
-  const large = useLargeText();
   if (!cafe) return null;
   if (!card) {
     return (
@@ -334,25 +331,15 @@ function Reward({ pass: { cafe, card } }: { pass: CheckInPass }) {
     );
   }
   const { punches, slots } = card;
-  const line = punches >= slots ? 'Reward ready' : `${slots - punches} more for your reward`;
   return (
     <View
       style={styles.reward}
       accessible
-      accessibilityLabel={`${punches} of ${slots} punches, ${line}`}
+      accessibilityLabel={`${punches} of ${slots} punches, ${rewardLine(punches, slots)}`}
       testID="pass-adds"
     >
       <PunchCups have={punches} total={slots} tile={48} />
-      <View style={styles.rewardRow}>
-        <Text weight="semibold" color="pink" tabular style={styles.shrink}>
-          {large && punches < slots ? `${slots - punches} more, ${punches} of ${slots}` : line}
-        </Text>
-        {large ? null : (
-          <Text variant="small" weight="semibold" color="pink" tabular>
-            {`${punches} of ${slots}`}
-          </Text>
-        )}
-      </View>
+      <CardCount punches={punches} slots={slots} />
     </View>
   );
 }
@@ -468,12 +455,5 @@ export const styles = StyleSheet.create({
   },
   reward: {
     gap: space[3],
-  },
-  rewardRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    columnGap: space[3],
   },
 });

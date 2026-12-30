@@ -356,7 +356,7 @@ describe('a visit for the punch landing', () => {
       card: { slots: 6, punchesBefore: 4 },
       xp: { added: 110, fromDrinks: 30, fromChallenges: 50 },
     });
-    expect(successHeadline(landed)).toBe('6 punches added at Grove Coffee');
+    expect(successHeadline(landed)).toBe('6 punches added');
     expect(visitPunches('v-9', ledger)).toBe(6);
   });
 

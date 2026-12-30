@@ -2,21 +2,24 @@
 // the café still picked. What its buttons do is in useCafeActions, as on the sheet.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Linking, Pressable, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTeamMessage } from '../../../../components/account/parts';
 import { CafePageView } from '../../../../components/cafe/CafePageView';
 import { useCafeActions } from '../../../../components/cafe/useCafeActions';
+import { useBeingHere } from '../../../../components/checkIn/useBeingHere';
+import { useExploreState } from '../../../../components/explore/selection';
 import { CafePageOutline } from '../../../../components/outlines/cafe';
 import { ReadFailed } from '../../../../components/states';
 import { useSwipeBack } from '../../../../components/SwipeBack';
 import { Body, Icon } from '../../../../components/ui';
-import { useCafePage, type CafePage } from '../../../../data';
+import { useCafePage, useFriendsAtCafes, type CafePage } from '../../../../data';
 import { useTurnOnLocation } from '../../../../lib/askLocation';
 import { useAuthIfAny } from '../../../../lib/auth';
-import { hasCard } from '../../../../lib/cafe';
+import { atCafe } from '../../../../lib/beingHere';
+import { hasCard, isHere } from '../../../../lib/cafe';
 import { useFirstVersion } from '../../../../lib/firstVersion';
 import { colors, space, tapTarget } from '../../../../theme';
 
@@ -27,7 +30,7 @@ export default function CafeScreen() {
     id: string;
     /** 'rating': opens at Rating and rank. */
     at?: string;
-    /** What a person tapped before sign-in: 'ask' or 'plan'. */
+    /** What a person tapped before sign-in: 'ask', 'checkIn' or 'plan'. */
     then?: string;
   }>();
   const loaded = useCafePage(id);
@@ -83,8 +86,21 @@ function Loaded({
   const { message, toast } = useTeamMessage();
   const help = !useFirstVersion();
 
-  // Back from sign-in: what was tapped goes on, once.
+  const here = useBeingHere();
+  const friends = useFriendsAtCafes();
+  const { select } = useExploreState();
+  const { checkIn } = here;
+  /** Checked in: the question about friends is asked over the map, at this café (8.22, then 9.5). */
+  const onCheckIn = useCallback(async () => {
+    const made = await checkIn(cafe);
+    if (made?.share !== null) return;
+    select({ id: cafe.id, show: 'sheet', bring: true });
+    router.dismissTo('/explore' as Href);
+  }, [checkIn, cafe, select, router]);
+
+  // Back from sign-in: what was tapped goes on, once. A check-in only while they are still there.
   const goOn = useRef(then);
+  const near = isHere(page.position, cafe);
   const { onAsk, onPlan } = actions;
   useEffect(() => {
     if (!goOn.current || !signedIn) return;
@@ -92,14 +108,18 @@ function Loaded({
     goOn.current = undefined;
     router.setParams({ then: undefined });
     if (next === 'plan') onPlan();
+    else if (next === 'checkIn' && near) void onCheckIn();
     else if (next === 'ask' && !hasCard(cafe)) onAsk();
-  }, [signedIn, router, cafe, onAsk, onPlan]);
+  }, [signedIn, router, cafe, near, onAsk, onPlan, onCheckIn]);
 
   return (
     <>
       <CafePageView
         page={page}
         cafeActions={actions}
+        at={atCafe(cafe.id, here.mine, friends)}
+        here={here}
+        onCheckIn={() => void onCheckIn()}
         startAt={at === 'rating' ? 'rating' : undefined}
         onBack={onBack}
         onShare={() =>

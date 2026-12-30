@@ -22,7 +22,7 @@ export type PunchCupsProps = {
   cols?: number;
   /** Tile height: 64 on the welcome card, 56 on success screens, 32 in staff results. */
   tile?: number;
-  /** How many of the latest punches have just landed: they are ringed and marked "Now". */
+  /** How many of the latest punches have just landed: ringed, and marked "Now" where there is room. */
   now?: number;
   /** How many cups are about to be punched. */
   pending?: number;
@@ -99,12 +99,14 @@ export function PunchCups({
 
   const draw = (state: CupState) => {
     const { full, color, border } = cupLook(state);
+    // One ring at a time: while a punch lands, the ring is its own (9.3).
+    const ring = now && state === 'next' ? cupLook('waiting').border : border;
     return (
       <View
         style={[
           styles.tile,
           { minHeight: tile, borderRadius: tile >= 48 ? radii.inner : radii.chip },
-          border,
+          ring,
         ]}
         testID={`cup-${state}`}
       >
@@ -114,7 +116,7 @@ export function PunchCups({
           full={full}
           steam={full && tile >= 40}
         />
-        {state === 'now' ? (
+        {state === 'now' && tile >= 56 ? (
           <Text
             variant="label"
             weight="semibold"

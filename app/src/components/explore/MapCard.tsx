@@ -16,6 +16,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { MapCafe, MapEvent } from '../../data';
+import type { AtCafe } from '../../lib/beingHere';
 import {
   eventDay,
   eventHours,
@@ -43,6 +44,7 @@ import {
   tapTarget,
 } from '../../theme';
 import { FLICK_SPEED } from '../../theme/motion';
+import { HereNote, spokenHere } from '../cafe/BeingHere';
 import {
   Button,
   CommunityMark,
@@ -61,7 +63,7 @@ import { useLargeText } from '../ui/textScale';
 const SWIPE_OPEN = 40;
 
 export type CardContent =
-  | { kind: 'cafe'; cafe: MapCafe; now: number; place: number; count: number }
+  | { kind: 'cafe'; cafe: MapCafe; now: number; place: number; count: number; at: AtCafe }
   | { kind: 'nothingOpen'; body: string }
   | { kind: 'empty' }
   | { kind: 'noCards' }
@@ -195,6 +197,7 @@ function CafeInFocus({
   now,
   place,
   count,
+  at,
   onCafe,
   onCafePage,
   onStep,
@@ -203,15 +206,24 @@ function CafeInFocus({
   now: number;
   place: number;
   count: number;
+  /** Who is there: a line of its own under the name (5.16, 9.10). */
+  at: AtCafe;
   onCafe: () => void;
   onCafePage: () => void;
   onStep: (by: 1 | -1) => void;
 }) {
   const large = useLargeText();
-  const meta = focusMeta(cafe, now, place, count, large);
+  const here = at.mine !== null;
+  const meta = focusMeta(cafe, now, place, count, large, here);
   const note = focusNote(cafe);
   const offer = focusOffer(cafe);
-  const spoken = [cafe.name, ...focusMeta(cafe, now, place, count), note?.text, offer]
+  const spoken = [
+    cafe.name,
+    spokenHere(at),
+    ...focusMeta(cafe, now, place, count, false, here),
+    note?.text,
+    offer,
+  ]
     .filter(Boolean)
     .join(', ');
   const punches = knownPunches(cafe);
@@ -258,6 +270,7 @@ function CafeInFocus({
           </Heading>
           {large ? null : <Icon icon={ChevronUp} />}
         </View>
+        <HereNote at={at} />
         {meta.map((words) => (
           <Text key={words} variant="small" color="textMuted" tabular>
             {words}

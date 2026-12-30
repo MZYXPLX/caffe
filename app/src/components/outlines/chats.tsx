@@ -3,27 +3,24 @@ import { View } from 'react-native';
 import { styles as list } from '../../app/chats';
 import { space } from '../../theme';
 import { styles as row } from '../chats/MessageRow';
-import { RowsCard } from '../people/parts';
+import { ROW_CIRCLE } from '../friends/parts';
 import { Block, Line, Outline, Round } from './parts';
 
 /** All chats: the rows, and the switch under them, which waits for its answer too. */
 export const ChatsOutline = () => (
-  <Outline name="your messages" style={{ gap: space[4] }}>
-    <RowsCard>
-      {(['34%', '52%', '40%'] as const).map((width, i) => (
-        <View key={width} style={[list.row, i > 0 ? list.divider : null]}>
-          <Round size={40} />
-          <View style={list.words}>
-            <Line width={width} />
-            <Line variant="small" width="80%" />
-          </View>
-          <View style={list.end}>
-            <Line variant="label" width={48} />
-            <View style={list.marks} />
-          </View>
+  <Outline name="your messages">
+    {(['34%', '52%', '40%'] as const).map((width, i) => (
+      <View key={width} style={[list.row, i > 0 ? list.divider : null]}>
+        <View style={list.side}>
+          <Round size={ROW_CIRCLE} />
         </View>
-      ))}
-    </RowsCard>
+        <View style={list.words}>
+          <Line width={width} />
+          <Line variant="small" width="80%" />
+        </View>
+      </View>
+    ))}
+    <View style={list.showRead} />
   </Outline>
 );
 

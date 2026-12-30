@@ -81,6 +81,7 @@ export function PeopleScreen({
   children,
   bottom,
   gap = space[4],
+  streets = true,
   testID,
   onTouch,
 }: {
@@ -89,6 +90,8 @@ export function PeopleScreen({
   /** Stays in place while the page scrolls. */
   bottom?: ReactNode;
   gap?: number;
+  /** The faded streets behind the top. */
+  streets?: boolean;
   testID?: string;
   /** Any touch on the screen, before what it lands on hears of it. */
   onTouch?: () => void;
@@ -112,7 +115,7 @@ export function PeopleScreen({
           { paddingTop: insets.top, paddingBottom: bottom ? space[4] : insets.bottom + space[8] },
         ]}
       >
-        <BlockTop />
+        {streets ? <BlockTop /> : null}
         {top}
         {/* As far under the top row as its parts are apart. */}
         <View style={[styles.body, pad, { gap, paddingTop: gap }]}>{children}</View>

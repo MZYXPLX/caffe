@@ -1,5 +1,5 @@
 // Show my card (9.1, 9.2, 18.5): the code a barista scans, the same once it ran out, and the success a
-// recorded scan brings: 9.3, or 9.4 when the scan checked the customer in at an event. The path and the
+// recorded scan brings: 9.3, 9.4 once it fills the card, or the event it checked them in at. The path and the
 // test ids keep their old name, /check-in: links and notifications have it. Opened from the café sheet
 // or page (within 150 m) and from Home; Close and
 // Done go back to where the customer came from. Until the server takes over (M5), the pass and
@@ -50,7 +50,7 @@ export default function CheckInScreen() {
   const moved = useAccountMoved();
   const [visit, setVisit] = useState<CheckInVisit | null>(null);
   const clock = usePassWindow({ startExpired, showing: visit === null });
-  // What being there at an event added to the visit (9.4); null for an ordinary visit.
+  // What being there at an event added to the visit; null for an ordinary visit.
   const atEvent = useEventCheckIn(visit?.visitId);
   // Sharing this order's punches (D128), asked once it is recorded.
   const orders = useShareOrders(visit !== null);
@@ -61,6 +61,8 @@ export default function CheckInScreen() {
       : undefined;
   // Back here after sharing: the cups that landed are no longer true, so the card shows instead.
   const sharedAt = order && order.shared > 0 ? order.cafe.id : null;
+  /** "Get my free drink": the code for it (10.5), the pass closed behind it. */
+  const toReward = (cafeId: string) => router.dismissTo(`${rewardHref(cafeId)}?get=1` as Href);
   const screen = useContext(OnScreen);
   useEffect(() => {
     if (!sharedAt) return;
@@ -116,9 +118,9 @@ export default function CheckInScreen() {
       <EventSuccessView
         visit={visit}
         check={check}
-        // The card in Wallet (10.3), or its reward (10.4), the pass closed behind it.
+        // The card in Wallet (10.3), the pass closed behind it.
         onSeeCard={() => router.dismissTo(cardHref(visit.cafe.id) as Href)}
-        onSeeReward={() => router.dismissTo(rewardHref(visit.cafe.id) as Href)}
+        onSeeReward={() => toReward(visit.cafe.id)}
         onBackToEvent={() => router.dismissTo(`/communities/event/${eventId}` as Href)}
         onShare={onShare}
       />
@@ -133,8 +135,7 @@ export default function CheckInScreen() {
           // The first punch, or a full card since: 18.3 asks now, never at launch.
           askNotifications();
         }}
-        // The reward in Wallet (8c), the pass closed behind it.
-        onSeeReward={() => router.dismissTo(rewardHref(visit.cafe.id) as Href)}
+        onSeeReward={() => toReward(visit.cafe.id)}
         onShare={onShare}
       />
     );

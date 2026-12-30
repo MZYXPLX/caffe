@@ -5,8 +5,11 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from 're
 
 import { NO_FILTERS, type Filters } from '../../lib/map/cafes';
 
-/** The sheet rises to peek, or (a swipe up on the card) straight on to the full page. */
-export type Selection = { id: string; show: 'sheet'; rise?: 'peek' | 'full' };
+/**
+ * The sheet rises to peek, or (a swipe up on the card) straight on to the full page. `bring`: from the
+ * café's page, where they checked in: the map goes to that café first (9.5).
+ */
+export type Selection = { id: string; show: 'sheet'; rise?: 'peek' | 'full'; bring?: boolean };
 
 type ExploreState = {
   selection: Selection | null;

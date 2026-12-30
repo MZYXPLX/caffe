@@ -1,5 +1,5 @@
 // What the buttons of a café do, the same on its sheet and on its page (docs/LAUNCH-FLOWS.md, flow 5):
-// show my card, plan a hangout here, ask for a punch card here, open the card. Each asks for sign-in
+// show my card, plan or start a hangout here, ask for a punch card here, open the card. Each asks for sign-in
 // where it needs an account, and comes back to the café's page with the action done.
 import { useRouter, type Href } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
@@ -13,17 +13,15 @@ import { hangoutPath, planPath } from '../../lib/hangouts';
 import { cardHref } from '../../lib/wallet';
 import { useHangoutAct } from '../hangouts/useHangoutAct';
 import { signInHref } from '../SignInGate';
-
-/** What a person was doing when sign-in came between: the café's page goes on with it. */
-export type CafeThen = 'ask' | 'plan';
-
-export const cafePath = (cafeId: string, then?: CafeThen) =>
-  `/explore/cafe/${encodeURIComponent(cafeId)}${then ? `?then=${then}` : ''}`;
+import { cafePath } from './cafePath';
 
 export type CafeActions = {
   /** The code the barista scans (9.1). */
   onShowCard: () => void;
-  /** The form with this café filled in (21.3), after the Hangouts tab's own checks. */
+  /**
+   * The form with this café filled in (21.3), after the Hangouts tab's own checks. "Start a hangout" too,
+   * until piece 4 brings its own.
+   */
   onPlan: () => void;
   planError: string | null;
   /** Ask for a punch card here: once per person and café (8.15). */
@@ -46,7 +44,7 @@ export function useCafeActions(cafe: Pick<MapCafe, 'id' | 'name' | 'slots'>): Ca
   const [askError, setAskError] = useState<string | null>(null);
   const busy = useRef(false);
 
-  const signIn = (then: CafeThen) =>
+  const signIn = (then: 'ask' | 'plan') =>
     router.push(signInHref(cafePath(cafe.id, then), then === 'ask' ? 'askCard' : 'plan'));
 
   /** One at a time: a second tap while the first is on its way does nothing. */

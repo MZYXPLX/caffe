@@ -2,6 +2,7 @@
 // ChatLine.tsx starts and stops it with the app.
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
+import { unreadIn } from '../lib/chats';
 import { dataSource } from './active';
 import type { ChatsState, OpenChat, Waiting } from './chats/engine';
 import { chatEngine, readChatsFrom } from './chats/held';
@@ -30,8 +31,9 @@ export function useOpenChat(id: string, onScreen: boolean): OpenChat {
 
 export const useWaiting = (): Waiting[] => useChatState((state) => state.waiting);
 
-/** Without the muted ones. */
-export const useUnreadChats = (): number => useChatState((state) => state.list?.unread ?? 0);
+/** In the chats that Messages lists, without the muted ones. */
+export const useUnreadChats = (): number =>
+  useChatState((state) => (state.list ? unreadIn(state.list.chats, dataSource().now()) : 0));
 
 /** A message's photo as a file on this phone. `null`: it could not be had. */
 export function useChatPhoto(

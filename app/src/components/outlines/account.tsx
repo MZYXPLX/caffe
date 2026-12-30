@@ -197,13 +197,23 @@ export function ProfileOutline() {
         </View>
         <IconPlace />
       </View>
-      <View style={profile.pageRow}>
-        <IconPlace size="regular" />
-        <View style={profile.flex}>
-          <Line width={82} />
-          <Line variant="label" width="84%" large={2} />
+      <View style={profile.ways}>
+        <View style={profile.pageRow}>
+          <IconPlace size="regular" />
+          <View style={profile.flex}>
+            <Line width={82} />
+            <Line variant="label" width="84%" large={2} />
+          </View>
+          <IconPlace />
         </View>
-        <IconPlace />
+        <View style={profile.pageRow}>
+          <IconPlace size="regular" />
+          <View style={profile.flex}>
+            <Line width={58} />
+            <Line variant="label" width={108} />
+          </View>
+          <IconPlace />
+        </View>
       </View>
       <View style={profile.fields}>
         <FieldPlace label="Name" help="Shown in communities only if you turn on Show my name.">

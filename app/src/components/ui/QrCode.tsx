@@ -91,6 +91,8 @@ export type CodeTimerProps = {
   progress?: SharedValue<number>;
   /** Pink is the check-in pass's. 'text' is for any other code. */
   tone?: 'pink' | 'text';
+  /** The words over a thinner bar, as under a friend's code (7.43). */
+  slim?: boolean;
   /** The code has expired: an empty bar, "Expired" in danger and 0:00 (canvas 7c). */
   expired?: boolean;
   testID?: string;
@@ -111,6 +113,7 @@ export function CodeTimer({
   period = 30,
   progress,
   tone = 'pink',
+  slim = false,
   expired = false,
   testID,
 }: CodeTimerProps) {
@@ -119,13 +122,13 @@ export function CodeTimer({
   const [width, setWidth] = useState(0);
   const fillId = testID ? `${testID}-fill` : undefined;
   return (
-    <View style={styles.timer} testID={testID}>
+    <View style={[styles.timer, slim ? styles.slim : null]} testID={testID}>
       <View
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel="Time until a new code"
         accessibilityValue={{ min: 0, max: period, now: Math.round(left) }}
-        style={styles.track}
+        style={[styles.track, slim ? styles.slimTrack : null]}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       >
         {expired ? null : progress ? (
@@ -138,8 +141,8 @@ export function CodeTimer({
         )}
       </View>
       <View style={styles.timerRow}>
-        <Text variant="small" color={expired ? 'danger' : 'textMuted'} tabular>
-          {expired ? 'Expired' : 'New code in'}
+        <Text variant="small" color="textMuted" tabular>
+          {expired ? 'This code ran out' : 'New code in'}
         </Text>
         <Text variant="small" weight="semibold" tabular>
           {formatSeconds(left)}
@@ -218,6 +221,8 @@ export const styles = StyleSheet.create({
     height: '100%',
     borderRadius: timerBar.radius,
   },
+  slim: { flexDirection: 'column-reverse', gap: 6 },
+  slimTrack: { height: 4, borderRadius: 2, backgroundColor: colors.line },
   timerRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

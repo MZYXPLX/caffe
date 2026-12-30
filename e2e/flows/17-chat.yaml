@@ -62,7 +62,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - assertNotVisible: {id: composer-text}
 # Without internet a message waits on the phone.
-- openLink: 'caffe://preview?board=21.25'
+- openLink: 'caffe://preview?board=7.47%20Chat%2C%20no%20internet%20and%20a%20message%20waiting'
 - extendedWaitUntil:
     visible: {id: chat-offline}
     timeout: 15000
