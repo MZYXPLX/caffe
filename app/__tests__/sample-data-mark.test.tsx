@@ -52,6 +52,8 @@ jest.mock('../src/components/SimBanner', () => ({ SimBanner: () => null }));
 jest.mock('../src/components/chats/ChatLine', () => ({ ChatLine: () => null }));
 jest.mock('../src/components/states/UpdateGate', () => ({ UpdateGate: () => null }));
 jest.mock('../src/components/UpdateNotice', () => ({ UpdateNotice: () => null }));
+// It starts a few seconds later, when this file may be done (pictures.test).
+jest.mock('../src/lib/oldPictures', () => ({ clearOldPictures: jest.fn() }));
 jest.mock('../src/lib/counterMode', () => ({
   CounterGate: () => null,
   CounterProvider: ({ children }: { children: unknown }) => children,
