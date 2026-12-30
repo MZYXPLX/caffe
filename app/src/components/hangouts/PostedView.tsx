@@ -1,79 +1,64 @@
-// Hangout posted (21.5): what the others see of it, and what stays hidden.
-import { Check, Lock } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+// Hangout planned (21.5): the café on its street with the person's bubble, what they planned, and that people
+// can ask to join now. Somewhere else has no café to show: then it is the street alone.
+import { StyleSheet } from 'react-native';
 
 import type { HangoutPage } from '../../data';
-import { hangoutArea, hangoutWhen, openText } from '../../lib/hangouts';
-import { colors, radii, space } from '../../theme';
-import { MessageScreen, Middle, PeopleTop, StandsBox } from '../people/parts';
-import { Button, Text } from '../ui';
+import { hangoutWhen } from '../../lib/hangouts';
+import { PeopleTop } from '../people/parts';
+import { Button, Heading, Text } from '../ui';
+import { useHangoutCafe } from './onNow';
+import { SceneFrame } from './SceneFrame';
+
+const YOU = [{ name: null, look: 'coming' }] as const;
 
 export function PostedView({
   hangout,
   now,
-  onSee,
+  onClose,
   onDone,
 }: {
   hangout: HangoutPage;
   now: Date;
-  onSee: () => void;
+  /** Back to where they came from. */
+  onClose: () => void;
   onDone: () => void;
 }) {
   const { place } = hangout;
+  const { cafe, tone, closed } = useHangoutCafe(place);
   const where = place && (place.kind === 'cafe' ? place.cafe.name : place.name);
   return (
-    <MessageScreen
+    <SceneFrame
       testID="hangout-posted"
-      top={<PeopleTop close onBack={onDone} />}
-      bottom={
-        <View style={styles.bottom}>
-          <Button label="See your hangout" onPress={onSee} testID="posted-see" />
-          <Button
-            variant="secondary"
-            size="compact"
-            label="Back to Hangouts"
-            onPress={onDone}
-            testID="posted-done"
-          />
-        </View>
+      scene={{ cafe, tone, closed, people: YOU }}
+      top={<PeopleTop close onBack={onClose} />}
+      foot={
+        <Button
+          variant="secondary"
+          label="Back to Hangouts"
+          onPress={onDone}
+          testID="posted-done"
+        />
       }
     >
-      <Middle icon={Check} title="Your hangout is posted">
+      <Heading
+        accessibilityRole="header"
+        accessibilityLiveRegion="polite"
+        style={styles.middle}
+        testID="posted-title"
+      >
+        {"It's planned"}
+      </Heading>
+      <Text weight="semibold" style={styles.middle}>
+        {hangout.title}
+      </Text>
+      <Text variant="small" tabular style={styles.middle} testID="posted-when">
+        {[hangoutWhen(hangout, now), where && `at ${where}`].filter(Boolean).join(', ')}
+      </Text>
+      <Text variant="small" style={styles.middle}>
         People can ask to join now. You choose who comes.
-      </Middle>
-      <View style={styles.what}>
-        <View style={styles.card} accessible accessibilityRole="text">
-          <Text variant="label" color="textMuted">
-            What people see
-          </Text>
-          <Text variant="section">{hangout.title}</Text>
-          <Text variant="small" tabular>
-            {`${hangoutWhen(hangout, now)} · ${hangoutArea(hangout)}`}
-          </Text>
-          <Text variant="small" color="textMuted" tabular>
-            {[openText(hangout), hangout.womenOnly ? 'Women only' : null]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
-        </View>
-        <StandsBox
-          icon={Lock}
-          title={`${where ?? 'The place'} stays hidden`}
-          text="Only the people you accept see the place."
-          testID="posted-hidden"
-        />
-      </View>
-    </MessageScreen>
+      </Text>
+    </SceneFrame>
   );
 }
 
-const styles = StyleSheet.create({
-  what: { gap: space[5] },
-  card: {
-    padding: space[4],
-    gap: 6,
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
-  },
-  bottom: { paddingTop: space[5], gap: 10 },
-});
+const styles = StyleSheet.create({ middle: { textAlign: 'center' } });

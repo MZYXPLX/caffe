@@ -1,6 +1,7 @@
-// The Hangouts tab (21.1, and 21.2 while there is none): the ones you are in, then the open ones, the
-// soonest first, with chips that narrow them. Only the area shows here, never the place.
-import { Bell, MessagesSquare, Plus, ShieldCheck } from 'lucide-react-native';
+// The Hangouts tab (docs/LAUNCH-FLOWS.md, flows 12 and 13; boards 21.1, 21.2, 21.21, 21.22, 21.40, 21.41): what
+// is on now with your own first, then yours, then the ones to join. The chips narrow all of it, and a heading
+// with nothing under it never shows.
+import { Bell, MessagesSquare, ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,123 +9,136 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Hangout, HangoutsTab, Loaded } from '../../data';
 import { daysBetween } from '../../lib/dates';
 import { dayOfHangout } from '../../lib/hangouts';
-import { colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
-import { BlockTop } from '../map/BlockTop';
-import { HangoutChipsOutline, HangoutsOutline, StartOutline } from '../outlines/hangouts';
+import { HangoutChipsOutline, HangoutsOutline, PlanOutline } from '../outlines/hangouts';
 import { ScreenScroll } from '../ScreenScroll';
 import { NoticeBox, ReadFailed, SavedLine } from '../states';
 import { Body, Button, FilterChip, Heading, Icon, PressableScale, Text } from '../ui';
 import { WalletTicket } from '../WalletTicket';
-import { OpenCard, SectionHead, YoursRow } from './parts';
+import { HangoutRow } from './HangoutRow';
+import { HangoutsEmpty } from './HangoutsEmpty';
+import { VERIFY_ONCE } from './parts';
 
 export const CHIPS = ['Today', 'This week', 'Women only'] as const;
 type Narrow = (typeof CHIPS)[number];
-/** The word fits beside two icons at 360 wide. The headline under it says it at full size. */
-const BAR_TITLE_MAX = 1.35;
+/** The bar's title grows to 150% and no more, so the ticket and the bell keep their room (21.22). */
+const BAR_TITLE_MAX = 1.5;
 
 const fits = (h: Hangout, narrow: readonly Narrow[], now: Date) => {
-  const days = daysBetween(now, dayOfHangout(h.day));
+  // One that is on now is today's, also when it began before midnight.
+  const days = h.now ? 0 : daysBetween(now, dayOfHangout(h.day));
   return narrow.every((one) =>
     one === 'Today' ? days === 0 : one === 'This week' ? days < 7 : h.womenOnly,
   );
 };
 
-export function HangoutsTabView({
-  loaded,
-  now,
-  busy = false,
-  error = null,
-  onHangout,
-  onStart,
-  onNotifications,
-  onSignIn,
-}: {
+export type HangoutsTabProps = {
   loaded: Loaded<HangoutsTab | null>;
   now: Date;
-  /** Start was tapped and is being looked at. */
+  /** A verified woman, who alone has the chip for women only. */
+  women?: boolean;
+  /** Not verified, and the team is looking at the video. */
+  checking?: boolean;
+  /** Plan was tapped and is being looked at. */
   busy?: boolean;
   error?: string | null;
   onHangout: (id: string) => void;
-  onStart: () => void;
+  onPlan: () => void;
+  onVerify: () => void;
   onNotifications: () => void;
   /** Nobody is signed in: the way to sign in. */
   onSignIn?: () => void;
-}) {
+};
+
+export function HangoutsTabView({
+  loaded,
+  now,
+  women = false,
+  checking = false,
+  busy = false,
+  error = null,
+  onHangout,
+  onPlan,
+  onVerify,
+  onNotifications,
+  onSignIn,
+}: HangoutsTabProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const gutter = { paddingHorizontal: screenGutter(width) };
   const [narrow, setNarrow] = useState<Narrow[]>([]);
   const tab = loaded.status === 'ready' ? loaded.data : null;
-  const loading = loaded.status === 'loading';
-  // A copy does not say how the person stands with the team.
-  const access = loaded.status === 'ready' && !loaded.updating ? tab?.access : undefined;
+  const updating = loaded.status === 'ready' && loaded.updating === true;
   const old = loaded.status === 'ready' && loaded.asOf !== undefined;
-  const yours = tab?.yours ?? [];
-  const all = tab?.open ?? [];
-  const chips = CHIPS.filter((one) => one !== 'Women only' || all.some((h) => h.womenOnly));
-  const open = all.filter((h) =>
-    fits(
-      h,
-      narrow.filter((one) => chips.includes(one)),
-      now,
-    ),
-  );
-  const nothing = tab !== null && yours.length === 0 && all.length === 0;
-  const mayStart = tab !== null && access !== 'suspended';
+  const none = tab !== null && [tab.onNow, tab.yours, tab.open].every((list) => list.length === 0);
+  // A copy with nothing in it does not say that there is nothing: what is on now is never in one.
+  const loading = loaded.status === 'loading' || (updating && none);
+  const failed = loaded.status === 'error' || (old && none);
+  // A copy does not say how the person stands with the team either.
+  const access = updating ? undefined : tab?.access;
+  const mayPlan = tab !== null && !loading && access !== 'suspended';
 
-  const start = (
+  const chips = CHIPS.filter((one) => one !== 'Women only' || women);
+  const on = narrow.filter((one) => chips.includes(one));
+  const groups = tab
+    ? [
+        { title: 'On now', testID: 'hangouts-now', list: tab.onNow },
+        { title: 'Yours', testID: 'hangouts-yours', list: tab.yours },
+        { title: 'Open to join', testID: 'hangouts-open', list: tab.open },
+      ]
+        .map((group) => ({ ...group, list: group.list.filter((h) => fits(h, on, now)) }))
+        .filter(({ list }) => list.length > 0)
+    : [];
+
+  const head = (
     <>
-      {error ? <ErrorLine text={error} testID="hangouts-error" /> : null}
-      <Button
-        icon={Plus}
-        label="Start a hangout"
-        disabled={busy}
-        onPress={onStart}
-        testID="hangouts-start"
-      />
+      <View style={[styles.topBar, gutter]}>
+        <Icon icon={MessagesSquare} />
+        <Text
+          variant="topBar"
+          weight="regular"
+          accessibilityRole="header"
+          style={styles.flex}
+          maxFontSizeMultiplier={BAR_TITLE_MAX}
+        >
+          Hangouts
+        </Text>
+        <View style={styles.icons}>
+          <WalletTicket />
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Notifications"
+            onPress={onNotifications}
+            style={styles.icon}
+          >
+            <Icon icon={Bell} />
+          </PressableScale>
+        </View>
+      </View>
+      <Text variant="small" color="textMuted" style={gutter}>
+        Lahore · small plans, open to join
+      </Text>
     </>
   );
+  const plan = (
+    <>
+      {error ? <ErrorLine text={error} testID="hangouts-error" /> : null}
+      <Button label="Plan a hangout" disabled={busy} onPress={onPlan} testID="hangouts-start" />
+    </>
+  );
+
+  if (none && mayPlan && !failed) return <HangoutsEmpty head={head} foot={plan} />;
 
   return (
     <View style={styles.screen}>
       <ScreenScroll
         testID="hangouts"
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + space[2] }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
       >
-        <BlockTop />
-        <View style={[styles.topBar, gutter]}>
-          <Icon icon={MessagesSquare} />
-          <Text
-            variant="topBar"
-            weight="regular"
-            style={styles.flex}
-            maxFontSizeMultiplier={BAR_TITLE_MAX}
-          >
-            Hangouts
-          </Text>
-          <View style={styles.icons}>
-            <WalletTicket />
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel="Notifications"
-              onPress={onNotifications}
-              style={styles.icon}
-            >
-              <Icon icon={Bell} />
-            </PressableScale>
-          </View>
-        </View>
-
-        <View style={[styles.intro, gutter]}>
-          <Heading>Hangouts</Heading>
-          <Body small color="textMuted">
-            Lahore · small plans, open to join
-          </Body>
-        </View>
-
+        {head}
         {loading ? <HangoutChipsOutline /> : null}
-        {all.length > 0 ? (
+        {tab && !none ? (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -135,10 +149,10 @@ export function HangoutsTabView({
               <FilterChip
                 key={label}
                 label={label}
-                selected={narrow.includes(label)}
+                selected={on.includes(label)}
                 onPress={() =>
-                  setNarrow((on) =>
-                    on.includes(label) ? on.filter((one) => one !== label) : [...on, label],
+                  setNarrow((was) =>
+                    was.includes(label) ? was.filter((one) => one !== label) : [...was, label],
                   )
                 }
                 testID={`chip-${label}`}
@@ -148,24 +162,33 @@ export function HangoutsTabView({
         ) : null}
 
         <View style={[styles.body, gutter]}>
-          <SavedLine loaded={loaded} what="hangouts" />
-          {loaded.status === 'error' ? <ReadFailed /> : null}
+          {failed ? <ReadFailed /> : <SavedLine loaded={loaded} what="hangouts" />}
           {loading ? <HangoutsOutline /> : null}
 
           {loaded.status === 'ready' && !tab && onSignIn ? (
             <View style={styles.note} testID="hangouts-sign-in">
-              <Body>Sign in to see who is meeting, or to start a hangout yourself.</Body>
+              <Body>Sign in to see who is meeting, or to plan a hangout yourself.</Body>
               <Button label="Sign in" onPress={onSignIn} testID="hangouts-sign-in-button" />
             </View>
           ) : null}
 
-          {access === 'verify' ? (
-            <NoticeBox
-              icon={ShieldCheck}
-              strong="Checked people only."
-              text="Our team checks everyone once, before a first hangout. Until then you see the day and the area."
-              testID="hangouts-verify"
-            />
+          {access === 'verify' && !failed ? (
+            <View style={styles.verify} testID="hangouts-verify">
+              <Text variant="small">
+                {checking
+                  ? 'Our team is checking your video. You can ask to join once you are verified.'
+                  : VERIFY_ONCE}
+              </Text>
+              {checking ? null : (
+                <Button
+                  variant="secondary"
+                  size="compact"
+                  label="Verify to join"
+                  onPress={onVerify}
+                  testID="hangouts-verify-button"
+                />
+              )}
+            </View>
           ) : null}
           {access === 'suspended' ? (
             <NoticeBox
@@ -176,74 +199,37 @@ export function HangoutsTabView({
             />
           ) : null}
 
-          {nothing && mayStart ? (
-            <View style={styles.none}>
-              <View style={styles.note} testID="hangouts-none">
-                <Heading level="section">No hangouts are open right now</Heading>
-                <Body>
-                  A hangout is a small plan anyone can start, like coffee on Sunday. People ask to
-                  join and you choose who comes.
-                </Body>
-                {start}
-              </View>
-              <Body small color="textMuted">
-                Hangouts you start or join show here, at the top.
-              </Body>
-            </View>
-          ) : null}
-
-          {yours.length > 0 ? (
-            <View>
-              <SectionHead title="Yours" />
-              <View style={styles.list} testID="hangouts-yours">
-                {yours.map((h, i) => (
-                  <YoursRow
+          {groups.map(({ title, testID, list }) => (
+            <View key={title} style={styles.group} testID={testID}>
+              <Heading level="section" accessibilityRole="header">
+                {title}
+              </Heading>
+              <View>
+                {list.map((h, i) => (
+                  <HangoutRow
                     key={h.id}
                     hangout={h}
                     now={now}
                     old={old}
-                    divider={i > 0}
+                    first={i === 0}
                     onPress={() => onHangout(h.id)}
                   />
                 ))}
               </View>
             </View>
-          ) : null}
-
-          {mayStart && !nothing ? (
-            <View>
-              <SectionHead
-                title="Open hangouts"
-                right={open.length > 1 ? 'Soonest first' : undefined}
-              />
-              {open.length > 0 ? (
-                <View style={styles.open} testID="hangouts-open">
-                  {open.map((h) => (
-                    <OpenCard
-                      key={h.id}
-                      hangout={h}
-                      now={now}
-                      old={old}
-                      onPress={() => onHangout(h.id)}
-                    />
-                  ))}
-                </View>
-              ) : (
-                <Body color="textMuted" testID="hangouts-no-open">
-                  {all.length > 0
-                    ? 'No open hangout like that. Switch a filter off to see the others.'
-                    : 'Nobody else has a hangout open now.'}
-                </Body>
-              )}
-            </View>
+          ))}
+          {tab && !none && groups.length === 0 ? (
+            <Body color="textMuted" accessibilityLiveRegion="polite" testID="hangouts-no-fit">
+              No hangout like that. Switch a filter off to see the others.
+            </Body>
           ) : null}
         </View>
       </ScreenScroll>
       {/* Under the list, so that it is there however far the page is scrolled. */}
-      {mayStart && !nothing ? <View style={[styles.start, gutter]}>{start}</View> : null}
+      {mayPlan && !failed ? <View style={[styles.plan, gutter]}>{plan}</View> : null}
       {loading ? (
-        <View style={[styles.start, gutter]}>
-          <StartOutline />
+        <View style={[styles.plan, gutter]}>
+          <PlanOutline />
         </View>
       ) : null}
     </View>
@@ -267,22 +253,21 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  intro: { marginTop: space[4], gap: 6 },
-  chips: { gap: space[2], paddingTop: space[4] },
-  body: { marginTop: space[6], gap: space[6] },
-  none: { gap: space[5] },
+  chips: { gap: space[2], paddingTop: space[3] },
+  body: { marginTop: 28, gap: 28 },
+  group: { gap: space[1] },
   note: {
     gap: 14,
     padding: space[4],
     borderRadius: radii.card,
     backgroundColor: colors.surface,
   },
-  list: {
-    paddingVertical: space[1],
-    paddingHorizontal: space[4],
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
+  verify: { gap: space[3] },
+  plan: {
+    paddingVertical: space[3],
+    gap: space[2],
+    backgroundColor: colors.bg,
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
   },
-  open: { gap: space[3] },
-  start: { paddingVertical: space[3], gap: space[2] },
 });
