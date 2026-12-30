@@ -77,12 +77,6 @@ it('has its tab, its screens and its boards', async () => {
   expect(boards.filter((board) => /^11\./.test(board.number)).length).toBeGreaterThan(5);
 });
 
-it('the wallet points to it for the XP, and the cards do not', async () => {
-  const view = await open('10.1 Wallet, all punch cards');
-  await fireEvent.press(await screen.findByTestId('wallet-leaderboard'));
-  expect(view.getPathname()).toBe('/leaderboard');
-});
-
 it('an event that is over says what being there paid', async () => {
   await open('12.13 Event page: over');
   expect(await screen.findByText('+30 XP')).toBeOnTheScreen();

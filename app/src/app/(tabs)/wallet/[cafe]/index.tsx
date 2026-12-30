@@ -15,7 +15,7 @@ import {
   useWalletCard,
 } from '../../../../data';
 import { sharePath } from '../../../../lib/friends';
-import { placeCard, rewardHref } from '../../../../lib/wallet';
+import { asSaved, placeCard, rewardHref } from '../../../../lib/wallet';
 
 export default function CardScreen() {
   const router = useRouter();
@@ -32,7 +32,7 @@ export default function CardScreen() {
   const back = useBackTo(from === '/home' ? from : null);
 
   if (loaded.status !== 'ready' || !loaded.data) return <NoCard loaded={loaded} onBack={back} />;
-  const card = placeCard(loaded.data, where);
+  const card = placeCard(asSaved(loaded.data, loaded.asOf !== undefined), where);
   const nearest = card.brand.cafes[0]!;
   // At the café the button is Show my card, and Route further away (10.3, 10.7).
   const showAt = card.here ? nearest : checkInAt;

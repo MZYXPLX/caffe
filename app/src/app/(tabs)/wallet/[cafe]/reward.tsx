@@ -9,7 +9,14 @@ import { RewardReady } from '../../../../components/wallet/RewardReady';
 import { useBackTo } from '../../../../components/wallet/useBackTo';
 import { useWhere } from '../../../../components/wallet/useWhere';
 import { dataNow, useWalletCard } from '../../../../data';
-import { cardHref, placeCard, redeemHref, usedFirst, waitingOn } from '../../../../lib/wallet';
+import {
+  asSaved,
+  cardHref,
+  placeCard,
+  redeemHref,
+  usedFirst,
+  waitingOn,
+} from '../../../../lib/wallet';
 
 export default function RewardScreen() {
   const router = useRouter();
@@ -30,7 +37,8 @@ export default function RewardScreen() {
   const back = useBackTo(from === '/home' ? from : null);
 
   const data = loaded.status === 'ready' ? loaded.data : null;
-  const card = data ? placeCard(data, where) : null;
+  const old = loaded.status === 'ready' && loaded.asOf !== undefined;
+  const card = data ? placeCard(asSaved(data, old), where) : null;
   const waiting = card ? waitingOn(card, now) : [];
   const one = reward ? waiting.find((each) => each.reward.id === reward) : waiting[0];
   /** Of two for the same thing the one that ends first is used first, whichever was tapped. */
@@ -69,7 +77,7 @@ export default function RewardScreen() {
       one={one}
       now={now}
       savedAt={loaded.status === 'ready' ? (loaded.asOf ?? loaded.savedAt ?? null) : null}
-      offline={offline || (loaded.status === 'ready' && loaded.asOf !== undefined)}
+      offline={offline || old}
       onClose={back}
       onGet={() => code && router.push(code as Href)}
     />

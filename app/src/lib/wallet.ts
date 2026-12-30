@@ -202,6 +202,13 @@ export function placeCard(card: WalletCard, where: Whereabouts): PlacedCard {
   };
 }
 
+/**
+ * A card once the server cannot be reached: what it said before is a kept copy too, so its rewards are saved ones.
+ * `old`: the screen says how old it is (../data/useData, `asOf`).
+ */
+export const asSaved = (card: WalletCard, old: boolean): WalletCard =>
+  old && !card.savedRewards ? { ...card, savedRewards: card.rewards ?? [] } : card;
+
 /** A reward that waits, as the wallet's rows and pages show it. */
 export type WaitingReward = {
   card: PlacedCard;

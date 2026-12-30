@@ -13,7 +13,14 @@ import { hasCard } from '../../../lib/cafe';
 import { cafeNearHome } from '../../../lib/homeFirst';
 import { openCafeOnMap } from '../../../lib/openCafeOnMap';
 import { setRewardReady } from '../../../lib/rewardDot';
-import { cardHref, placeCard, rewardHref, sortCards, waitingRewards } from '../../../lib/wallet';
+import {
+  asSaved,
+  cardHref,
+  placeCard,
+  rewardHref,
+  sortCards,
+  waitingRewards,
+} from '../../../lib/wallet';
 
 /** The screens with a ticket in their top bar. */
 const TICKET_SCREENS = [
@@ -33,7 +40,8 @@ function WalletScreen() {
   const { where, explore, settled } = useWhere();
   const now = dataNow();
   const held = loaded.status === 'ready' ? (loaded.data?.cards ?? []) : [];
-  const placed = held.map((card) => placeCard(card, where));
+  const old = loaded.status === 'ready' && loaded.asOf !== undefined;
+  const placed = held.map((card) => placeCard(asSaved(card, old), where));
   const rewards = waitingRewards(placed, where, now);
 
   const nearest = useMemo(
