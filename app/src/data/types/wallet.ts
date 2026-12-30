@@ -157,6 +157,11 @@ export type WalletCard = {
   joinedAt: string;
   /** Rewards ready to use: not used and not expired. Null while only a copy is known. */
   rewards: WalletReward[] | null;
+  /**
+   * The rewards a kept copy had (../copies.ts): shown as saved, never as ready. Left out once the server has
+   * answered.
+   */
+  savedRewards?: WalletReward[];
   /** Every visit that punched this card, newest first. */
   history: CardVisit[];
   /** The walk to the brand's nearest café; null with location off. */
@@ -183,4 +188,9 @@ export type RedeemPass = {
   reward: WalletReward;
   /** The QR code's text for one 30-second code window (see lib/checkIn). */
   codeFor(window: number): string;
+  /**
+   * 4 digits to read out when the camera does not work (10.5), of the same window. Left out where the counter
+   * cannot take them: a code nobody can type in is not shown.
+   */
+  digitsFor?(window: number): string;
 };

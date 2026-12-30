@@ -192,7 +192,10 @@ const world: DataSource = withSavedLooks({
   redeemPass: async (cafeId, rewardId) => {
     const card = walletCardAt(await viewNow(), cafeId);
     const reward = card?.rewards.find((r) => r.id === rewardId);
-    return card && reward ? { card, reward, codeFor: passCodeFor } : null;
+    // The digits are the last of the code's own, as a counter would work them out from it.
+    return card && reward
+      ? { card, reward, codeFor: passCodeFor, digitsFor: (w) => passCodeFor(w).slice(-4) }
+      : null;
   },
 
   watchRedeem(cafeId, rewardId) {

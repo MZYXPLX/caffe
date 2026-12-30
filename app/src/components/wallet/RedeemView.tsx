@@ -1,186 +1,136 @@
-// Redeem a reward (canvas 8d): the code a barista scans to give it, renewed every 30 seconds like
-// the check-in pass. Scanning is the only way for now: no digits to read out (D101). Showing the
-// code redeems nothing: only the barista's scan does. "Not now" keeps the reward for later.
-import { X } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+// A reward's code (10.5): what the barista scans to give it, in the pink frame of Show my card, with 4 digits to
+// read out where the counter can take them. Opening it uses nothing up: only the barista's scan does.
+import { useState } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { RedeemPass } from '../../data';
 import { useBrightScreen } from '../../lib/brightness';
-import { useSecondsLeft, type PassWindow } from '../../lib/usePassWindow';
-import { expiryNotice, isChain, redeemNote } from '../../lib/wallet';
-import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
-import { BrightLine, ChangingCode, ExpiredCode } from '../checkIn/PassCode';
-import { FormScreen } from '../FormScreen';
-import { Body, Button, formatSeconds, Heading, Icon, PressableScale, Text } from '../ui';
-import { ExpiryLine } from './parts';
+import type { PassWindow } from '../../lib/usePassWindow';
+import { rewardTitle, worksAt } from '../../lib/wallet';
+import { screenGutter, space } from '../../theme';
+import { passFrame as frame } from '../checkIn/frame';
+import {
+  PassFrame,
+  passFrameSize,
+  PassPage,
+  PassStreet,
+  PassTimer,
+  styles as pass,
+} from '../checkIn/PassView';
+import { Button, Text } from '../ui';
+import { useLargeText } from '../ui/textScale';
 
-/** The top bar: "Redeem at Grove Coffee", or at any café of a chain (D48). */
-export function redeemTitle(pass: RedeemPass): string {
-  const { brand } = pass.card;
-  return isChain(brand)
-    ? `Redeem at any ${brand.shortName} café`
-    : `Redeem at ${brand.cafes[0]?.name ?? brand.name}`;
-}
+/** The street gives way to the digits and the button under it. */
+const STREET = 0.75;
 
 export function RedeemView({
-  pass,
+  pass: { card, reward, codeFor, digitsFor },
   clock,
-  now,
   onClose,
 }: {
   pass: RedeemPass;
   clock: PassWindow;
-  now: Date;
   /** Close, or "Not now, keep my reward": back, with the reward kept. */
   onClose: () => void;
 }) {
-  const { card, reward } = pass;
   const { expired, window } = clock;
-  const notice = expiryNotice(new Date(reward.expiresAt), now);
-  // Brighter while a live code shows, as on the check-in pass (7a).
-  const bright = useBrightScreen(!expired);
+  const { width } = useWindowDimensions();
+  const size = useLargeText() ? 0.65 : STREET;
+  const [streetTop, setStreetTop] = useState<number | null>(null);
+  // Brighter while a live code shows, as on Show my card.
+  useBrightScreen(!expired);
+  const { brand } = card;
+  const anywhere = worksAt(brand);
+  const digits = expired ? undefined : digitsFor?.(window);
 
   return (
-    <FormScreen
-      testID={expired ? 'redeem-expired' : 'redeem'}
-      footer={
+    <PassPage
+      testID={expired ? 'redeem-expired' : 'redeem-page'}
+      onClose={onClose}
+      under={
         <>
-          {expired ? (
-            <Button label="Show a new code" onPress={clock.renew} testID="redeem-new-code" />
-          ) : (
-            <BrightLine bright={bright} />
-          )}
-          <Button
-            variant="secondary"
-            size="compact"
-            label="Not now, keep my reward"
-            onPress={onClose}
-            testID="keep-reward"
-          />
+          <Text weight="semibold" color="pink" style={styles.centred} testID="redeem-what">
+            {rewardTitle(reward, brand)}
+          </Text>
+          {anywhere ? (
+            <Text variant="small" color="textMuted" style={styles.centred} testID="redeem-place">
+              {anywhere}
+            </Text>
+          ) : null}
         </>
       }
+      behind={
+        streetTop === null ? null : (
+          <PassStreet
+            cafe={brand.cafes[0] ?? null}
+            pink
+            top={streetTop}
+            width={width}
+            size={size}
+          />
+        )
+      }
     >
-      <View style={styles.page}>
-        <View style={styles.header}>
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel="Close"
-            onPress={onClose}
-            style={styles.close}
-            testID="redeem-close"
+      <PassTimer clock={clock} width={passFrameSize(width)} />
+      <View testID="redeem-card">
+        <PassFrame
+          codeFor={codeFor}
+          clock={clock}
+          size={passFrameSize(width)}
+          name="redeem"
+          label="Your reward code"
+          kept="Your reward is kept."
+        />
+      </View>
+      <View
+        style={[pass.street, { minHeight: frame.street * size }]}
+        onLayout={(event) => setStreetTop(event.nativeEvent.layout.y)}
+        pointerEvents="none"
+      />
+      <View style={[styles.bottom, { paddingHorizontal: screenGutter(width) }]}>
+        {digits ? (
+          <View
+            style={styles.digits}
+            accessible
+            accessibilityLabel={`Or read out this code: ${digits.split('').join(' ')}`}
+            testID="redeem-read-out"
           >
-            <Icon icon={X} />
-          </PressableScale>
-          <Text weight="semibold" accessibilityRole="header" style={[styles.centred, styles.title]}>
-            {redeemTitle(pass)}
-          </Text>
-          <View style={styles.close} />
-        </View>
-
-        <View style={styles.intro}>
-          <View style={styles.chip}>
-            <Text variant="label" weight="semibold" color="onNeon">
-              {reward.item}
+            <Text style={styles.shrink}>Or read out this code</Text>
+            <Text variant="code" tabular>
+              {digits}
             </Text>
           </View>
-          <Heading level="cafeName" style={styles.centred}>
-            Show this to the barista
-          </Heading>
-          <Body small color="textMuted" style={styles.centred} testID="redeem-note">
-            {redeemNote(card, reward)}
-          </Body>
-        </View>
-
-        <View
-          style={styles.code}
-          accessibilityLabel={expired ? 'Redeem code, expired' : 'Redeem code'}
-          testID="redeem-card"
-        >
-          {expired ? (
-            <ExpiredCode
-              value={pass.codeFor(window)}
-              onRenew={clock.renew}
-              name="redeem"
-              testID="redeem-expired-code"
-            />
-          ) : (
-            <ChangingCode codeFor={pass.codeFor} window={window} name="redeem" />
-          )}
-          {expired ? null : <ChangesIn clock={clock} />}
-        </View>
-
-        {notice ? <ExpiryLine text={notice} testID="redeem-expiry" /> : null}
+        ) : null}
+        {expired ? (
+          <Button label="Show a new code" onPress={clock.renew} testID="redeem-new-code" />
+        ) : null}
+        <Button
+          variant="secondary"
+          label="Not now, keep my reward"
+          onPress={onClose}
+          testID="keep-reward"
+        />
       </View>
-    </FormScreen>
+    </PassPage>
   );
 }
 
-/** The countdown on its own: the code and the page around it stay as they are each second. */
-function ChangesIn({ clock }: { clock: PassWindow }) {
-  const secondsLeft = useSecondsLeft(clock);
-  return (
-    <View
-      style={styles.changes}
-      accessible
-      accessibilityLabel={`Changes in ${secondsLeft} seconds`}
-    >
-      <Text variant="label" color="textMuted">
-        Changes in
-      </Text>
-      <Text weight="semibold" tabular testID="redeem-countdown">
-        {formatSeconds(secondsLeft)}
-      </Text>
-    </View>
-  );
-}
-
-export const styles = StyleSheet.create({
-  page: {
-    gap: space[5],
-  },
-  header: {
-    minHeight: tapTarget.regular,
-    marginHorizontal: -space[3],
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  close: {
-    width: tapTarget.regular,
-    height: tapTarget.regular,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    flex: 1,
-  },
+const styles = StyleSheet.create({
   centred: {
     textAlign: 'center',
   },
-  intro: {
-    marginTop: space[2],
-    gap: space[2],
-    alignItems: 'center',
+  shrink: {
+    flexShrink: 1,
   },
-  chip: {
-    paddingVertical: space[1],
-    paddingHorizontal: 10,
-    borderRadius: radii.chip,
-    backgroundColor: colors.pink,
-  },
-  code: {
-    paddingTop: space[6] - borderWidth.strong,
-    paddingHorizontal: space[5] - borderWidth.strong,
-    paddingBottom: space[5] - borderWidth.strong,
+  bottom: {
+    alignSelf: 'stretch',
     gap: space[4],
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: borderWidth.strong,
-    borderColor: colors.pink,
-    borderRadius: radii.card,
   },
-  changes: {
-    alignSelf: 'flex-end',
-    alignItems: 'flex-end',
+  digits: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: space[3],
   },
 });

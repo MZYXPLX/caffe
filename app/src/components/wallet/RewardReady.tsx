@@ -1,152 +1,285 @@
-// A reward ready (canvas 8c): how many, where it is used (D48), the card that made it, and the way
-// to redeem it. Nothing here redeems a reward: only a barista's scan of the code on 8d does.
-import { useEffect } from 'react';
+// A reward that waits (10.4): what it is and where, in warm light on its street, until when it is kept, Route
+// when they are not there, and the way to its code. Nothing here uses it up: only the barista's scan does.
+import { Navigation, X } from 'lucide-react-native';
+import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { KnownCard, WalletReward } from '../../data';
-import { haptics } from '../../lib/haptics';
-import { useReduceMotion } from '../../lib/useReduceMotion';
+import { clock } from '../../lib/dates';
 import {
-  cardFace,
-  filledText,
+  DIRECTIONS_ERROR,
+  routeLabel,
+  routeSpokenLabel,
+  useWalkingDirections,
+} from '../../lib/directions';
+import { haptics } from '../../lib/haptics';
+import {
+  expiresSoon,
   firstSight,
-  redeemLabel,
-  rewardDetail,
-  rewardPlace,
+  getLabel,
+  keepText,
+  rewardName,
+  worksAt,
+  type PlacedCard,
+  type WaitingReward,
 } from '../../lib/wallet';
-import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
+import { colors, screenGutter, space, tapTarget } from '../../theme';
+import { CafeOnGround } from '../cafe/CafeHero';
+import { ErrorLine } from '../ErrorLine';
+import { LotStreets } from '../explore/EmptyLot';
 import { ScreenScroll } from '../ScreenScroll';
-import { Arrive, Button, Heading, PunchCups, Text } from '../ui';
-import { ActionBar, BackToWallet, CafeScene, RewardRow } from './parts';
+import { Button, Heading, Icon, PressableScale, Text } from '../ui';
+import { rewardState } from './rows';
 
-/** The street inside the reward's card, as board 10.4 draws it. */
-export const SCENE_HEIGHT = 128;
-export const SCENE_ICON_TOP = 10;
+/** The board: 390 wide, the café 330 down at 1.9 times the map's size, the words from 470. */
+const BOARD = { width: 390, words: 470, ground: 330, scale: 1.9, icon: 96, stands: 88 / 112 };
+/** Under the street: the words, the two buttons, and the tabs. On a shorter phone the street gives way. */
+const UNDER = 340;
+const LEAST = 210;
 
-export function RewardReady({
+/** Where the café stands on this screen, and where the words begin. */
+export function rewardStreet(width: number, height: number) {
+  const words = Math.round(
+    Math.max(LEAST, Math.min((BOARD.words * width) / BOARD.width, height - UNDER)),
+  );
+  const scale = (BOARD.scale * words) / BOARD.words;
+  const icon = BOARD.icon * scale;
+  const ground = Math.round((BOARD.ground * words) / BOARD.words);
+  return {
+    words,
+    scale,
+    ground,
+    icon: { width: icon, left: (width - icon) / 2, top: ground - BOARD.stands * icon },
+  };
+}
+
+/** The whole page: the café on its street, what is said under it, and the buttons at the bottom. */
+export function RewardPage({
+  testID,
   card,
-  now,
-  onBack,
-  onRedeem,
+  ready,
+  title,
+  children,
+  footer,
+  onClose,
 }: {
-  /** The card with only its ready rewards: at least one. */
-  card: KnownCard;
-  now: Date;
-  onBack: () => void;
-  onRedeem: (reward: WalletReward) => void;
+  testID: string;
+  card: Pick<PlacedCard, 'brand' | 'open'>;
+  /** The reward is drawn into the scene. */
+  ready: boolean;
+  title: string;
+  children: ReactNode;
+  footer: ReactNode;
+  onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const gutter = screenGutter(width);
-  const reduceMotion = useReduceMotion();
-  const { brand, slots, rewards } = card;
-  const face = cardFace(card);
-  const first = rewards[0]!;
-  const latest = rewards[rewards.length - 1]!;
-  const count = rewards.length;
-  const filled = filledText(new Date(latest.earnedAt), now);
-  // Every café of the brand closed: the reward waits, and Redeem is off (board 10.5).
+  const { width, height } = useWindowDimensions();
+  const at = rewardStreet(width, height);
   const closed = card.open === false;
-
-  // A reward ready is a success (canvas Motion, "Reward ready"): once for each reward, the first
-  // time it shows, not each time the page opens.
-  const ids = rewards.map((reward) => reward.id).join(' ');
-  useEffect(() => {
-    const fresh = ids.split(' ').filter((id) => id && firstSight(id));
-    if (fresh.length) haptics.success();
-  }, [ids]);
-
   return (
-    <View style={styles.screen} testID="reward-ready">
+    <View style={styles.screen} testID={testID}>
       <ScreenScroll
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + space[2], paddingHorizontal: gutter },
+          { paddingHorizontal: screenGutter(width), paddingBottom: space[6] },
         ]}
       >
-        <BackToWallet onPress={onBack} />
-
-        <Arrive>
-          <View style={styles.ready} testID="reward-ready-card">
-            <CafeScene
-              cafe={brand.cafes[0] ?? brand}
-              width={width - 2 * gutter - 2 * borderWidth.hairline}
-              height={SCENE_HEIGHT}
-              iconTop={SCENE_ICON_TOP}
-              rewardReady
-            />
-            <View style={styles.readyWords}>
-              <Heading level="cafeName">
-                {`${count} ${count === 1 ? 'reward' : 'rewards'} ready`}
-              </Heading>
-              <Text variant="small" color="textMuted" testID="reward-place">
-                {`${rewardPlace(brand)} Show your code at the counter to redeem.`}
-              </Text>
-            </View>
-          </View>
-        </Arrive>
-
         <View
-          style={styles.grid}
-          accessible
-          accessibilityLabel={
-            face.full
-              ? `${brand.name} punch card, full. ${filled}`
-              : `${brand.name}, new card, ${face.punches} of ${slots}. ${filled}`
-          }
-          testID="reward-card"
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.street, { height }]}
         >
-          <View style={styles.gridHead}>
-            <Heading level="section" accessibilityRole="none" style={styles.shrink}>
-              {brand.name}
-            </Heading>
-            <Text variant="small" weight="semibold" color="pink" tabular>
-              {face.full ? `${slots} of ${slots} · full` : `${face.punches} of ${slots} · new card`}
-            </Text>
-          </View>
-          <PunchCups have={face.punches} total={slots} cols={6} tile={32} />
-          <Text variant="label" color="textMuted">
-            {face.full
-              ? filled
-              : `${filled}. Your reward is kept, and new punches go on this card.`}
-          </Text>
+          <LotStreets width={width} height={height} lotY={at.ground} scale={at.scale} quiet />
+          <CafeOnGround
+            cafe={card.brand.cafes[0] ?? card.brand}
+            tone="pink"
+            closed={closed}
+            light={!closed}
+            rewardReady={ready}
+            icon={at.icon}
+          />
         </View>
+        <View style={[styles.words, { marginTop: at.words }]}>
+          <Heading style={styles.centred}>{title}</Heading>
+          {children}
+        </View>
+        <View style={styles.footer}>{footer}</View>
+      </ScreenScroll>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel="Close"
+        onPress={onClose}
+        style={[styles.close, { top: insets.top }]}
+        testID="reward-close"
+      >
+        <Icon icon={X} />
+      </PressableScale>
+    </View>
+  );
+}
 
-        <View style={styles.section}>
-          <Heading level="section">{count === 1 ? 'Your reward' : 'Your rewards'}</Heading>
-          {rewards.map((reward) => (
-            <RewardRow
-              key={reward.id}
-              reward={reward}
-              detail={rewardDetail(card, reward, now)}
-              now={now}
-              grow={reduceMotion === null ? null : !reduceMotion}
-              onPress={() => onRedeem(reward)}
-            />
-          ))}
-          {card.rewardNote ? (
-            <Text variant="label" color="textMuted">
-              {card.rewardNote}
+/** "1 free drink", and under it where: the board breaks the line there. */
+export const rewardHeading = (item: string, brand: { name: string }): string =>
+  `${item}\nat ${brand.name}`;
+
+export function RewardReady({
+  one,
+  now,
+  savedAt,
+  offline,
+  onClose,
+  onGet,
+}: {
+  one: WaitingReward;
+  now: Date;
+  /** When the copy it is from was read. */
+  savedAt: number | null;
+  offline: boolean;
+  onClose: () => void;
+  onGet: () => void;
+}) {
+  const { card, reward, saved } = one;
+  const { brand, place } = card;
+  const nearest = brand.cafes[0] ?? brand;
+  const directions = useWalkingDirections();
+  const ends = new Date(reward.expiresAt);
+  const anywhere = worksAt(brand);
+  const closed = card.open === false;
+  const label = getLabel(reward.item);
+  const route = !card.here && place;
+  const why = saved
+    ? offline
+      ? `No internet. You need it to get your ${rewardName(reward.item)}.`
+      : null
+    : closed
+      ? `${brand.name} is closed now. Get your ${rewardName(reward.item)} when it opens.`
+      : null;
+
+  // A reward ready is a success: once for each, the first time it shows, not each time the page opens.
+  useEffect(() => {
+    if (!saved && firstSight(reward.id)) haptics.success();
+  }, [saved, reward.id]);
+
+  return (
+    <RewardPage
+      testID="reward-ready"
+      card={card}
+      ready={!saved}
+      title={rewardHeading(reward.item, brand)}
+      onClose={onClose}
+      footer={
+        <>
+          {directions.failed ? <ErrorLine text={DIRECTIONS_ERROR} testID="route-error" /> : null}
+          {why ? (
+            <Text variant="small" color="textMuted" style={styles.centred} testID="redeem-off">
+              {why}
             </Text>
           ) : null}
-        </View>
-      </ScreenScroll>
+          {route ? (
+            <Button
+              label={routeLabel(card.walkMinutes)}
+              accessibilityLabel={routeSpokenLabel(nearest.name, card.walkMinutes)}
+              icon={Navigation}
+              onPress={() => directions.open({ ...place, name: nearest.name })}
+              testID="reward-route"
+            />
+          ) : null}
+          {route ? (
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              accessibilityState={{ disabled: saved || closed }}
+              disabled={saved || closed}
+              onPress={onGet}
+              style={styles.get}
+              testID="redeem"
+            >
+              <Text weight="semibold" color={saved || closed ? 'textMuted' : 'text'}>
+                {label}
+              </Text>
+            </PressableScale>
+          ) : (
+            <Button label={label} onPress={onGet} disabled={saved || closed} testID="redeem" />
+          )}
+        </>
+      }
+    >
+      <Text
+        weight="semibold"
+        color={saved ? rewardState(one, now, savedAt).color : 'pink'}
+        style={styles.centred}
+        testID="reward-state"
+      >
+        {saved ? rewardState(one, now, savedAt).text : 'Reward ready'}
+      </Text>
+      <Text
+        variant="small"
+        weight={expiresSoon(ends, now) ? 'semibold' : undefined}
+        color={expiresSoon(ends, now) ? 'caution' : 'text'}
+        tabular
+        style={styles.centred}
+        testID="reward-keep"
+      >
+        {keepText(ends, now)}
+      </Text>
+      {anywhere ? (
+        <Text variant="small" color="textMuted" style={styles.centred} testID="reward-place">
+          {anywhere}
+        </Text>
+      ) : null}
+      {card.rewardNote ? (
+        <Text variant="small" color="textMuted" style={styles.centred}>
+          {card.rewardNote}
+        </Text>
+      ) : null}
+    </RewardPage>
+  );
+}
 
-      <ActionBar gutter={gutter}>
-        {closed ? (
-          <Text variant="small" color="textMuted" style={styles.closed} testID="redeem-closed">
-            {`${brand.name} is closed now. Redeem when it opens.`}
-          </Text>
-        ) : null}
-        <Button
-          label={redeemLabel(first.item)}
-          onPress={() => onRedeem(first)}
-          disabled={closed}
-          testID="redeem"
-        />
-      </ActionBar>
-    </View>
+/** Why a reward's code went while it was open. */
+export type RewardGone = 'used' | 'ended' | 'takenBack';
+
+export const goneText = (how: RewardGone, now: Date): string =>
+  how === 'used'
+    ? `Used today, ${clock(now)}`
+    : how === 'ended'
+      ? 'Its 90 days are over'
+      : 'The order that filled this card was taken back at the counter';
+
+/** The reward left the card while its code was open: scanned here, or used from another phone. */
+export function RewardUsed({
+  card,
+  item,
+  how,
+  now,
+  onDone,
+}: {
+  card: Pick<PlacedCard, 'brand' | 'open'>;
+  item: string;
+  how: RewardGone;
+  now: Date;
+  onDone: () => void;
+}) {
+  return (
+    <RewardPage
+      testID="reward-used"
+      card={{ ...card, open: undefined }}
+      ready={false}
+      title={rewardHeading(item, card.brand)}
+      onClose={onDone}
+      footer={<Button label="Done" onPress={onDone} testID="reward-used-done" />}
+    >
+      <Text
+        weight="semibold"
+        color={how === 'used' ? 'pink' : 'textMuted'}
+        style={styles.centred}
+        accessibilityLiveRegion="polite"
+        testID="reward-gone"
+      >
+        {goneText(how, now)}
+      </Text>
+    </RewardPage>
   );
 }
 
@@ -156,47 +289,37 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   content: {
-    gap: 18,
-    paddingBottom: space[8],
+    flexGrow: 1,
   },
-  ready: {
+  street: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
     overflow: 'hidden',
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.pink,
   },
-  readyWords: {
-    // 16 between the street and the headline (board 10.4).
-    paddingTop: space[4],
-    paddingHorizontal: space[4] - borderWidth.hairline,
-    paddingBottom: space[4] - borderWidth.hairline,
+  words: {
+    gap: 6,
+  },
+  centred: {
+    textAlign: 'center',
+  },
+  footer: {
+    marginTop: 'auto',
+    paddingTop: space[6],
     gap: space[1],
   },
-  grid: {
-    paddingVertical: 14 - borderWidth.hairline,
-    paddingHorizontal: space[4] - borderWidth.hairline,
-    gap: 10,
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
+  get: {
+    minHeight: tapTarget.regular,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  gridHead: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    columnGap: space[3],
-  },
-  shrink: {
-    flexShrink: 1,
-  },
-  section: {
-    gap: 10,
-  },
-  closed: {
-    marginBottom: space[2],
-    textAlign: 'center',
+  close: {
+    position: 'absolute',
+    left: space[2],
+    width: tapTarget.regular,
+    height: tapTarget.regular,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
