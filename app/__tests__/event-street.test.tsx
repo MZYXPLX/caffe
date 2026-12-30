@@ -29,7 +29,12 @@ describe('an event on the street', () => {
       const view = await render(<EventStreet cafe={null} community={community} {...at} />);
       expect(screen.queryByTestId('ground-light', drawn)).toBeNull();
       expect(screen.getByLabelText('Margin Notes', drawn)).toBeTruthy();
-      trees.push(JSON.stringify(view.toJSON()));
+      // How far it has faded in depends on how fast this machine is.
+      trees.push(
+        JSON.stringify(view.toJSON(), (key, value) =>
+          key === 'jestAnimatedStyle' ? undefined : value,
+        ),
+      );
       await view.unmount();
     }
     expect(trees[0]).toBe(trees[1]);
