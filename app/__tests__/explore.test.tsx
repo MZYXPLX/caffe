@@ -6,6 +6,7 @@ import { Profiler } from 'react';
 import * as Location from 'expo-location';
 import { AccessibilityInfo, BackHandler, Linking, StyleSheet } from 'react-native';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
+import { getAnimatedStyle } from 'react-native-reanimated';
 
 import ExploreScreen from '../src/app/(tabs)/explore';
 import { cardMaxHeight } from '../src/components/explore/MapCard';
@@ -103,6 +104,14 @@ const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('butto
 const card = () => within(screen.getByTestId('map-card'));
 const sheet = () => within(screen.getByTestId('cafe-sheet'));
 const styleOf = (id: string) => screen.getByTestId(id).props.style;
+// Its types leave out the view it reads.
+const styleNow = (id: string) =>
+  (
+    getAnimatedStyle as unknown as (view: unknown) => {
+      opacity: number;
+      transform: { translateX?: number; translateY?: number }[];
+    }
+  )(screen.getByTestId(id));
 /** A hut the customer can reach now: the café in focus and those just above it. */
 const hut = (name: RegExp | string) => screen.queryByRole('button', { name });
 /** The hut in focus: the one selected (a filter chip on is selected too). */
@@ -139,6 +148,43 @@ async function drag(dy: number, velocityY = 0) {
   });
   await act(async () => {});
 }
+
+describe('behind the two buttons, and beside a name', () => {
+  it('draws no café behind the buttons until its name is on the map (5.1)', async () => {
+    await renderExplore();
+    // Lantern stands in the last column, its name above the map: not drawn, and nothing to tap.
+    expect(styleNow('row-lantern').opacity).toBe(0);
+    // One in another column shows as before.
+    expect(styleNow('row-juniper').opacity).toBeGreaterThan(0.4);
+    await fireEvent.press(screen.getByTestId('hut-lantern'));
+    expect(focused()).toHaveAccessibleName(GROVE);
+    // The next café brings its name onto the map, and the café with it.
+    await press('Next café, further up the map');
+    await waitFor(() => expect(styleNow('row-lantern').opacity).toBeGreaterThan(0.4));
+    await fireEvent.press(screen.getByTestId('hut-lantern'));
+    expect(focused()).toHaveAccessibleName(/^Lantern/);
+  });
+
+  it('keeps a mark over its name while the sheet only gets taller (8.16)', async () => {
+    await renderExplore();
+    await fireEvent.press(screen.getByTestId('hut-fernhouse'));
+    await fireEvent.press(screen.getByTestId('hut-fernhouse'));
+    const rise = (height: number) =>
+      fireEvent(screen.getByTestId('cafe-sheet'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 358, height } },
+      });
+    const across = () => styleNow('marks-juniper').transform[0]!.translateX;
+    const fallen = () => styleNow('marks-juniper').transform[1]!.translateY!;
+    await rise(260);
+    await waitFor(() => expect(fallen()).toBe(0));
+    expect(styleNow('stem-juniper').opacity).toBe(1);
+    // Asked for a card: the sheet grows, and the mark comes down its stem.
+    await rise(286);
+    await waitFor(() => expect(fallen()).toBeGreaterThan(0));
+    expect(across()).toBe(0);
+    expect(fallen()).toBeLessThanOrEqual(12);
+  });
+});
 
 // A café is in focus in every render that has cafés on the map, not only once things have settled.
 describe('the café in focus, render by render', () => {
@@ -217,7 +263,7 @@ describe('3a Explore, the scroll-up map', () => {
     await renderExplore();
     expect(screen.getByText('Explore cafés')).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Find your kind of coffee.' })).toBeNull();
-    expect(screen.getByText('Gulberg III · 11 cafés nearby')).toBeOnTheScreen();
+    expect(screen.getByText('Gulberg III · 11 cafés')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Open now' })).not.toBeSelected();
     expect(screen.getByTestId('map')).toBeOnTheScreen();
   });
@@ -281,11 +327,11 @@ describe('3a Explore, the scroll-up map', () => {
 
   it('brings a tapped café to the front, and shows its sheet on the next tap', async () => {
     await renderExplore();
-    await press(/^Lantern, your card/);
-    expect(focused()).toHaveAccessibleName(/^Lantern/);
+    await press(JUNIPER);
+    expect(focused()).toHaveAccessibleName(/^Juniper/);
     expect(screen.queryByTestId('cafe-sheet')).toBeNull();
-    await press(/^Lantern, your card/);
-    expect(sheet().getByRole('header', { name: 'Lantern' })).toBeOnTheScreen();
+    await press(JUNIPER);
+    expect(sheet().getByRole('header', { name: 'Juniper' })).toBeOnTheScreen();
   });
 
   it('offers Next café and Previous café, and says where it went', async () => {
@@ -340,7 +386,7 @@ describe('the star of a waiting reward (5.15)', () => {
 describe('every café of the city (5.1)', () => {
   it('goes on up the street, with longer walks in hours', async () => {
     await renderExplore('5.1 Explore, every café of the city');
-    expect(screen.getByText(/^Gulberg III · (?:[2-9]\d) cafés nearby$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Gulberg III · (?:[2-9]\d) cafés$/)).toBeOnTheScreen();
     expect(focused()).toHaveAccessibleName(GROVE);
   });
 });
@@ -487,7 +533,7 @@ describe('3e location off', () => {
     expect(screen.queryByText(/ min$/, hidden)).toBeNull();
     await press('Turn on');
     await act(async () => {});
-    expect(screen.getByText('Gulberg III · 11 cafés nearby')).toBeOnTheScreen();
+    expect(screen.getByText('Gulberg III · 11 cafés')).toBeOnTheScreen();
     expect(focused()).toHaveAccessibleName(GROVE);
   });
 

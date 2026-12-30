@@ -13,6 +13,7 @@ import {
   subLine,
   walkText,
   walkTime,
+  withEvents,
   type Filters,
 } from './map/cafes';
 
@@ -63,6 +64,19 @@ export function placesIn(
     .sort((a, b) => a - b)
     .forEach((place, i) => nth.has(place) || nth.set(place, i + 1));
   return (cafe) => nth.get(placeIn(cafe, 'city') ?? 0) ?? null;
+}
+
+/** What a top rated list puts in front of its cafés: each one's place, how long the longest is, and what of. */
+export type TopRated = { placeOf: (cafe: MapCafe) => number | null; digits: number; of: string };
+
+export function topOf(
+  cafes: readonly MapCafe[],
+  areas: readonly string[] | undefined,
+  of: string,
+): TopRated {
+  const placeOf = placesIn(cafes, areas);
+  const last = cafes.reduce((most, cafe) => Math.max(most, placeOf(cafe) ?? 0), 0);
+  return { placeOf, digits: String(last).length, of };
 }
 
 /** "4.6", or null for a café under 5 reviews: it shows "New" in place of its score. */
@@ -125,17 +139,22 @@ export function spokenRow(
 export function listLine(
   explore: Explore,
   filters: Filters,
-  { order, place, shown }: { order: ListOrder; place: string | null; shown: number },
+  {
+    order,
+    place,
+    shown,
+    tight = false,
+  }: { order: ListOrder; place: string | null; shown: readonly MapCafe[]; tight?: boolean },
 ): string {
-  if (place === null && order === 'nearest') return subLine(explore, filters, shown);
+  if (place === null && order === 'nearest') return subLine(explore, filters, shown, tight);
   const where = place ?? explore.city;
-  if (filters.events && shown === 0) return `${where} · no events this week`;
+  if (filters.events && shown.length === 0) return `${where} · no events this week`;
   return [
     where,
     [
-      countWords(shown),
+      countWords(shown.length),
       filters.openNow ? 'open now' : null,
-      filters.events ? 'with events this week' : filters.myCards ? 'with your card' : null,
+      filters.events ? withEvents(tight) : filters.myCards ? 'with your card' : null,
     ]
       .filter(Boolean)
       .join(' '),

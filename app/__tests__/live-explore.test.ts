@@ -145,7 +145,7 @@ describe('the map', () => {
     const explore = (await liveSource.explore())!;
     expect(mapOrder(explore).map((c) => c.name)).toEqual(['Anar', 'Grove Coffee']);
     expect(explore.cafes.every((c) => c.walkMinutes === null)).toBe(true);
-    expect(subLine(explore, NO_FILTERS, 2)).toBe('Lahore · location is off');
+    expect(subLine(explore, NO_FILTERS, explore.cafes)).toBe('Lahore · location is off');
   });
 
   it('answers a signed-out person, who has no card', async () => {

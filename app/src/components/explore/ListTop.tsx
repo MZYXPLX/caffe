@@ -71,7 +71,7 @@ export function ListTop({
         style={[styles.line, { paddingHorizontal: gutter }, line === null ? styles.unseen : null]}
         maxFontSizeMultiplier={explore.maxLabelScale}
       >
-        {line ?? 'Gulberg III · 11 cafés nearby'}
+        {line ?? 'Gulberg III · 11 cafés'}
       </Text>
       {/* With large text the chips wrap onto a second line, so none is cut off. */}
       <View style={[styles.chips, { paddingHorizontal: gutter }]}>

@@ -8,13 +8,20 @@ import {
   cardGives,
   isOpen,
   knownPunches,
+  METRES_A_MINUTE,
   NOT_CONFIRMED,
   rewardReady,
   timeOfDay,
 } from './map/cafes';
 import { toGround } from './map/geo';
 
-export { isRanked, NOT_CONFIRMED, RANKED_FROM_REVIEWS, walkText } from './map/cafes';
+export {
+  isRanked,
+  METRES_A_MINUTE,
+  NOT_CONFIRMED,
+  RANKED_FROM_REVIEWS,
+  walkText,
+} from './map/cafes';
 
 /**
  * "Closing soon" from this many minutes before closing (canvas 4b draws 25 min). A working
@@ -169,9 +176,6 @@ export function distanceMetres(a: Place, b: Place): number {
   const { east, north } = toGround(b, a);
   return Math.hypot(east, north);
 }
-
-/** A working walking pace, in metres a minute in a straight line (D25 is still open). */
-export const METRES_A_MINUTE = 78;
 
 /** How far a place is on foot: at least a minute. */
 export function walkMinutesTo(position: Place, cafe: Place): number {
