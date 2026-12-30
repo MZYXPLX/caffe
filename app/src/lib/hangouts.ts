@@ -100,6 +100,8 @@ const REFUSED: Record<HangoutRefusal, string> = {
   contact: 'The title cannot have a phone number or a link in it.',
   day: ENOUGH_FOR_TODAY,
   one_open: 'You have a hangout to come already. One at a time.',
+  hangout_on: 'Your hangout is on already. One at a time.',
+  not_here: 'You are not checked in here any more. Check in again to start one.',
   full: 'Every place is taken.',
   declined: 'You cannot ask again for this hangout.',
   cancelled: 'This hangout is cancelled.',

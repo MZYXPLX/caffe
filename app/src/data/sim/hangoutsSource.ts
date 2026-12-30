@@ -1,7 +1,7 @@
 // The hangouts in the simulated world, for the data source. The invented people ask and answer by
 // themselves, so one can be played from start to end on one phone. Hira does not: she can be played on
 // this phone, and her answers are for whoever plays her.
-import { AYESHA, HIRA, MAHAM_PAGE, OMAR_PAGE } from '../invented';
+import { AYESHA, HIRA, MAHAM_PAGE, OMAR_PAGE, ZAIN_PAGE } from '../invented';
 import type { HangoutAnswer, HangoutsSource } from '../types/hangouts';
 import { tellChat } from './chatsSource';
 import { worldNow } from './counter';
@@ -13,16 +13,19 @@ import {
   hangoutById,
   hangoutPageFor,
   leaveHangout,
+  nearOf,
   removeGuest,
   reportHangout,
   requestsFor,
   startHangout,
-  statusOf,
+  startNow,
   tabOf,
   tell,
   withdrawRequest,
+  withHangout,
   type HangoutAct,
 } from './rules/hangouts';
+import { isOpen } from './rules/hangoutTie';
 import { apart } from './rules/pages';
 import { actOnWorld, currentWorld, loadWorld, updateWorld } from './store';
 import type { World } from './types';
@@ -64,7 +67,7 @@ const later = (ms: number, id: string, then: (world: World, now: number) => void
     const world = currentWorld();
     const h = world && hangoutById(world, id);
     if (!world || !h || world.hangouts.quiet) return;
-    if (statusOf(h, worldNow(world)) === 'coming') then(world, worldNow(world));
+    if (isOpen(h, worldNow(world))) then(world, worldNow(world));
   }, ms);
 
 /** Somebody asks to join the hangout this person started. */
@@ -76,10 +79,7 @@ function theyAsk(id: string, personId: string, ms: number) {
       if (known || h.guests.length >= h.people || apart(world, personId, h.by)) return null;
       const next = { ...h, waiting: [...h.waiting, personId] };
       return {
-        hangouts: {
-          ...world.hangouts,
-          hangouts: world.hangouts.hangouts.map((one) => (one.id === id ? next : one)),
-        },
+        hangouts: withHangout(world, next),
         inbox: tell(
           world.inbox,
           h,
@@ -96,6 +96,10 @@ function theyAsk(id: string, personId: string, ms: number) {
     }),
   );
 }
+
+/** One after the other, men first where they can: a second try of the same start asks nobody twice. */
+const theyAllAsk = (id: string, women: string[], men: string[]) =>
+  [...men, ...women].forEach((personId, i) => theyAsk(id, personId, ASKS_MS * (i + 1)));
 
 /** The starter of an invented hangout says yes. */
 function theyAccept(id: string, me: string) {
@@ -114,13 +118,17 @@ export const simHangouts: HangoutsSource = {
   page: (id) => forMe((world, me, now) => hangoutPageFor(world, me, id, now)),
   requests: (id) => forMe((world, me, now) => requestsFor(world, me, id, now)),
 
+  near: () => forMe(nearOf),
+
   async start(draft) {
     const made = await act(null, (world, me, now) => startHangout(world, me, draft, now));
-    if (made.ok) {
-      const { id } = made.data;
-      const first = draft.womenOnly ? [MAHAM_PAGE] : [OMAR_PAGE, MAHAM_PAGE];
-      first.forEach((personId, i) => theyAsk(id, personId, ASKS_MS * (i + 1)));
-    }
+    if (made.ok) theyAllAsk(made.data.id, [MAHAM_PAGE], draft.womenOnly ? [] : [OMAR_PAGE]);
+    return made;
+  },
+  // Omar has one of his own on now, so somebody else asks.
+  async startNow(start) {
+    const made = await act(null, (world, me, now) => startNow(world, me, start, now));
+    if (made.ok) theyAllAsk(made.data.id, [MAHAM_PAGE], start.womenOnly ? [] : [ZAIN_PAGE]);
     return made;
   },
   change: (id, changes) => act(id, (world, me, now) => changeHangout(world, me, id, changes, now)),
@@ -144,5 +152,6 @@ export const simHangouts: HangoutsSource = {
     ),
   reportPerson: (id, personId, reason, note) =>
     act(null, (world, me) => reportHangout(world, me, { hangoutId: id, personId, reason, note })),
-  refresh: () => {},
+  /** Time has passed: one that was on may be over, and another began. */
+  refresh: () => updateWorld(({ hangouts }) => ({ hangouts: { ...hangouts } })),
 };

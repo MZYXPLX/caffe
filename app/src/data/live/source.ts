@@ -127,6 +127,12 @@ const verificationChanged = () =>
 /** Only the hangouts, and the pages opened from them, read again. */
 const hangoutsChanged = () =>
   [...listeners].forEach(([listener, topics]) => topics.includes('hangouts') && listener());
+/** One began, ended or changed: with it the check-in it is in, and which friends are at a café. */
+const nowChanged = () =>
+  [...listeners].forEach(
+    ([listener, topics]) =>
+      (topics.includes('hangouts') || topics.includes('checkIn')) && listener(),
+  );
 /** Only what shows whether the person asked for a card reads again. */
 const cardAsksChanged = () =>
   [...listeners].forEach(([listener, topics]) => topics.includes('cardAsks') && listener());
@@ -529,7 +535,13 @@ export const liveSource: DataSource = {
     });
     return error ? refusal(error) : { ok: true };
   },
-  account: liveAccount({ client, signedInUser, noticesChanged, changed }),
+  account: liveAccount({
+    client,
+    signedInUser,
+    noticesChanged,
+    hangoutsChanged: nowChanged,
+    changed,
+  }),
   roleLinks: liveRoleLinks({ client, changed }),
   communities: liveCommunities({ client, signedInUser, rows, position, changed }),
   people: livePeople({ client, signedInUser, peopleChanged }),
@@ -544,10 +556,10 @@ export const liveSource: DataSource = {
         onSignal(signal);
       }),
   },
-  hangouts: liveHangouts({ client, signedInUser, hangoutsChanged }),
+  hangouts: liveHangouts({ client, signedInUser, hangoutsChanged, nowChanged }),
   payments: livePayments({ client, signedInUser, changed }),
   cardAsks: liveCardAsks({ client, signedInUser, cardAsksChanged, cafesChanged }),
-  checkIn: liveCheckIn({ client, signedInUser, checkInChanged, cafesChanged }),
+  checkIn: liveCheckIn({ client, signedInUser, checkInChanged, nowChanged, cafesChanged }),
   season: { ...leaderboard.season, ...challenges.season },
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),

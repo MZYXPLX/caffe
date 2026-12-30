@@ -31,6 +31,7 @@ import type {
   OrganiserView,
   ReportTarget,
 } from '../../types';
+import type { NearEvent } from '../../types/hangouts';
 import { managedNeedOf } from '../../communityTypes';
 import { dayOnlyCafe, endOfDay } from '../../eventDay';
 import {
@@ -73,7 +74,7 @@ import {
 import { paymentAt, priceOf } from '../rules/payments';
 import { isVerified } from '../rules/verification';
 import { requestFor } from '../rules/communityRequests';
-import { DAY_MS, dayStart, MINUTE_MS, minutesOfDay } from '../time';
+import { DAY_MS, dayKey, dayStart, MINUTE_MS, minutesOfDay } from '../time';
 import type { CommunitiesPart, SimCommunity, SimCommunityEvent, World } from '../types';
 import { asCafe, cafeById, cityOf, type View } from './view';
 
@@ -233,6 +234,34 @@ export function buttonOf(
 
 // ---------------------------------------------------------------------------------------------
 // The map and Home
+
+/**
+ * The events behind the line above the map, for somebody who is not verified: the title and the day,
+ * the soonest first. The café is for whoever words the area, and goes no further.
+ */
+export function nearEventsOf(
+  world: World,
+  now: number,
+): (Omit<NearEvent, 'area' | 'group'> & { cafeId: string })[] {
+  const userId = userOf(world);
+  const last = dayStart(now) + 7 * DAY_MS;
+  return liveEvents(world.communities, now)
+    .filter((e) => msOf(e.endsAt) > now && msOf(e.startsAt) < last)
+    .sort((a, b) => msOf(a.startsAt) - msOf(b.startsAt))
+    .flatMap((event) => {
+      const community = communityOf(world.communities, event.communityId);
+      if (!community || eventAccess(world, event, userId) !== 'locked') return [];
+      return [
+        {
+          id: event.id,
+          title: shownTitle(world, event),
+          day: dayKey(msOf(event.startsAt)),
+          cafeId: event.cafeId,
+          community: { id: community.id, name: community.name, mark: false },
+        },
+      ];
+    });
+}
 
 /**
  * The events the map and a café's page show: confirmed, on now or still to come, from today to six

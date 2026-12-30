@@ -17,6 +17,11 @@ export const PAGE_PROMPTS: readonly { key: string; prompt: string }[] = [
 export const OMAR_PAGE = 'p:omar-farooq';
 export const BILAL_PAGE = 'p:bilal-ahmed';
 export const MAHAM_PAGE = 'p:maham-iqbal';
+export const NOOR_PAGE = 'p:noor-aslam';
+export const ZAIN_PAGE = 'p:zain-malik';
+export const SANA_PAGE = 'p:sana-rafiq';
+/** She blocked Ayesha, who was never told: nothing of hers shows. */
+export const ZARA_PAGE = 'p:zara-sheikh';
 /** Little added, and on 7.18 only for people in her hangouts. */
 export const HIRA_PAGE = 'p:hira-javed';
 /** Deleted their account (7.19). */
@@ -33,6 +38,27 @@ type MetPerson = Pick<OpenPage, 'name' | 'scanned' | 'since' | 'coffee' | 'activ
   photos: Record<PhotoPile, number>;
   prompts: [key: string, answer: string][];
 };
+
+/** Somebody who starts hangouts and shows little on their page. */
+const met = (
+  id: string,
+  name: string,
+  area: string,
+  since: string,
+  prompts: MetPerson['prompts'],
+): MetPerson => ({
+  id,
+  name,
+  pictured: true,
+  area,
+  scanned: true,
+  communities: [],
+  since,
+  coffee: { visits: 12, cafes: 4, newThisMonth: 1 },
+  activities: { events: 1, eventsHosted: 0, hangouts: 3, hangoutsHosted: 2 },
+  photos: { coffee: 1, activities: 0 },
+  prompts,
+});
 
 export const MET_PEOPLE: readonly MetPerson[] = [
   {
@@ -94,6 +120,12 @@ export const MET_PEOPLE: readonly MetPerson[] = [
     photos: { coffee: 0, activities: 1 },
     prompts: [],
   },
+  met(NOOR_PAGE, 'Noor Aslam', 'Model Town', '2026-04', [
+    ['usual_order', 'Cardamom tea, and somebody to talk to'],
+  ]),
+  met(ZAIN_PAGE, 'Zain Malik', 'DHA Phase 5', '2026-06', [['reading', 'Three books at once']]),
+  met(SANA_PAGE, 'Sana Rafiq', 'Garden Town', '2026-08', [['talk_about', 'First drafts']]),
+  met(ZARA_PAGE, 'Zara Sheikh', 'Gulberg III', '2026-05', []),
 ];
 
 /** Ayesha's own page (7.22). `before`: her numbers from before the world began. */

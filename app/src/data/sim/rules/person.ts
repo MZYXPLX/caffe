@@ -24,6 +24,8 @@ export const FIRST_SWITCHES: NoticeSwitches = {
   rewards: true,
   challenges: true,
   events: true,
+  hangouts: true,
+  friend_hangouts: true,
   season: false,
 };
 
@@ -34,8 +36,11 @@ export const FIRST_PERSON: SimPerson = {
   asks: [],
 };
 
-export const personOf = (part: PersonPart, userId: string): SimPerson =>
-  part.people[userId] ?? FIRST_PERSON;
+/** A switch that is newer than the saved world is as it starts. */
+export function personOf(part: PersonPart, userId: string): SimPerson {
+  const mine = part.people[userId];
+  return mine ? { ...mine, switches: { ...FIRST_SWITCHES, ...mine.switches } } : FIRST_PERSON;
+}
 
 export function changePerson(
   part: PersonPart,
@@ -61,7 +66,8 @@ export const SWITCH_OF: Record<PushKind, NoticeSwitch | null> = {
   season: 'season',
   community: null,
   review: null,
-  hangout: null,
+  hangout: 'hangouts',
+  friend_hangout: 'friend_hangouts',
 };
 
 /** Whether the phone shows this person a push of this kind. */

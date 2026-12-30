@@ -23,6 +23,12 @@ export type NoticeKind =
   | 'walk_in'
   /** Hangouts: who asked, the answer, a change. Never the place, and never the area. */
   | 'hangout'
+  /** A friend started one: the café is in it, so it goes from the list when that ends. */
+  | 'friend_hangout'
+  /** One they are in starts soon. */
+  | 'hangout_soon'
+  /** Somebody wrote in the chat of one. Only ever a push, as `message`. */
+  | 'hangout_message'
   /** A place at a paid event: held, ran out, what the organisers said, a refund. No price in it. */
   | 'payment'
   /** An event request is waiting, or the team checked a report. */
