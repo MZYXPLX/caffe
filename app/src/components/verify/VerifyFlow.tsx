@@ -42,7 +42,7 @@ export function VerifyFlow({
   why,
   board,
 }: {
-  /** `picture`: a verified person wants a new profile picture. */
+  /** `picture`: a verified person wants a new profile picture. `hangout`: they wanted to start one now. */
   why?: string;
   /** Boards: the step to open at, and whether it goes on by itself: a picture chosen, a recording. */
   board?: { step: Step; go: boolean };
@@ -274,6 +274,7 @@ export function VerifyFlow({
     if (mine.canStart && mine.state === 'not_started') {
       return (
         <OfferScreen
+          first={why === 'hangout'}
           onSeen={onSeen}
           onStart={start}
           onNotNow={() => {

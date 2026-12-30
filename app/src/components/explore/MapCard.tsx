@@ -10,13 +10,14 @@ import {
   WalletCards,
   type LucideIcon,
 } from 'lucide-react-native';
+import { useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { MapCafe, MapEvent } from '../../data';
-import type { AtCafe } from '../../lib/beingHere';
+import { hangoutOf, type AtCafe } from '../../lib/beingHere';
 import {
   eventDay,
   eventHours,
@@ -45,6 +46,7 @@ import {
 } from '../../theme';
 import { FLICK_SPEED } from '../../theme/motion';
 import { HereNote, spokenHere } from '../cafe/BeingHere';
+import { HANGOUT_FROM_MAP } from '../hangouts/now/starting';
 import {
   Button,
   CommunityMark,
@@ -198,7 +200,7 @@ function CafeInFocus({
   place,
   count,
   at,
-  onCafe,
+  onCafe: onSheet,
   onCafePage,
   onStep,
 }: {
@@ -212,8 +214,12 @@ function CafeInFocus({
   onCafePage: () => void;
   onStep: (by: 1 | -1) => void;
 }) {
+  const router = useRouter();
   const large = useLargeText();
   const here = at.mine !== null;
+  // With their own hangout on, the box is the way to it (21.29); the café itself still raises its sheet.
+  const hangout = hangoutOf(at) !== null;
+  const onCafe = hangout ? () => router.push(HANGOUT_FROM_MAP as Href) : onSheet;
   const meta = focusMeta(cafe, now, place, count, large, here);
   const note = focusNote(cafe);
   const offer = focusOffer(cafe);
@@ -253,7 +259,7 @@ function CafeInFocus({
         testID="map-card-cafe"
         accessibilityRole="button"
         accessibilityLabel={spoken}
-        accessibilityHint="Shows the café. Swipe up for its full page."
+        accessibilityHint={`${hangout ? 'Opens your hangout' : 'Shows the café'}. Swipe up for its full page.`}
         accessibilityActions={STEP_ACTIONS}
         onAccessibilityAction={({ nativeEvent: { actionName } }) => {
           if (actionName === 'openPage') onCafePage();

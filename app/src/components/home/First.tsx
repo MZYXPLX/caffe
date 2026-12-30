@@ -1,6 +1,6 @@
 // The one thing Home shows first (lib/homeFirst.ts), with its words and what a tap on it does.
 import type { Explore, FriendAtCafe, HomeEvent, MapCafe } from '../../data';
-import { atCafe, atTheDoor, isSeen, untilText } from '../../lib/beingHere';
+import { atCafe, atTheDoor, hangoutOf, isSeen, untilText } from '../../lib/beingHere';
 import { hoursLine, hoursStatus, rankText, walkText } from '../../lib/cafe';
 import { lastFirst, type HomeFirst } from '../../lib/homeFirst';
 import { hutTone, rewardReady } from '../../lib/map/cafes';
@@ -66,7 +66,9 @@ export function First({
             size="here"
             people={people}
             title={mine.cafe.name}
-            label={`You are at ${mine.cafe.name}, ${untilText(mine.until)}. Opens the café`}
+            label={`${
+              hangoutOf(at) ? 'Your hangout is on' : 'You are'
+            } at ${mine.cafe.name}, ${untilText(mine.until)}. Opens the café`}
             onPress={() => links.cafe(mine.cafe.id)}
             testID="home-first-here"
           />

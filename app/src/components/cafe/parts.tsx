@@ -202,7 +202,7 @@ export function CafeButtons({
 }: {
   cafe: MapCafe;
   position: Place | null;
-  actions: Pick<CafeActions, 'onShowCard' | 'onPlan' | 'planError'>;
+  actions: Pick<CafeActions, 'onShowCard' | 'onPlan' | 'onStart' | 'onOpenHangout' | 'planError'>;
   here: Pick<BeingHere, 'mine' | 'problem'>;
   onCheckIn: () => void;
   onTurnOnLocation: () => void;
@@ -212,7 +212,8 @@ export function CafeButtons({
   const directions = useWalkingDirections();
   const large = useLargeText();
   const checkedIn = here.mine?.cafe.id === cafe.id;
-  const buttons = only ? [only] : cafeButtons(position, cafe, checkedIn);
+  const hangoutOn = checkedIn && !!here.mine?.hangout;
+  const buttons = only ? [only] : cafeButtons(position, cafe, checkedIn, hangoutOn);
   const draw = (button: CafeButton, i: number) => {
     const { label, spoken, icon, onPress } = {
       showCard: {
@@ -243,13 +244,21 @@ export function CafeButtons({
         label: 'Start a hangout',
         spoken: `Start a hangout at ${cafe.name}`,
         icon: undefined,
-        onPress: actions.onPlan,
+        onPress: actions.onStart,
+      },
+      openHangout: {
+        label: 'Open your hangout',
+        spoken: `Open your hangout at ${cafe.name}`,
+        icon: undefined,
+        onPress: actions.onOpenHangout,
       },
     }[button];
     return (
       <Button
         key={button}
-        variant={i === 0 && button !== 'start' ? 'primary' : 'secondary'}
+        variant={
+          i === 0 && button !== 'start' && button !== 'openHangout' ? 'primary' : 'secondary'
+        }
         label={label}
         accessibilityLabel={spoken}
         icon={icon}

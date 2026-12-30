@@ -6,9 +6,17 @@ import { Check, Clock, MapPinCheck, WifiOff } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { useFriends, type MapCafe } from '../../data';
-import { hereWords, isSeen, untilText, whoIsHere, type AtCafe } from '../../lib/beingHere';
+import {
+  hangoutOf,
+  hangoutOnText,
+  hereWords,
+  isSeen,
+  untilText,
+  whoIsHere,
+  type AtCafe,
+} from '../../lib/beingHere';
 import { SCAN_FRIEND_PATH } from '../../lib/friends';
-import { personPath } from '../../lib/hangouts';
+import { personPath, waitingText } from '../../lib/hangouts';
 import { space, tapTarget } from '../../theme';
 import type { BeingHere, HereProblem } from '../checkIn/useBeingHere';
 import { ErrorLine } from '../ErrorLine';
@@ -40,8 +48,17 @@ const friendWords = ({ friends }: AtCafe) =>
 export function HereNote({ at }: { at: AtCafe }) {
   const { mine, friends } = at;
   const seen = isSeen(at);
+  const hangout = hangoutOf(at);
   return (
     <>
+      {hangout ? (
+        <View style={styles.line} testID="map-card-hangout">
+          <Icon icon={MapPinCheck} size="detail" />
+          <Text variant="small" weight="semibold" tabular style={styles.words}>
+            {hangoutOnText(mine!)}
+          </Text>
+        </View>
+      ) : null}
       {mine && !seen ? (
         <View style={styles.line} testID="map-card-checked-in">
           <Icon icon={Check} size="detail" color="textMuted" />
@@ -50,9 +67,13 @@ export function HereNote({ at }: { at: AtCafe }) {
           </Text>
         </View>
       ) : null}
-      {seen || friends.length > 0 ? (
+      {(seen && !hangout) || friends.length > 0 ? (
         <View style={styles.line} testID="map-card-here">
-          {seen ? <Icon icon={MapPinCheck} size="detail" /> : <Faces friends={friends} />}
+          {seen && !hangout ? (
+            <Icon icon={MapPinCheck} size="detail" />
+          ) : (
+            <Faces friends={friends} />
+          )}
           <Text variant="small" weight="semibold" tabular style={styles.words}>
             {seen && friends.length === 0
               ? `You're here · ${untilText(mine!.until)}`
@@ -67,6 +88,10 @@ export function HereNote({ at }: { at: AtCafe }) {
 /** The same line for a screen reader, as part of the box's one label. */
 export function spokenHere(at: AtCafe): string | null {
   if (!at.mine && at.friends.length === 0) return null;
+  if (hangoutOf(at)) {
+    const on = `your hangout is on, ${untilText(at.mine!.until)}`;
+    return at.friends.length > 0 ? `${on}, ${whoIsHere(at)}` : on;
+  }
   const until = isSeen(at) ? `friends can see you ${untilText(at.mine!.until)}` : null;
   return [at.mine && !isSeen(at) ? YOURE_IN : null, whoIsHere(at), until]
     .filter(Boolean)
@@ -76,7 +101,7 @@ export function spokenHere(at: AtCafe): string | null {
 /**
  * Under the name on the sheet and the page: "You're here · until 4:30 pm" and "I've left" (9.7), "You and
  * Sana are here" (9.9), "You're checked in · Let friends see you" (9.8), or "Sana is here" (8.5). Nothing
- * where nobody is.
+ * where nobody is. While their own hangout is on, that comes first.
  */
 export function HereLine({
   at,
@@ -89,6 +114,14 @@ export function HereLine({
 }) {
   const { mine, friends } = at;
   const seen = isSeen(at);
+  if (hangoutOf(at)) {
+    return (
+      <>
+        <HangoutOn at={at} here={here} testID="cafe-here" />
+        {friends.length > 0 ? <FriendsHere at={at} /> : null}
+      </>
+    );
+  }
   return (
     <>
       {seen ? (
@@ -145,6 +178,48 @@ export function HereLine({
   );
 }
 
+/**
+ * "Your hangout is on · until 4:30 pm" and "I've left", the same on the sheet, the page and Home (7.37), and
+ * under it whether somebody waits for an answer.
+ */
+export function HangoutOn({
+  at,
+  here,
+  testID,
+}: {
+  at: AtCafe;
+  here: Pick<BeingHere, 'leave'>;
+  testID: string;
+}) {
+  const large = useLargeText();
+  const waiting = hangoutOf(at)?.waiting ?? 0;
+  return (
+    <>
+      <View style={[styles.row, large ? styles.wraps : null]} testID={testID}>
+        <View style={[styles.line, large ? styles.whole : styles.grow]}>
+          <Icon icon={MapPinCheck} size="detail" />
+          <Text variant="small" weight="semibold" tabular style={styles.words}>
+            {hangoutOnText(at.mine!)}
+          </Text>
+        </View>
+        <Left at={at} here={here} />
+      </View>
+      {waiting > 0 ? (
+        <Text
+          variant="small"
+          weight="semibold"
+          color="caution"
+          tabular
+          style={styles.under}
+          testID="hangout-waiting"
+        >
+          {waitingText(waiting)}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
 /** "Sana is here", or with the person among them; it opens the page of the friend it names first. */
 export function FriendsHere({ at }: { at: AtCafe }) {
   const router = useRouter();
@@ -174,7 +249,11 @@ export function Left({ at, here }: { at: AtCafe; here: Pick<BeingHere, 'leave'> 
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={
-        isSeen(at) ? `I've left. Friends stop seeing you at ${name}` : `I've left ${name}`
+        hangoutOf(at)
+          ? "I've left. This ends your hangout"
+          : isSeen(at)
+            ? `I've left. Friends stop seeing you at ${name}`
+            : `I've left ${name}`
       }
       hitSlop={SLOP}
       onPress={() => void here.leave()}
@@ -317,6 +396,10 @@ export const styles = StyleSheet.create({
   },
   grow: {
     flex: 1,
+  },
+  // So that long words go on under themselves, beside their icon.
+  whole: {
+    width: '100%',
   },
   // Level with the words of the line over it.
   under: {

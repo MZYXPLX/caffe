@@ -28,8 +28,12 @@ export function atCafe(
   };
 }
 
-/** Friends can see them here. */
-export const isSeen = ({ mine }: AtCafe) => mine?.share === true;
+/** Their own hangout, while it is on: it ends with the check-in, and the check-in with it. */
+export const hangoutOf = (at: AtCafe) => at.mine?.hangout ?? null;
+
+/** Friends can see them here: they said yes, or their hangout is on, which friends hear of. */
+export const isSeen = ({ mine }: AtCafe) =>
+  mine !== null && (mine.share === true || !!mine.hangout);
 
 /** "Sana is here", "Sana and Hamza are here", "You, Sana and 2 others are here"; null for nobody. */
 export function hereWords(names: readonly string[], you: boolean): string | null {
@@ -50,6 +54,10 @@ export const whoIsHere = (at: AtCafe) =>
 
 /** "until 4:30 pm": never how long it still is. */
 export const untilText = (until: string) => `until ${clock(new Date(until))}`;
+
+/** "Your hangout is on · until 4:30 pm" (7.37, 21.29). */
+export const hangoutOnText = ({ until }: Pick<CheckIn, 'until'>) =>
+  `Your hangout is on · ${untilText(until)}`;
 
 /** The two bubbles at a café's door (5.16, 9.6, 9.9): the second counts the others. */
 export type DoorPeople = {
