@@ -615,7 +615,7 @@ describe('the digits of a reward', () => {
       staff_redeem_reward: () => ({
         data: {
           status: 'already_redeemed',
-          redeemed_at: '2026-12-13T20:30:00Z',
+          redeemed_at: '2026-12-14T07:00:00Z',
           cafe_id: CONFIG.cafeId,
           cafe_name: CONFIG.cafeName,
         },
