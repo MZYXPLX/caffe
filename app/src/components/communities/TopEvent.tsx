@@ -12,14 +12,20 @@ import { topParts, topWhen } from './tabWords';
 /** What stands under a locked event: the way to see where it is, or that the team is looking. */
 export type WhereLine = { words: string; onPress?: () => void };
 
+/** A line that is too long breaks between two parts, never inside "7 of 14 going". */
+const whole = (part: string) => part.replace(/ /g, '\u00a0');
+
 export function TopEvent({
   event,
   now,
   where,
+  yourCard = false,
   onPress,
 }: {
   event: EventCard;
   now: Date;
+  /** You hold a card at its café: it is pink, as on the map. */
+  yourCard?: boolean;
   /** Only where the person may not know the café. */
   where: WhereLine | null;
   onPress: () => void;
@@ -31,7 +37,12 @@ export function TopEvent({
   // A saved copy is as tall as what comes in its place, so nothing under it moves.
   const at = eventStreetAt(width, 'tab', where === null);
   const picture = (
-    <EventStreet cafe={event.dayOnly ? null : event.cafe} community={event.community} size="tab" />
+    <EventStreet
+      cafe={event.dayOnly ? null : event.cafe}
+      tone={yourCard ? 'pink' : 'white'}
+      community={event.community}
+      size="tab"
+    />
   );
   return (
     <View style={[styles.scene, { minHeight: at.height }]}>
@@ -61,7 +72,9 @@ export function TopEvent({
           </Text>
           {parts.length > 0 || waits ? (
             <Text variant="small" tabular style={styles.centre} testID="top-line">
-              {parts.join(' · ')}
+              {parts
+                .map((part) => (part === event.community.name ? part : whole(part)))
+                .join(' · ')}
               {waits && parts.length > 0 ? ' · ' : ''}
               {waits ? (
                 <Text variant="small" weight="semibold" color="caution">
