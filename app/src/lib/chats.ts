@@ -8,7 +8,7 @@ import type {
   FriendTag,
   Waiting,
 } from '../data';
-import { clock, dayMonth, daysBetween, longDay } from './dates';
+import { clock, dayMonth, daysBetween, longDay, shortDay } from './dates';
 import { ENOUGH_FOR_TODAY } from './dayLimit';
 
 export const CHATS_PATH = '/chats';
@@ -145,11 +145,19 @@ export function waitingText({ state, reason, until }: Waiting, offline: boolean)
 }
 
 /** Why nobody can write here, in place of the text field (21.15). */
-export function closedText(chat: Chat): { title: string; body: string } {
+export function closedText(
+  chat: Chat,
+  /** Its hangout was cancelled; null while that is not known. Never by whom: the team can have ended it. */
+  cancelled: boolean | null = null,
+): { title: string; body: string } {
   if (chat.kind === 'group') {
     return {
       title: 'This chat is closed',
-      body: 'The hangout is over, or was cancelled. You can read the chat for 30 days after it closed.',
+      body: `${
+        cancelled || !chat.closesAt
+          ? 'The hangout was cancelled, so the chat is closed.'
+          : `It closed on ${shortDay(new Date(chat.closesAt))} at ${clock(new Date(chat.closesAt))}${cancelled === null ? '' : ', a day after the hangout started'}.`
+      } You can still read it for 30 days.`,
     };
   }
   if (!chat.person) {

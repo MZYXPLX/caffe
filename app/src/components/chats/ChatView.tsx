@@ -341,7 +341,7 @@ function Ready({
   };
 
   const why = closed
-    ? closedText(chat)
+    ? closedText(chat, at ? at.status === 'cancelled' : null)
     : suspended !== null
       ? {
           title: 'You cannot write messages now',
