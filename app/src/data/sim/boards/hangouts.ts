@@ -2,6 +2,7 @@
 // woman. On most boards nobody asks or answers by themselves, so that a board stays as it opened; on
 // "21.1 Hangouts tab, none of your own" they do, and a hangout can be played from start to end.
 import { AYESHA, BILAL_PAGE, HIRA_PAGE, MAHAM_PAGE, OMAR_PAGE } from '../../invented';
+import { lahore } from '../../../lib/lahore';
 import { START_NOW_FIRST } from '../../types/hangouts';
 import { playSignedOut } from '../actions';
 import { setConnection } from '../connection';
@@ -48,14 +49,17 @@ const one = (id: string, how: (h: SimHangout, now: number) => Partial<SimHangout
   }));
 };
 
-/** A hangout of Ayesha's in three days, with its chat. */
+/** How many days until a Sunday that is still to come. */
+export const toSunday = (now: number) => 7 - lahore(now).day;
+
+/** A hangout of Ayesha's on Sunday, with its chat. */
 export const mine =
   (how: (now: number) => Partial<SimHangout> = () => ({})) =>
   async () => {
     await still();
     updateWorld((world) => {
       const now = worldNow(world);
-      const h = newHangout(MINE, AYESHA.id, daysAfter(now, 3, 17), {
+      const h = newHangout(MINE, AYESHA.id, daysAfter(now, toSunday(now), 17), {
         title: 'Coffee on Sunday',
         people: 3,
         place: { kind: 'cafe', cafeId: GROVE },

@@ -195,7 +195,7 @@ export function Input({
       onBlur={() => setFocused(false)}
       style={[
         styles.input,
-        lines > 1 ? { minHeight: height } : null,
+        lines > 1 ? { minHeight: height } : styles.oneLine,
         tabular ? styles.tabular : null,
         focused ? styles.inputFocus : null,
         invalid ? styles.inputInvalid : null,
@@ -797,6 +797,7 @@ export const styles = StyleSheet.create({
     textAlignVertical: 'top',
     outlineWidth: 0,
   },
+  oneLine: { textAlignVertical: 'center' },
   inputFocus: {
     borderColor: colors.text,
   },
