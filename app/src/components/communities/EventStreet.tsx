@@ -29,6 +29,8 @@ type Drawn = {
   /** How strong the street is, there and at its very top. */
   street: number;
   top: number;
+  /** Left out: the café stands in its light. */
+  light?: false;
   /** From where the café stands to the top of the mark, and to the foot of its pole. */
   mark: { size: CommunityMarkSize; top: number; pole?: number };
 };
@@ -85,8 +87,10 @@ const STREETS: Record<EventStreetSize, { withCafe: Drawn; alone: Drawn }> = {
       words: 170,
       zoom: 1.05,
       ground: 130,
-      street: 0.6,
-      top: 0.4,
+      // As on the map, and no light under the café (12.6): the facts under it are what is read.
+      street: 1,
+      top: 1,
+      light: false,
       mark: { size: 'near', top: -118, pole: -70 },
     },
     alone: {
@@ -208,7 +212,7 @@ export function EventStreet({
             cafe={cafe}
             tone={tone}
             closed={closed}
-            light={!closed}
+            light={!closed && board.light !== false}
             low={dim}
             icon={{
               width: icon,

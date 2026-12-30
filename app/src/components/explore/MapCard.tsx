@@ -406,6 +406,9 @@ function OneEvent({
   const when = `${event.community.kind} · ${eventDay(event, today)} ${eventHours(event)}`;
   const { going, capacity } = event;
   const place = yourPlace(event);
+  // With large text the café is in the title and the way there on the event's page, and who has a place
+  // reads that in place of the number, so that the button stays in view.
+  const large = useLargeText();
   // Whoever runs it takes no place at it: they manage it from its page.
   const tab = useCommunitiesTab();
   const hosts =
@@ -427,16 +430,20 @@ function OneEvent({
           </Text>
         </View>
       </Pressable>
-      <View style={styles.spread}>
-        {going === null ? (
-          <NotYet width={110} height={20} />
-        ) : (
-          <Text variant="small" tabular>{`${going} of ${capacity} going`}</Text>
-        )}
-        <Text variant="small" color="white" style={styles.right}>
-          {where(cafe)}
-        </Text>
-      </View>
+      {large && place ? null : (
+        <View style={styles.spread}>
+          {going === null ? (
+            <NotYet width={110} height={20} />
+          ) : (
+            <Text variant="small" tabular>{`${going} of ${capacity} going`}</Text>
+          )}
+          {large ? null : (
+            <Text variant="small" color="white" style={styles.right}>
+              {where(cafe)}
+            </Text>
+          )}
+        </View>
+      )}
       {going === null ? (
         // A kept copy cannot say whether there is room: no Going and no Join waitlist yet.
         <>
@@ -445,19 +452,21 @@ function OneEvent({
         </>
       ) : (
         <>
-          <View
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel={`${going} of ${capacity} places taken`}
-            style={styles.bar}
-          >
+          {large && place ? null : (
             <View
-              style={[
-                styles.barFill,
-                { width: `${Math.round(Math.min(1, going / capacity) * 100)}%` },
-              ]}
-            />
-          </View>
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel={`${going} of ${capacity} places taken`}
+              style={styles.bar}
+            >
+              <View
+                style={[
+                  styles.barFill,
+                  { width: `${Math.round(Math.min(1, going / capacity) * 100)}%` },
+                ]}
+              />
+            </View>
+          )}
           {/* Going, or Join the waitlist when it is full (12.7). */}
           {place ? <EventLine state={place} /> : null}
           {place || hosts ? (
@@ -615,6 +624,7 @@ export const styles = StyleSheet.create({
     marginTop: space[1],
   },
   eventHead: {
+    minHeight: tapTarget.regular,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],

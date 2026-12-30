@@ -4,7 +4,7 @@
 import type { LucideIcon } from 'lucide-react-native';
 import {
   Banknote,
-  CalendarDays,
+  Calendar,
   ChevronRight,
   Clock,
   Megaphone,
@@ -238,7 +238,7 @@ export function ManageEventView({
       : null,
     live
       ? {
-          icon: CalendarDays,
+          icon: Calendar,
           title: 'See the event page',
           line: 'What everyone else sees',
           onPress: onEventPage,

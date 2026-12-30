@@ -348,7 +348,7 @@ describe('12.6 and 12.7 the event page and its button', () => {
   it('cancelled: says who and when, has no button, and the names are gone', async () => {
     await show('12.7 Event button: event cancelled', EventScreen);
     expect(screen.getByText('This event is cancelled')).toBeOnTheScreen();
-    expect(screen.getByText(/^Zara Iqbal cancelled it on/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Zara cancelled it on/)).toBeOnTheScreen();
     expect(screen.queryByTestId('event-button')).toBeNull();
     expect(screen.queryByTestId('who-is-going')).toBeNull();
   });

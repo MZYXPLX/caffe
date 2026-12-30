@@ -465,6 +465,15 @@ describe('C1a to C1c Events on', () => {
     });
   });
 
+  it('with the largest text your place stands in for the number, and the walk is left out', async () => {
+    mockWindow = { ...mockWindow, fontScale: 2 };
+    await renderExplore('5.6 Events on, one tonight');
+    expect(card().getByText("You're going")).toBeOnTheScreen();
+    expect(card().getByRole('button', { name: 'See the event' })).toBeOnTheScreen();
+    expect(card().queryByText('14 of 20 going')).toBeNull();
+    expect(card().queryByText('Juniper · 7 min walk')).toBeNull();
+  });
+
   it('has Going for somebody with no place yet, and it opens the event', async () => {
     await renderExplore('5.6 Events on, no place yet');
     expect(card().getByText('13 of 20 going')).toBeOnTheScreen();

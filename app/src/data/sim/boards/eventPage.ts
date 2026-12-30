@@ -186,7 +186,15 @@ export const EVENT_PAGE_SECTIONS: BoardSection[] = [
     title: 'An event for somebody not verified',
     note: 'The same page all day long. A2 to A9 have the other people it shows to.',
     boards: [
-      board('12.26 Event page: not verified', notVerified, event()),
+      board(
+        '12.26 Event page: not verified',
+        async () => {
+          await noAnswer();
+          await notVerified();
+        },
+        event(),
+      ),
+      board('12.26 Event page: not verified, with a place', notVerified, event()),
       board(
         '12.26 Event page: not verified, late the same evening',
         async () => {

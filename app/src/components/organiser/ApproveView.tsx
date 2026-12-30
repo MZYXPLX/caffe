@@ -70,7 +70,7 @@ export function ApproveView({
       ) : null}
 
       {none ? (
-        <View style={styles.card} testID="approve-none">
+        <View style={[styles.card, styles.edged]} testID="approve-none">
           <Heading level="section">Nobody is waiting</Heading>
           <Text variant="small" color="textMuted">
             {pushes
@@ -162,9 +162,11 @@ export const styles = StyleSheet.create({
     padding: space[4],
     gap: space[3],
     borderRadius: radii.card,
+    backgroundColor: colors.surface,
+  },
+  edged: {
     borderWidth: borderWidth.hairline,
     borderColor: colors.line,
-    backgroundColor: colors.surface,
   },
   cardHead: {
     flexDirection: 'row',
