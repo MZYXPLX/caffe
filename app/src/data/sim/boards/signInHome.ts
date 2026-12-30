@@ -38,12 +38,12 @@ function hiraInvite(): string {
 /** From its first moment: at its top, and with the clock the board has set. */
 const home = (): BoardRoute => ({ pathname: '/home', params: { afresh: fresh() }, tab: true });
 
-/** Ayesha is at a café without friends there and has checked in; her friends do not see it. */
-async function hereAt(cafeId: string, clock = minutes(14, 30)) {
+/** Ayesha is at a café without friends there and has checked in; `share`: whether her friends see it. */
+async function hereAt(cafeId: string, share = true) {
   await setLocation({ kind: 'cafe', cafeId });
-  await setTimeOfDay(clock);
+  await setTimeOfDay(minutes(14, 30));
   await friendsAt('', 0);
-  await checkedIn(cafeId, false);
+  await checkedIn(cafeId, share);
 }
 
 /** 7.36: seven in the evening, away from a café, with nobody out. The October read starts at nine. */
@@ -205,6 +205,7 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
       board('7.1 Home, a returning customer', none, home),
       board('7.2 Home, the first day', () => playAsCustomer(HIRA.id), home),
       board('7.1 Home, checked in at a café', () => hereAt(GROVE), home),
+      board('7.1 Home, checked in and friends do not see it', () => hereAt(GROVE, false), home),
       board(
         '7.2 Home, somebody new',
         async () => {

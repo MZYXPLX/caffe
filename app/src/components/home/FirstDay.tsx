@@ -64,6 +64,7 @@ export function FirstDay({
               closed={hoursStatus(cafe, clock) === 'closed'}
               people={YOU_HERE}
               size="first"
+              runsOn
             />
           </View>
           <View style={styles.words}>

@@ -20,22 +20,32 @@ import { CommunityMark, Icon, PressableScale, Text } from '../ui';
 /** The street of board 3.11, where the café in focus stands. */
 const STREET = { width: 390, ground: { x: 147, y: 242 } };
 const ICON = 96;
+const DOOR = { side: 41, top: -40, size: 1 };
 
 /**
  * The boards draw the scene 390 wide: how tall it is, where the café stands, how much larger than on the
- * map, and where the words may begin. `here` has the name alone. `first` is the first day's (7.2): its street
- * goes on under the words and the buttons, down to the tabs.
+ * map, where the words may begin, and how strong the street is at the top. `here` has the name alone, `first`
+ * is the first day's (7.2). `door`: from where the café stands to the bubble at its door, and how large that is.
  */
 const SCENES = {
-  here: { height: 316, street: 316, ground: 168, zoom: 1.5, words: 242 },
-  out: { height: 372, street: 372, ground: 168, zoom: 1.5, words: 242 },
-  first: { height: 332, street: 796, ground: 198, zoom: 1.8, words: 312 },
+  here: { height: 316, ground: 168, zoom: 1.5, words: 242, top: 0.4, door: DOOR },
+  out: { height: 372, ground: 168, zoom: 1.5, words: 242, top: 0.4, door: DOOR },
+  first: {
+    height: 332,
+    ground: 198,
+    zoom: 1.8,
+    words: 312,
+    top: 1,
+    door: { side: 49, top: -42, size: 1.16 },
+  },
 } as const;
 export type SceneSize = keyof typeof SCENES;
 
-/** From where the café stands to the bubble at its door, and to the mark over it with its pole. */
-const DOOR = { side: 41, top: -40 };
+/** From where the café stands to the mark over it, with its pole. */
 const MARK = { top: -146, pole: { width: 2, end: -80 } };
+
+/** Where the piece of street in a scene begins on the map it is cut from. */
+const topOf = ({ ground, zoom }: (typeof SCENES)[SceneSize]) => STREET.ground.y - ground / zoom;
 
 /** Where everything stands on a screen this wide: for the drawing and for its outline. */
 export function sceneAt(width: number, size: SceneSize) {
@@ -47,13 +57,15 @@ export function sceneAt(width: number, size: SceneSize) {
   return {
     height: Math.round(board.height * scale),
     words: Math.round(board.words * scale),
-    street: Math.round(board.street * scale),
+    // As far down as it is drawn: what shows of it is as tall as the words need.
+    street: Math.round((sheetMap.view[3] - topOf(board)) * zoom),
     icon: {
       width: icon,
       left: width / 2 - icon / 2,
       top: ground - (88 / 118) * cafeIconHeight(icon),
     },
-    bubble: { left: width / 2 + DOOR.side * scale, top: ground + DOOR.top * scale },
+    bubble: { left: width / 2 + board.door.side * scale, top: ground + board.door.top * scale },
+    bubbleSize: board.door.size,
     mark: {
       left: (width - communityMarkSize.card) / 2,
       top: ground + MARK.top * scale,
@@ -67,16 +79,16 @@ const streets = new Map<SceneSize, StreetScene>();
 function streetOf(size: SceneSize): StreetScene {
   const made = streets.get(size);
   if (made) return made;
-  const { street: height, ground, zoom } = SCENES[size];
-  const across = STREET.width / zoom;
+  const board = SCENES[size];
+  const across = STREET.width / board.zoom;
+  const top = topOf(board);
   const street = fadedAtTop(
     {
-      view: [STREET.ground.x - across / 2, STREET.ground.y - ground / zoom, across, height / zoom],
+      view: [STREET.ground.x - across / 2, top, across, sheetMap.view[3] - top],
       shapes: sheetMap.shapes,
     },
-    // As strong at the top as the boards draw it. Only a street that can end above the tabs goes down into
-    // the dark again.
-    { from: 0.4, over: 60, below: size === 'first' ? 60 : 0 },
+    // Where it ends it goes down into the dark: only on a very tall phone, or with large text.
+    { from: board.top, over: 60, below: 60 },
   );
   streets.set(size, street);
   return street;
@@ -117,6 +129,8 @@ export type HomeSceneProps = {
   /** The community whose event it is: its mark over the café (7.36). */
   community?: { id: string; name: string };
   size?: SceneSize;
+  /** The street goes on under what follows the picture, down to the tabs (7.2). */
+  runsOn?: boolean;
   title: string;
   /** Under the title. */
   children?: ReactNode;
@@ -131,6 +145,7 @@ export function ScenePicture({
   people = null,
   community,
   size = 'out',
+  runsOn = false,
 }: Omit<HomeSceneProps, 'title' | 'children'>) {
   const { width } = useWindowDimensions();
   const at = sceneAt(width, size);
@@ -139,7 +154,7 @@ export function ScenePicture({
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.picture, { height: at.street }]}
+      style={[styles.picture, runsOn ? { height: at.street } : styles.clipped]}
       testID="home-street"
     >
       <StreetOf width={width} size={size} />
@@ -172,7 +187,10 @@ export function ScenePicture({
           </>
         ) : null}
         {people ? (
-          <View style={[styles.at, at.bubble]} testID="home-people">
+          <View
+            style={[styles.at, styles.bubble, at.bubble, { transform: [{ scale: at.bubbleSize }] }]}
+            testID="home-people"
+          >
             <DoorBubbles people={people} size="scene" />
           </View>
         ) : null}
@@ -256,6 +274,13 @@ export const styles = StyleSheet.create({
     right: 0,
     top: 0,
     overflow: 'hidden',
+  },
+  // As tall as the scene, which grows with its words.
+  clipped: {
+    bottom: 0,
+  },
+  bubble: {
+    transformOrigin: 'left top',
   },
   // The boards draw Home's street quieter than the map's.
   street: {

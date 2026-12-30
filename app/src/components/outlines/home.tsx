@@ -22,7 +22,7 @@ function Scene() {
   const at = sceneAt(width, 'out');
   return (
     <View style={[scene.scene, { minHeight: at.height, marginHorizontal: -gutter }]}>
-      <View style={[scene.picture, { height: at.height }]}>
+      <View style={[scene.picture, scene.clipped]}>
         <StreetOf width={width} size="out" />
         <BuildingAt at={at.icon} />
       </View>

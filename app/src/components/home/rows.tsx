@@ -230,6 +230,7 @@ export function YourCards({
   onOpen: (card: PunchCard) => void;
   onAll: () => void;
 }) {
+  const large = useLargeText();
   if (cards.length === 0) return null;
   return (
     <View testID="home-cards">
@@ -242,7 +243,7 @@ export function YourCards({
             accessibilityRole="button"
             accessibilityLabel={`All ${count} punch cards`}
             onPress={onAll}
-            style={styles.all}
+            style={[styles.all, large ? styles.allLarge : null]}
             testID="home-all-cards"
           >
             <Text variant="small" weight="semibold">
@@ -346,5 +347,11 @@ export const styles = StyleSheet.create({
     paddingLeft: space[4],
     alignItems: 'flex-end',
     justifyContent: 'center',
+  },
+  // It can go under the title: level with it, and clear of it.
+  allLarge: {
+    marginVertical: 0,
+    paddingLeft: 0,
+    alignItems: 'flex-start',
   },
 });

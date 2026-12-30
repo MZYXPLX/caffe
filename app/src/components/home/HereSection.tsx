@@ -50,7 +50,7 @@ function Until({ at, here }: { at: AtCafe; here: BeingHere }) {
   return (
     <View style={styles.lines}>
       <View style={[styles.row, large ? styles.wraps : null]} testID="home-here">
-        <View style={large ? null : styles.grow}>
+        <View style={large ? styles.whole : styles.grow}>
           {together ? (
             <FriendsHere at={at} />
           ) : (
@@ -107,7 +107,7 @@ function CardAndButtons({
   const card = { ...cafe, punches, rewardReady: cafe.rewardReady === null ? null : false };
   return (
     <>
-      {hasCard(card) ? <CardHere cafe={card} onCard={() => onCard(cafe.id)} /> : null}
+      {hasCard(card) ? <CardHere cafe={card} roomy onCard={() => onCard(cafe.id)} /> : null}
       <CafeButtons
         cafe={cafe}
         position={null}
@@ -138,6 +138,10 @@ const styles = StyleSheet.create({
   },
   grow: {
     flex: 1,
+  },
+  // So that long words go on under themselves, beside their icon.
+  whole: {
+    width: '100%',
   },
   shrink: {
     flexShrink: 1,

@@ -283,10 +283,13 @@ export function CafeButtons({
 export function CardHere({
   cafe,
   gives,
+  roomy = false,
   onCard,
 }: {
   cafe: MapCafe & { slots: number };
   gives?: string | null;
+  /** Home scrolls, so with large text the count goes under the line, in full (7.41). */
+  roomy?: boolean;
   onCard: () => void;
 }) {
   const large = useLargeText();
@@ -330,11 +333,17 @@ export function CardHere({
           </Text>
         </View>
       ) : (
-        <View style={styles.cardRow}>
-          <Text variant="small" weight="semibold" color={color} tabular style={styles.words}>
-            {large && card.short ? card.short : card.line}
+        <View style={large && roomy ? styles.cardUnder : styles.cardRow}>
+          <Text
+            variant="small"
+            weight="semibold"
+            color={color}
+            tabular
+            style={large && roomy ? null : styles.words}
+          >
+            {large && !roomy && card.short ? card.short : card.line}
           </Text>
-          {large ? null : (
+          {large && !roomy ? null : (
             <View style={styles.cardEnd}>
               {count}
               {more}
@@ -505,6 +514,10 @@ export const styles = StyleSheet.create({
     gap: 14,
     borderRadius: radii.card,
     backgroundColor: colors.surface,
+  },
+  cardUnder: {
+    alignItems: 'flex-start',
+    gap: space[1],
   },
   cardRow: {
     flexDirection: 'row',

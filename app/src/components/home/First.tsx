@@ -3,7 +3,7 @@ import type { Explore, FriendAtCafe, HomeEvent, MapCafe } from '../../data';
 import { atCafe, atTheDoor, isSeen, untilText } from '../../lib/beingHere';
 import { hoursLine, hoursStatus, rankText, walkText } from '../../lib/cafe';
 import { lastFirst, type HomeFirst } from '../../lib/homeFirst';
-import { hutTone } from '../../lib/map/cafes';
+import { hutTone, rewardReady } from '../../lib/map/cafes';
 import { daysBetween } from '../../lib/dates';
 import { timeRange } from '../communities/format';
 import type { BeingHere } from '../checkIn/useBeingHere';
@@ -44,6 +44,8 @@ export function First({
     cafe,
     tone: cafe ? hutTone(cafe) : ('white' as const),
     closed: cafe !== null && hoursStatus(cafe, clock) === 'closed',
+    // As the map draws it (7.38).
+    rewardReady: cafe !== null && rewardReady(cafe),
   });
   const wayAndHours = (cafe: MapCafe | null) =>
     cafe ? [walkText(cafe.walkMinutes), hoursLine(cafe, clock)] : [];

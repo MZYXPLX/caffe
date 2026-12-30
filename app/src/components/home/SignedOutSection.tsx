@@ -35,6 +35,7 @@ export function SignedOutSection({
           tone="white"
           closed={cafe !== null && hoursStatus(cafe, clock) === 'closed'}
           size="here"
+          runsOn
         />
       </View>
       <View style={styles.words}>
