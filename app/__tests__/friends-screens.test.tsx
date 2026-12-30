@@ -155,6 +155,15 @@ describe('the list', () => {
     expect(screen.getByText('At /chats')).toBeOnTheScreen();
   });
 
+  it('says what needs the internet, with one main button', async () => {
+    await show('7.42 Friends, no internet');
+    expect(screen.getByText('Your list of friends needs the internet.')).toBeOnTheScreen();
+    expect(screen.getByTestId('try-again')).toBeOnTheScreen();
+    expect(screen.queryByTestId('my-code')).toBeNull();
+    expect(screen.getByTestId('friends-messages')).toBeOnTheScreen();
+    expect(screen.getByTestId('friends-add')).toBeOnTheScreen();
+  });
+
   it('asks somebody signed out to sign in, with nothing to add yet', async () => {
     mockAuth.status = 'signedOut';
     await show('7.42 Friends');

@@ -98,6 +98,7 @@ export const MessageRow = memo(function MessageRow({
             onPress={tap}
             onLongPress={menu}
             delayLongPress={HOLD_MS}
+            hitSlop={2}
             style={text ? bubble : null}
           >
             {text ? quote : null}

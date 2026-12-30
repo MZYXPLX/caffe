@@ -6,7 +6,6 @@ import { ChevronRight, MessageCircle, UserMinus } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ReadState } from '../../components/account/parts';
 import { AskSheet } from '../../components/communities/parts';
 import { ErrorLine } from '../../components/ErrorLine';
 import { FriendRow } from '../../components/friends/FriendRow';
@@ -15,8 +14,9 @@ import { useFriendsAtCafes } from '../../components/friends/useFriendsAtCafes';
 import { FriendsOutline } from '../../components/outlines/friends';
 import { PeopleScreen } from '../../components/people/parts';
 import { SignInGate } from '../../components/SignInGate';
-import { Body, Button, Icon, PressableScale, Text } from '../../components/ui';
-import { friendsData, readAgain, useFriends, useUnreadChats, type Friend } from '../../data';
+import { ReadFailed } from '../../components/states';
+import { Body, Button, Icon, PressableScale, Text, useLargeText } from '../../components/ui';
+import { friendsData, useFriends, useUnreadChats, type Friend } from '../../data';
 import { useAuth } from '../../lib/auth';
 import { CHATS_PATH, unreadText } from '../../lib/chats';
 import { failedText } from '../../lib/connection';
@@ -64,6 +64,7 @@ export default function FriendsScreen() {
 function MessagesRow() {
   const router = useRouter();
   const unread = useUnreadChats();
+  const large = useLargeText();
   const news = unread > 0 ? `${unreadText(unread)} new` : null;
   return (
     <PressableScale
@@ -76,17 +77,19 @@ function MessagesRow() {
       <View style={styles.side}>
         <Icon icon={MessageCircle} />
       </View>
-      <Text weight="semibold" style={styles.words}>
-        Messages
-      </Text>
-      {news ? (
-        <View style={styles.news} testID="friends-messages-new">
-          <NewDot />
-          <Text variant="small" weight="semibold" tabular>
-            {news}
-          </Text>
-        </View>
-      ) : null}
+      <View style={[styles.words, large ? null : styles.beside]}>
+        <Text weight="semibold" style={large ? null : styles.words}>
+          Messages
+        </Text>
+        {news ? (
+          <View style={styles.news} testID="friends-messages-new">
+            <NewDot />
+            <Text variant="small" weight="semibold" tabular>
+              {news}
+            </Text>
+          </View>
+        ) : null}
+      </View>
       <Icon icon={ChevronRight} size="inline" color="textMuted" />
     </PressableScale>
   );
@@ -97,8 +100,10 @@ function FriendsList() {
   const out = useFriendsAtCafes();
   const [leaving, setLeaving] = useState<Friend | null>(null);
   const [error, setError] = useState<string | null>(null);
-  if (loaded.status !== 'ready') {
-    return <ReadState status={loaded.status} outline={<FriendsOutline />} onRetry={readAgain} />;
+  if (loaded.status === 'loading') return <FriendsOutline />;
+  // Quieter than elsewhere: the one button of this screen is Add a friend.
+  if (loaded.status === 'error') {
+    return <ReadFailed needs="Your list of friends needs" plain code={false} />;
   }
   const friends = outFirst(loaded.data ?? [], out);
   if (friends.length === 0) {
@@ -184,6 +189,7 @@ export const styles = StyleSheet.create({
   messages: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 14 },
   side: { width: 64, alignItems: 'center' },
   words: { flex: 1, minWidth: 0 },
+  beside: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   news: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   line: { height: borderWidth.hairline, backgroundColor: colors.line },
   none: { paddingVertical: space[6] },

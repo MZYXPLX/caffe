@@ -6,7 +6,7 @@ import { AYESHA, BILAL_PAGE, HIRA, MAHAM_PAGE, OMAR_PAGE } from '../../invented'
 import { chatEngine } from '../../chats/held';
 import { setConnection } from '../connection';
 import { worldNow } from '../counter';
-import { newChat } from '../rules/chats';
+import { newChat, put } from '../rules/chats';
 import { blockPerson, SIM_MEETING_TERMS } from '../rules/pages';
 import { GROUP_CHAT, HIRA_CHAT, OMAR_CHAT, written, type Line } from '../seed/chats';
 import { updateWorld } from '../store';
@@ -42,6 +42,28 @@ const then = (setup: () => unknown) => async () => {
 };
 
 let number = 0;
+/** A photo, a message with a heart, and an answer to it that was read: what board 7.47 draws. */
+const seat = () =>
+  one(OMAR_CHAT, (c, now) => {
+    const [photo, free, keep] = ['photo', 'free', 'keep'].map((id) => `${c.id}-${id}`);
+    const ago = (minutes: number) => new Date(now - minutes * MINUTE_MS).toISOString();
+    const his = put(
+      put(c, OMAR_PAGE, { id: photo!, text: '', photoId: 'photo-omar-card' }, ago(6)),
+      OMAR_PAGE,
+      { id: free!, text: 'The window seat is free' },
+      ago(5),
+    );
+    const words = 'Keep it for me. Ten minutes.';
+    const all = put(his, AYESHA.id, { id: keep!, text: words, replyTo: free }, ago(3));
+    return {
+      ...all,
+      messages: all.messages.map((m) =>
+        m.id === free ? { ...m, reactions: { [AYESHA.id]: 'heart' as const } } : m,
+      ),
+      members: all.members.map((m) => ({ ...m, delivered: all.seq, read: all.seq })),
+    };
+  });
+
 /** One of Ayesha's own that the phone still has. */
 const writes = (chatId: string, text: string) => {
   number += 1;
@@ -103,6 +125,7 @@ export const CHATS_SECTIONS: BoardSection[] = [
         list,
       ),
       board('7.47 Chat with a friend', ready, () => chat(OMAR_CHAT)),
+      board('7.47 Chat with a friend, a photo and a heart', then(seat), () => chat(OMAR_CHAT)),
       board(
         '7.47 Chat with a friend, no messages yet',
         then(() => one(OMAR_CHAT, (c) => newChat(c.id, [AYESHA.id, OMAR_PAGE], c.at))),
