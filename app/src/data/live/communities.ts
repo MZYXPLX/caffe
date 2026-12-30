@@ -372,7 +372,8 @@ export function liveCommunities({
       const now = new Date();
       const card = knownEventOf(event, now);
       const over = card.phase === 'over';
-      const button = buttonOf(event.button);
+      // Whoever runs it takes no place, and has "Manage this event" there.
+      const button = event.organiser ? null : buttonOf(event.button);
       const shown = [
         ...event.shown.filter((p) => p.user_id === me.userId),
         ...event.shown.filter((p) => p.user_id !== me.userId),

@@ -13,7 +13,7 @@ import ManageEventScreen from '../src/app/organiser/[communityId]/event/[eventId
 import EventPaymentsScreen from '../src/app/organiser/[communityId]/event/[eventId]/payments';
 import EventPriceScreen from '../src/app/organiser/[communityId]/event/[eventId]/price';
 import ProposeEventScreen from '../src/app/organiser/[communityId]/propose';
-import { paymentsData } from '../src/data';
+import { communitiesData, paymentsData } from '../src/data';
 import { playSignedOut, skipAhead } from '../src/data/sim/actions';
 import { answerAsOrganisers } from '../src/data/sim/paymentSource';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
@@ -366,23 +366,20 @@ describe('the organisers', () => {
     expect(screen.getByTestId('reason-note')).toBeOnTheScreen();
   });
 
-  it('keep the price they wrote when only the event was saved', async () => {
+  it('post nothing when the price is refused, and keep all they wrote', async () => {
     await show('P14 Propose an event with a price', ProposeEventScreen);
     await fireEvent.changeText(screen.getByTestId('propose-title'), 'Quiet hour');
     await fireEvent.changeText(screen.getByTestId('price-rs'), '800');
     await fireEvent.changeText(screen.getByTestId('pay-name'), 'Zara Example');
     await fireEvent.changeText(screen.getByTestId('pay-number'), '03000000000');
-    jest.spyOn(paymentsData(), 'setPrice').mockResolvedValueOnce({ ok: false, reason: 'words' });
+    jest.spyOn(communitiesData(), 'post').mockResolvedValueOnce({ ok: false, reason: 'words' });
+    const left = mockRouter.replace.mock.calls.length;
     await press('propose-send');
-    const [to] = mockRouter.replace.mock.calls.at(-1) as [{ params: Record<string, string> }];
-    // Never the account in the link.
-    expect(JSON.stringify(to)).not.toMatch(/03000000000|Zara Example/);
-    await screen.unmount();
-    mockParams = to.params;
-    await render(<EventPriceScreen />);
-    await settle();
-    expect(screen.getByText(/^The event went to the café without its price\./)).toBeOnTheScreen();
+    expect(mockRouter.replace.mock.calls).toHaveLength(left);
+    expect(currentWorld()!.communities.events.map((e) => e.title)).not.toContain('Quiet hour');
+    expect(screen.getByTestId('propose-title').props.value).toBe('Quiet hour');
     expect(screen.getByTestId('price-rs').props.value).toBe('800');
+    expect(screen.getByText(WORDS_REFUSED)).toBeOnTheScreen();
     expect(screen.getByTestId('pay-number').props.value).toBe('03000000000');
   });
 

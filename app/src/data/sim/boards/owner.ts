@@ -4,7 +4,7 @@
 import { HINA, STAFF } from '../../invented';
 import { playAsCustomer } from '../actions';
 import { worldNow } from '../counter';
-import { answerEvent, proposeEvent } from '../rules/communities';
+import { answerEvent, postEvent } from '../rules/communities';
 import { loadWorld, updateWorld } from '../store';
 import { DAY_MS, dayStart, HOUR_MS } from '../time';
 import { board, fresh, GROVE, type BoardRoute, type BoardSection } from './kit';
@@ -70,7 +70,7 @@ async function secondDraftAsks(): Promise<string> {
   while (new Date(day).getDay() !== 0) day += DAY_MS;
   let eventId = '';
   updateWorld(({ communities }) => {
-    const done = proposeEvent(
+    const done = postEvent(
       communities,
       {
         communityId: 'second-draft',
@@ -102,7 +102,7 @@ async function tuesdayBoardsAsks() {
   let day = dayStart(now) + 7 * DAY_MS;
   while (new Date(day).getDay() !== 0) day += DAY_MS;
   updateWorld(({ communities }) => {
-    const done = proposeEvent(
+    const done = postEvent(
       communities,
       {
         communityId: 'tuesday-boards',

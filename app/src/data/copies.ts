@@ -113,10 +113,11 @@ function eventInCopy(all: Record<string, unknown>): Record<string, unknown> | nu
   const { cafeHasCard: _, ...rest } = all;
   const { name, shortName, city } = cafe as Record<'name' | 'shortName' | 'city', string>;
   const by = typeof community === 'string' ? community : (community as { name?: string })?.name;
+  const names = [name, shortName];
   return {
     ...rest,
     ...mine,
-    title: namesPlace(title, [name, shortName]) ? (by ? eventBy(by) : '') : title,
+    title: namesPlace(title, names) ? (by ? eventBy(by, names) : '') : title,
     cafe: dayOnlyCafe(city),
     ...('place' in all ? { place: null } : {}),
     startsAt: dayOf(startsAt),

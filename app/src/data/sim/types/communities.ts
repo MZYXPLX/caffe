@@ -90,10 +90,10 @@ export type SimCommunityEvent = {
   seriesId: string | null;
   status: SimEventStatus;
   proposedBy: string;
-  /** The id the phone made for the form it was posted from: the same one again is the same event. */
-  postId?: string;
   /** False: the café has no card, so nobody was asked. Absent means it was asked. */
   asked?: boolean;
+  /** When it was posted here; absent for the events the world began with. */
+  postedAt?: string;
   /** To the café. */
   note: string;
   requestedAt: string;
@@ -106,7 +106,7 @@ export type SimCommunityEvent = {
   perk: EventPerk;
   change: EventChange | null;
   cancelledAt: string | null;
-  /** The organiser who cancelled it. */
+  /** The organiser who cancelled it, or the team (`TEAM`). */
   cancelledBy: string | null;
   cancelReason: string | null;
   /** Invented people who are not accounts: going, and scanned in from the list or walking in. */

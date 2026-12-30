@@ -16,7 +16,7 @@ import { endChoices, firstTimes, midnight, startChoices } from '../src/component
 import { communitiesData } from '../src/data';
 import { CITY_CAFES } from '../src/data/invented';
 import { worldNow } from '../src/data/sim/counter';
-import { proposeEvent, timeProblem } from '../src/data/sim/rules/communities';
+import { postEvent, timeProblem } from '../src/data/sim/rules/communities';
 import { currentWorld } from '../src/data/sim/store';
 import { getAppEnv } from '../src/lib/appEnv';
 import { insideHours } from '../src/lib/eventHours';
@@ -239,7 +239,7 @@ describe('13.5 Propose an event', () => {
     const juniper = CITY_CAFES.find((c) => c.id === JUNIPER)!;
     const t = now();
     const at = firstTimes(juniper, t);
-    const { result } = proposeEvent(
+    const { result } = postEvent(
       part(),
       {
         communityId: 'margin-notes',

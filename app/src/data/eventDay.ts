@@ -18,8 +18,9 @@ export const endOfDay = (at: string): string =>
 /** The number of a day in Lahore, to count days and to compare them. */
 export const lahoreDay = (at: number): number => Math.floor((at + LAHORE_MS) / DAY_MS);
 
-/** What an event is called where its own title would give its café away. */
-export const eventBy = (community: string): string => `An event by ${community}`;
+/** What an event is called where its own title would give its café away; `names` are the café's. */
+export const eventBy = (community: string, names: readonly (string | null | undefined)[]): string =>
+  `An event by ${namesPlace(community, names) ? 'a community' : community}`;
 
 /** What stands where the café would: only the neighbourhood, or the city. */
 export const dayOnlyCafe = (area: string): Cafe => ({
