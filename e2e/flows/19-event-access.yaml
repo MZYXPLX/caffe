@@ -74,9 +74,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: event-page}
     timeout: 15000
-- scrollUntilVisible:
-    element: 'Give the place back'
-- tapOn: 'Give the place back'
+- tapOn: {id: event-give}
 - extendedWaitUntil:
     visible: 'Walk in'
     timeout: 15000

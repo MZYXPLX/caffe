@@ -199,7 +199,13 @@ export function standsAt(page: EventPage, waitlist = true): EventButtonState | n
       next: page.next !== null,
       // Kept for the day XP shows again (D146).
       xp: LEADERBOARD_SHOWN ? page.myAttendance?.xp : undefined,
-      there: !EVENT_TICKETS ? undefined : page.myAttendance ? 'yes' : page.missed ? 'missed' : undefined,
+      there: !EVENT_TICKETS
+        ? undefined
+        : page.myAttendance
+          ? 'yes'
+          : page.missed
+            ? 'missed'
+            : undefined,
     };
   }
   const until = clock(new Date(page.endsAt));

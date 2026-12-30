@@ -2,7 +2,7 @@
 appId: app.thecommotion.staging
 ---
 - extendedWaitUntil:
-    visible: 'You are going'
+    visible: "You're going"
     timeout: 15000
 - scrollUntilVisible:
     element: '6 of 12 going · open to all'

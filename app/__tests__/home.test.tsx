@@ -79,8 +79,6 @@ async function renderHome(board: string | null = HERE) {
   await settle();
 }
 
-const styleOf = (element: { props: { style?: unknown } }) =>
-  StyleSheet.flatten(element.props.style as never) as Record<string, unknown>;
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 const tap = (id: string) => fireEvent.press(screen.getByTestId(id));
 const wentTo = () => mockRouter.navigate.mock.calls.at(-1)?.[0];

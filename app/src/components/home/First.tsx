@@ -116,7 +116,11 @@ export function First({
           community={event.community}
           title={title}
           label={`${title}, ${event.community.name}, at ${event.cafe.name}, ${when}. ${
-            event.hosting ? 'Opens your event' : EVENT_TICKETS ? 'Opens your ticket' : 'Opens the event'
+            event.hosting
+              ? 'Opens your event'
+              : EVENT_TICKETS
+                ? 'Opens your ticket'
+                : 'Opens the event'
           }`}
           onPress={() => links.event(event)}
           testID="home-first-event"

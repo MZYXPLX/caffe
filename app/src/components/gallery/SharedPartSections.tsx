@@ -300,7 +300,10 @@ const NEXT: Partial<Record<EventButtonState['kind'], EventButtonState>> = {
 export function EventButtons() {
   const [state, setState] = useState<EventButtonState>({ kind: 'open' });
   return (
-    <Section title="Event button" note="One at a time (12.7). On the event's page the line ends the page and the button stays at the bottom.">
+    <Section
+      title="Event button"
+      note="One at a time (12.7). On the event's page the line ends the page and the button stays at the bottom."
+    >
       <Group>
         <StateLabel>Try it</StateLabel>
         <EventButton

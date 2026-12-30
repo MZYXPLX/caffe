@@ -3,6 +3,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { View } from 'react-native';
 
+import CafePageScreen from '../src/app/(tabs)/explore/cafe/[id]';
+import HomeScreen from '../src/app/(tabs)/home';
 import EventScreen from '../src/app/communities/event/[id]';
 import { noticeHref } from '../src/components/account/notices';
 import { communitiesData } from '../src/data';
@@ -154,10 +156,34 @@ describe('a café without a card', () => {
     await show('12.6 Event page at a café without a card');
     expect(screen.getByText(/^Fernhouse, /)).toBeOnTheScreen();
     expect(screen.queryByText(/card|partner/i)).toBeNull();
+    expect(screen.getByText('6 of 15 going · open to all')).toBeOnTheScreen();
     await press('Going');
     expect(mine(NIGHT_SKETCH_EVENT)).toBe('going');
     await press(/^Cancel my place/);
     expect(mine(NIGHT_SKETCH_EVENT)).toBe('cancelled');
+  });
+});
+
+describe('a café without a card, elsewhere in the app', () => {
+  it('its page has Walk in while the event is on, as at any café', async () => {
+    mockParams = (await openBoard('8.14 Café page without a card, walk in')).params ?? {};
+    await render(<CafePageScreen />);
+    await settle();
+    await fireEvent.press(screen.getByTestId(`walk-in-button-${NIGHT_SKETCH_EVENT}`));
+    await settle();
+    expect(mine(NIGHT_SKETCH_EVENT)).toBe('going');
+    expect(screen.getByText('See the event')).toBeOnTheScreen();
+  });
+
+  it('Home has it first, as any other tonight', async () => {
+    mockParams =
+      (await openBoard('7.36 Home, your event is at a café without a card')).params ?? {};
+    await render(<HomeScreen />);
+    await settle();
+    await fireEvent.press(screen.getByTestId('home-first-event'));
+    expect(JSON.stringify([mockRouter.push.mock.calls, mockRouter.navigate.mock.calls])).toContain(
+      NIGHT_SKETCH_EVENT,
+    );
   });
 });
 

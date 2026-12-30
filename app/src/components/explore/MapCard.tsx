@@ -47,16 +47,7 @@ import {
 import { FLICK_SPEED } from '../../theme/motion';
 import { HereNote, spokenHere } from '../cafe/BeingHere';
 import { HANGOUT_FROM_MAP } from '../../lib/startingHangout';
-import {
-  Button,
-  CommunityMark,
-  Cup,
-  Heading,
-  Icon,
-  NotYet,
-  punchCounts,
-  Text,
-} from '../ui';
+import { Button, CommunityMark, Cup, Heading, Icon, NotYet, punchCounts, Text } from '../ui';
 import { EventAction, EventLine, type EventButtonState } from '../ui/EventButton';
 import { useLargeText } from '../ui/textScale';
 

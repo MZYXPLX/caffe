@@ -8,12 +8,14 @@ import {
   TUESDAY_BOARDS_EVENT,
 } from '../../invented';
 import { playAsCustomer, setLocation, setTimeOfDay } from '../actions';
+import { simCommunities } from '../communitySource';
 import { setConnection } from '../connection';
 import { cancelEvent, TEAM } from '../rules/communities';
 import { currentWorld, loadWorld, updateWorld } from '../store';
 import { worldNow } from '../counter';
 import type { SimCommunityEvent } from '../types';
 import { setMyVerification } from '../verificationSource';
+import { friendsAt } from './atCafes';
 import {
   board as anyBoard,
   explore,
@@ -43,6 +45,8 @@ const event =
     params: { id, ...params, at: fresh() },
   });
 
+const FERNHOUSE = 'fernhouse';
+
 /** Changes one event of the loaded world. */
 async function changed(id: string, edit: (event: SimCommunityEvent) => Partial<SimCommunityEvent>) {
   await loadWorld();
@@ -66,6 +70,15 @@ async function noAnswer() {
     return { communities: { ...communities, nameAnswer, rsvps } };
   });
 }
+
+/** The map has this event and no other, so its card is the one in front. */
+const only = (id: string, before: () => Promise<unknown>) => async () => {
+  await before();
+  await loadWorld();
+  updateWorld(({ communities }) => ({
+    communities: { ...communities, events: communities.events.filter((e) => e.id === id) },
+  }));
+};
 
 /** Every place is taken, and it is on: 9:10 pm. */
 async function fullAndOn() {
@@ -136,12 +149,37 @@ export const EVENT_PAGE_SECTIONS: BoardSection[] = [
     ],
   },
   {
-    title: 'Events on the map, more of them',
-    note: 'The first three are with the map.',
+    title: 'Events on the map, a café page and Home, more of them',
+    note: 'The first three of the map are with the map. Fernhouse has no punch card.',
     boards: [
-      board('5.6 Events on, no place yet', noAnswer, () => explore('events')),
-      board('5.6 Events on, at a café without a card', none, () => explore('events', 'fernhouse')),
-      board('5.6 Events on, you run it', asZara, () => explore('events')),
+      board('5.6 Events on, no place yet', only(MARGIN_NOTES_EVENT, noAnswer), () =>
+        explore('events'),
+      ),
+      board('5.6 Events on, at a café without a card', only(NIGHT_SKETCH_EVENT, none), () =>
+        explore('events'),
+      ),
+      board('5.6 Events on, you run it', only(MARGIN_NOTES_EVENT, asZara), () => explore('events')),
+      board(
+        '8.14 Café page without a card, walk in',
+        async () => {
+          await setLocation({ kind: 'cafe', cafeId: FERNHOUSE });
+          await setTimeOfDay(minutes(21, 40));
+        },
+        () => ({
+          pathname: '/explore/cafe/[id]',
+          params: { id: FERNHOUSE, at: fresh() },
+          tab: true,
+        }),
+      ),
+      board(
+        '7.36 Home, your event is at a café without a card',
+        only(NIGHT_SKETCH_EVENT, async () => {
+          await setTimeOfDay(minutes(19));
+          await friendsAt('', 0);
+          await simCommunities.rsvp(NIGHT_SKETCH_EVENT);
+        }),
+        () => ({ pathname: '/home', params: { afresh: fresh() }, tab: true }),
+      ),
     ],
   },
   {
