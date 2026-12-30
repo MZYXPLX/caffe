@@ -3,6 +3,8 @@
 import { MARGIN_NOTES } from '../invented';
 import type { LinkProblem, RoleLinkSource, RoleOffer } from '../types/roleLinks';
 import { worldNow } from './counter';
+import { hostGivesUp } from './rules/communities';
+import { withPayments } from './rules/payments';
 import { actOnWorld, loadWorld } from './store';
 import type { World } from './types';
 
@@ -58,11 +60,15 @@ export const simRoleLinks: RoleLinkSource = {
         return { patch: null, result: { ok: false as const, problem: 'already' as const } };
       }
       const role = got.offer.role === 'organiser' ? ('organiser' as const) : ('cohost' as const);
-      return {
-        patch: {
-          communities: { ...world.communities, roles: [...roles, { communityId, userId, role }] },
-        },
-        result: got,
-      };
+      const now = worldNow(world);
+      // Whoever runs it takes no place at its events, so those they had go to somebody else.
+      const { part, inbox } = hostGivesUp(
+        { ...world.communities, roles: [...roles, { communityId, userId, role }] },
+        world.inbox,
+        communityId,
+        userId,
+        now,
+      );
+      return { patch: withPayments(world, { communities: part, inbox }, now), result: got };
     }),
 };

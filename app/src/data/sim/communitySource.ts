@@ -37,7 +37,6 @@ import {
   joinFromInvite,
   leave,
   personName,
-  proposeEvent,
   reportCommunity,
   rsvp,
   setAlerts,
@@ -51,6 +50,7 @@ import { requestFor, sendRequest, withdrawRequest } from './rules/communityReque
 import { settledWorld } from './paymentSource';
 import { attendRefusal, placeWarnings } from './rules/eventAccess';
 import { holdRefusal, withPayments } from './rules/payments';
+import { post, tellNewEvent } from './rules/posting';
 import { isVerified } from './rules/verification';
 import { actOnWorld, loadWorld } from './store';
 import type { World } from './types';
@@ -69,11 +69,22 @@ function act<T>(rule: (world: World, userId: string, now: number) => Act<T>) {
     if (!userId) return { patch: null, result: signedOut };
     const now = worldNow(world);
     const { part, inbox, result } = rule(world, userId, now);
-    return {
-      patch: result.ok ? withPayments(world, { communities: part, inbox }, now) : null,
-      result,
-    };
+    return { patch: result.ok ? withNews(world, part, inbox, now) : null, result };
   });
+}
+
+/** What a change means for payments, and who hears of an event that is live only now. */
+function withNews(
+  world: World,
+  part: World['communities'],
+  inbox: World['inbox'] | undefined,
+  now: number,
+): Partial<World> {
+  const patch = withPayments(world, { communities: part, inbox }, now);
+  const live = patch.communities.events.find(
+    (e) => e.status === 'confirmed' && eventOf(world.communities, e.id)?.status === 'requested',
+  );
+  return live ? { ...patch, inbox: tellNewEvent({ ...world, ...patch }, live.id, now) } : patch;
 }
 
 /** The answer of a rule that did not run. */
@@ -177,13 +188,13 @@ export const simCommunities: CommunitiesSource = {
     }
     return [...new Set(cafes.flatMap((id) => (id ? placeWarnings(text, id) : [])))];
   },
-  post: async (input) => {
-    const done = await asVerified((w, u, now) => proposeEvent(w.communities, input, u, now));
-    if (!done.ok) return done;
-    const { communities } = await loadWorld();
-    const event = eventOf(communities, done.eventIds[0]!);
-    return { ...done, live: false, answerBy: event?.answerBy ?? null };
-  },
+  post: (input) =>
+    actOnWorld((world) => {
+      const userId = world.auth.session?.userId;
+      return userId
+        ? post(world, input, userId, worldNow(world))
+        : { patch: null, result: signedOut };
+    }),
   // Places and walk-ins say nothing of where it is.
   change: (eventId, input) =>
     (input.description ?? input.cafeId ?? input.startsAt ?? input.endsAt) === undefined
@@ -219,9 +230,6 @@ export const simCommunities: CommunitiesSource = {
         staffId,
         now,
       );
-      return {
-        patch: result.ok ? withPayments(world, { communities: part, inbox }, now) : null,
-        result,
-      };
+      return { patch: result.ok ? withNews(world, part, inbox, now) : null, result };
     }),
 };

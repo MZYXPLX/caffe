@@ -501,10 +501,14 @@ describe('C1a to C1c Events on', () => {
     expect(
       screen.getByRole('button', { name: 'Margin Notes at Juniper, tonight' }),
     ).toBeOnTheScreen();
+    // Tonight's other one, at a café without a card.
+    expect(
+      screen.getByRole('button', { name: 'Night Sketch at Fernhouse, tonight' }),
+    ).toBeOnTheScreen();
     // Later this week waits for Events on.
-    expect(screen.getAllByTestId(/^mark-/)).toHaveLength(1);
+    expect(screen.getAllByTestId(/^mark-/)).toHaveLength(2);
     await press('Events');
-    expect(screen.getAllByTestId(/^mark-/).length).toBeGreaterThan(1);
+    expect(screen.getAllByTestId(/^mark-/).length).toBeGreaterThan(2);
   });
 });
 

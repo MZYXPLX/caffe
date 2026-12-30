@@ -98,7 +98,10 @@ export const MAP_SECTIONS: BoardSection[] = [
       ),
       board(
         '5.6 Events on, one tonight',
-        () => setLocation(SPOT),
+        async () => {
+          await setLocation(SPOT);
+          await events('week');
+        },
         () => explore('events'),
       ),
       board(

@@ -20,7 +20,7 @@ const checked = (saysWoman: boolean): SimVerification => ({
   verified: true,
   saysWoman,
 });
-const MEN = ['p:omar', 'p:saad', 'p:kamran', 'p:ali', 'p:danish'];
+const MEN = ['p:omar', 'p:saad', 'p:kamran', 'p:ali', 'p:danish', 'p:haris'];
 
 export const seedVerification = (): VerificationPart => ({
   people: {
