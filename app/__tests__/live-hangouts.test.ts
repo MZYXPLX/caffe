@@ -13,12 +13,12 @@ const ME = '11111111-1111-4111-8111-111111111111';
 const ID = '22222222-2222-4222-8222-222222222222';
 const SECRET = 'The gate by the old banyan tree';
 
-const person = (id: string, pictures: { photo?: string; picture?: string } = {}) => ({
+const person = (id: string, picture: string | null = null) => ({
   id,
   name: id === 'omar' ? 'Omar' : 'Bilal',
   initials: id === 'omar' ? 'OF' : 'BA',
-  photo: pictures.photo ?? null,
-  picture: pictures.picture ?? null,
+  photo: null,
+  picture,
   since: '2026-06',
   communities: [{ id: 'c1', name: 'Margin Notes', kind: 'book' }],
 });
@@ -38,8 +38,8 @@ const pageJson = (status: MyPlace, rest: Partial<HangoutPageJson> = {}): Hangout
     people: 4,
     going: 1,
     places_left: 3,
-    starter: person('omar', { photo: 'omar/one.jpg' }),
-    guests: [person('bilal', { picture: 'bilal/check.jpg' })],
+    starter: person('omar', 'omar/check.jpg'),
+    guests: [person('bilal', 'bilal/check.jpg')],
     place: { kind: 'elsewhere', name: SECRET, lat: 31.5, lon: 74.3 },
     chat_id: 'chat-1',
     ...rest,
@@ -97,17 +97,14 @@ describe('the place', () => {
   });
 });
 
-it('shows the photo, else the approved picture, with links that last a minute', async () => {
+it('shows the approved picture, with links that last a minute', async () => {
   const { hangouts, from, createSignedUrls } = setUp({ hangout_page: pageJson('none') });
   const page = await hangouts.page(ID);
-  expect(page!.starter!.photo).toBe('https://files/omar/one.jpg');
+  expect(page!.starter!.photo).toBe('https://files/omar/check.jpg');
   expect(page!.guests[0]!.photo).toBe('https://files/bilal/check.jpg');
-  expect(from.mock.calls.map(([bucket]) => bucket).sort()).toEqual([
-    'person-photos',
-    'verification-pictures',
-  ]);
+  expect(from.mock.calls.map(([bucket]) => bucket).sort()).toEqual(['verification-pictures']);
   await hangouts.page(ID);
-  expect(createSignedUrls).toHaveBeenCalledTimes(2);
+  expect(createSignedUrls).toHaveBeenCalledTimes(1);
 });
 
 it('knows only the day and the area of one that is locked', async () => {

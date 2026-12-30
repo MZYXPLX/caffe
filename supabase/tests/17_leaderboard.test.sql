@@ -2,6 +2,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(63);
+-- The leaderboard is hidden and its board is closed (20270124110000). Opened here, so that the kept code stays tested.
+grant execute on function public.season_board(text, text) to authenticated;
 
 create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
   select ('17000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid

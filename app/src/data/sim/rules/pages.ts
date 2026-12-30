@@ -1,6 +1,6 @@
 // The person page's rules (7.12 to 7.32, D98, D117), as the server has them. Pure.
 // - Up to 6 photos, 3 in each pile, and 3 prompts of 80 characters. An answer has no phone number and no link.
-// - The numbers count up to yesterday.
+// - The numbers count up to yesterday on your own page, and up to the end of last Sunday on somebody else's.
 // - A page set to "Only people in your hangouts" is private to everyone else (7.18), but a friend.
 // - Either of two people hid or blocked the other: neither page opens.
 // - The terms come before a first photo.
@@ -19,7 +19,7 @@ import {
 } from '../../types/people';
 import { areaGroup } from '../../../lib/areas';
 import { initials } from '../../../lib/staffCopy';
-import { dayKey, dayStart } from '../time';
+import { dayKey, dayStart, weekStart } from '../time';
 import type { PagesPart, SimBefore, SimPage, World } from '../types';
 import { eventState, showsName } from './communities';
 import { areFriends } from './friends';
@@ -81,11 +81,11 @@ const NOTHING_BEFORE: SimBefore = {
   communities: {},
 };
 
-/** The numbers of a page: what the world knows up to yesterday, and what was before it. */
-function numbersOf(world: World, id: string, now: number) {
+/** The numbers of a page: what the world knows, and what was before it. */
+function numbersOf(world: World, id: string, now: number, own: boolean) {
   const before = world.pages.before[id] ?? NOTHING_BEFORE;
-  const today = dayStart(now);
-  const past = (at: string) => Date.parse(at) < today;
+  const end = own ? dayStart(now) : weekStart(now);
+  const past = (at: string) => Date.parse(at) < end;
   const events = world.communities.events;
   const went = world.communities.attendance.filter((a) => a.userId === id && past(a.at));
   const stops = [
@@ -102,6 +102,7 @@ function numbersOf(world: World, id: string, now: number) {
   const hosted = events.filter(
     (e) => e.proposedBy === id && eventState(e, now) === 'done' && past(e.startsAt),
   );
+  const beenTo = new Set([...went.map((a) => a.eventId), ...hosted.map((e) => e.id)]);
   const hangouts = world.hangouts.hangouts.filter(
     (h) => (h.by === id || h.guests.includes(id)) && !h.cancelledAt && past(h.startsAt),
   );
@@ -116,33 +117,34 @@ function numbersOf(world: World, id: string, now: number) {
         [...first.values()].filter((at) => dayKey(Date.parse(at)).startsWith(month)).length,
     },
     activities: {
-      events:
-        before.activities.events +
-        new Set([...went.map((a) => a.eventId), ...hosted.map((e) => e.id)]).size,
+      events: before.activities.events + beenTo.size,
       eventsHosted: before.activities.eventsHosted + hosted.length,
       hangouts: before.activities.hangouts + hangouts.length,
       hangoutsHosted: before.activities.hangoutsHosted + hangouts.filter((h) => h.by === id).length,
     },
-    /** How many events of this community they went to. */
+    /** How many of them were this community's. */
     eventsOf: (communityId: string) =>
       (before.communities[communityId] ?? 0) +
-      went.filter((a) => events.some((e) => e.id === a.eventId && e.communityId === communityId))
-        .length,
+      events.filter((e) => e.communityId === communityId && beenTo.has(e.id)).length,
+    /** The tick, once the first scan counts. */
+    scanned:
+      before.coffee.visits > 0 ||
+      world.loyalty.visits.some(
+        (v) => v.userId === id && v.method === 'pass' && !v.undoneAt && past(v.at),
+      ),
   };
 }
 
 /** The facts of someone with an account in the world. */
-function accountFacts(world: World, id: string, now: number): Facts | null {
+function accountFacts(world: World, id: string, now: number, own: boolean): Facts | null {
   const account = world.auth.accounts.find((a) => a.id === id);
   if (!account) return null;
-  const { eventsOf, coffee, activities } = numbersOf(world, id, now);
+  const { eventsOf, scanned, coffee, activities } = numbersOf(world, id, now, own);
   const joinedAt = new Date(account.createdAt);
   return {
     name: account.name ?? 'A Commotion member',
     initials: initials(account.name ?? ''),
-    scanned:
-      (world.pages.before[id]?.coffee.visits ?? 0) > 0 ||
-      world.loyalty.visits.some((v) => v.userId === id && v.method === 'pass' && !v.undoneAt),
+    scanned,
     picture: pictureOf(world, id),
     area: areaGroup(account.area),
     city: CITY,
@@ -176,8 +178,8 @@ function metFacts(world: World, id: string): Facts | null {
 }
 
 /** What the world knows of somebody; null for nobody it knows. */
-export const factsOf = (world: World, id: string, now: number): Facts | null =>
-  metFacts(world, id) ?? accountFacts(world, id, now);
+export const factsOf = (world: World, id: string, now: number, own = false): Facts | null =>
+  metFacts(world, id) ?? accountFacts(world, id, now, own);
 
 /** `uriOf` finds a photo picked on this phone; the invented ones have none. */
 export function personPageOf(
@@ -189,7 +191,7 @@ export function personPageOf(
 ): PersonPage {
   const part = world.pages;
   if (part.left.includes(id)) return { state: 'left' };
-  const facts = factsOf(world, id, now);
+  const facts = factsOf(world, id, now, id === me);
   if (!facts || (id !== me && apart(world, me, id))) return { state: 'unavailable' };
   const page = pageOf(part, id);
   const together = areFriends(world, me, id) || inOneHangout(world, me, id, now);

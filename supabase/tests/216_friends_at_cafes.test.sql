@@ -75,7 +75,7 @@ select is(pg_temp.sees(2), 'nobody', 'she said not now: nobody sees it');
 select pg_temp.act(1, format('select public.share_check_in(%L, true, 2)', pg_temp.uid(1001)));
 select is(pg_temp.sees(2), 'Sana 01', 'after a yes a friend does');
 select is(pg_temp.act(2, 'select public.friends_at_cafes()')::jsonb, jsonb_build_object('friends', jsonb_build_array(jsonb_build_object(
-    'person', jsonb_build_object('id', pg_temp.uid(1), 'name', 'Sana', 'initials', 'ST', 'photo', null),
+    'person', jsonb_build_object('id', pg_temp.uid(1), 'name', 'Sana', 'initials', 'ST', 'photo', null, 'picture', null),
     'cafe', jsonb_build_object('id', pg_temp.uid(201), 'name', 'There Café 01', 'area', 'There Area'),
     'until', now() + interval '2 hours'))), 'the first name, the café and until when, and nothing more');
 select is(pg_temp.sees(1), 'nobody', 'she is not a friend of herself');
@@ -98,7 +98,7 @@ begin
   foreach q in array array[
     'select jsonb_agg(to_jsonb(x)) from public.explore_cafes(''Thereville'') x', 'select public.explore_map(''Thereville'')',
     format('select public.cafe_page(%L)', pg_temp.uid(201)), format('select public.cafe_reviews(%L)', pg_temp.uid(201)),
-    format('select public.person_page(%L)', pg_temp.uid(1)), 'select public.my_friends()', 'select public.my_data()',
+    format('select public.person_page(%L)', pg_temp.uid(1)), 'select public.my_friends()', 'select public.my_data()', 'select public.my_home()',
     'select public.my_check_in()', 'select public.my_chats()', 'select public.my_blocked_people()',
     format('select public.owner_cafe(%L)', pg_temp.uid(201)), format('select public.community_more(%L)', pg_temp.uid(400)),
     'select jsonb_agg(to_jsonb(x)) from public.communities_meet_at() x',
@@ -120,8 +120,8 @@ select is((select string_agg(a.n || ' ' || a.what, ', ') from asked a
 select cmp_ok((select count(*) from asked a where a.answer !~ '^[0-9A-Z]{5}( |$)' and a.answer <> 'null'), '>', 40::bigint, 'most of them did answer');
 select is((select string_agg(p.oid::regprocedure::text, ', ' order by p.proname) from pg_proc p
             where p.pronamespace = 'public'::regnamespace and p.prosrc like '%private.check_ins%'
-              and p.proname not in ('check_in', 'share_check_in', 'leave_cafe', 'my_check_in', 'friends_at_cafes', 'my_data')), null,
-  'and no other public function reads the check-ins at all');
+              and p.proname not in ('check_in', 'share_check_in', 'leave_cafe', 'my_check_in', 'friends_at_cafes', 'my_data', 'my_home')), null,
+  'and no other public function reads the check-ins at all: my_home only asks whether the caller has one');
 select is((select count(*) from pg_publication_tables t where t.tablename = 'check_ins'), 0::bigint, 'they are not sent out live either');
 
 -- ---------------------------------------------------------------------------
@@ -199,10 +199,12 @@ select pg_temp.befriend(11, 12), pg_temp.befriend(11, 13), pg_temp.befriend(11, 
 select pg_temp.go(12, 2, 8), pg_temp.go(13, 1, 9);
 select is(pg_temp.sees(11), 'Adil 02, Maha 01, Omar 02', 'by name, at cafés with a card and without');
 insert into private.page_photos (user_id, path, position) values (pg_temp.uid(12), pg_temp.uid(12) || '/a.jpg', 1);
-select is(pg_temp.act(11, 'select public.friends_at_cafes()')::jsonb -> 'friends' -> 0 -> 'person' ->> 'photo', pg_temp.uid(12) || '/a.jpg', 'with the picture');
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, woman, decided_at)
+values (pg_temp.uid(12), array['straight', 'left', 'right'], now(), 'approved', false, 5, now(), false, now());
+select is(pg_temp.act(11, 'select public.friends_at_cafes()')::jsonb -> 'friends' -> 0 -> 'person' ->> 'picture', (select t.picture_path from private.verification_tries t where t.user_id = pg_temp.uid(12)), 'with the approved picture');
 insert into private.page_settings (user_id, visibility) values (pg_temp.uid(12), 'private')
 on conflict (user_id) do update set visibility = excluded.visibility;
-select is(pg_temp.act(11, 'select public.friends_at_cafes()')::jsonb -> 'friends' -> 0 -> 'person' ->> 'photo', null, 'whose page is private shows none, as in the list of friends');
+select is(pg_temp.act(11, 'select public.friends_at_cafes()')::jsonb -> 'friends' -> 0 -> 'person' ->> 'picture', null, 'whose page is private shows none, as in the list of friends');
 
 select * from finish();
 rollback;

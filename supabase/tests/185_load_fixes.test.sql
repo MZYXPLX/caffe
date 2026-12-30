@@ -7,7 +7,7 @@ select plan(11);
 create temporary table per_row as select unnest(array[
     'is_person', 'is_banned', 'is_suspended', 'may_have_verification', 'is_verified', 'is_verified_woman',
     'blocked_between', 'kept_apart', 'are_friends', 'customer_name', 'first_name', 'initials', 'person_tag',
-    'photo_held', 'profile_picture', 'may_open_page', 'hangout_status', 'hangout_closes_at', 'hangout_state_of',
+    'photo_held', 'profile_picture', 'may_see_picture', 'may_open_page', 'hangout_status', 'hangout_closes_at', 'hangout_state_of',
     'hangout_going', 'hangout_access', 'hangout_tie', 'audience_access', 'event_access', 'event_opens_at',
     'event_state', 'event_item', 'lahore_date', 'season_month', 'may_attend', 'may_check_in', 'my_place',
     'waitlist_position', 'walk_in_open', 'is_host', 'paid_allowed', 'may_collect', 'paid_taking', 'price_of',

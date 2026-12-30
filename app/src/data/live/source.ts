@@ -35,7 +35,7 @@ import { liveRoleLinks } from './roleLinks';
 import { homeChallengeOf, liveChallenges, withChallenges } from './challenges';
 import { liveChats } from './chats';
 import { liveCommunities } from './communities';
-import { homeEventAt, refusal } from './eventLife';
+import { homeAnswer, refusal } from './eventLife';
 import { liveExplore } from './explore';
 import { cardIn, liveSaved, savedFor } from './keptCopies';
 import { homeSeasonOf, liveLeaderboard } from './leaderboard';
@@ -669,14 +669,14 @@ export const liveSource: DataSource = {
     const allCafes = Promise.resolve(
       db.from('cafes').select(`${PLACED_CAFE_COLUMNS}, status`).eq('has_card', true).then(rows),
     );
-    const [user, cards, cafes, place, board, mine, event] = await Promise.all([
+    const [user, cards, cafes, place, board, mine, theirs] = await Promise.all([
       db.from('users').select('display_name').eq('id', userId).maybeSingle(),
       walletRows(db, userId),
       allCafes,
       position(),
       leaderboard.forOthers(db),
       challenges.forHome(db),
-      homeEventAt(db),
+      homeAnswer(db),
     ]);
     if (user.error) throw user.error;
     const home = homeOf({
@@ -689,7 +689,9 @@ export const liveSource: DataSource = {
     });
     return {
       ...home,
-      event,
+      customer: { ...home.customer, area: theirs.area },
+      event: theirs.event,
+      newOnes: theirs.newOnes,
       season: homeSeasonOf(board, cards.visits),
       ...(mine ? homeChallengeOf(mine, cards.visits) : {}),
     };

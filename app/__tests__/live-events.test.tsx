@@ -207,6 +207,7 @@ beforeEach(() => {
     community_more: () => ok({ meets_at: [], past: [] }),
     communities_meet_at: () => ok({}),
     my_events: () => ok([]),
+    my_home: () => ok({ area: null, event: null, first_day: true }),
     // One answer, or null. mockRpc gives a list for the rest.
     event_check_in: () => ok(null),
     my_verification: () => ok({ state: 'approved', verified: true }),
@@ -434,17 +435,26 @@ describe('my places', () => {
         { ...tables.events![0]!, title, starts_at: hours(n), ends_at: hours(n + 2) },
         { mine: { status } },
       );
-    answers.my_events = () =>
-      ok([
-        at(24, 'Asked for', 'pending'),
-        at(48, 'First chapters', 'going'),
-        at(90, 'Later', 'going'),
-      ]);
+    const place = { lat: 31.51, lon: 74.34 };
+    answers.my_home = () =>
+      ok({
+        area: 'Gulberg III',
+        event: { ...at(48, 'First chapters', 'going'), hosting: true, place },
+        first_day: false,
+      });
     answers.season_board = () => no('XX000');
     answers.my_challenges = () => no('XX000');
     const home = await liveSource.home().catch((error: unknown) => error);
     expect(home).toMatchObject({
-      event: { title: 'First chapters', community: { name: 'Reading Room' }, cafe: { id: CAFE } },
+      customer: { area: 'Gulberg III' },
+      event: {
+        title: 'First chapters',
+        community: { name: 'Reading Room' },
+        cafe: { id: CAFE },
+        place,
+        hosting: true,
+      },
+      newOnes: false,
     });
   });
 });

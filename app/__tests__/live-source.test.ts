@@ -18,7 +18,7 @@ const SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
 
 type Rows = Record<string, Record<string, unknown>[]>;
 let tables: Rows;
-const mockNoEvents = { data: [], error: null };
+const mockHome = { data: { area: 'Gulberg III', event: null, first_day: false }, error: null };
 let mockAnswers: Record<string, unknown> = {};
 const mockRpc = jest.fn(async (name: string) => mockAnswers[name]);
 
@@ -93,11 +93,13 @@ jest.mock('../src/data/location', () => ({
   phonePosition: jest.fn(async () => null),
   positionIfAllowed: jest.fn(async () => null),
 }));
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
 jest.mock('../src/lib/supabase', () => ({ getSupabase: () => mockClient() }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn(() => 'dev') }));
 
 beforeEach(async () => {
-  mockAnswers = { my_events: mockNoEvents };
+  mockAnswers = { my_home: mockHome };
   tables = {
     brands: [
       { id: BRAND, name: 'Grove Coffee', card_slots: 6, reward_text: '6 punches = 1 free drink' },
@@ -155,11 +157,12 @@ describe('Home', () => {
   it('reads the person, their card and the café they are at, and never asks for location', async () => {
     jest.mocked(positionIfAllowed).mockResolvedValueOnce(place);
     expect(await liveSource.home()).toMatchObject({
-      customer: { firstName: 'Ayesha', initials: 'A' },
+      customer: { firstName: 'Ayesha', initials: 'A', area: 'Gulberg III' },
       nearby: { cafe: { id: CAFE }, distanceMetres: 0, card: { punches: 1 } },
       cards: [{ cafe: { id: CAFE }, punches: 1, slots: 6 }],
       firstReward: { cafeName: 'Grove Coffee', punchesAway: 5 },
       event: null,
+      newOnes: false,
       challenge: null,
       season: null,
     });

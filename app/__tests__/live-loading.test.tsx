@@ -36,9 +36,8 @@ const HOME_LOAD = [
   'rewards',
   // The person's challenges and place on the leaderboard, sent at the same moment as the cards.
   'rpc/my_challenges',
-  // The next event they are going to, sent at the same moment as the cards (C6).
-  'rpc/my_events',
-  'rpc/season_board',
+  // Their neighbourhood and next event, sent at the same moment as the cards.
+  'rpc/my_home',
   'users',
   'visits',
 ];
@@ -115,6 +114,7 @@ const answers = (): Record<string, unknown> => ({
   communities: [],
   'rpc/community_events': [],
   'rpc/my_events': [],
+  'rpc/my_home': { area: null, event: null, first_day: false },
   cafe_scores: [],
   'rpc/explore_map': [
     {
