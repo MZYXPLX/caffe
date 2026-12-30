@@ -275,8 +275,8 @@ export const nearList = {
   /** The circle in front of a row. */
   mark: 36,
   paddingTop: 10,
-  /** Whole, it stops this far under the top of the map. */
-  topGap: 16,
+  /** Whole, it stops this far under the top of the map, and covers the name of the café in front. */
+  topGap: 8,
   /** At its peek: at most this share of the map, and on a short one at least this. */
   peekMost: 0.72,
   peekLeast: 0.6,
