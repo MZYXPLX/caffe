@@ -205,7 +205,7 @@ describe('the list of notifications', () => {
       .mockResolvedValue([
         notice('1', 'challenge', 'Challenge complete'),
         notice('2', 'season', 'October is done'),
-        notice('3', 'reward_ready', 'Reward ready at Grove Coffee'),
+        notice('3', 'reward_ready', 'Your reward is ready at Grove Coffee'),
       ]);
     await renderRouter(app, { initialUrl: '/notifications' });
     await settle(1000);

@@ -60,9 +60,9 @@ appId: app.thecommotion.staging
     visible: {id: notifications}
     timeout: 15000
 - scrollUntilVisible:
-    element: 'Unread, Your reward at Lantern expires soon.*'
+    element: 'Unread, Your reward at Lantern ends in .*'
     centerElement: true
-- tapOn: 'Unread, Your reward at Lantern expires soon.*'
+- tapOn: 'Unread, Your reward at Lantern ends in .*'
 - extendedWaitUntil:
     visible: {id: reward-ready}
     timeout: 15000
@@ -71,9 +71,9 @@ appId: app.thecommotion.staging
     visible: {id: notifications}
     timeout: 15000
 - scrollUntilVisible:
-    element: 'Your reward at Lantern expires soon, .*'
+    element: 'Your reward at Lantern ends in .*, .*'
     centerElement: true
-- assertNotVisible: 'Unread, Your reward at Lantern expires soon.*'
+- assertNotVisible: 'Unread, Your reward at Lantern ends in .*'
 # Help: a question opens its answer.
 - openLink: caffe://profile
 - extendedWaitUntil:
