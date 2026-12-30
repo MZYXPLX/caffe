@@ -49,7 +49,7 @@ select is(pg_temp.writes(1) || ' ' || pg_temp.writes(3), 'ok ok', 'and both can 
 select is((select h.cancelled_at from private.hangouts h where h.id = pg_temp.h(1)), null, 'it was not cancelled');
 select pg_temp.act(1, 'select public.leave_cafe()');
 select is(pg_temp.told(3) || ', ' || pg_temp.told(4), 'nothing, nothing', 'leaving again tells nobody');
-select is(pg_temp.do_(5, 'ask_hangout', pg_temp.h(1)), 'CF183 over', 'nobody asks any more');
+select is(pg_temp.do_(5, 'ask_hangout', pg_temp.h(1)) || ', ' || pg_temp.do_(4, 'ask_hangout', pg_temp.h(1)), 'P0002 not_found, CF183 over', 'nobody asks any more: for who had not asked it is not there');
 select is(pg_temp.act(1, format('select public.answer_hangout_request(%L, %L, true)', pg_temp.h(1), pg_temp.uid(4))), 'CF183 over', 'and nobody is let in');
 select is(pg_temp.do_(3, 'leave_hangout', pg_temp.h(1)) || ' ' || pg_temp.chat(pg_temp.h(1)), 'ok 1', 'who was in it can leave its chat');
 select is(pg_temp.told(1), 'nothing', 'without a word about a free place');

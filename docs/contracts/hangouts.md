@@ -37,7 +37,7 @@ What each of them reads of one, by whether it is on. "Friend": they are friends 
 | A block with somebody who is going | nothing | the same as without the block | gone |
 | Signed out, blocked or hidden either way, suspended | nothing | nothing | nothing |
 
-"Gone": `hangout_page` is null. Who had asked and was not let in still reads `over`, without who and until when.
+"Gone": `hangout_page` is null. `ask_hangout` is refused with `P0002`, as after a hide or a block. Who had asked and was not let in still reads `over`, without who and until when, and asking again gives them and who was in it `CF183 over`. `report_hangout` still works for everybody who could see it: being able to report comes first.
 
 A women-only one is there only for verified women: for everybody else, friends too, it does not exist. Tests 241 and 243 are this table.
 

@@ -107,10 +107,9 @@ select is(public.leave_cafe(), null, 'she leaves');
 select pg_temp.act_as(null);
 select pg_temp.look('over');
 select is(pg_temp.differ('before', 'over'),
-'a friend + a friend, woman + a stranger + a woman + works there: ask_hangout report_hangout
-a friend, not verified + not verified + owns the café: report_hangout
+'a friend + a friend, not verified + a friend, woman + a stranger + a woman + not verified + owns the café + works there: report_hangout
 let in: ask_hangout chat_changes chat_page chat_typing clear_chat hangout_page leave_hangout mark_chat_read mute_chat my_chats my_data report_from_hangout report_hangout send_chat_message set_chat_open withdraw_hangout_request
-the team: ask_hangout report_hangout team_end_hangout
+the team: report_hangout team_end_hangout
 waits: ask_hangout hangout_page my_data report_hangout withdraw_hangout_request', 'over: it is in no list, only who was in it or asked reads that it is over, and its chat stays for who was in it');
 select is(pg_temp.told_where('before', 'over'), null, 'and nobody reads where any more');
 select is((select count(distinct a.answer)::integer from answers a where a.at = 'over' and a.name = 'hangout_page' and a.variant = 13 and a.who in ('a friend', 'a friend, woman', 'a friend, not verified', 'a friend she hid', 'a friend who hid her', 'blocked by her', 'a stranger', 'a woman', 'works there', 'not verified')), 1, 'a friend reads what a stranger reads, and what somebody with a hide or a block reads');

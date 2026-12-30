@@ -131,6 +131,9 @@ friend, suspended: nothing
 friend with a block with 12: nothing', 'over: the place is gone but for the starter, and the hangout for who was not in it and had not asked');
 select is((select string_agg(distinct pg_temp.act(n, format('select coalesce(public.hangout_page(%L)::text, ''null'')', pg_temp.h(1))), ', ') from unnest(array[2, 3, 4, 5, 8, 9, 15, 16, 18]) n),
   pg_temp.act(3, format('select coalesce(public.hangout_page(%L)::text, ''null'')', pg_temp.uid(999))), 'over reads the same as hidden, and as one that is not there: a friend cannot tell "she left" from "she hid me"');
+select is((select string_agg(n || ' ' || pg_temp.do_(n, 'ask_hangout', pg_temp.h(1)), ', ' order by n) from unnest(array[2, 3, 4, 5, 6, 7, 15, 16, 18]) n) || ' | ' || pg_temp.do_(3, 'ask_hangout', pg_temp.uid(999)),
+  '2 P0002 not_found, 3 P0002 not_found, 4 P0002 not_found, 5 P0002 not_found, 6 P0002 not_found, 7 P0002 not_found, 15 P0002 not_found, 16 P0002 not_found, 18 P0002 not_found | P0002 not_found', 'nor by asking to join: the same refusal');
+select is((select string_agg(n || ' ' || pg_temp.do_(n, 'ask_hangout', pg_temp.h(1)), ', ' order by n) from unnest(array[12, 13, 14]) n), '12 CF183 over, 13 CF183 over, 14 CF183 over', 'who was in it or had asked is told that it is over');
 select is((select concat_ws(' ', p ->> 'starter', p ->> 'guests', p ->> 'until') from pg_temp.page(13, pg_temp.h(1)) p), '[]', 'who it was, and when it ended, is not for who only asked');
 select isnt(pg_temp.page(12, pg_temp.h(1)) ->> 'until', null, 'but for who was in it');
 select is(pg_temp.friends(2) || ', ' || pg_temp.friends(3) || ', ' || pg_temp.friends(9), 'nobody, nobody, nobody', 'and no friend sees her, not one second longer');

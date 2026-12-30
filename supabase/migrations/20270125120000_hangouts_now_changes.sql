@@ -523,7 +523,8 @@ declare
 begin
   if v_access = 'starter' then
     perform private.refuse_event('22023', 'yourself', 'this hangout is yours');
-  elsif v_access not in ('open', 'going') then
+  -- One that was on now and is over is not there for who had not asked, as in private.hangout_item.
+  elsif v_access not in ('open', 'going') or (h.ends_at is not null and v_state is null and not private.hangout_joinable(h)) then
     perform private.refuse_event('P0002', 'not_found', 'no such hangout');
   end if;
   perform private.require_hangout_joinable(h);
