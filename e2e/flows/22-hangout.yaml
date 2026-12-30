@@ -146,3 +146,35 @@ appId: app.thecommotion.staging
     visible: {id: hangout-ask}
     timeout: 15000
 - assertNotVisible: '.*banyan.*'
+# A friend's that is on now: the café shows because they are friends. Asking is one tap, and so is taking
+# it back.
+- openLink: 'caffe://preview?board=21.36%20A%20friend%27s%20is%20on%20now'
+- extendedWaitUntil:
+    visible: {id: hangout-ask}
+    timeout: 15000
+- assertVisible: '.*Fernhouse.*'
+- tapOn: {id: hangout-ask}
+- extendedWaitUntil:
+    visible: {id: hangout-is-sent}
+    timeout: 15000
+- tapOn: {id: hangout-withdraw}
+- extendedWaitUntil:
+    visible: {id: hangout-ask}
+    timeout: 15000
+# Somebody else's: the area, and no café.
+- openLink: 'caffe://preview?board=21.35%20On%20now'
+- extendedWaitUntil:
+    visible: {id: hangout-area}
+    timeout: 15000
+- assertNotVisible: '.*Larkspur.*'
+# Let in: the café, the way there and the chat, and one tap gives the place back.
+- openLink: 'caffe://preview?board=21.38%20On%20now%2C%20you%20are%20in'
+- extendedWaitUntil:
+    visible: {id: hangout-route}
+    timeout: 15000
+- assertVisible: 'Bilal is at Larkspur'
+- assertVisible: {id: hangout-chat}
+- tapOn: {id: hangout-leave}
+- extendedWaitUntil:
+    visible: {id: hangouts}
+    timeout: 15000

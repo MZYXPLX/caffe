@@ -61,6 +61,25 @@ appId: app.thecommotion.staging
     visible: {id: chat-closed}
     timeout: 15000
 - assertNotVisible: {id: composer-text}
+# The chat of a hangout that is on now, as a guest: where it is, the way there, and its own short menu.
+- openLink: 'caffe://preview?board=21.39%20Chat%2C%20from%20the%20other%20side'
+- extendedWaitUntil:
+    visible: {id: chat-route}
+    timeout: 15000
+- assertVisible: {id: chat-hangout}
+- tapOn: {id: chat-more}
+- extendedWaitUntil:
+    visible: {id: chat-menu-leave}
+    timeout: 15000
+- assertVisible: {id: chat-menu-mute}
+- assertVisible: {id: chat-menu-report}
+# Once it is over there is no place, and the chat stays open.
+- openLink: 'caffe://preview?board=21.39%20Chat%2C%20the%20hangout%20is%20over'
+- extendedWaitUntil:
+    visible: '.*This hangout is over.*'
+    timeout: 15000
+- assertNotVisible: {id: chat-route}
+- assertVisible: {id: composer-text}
 # Without internet a message waits on the phone.
 - openLink: 'caffe://preview?board=7.47%20Chat%2C%20no%20internet%20and%20a%20message%20waiting'
 - extendedWaitUntil:

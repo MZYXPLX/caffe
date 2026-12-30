@@ -15,6 +15,9 @@ import { MessageScreen, Middle, PeopleScreen } from '../people/parts';
 import { ReadFailed } from '../states';
 import { Body, Button, Heading, Icon, NotYet, PressableScale, Text, useLargeText } from '../ui';
 
+/** What the check is, in one line (21.42). */
+export const VERIFY_ONCE = 'Verify once, with a picture and a short video, to join.';
+
 /** "Women only", "You started it": a line around it, and nothing to tap. */
 export const Tag = ({ children, testID }: { children: string; testID?: string }) => (
   <View style={styles.tag} testID={testID}>
