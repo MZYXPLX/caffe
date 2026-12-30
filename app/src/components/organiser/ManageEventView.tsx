@@ -212,11 +212,11 @@ export function ManageEventView({
           <Text variant="small" color="pink">{`${Cafe} gives a double punch at this event.`}</Text>
         ) : accepted ? (
           <Text variant="small" color="textMuted">{`${Cafe} has not set an event perk.`}</Text>
-        ) : (
+        ) : event.answerBy ? (
           <Text variant="small" color="textMuted">
             {`${Cafe} answers by ${shortDay(event.answerBy)}, ${clock(new Date(event.answerBy))}. No answer means no.`}
           </Text>
-        )}
+        ) : null}
       </View>
 
       {event.change ? (

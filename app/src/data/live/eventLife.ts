@@ -34,6 +34,7 @@ import {
   type PriceJson,
 } from './eventPrice';
 import { myRsvpOf, type MineJson } from './myRsvp';
+import type { PriceTerms } from '../types/payments';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -283,7 +284,10 @@ export type EventItem = {
   waitlist: number;
   attended: number;
   locked: boolean;
+  /** Null where nobody was asked. */
   answer_by: string | null;
+  /** Whether the café was asked. Absent from a server that asks every café. */
+  asked?: boolean;
   decline_reason: string | null;
   change: { cafe_id: string | null; starts_at: string; ends_at: string; answer_by: string } | null;
 };
@@ -354,7 +358,8 @@ function organiserEventOf(
       endsAt: item.change.ends_at,
       answerBy: item.change.answer_by,
     },
-    answerBy: item.answer_by ?? item.starts_at,
+    asked: item.asked ?? true,
+    answerBy: item.answer_by,
     locked: item.locked,
     attended: item.attended,
     description: item.description,
@@ -452,6 +457,44 @@ function json<T>(result: { data: unknown; error: { code?: string } | null }): T 
 /** The link the door QR opens and an organiser shares: app/i/[code]. */
 const inviteLinkOf = (code: string) => `https://thecommotion.app/i/${code}`;
 
+type PostedJson = { event_ids: string[]; live: boolean; answer_by: string | null };
+
+/** What the price of a posting is, in the names `set_event_price` has for it without their p_. */
+const priceArgs = ({ rs, refundRule, refundText, details }: PriceTerms) => ({
+  price: rs,
+  refund_rule: refundRule,
+  refund_text: refundText,
+  method: details.method,
+  account_name: details.name,
+  account_number: details.number,
+  bank: details.bank,
+});
+
+/** post_event, until ../../lib/database.types has it. */
+type PostArgs = {
+  p_id: string;
+  p_community_id: string;
+  p_cafe_id: string;
+  p_title: string;
+  p_starts_at: string;
+  p_ends_at: string;
+  p_capacity: number;
+  p_description: string;
+  p_audience: EventAudience;
+  p_approval: boolean;
+  p_walk_ins: boolean;
+  p_repeat: OrganiserEvent['repeat'];
+  p_note: string;
+  p_price: ReturnType<typeof priceArgs> | null;
+};
+type Answered = { data: unknown; error: { code: string; details: string } | null };
+const postEvent = (db: TypedSupabaseClient, args: PostArgs) =>
+  (db.rpc as unknown as (name: string, args: PostArgs) => PromiseLike<Answered>).call(
+    db,
+    'post_event',
+    args,
+  );
+
 const at = (ms: number | undefined) => (ms === undefined ? undefined : new Date(ms).toISOString());
 
 export function liveEventLife({
@@ -469,7 +512,7 @@ export function liveEventLife({
   | 'textWarnings'
   | 'organiser'
   | 'joinRequests'
-  | 'propose'
+  | 'post'
   | 'change'
   | 'cancelEvent'
   | 'answerJoin'
@@ -584,9 +627,10 @@ export function liveEventLife({
       );
     },
 
-    propose: (input) =>
+    post: (input) =>
       write(async ({ db }) => {
-        const { data, error } = await db.rpc('propose_event', {
+        const { data, error } = await postEvent(db, {
+          p_id: input.id,
           p_community_id: input.communityId,
           p_cafe_id: input.cafeId,
           p_title: input.title,
@@ -599,9 +643,16 @@ export function liveEventLife({
           p_note: input.note,
           p_approval: input.approval,
           p_walk_ins: input.walkIns,
+          p_price: input.price && priceArgs(input.price),
         });
         if (error) return refusal(error);
-        return { ok: true, eventIds: (data as { event_ids: string[] }).event_ids };
+        const posted = data as PostedJson;
+        return {
+          ok: true,
+          eventIds: posted.event_ids,
+          live: posted.live,
+          answerBy: posted.answer_by,
+        };
       }),
 
     change: (eventId, input) =>
