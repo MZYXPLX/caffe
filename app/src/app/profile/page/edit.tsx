@@ -8,7 +8,13 @@ import { useMeetingGate } from '../../../components/people/MeetingGate';
 import { PeopleScreen, PeopleTop } from '../../../components/people/parts';
 import { SignInGate } from '../../../components/SignInGate';
 import { ReadFailed } from '../../../components/states';
-import { peopleData, useMyPage, type PagePhoto } from '../../../data';
+import {
+  peopleData,
+  useMyPage,
+  useVerification,
+  type PagePhoto,
+  type PhotoPiles,
+} from '../../../data';
 import {
   addPagePhoto,
   changePage,
@@ -17,7 +23,19 @@ import {
   type PageChange,
 } from '../../../lib/pageChanges';
 import { pageRefusal } from '../../../lib/pageRefusal';
+import { CHANGE_PICTURE } from '../../../lib/verify/gate';
 import { space } from '../../../theme';
+
+/** The photos in their new piles. One that came or went in the meantime keeps its own place. */
+function arranged(photos: PagePhoto[], piles: PhotoPiles): PagePhoto[] {
+  const placed = (['coffee', 'activities'] as const).flatMap((pile) =>
+    piles[pile].flatMap((id) => {
+      const photo = photos.find((p) => p.id === id);
+      return photo ? [{ ...photo, pile }] : [];
+    }),
+  );
+  return [...placed, ...photos.filter((photo) => !placed.some((p) => p.id === photo.id))];
+}
 
 export default function EditPageScreen() {
   const router = useRouter();
@@ -26,6 +44,7 @@ export default function EditPageScreen() {
   const { page, waiting, upload, undo } = usePageChanges(
     loaded.status === 'ready' ? loaded.data : null,
   );
+  const checked = useVerification();
   const gate = useMeetingGate();
   const [error, setError] = useState<string | null>(null);
 
@@ -60,7 +79,8 @@ export default function EditPageScreen() {
     }
   };
 
-  const removePhoto = (photo: PagePhoto, at: number) => {
+  const removePhoto = (photo: PagePhoto) => {
+    const at = page.photos.findIndex((p) => p.id === photo.id);
     offerUndo({
       text: 'Photo removed',
       change: {
@@ -76,35 +96,35 @@ export default function EditPageScreen() {
       write: () => peopleData().removePhoto(photo.id),
     });
   };
-  const placeOf = (ids: string[], id: string) => {
-    const at = ids.indexOf(id);
-    return at < 0 ? ids.length : at;
-  };
 
   return (
     <>
       <EditPageView
         page={page}
+        pictureWaits={
+          // Never from a saved copy: only an answer of now says that something waits.
+          checked.status === 'ready' &&
+          checked.asOf === undefined &&
+          checked.data?.state === 'waiting'
+        }
         upload={upload}
         waiting={waiting}
         undo={undo}
         error={error ?? gate.error}
         onBack={back}
-        onAddPhoto={() => gate.addPhoto('edit')}
-        onRetryPhoto={() => upload && void addPagePhoto(upload.photo)}
+        onPicture={() => router.push(CHANGE_PICTURE)}
+        onAddPhoto={(pile) => gate.addPhoto('edit', pile)}
+        onRetryPhoto={() => upload && void addPagePhoto(upload.photo, upload.pile)}
         onRemovePhoto={removePhoto}
-        onOrder={(ids) =>
+        onArrange={(piles) =>
           void save({
-            apply: (now) => ({
-              ...now,
-              photos: [...now.photos].sort((a, b) => placeOf(ids, a.id) - placeOf(ids, b.id)),
-            }),
-            write: () => peopleData().orderPhotos(ids),
+            apply: (now) => ({ ...now, photos: arranged(now.photos, piles) }),
+            write: () => peopleData().arrangePhotos(piles),
           })
         }
         onPrompt={({ key }) => router.push(`/profile/page/answer?prompt=${key}` as Href)}
         onAddPrompt={() => router.push('/profile/page/prompt' as Href)}
-        onArea={() => router.dismissTo('/profile' as Href)}
+        onArea={() => router.push('/profile' as Href)}
         onCommunity={(id) => router.push(`/communities/${id}/settings` as Href)}
         onAudience={(audience) =>
           void save({

@@ -6,7 +6,7 @@ import { useRouter, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { peopleData, type MeetingAccess } from '../../data';
+import { peopleData, type MeetingAccess, type PhotoPile } from '../../data';
 import { failedText } from '../../lib/connection';
 import { keepPicked, pickPhoto } from '../../lib/pickPhoto';
 import { space } from '../../theme';
@@ -101,6 +101,7 @@ export function PhotoNudgeSheet({
   );
 }
 
+type From = 'edit' | 'page' | 'nudge';
 type Step = 'terms' | 'nudge' | 'suspended' | null;
 type Asked = { access: MeetingAccess; then: () => void; nudge: boolean };
 
@@ -108,8 +109,11 @@ const NOT_CHECKED = 'Could not open this. Check your connection and try again.';
 
 export function useMeetingGate(start: Step = null): {
   run: (then: () => void, options?: { nudge?: boolean }) => void;
-  /** Tapped Add a photo: the phone's picker, then 7.26. `from` says where it goes back to. */
-  addPhoto: (from: 'edit' | 'page' | 'nudge') => void;
+  /**
+   * Tapped Add a photo: the phone's picker, then 7.26. `from` says where it goes back to, `pile` the
+   * one that is picked there. Without it that is the first with room.
+   */
+  addPhoto: (from: From, pile?: PhotoPile) => void;
   error: string | null;
   sheets: ReactNode;
 } {
@@ -148,17 +152,17 @@ export function useMeetingGate(start: Step = null): {
       );
   };
 
-  const pick = async (from: string) => {
+  const pick = async (from: From, pile?: PhotoPile) => {
     try {
       const photo = await pickPhoto();
       if (!photo) return;
       keepPicked(photo);
-      router.push(`/profile/page/photo?from=${from}` as Href);
+      router.push(`/profile/page/photo?from=${from}${pile ? `&pile=${pile}` : ''}` as Href);
     } catch {
       setError('Could not open your photos. Try again.');
     }
   };
-  const addPhoto = (from: 'edit' | 'page' | 'nudge') => run(() => void pick(from));
+  const addPhoto = (from: From, pile?: PhotoPile) => run(() => void pick(from, pile));
 
   const accept = async () => {
     setSending(true);

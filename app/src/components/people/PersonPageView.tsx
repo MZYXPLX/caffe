@@ -1,29 +1,47 @@
-// A person page as others see it (7.12 to 7.16, 7.22, 7.31, 7.32): the main photo with the name on
-// a flat band, their prompts, the communities they show, three facts and more photos. A part with
-// nothing in it is left out. The two chips of the season are status only and cannot be tapped.
-import { ChevronRight, CircleCheck, MapPin } from 'lucide-react-native';
+// A person's page (7.12 to 7.16, 7.18, 7.22, 7.31, 7.32): the profile picture as a big polaroid with a
+// coffee on its corner, the name in full, their prompts, Coffee and Activities beside their piles of
+// photos, and the communities they show. A part with nothing in it is left out. Your own page is this
+// one too, with the parts only you see (`own`).
+import { CircleCheck, MapPin } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import type { OpenPage, PagePhoto } from '../../data';
-import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
-import { PHOTO_SHAPE } from '../../lib/photoCrop';
+import { PAGE_LIMITS, type OpenPage, type PagePrompt, type PhotoPile } from '../../data';
+import { monthOf } from '../../lib/dates';
 import {
   borderWidth,
   colors,
-  communityMarkSize,
-  photoBand,
+  gutter as gutters,
+  ICON_STROKE,
+  polaroid,
+  POLAROID_TILT,
   radii,
+  screenGutter,
   space,
   tapTarget,
+  typeScale,
 } from '../../theme';
-import { CommunityMark, Heading, Icon, PressableScale, Text, useLargeText } from '../ui';
-import { Facts, firstNameOf, MorePhoto, PhotoFill, PromptCard } from './parts';
+import { CommunityMark, Heading, Icon, PressableScale, Text } from '../ui';
+import { LARGE_TEXT, useTextScale } from '../ui/textScale';
+import { firstNameOf } from './parts';
+import {
+  PolaroidPile,
+  photoInPile,
+  usePile,
+  type PileFrame,
+  type PileName,
+  type PileSpot,
+} from './PolaroidPile';
+import { PhotoViewer } from './PhotoViewer';
+import { CoffeeCup, FramePhoto, Polaroid } from './Polaroid';
 
 /** How long the line under the tick stays (7.16). */
 export const TICK_LINE_MS = 4000;
-/** The photo always shows this much above the band. */
-const PHOTO_ABOVE = 160;
+
+export const PILES: readonly { key: PhotoPile; name: PileName; side: 1 | -1 }[] = [
+  { key: 'coffee', name: 'Coffee', side: 1 },
+  { key: 'activities', name: 'Activities', side: -1 },
+];
 
 /** Whether the tick's line shows. A touch anywhere takes it away, and so do four seconds. */
 export function useTickLine(start = false) {
@@ -49,33 +67,58 @@ export function useTickLine(start = false) {
 }
 export type TickLine = ReturnType<typeof useTickLine>;
 
+/** The big polaroid's width on a screen this wide. */
+export const bigPrint = (screen: number) => Math.min(340, Math.round(screen * 0.78));
+
+/** How wide a letter of Lora is, in shares of its size, with a little to spare. */
+const LETTER = 0.58;
+/**
+ * The name's size: 46, or 42 on a narrow phone, growing with the phone's text up to twice that, and only
+ * as far as its longest word still fits on one line.
+ */
+export function nameSize(name: string, room: number, narrow: boolean) {
+  const longest = Math.max(1, ...name.split(/\s+/).map((word) => word.length));
+  const fits = room / (longest * LETTER);
+  const fontSize = Math.min(narrow ? 42 : typeScale.pageName.fontSize, Math.floor(fits));
+  return { fontSize, most: Math.min(2, Math.max(1, fits / fontSize)) };
+}
+
 /** The name in full, the tick straight after its last word. It wraps and is never cut. */
 function FullName({ name, tick }: { name: string; tick?: () => void }) {
-  if (!tick) return <Heading level="cafeName">{name}</Heading>;
+  const { width } = useWindowDimensions();
+  const scale = useTextScale();
+  const { fontSize, most } = nameSize(
+    name,
+    width - screenGutter(width) * 2,
+    width <= gutters.narrowMaxWidth,
+  );
+  const look = { style: { fontSize }, maxFontSizeMultiplier: most };
+  if (!tick) {
+    return (
+      <Text variant="pageName" {...look}>
+        {name}
+      </Text>
+    );
+  }
   const words = name.trim().split(/\s+/);
   const last = words.pop() ?? '';
+  const hide = { importantForAccessibility: 'no', accessibilityElementsHidden: true } as const;
   return (
-    <View style={styles.name}>
+    <View style={[styles.name, { columnGap: Math.round(fontSize * 0.24) }]}>
       {words.map((word, i) => (
-        <Heading
+        <Text
           key={i}
-          level="cafeName"
-          accessibilityLabel={i === 0 ? name : undefined}
-          importantForAccessibility={i === 0 ? 'yes' : 'no'}
-          accessibilityElementsHidden={i > 0}
+          variant="pageName"
+          {...look}
+          {...(i === 0 ? { accessibilityLabel: name } : hide)}
         >
           {word}
-        </Heading>
+        </Text>
       ))}
       <View style={styles.lastWord}>
-        <Heading
-          level="cafeName"
-          style={styles.shrink}
-          importantForAccessibility={words.length ? 'no' : 'yes'}
-          accessibilityElementsHidden={words.length > 0}
-        >
+        <Text variant="pageName" {...look} {...(words.length ? hide : null)}>
           {last}
-        </Heading>
+        </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Scanned at a café"
@@ -83,276 +126,481 @@ function FullName({ name, tick }: { name: string; tick?: () => void }) {
           style={styles.tick}
           testID="page-tick"
         >
-          <Icon icon={CircleCheck} />
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {/* It grows with the name. */}
+            <CircleCheck
+              size={Math.round(26 * Math.min(scale, 1.6))}
+              color={colors.text}
+              strokeWidth={ICON_STROKE}
+              absoluteStrokeWidth
+            />
+          </View>
         </Pressable>
       </View>
     </View>
   );
 }
 
-function SeasonChips({ season, city }: { season: OpenPage['season']; city: string | null }) {
-  if (!season) return null;
-  const xp = `${season.xp.toLocaleString('en-GB')} XP`;
-  const rank =
-    season.rank === null ? 'Not ranked yet' : `#${season.rank}${city ? ` in ${city}` : ''}`;
+/** The profile picture, or the initials on black, as a big tilted polaroid with a coffee on it. */
+function BigPrint({ picture, initials }: { picture: OpenPage['picture']; initials: string }) {
+  const { width: screen } = useWindowDimensions();
+  const width = bigPrint(screen);
+  const { height } = polaroid(width);
   return (
     <View
-      accessible
-      accessibilityLabel={`${xp} this season, rank: ${rank}`}
-      style={styles.chips}
-      testID="page-season"
+      style={[styles.big, { height: height + space[5], marginHorizontal: -screenGutter(screen) }]}
+      testID="page-photo"
     >
-      {[xp, rank].map((words) => (
-        <View key={words} style={styles.chip}>
-          <Text variant="label" weight="semibold" color="cyan" tabular>
-            {words}
-          </Text>
-        </View>
-      ))}
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={
+          !picture ? 'No profile picture' : `Profile picture${picture.uri ? '' : ', placeholder'}`
+        }
+        style={[styles.tilted, { left: Math.round(screen / 15) }]}
+      >
+        <Polaroid width={width} dark={!picture}>
+          {picture ? (
+            <FramePhoto photo={picture} words="Profile picture" />
+          ) : (
+            // A drawing in place of a photo: it does not grow with the text setting.
+            <Text variant="headline" allowFontScaling={false} style={styles.initials}>
+              {initials}
+            </Text>
+          )}
+        </Polaroid>
+      </View>
+      <CoffeeCup
+        size={Math.round(width * 0.41)}
+        style={{
+          position: 'absolute',
+          left: Math.round(screen / 15 + width * 0.76),
+          top: space[2] + Math.round(width * 0.87),
+        }}
+      />
     </View>
   );
 }
 
-/** The main photo, or the initials in its shape, with what stands on the band. */
-function MainPhoto({
-  photo,
+/** A private page (7.18): the initials and the name, and `children` under them. */
+export function PrivatePage({
+  name,
   initials,
   children,
 }: {
-  photo: PagePhoto | undefined;
+  name: string;
   initials: string;
   children: ReactNode;
 }) {
-  const [width, setWidth] = useState(0);
-  const [band, setBand] = useState(0);
-  const large = useLargeText();
   return (
-    <View
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={[
-        styles.main,
-        photo ? null : styles.noPhoto,
-        width === 0
-          ? { aspectRatio: PHOTO_SHAPE }
-          : // The band grows upward over the photo, and the card grows with it.
-            { minHeight: Math.max(width / PHOTO_SHAPE, band + PHOTO_ABOVE) },
-        { paddingBottom: band },
-      ]}
-      testID="page-photo"
-    >
-      {photo ? (
-        <View
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel={photo.uri ? 'Main photo' : 'Main photo, placeholder'}
-          style={photo.uri ? StyleSheet.absoluteFill : null}
-        >
-          <PhotoFill photo={photo} words="Main photo" />
-        </View>
-      ) : (
-        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          {/* A drawing in place of a photo: it does not grow with the text setting. */}
-          <Text variant="headline" allowFontScaling={false} style={styles.initials}>
-            {initials}
-          </Text>
-        </View>
-      )}
-      <View
-        style={[styles.band, large ? styles.bandLarge : null]}
-        onLayout={(e) => setBand(e.nativeEvent.layout.height)}
-      >
+    <View style={styles.page}>
+      <BigPrint picture={null} initials={initials} />
+      <View style={styles.first}>
+        <FullName name={name} />
         {children}
       </View>
     </View>
   );
 }
 
-export function PrivatePhoto({ name, initials }: { name: string; initials: string }) {
+/** What a person says to one prompt. The question small, the answer large. */
+function Prompt({ prompt }: { prompt: PagePrompt }) {
   return (
-    <MainPhoto photo={undefined} initials={initials}>
-      <FullName name={name} />
-    </MainPhoto>
+    <View
+      accessible
+      accessibilityLabel={`${prompt.prompt}: ${prompt.answer}`}
+      style={styles.prompt}
+      testID={`page-prompt-${prompt.key}`}
+    >
+      <Text variant="small" color="textMuted">
+        {prompt.prompt}
+      </Text>
+      <Text variant="pageAnswer">{prompt.answer}</Text>
+    </View>
   );
 }
+
+type Count = { value: number; one: string; many: string; note: string | null };
+const words = ({ value, one, many }: Count) => (value === 1 ? one : many);
+const digits = (value: number) => value.toLocaleString('en-GB');
+
+function BigNumber({ count }: { count: Count }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={[`${digits(count.value)} ${words(count)}`, count.note]
+        .filter(Boolean)
+        .join(', ')}
+    >
+      <View style={styles.number}>
+        <Text variant="pageNumber" accessibilityRole="none">
+          {digits(count.value)}
+        </Text>
+        <Text>{words(count)}</Text>
+      </View>
+      {count.note ? (
+        <Text variant="small" color="textMuted">
+          {count.note}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** About how wide the numbers are, so that the pile beside them takes the rest. */
+function numbersWidth(counts: readonly Count[], scale: number): number {
+  const wide = counts.flatMap((count) => [
+    digits(count.value).length * 27 + 7 + words(count).length * 7.4,
+    (count.note?.length ?? 0) * 6.4,
+  ]);
+  return Math.ceil(Math.max(108, ...wide) * scale);
+}
+/** Beside the numbers a pile this narrow says nothing any more: it goes under them. */
+const LEAST_PILE = 176;
+const BESIDE = space[2];
+
+/** How wide the pile is, and whether it stands under the numbers instead of beside them. */
+export function usePileRoom(counts: readonly Count[]) {
+  const { width: screen } = useWindowDimensions();
+  const scale = useTextScale();
+  const room = screen - screenGutter(screen) - numbersWidth(counts, scale) - BESIDE;
+  const under = scale >= LARGE_TEXT || room < LEAST_PILE;
+  return {
+    under,
+    photo: under ? Math.round(Math.min(screen * 0.655, 300)) : photoInPile(Math.min(300, room)),
+  };
+}
+
+/** Coffee or Activities: the numbers, and the pile beside them, or under them with large text (7.32). */
+function Part({
+  title,
+  counts,
+  side,
+  pile,
+}: {
+  title: PileName;
+  counts: readonly Count[];
+  side: 1 | -1;
+  /** Null: no photo to show. */
+  pile: ((width: number) => ReactNode) | null;
+}) {
+  const edge = screenGutter(useWindowDimensions().width);
+  const { under, photo } = usePileRoom(counts);
+  const numbers = counts.map((count) => <BigNumber key={count.many} count={count} />);
+  if (!pile) {
+    return (
+      <View style={styles.alone}>
+        <Heading level="section">{title}</Heading>
+        <View style={styles.apart}>{numbers}</View>
+      </View>
+    );
+  }
+  if (under) {
+    return (
+      <View style={styles.under}>
+        <Heading level="section">{title}</Heading>
+        {numbers}
+        <View style={[styles.middle, { marginHorizontal: -edge }]}>{pile(photo)}</View>
+      </View>
+    );
+  }
+  const column = (
+    <View style={styles.numbers}>
+      <Heading level="section">{title}</Heading>
+      {numbers}
+    </View>
+  );
+  // The pile reaches to the edge of the screen, on its own side.
+  return (
+    <View style={[styles.beside, side === 1 ? { marginRight: -edge } : { marginLeft: -edge }]}>
+      {side === 1 ? column : null}
+      {pile(photo)}
+      {side === -1 ? column : null}
+    </View>
+  );
+}
+
+const eventsOf = (count: number) => `${digits(count)} ${count === 1 ? 'event' : 'events'}`;
+
+/** A community they show: its mark, and how many of its events they went to. */
+function CommunityRow({
+  community,
+  both,
+  onPress,
+}: {
+  community: OpenPage['communities'][number];
+  /** You are in it too, and both of you show your names there. */
+  both: boolean;
+  onPress: () => void;
+}) {
+  const large = useTextScale() >= LARGE_TEXT;
+  const kind = both ? `${community.kind}. You are in it too` : community.kind;
+  const events = community.events > 0 ? eventsOf(community.events) : null;
+  const went = events ? (
+    <Text variant="small" tabular>
+      {events}
+    </Text>
+  ) : null;
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={[community.name, kind, events].filter(Boolean).join('. ')}
+      onPress={onPress}
+      style={[styles.community, large ? styles.communityLarge : null]}
+      testID={`page-community-${community.id}`}
+    >
+      <CommunityMark id={community.id} name={community.name} size="card" />
+      <View style={styles.flex}>
+        <Text weight="semibold">{community.name}</Text>
+        <Text variant="small" color="textMuted">
+          {kind}
+        </Text>
+        {large ? went : null}
+      </View>
+      {large ? null : went}
+    </PressableScale>
+  );
+}
+
+/** "Gulberg, Lahore, since June 2026", or from the city on, or only since when. */
+function placeLine({ area, city, since }: OpenPage): { place: boolean; text: string } {
+  const place = [area, city].filter(Boolean).join(', ');
+  const month = monthOf(since);
+  return { place: place !== '', text: place ? `${place}, since ${month}` : `Since ${month}` };
+}
+
+/** The parts of your own page that only you see (7.22, 7.27). */
+export type OwnParts = {
+  /** Under the name: your friends, and what is left to add. */
+  underName: ReactNode;
+  /** At the foot: the reward that is nearest. */
+  foot: ReactNode;
+  /** A black frame was tapped. */
+  onAdd: (pile: PhotoPile) => void;
+};
 
 export function PersonPageView({
   page,
   tick,
   onCommunity,
-  afterPhoto,
+  onReport,
+  own,
 }: {
   page: OpenPage;
   tick: TickLine;
   onCommunity: (id: string) => void;
-  /** Under the main photo: what is left to add to your own page (7.27). */
-  afterPhoto?: ReactNode;
+  /** Report an opened photo: on somebody else's page only. */
+  onReport?: (photoId: string) => void;
+  own?: OwnParts;
 }) {
-  const [main, ...more] = page.photos;
   const [first, second, third] = page.prompts;
-  const count = page.photos.length;
-  const photo = (i: number) => {
-    const found = more[i];
-    return found ? (
-      <MorePhoto key={found.id} photo={found} words={`Photo ${i + 2} of ${count}`} />
-    ) : null;
+  const line = placeLine(page);
+  const { coffee, activities } = page;
+  const ran = (count: number) => (count > 0 ? `hosted ${digits(count)} of them` : null);
+  const [opened, setOpened] = useState<{ key: PhotoPile; from: PileSpot } | null>(null);
+  const both = new Set(page.you ? [] : page.shared.map((c) => c.id));
+
+  const framesOf = (key: PhotoPile): PileFrame[] => {
+    const photos = page.photos.filter((photo) => photo.pile === key).slice(0, PAGE_LIMITS.pile);
+    const empty = own ? PAGE_LIMITS.pile - photos.length : 0;
+    return [
+      ...photos.map((photo) => ({ key: photo.id, photo })),
+      ...Array.from({ length: empty }, (_, i) => ({
+        key: `empty-${photos.length + i + 1}`,
+        photo: null,
+      })),
+    ];
   };
+  const frames = { coffee: framesOf('coffee'), activities: framesOf('activities') };
+  const piles = {
+    coffee: usePile(frames.coffee.length),
+    activities: usePile(frames.activities.length),
+  };
+  const pileOf = (key: PhotoPile) => {
+    const { name, side } = PILES.find((pile) => pile.key === key)!;
+    if (frames[key].length === 0) return null;
+    return function draw(width: number) {
+      return (
+        <PolaroidPile
+          pile={piles[key]}
+          frames={frames[key]}
+          name={name}
+          side={side}
+          width={width}
+          hidden={opened?.key === key}
+          onOpen={(from) => setOpened({ key, from })}
+          onAdd={own ? () => own.onAdd(key) : undefined}
+        />
+      );
+    };
+  };
+  const shown = opened ? PILES.find((pile) => pile.key === opened.key)! : null;
+
   return (
-    <>
-      <MainPhoto photo={main} initials={page.initials}>
-        <FullName name={page.name} tick={page.scanned ? tick.onTick : undefined} />
-        {tick.open ? (
-          <View style={styles.tickLine} accessibilityLiveRegion="polite" testID="tick-line">
-            <Text variant="small">
-              {`A barista has scanned ${firstNameOf(page.name)} at a café`}
-            </Text>
+    <View style={styles.page}>
+      <BigPrint picture={page.picture} initials={page.initials} />
+      <View style={styles.first}>
+        <View style={styles.who}>
+          <FullName name={page.name} tick={page.scanned ? tick.onTick : undefined} />
+          {tick.open ? (
+            <View style={styles.tickLine} accessibilityLiveRegion="polite" testID="tick-line">
+              <Text variant="small">
+                {`A barista has scanned ${firstNameOf(page.name)} at a café`}
+              </Text>
+            </View>
+          ) : null}
+          <View style={styles.place} accessible accessibilityLabel={line.text}>
+            {line.place ? (
+              <View style={styles.pin}>
+                <Icon icon={MapPin} size="detail" />
+              </View>
+            ) : null}
+            <Text style={styles.shrink}>{line.text}</Text>
           </View>
-        ) : null}
-        {page.area ? (
-          <View style={styles.area}>
-            <Icon icon={MapPin} size="small" />
-            <Text variant="small" style={styles.shrink}>
-              {[page.area, page.city].filter(Boolean).join(', ')}
-            </Text>
-          </View>
-        ) : null}
-        {LEADERBOARD_SHOWN ? <SeasonChips season={page.season} city={page.city} /> : null}
-      </MainPhoto>
-      {afterPhoto}
-      {first ? <PromptCard prompt={first} /> : null}
-      {page.shared.length > 0 ? (
-        <View style={styles.shared} testID="page-shared" accessible>
-          <CommunityMark id={page.shared[0]!.id} name={page.shared[0]!.name} size="map" />
-          <Text weight="semibold" style={styles.flex}>
-            {`You are both in ${listOf(page.shared.map((c) => c.name))}`}
-          </Text>
         </View>
-      ) : null}
-      {page.communities.length > 0 ? (
-        <View style={styles.section}>
-          <Heading level="section">Communities</Heading>
-          <View style={styles.rows}>
-            {page.communities.map((c, i) => (
-              <PressableScale
-                key={c.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${c.name}, ${c.kind}`}
-                onPress={() => onCommunity(c.id)}
-                style={[styles.community, i > 0 ? styles.divider : null]}
-                testID={`page-community-${c.id}`}
-              >
-                <CommunityMark id={c.id} name={c.name} size="list" />
-                <View style={styles.flex}>
-                  <Text weight="semibold">{c.name}</Text>
-                  <Text variant="label" color="textMuted">
-                    {c.kind}
-                  </Text>
-                </View>
-                <Icon icon={ChevronRight} size="inline" color="textMuted" />
-              </PressableScale>
+        {own?.underName}
+        {first ? <Prompt prompt={first} /> : null}
+      </View>
+
+      <View style={styles.rule} />
+      <View style={styles.part}>
+        <Part
+          title="Coffee"
+          side={1}
+          counts={[
+            { value: coffee.visits, one: 'visit', many: 'visits', note: null },
+            {
+              value: coffee.cafes,
+              one: 'café',
+              many: 'cafés',
+              note:
+                coffee.newThisMonth > 0 ? `${digits(coffee.newThisMonth)} new this month` : null,
+            },
+          ]}
+          pile={pileOf('coffee')}
+        />
+        {second ? <Prompt prompt={second} /> : null}
+      </View>
+
+      <View style={styles.rule} />
+      <View style={styles.part}>
+        <Part
+          title="Activities"
+          side={-1}
+          counts={[
+            {
+              value: activities.events,
+              one: 'event',
+              many: 'events',
+              note: ran(activities.eventsHosted),
+            },
+            {
+              value: activities.hangouts,
+              one: 'hangout',
+              many: 'hangouts',
+              note: ran(activities.hangoutsHosted),
+            },
+          ]}
+          pile={pileOf('activities')}
+        />
+        {page.communities.length > 0 ? (
+          <View style={styles.communities} testID="page-communities">
+            {page.communities.map((community) => (
+              <CommunityRow
+                key={community.id}
+                community={community}
+                both={both.has(community.id)}
+                onPress={() => onCommunity(community.id)}
+              />
             ))}
           </View>
-        </View>
+        ) : null}
+        {third ? <Prompt prompt={third} /> : null}
+      </View>
+      {own?.foot ? (
+        <>
+          <View style={styles.rule} />
+          {own.foot}
+        </>
       ) : null}
-      <Facts page={page} />
-      {photo(0)}
-      {second ? <PromptCard prompt={second} /> : null}
-      {photo(1)}
-      {photo(2)}
-      {third ? <PromptCard prompt={third} /> : null}
-      {photo(3)}
-      {photo(4)}
-    </>
+
+      {opened && shown ? (
+        <PhotoViewer
+          pile={piles[shown.key]}
+          frames={frames[shown.key]}
+          name={shown.name}
+          side={shown.side}
+          from={opened.from}
+          onClosed={() => setOpened(null)}
+          onReport={
+            onReport
+              ? (photoId) => {
+                  // Closed first: the report comes over the page, and Back leads to the page.
+                  setOpened(null);
+                  onReport(photoId);
+                }
+              : undefined
+          }
+          onAdd={
+            own
+              ? () => {
+                  setOpened(null);
+                  own.onAdd(shown.key);
+                }
+              : undefined
+          }
+        />
+      ) : null}
+    </View>
   );
 }
-
-/** "Margin Notes", "Margin Notes and Open Verse", "A, B and C". */
-const listOf = (names: string[]): string =>
-  names.length < 2
-    ? (names[0] ?? '')
-    : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
 export const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   shrink: { flexShrink: 1 },
-  main: {
-    width: '100%',
-    borderRadius: radii.card,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surfaceInner,
-  },
-  noPhoto: { backgroundColor: colors.surface },
-  initials: { fontSize: 72, lineHeight: 88 },
-  band: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingTop: 14,
-    paddingHorizontal: space[4],
-    paddingBottom: space[4],
-    gap: 6,
-    backgroundColor: photoBand,
-  },
-  bandLarge: { gap: space[2] },
-  // A space of the name's own size between its words.
-  name: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[2] },
-  lastWord: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center' },
+  page: { gap: space[8] },
+  // 12 under the print, not the 32 between the parts.
+  big: { marginBottom: -space[5] },
+  tilted: { position: 'absolute', top: space[2], transform: [{ rotate: POLAROID_TILT }] },
+  initials: { fontSize: 88, lineHeight: 108 },
+  first: { gap: space[5] },
+  who: { gap: 6 },
+  name: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  // The tick goes under the last word when there is no room beside it.
+  lastWord: { maxWidth: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   tick: {
     width: tapTarget.regular,
     height: tapTarget.regular,
     marginVertical: -space[2],
-    marginLeft: -2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   tickLine: {
     alignSelf: 'flex-start',
-    marginTop: 2,
-    marginBottom: space[1],
+    marginVertical: 2,
     paddingVertical: space[2],
     paddingHorizontal: space[3],
     borderRadius: radii.chip,
     backgroundColor: colors.surfaceInner,
   },
-  area: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  chips: {
-    marginTop: 2,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-end',
-    gap: 6,
-  },
-  chip: {
-    paddingVertical: space[1],
-    paddingHorizontal: 10,
-    borderRadius: radii.chip,
-    backgroundColor: colors.surfaceInner,
-  },
-  shared: {
-    minHeight: communityMarkSize.map + space[3] * 2,
-    paddingVertical: space[3],
-    paddingHorizontal: space[4],
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    borderRadius: radii.inner,
-    backgroundColor: colors.surfaceInner,
-  },
-  section: { gap: space[3] },
-  rows: {
-    paddingVertical: space[1],
-    paddingHorizontal: space[4],
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
-  },
+  place: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  pin: { marginTop: 3 },
+  prompt: { gap: 2 },
+  rule: { height: borderWidth.hairline, backgroundColor: colors.line },
+  part: { gap: space[6] },
+  beside: { flexDirection: 'row', alignItems: 'center', gap: BESIDE },
+  numbers: { flex: 1, minWidth: 0, gap: space[3] },
+  under: { gap: space[6] },
+  middle: { alignItems: 'center' },
+  alone: { gap: space[2] },
+  apart: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 44, rowGap: space[2] },
+  number: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 7 },
+  communities: { gap: 14 },
   community: {
-    minHeight: 64,
-    paddingVertical: space[2],
+    minHeight: tapTarget.regular,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[3],
+    gap: 14,
   },
-  divider: { borderTopWidth: borderWidth.hairline, borderTopColor: colors.line },
+  communityLarge: { alignItems: 'flex-start' },
 });

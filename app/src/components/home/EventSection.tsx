@@ -1,9 +1,9 @@
-// The next event the customer is going to, with the community's own mark. Communities have no
+// The next event the customer goes to or hosts, with the community's own mark. Communities have no
 // accent colour.
 import { ChevronRight } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import type { NextEvent } from '../../data';
+import type { HomeEvent } from '../../data';
 import { startsText } from '../../lib/dates';
 import { space } from '../../theme';
 import { shortWhen } from '../communities/format';
@@ -15,7 +15,7 @@ export function EventSection({
   now,
   onOpen,
 }: {
-  event: NextEvent;
+  event: HomeEvent;
   now: Date;
   onOpen: () => void;
 }) {
@@ -27,18 +27,18 @@ export function EventSection({
   return (
     <HomeSection title="Your next event">
       <CardLink
-        label={`${event.title}, ${event.community}, ${event.dayOnly ? where : `at ${event.cafe.name}`}, ${when}`}
+        label={`${event.title}, ${event.community.name}, ${event.dayOnly ? where : `at ${event.cafe.name}`}, ${when}`}
         onPress={onOpen}
         style={styles.row}
         testID="home-event"
       >
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <CommunityMark id={event.communityId} name={event.community} size="card" />
+          <CommunityMark id={event.community.id} name={event.community.name} size="card" />
         </View>
         <View style={styles.words}>
           <Text weight="semibold">{event.title}</Text>
           <Text variant="small" color="textMuted" tabular>
-            {`${event.community} · ${where} · ${whenShown}`}
+            {`${event.community.name} · ${where} · ${whenShown}`}
           </Text>
         </View>
         <Icon icon={ChevronRight} size="inline" color="textMuted" />

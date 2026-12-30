@@ -24,7 +24,7 @@ import {
 import { PersonMenu, type MenuStep } from '../../../components/people/PersonMenu';
 import {
   PersonPageView,
-  PrivatePhoto,
+  PrivatePage,
   useTickLine,
 } from '../../../components/people/PersonPageView';
 import { ReadFailed } from '../../../components/states';
@@ -42,6 +42,7 @@ import {
 import { failedText } from '../../../lib/connection';
 import { ENOUGH_FOR_TODAY } from '../../../lib/dayLimit';
 import { NOT_WAITING } from '../../../lib/hangouts';
+import { space } from '../../../theme';
 
 const NOT_SAVED = 'Could not save. Try again.';
 
@@ -77,7 +78,7 @@ export default function PersonScreen() {
 
   if (loaded.status === 'loading' || show === 'loading') {
     return (
-      <PeopleScreen top={top} testID="person-page">
+      <PeopleScreen top={top} testID="person-page" streets={false} gap={space[2]}>
         <PersonOutline />
       </PeopleScreen>
     );
@@ -92,14 +93,15 @@ export default function PersonScreen() {
 
   if (page?.state === 'private') {
     return (
-      <PeopleScreen top={top} testID="person-page">
-        <PrivatePhoto name={page.name} initials={page.initials} />
-        <StandsBox
-          icon={Lock}
-          title="This page is private"
-          text={`${firstNameOf(page.name)} shows it only to people in the same hangout.`}
-          testID="page-private"
-        />
+      <PeopleScreen top={top} testID="person-page" streets={false} gap={space[2]}>
+        <PrivatePage name={page.name} initials={page.initials}>
+          <StandsBox
+            icon={Lock}
+            title="This page is private"
+            text={`${firstNameOf(page.name)} shows it only to people in the same hangout.`}
+            testID="page-private"
+          />
+        </PrivatePage>
       </PeopleScreen>
     );
   }
@@ -146,6 +148,11 @@ export default function PersonScreen() {
     setMenu(null);
     back();
   };
+  const report = (photo?: string) =>
+    router.push({
+      pathname: '/person/[id]/report',
+      params: { id, ...(hangout ? { hangout } : null), ...(photo ? { photo } : null) },
+    } as unknown as Href);
   const menus = (
     <>
       <PersonMenu
@@ -160,8 +167,7 @@ export default function PersonScreen() {
         }}
         onReport={() => {
           setMenu(null);
-          const from = hangout ? `?hangout=${encodeURIComponent(hangout)}` : '';
-          router.push(`/person/${encodeURIComponent(id)}/report${from}` as Href);
+          report();
         }}
         onHide={() => void hiding.hide().then((done) => done && setMenu(null))}
         onBlock={() => void block()}
@@ -179,6 +185,8 @@ export default function PersonScreen() {
     <>
       <PeopleScreen
         testID="person-page"
+        streets={false}
+        gap={space[2]}
         onTouch={tick.onTouch}
         top={<PeopleTop onBack={back} right={more} />}
         bottom={
@@ -190,6 +198,7 @@ export default function PersonScreen() {
           page={page}
           tick={tick}
           onCommunity={(community) => router.push(`/communities/${community}` as Href)}
+          onReport={page.you ? undefined : report}
         />
       </PeopleScreen>
       {menus}
@@ -214,7 +223,7 @@ function AskBar({
   if (ask.state === 'gone') {
     return (
       <BottomBar testID="ask-bar">
-        <Text>{`${name} is not waiting for an answer any more`}</Text>
+        <Text>{`${name} withdrew the request`}</Text>
       </BottomBar>
     );
   }

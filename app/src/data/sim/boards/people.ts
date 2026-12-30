@@ -1,4 +1,4 @@
-// Boards 7.12 to 7.32: the person page and your own page, and the steps for meeting people safely
+// Boards 7.12 to 7.34: the person page and your own page, and the steps for meeting people safely
 // (D117). Ayesha looks at people she met in hangouts; everyone is made up.
 import {
   AYESHA,
@@ -7,7 +7,6 @@ import {
   HIRA_PAGE,
   LEFT_PAGE,
   MAHAM_PAGE,
-  MARGIN_NOTES,
   OMAR_PAGE,
 } from '../../invented';
 import { playAsCustomer } from '../actions';
@@ -63,8 +62,20 @@ const blockedTwo = async () =>
     ],
   }));
 
+/** Ayesha's page with so many photos in each pile. */
+const withPhotos = (coffee: number, activities: number) =>
+  pages((part) => {
+    const at = (pile: 'coffee' | 'activities', count: number, from: number) =>
+      Array.from({ length: count }, (_, i) => ({ id: `${AYESHA.id}-photo-${from + i + 1}`, pile }));
+    const photos = [...at('coffee', coffee, 0), ...at('activities', activities, coffee)];
+    return {
+      pages: { ...part.pages, [AYESHA.id]: { ...part.pages[AYESHA.id]!, photos } },
+    };
+  });
+
 const fullPage = async () => {
   await bothInMarginNotes();
+  withPhotos(3, 3);
   pages((part) => {
     const mine = part.pages[AYESHA.id]!;
     return {
@@ -72,7 +83,6 @@ const fullPage = async () => {
         ...part.pages,
         [AYESHA.id]: {
           ...mine,
-          photos: Array.from({ length: 6 }, (_, i) => ({ id: `${AYESHA.id}-photo-${i + 1}` })),
           prompts: [...mine.prompts, { key: 'ask_me', answer: 'Where the good parathas are' }],
         },
       },
@@ -83,9 +93,10 @@ const fullPage = async () => {
 export const PEOPLE_SECTIONS: BoardSection[] = [
   {
     title: 'Person page',
-    note: 'Opened from hangouts, chats and friends. Photos of invented people are marked placeholders.',
+    note: 'Opened from hangouts, chats and friends. Photos of invented people are marked placeholders. Tap a pile to open a photo (7.34), or swipe it.',
     boards: [
       board('7.12 Person page', bothInMarginNotes, () => person(OMAR_PAGE)),
+      board('7.12 Person page, one photo in one pile', none, () => person(BILAL_PAGE)),
       board('7.13 Person page, little added', none, () => person(HIRA_PAGE)),
       board('7.14 Person page, no photo', none, () => person(MAHAM_PAGE)),
       board(
@@ -101,7 +112,11 @@ export const PEOPLE_SECTIONS: BoardSection[] = [
       board('7.19 Person page, left Commotion', none, () => person(LEFT_PAGE)),
       board('7.20 Report a person or a photo', none, () => ({
         pathname: '/person/[id]/report',
-        params: { id: OMAR_PAGE, photo: '2', at: fresh() },
+        params: { id: OMAR_PAGE, at: fresh() },
+      })),
+      board('7.20 Report a photo that was opened', none, () => ({
+        pathname: '/person/[id]/report',
+        params: { id: OMAR_PAGE, photo: `${OMAR_PAGE}-photo-2`, at: fresh() },
       })),
       board('7.21 Report sent', none, () => ({
         pathname: '/person/[id]/report',
@@ -120,14 +135,31 @@ export const PEOPLE_SECTIONS: BoardSection[] = [
     note: '7.31 and 7.32 are 7.12 on a phone 360 wide and with the largest text: set them on the phone. Block, People you blocked and the terms have no board (D117).',
     boards: [
       board('7.22 Your page, as others see it', bothInMarginNotes, () => page()),
+      board(
+        '7.22 Your page, no internet',
+        () => setConnection('offline'),
+        () => page(),
+      ),
       board('7.23 Edit your page', bothInMarginNotes, () => page('/edit')),
       board('7.23 Edit your page, nothing left to add', fullPage, () => page('/edit')),
       board('7.24 Pick a prompt', none, () => page('/prompt')),
       board('7.25 Your answer', none, () => page('/answer', { prompt: 'reading' })),
-      board('7.26 Add a photo', accepted, () => page('/photo', { sample: '1' })),
+      board('7.26 Add a photo', accepted, () => page('/photo', { sample: '1', pile: 'coffee' })),
+      board(
+        '7.26 Add a photo, Coffee is full',
+        async () => {
+          await accepted();
+          withPhotos(3, 1);
+        },
+        () => page('/photo', { sample: '1' }),
+      ),
       board(
         '7.27 Your page, first visit',
-        () => playAsCustomer(HIRA.id),
+        async () => {
+          await playAsCustomer(HIRA.id);
+          // No friend yet either.
+          updateWorld(({ friends }) => ({ friends: { ...friends, friendships: [] } }));
+        },
         () => page(),
       ),
       board('7.28 Add a photo first', accepted, () => page('', { ask: 'nudge' })),
