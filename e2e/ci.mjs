@@ -122,6 +122,10 @@ function summary(folder) {
       ? [`**Not all flows:** this run was asked for "${asked}", so it did not run ${left.join(', ')}.`, '']
       : []),
   ];
+  // Kept out of the flows by run.mjs (openOnce), so it is told here: a start that gets slower shows.
+  const starts = [...results.values()].map((one) => one.firstStart).filter(Boolean);
+  const busy = starts.map((one) => one.busy).sort((a, b) => a - b);
+  const late = starts.filter((one) => one.late).length;
   const total = [...results.values()].reduce((sum, one) => sum + one.seconds, 0);
   console.log(
     [
@@ -134,6 +138,9 @@ function summary(folder) {
       '|---|---|---|---|---|',
       ...lines,
       '',
+      ...(starts.length
+        ? [`The app's very first start after an install, once on each machine: its main thread was busy for ${busy[0]} to ${busy.at(-1)} ms at a stretch, and on ${late} of ${starts.length} Android gave up waiting for it (2 s).`, '']
+        : []),
       ...(count['Silent, then passed']
         ? ['Silent, then passed: Maestro stopped answering in the middle, no check had failed and the app was proven alive, so the flow ran once more. The proof is in the artifact "failed" of its machine, in the folder "silent".', '']
         : []),

@@ -395,14 +395,33 @@ async function calm() {
 
 /**
  * Opens a newly installed app once and closes it. The very first start is the slowest there is, and on a
- * slow machine one in four got Android's opening animation stuck (see STUCK). After this none did.
+ * slow machine one in four got Android's opening animation stuck (see STUCK). After this none did. What it
+ * keeps out of the flows is said out loud instead: how long that start held the app's main thread.
  */
 async function openOnce(id) {
+  tryAdb('logcat', '-c');
   adb('shell', 'am', 'start', '-W', '-n', `${id}/.MainActivity`);
   await sleep(3000);
   await calm();
+  const process = tryAdb('shell', 'pidof', id);
+  const said = tryAdb('logcat', '-d', '-v', 'threadtime').split('\n');
+  const skipped = said
+    .filter((line) => line.includes(` ${process} `))
+    .map((line) => Number(line.match(/Skipped (\d+) frames/)?.[1] ?? 0));
+  firstStart = {
+    // Android counts the frames that were not drawn, 60 to a second.
+    busy: Math.round((Math.max(0, ...skipped) * 1000) / 60),
+    late: said.some((line) => line.includes('transferring splash screen timeout') && line.includes(id)),
+  };
+  console.log(
+    `Very first start: the app's main thread was busy for ${firstStart.busy} ms at a stretch` +
+      (firstStart.late ? ', and Android gave up waiting for it after 2 s.' : '.'),
+  );
   adb('shell', 'am', 'force-stop', id);
 }
+
+/** What openOnce saw, for the table on the run's page. */
+let firstStart;
 
 /**
  * Puts the APK on the emulator unless it is there already (or `fresh`), and saves the snapshot
@@ -734,6 +753,7 @@ async function main() {
         }
       }
       if (result.cut) await quiet.clean();
+      if (firstStart && !results.length) result.firstStart = firstStart;
       results.push(result);
       fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 1));
       for (const line of result.retried) console.log(`      ${result.name}: ${line}`);
