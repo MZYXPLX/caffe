@@ -8,12 +8,14 @@ import {
   TUESDAY_BOARDS_EVENT,
   WOMENS_READING_EVENT,
 } from '../../invented';
-import { setLocation, setTimeOfDay } from '../actions';
+import { playSignedOut, setLocation, setTimeOfDay } from '../actions';
 import { simCommunities } from '../communitySource';
+import { setConnection } from '../connection';
 import { answerAsTeam } from '../rules/communityRequests';
 import { loadWorld, updateWorld } from '../store';
 import { worldNow } from '../counter';
-import type { CommunitiesPart, SimRsvp } from '../types';
+import type { CommunitiesPart, SimCommunityEvent, SimRsvp } from '../types';
+import { setMyVerification } from '../verificationSource';
 import {
   board as anyBoard,
   fresh,
@@ -126,6 +128,27 @@ const joinedNothing = () =>
     rsvps: p.rsvps.filter((r) => r.userId !== ME),
   }));
 
+/** Events that their organisers called off: tonight's, or every one to come. */
+const calledOff = (which: (event: SimCommunityEvent, now: Date) => boolean) =>
+  change((p) => {
+    const now = new Date(p.startedAt);
+    return {
+      events: p.events.map((e) =>
+        new Date(e.startsAt) > now && which(e, now)
+          ? {
+              ...e,
+              status: 'cancelled' as const,
+              cancelledAt: now.toISOString(),
+              cancelledBy: 'p:zara',
+              cancelReason: 'The café has a private booking.',
+            }
+          : e,
+      ),
+    };
+  });
+const tonight = (event: SimCommunityEvent, now: Date) =>
+  new Date(event.startsAt).toDateString() === now.toDateString();
+
 /** What the boards of asking for a community have filled in. */
 const CHESS = {
   name: 'Gulberg Chess Nights',
@@ -221,6 +244,39 @@ export const COMMUNITIES_SECTIONS: BoardSection[] = [
         pathname: '/communities/report',
         params: { kind: 'community', id: MARGIN_NOTES, at: fresh() },
       })),
+    ],
+  },
+  {
+    title: 'The Communities tab, its other states',
+    note: 'The same Tuesday at 5 pm. For 12.28 set the text to its largest.',
+    boards: [
+      board('12.22 Communities tab: not verified', () => setMyVerification({}), tab),
+      board(
+        '12.22 Communities tab: not verified, nothing joined',
+        async () => {
+          await joinedNothing();
+          await setMyVerification({});
+        },
+        tab,
+      ),
+      board(
+        '12.22 Communities tab: our team is checking',
+        () => setMyVerification({ state: 'waiting', saysWoman: true }),
+        tab,
+      ),
+      board('12.22 Communities tab: signed out', playSignedOut, tab),
+      board('12.23 Communities tab: nothing on tonight', () => calledOff(tonight), tab),
+      board('12.23 Communities tab: no event planned', () => calledOff(() => true), tab),
+      board('12.27 Communities tab at 360 px wide', none, tab),
+      board('12.28 Communities tab at 360 px with the largest text', none, tab),
+      board('12.1 Communities tab: location off', () => setLocation({ kind: 'off' }), tab),
+      board('12.1 Communities tab: no internet, a saved copy', () => setConnection('offline'), tab),
+      board(
+        '12.1 Communities tab: no internet, nothing saved',
+        () => setConnection('nothingSaved'),
+        tab,
+      ),
+      board('12.1 Communities tab: loading', () => setConnection('slowFirst'), tab),
     ],
   },
   {

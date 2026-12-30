@@ -27,5 +27,8 @@ appId: app.thecommotion.staging
     element: 'Hosted by .* · 26 members'
 - runFlow: back.yaml
 - extendedWaitUntil:
-    visible: {id: communities-none}
+    visible: {id: communities}
     timeout: 15000
+- scrollUntilVisible:
+    element: {id: communities-none}
+    direction: UP

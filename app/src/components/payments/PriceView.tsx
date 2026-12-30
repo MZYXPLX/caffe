@@ -1,5 +1,5 @@
-// The price of an event that is already sent to the café or confirmed (D127). A change is for new
-// places only: whoever holds one keeps what they accepted.
+// The price of an event (D127): before it is posted, as a step of the form, and of one that is there. A
+// change is for new places only: whoever holds one keeps what they accepted.
 import { Info } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -8,15 +8,68 @@ import type { OrganiserEvent, PriceTerms } from '../../data';
 import { AskSheet } from '../communities/parts';
 import { ErrorLine } from '../ErrorLine';
 import { eventLine } from '../organiser/ManageEventView';
-import { Notice, OrganiserScreen, Segments } from '../organiser/parts';
+import { Notice, OrganiserScreen, Segments, useStepBack } from '../organiser/parts';
 import { Button, Heading, Text } from '../ui';
+import { TERMS_PROBLEM } from './copy';
 import { SheetButtons, styles } from './parts';
 import { PriceFields, usePriceDraft } from './PriceFields';
+
+/**
+ * The price before the event is posted: it goes out with the event or not at all. What is typed is kept by
+ * the form, so that leaving this step loses nothing.
+ */
+export function NewEventPriceView({
+  price,
+  set,
+  repeats,
+  onBack,
+  onUse,
+  onFree,
+}: {
+  price: ReturnType<typeof usePriceDraft>;
+  /** There is a price on the form already. */
+  set: boolean;
+  repeats: boolean;
+  onBack: () => void;
+  onUse: (terms: PriceTerms) => void;
+  onFree: () => void;
+}) {
+  useStepBack(onBack);
+  return (
+    <OrganiserScreen testID="new-event-price" top={{ onBack, title: 'Post an event' }}>
+      <Heading accessibilityRole="header">Price</Heading>
+      <Notice icon={Info}>
+        {`People pay you before the event and send a screenshot. You say if it arrived.${
+          repeats ? ' The price is the same for the whole run.' : ''
+        }`}
+      </Notice>
+      <PriceFields draft={price.draft} onChange={price.setDraft} problem={price.problem} />
+      <View style={styles.stack}>
+        {/* Here too: the field that is wrong can be far up. */}
+        {price.problem ? (
+          <Text variant="small" color="danger" accessibilityRole="alert" testID="price-problem">
+            {`The price is not ready. ${TERMS_PROBLEM[price.problem]}`}
+          </Text>
+        ) : null}
+        <Button
+          label="Use this price"
+          onPress={() => {
+            const ready = price.ready();
+            if (ready) onUse(ready);
+          }}
+          testID="price-use"
+        />
+        {set ? (
+          <Button label="Make it free" variant="secondary" onPress={onFree} testID="price-none" />
+        ) : null}
+      </View>
+    </OrganiserScreen>
+  );
+}
 
 export function PriceView({
   event,
   terms,
-  draft = null,
   mayCharge,
   busy = false,
   error = null,
@@ -26,8 +79,6 @@ export function PriceView({
 }: {
   event: OrganiserEvent;
   terms: PriceTerms | null;
-  /** What was written with the event and is not saved yet. */
-  draft?: PriceTerms | null;
   /** False: our team has not switched on prices for this organiser. */
   mayCharge: boolean;
   busy?: boolean;
@@ -36,7 +87,7 @@ export function PriceView({
   onSave: (terms: PriceTerms, wholeRun: boolean) => void;
   onFree: (wholeRun: boolean) => void;
 }) {
-  const price = usePriceDraft(draft ?? terms);
+  const price = usePriceDraft(terms);
   const [scope, setScope] = useState<'one' | 'rest'>('one');
   const [asking, setAsking] = useState(false);
   const repeats = event.repeat !== undefined && event.repeat !== 'none';
