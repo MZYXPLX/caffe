@@ -150,15 +150,15 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
     ],
   },
   {
-    title: 'Profile and notifications',
+    title: 'Settings and notifications',
     boards: [
-      board('7.3 Profile and settings', none, () => profile()),
+      board('7.3 Settings', none, () => profile()),
       // The push switches, and the question about them, once pushes work (D111).
       ...(PUSHES_WORK
-        ? [board('7.3 Profile, notifications off on the phone', phoneOff, () => profile())]
+        ? [board('7.3 Settings, notifications off on the phone', phoneOff, () => profile())]
         : []),
       board(
-        '7.4 Profile, a café owner',
+        '7.4 Settings, a café owner',
         () => playAsCustomer(HINA.id),
         () => profile(),
       ),
@@ -168,7 +168,7 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
         () => playAsCustomer(HINA.id),
         () => ({ pathname: '/profile/delete' }),
       ),
-      board('7.3 Profile, add another sign-in', none, () => ({ pathname: '/profile/sign-ins' })),
+      board('7.3 Settings, add another sign-in', none, () => ({ pathname: '/profile/sign-ins' })),
       board('7.6 Delete account, make sure it is you', none, () => ({
         pathname: '/profile/delete/confirm',
       })),

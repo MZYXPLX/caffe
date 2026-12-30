@@ -82,9 +82,9 @@ export const VERIFY_SECTIONS: BoardSection[] = [
         },
         at(),
       ),
-      board('V26 Profile, not verified', stands(), profile),
-      board('V27 Profile, waiting', stands({ state: 'waiting' }), profile),
-      board('V28 Profile, declined', stands({ state: 'declined', declined: DECLINED }), profile),
+      board('V26 Settings, not verified', stands(), profile),
+      board('V27 Settings, waiting', stands({ state: 'waiting' }), profile),
+      board('V28 Settings, declined', stands({ state: 'declined', declined: DECLINED }), profile),
     ],
   },
 ];
