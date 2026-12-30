@@ -201,6 +201,16 @@ describe('9.1: Show my card', () => {
     expect(screen.queryByText('4 of 6')).toBeNull();
   });
 
+  it('draws a smaller café on a short phone, so that the cups stay in view', async () => {
+    const room = () => screen.getByTestId('pass-ground', hidden);
+    await open();
+    expect(room()).toHaveStyle({ minHeight: 156 });
+    await screen.unmount();
+    mockWindow = { ...mockWindow, width: 360, height: 640 };
+    await open();
+    expect(room()).toHaveStyle({ minHeight: 156 * 0.65 });
+  });
+
   it('runs the pink bar down linearly on the UI thread, from where the window is', async () => {
     await open();
     await pass(16);

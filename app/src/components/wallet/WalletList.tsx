@@ -109,32 +109,36 @@ export function WalletList({
         <WalletEmpty cafe={nearest} clock={clock} onCafe={onCafe} onFindCafe={onFindCafe} />
       )}
 
-      {ready && !waits && others.length ? (
-        <View testID="wallet-rewards">
-          {others.map((one, i) => (
-            <Arrive key={one.reward.id} order={i} testID={`arrive-${i}`}>
-              <RewardRow
-                one={one}
-                first={i === 0}
-                now={now}
-                savedAt={savedAt}
-                onOpen={() => onReward(one)}
-              />
-            </Arrive>
-          ))}
-        </View>
-      ) : null}
-      {ready && !waits && rows.length ? (
-        <View testID="wallet-cards">
-          {rows.map((card, i) => (
-            <Arrive
-              key={card.brand.id}
-              order={others.length + i}
-              testID={`arrive-${others.length + i}`}
-            >
-              <CardRow card={card} first={i === 0} onOpen={() => onCard(card)} />
-            </Arrive>
-          ))}
+      {ready && !waits && others.length + rows.length > 0 ? (
+        // One list: the other rewards, then the cards.
+        <View>
+          {others.length ? (
+            <View testID="wallet-rewards">
+              {others.map((one, i) => (
+                <Arrive key={one.reward.id} order={i} testID={`arrive-${i}`}>
+                  <RewardRow
+                    one={one}
+                    first={i === 0}
+                    now={now}
+                    savedAt={savedAt}
+                    onOpen={() => onReward(one)}
+                  />
+                </Arrive>
+              ))}
+            </View>
+          ) : null}
+          {rows.length ? (
+            <View testID="wallet-cards">
+              {rows.map((card, i) => {
+                const place = others.length + i;
+                return (
+                  <Arrive key={card.brand.id} order={place} testID={`arrive-${place}`}>
+                    <CardRow card={card} first={place === 0} onOpen={() => onCard(card)} />
+                  </Arrive>
+                );
+              })}
+            </View>
+          ) : null}
         </View>
       ) : null}
 

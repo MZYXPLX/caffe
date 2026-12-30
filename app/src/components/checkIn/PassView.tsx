@@ -31,8 +31,8 @@ import { passFrame as frame } from './frame';
 import { useLargeText } from '../ui/textScale';
 import { ChangingCode } from './PassCode';
 
-/** The board draws its street 1.35 times the map's size, on a phone 390 wide; smaller under large text. */
-const STREET = { scale: 1.35 / 390, icon: 96, ground: 88 / 112, underLarge: 0.65 };
+/** The board draws its street 1.35 times the map's size, on a phone 390 wide; smaller under large text and on a short phone. */
+const STREET = { scale: 1.35 / 390, icon: 96, ground: 88 / 112, small: 0.65 };
 /** The words over the dimmed code have the tile's room; the line over the frame says it at full size. */
 const ON_CODE_MAX = 1.4;
 
@@ -100,10 +100,10 @@ export function PassView({
   onClose: () => void;
 }) {
   const { expired } = clock;
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const pad = { paddingHorizontal: screenGutter(width) };
-  /** With large text the café is smaller, so that the card under it stays in view. */
-  const size = useLargeText() ? STREET.underLarge : 1;
+  /** With large text or on a short phone the café is smaller, so that the card under it stays in view. */
+  const size = useLargeText() || height < frame.room ? STREET.small : 1;
   // Brighter while a live code shows; back as it expires, closes or the app goes away.
   useBrightScreen(!expired);
   const { cafe, card } = pass;
@@ -127,6 +127,7 @@ export function PassView({
         style={[styles.street, { minHeight: frame.street * size }]}
         onLayout={(event) => setStreetTop(event.nativeEvent.layout.y)}
         pointerEvents="none"
+        testID="pass-ground"
       />
       <View style={[styles.bottom, pad]}>
         {expired ? (
@@ -173,6 +174,7 @@ export function PassStreet({
   top,
   width,
   size,
+  rewardReady = false,
 }: {
   cafe: CheckInPass['cafe'];
   pink: boolean;
@@ -180,6 +182,8 @@ export function PassStreet({
   width: number;
   /** How large the café is against the board's. */
   size: number;
+  /** A reward waits here: its star (10.5). */
+  rewardReady?: boolean;
 }) {
   const [height, setHeight] = useState(0);
   const scale = width * STREET.scale * size;
@@ -210,6 +214,7 @@ export function PassStreet({
           tone={pink ? 'pink' : 'white'}
           closed={false}
           light
+          rewardReady={rewardReady}
           icon={{ width: icon, left: (width - icon) / 2, top: under }}
         />
       ) : null}

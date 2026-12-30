@@ -20,8 +20,8 @@ import {
 import { Button, Text } from '../ui';
 import { useLargeText } from '../ui/textScale';
 
-/** The street gives way to the digits and the button under it. */
-const STREET = 0.75;
+/** The street gives way to the digits and the button under it: more under large text and on a short phone. */
+const STREET = { board: 0.75, underLarge: 0.65, short: 0.5 };
 
 export function RedeemView({
   pass: { card, reward, codeFor },
@@ -37,8 +37,9 @@ export function RedeemView({
   onClose: () => void;
 }) {
   const { expired } = clock;
-  const { width } = useWindowDimensions();
-  const size = useLargeText() ? 0.65 : STREET;
+  const { width, height } = useWindowDimensions();
+  const large = useLargeText();
+  const size = height < frame.room ? STREET.short : large ? STREET.underLarge : STREET.board;
   const [streetTop, setStreetTop] = useState<number | null>(null);
   // Brighter while a live code shows, as on Show my card.
   useBrightScreen(!expired);
@@ -70,6 +71,7 @@ export function RedeemView({
             top={streetTop}
             width={width}
             size={size}
+            rewardReady
           />
         )
       }

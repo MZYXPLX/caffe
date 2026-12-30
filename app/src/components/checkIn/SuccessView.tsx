@@ -20,7 +20,6 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { CheckInVisit } from '../../data';
@@ -30,12 +29,12 @@ import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { haptics } from '../../lib/haptics';
 import { easing, fadeTo, springTo, timeTo } from '../../lib/motion';
 import { useReduceMotion } from '../../lib/useReduceMotion';
-import { BUBBLE } from '../../lib/map/bubbles';
 import { getLabel, REWARD_LIFETIME_DAYS as REWARD_DAYS } from '../../lib/wallet';
 import {
   colors,
   duration,
   moments,
+  punchCup,
   radii,
   screenGutter,
   space,
@@ -44,7 +43,6 @@ import {
 } from '../../theme';
 import { CafeOnGround } from '../cafe/CafeHero';
 import { LotStreets } from '../explore/EmptyLot';
-import { BUBBLE_SHAPE } from '../map/Bubbles';
 import { ScreenScroll } from '../ScreenScroll';
 import {
   Button,
@@ -54,12 +52,11 @@ import {
   MiniPunchRow,
   PressableScale,
   PunchCups,
-  Sparkle,
   Text,
   useLargeText,
 } from '../ui';
-import { Cup } from '../ui/Cup';
 import { CardCount, rewardLine } from './CardCount';
+import { pinHeight, PunchPin } from './PunchPin';
 
 const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
 
@@ -189,8 +186,9 @@ const SCENE = {
   /** The café stands this far down the room over the words, which is at least so tall. */
   down: 0.72,
   least: 250,
-  /** With large text everything is smaller, so that the words stay in view. */
-  underLarge: 0.65,
+  /** With large text, or with more to say on a short phone, everything is smaller: the words stay in view. */
+  small: 0.65,
+  room: 740,
 };
 
 /**
@@ -203,6 +201,7 @@ export function SuccessLayout({
   motion,
   onClose,
   footer,
+  more = false,
   children,
 }: {
   visit: CheckInVisit;
@@ -211,11 +210,13 @@ export function SuccessLayout({
   motion: SuccessMotion;
   onClose: () => void;
   footer: ReactNode;
+  /** More than one line of cups under the words. */
+  more?: boolean;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const size = useLargeText() ? SCENE.underLarge : 1;
+  const { width, height } = useWindowDimensions();
+  const size = useLargeText() || (more && height < SCENE.room) ? SCENE.small : 1;
   const [stage, setStage] = useState<number | null>(null);
   const [page, setPage] = useState(0);
   const pad = { paddingHorizontal: screenGutter(width) };
@@ -280,7 +281,7 @@ function Scene({
   const icon = SCENE.icon * scale;
   const x = width / 2 - SCENE.left * scale;
   const pinWide = SCENE.pinWide * scale;
-  const pinTall = (pinWide * BUBBLE.height) / BUBBLE.width;
+  const pinTall = pinHeight(pinWide);
   return (
     <View
       pointerEvents="none"
@@ -333,28 +334,12 @@ function Pin({
     const from = interpolate(value.value, [0, 1], [moments.sparkleFromScale, 1]);
     return { opacity: value.value, transform: [{ scale: grows ? from : 1 }] };
   });
-  const inside = Math.round(wide * 0.52);
   return (
     <Animated.View
       style={[styles.pin, { left, top, width: wide, height: tall }, arrive]}
       testID={`success-pin-${kind}`}
     >
-      <Svg width={wide} height={tall} viewBox={`0 0 ${BUBBLE.width} ${BUBBLE.height}`}>
-        <Path
-          d={BUBBLE_SHAPE}
-          fill={colors.bg}
-          stroke={colors.pink}
-          strokeWidth={1.5}
-          strokeLinejoin="round"
-        />
-      </Svg>
-      <View style={[styles.pinInside, { height: wide }]}>
-        {kind === 'star' ? (
-          <Sparkle size={Math.round(inside * 0.86)} />
-        ) : (
-          <Cup size={inside} color={colors.pink} full={false} />
-        )}
-      </View>
+      <PunchPin kind={kind} wide={wide} />
     </Animated.View>
   );
 }
@@ -401,6 +386,7 @@ export function SuccessView({
         pin={full ? 'star' : 'cup'}
         motion={motion}
         onClose={onDone}
+        more={land.rest > 0 || land.slots > punchCup.perRow}
         footer={
           full ? (
             <>
@@ -623,13 +609,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     // It grows from its point, at the café.
     transformOrigin: 'bottom',
-  },
-  pinInside: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   page: {
     gap: space[8],

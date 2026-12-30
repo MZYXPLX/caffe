@@ -1,17 +1,18 @@
 // No cards yet (10.2): a real café with a punch card on its street, one line on how a card works, and the way
 // there. No sample card. It goes for good after the first punch, because from then on there is a card.
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { MapCafe } from '../../data';
 import { hoursLine, hoursStatus, walkText } from '../../lib/cafe';
 import { hutTone } from '../../lib/map/cafes';
 import { aReward, itemOf } from '../../lib/wallet';
 import { space } from '../../theme';
+import { PunchPin } from '../checkIn/PunchPin';
 import { HomeScene, SceneLine, ScenePicture } from '../home/HomeScene';
 import { Body, Button, PunchCups, Text } from '../ui';
 
-/** As the first day has it (7.2): the person's own bubble, faint, at the door. */
-const YOU_HERE = { you: 'asking', friend: null, more: 0, spoken: null } as const;
+/** The first punch, faint at the café's door until it is there. On the board, 390 wide. */
+const PIN = { width: 390, left: 232, top: 78, wide: 46.8 };
 const STARTS_HERE = 'Your first card starts here';
 
 /** How a card works, with what this café gives: "a free drink", or in its own words. */
@@ -34,6 +35,7 @@ export function WalletEmpty({
   onFindCafe: () => void;
 }) {
   const slots = cafe?.slots ?? 6;
+  const scale = useWindowDimensions().width / PIN.width;
   return (
     <View style={styles.page} testID="wallet-empty">
       {cafe ? (
@@ -43,7 +45,14 @@ export function WalletEmpty({
             cafe={cafe}
             tone={hutTone(cafe)}
             closed={hoursStatus(cafe, clock) === 'closed'}
-            people={YOU_HERE}
+            pin={
+              <View
+                style={[styles.pin, { left: PIN.left * scale, top: PIN.top * scale }]}
+                testID="wallet-empty-pin"
+              >
+                <PunchPin kind="cup" wide={PIN.wide * scale} />
+              </View>
+            }
             title={STARTS_HERE}
             label={[
               `${STARTS_HERE}, at ${cafe.name}`,
@@ -94,6 +103,10 @@ const styles = StyleSheet.create({
   },
   street: {
     marginTop: space[3],
+  },
+  pin: {
+    position: 'absolute',
+    opacity: 0.75,
   },
   none: {
     height: 240,

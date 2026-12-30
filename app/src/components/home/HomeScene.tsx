@@ -153,6 +153,8 @@ export type HomeSceneProps = {
   rewardReady?: boolean;
   /** Whose bubbles are at the door. */
   people?: DoorPeople | null;
+  /** In place of the bubbles: a pin that its page has placed itself (10.2). */
+  pin?: ReactNode;
   /** The community whose event it is: its mark over the café (7.36). */
   community?: { id: string; name: string };
   size?: SceneSize;
@@ -170,6 +172,7 @@ export function ScenePicture({
   closed = false,
   rewardReady = false,
   people = null,
+  pin = null,
   community,
   size = 'out',
   runsOn = false,
@@ -222,6 +225,7 @@ export function ScenePicture({
             <DoorBubbles people={people} size="scene" />
           </View>
         ) : null}
+        {pin}
       </Appears>
     </View>
   );

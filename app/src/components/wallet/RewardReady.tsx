@@ -36,11 +36,13 @@ const BOARD = { width: 390, words: 470, ground: 330, scale: 1.9, icon: 96, stand
 /** Under the street: the words, the two buttons, and the tabs. On a shorter phone the street gives way. */
 const UNDER = 340;
 const LEAST = 210;
+/** And the line that says why there is no code now. */
+const WHY = 56;
 
 /** Where the café stands on this screen, and where the words begin. */
-export function rewardStreet(width: number, height: number) {
+export function rewardStreet(width: number, height: number, more = 0) {
   const words = Math.round(
-    Math.max(LEAST, Math.min((BOARD.words * width) / BOARD.width, height - UNDER)),
+    Math.max(LEAST, Math.min((BOARD.words * width) / BOARD.width, height - UNDER - more)),
   );
   const scale = (BOARD.scale * words) / BOARD.words;
   const icon = BOARD.icon * scale;
@@ -61,6 +63,7 @@ export function RewardPage({
   title,
   children,
   footer,
+  more = 0,
   onClose,
 }: {
   testID: string;
@@ -70,11 +73,13 @@ export function RewardPage({
   title: string;
   children: ReactNode;
   footer: ReactNode;
+  /** How much taller than usual the foot is. */
+  more?: number;
   onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const at = rewardStreet(width, height);
+  const at = rewardStreet(width, height, more);
   const closed = card.open === false;
   return (
     <View style={styles.screen} testID={testID}>
@@ -169,11 +174,12 @@ export function RewardReady({
       ready={!saved}
       title={rewardHeading(reward.item, brand)}
       onClose={onClose}
+      more={why ? WHY : 0}
       footer={
         <>
           {directions.failed ? <ErrorLine text={DIRECTIONS_ERROR} testID="route-error" /> : null}
           {why ? (
-            <Text variant="small" color="textMuted" style={styles.centred} testID="redeem-off">
+            <Text variant="small" color="textMuted" style={styles.why} testID="redeem-off">
               {why}
             </Text>
           ) : null}
@@ -311,6 +317,11 @@ export const styles = StyleSheet.create({
     marginTop: 'auto',
     paddingTop: space[6],
     gap: space[1],
+  },
+  // Clear of the button under it.
+  why: {
+    marginBottom: space[2],
+    textAlign: 'center',
   },
   get: {
     minHeight: tapTarget.regular,

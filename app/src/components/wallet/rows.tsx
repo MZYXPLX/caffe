@@ -120,7 +120,7 @@ export function CardRow({
       testID="wallet-card"
     >
       <Text weight="semibold">{brand.name}</Text>
-      <MiniPunchRow punches={punches} slots={slots} />
+      <MiniPunchRow punches={punches} slots={slots} oneLine />
       <Text variant="small" color="textMuted" tabular>
         {rule}
       </Text>
