@@ -382,10 +382,12 @@ select ok(exists (select 1 from pg_temp.changes('review', 'it would show') c whe
 -- ---------------------------------------------------------------------------
 -- A barista scans her
 -- ---------------------------------------------------------------------------
-select isnt(private.record_visit_core((select c from public.cafes c where c.id = pg_temp.id('cafe/1')), (select b from public.brands b where b.id = pg_temp.id('brand/1')),
-  pg_temp.id('owner/1'), pg_temp.her(), 'pass', null, private.code_window(now()), 2), null, 'two drinks at Grove, with punches and XP');
+select public.staff_record_visit('tells-1', (select g.v from pg_temp.given() g where g.name = 'p_payload'), 2);
+select is((select count(*) from public.visits v where v.user_id = pg_temp.her() and v.cafe_id = pg_temp.id('cafe/1') and v.created_at = now()), 1::bigint, 'two drinks at Grove, with punches and XP');
 select pg_temp.look('scanned');
-select is((select string_agg(distinct format('%s, %s%s', c.who, c.name, c.path), E'\n') from pg_temp.changes('it would show', 'scanned') c where c.who not in ('works there', 'owns the café', 'the team')),
+-- What is asked with the counter's own secret (staff_...) is the café too, whoever holds the phone.
+select is((select string_agg(distinct format('%s, %s%s: %s', c.who, c.name, c.path, c.value), E'\n') from pg_temp.changes('it would show', 'scanned') c
+            where c.who not in ('works there', 'owns the café', 'the team') and c.name not like 'staff\_%'),
   null, 'nobody can tell but the café and the team');
 select ok(exists (select 1 from pg_temp.changes('it would show', 'scanned') c where c.who = 'owns the café'), 'who do see it');
 

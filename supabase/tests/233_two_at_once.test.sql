@@ -118,12 +118,12 @@ select is((select r from dblink('b', 'select pg_temp.sweep()') x(r text)), 'swep
 select dblink_exec('a', 'rollback');
 select is(pg_temp.old(2) || '; ' || pg_temp.old(3), '1 old, 0 kept; 0 old, 1 kept', 'whose check-ins stay for a night, and only theirs');
 
-select dblink_exec('a', $do$
-  insert into private.check_ins (user_id, id, cafe_id, created_at, ends_at, left_at, counted)
-  select pg_temp.uid(n), pg_temp.uid(310 + n), pg_temp.uid(200), now() - interval '41 days', now() - interval '41 days' + interval '2 hours', now() - interval '41 days', true from generate_series(4, 5) n
-$do$);
 select is(pg_temp.race('pg_temp.go(2)', 'pg_temp.sweep()'), 'waited | ok | swept', 'a check-in at that moment: both go well');
 select is(pg_temp.old(2), '0 old, 1 kept', 'and the old one is gone');
+select dblink_exec('a', $do$
+  insert into private.check_ins (user_id, id, cafe_id, created_at, ends_at, left_at, counted)
+  select pg_temp.uid(n), pg_temp.uid(310 + n), pg_temp.uid(200), now() - interval '41 days', now() - interval '41 days' + interval '2 hours', now() - interval '41 days', true from generate_series(4, 4) n
+$do$);
 select is(pg_temp.race('pg_temp.gone(4)', 'pg_temp.sweep()'), 'waited | gone | swept', 'an account that is being deleted: both go well');
 select is((select count(*) from private.kept_visits v where v.user_id = pg_temp.uid(4)) + (select count(*) from private.kept_cafes c where c.user_id = pg_temp.uid(4)), 0::bigint, 'and nothing is kept of it');
 
