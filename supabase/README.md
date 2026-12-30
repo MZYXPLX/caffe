@@ -523,7 +523,7 @@ Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` a
 | `commotion-daily-open-month` | 19:18 (00:18) | `private.daily_step('open_month')`: this month's season in every city with a live café, and on the last day of a month the next month's too, so the first scans of a month find it there. |
 | `commotion-daily-cafe-scores` | 19:21 (00:21) | `private.daily_step('cafe_scores')`: `private.refresh_cafe_scores()`, because a review weighs less as it ages. |
 | `commotion-daily-old-notifications` | 19:24 (00:24) | `private.daily_step('old_notifications')`: `delete_old_notifications()`, what is older than 30 days. |
-| `commotion-daily-rewards-ending` | 19:27 (00:27) | `private.daily_step('rewards_ending')`: tells each person whose unused reward ends in 7 days, once per reward. |
+| `commotion-daily-rewards-ending` | 7:00 (12:00) | `private.daily_step('rewards_ending')`: tells each person whose unused reward ends in 7 days, once per reward. At noon, because its push goes at once. |
 | `commotion-daily-season-ending` | 19:30 (00:30) | `private.daily_step('season_ending')`: tells each person with XP that the season ends in 2 days, once per season. |
 | `commotion-daily-find-flags` | 19:33 (00:33) | `private.daily_step('find_flags')`: `private.find_flags()`, the patterns looked for once a night for the team's queue (`team_flags()`): one barista and one customer on 5 of the last 7 days, late check-ins at an event, an organiser's colleagues at an event. |
 | `commotion-chat-clean` | 19:38 (00:38) | `private.clean_chats_job()`: `private.clean_chats()`, what of the chats is past its time. In the log as `clean_chats`. |

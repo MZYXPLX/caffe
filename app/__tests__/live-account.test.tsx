@@ -91,8 +91,8 @@ beforeEach(() => {
     {
       id: 12,
       kind: 'reward_ready',
-      title: 'Reward ready at Grove Coffee',
-      body: '1 free drink. Redeem at the counter.',
+      title: 'Your reward is ready at Grove Coffee',
+      body: '1 free drink. Get it at the counter.',
       target: { screen: 'reward', cafeId: CAFE },
       created_at: now,
       read_at: null,
@@ -125,9 +125,9 @@ describe('Notifications (7.8)', () => {
   it('lists what the server told the person, and reads one on a tap', async () => {
     await render(<NotificationsScreen />);
     await settle();
-    expect(screen.getByText('Reward ready at Grove Coffee')).toBeTruthy();
+    expect(screen.getByText('Your reward is ready at Grove Coffee')).toBeTruthy();
     expect(screen.getAllByLabelText(/^Unread/)).toHaveLength(1);
-    await fireEvent.press(screen.getByText('Reward ready at Grove Coffee'));
+    await fireEvent.press(screen.getByText('Your reward is ready at Grove Coffee'));
     await settle();
     expect(calls).toContainEqual(['mark_notification_read', { p_id: 12 }]);
     expect(mockOpen).toHaveBeenCalledWith(expect.stringContaining(CAFE));

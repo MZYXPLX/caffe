@@ -76,22 +76,22 @@ select pg_temp.id('ca', 1), s.id, 'new_cafes', '{"goal": 1}', 'Visit one new caf
 -- A scan and its undo ---------------------------------------------------------------------------
 create temp table made (n integer primary key, visit uuid not null);
 insert into made select 1, pg_temp.rec(1, 2, -1);
-select is(pg_temp.news(1), 'punches | 2 punches added at Quiet Café | 4 more for your reward. | card',
+select is(pg_temp.news(1), 'punches | 2 punches at Quiet Café | 4 more for your reward. | card',
   'a scan that also finishes a challenge tells of its punches alone');
 select is((select p.xp_paid from public.challenge_progress p where p.user_id = pg_temp.uid(1) and p.completed_at is not null), 80,
   'the challenge is finished and paid all the same');
 select is(pg_temp.xp(1), 140, 'two drinks, a first visit and the challenge are counted');
 select public.staff_undo_visit('tok-190', (select m.visit from made m where m.n = 1));
-select is(pg_temp.news(1), 'visit_undone | Visit undone at Quiet Café | 2 punches from that visit were taken off. | card', 'an undo speaks of punches');
+select is(pg_temp.news(1), 'visit_undone | A visit was undone at Quiet Café | 2 punches from that visit were taken off. | card', 'an undo speaks of punches');
 select is(pg_temp.xp(1), 0, 'and takes the XP back without a word');
 insert into made select 2, pg_temp.rec(2, 1, -1);
 select pg_temp.news(2);
 select public.staff_undo_visit('tok-190', (select m.visit from made m where m.n = 2));
-select is(pg_temp.news(2), 'visit_undone | Visit undone at Quiet Café | 1 punch from that visit was taken off. | card', 'one punch');
+select is(pg_temp.news(2), 'visit_undone | A visit was undone at Quiet Café | 1 punch from that visit was taken off. | card', 'one punch');
 insert into made select 3, pg_temp.rec(3, 0, -1, 1);
 select pg_temp.news(3);
 select public.staff_undo_visit('tok-190', (select m.visit from made m where m.n = 3));
-select is(pg_temp.news(3), 'visit_undone | Visit undone at Quiet Café | No punches came with that visit, so none were taken off. | card',
+select is(pg_temp.news(3), 'visit_undone | A visit was undone at Quiet Café | No punches came with that visit, so none were taken off. | card',
   'checked in at an event without a drink: the card, not the leaderboard');
 
 -- Seasons ---------------------------------------------------------------------------------------
@@ -115,7 +115,7 @@ select is(pg_temp.news(4), 'nothing', 'nor that the month ends');
 insert into public.notifications (user_id, kind, title, body, target, source_key) values
   (pg_temp.uid(5), 'challenge', 'Challenge complete', 'Visit one new café. +80 XP added.', '{"screen": "challenges"}', 'challenge:old'),
   (pg_temp.uid(5), 'season', 'October is done. You finished #1', '1,240 XP. A new season has started.', '{"screen": "season", "seasonId": "2026-10"}', 'season:old'),
-  (pg_temp.uid(5), 'reward_ready', 'Reward ready at Quiet Café', '1 free drink. Redeem at the counter.', null, 'reward:old');
+  (pg_temp.uid(5), 'reward_ready', 'Your reward is ready at Quiet Café', '1 free drink. Get it at the counter.', null, 'reward:old');
 select is(pg_temp.reads(5), 'reward_ready', 'old ones about a challenge or a season are not in the list');
 select is(private.badge_count(pg_temp.uid(5)), 1, 'nor on the icon');
 

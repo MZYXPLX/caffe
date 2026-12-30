@@ -49,15 +49,28 @@ export type ShareOrder = {
   until: string;
   drinks: number;
   shared: number;
+  /** 0 once anything of the order was shared: an order is shared once, also when punches are left in it. */
   canShare: number;
 };
 
 /** `person` is null when they left, or when either blocked the other. */
 export type ShareMade = { id: string; person: FriendTag | null; punches: number; at: string };
 
+/**
+ * The payer's card after sharing so many punches, and the rewards that go away with them. `rewardText` is
+ * what one gives, in the café's words: "1 free drink".
+ */
+export type ShareAfter = {
+  punches: number;
+  card: { slots: number; punches: number };
+  loses: { id: string; rewardText: string }[];
+};
+
 export type ShareOptions = ShareOrder & {
   friends: (FriendTag & { canReceive: boolean })[];
   shares: ShareMade[];
+  /** For sharing 1, 2, … `canShare` punches, in that order: empty when nothing can be shared. */
+  after: ShareAfter[];
 };
 
 export type ShareWish = { personId: string; punches: number };
@@ -67,6 +80,7 @@ export type LostReward = { id: string; item: string };
 /** What sharing would do to the payer's own card. */
 export type SharePreview = {
   punches: number;
+  /** Always 0: an order is shared once. */
   canShareAfter: number;
   card: { slots: number; punches: number };
   /** The rewards that go away. */
@@ -79,6 +93,8 @@ export type ShareRefusal =
   | 'undone'
   | 'changed'
   | 'too_late'
+  /** An order is shared once, and this one was. */
+  | 'already_shared'
   | 'not_enough'
   | 'not_friends'
   | 'cannot_receive'
@@ -125,8 +141,8 @@ export type FriendsSource = {
   options(visitId: string): Promise<ShareOptions | null>;
   preview(visitId: string, wishes: ShareWish[]): Promise<ShareAnswer<SharePreview>>;
   /**
-   * `loses`: the rewards the person was told go away. The same `requestId` shares once, however
-   * often it is sent.
+   * `loses`: the rewards the person was told go away (those of `after`). The same `requestId` shares
+   * once, however often it is sent.
    */
   share(
     visitId: string,

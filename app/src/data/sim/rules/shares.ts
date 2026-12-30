@@ -1,5 +1,6 @@
 // Sharing an order's punches with friends, as the server does it (docs/contracts/friends.md). Pure.
-// - One punch a drink, for 24 hours, each once. A perk's punches stay with the payer.
+// - One punch a drink, for 24 hours. A perk's punches stay with the payer.
+// - Once for each order: after one share it is done, also when punches are left in it.
 // - The running card's punches go first, then the newest full card opens and its reward goes away.
 //   A punch in a card whose reward was collected stays.
 // - Only the punch moves: the visit and the XP stay with the payer.
@@ -28,8 +29,9 @@ import {
   takeFromCard,
 } from './cards';
 import { areFriends, friendsOf, tagOf } from './friends';
-import { sendPush } from './inbox';
+import { rewardReadyWords, sendPush } from './inbox';
 import { isBrandStaff, REWARD_LIFE_MS } from './loyalty';
+import { apart } from './pages';
 
 export const SHARE_WITHIN_MS = DAY_MS;
 
@@ -40,12 +42,11 @@ const cafeOf = (cafeId: string) => ({
   name: CITY_CAFES.find((c) => c.id === cafeId)?.name ?? 'the café',
 });
 
-/** How many punches of a visit its payer can still share, whatever the time is. */
+/** How many punches of a visit its payer can share, whatever the time is: none after one share. */
 function leftToShare(loyalty: LoyaltyPart, visit: SimVisit, brand: BrandTerms, now: number) {
-  if (visit.undoneAt !== null) return 0;
-  const shared = sharedOf(loyalty, visit.id);
+  if (visit.undoneAt !== null || sharedOf(loyalty, visit.id) > 0) return 0;
   const own = punchSources(loyalty, visit.userId, brand, now).find((s) => s.visitId === visit.id);
-  return Math.max(0, Math.min(visit.drinks - shared, own ? own.held - own.collected : 0));
+  return Math.max(0, Math.min(visit.drinks, own ? own.held - own.collected : 0));
 }
 
 const sharedOf = (loyalty: LoyaltyPart, visitId: string) =>
@@ -157,6 +158,14 @@ export function shareOptionsOf(
     shares: sharesOf(world.loyalty)
       .filter((s) => s.visitId === visitId)
       .map((s) => ({ id: s.id, person: tagOf(world, s.to), punches: s.punches, at: s.at })),
+    after: Array.from({ length: order.canShare }, (_, i) => {
+      const { punches, opens } = planTake(world.loyalty, me, brand, i + 1, now);
+      return {
+        punches: i + 1,
+        card: { slots: brand.slots, punches },
+        loses: opens.map((r) => ({ id: r.id, rewardText: r.item })),
+      };
+    }),
   };
 }
 
@@ -199,17 +208,17 @@ function planShare(
   const punches = wishes.reduce((sum, w) => sum + w.punches, 0);
   if (punches < 1 || wishes.some((w) => w.punches < 1 || w.personId === me)) return no('refused');
   if (visit.undoneAt !== null) return no('undone');
+  if (sharedOf(loyalty, visit.id) > 0) return no('already_shared');
   if (msOf(visit.at) + SHARE_WITHIN_MS <= now) return no('too_late');
   if (wishes.some((w) => !areFriends(world, me, w.personId))) return no('not_friends');
   if (wishes.some((w) => isBrandStaff(w.personId, brand))) return no('cannot_receive');
-  const left = leftToShare(loyalty, visit, brand, now) - punches;
-  if (left < 0) return no('not_enough');
+  if (punches > leftToShare(loyalty, visit, brand, now)) return no('not_enough');
   const plan = planTake(loyalty, me, brand, punches, now);
   const loses: LostReward[] = plan.opens.map(({ id, item }) => ({ id, item }));
   const card = { slots: brand.slots, punches: plan.punches };
   return {
     ok: true,
-    data: { visit, brand, preview: { punches, canShareAfter: left, card, loses } },
+    data: { visit, brand, preview: { punches, canShareAfter: 0, card, loses } },
   };
 }
 
@@ -283,38 +292,40 @@ export function sharePunches(
     };
     const got = receive({ ...loyalty, seq }, share, brand);
     loyalty = got.loyalty;
-    inbox = sharePushes(inbox, share, got.made, cardOf(loyalty, personId, brand.id)!.punches, now);
+    const after = cardOf(loyalty, personId, brand.id)!.punches;
+    inbox = sharePushes(inbox, share, payerFor(world, share), got.made, after, now);
   }
   return { patch: { loyalty, inbox }, result: done(loyalty, brand) };
 }
 
-/** What the friend is told. The push names nobody: anybody can read it on a locked screen. */
+/** Who the friend reads it is from: nobody by name once either hid or blocked the other. */
+const payerFor = (world: World, { from, to }: SimShare) =>
+  (apart(world, to, from) ? null : tagOf(world, from)?.name) ?? 'A friend';
+
+/** What the friend is told, in the list and on a locked screen. */
 function sharePushes(
   inbox: InboxPart,
   share: SimShare,
+  payer: string,
   made: readonly SimReward[],
   punches: number,
   now: number,
 ): InboxPart {
   const brand = brandById(share.brandId)!;
   const where = cafeOf(share.cafeId).name;
-  const card = `/wallet/${encodeURIComponent(share.cafeId)}`;
   const line = made.length
     ? 'Your card is full. Your reward is ready.'
     : `${brand.slots - punches} more for your reward.`;
+  const sent = `sent you ${punchesText(share.punches)} at ${where}`;
   let next = sendPush(
     inbox,
     {
       userId: share.to,
       kind: 'punch',
-      title: `${punchesText(share.punches)} from a friend at ${where}`,
+      title: `${payer} ${sent}`,
       body: line,
-      list: {
-        from: share.from,
-        title: `shared ${punchesText(share.punches)} with you`,
-        body: `At ${where}. ${line}`,
-      },
-      link: made.length ? `${card}/reward` : card,
+      list: { from: share.from, title: sent, body: line },
+      link: `/wallet/${encodeURIComponent(share.cafeId)}`,
     },
     now,
   );
@@ -324,9 +335,7 @@ function sharePushes(
       {
         userId: share.to,
         kind: 'reward',
-        title: `Reward ready at ${where}`,
-        body: `${brand.rewardItem}. Redeem at the counter.`,
-        link: `${card}/reward`,
+        ...rewardReadyWords(share.cafeId, brand.rewardItem),
         about: reward.id,
       },
       now,
@@ -355,7 +364,7 @@ export function sharesUndonePushes(
           {
             userId: s.to,
             kind: 'undone',
-            title: `Shared punches taken back at ${cafeOf(s.cafeId).name}`,
+            title: `A visit was undone at ${cafeOf(s.cafeId).name}`,
             body: `${punchesText(s.takenBack!)} from a friend went off your card, because the order was undone at the counter.`,
             link: `/wallet/${encodeURIComponent(s.cafeId)}`,
           },
