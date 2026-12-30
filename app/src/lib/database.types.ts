@@ -2263,6 +2263,7 @@ export type Database = {
       my_friend_code: { Args: never; Returns: Json }
       my_friends: { Args: never; Returns: Json }
       my_hangouts: { Args: never; Returns: Json }
+      my_home: { Args: never; Returns: Json }
       my_owner_pin_is_set: { Args: { p_cafe_id: string }; Returns: boolean }
       my_page: { Args: never; Returns: Json }
       my_past_seasons: { Args: { p_city: string }; Returns: Json }

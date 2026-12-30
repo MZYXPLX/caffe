@@ -78,9 +78,9 @@ select is((select count(*) from public.flags f where f.user_id = pg_temp.uid(1))
 -- After 30 days
 -- ---------------------------------------------------------------------------
 delete from private.check_ins;
-select pg_temp.tour(8, now() - interval '30 days', 1, 0), pg_temp.tour(10, now() - interval '30 days 1 second', 1, 0), pg_temp.tour(11, now() - interval '90 days', 3, 5);
+select pg_temp.tour(8, now() - interval '30 days', 1, 0), pg_temp.tour(10, pg_temp.day(30) - interval '1 second', 1, 0), pg_temp.tour(11, now() - interval '90 days', 3, 5);
 select is((select concat_ws(' ', s.step, s.error) from private.daily_step('old_check_ins') s), 'old_check_ins', 'the nightly step goes well');
-select is((select string_agg(right(k.user_id::text, 2), ' ') from private.check_ins k), '08', 'what is older than 30 days is gone, the rest is not');
+select is((select string_agg(right(k.user_id::text, 2), ' ') from private.check_ins k), '08', 'a day that is more than 30 days back is gone, the rest is not');
 
 -- ---------------------------------------------------------------------------
 -- The account goes

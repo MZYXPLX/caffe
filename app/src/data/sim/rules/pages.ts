@@ -102,6 +102,7 @@ function numbersOf(world: World, id: string, now: number) {
   const hosted = events.filter(
     (e) => e.proposedBy === id && eventState(e, now) === 'done' && past(e.startsAt),
   );
+  const beenTo = new Set([...went.map((a) => a.eventId), ...hosted.map((e) => e.id)]);
   const hangouts = world.hangouts.hangouts.filter(
     (h) => (h.by === id || h.guests.includes(id)) && !h.cancelledAt && past(h.startsAt),
   );
@@ -116,18 +117,21 @@ function numbersOf(world: World, id: string, now: number) {
         [...first.values()].filter((at) => dayKey(Date.parse(at)).startsWith(month)).length,
     },
     activities: {
-      events:
-        before.activities.events +
-        new Set([...went.map((a) => a.eventId), ...hosted.map((e) => e.id)]).size,
+      events: before.activities.events + beenTo.size,
       eventsHosted: before.activities.eventsHosted + hosted.length,
       hangouts: before.activities.hangouts + hangouts.length,
       hangoutsHosted: before.activities.hangoutsHosted + hangouts.filter((h) => h.by === id).length,
     },
-    /** How many events of this community they went to. */
+    /** How many of them were this community's. */
     eventsOf: (communityId: string) =>
       (before.communities[communityId] ?? 0) +
-      went.filter((a) => events.some((e) => e.id === a.eventId && e.communityId === communityId))
-        .length,
+      events.filter((e) => e.communityId === communityId && beenTo.has(e.id)).length,
+    /** The tick, a day after the first scan, as the numbers. */
+    scanned:
+      before.coffee.visits > 0 ||
+      world.loyalty.visits.some(
+        (v) => v.userId === id && v.method === 'pass' && !v.undoneAt && past(v.at),
+      ),
   };
 }
 
@@ -135,14 +139,12 @@ function numbersOf(world: World, id: string, now: number) {
 function accountFacts(world: World, id: string, now: number): Facts | null {
   const account = world.auth.accounts.find((a) => a.id === id);
   if (!account) return null;
-  const { eventsOf, coffee, activities } = numbersOf(world, id, now);
+  const { eventsOf, scanned, coffee, activities } = numbersOf(world, id, now);
   const joinedAt = new Date(account.createdAt);
   return {
     name: account.name ?? 'A Commotion member',
     initials: initials(account.name ?? ''),
-    scanned:
-      (world.pages.before[id]?.coffee.visits ?? 0) > 0 ||
-      world.loyalty.visits.some((v) => v.userId === id && v.method === 'pass' && !v.undoneAt),
+    scanned,
     picture: pictureOf(world, id),
     area: areaGroup(account.area),
     city: CITY,
