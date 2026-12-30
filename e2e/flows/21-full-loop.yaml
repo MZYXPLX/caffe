@@ -197,6 +197,9 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: card-detail}
     timeout: 15000
-- assertVisible: 'Punch card, 1 of 8'
+# The page Ayesha left open at the end of her history, on the same phone: the card is above.
+- scrollUntilVisible:
+    element: 'Punch card, 1 of 8'
+    direction: UP
 - scrollUntilVisible:
     element: '1 punch from Ayesha.*'
