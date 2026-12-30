@@ -444,7 +444,7 @@ describe('my places', () => {
     answers.my_challenges = () => no('XX000');
     const home = await liveSource.home().catch((error: unknown) => error);
     expect(home).toMatchObject({
-      nextEvent: { title: 'First chapters', community: 'Reading Room', cafe: { id: CAFE } },
+      event: { title: 'First chapters', community: { name: 'Reading Room' }, cafe: { id: CAFE } },
     });
   });
 });

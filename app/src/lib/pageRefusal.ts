@@ -16,6 +16,8 @@ export function pageRefusal(reason: string): string {
       return 'Your page has three prompts already.';
     case 'six_photos':
       return 'Your page has six photos already.';
+    case 'pile_full':
+      return 'That pile has three photos already.';
     case 'changed':
       return 'Your page changed in the meantime. Try again.';
     case 'removed':

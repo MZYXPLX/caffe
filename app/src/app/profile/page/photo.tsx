@@ -8,7 +8,7 @@ import { PeopleScreen, PeopleTop } from '../../../components/people/parts';
 import { PhotoFrame } from '../../../components/people/PhotoFrame';
 import { ErrorLine } from '../../../components/ErrorLine';
 import { Button, Text } from '../../../components/ui';
-import { peopleData, type ReadyPhoto } from '../../../data';
+import { PAGE_LIMITS, peopleData, useMyPage, type ReadyPhoto } from '../../../data';
 import { cropPhoto } from '../../../lib/cropPhoto';
 import { addPagePhoto } from '../../../lib/pageChanges';
 import { pageRefusal } from '../../../lib/pageRefusal';
@@ -33,6 +33,11 @@ export default function AddPhotoScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const small = photo !== null && !largeEnough(photo);
+  const page = useMyPage();
+  // The first pile with room.
+  const coffees =
+    page.status === 'ready' ? page.data?.photos.filter((p) => p.pile === 'coffee') : [];
+  const pile = (coffees?.length ?? 0) < PAGE_LIMITS.pile ? 'coffee' : 'activities';
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/profile/page' as Href));
 
@@ -60,11 +65,11 @@ export default function AddPhotoScreen() {
     }
     if (from === 'edit') {
       keepPicked(null);
-      void addPagePhoto(ready);
+      void addPagePhoto(ready, pile);
       return back();
     }
     const done = await peopleData()
-      .addPhoto(ready)
+      .addPhoto(ready, pile)
       .catch(() => null);
     setBusy(false);
     if (!done?.ok) {

@@ -26,7 +26,7 @@ import type {
   MapEvent,
   MyMembership,
   MyRsvp,
-  NextEvent,
+  HomeEvent,
   ManagedNeed,
   OrganiserView,
   ReportTarget,
@@ -272,24 +272,27 @@ export function mapEventsOf(world: World, now: number): MapEvent[] {
   });
 }
 
-/** The next event the customer is going to, for Home. */
-export function nextEventOf(world: World, userId: string, now: number): NextEvent | null {
+/** The next event the customer goes to or hosts, for Home. */
+export function homeEventOf(world: World, userId: string, now: number): HomeEvent | null {
   const part = world.communities;
-  const next = cards(
-    world,
-    liveEvents(part, now).filter((e) => rsvpOf(part, e.id, userId)?.status === 'going'),
-    now,
-  )[0];
-  if (!next) return null;
+  const hosts = (e: SimCommunityEvent) => isOrganiser(part, e.communityId, userId);
+  const event = liveEvents(part, now).find(
+    (e) => hosts(e) || rsvpOf(part, e.id, userId)?.status === 'going',
+  );
+  const card = event && eventCardOf(world, event, now);
+  if (!card) return null;
+  const place = cafeById(event.cafeId);
   return {
-    id: next.id,
-    title: next.title,
-    community: next.community.name,
-    communityId: next.community.id,
-    cafe: next.cafe,
-    startsAt: next.startsAt,
-    audience: next.audience,
-    ...(next.dayOnly ? { dayOnly: true, verification: next.verification } : {}),
+    id: card.id,
+    title: card.title,
+    community: { id: card.community.id, name: card.community.name },
+    cafe: card.cafe,
+    place: card.dayOnly || !place ? null : { lat: place.lat, lon: place.lon },
+    startsAt: card.startsAt,
+    endsAt: card.endsAt,
+    audience: card.audience,
+    ...(card.dayOnly ? { dayOnly: true, verification: card.verification } : {}),
+    hosting: hosts(event),
   };
 }
 

@@ -3,7 +3,7 @@
 // or could not be, is here too: Add a photo closes at once and Edit your page shows its tile.
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
-import type { MyPage, PeopleResult, ReadyPhoto } from '../data/types/people';
+import type { MyPage, PeopleResult, PhotoPile, ReadyPhoto } from '../data/types/people';
 import { peopleData } from '../data/usePeople';
 import { isOnline, noInternet, onBackOnline } from './connection';
 import { storedUserId } from './savedSession';
@@ -18,7 +18,11 @@ type Kept = PageChange & {
   /** Whose page: a change never goes to the page of whoever signs in next. */
   who: Promise<string | null>;
 };
-export type PhotoUpload = { photo: ReadyPhoto; status: 'adding' | 'failed' };
+export type PhotoUpload = {
+  photo: ReadyPhoto;
+  pile: PhotoPile;
+  status: 'adding' | 'failed';
+};
 /** Undo for 5 seconds after a photo or a prompt is removed. */
 export type PageUndo = { text: string; change: PageChange };
 type State = {
@@ -89,14 +93,14 @@ async function sendWaiting() {
 }
 onBackOnline(() => void sendWaiting());
 
-export async function addPagePhoto(photo: ReadyPhoto): Promise<void> {
-  const upload: PhotoUpload = { photo, status: 'adding' };
+export async function addPagePhoto(photo: ReadyPhoto, pile: PhotoPile): Promise<void> {
+  const upload: PhotoUpload = { photo, pile, status: 'adding' };
   set({ upload });
   const result = await peopleData()
-    .addPhoto(photo)
+    .addPhoto(photo, pile)
     .catch(() => null);
   if (state.upload !== upload) return;
-  set({ upload: result?.ok ? null : { photo, status: 'failed' } });
+  set({ upload: result?.ok ? null : { photo, pile, status: 'failed' } });
 }
 
 export const offerUndo = (undo: PageUndo | null): void => set({ undo });

@@ -1918,7 +1918,10 @@ export type Database = {
       accept_review_terms: { Args: { p_version: string }; Returns: undefined }
       account_losses: { Args: never; Returns: Json }
       add_friend: { Args: { p_code: string }; Returns: Json }
-      add_page_photo: { Args: { p_path: string }; Returns: Json }
+      add_page_photo: {
+        Args: { p_path: string; p_pile?: string }
+        Returns: Json
+      }
       announcement_reach: { Args: { p_community_id: string }; Returns: Json }
       answer_hangout_request: {
         Args: { p_accept: boolean; p_hangout_id: string; p_person_id: string }
@@ -1938,6 +1941,10 @@ export type Database = {
         Returns: Json
       }
       app_start: { Args: never; Returns: Json }
+      arrange_page_photos: {
+        Args: { p_activities: string[]; p_coffee: string[] }
+        Returns: Json
+      }
       ask_for_card: { Args: { p_cafe_id: string }; Returns: string[] }
       ask_hangout: { Args: { p_hangout_id: string }; Returns: Json }
       block_person: { Args: { p_person_id: string }; Returns: undefined }

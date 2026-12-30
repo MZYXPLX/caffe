@@ -5,7 +5,6 @@ import { readSaved, savedRound, writeSaved } from '../../lib/savedReads';
 import { storedUserId } from '../../lib/savedSession';
 import { withoutPlaces } from '../copies';
 import { mapOrder } from '../../lib/map/cafes';
-import { endOfDay } from '../eventDay';
 import type { DataSource } from '../source';
 import type { CommunitiesTab, CommunityRow, Explore, Home, Wallet, WalletCard } from '../types';
 import { lahoreDays, lahoreTime } from './explore';
@@ -41,13 +40,8 @@ const SINCE: Record<string, (data: never, at: number, now: Date) => unknown> = {
       ...(data.managed ? { managed: rows(data.managed) } : {}),
     };
   },
-  // Home knows only when it starts, or only the day.
-  home(data: Home, _at, now): Home {
-    const next = data.nextEvent;
-    if (!next) return data;
-    const gone = Date.parse(next.dayOnly ? endOfDay(next.startsAt) : next.startsAt);
-    return gone <= now.getTime() ? { ...data, nextEvent: null } : data;
-  },
+  home: (data: Home, _at, now): Home =>
+    data.event && Date.parse(data.event.endsAt) <= now.getTime() ? { ...data, event: null } : data,
 };
 
 /** The phone keeps no long texts (lib/savedReads), so of a big city's map the first cafés: they show first. */

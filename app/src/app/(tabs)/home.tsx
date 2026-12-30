@@ -120,7 +120,7 @@ function Sections({
   links: HomeLinks;
   onFindCafe?: () => void;
 }) {
-  const { nearby, rewards, nextEvent, cards, firstReward } = data;
+  const { nearby, rewards, event, cards, firstReward } = data;
   // Nothing yet and no café known nearby: what a card is (10.2), so Home is not blank.
   const bare = onFindCafe && !nearby && rewards?.length === 0 && !cards.length;
   return (
@@ -130,9 +130,7 @@ function Sections({
         <CheckInSection nearby={nearby} now={now} onCheckIn={() => links.checkIn(nearby.cafe.id)} />
       ) : null}
       {rewards?.length !== 0 ? <RewardsSection rewards={rewards} onOpen={links.wallet} /> : null}
-      {nextEvent ? (
-        <EventSection event={nextEvent} now={now} onOpen={() => links.event(nextEvent.id)} />
-      ) : null}
+      {event ? <EventSection event={event} now={now} onOpen={() => links.event(event.id)} /> : null}
       {cards.length ? (
         <CardsSection
           cards={cards}

@@ -50,7 +50,7 @@ export function PhotoFrame({
       testID="photo-frame"
     >
       {!photo ? (
-        <PhotoFill photo={{ id: 'yours', uri: null }} words="Your photo" />
+        <PhotoFill photo={{ id: 'yours', uri: null, pile: 'coffee' }} words="Your photo" />
       ) : width > 0 ? (
         <Movable key={photo.uri} photo={photo} shape={shape} width={width} onCrop={onCrop} />
       ) : null}

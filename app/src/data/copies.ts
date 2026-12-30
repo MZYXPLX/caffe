@@ -111,6 +111,7 @@ function eventInCopy(all: Record<string, unknown>): Record<string, unknown> | nu
     ...mine,
     title: namesPlace(title, [name, shortName]) ? (by ?? '') : title,
     cafe: dayOnlyCafe(city),
+    ...('place' in all ? { place: null } : {}),
     startsAt: dayOf(startsAt),
     ...(typeof all.endsAt === 'string' ? { endsAt: endOfDay(startsAt) } : {}),
     dayOnly: true,
