@@ -39,6 +39,7 @@ import {
   eventState,
   goingCount,
   isOrganiser,
+  manageLink,
   moveUp,
   personName,
   placesLeft,
@@ -282,7 +283,7 @@ const withRow = (
 
 const payLink = (eventId: string) => `/communities/pay/${eventId}`;
 const listLink = (event: SimCommunityEvent) =>
-  `/organiser/${event.communityId}/event/${event.id}/payments`;
+  `${manageLink(event.communityId, event.id)}/payments`;
 
 const tell = (
   inbox: InboxPart,
@@ -661,7 +662,7 @@ export function sendProof(
                 kind: 'walk_in',
                 title: `${name} is walking in`,
                 body: `${event.title}.`,
-                link: `/communities/event/${eventId}`,
+                link: manageLink(event.communityId, eventId),
               },
               now,
             ),

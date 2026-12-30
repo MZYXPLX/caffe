@@ -2,12 +2,13 @@
 // becomes the shared event button (board 3.7, 12.7).
 import { failedText } from '../../lib/connection';
 import type { EventCard, EventPage, ManagedNeed } from '../../data';
-import { clock, dayMonth, daysBetween, longDay } from '../../lib/dates';
+import { clock, dayMonth, daysBetween, longDay, shortDay } from '../../lib/dates';
 import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
+import { EVENT_TICKETS } from '../../lib/eventTickets';
 import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
-import type { EventButtonState as ButtonLook } from '../ui/EventButton';
-
-const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+import { lahore } from '../../lib/lahore';
+import { rupees } from '../../lib/rupees';
+import type { EventButtonState } from '../ui/EventButton';
 
 /** "9 to 11 pm", or "11 am to 1 pm" across noon. */
 export function timeRange(start: Date, end: Date): string {
@@ -24,7 +25,7 @@ function dayText(start: Date, now: Date): string {
   const days = daysBetween(now, start);
   if (days === 0) return 'today';
   if (days === 1) return 'tomorrow';
-  return `${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
+  return shortDay(start);
 }
 const capital = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
 
@@ -32,44 +33,14 @@ const capital = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
 export function shortWhen(start: Date, now: Date, dayOnly = false): string {
   if (dayOnly) return capital(dayText(start, now));
   const days = daysBetween(now, start);
-  if (days === 0) return `${start.getHours() >= 17 ? 'Tonight' : 'Today'} ${clock(start)}`;
+  if (days === 0) return `${lahore(start).hour >= 17 ? 'Tonight' : 'Today'} ${clock(start)}`;
   if (days === 1) return `Tomorrow ${clock(start)}`;
-  if (days > 1 && days < 7) return `${SHORT_DAYS[start.getDay()]} ${clock(start)}`;
-  return `${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
-}
-
-/** "Next: tonight, 9 pm", "Next: Sat 31 Oct" (12.1). */
-export function nextLine(start: Date, now: Date, dayOnly = false): string {
-  if (dayOnly) return `Next: ${dayText(start, now)}`;
-  const days = daysBetween(now, start);
-  if (days === 0) return `Next: ${start.getHours() >= 17 ? 'tonight' : 'today'}, ${clock(start)}`;
-  if (days === 1) return `Next: tomorrow, ${clock(start)}`;
-  return `Next: ${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
+  if (days > 1 && days < 7) return `${shortDay(start).slice(0, 3)} ${clock(start)}`;
+  return shortDay(start);
 }
 
 /** Whether someone waits in a community you organise: the line is then in the caution colour. */
 export const needsYou = (need: ManagedNeed | undefined): boolean => need !== undefined;
-
-/** The one thing a Managed by you row says (12.15): who waits, then the next event. */
-export function managedLine(need: ManagedNeed | undefined, next: HasDay | null, now: Date): string {
-  if (need?.kind === 'people') {
-    return `${need.count} ${need.count === 1 ? 'person' : 'people'} waiting for your answer`;
-  }
-  if (need) return `${need.cafe} has not answered yet`;
-  if (!next) return 'No event planned';
-  const start = new Date(next.startsAt);
-  if (next.dayOnly) return `Next event: ${dayText(start, now)}`;
-  const days = daysBetween(now, start);
-  const day =
-    days === 0
-      ? start.getHours() >= 17
-        ? 'tonight'
-        : 'today'
-      : days === 1
-        ? 'tomorrow'
-        : `${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
-  return `Next event: ${day}, ${clock(start)}`;
-}
 
 /**
  * "Thu 29 Oct · 9 to 11 pm" on cards; "Thursday 29 Oct · 9 to 11 pm" on the event page. Only the day
@@ -77,7 +48,7 @@ export function managedLine(need: ManagedNeed | undefined, next: HasDay | null, 
  */
 export function whenLine(event: HasDay & Pick<EventCard, 'endsAt'>, long = false): string {
   const start = new Date(event.startsAt);
-  const day = long ? longDay(start) : `${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
+  const day = long ? longDay(start) : shortDay(start);
   if (event.dayOnly) return day;
   return `${day} · ${timeRange(start, new Date(event.endsAt))}`;
 }
@@ -106,10 +77,11 @@ export function weekStatus(event: EventCard): { text: string | null; caution: bo
 
 /**
  * "14 of 20 going · open to all", and the other lines of 12.6, 12.7, 12.12 and 12.13. Null when it is
- * over and nobody counted who came. Without `waitlist` a full event is only full.
+ * over and nobody was counted: the server says 0 of an event where nobody at the door did. Without
+ * `waitlist` a full event is only full.
  */
 export function placesLine(page: EventPage, waitlist = true): string | null {
-  if (page.phase === 'over' && page.attended === null) return null;
+  if (page.phase === 'over' && !page.attended) return null;
   if (page.phase === 'over')
     return `${page.attended} ${page.attended === 1 ? 'person' : 'people'} came`;
   const women = page.audience === 'women' ? 'women only' : null;
@@ -125,12 +97,6 @@ export function placesLine(page: EventPage, waitlist = true): string | null {
   return `${page.going} of ${page.capacity} going · ${who}`;
 }
 
-/** "Zara or Omar"; "Zara, Omar or Sana". */
-export function orList(names: string[]): string {
-  if (names.length <= 1) return names[0] ?? 'The organisers';
-  return `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`;
-}
-
 /** What a refused Going, Cancel, Join or Leave says, by the server's reason. */
 export function refusedText(reason: string): string {
   switch (reason) {
@@ -144,6 +110,8 @@ export function refusedText(reason: string): string {
       return "This event isn't available to you.";
     case 'declined':
       return 'The organisers could not give you a place.';
+    case 'not_going':
+      return 'You have no place at this event any more.';
     case 'no_walk_ins':
       return 'This event takes no walk-ins.';
     case 'not_on':
@@ -158,6 +126,8 @@ export function refusedText(reason: string): string {
       return 'You cannot take places at paid events right now. Write to us.';
     case 'paused':
       return 'The organisers cannot take payments right now. Try again later.';
+    case 'host':
+      return 'You organise this event, so you take no place at it.';
     case 'organiser':
       return 'You organise it, so you cannot leave it here.';
     case 'not_in':
@@ -172,10 +142,12 @@ export function refusedText(reason: string): string {
 }
 
 /**
- * The shared button's look for an event page, or null when the page draws its own line. Without
- * `waitlist` a full event is only full.
+ * Where the person stands with the event (12.7), or null where there is nothing to say: for its hosts
+ * before it, who take no place, and for somebody who sees it and may not come. Without `waitlist` a full
+ * event is only full.
  */
-export function buttonLook(page: EventPage, waitlist = true): ButtonLook | null {
+export function standsAt(page: EventPage, waitlist = true): EventButtonState | null {
+  const { button, mine, community } = page;
   if (page.cancelled) {
     return {
       kind: 'cancelled',
@@ -188,47 +160,62 @@ export function buttonLook(page: EventPage, waitlist = true): ButtonLook | null 
   if (page.phase === 'over') {
     return {
       kind: 'over',
-      attended: page.myAttendance !== null,
+      community: community.name,
+      next: page.next !== null,
+      // Kept for the day XP shows again (D146).
       xp: LEADERBOARD_SHOWN ? page.myAttendance?.xp : undefined,
+      there: !EVENT_TICKETS
+        ? undefined
+        : page.myAttendance
+          ? 'yes'
+          : page.missed
+            ? 'missed'
+            : undefined,
     };
   }
-  if (page.button?.kind === 'walkIn') {
-    return {
-      kind: 'walkIn',
-      placesLeft: page.button.placesLeft,
-      until: clock(new Date(page.endsAt)),
-    };
-  }
-  if (page.button?.kind === 'walkedIn') return { kind: 'walkedIn', near: page.near };
-  if (page.button?.kind === 'pay') return { kind: 'pay', deadline: page.button.deadline };
-  if (page.button?.kind === 'paymentSent') return { kind: 'paymentSent' };
-  if (page.phase === 'now') {
-    if (page.checkedIn) return null;
-    if (page.mine.status === 'going') return { kind: 'now', until: clock(new Date(page.endsAt)) };
-    return null;
-  }
-  const b = page.button;
-  if (!b) return null;
-  switch (b.kind) {
+  const until = clock(new Date(page.endsAt));
+  const on = page.phase === 'now';
+  if (page.organiser) return on ? { kind: 'on', until } : null;
+  const price = page.price ? rupees(page.price.rs) : undefined;
+  // Nobody can pay now, so nobody can take a place: the price above says so (D127).
+  const paused = page.price?.taking === false;
+  switch (button?.kind) {
+    case 'walkIn':
+      return paused
+        ? { kind: 'on', until }
+        : { kind: 'walkIn', placesLeft: button.placesLeft, until, price };
+    case 'walkedIn':
+      return { kind: 'here', until, give: true };
+    case 'pay':
+      return { kind: 'pay', deadline: button.deadline };
+    case 'paymentSent':
+      return { kind: 'paymentSent' };
     case 'going':
-      return { kind: 'open' };
+      return paused ? null : { kind: 'open', price };
     case 'youAreGoing':
-      return { kind: 'going' };
+      return on ? { kind: 'here', until, give: true } : { kind: 'going' };
     case 'joinWaitlist':
       return { kind: 'full', capacity: page.capacity, waitlist };
     case 'onWaitlist':
-      return { kind: 'waitlisted', position: b.position };
+      return { kind: 'waitlisted', position: button.position };
     case 'request':
-      return {
-        kind: 'approval',
-        note:
-          page.audience === 'women'
-            ? 'This event is for women. The organisers approve each request before you are added.'
-            : 'The organisers approve each request before you are added.',
-      };
+      return mine.status === 'declined' ? { kind: 'declined' } : { kind: 'approval' };
     case 'requestSent':
-      return { kind: 'requested', organisers: orList(page.organisers) };
+      return { kind: 'requested' };
     case 'cancelled':
-      return { kind: 'cancelled', by: 'The organisers', date: dayMonth(new Date(page.startsAt)) };
+      return { kind: 'cancelled' };
+    default:
+      if (!on) return null;
+      if (page.checkedIn || mine.status === 'going') return { kind: 'here', until };
+      return {
+        kind: 'on',
+        until,
+        why:
+          page.placesLeft === 0
+            ? 'Every place is taken.'
+            : page.walkIns
+              ? 'You cannot walk in to this event.'
+              : 'This event takes no walk-ins.',
+      };
   }
 }

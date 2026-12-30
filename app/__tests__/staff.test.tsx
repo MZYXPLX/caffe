@@ -8,6 +8,7 @@ import { AuthProvider } from '../src/lib/auth';
 import { counterCopy, saveCounterConfig, type CounterConfig } from '../src/lib/counter';
 import { CounterProvider } from '../src/lib/counterMode';
 import { haptics } from '../src/lib/haptics';
+import { lahoreMoment } from '../src/lib/lahore';
 import {
   addedLine,
   cardCups,
@@ -240,9 +241,9 @@ describe('card preview', () => {
     );
     expect(customerLine('+92 300 ••• 4567', null)).toBe('+92 300 ••• 4567 · new card');
     expect(formatDay('2025-09-03T10:00:00Z', new Date('2026-12-13T10:00:00Z'))).toBe('3 Sep 2025');
-    expect(formatTime(new Date(2026, 11, 13, 20, 14).getTime())).toBe('8:14 pm');
-    expect(formatTime(new Date(2026, 11, 13, 0, 5).getTime())).toBe('12:05 am');
-    expect(formatTime(new Date(2026, 11, 13, 12, 0).getTime())).toBe('12:00 pm');
+    expect(formatTime(lahoreMoment(2026, 11, 13, 20, 14))).toBe('8:14 pm');
+    expect(formatTime(lahoreMoment(2026, 11, 13, 0, 5))).toBe('12:05 am');
+    expect(formatTime(lahoreMoment(2026, 11, 13, 12, 0))).toBe('12:00 pm');
     expect(initials('Ayesha Rana')).toBe('AR');
     expect(initials('Hamza')).toBe('H');
     expect(shortName('Ayesha Rana')).toBe('Ayesha');

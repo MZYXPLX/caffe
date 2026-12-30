@@ -1,0 +1,87 @@
+# The Communities tab (12.1, 12.22, 12.23): tonight's event on the street, open it and come back, find a
+# community by its kind and open its page. Then somebody who is not verified, who gets the day and the area
+# and nothing more, an evening with nothing on, and no event planned at all.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- tapOn: 'Communities'
+- extendedWaitUntil:
+    visible: {id: top-event, text: 'Tonight at Juniper: .* read, open discussion, by Margin Notes, 9 to 11.pm, 14 of 20 going'}
+    timeout: 15000
+- assertNotVisible: {id: top-verify}
+- tapOn: {id: top-event}
+- extendedWaitUntil:
+    visible: {id: event-page}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: top-event}
+    timeout: 15000
+# Later this week, yours, and the others by their kind.
+- scrollUntilVisible:
+    element: {id: later-this-week}
+- scrollUntilVisible:
+    element: {id: your-communities}
+- scrollUntilVisible:
+    element: {id: chip-Writing}
+    centerElement: true
+- tapOn: {id: chip-Writing}
+- scrollUntilVisible:
+    element: {id: discover-second-draft}
+- assertNotVisible: {id: discover-tuesday-boards}
+- tapOn: {id: discover-second-draft}
+- extendedWaitUntil:
+    visible: {id: community-page}
+    timeout: 15000
+- assertVisible: 'Second Draft'
+- assertVisible: {id: join}
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: communities}
+    timeout: 15000
+# Not verified: today and the area, never tonight, the time or the café. The tab is where it was left, so
+# the event on top is above.
+- openLink: caffe://preview?board=12.22
+- extendedWaitUntil:
+    visible: 'Next: today'
+    timeout: 60000
+- scrollUntilVisible:
+    element: {id: top-event}
+    direction: UP
+- assertVisible: {id: top-verify}
+- assertVisible: {id: top-event, text: 'Today in Gulberg.*: .* read, open discussion, by Margin Notes'}
+- assertNotVisible: '.*Tonight.*'
+- assertNotVisible: '.*Juniper.*'
+- assertNotVisible: '.*9 to 11.pm.*'
+- assertNotVisible: '.* going'
+- tapOn: {id: top-verify}
+- extendedWaitUntil:
+    visible: {id: verify-offer}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: top-event}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: later-this-week}
+- assertNotVisible: '.*, [0-9]+.(am|pm).*'
+- scrollUntilVisible:
+    element: {id: top-event}
+    direction: UP
+- tapOn: {id: top-event}
+- extendedWaitUntil:
+    visible: {id: event-locked}
+    timeout: 15000
+# Nothing on tonight: the next one, with its day. Nothing planned: no street, and yours come first.
+- openLink: caffe://preview?board=12.23
+- extendedWaitUntil:
+    visible: {id: top-event}
+    timeout: 60000
+- assertNotVisible: 'Tonight .*|Today .*'
+- assertVisible: {id: top-event, text: '.* at .*: .*, by .*'}
+- openLink: caffe://preview?board=12.23%20Communities%20tab%3A%20no%20event%20planned
+- extendedWaitUntil:
+    visible: {id: your-communities}
+    timeout: 60000
+- assertNotVisible: {id: top-event}
+- assertNotVisible: {id: later-this-week}

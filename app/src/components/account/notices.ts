@@ -83,6 +83,8 @@ export function noticeHref(target: NoticeTarget): string | null {
       return '/verify';
     case 'organiser':
       return `/organiser/${id(target.communityId)}`;
+    case 'organiserEvent':
+      return `/organiser/${id(target.communityId)}/event/${id(target.eventId)}`;
     case 'joinRequests':
       return `/organiser/${id(target.communityId)}/event/${id(target.eventId)}/requests`;
     case 'payment':

@@ -18,6 +18,7 @@ import { eventsFrom, seedWorld } from '../src/data/sim/seed';
 import { windowOf } from '../src/data/sim/time';
 import type { World } from '../src/data/sim/types';
 import type { ListScope } from '../src/data/types';
+import { lahoreMoment } from '../src/lib/lahore';
 
 /** A state of the Explore boards (canvas 3a to 4f, C1a to C1c). */
 export type ExploreState =
@@ -33,9 +34,9 @@ export type ExploreState =
   | 'eventsNone';
 
 /** 5 pm on 15 Dec 2026, as the boards draw it. */
-export const BOARD_START = new Date(2026, 11, 15, 17, 0).getTime();
+export const BOARD_START = lahoreMoment(2026, 11, 15, 17, 0);
 
-const atTime = (hour: number, minute = 0) => new Date(2026, 11, 15, hour, minute).getTime();
+const atTime = (hour: number, minute = 0) => lahoreMoment(2026, 11, 15, hour, minute);
 
 /** The world at 5 pm with Ayesha in Gulberg III, moved to a board's state. */
 export function boardView(state: ExploreState = 'default'): View {

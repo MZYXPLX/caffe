@@ -14,7 +14,7 @@ export function whereText(named: (keyof Words)[], community: string): string[] {
   const lines: string[] = [];
   if (named.includes('title')) {
     lines.push(
-      `Your title says where the event is. People our team has not checked do not see that, so they read "${community}" in its place.`,
+      `Your title says where the event is. People our team has not checked do not see that, so they read "An event by ${community}" in its place.`,
     );
   }
   if (named.includes('description')) {

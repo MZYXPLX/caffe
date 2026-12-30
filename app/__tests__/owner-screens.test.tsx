@@ -9,7 +9,7 @@ import OwnerReviewsScreen from '../src/app/owner/[cafeId]/reviews';
 import OwnerReportScreen from '../src/app/owner/[cafeId]/reviews/[reviewId]/report';
 import ReplyScreen from '../src/app/owner/[cafeId]/reviews/[reviewId]/reply';
 import { getAppEnv } from '../src/lib/appEnv';
-import { currentWorld } from '../src/data/sim/store';
+import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
@@ -189,6 +189,26 @@ describe('14.3 Event request', () => {
     expect(event.status).toBe('confirmed');
     expect(event.perk).toBe('double_punch');
     expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('a request that ran out says that no answer means no', async () => {
+    await show('14.3 Event request', OwnerEventRequestScreen);
+    await act(async () => {
+      updateWorld((world) => ({
+        communities: {
+          ...world.communities,
+          events: world.communities.events.map((e) =>
+            e.id === mockParams.eventId ? { ...e, answerBy: new Date(0).toISOString() } : e,
+          ),
+        },
+      }));
+    });
+    await settle();
+    // The screen can already say it, or says it when the answer is refused.
+    const accept = screen.queryByTestId('request-accept');
+    if (accept) await fireEvent.press(accept);
+    await settle();
+    expect(screen.getByText(/No answer means no\.$/)).toBeOnTheScreen();
   });
 
   it('decline asks for a reason first', async () => {

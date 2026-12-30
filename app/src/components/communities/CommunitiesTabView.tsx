@@ -1,9 +1,8 @@
-// The Communities tab (12.1, and 12.2 before you join one): the ones you organise (12.15, 12.16),
-// this week's events from your communities, yours with their next event, and every other one to
-// discover, filtered by kind. Parts with nothing in them are left out. Someone who organises none
-// has a + to submit theirs, and while that request waits a row in its place (12.19).
-import { Bell, ChevronRight, Plus, Users } from 'lucide-react-native';
-import { useState } from 'react';
+// The Communities tab (docs/LAUNCH-FLOWS.md, flow 14; boards 12.1, 12.2, 12.15, 12.16, 12.19, 12.22, 12.23):
+// where people meet tonight, drawn on the street like a café on the Explore map, and under it calm rows: what
+// needs you, later this week, yours, and the others to discover. A part with nothing in it is left out.
+import { Bell, Plus, Users } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,7 +17,6 @@ import {
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { CommunitiesOutline } from '../outlines/communities';
 import { ReadFailed, SavedLine } from '../states';
-import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
 import { useLargeText } from '../ui/textScale';
 import {
@@ -32,9 +30,10 @@ import {
   PressableScale,
   Text,
 } from '../ui';
-import { managedLine, needsYou, nextLine, shortWhen, weekStatus } from './format';
-import { SectionTitle } from './parts';
 import { WalletTicket } from '../WalletTicket';
+import { needsYou, weekStatus } from './format';
+import { managedWords, nextWords, rowWhen, stillOn } from './tabWords';
+import { TopEvent, type WhereLine } from './TopEvent';
 
 const ALL = 'All';
 const CHIPS = [ALL, ...COMMUNITY_TAGS] as const;
@@ -44,19 +43,23 @@ export type CommunitiesTabViewProps = {
   now: Date;
   onEvent: (id: string) => void;
   onCommunity: (id: string) => void;
-  /** + and "Run a community? Submit it": 12.17. */
+  /** The +: 12.17. */
   onSubmit?: () => void;
   /** The waiting row: 12.20. */
   onRequest?: () => void;
   /** What waits in each community they organise, by id; null until it is read. */
   needs?: Record<string, ManagedNeed> | null;
+  /** "Verify to see where", for somebody who may not know the café (12.22). */
+  onVerify: () => void;
+  /** Not verified, and the team is looking at the video. */
+  checking?: boolean;
   /** The bell. Left out: no bell. */
   onNotifications?: () => void;
-  /** Nobody is signed in and the communities need it: the way to sign in. */
+  /** Nobody is signed in: the way to sign in. */
   onSignIn?: () => void;
 };
 
-/** The word fits beside three icons at 360 wide. The headline under it says it at full size. */
+/** The bar's title grows this far and no more, so the three icons beside it keep their room at 360. */
 const BAR_TITLE_MAX = 1.35;
 
 export function CommunitiesTabView({
@@ -67,14 +70,21 @@ export function CommunitiesTabView({
   onSubmit,
   onRequest,
   needs = null,
+  onVerify,
+  checking = false,
   onNotifications,
   onSignIn,
 }: CommunitiesTabViewProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
+  const pad = { paddingHorizontal: gutter };
   const [tag, setTag] = useState<(typeof CHIPS)[number]>(ALL);
   const tab = loaded.status === 'ready' ? loaded.data : null;
+  const signedOut = tab?.signedIn === false || (loaded.status === 'ready' && !tab);
+  // A copy from yesterday can still have yesterday's event on top.
+  const top = tab?.top && stillOn(tab.top, now) ? tab.top : null;
+  const week = (tab?.week ?? []).filter((event) => stillOn(event, now));
   const discover = (tab?.discover ?? []).filter((r) => tag === ALL || r.tag === tag);
   // An older saved copy has neither the ones they organise nor their request.
   const needed = (r: CommunityRow) => needsYou(needs?.[r.community.id]);
@@ -90,18 +100,30 @@ export function CommunitiesTabView({
     managed.length === 0 &&
     (request === null || (request?.status === 'declined' && request.canSendAgain));
   const joinedNone = tab !== null && tab.mine.length === 0 && managed.length === 0;
+  const locked = [top, ...week].some((event) => event?.verification === 'needed');
+  const nextOf = ({ next }: CommunityRow) => (next && stillOn(next, now) ? next : null);
+
+  /** What stands under an event whose café the person may not know. */
+  const where = (event: EventCard): WhereLine | null =>
+    event.verification !== 'needed'
+      ? null
+      : signedOut
+        ? { words: 'Sign in to see where', onPress: onSignIn }
+        : checking
+          ? { words: 'Our team is checking your video' }
+          : { words: 'Verify to see where', onPress: onVerify };
 
   return (
     <ScreenScroll
       testID="communities"
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + space[2] }]}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
     >
-      <BlockTop />
-      <View style={[styles.topBar, { paddingHorizontal: gutter }]}>
+      <View style={[styles.topBar, pad]}>
         <Icon icon={Users} />
         <Text
           variant="topBar"
-          weight="semibold"
+          weight="regular"
+          accessibilityRole="header"
           style={styles.flex}
           maxFontSizeMultiplier={BAR_TITLE_MAX}
         >
@@ -132,215 +154,238 @@ export function CommunitiesTabView({
           ) : null}
         </View>
       </View>
+      <Text variant="small" color="textMuted" style={pad}>
+        Lahore · groups that meet at cafés
+      </Text>
 
-      <View style={[styles.intro, { paddingHorizontal: gutter }]}>
-        <Heading>Communities</Heading>
-        <Body small color="textMuted">
-          Lahore · groups that meet at cafés
-        </Body>
-      </View>
-
-      {/* No kinds to choose from before there are two to discover. */}
-      {tab && tab.discover.length < 2 && tag === ALL ? null : (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.chips, { paddingHorizontal: gutter }]}
-          accessibilityRole="tablist"
-          accessibilityLabel="Kinds of community"
-        >
-          {CHIPS.map((label) => (
-            <FilterChip
-              key={label}
-              label={label}
-              selected={tag === label}
-              onPress={() => setTag(label)}
-              testID={`chip-${label}`}
-            />
-          ))}
-        </ScrollView>
-      )}
-
+      {loaded.status === 'loading' ? <CommunitiesOutline /> : null}
       <View
         style={[
           styles.body,
-          { paddingHorizontal: gutter },
+          pad,
+          top ? styles.underTop : null,
           loaded.status === 'error' ? styles.fills : null,
         ]}
       >
-        <SavedLine loaded={loaded} what="communities" />
-        {loaded.status === 'error' ? <ReadFailed /> : null}
+        {loaded.status === 'error' ? (
+          <ReadFailed />
+        ) : (
+          <SavedLine loaded={loaded} what="communities" />
+        )}
 
-        {loaded.status === 'ready' && !tab && onSignIn ? (
+        {top ? (
+          // To the screen's edges, past the gutters.
+          <View style={{ marginHorizontal: -gutter }}>
+            <TopEvent event={top} now={now} where={where(top)} onPress={() => onEvent(top.id)} />
+          </View>
+        ) : null}
+
+        {signedOut && onSignIn ? (
           <View style={styles.note} testID="communities-sign-in">
             <Body>Sign in to see the communities and join one.</Body>
             <Button label="Sign in" onPress={onSignIn} />
           </View>
         ) : null}
 
-        {waiting && onRequest ? (
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={`Your request: ${waiting.name}. We are looking at it.`}
-            onPress={onRequest}
-            style={styles.waiting}
-            testID="community-waiting"
-          >
-            <CommunityMark name={waiting.name} size="list" />
-            <View style={styles.words}>
-              <Text weight="semibold">{waiting.name}</Text>
-              <Text variant="small" color="caution">
-                We are looking at it
-              </Text>
-            </View>
-            <Icon icon={ChevronRight} size="inline" color="textMuted" />
-          </PressableScale>
-        ) : null}
-
         {managed.length > 0 ? (
-          <View>
-            <SectionTitle>Managed by you</SectionTitle>
-            <View style={styles.list} testID="managed">
-              {managed.map((row, i) => (
-                <ManagedRow
+          <Section title="Managed by you" testID="managed">
+            {managed.map((row, i) => {
+              // Until what waits is read, "No event planned" would be a guess.
+              const known = needs !== null || row.next !== null;
+              const { text, waits } = managedWords(needs?.[row.community.id], nextOf(row), now);
+              return (
+                <TabRow
                   key={row.community.id}
-                  row={row}
-                  need={needs?.[row.community.id]}
-                  read={needs !== null}
-                  now={now}
-                  divider={i > 0}
+                  mark={row.community}
+                  line={known ? text : null}
+                  waits={waits}
+                  first={i === 0}
                   onPress={() => onCommunity(row.community.id)}
+                  testID={`managed-${row.community.id}`}
                 />
-              ))}
-            </View>
+              );
+            })}
+          </Section>
+        ) : null}
+
+        {waiting && onRequest ? (
+          <Section title="Your request" testID="your-request">
+            <TabRow
+              mark={{ name: waiting.name }}
+              line="We're looking at it"
+              waits
+              first
+              onPress={onRequest}
+              testID="community-waiting"
+            />
+          </Section>
+        ) : null}
+
+        {week.length > 0 ? (
+          <Section title="Later this week" testID="later-this-week">
+            {week.map((event, i) => (
+              <WeekRow
+                key={event.id}
+                event={event}
+                now={now}
+                first={i === 0}
+                onPress={() => onEvent(event.id)}
+              />
+            ))}
+          </Section>
+        ) : null}
+
+        {joinedNone && !signedOut ? (
+          <View style={styles.none} testID="communities-none">
+            <Text weight="semibold">
+              {tab.discover.length
+                ? "You haven't joined a community yet"
+                : 'There are no communities yet'}
+            </Text>
+            <Text variant="small">
+              {!tab.discover.length
+                ? 'New ones show here.'
+                : // The map has no events for somebody who is not verified.
+                  `Join one and its events show here${locked ? '' : ' and on the map'}.`}
+            </Text>
           </View>
         ) : null}
 
-        {joinedNone ? (
-          <View>
-            <View style={styles.note} testID="communities-none">
-              <Body>
-                {tab.discover.length
-                  ? 'You have not joined a community yet. Join one below and its events will show here.'
-                  : 'There are no communities yet. New ones show here.'}
-              </Body>
-            </View>
-            {canSubmit ? (
-              <PressableScale
-                accessibilityRole="button"
-                onPress={onSubmit}
-                style={styles.submitLine}
-                testID="submit-community-line"
+        {tab && tab.mine.length > 0 ? (
+          <Section title="Your communities" testID="your-communities">
+            {tab.mine.map((row, i) => (
+              <TabRow
+                key={row.community.id}
+                mark={row.community}
+                line={nextWords(nextOf(row), now)}
+                first={i === 0}
+                onPress={() => onCommunity(row.community.id)}
+                testID={`mine-${row.community.id}`}
+              />
+            ))}
+          </Section>
+        ) : null}
+
+        {/* "Most visited this month" (12.24) comes here; with nothing joined, after the ones to join. */}
+
+        {tab && tab.discover.length > 0 ? (
+          <Section
+            title={joinedNone ? 'Communities to join' : 'Others to discover'}
+            testID="discover"
+          >
+            {/* No kinds to choose from before there are two to discover. */}
+            {tab.discover.length > 1 || tag !== ALL ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={[styles.chips, { marginHorizontal: -gutter }]}
+                contentContainerStyle={[styles.chipRow, pad]}
+                accessibilityRole="tablist"
+                accessibilityLabel="Kinds of community"
               >
-                <Text variant="small" weight="semibold">
-                  Run a community? Submit it
-                </Text>
-              </PressableScale>
+                {CHIPS.map((label) => (
+                  <FilterChip
+                    key={label}
+                    label={label}
+                    selected={tag === label}
+                    onPress={() => setTag(label)}
+                    testID={`chip-${label}`}
+                  />
+                ))}
+              </ScrollView>
             ) : null}
-          </View>
-        ) : null}
-
-        {tab && tab.week.length > 0 ? (
-          <View>
-            <SectionTitle>This week</SectionTitle>
-            <View style={styles.list} testID="this-week">
-              {tab.week.map((event, i) => (
-                <WeekRow
-                  key={event.id}
-                  event={event}
-                  now={now}
-                  divider={i > 0}
-                  onPress={() => onEvent(event.id)}
-                />
-              ))}
-            </View>
-          </View>
+            {discover.map((row, i) => (
+              <TabRow
+                key={row.community.id}
+                mark={row.community}
+                line={[row.community.kind, row.meetsAt ? `meets at ${row.meetsAt.name}` : null]
+                  .filter(Boolean)
+                  .join(' · ')}
+                first={i === 0}
+                onPress={() => onCommunity(row.community.id)}
+                testID={`discover-${row.community.id}`}
+              />
+            ))}
+            {discover.length === 0 ? (
+              <Body
+                color="textMuted"
+                accessibilityLiveRegion="polite"
+                testID="communities-no-kind"
+                style={styles.noKind}
+              >
+                No other communities of this kind yet.
+              </Body>
+            ) : null}
+          </Section>
         ) : null}
       </View>
-
-      {loaded.status === 'loading' ? <CommunitiesOutline /> : null}
-      {tab && tab.mine.length > 0 ? (
-        <View style={styles.block}>
-          <View style={{ paddingHorizontal: gutter }}>
-            <SectionTitle>Your communities</SectionTitle>
-          </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={[styles.mine, { paddingHorizontal: gutter }]}
-            testID="your-communities"
-          >
-            {tab.mine.map((row) => (
-              <MineCard
-                key={row.community.id}
-                row={row}
-                now={now}
-                onPress={() => onCommunity(row.community.id)}
-              />
-            ))}
-          </ScrollView>
-        </View>
-      ) : null}
-
-      {tab && tag !== ALL && discover.length === 0 ? (
-        <View style={{ paddingHorizontal: gutter }}>
-          <Body color="textMuted" testID="communities-no-kind">
-            No other communities of this kind yet.
-          </Body>
-        </View>
-      ) : null}
-
-      {discover.length > 0 ? (
-        <View style={[styles.block, { paddingHorizontal: gutter }]}>
-          <SectionTitle>Discover</SectionTitle>
-          <View style={styles.discover} testID="discover">
-            {discover.map((row) => (
-              <DiscoverRow
-                key={row.community.id}
-                row={row}
-                onPress={() => onCommunity(row.community.id)}
-              />
-            ))}
-          </View>
-        </View>
-      ) : null}
     </ScreenScroll>
   );
 }
 
-function ManagedRow({
-  row,
-  need,
-  read,
-  now,
-  divider,
-  onPress,
+function Section({
+  title,
+  testID,
+  children,
 }: {
-  row: CommunityRow;
-  need: ManagedNeed | undefined;
-  /** Whether what waits is read: until then "No event planned" would be a guess. */
-  read: boolean;
-  now: Date;
-  divider: boolean;
-  onPress: () => void;
+  title: string;
+  testID: string;
+  children: ReactNode;
 }) {
-  const line = read || row.next ? managedLine(need, row.next, now) : '';
+  return (
+    <View testID={testID}>
+      <Heading level="section" accessibilityRole="header" style={styles.title}>
+        {title}
+      </Heading>
+      {children}
+    </View>
+  );
+}
+
+/** One row: the community's mark and name, a line under it, and what stands at its right. */
+function TabRow({
+  mark,
+  line,
+  waits = false,
+  end,
+  first,
+  label,
+  onPress,
+  testID,
+}: {
+  mark: { id?: string; name: string };
+  /** Null while it is not known. */
+  line: string | null;
+  /** It waits on somebody: the line is in the caution colour. */
+  waits?: boolean;
+  /** With large text it goes under the words, so that these keep the row's width. */
+  end?: ReactNode;
+  first: boolean;
+  /** What a screen reader says, where it is not the name and the line. */
+  label?: string;
+  onPress: () => void;
+  testID: string;
+}) {
+  const large = useLargeText();
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={[row.community.name, line].filter(Boolean).join(', ')}
+      accessibilityLabel={label ?? [mark.name, line].filter(Boolean).join(', ')}
       onPress={onPress}
-      style={[styles.weekRow, divider ? styles.divider : null]}
-      testID={`managed-${row.community.id}`}
+      style={[styles.row, large ? styles.rowLarge : null, first ? null : styles.divided]}
+      testID={testID}
     >
-      <CommunityMark id={row.community.id} name={row.community.name} size="list" />
+      <CommunityMark id={mark.id} name={mark.name} size="list" />
       <View style={styles.words}>
-        <Text weight="semibold">{row.community.name}</Text>
-        <Text variant="small" color={needsYou(need) ? 'caution' : 'textMuted'} tabular>
-          {line}
-        </Text>
+        <Text weight="semibold">{mark.name}</Text>
+        {line === null ? null : (
+          <Text variant="small" color={waits ? 'caution' : 'textMuted'} tabular>
+            {line}
+          </Text>
+        )}
+        {large ? end : null}
       </View>
-      <Icon icon={ChevronRight} size="inline" color="textMuted" />
+      {large ? null : end}
     </PressableScale>
   );
 }
@@ -348,96 +393,40 @@ function ManagedRow({
 function WeekRow({
   event,
   now,
-  divider,
+  first,
   onPress,
 }: {
   event: EventCard;
   now: Date;
-  divider: boolean;
+  first: boolean;
   onPress: () => void;
 }) {
-  const when = `${shortWhen(new Date(event.startsAt), now, event.dayOnly)} · ${event.cafe.shortName}${event.audience === 'women' ? ' · women only' : ''}`;
-  const status = weekStatus(event);
-  // With large text the name wraps in full and the count goes under it.
-  const below = useLargeText();
-  const count =
-    status.text === null ? (
-      <NotYet width={56} height={16} />
-    ) : (
-      <Text variant="small" weight="semibold" tabular color={status.caution ? 'caution' : 'text'}>
-        {status.text}
-      </Text>
-    );
+  const when = rowWhen(event, now);
+  // Not verified: the day and the area, and nothing beside them.
+  const status = event.verification === 'needed' ? null : weekStatus(event);
   return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={[event.community.name, event.title, when, status.text]
-        .filter(Boolean)
-        .join(', ')}
+    <TabRow
+      mark={event.community}
+      line={when}
+      label={[event.community.name, event.title, when, status?.text].filter(Boolean).join(', ')}
+      end={
+        !status ? null : status.text === null ? (
+          <NotYet width={56} height={16} />
+        ) : (
+          <Text
+            variant="small"
+            weight="semibold"
+            tabular
+            color={status.caution ? 'caution' : 'text'}
+          >
+            {status.text}
+          </Text>
+        )
+      }
+      first={first}
       onPress={onPress}
-      style={[styles.weekRow, divider ? styles.divider : null]}
       testID={`week-${event.id}`}
-    >
-      <CommunityMark id={event.community.id} name={event.community.name} size="list" />
-      <View style={styles.words}>
-        <Text weight="semibold">{event.community.name}</Text>
-        <Text variant="small" color="textMuted" tabular>
-          {when}
-        </Text>
-        {below ? count : null}
-      </View>
-      {below ? null : count}
-    </PressableScale>
-  );
-}
-
-function MineCard({ row, now, onPress }: { row: CommunityRow; now: Date; onPress: () => void }) {
-  // With large text the card widens so a name breaks between words, not inside one.
-  const large = useLargeText();
-  const next = row.next
-    ? nextLine(new Date(row.next.startsAt), now, row.next.dayOnly)
-    : 'No event planned yet';
-  return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={`${row.community.name}, ${next}`}
-      onPress={onPress}
-      style={[styles.mineCard, large ? styles.mineCardLarge : null]}
-      testID={`mine-${row.community.id}`}
-    >
-      <CommunityMark id={row.community.id} name={row.community.name} size="list" />
-      <View style={styles.mineWords}>
-        <Heading level="section">{row.community.name}</Heading>
-        <Text variant="label" color="textMuted" tabular>
-          {next}
-        </Text>
-      </View>
-    </PressableScale>
-  );
-}
-
-function DiscoverRow({ row, onPress }: { row: CommunityRow; onPress: () => void }) {
-  const meets = row.meetsAt
-    ? `${row.community.kind} · meets at ${row.meetsAt.name}`
-    : row.community.kind;
-  return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={`${row.community.name}, ${meets}, ${row.often}`}
-      onPress={onPress}
-      style={styles.discoverRow}
-      testID={`discover-${row.community.id}`}
-    >
-      <CommunityMark id={row.community.id} name={row.community.name} size="card" />
-      <View style={styles.words}>
-        <Heading level="section">{row.community.name}</Heading>
-        <Text variant="small">{meets}</Text>
-        <Text variant="small" color="textMuted">
-          {row.often}
-        </Text>
-      </View>
-      <Icon icon={ChevronRight} size="inline" color="textMuted" />
-    </PressableScale>
+    />
   );
 }
 
@@ -450,7 +439,7 @@ export const styles = StyleSheet.create({
     minHeight: tapTarget.regular,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[3],
+    gap: 10,
   },
   flex: {
     flex: 1,
@@ -466,94 +455,57 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  waiting: {
-    padding: space[4],
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    borderRadius: radii.card,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.caution,
-    backgroundColor: colors.surface,
-  },
-  submitLine: {
-    minHeight: tapTarget.regular,
-    alignSelf: 'flex-start',
-    justifyContent: 'center',
-  },
-  intro: {
-    marginTop: space[4],
-    gap: space[1],
-  },
-  chips: {
-    gap: space[2],
-    paddingVertical: space[5],
-  },
   body: {
-    gap: space[6],
+    marginTop: 28,
+    gap: 28,
+  },
+  underTop: {
+    marginTop: space[4],
   },
   // Nothing but the words that it did not load (18.6, 18.9).
   fills: {
     flexGrow: 1,
   },
   note: {
-    gap: space[4],
+    gap: 14,
     padding: space[4],
     borderRadius: radii.card,
     backgroundColor: colors.surface,
   },
-  list: {
-    paddingHorizontal: space[4],
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
+  none: {
+    gap: space[1],
   },
-  weekRow: {
-    minHeight: 72,
-    paddingVertical: space[3],
+  title: {
+    marginBottom: space[1],
+  },
+  row: {
+    minHeight: 68,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[3],
-  },
-  divider: {
+    gap: 14,
     borderTopWidth: borderWidth.hairline,
+    borderTopColor: 'transparent',
+  },
+  rowLarge: {
+    paddingVertical: 14,
+    alignItems: 'flex-start',
+  },
+  divided: {
     borderTopColor: colors.line,
   },
   words: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
   },
-  block: {
-    marginTop: space[6],
+  chips: {
+    flexGrow: 0,
+    marginVertical: space[1],
   },
-  mine: {
-    gap: space[3],
+  chipRow: {
+    gap: space[2],
   },
-  mineCardLarge: {
-    width: 264,
-  },
-  mineCard: {
-    width: 168,
-    minHeight: 128,
-    padding: space[4],
-    justifyContent: 'space-between',
-    gap: space[4],
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
-  },
-  mineWords: {
-    gap: 2,
-  },
-  discover: {
-    gap: space[3],
-  },
-  discoverRow: {
-    minHeight: 88,
-    padding: space[4],
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[4],
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
+  noKind: {
+    paddingVertical: space[3],
   },
 });

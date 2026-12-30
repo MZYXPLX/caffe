@@ -3,85 +3,59 @@ import { useWindowDimensions, View } from 'react-native';
 import { screenGutter } from '../../theme';
 import { styles as page } from '../communities/CommunityPageView';
 import { styles as tab } from '../communities/CommunitiesTabView';
-import { styles as event } from '../communities/EventPageView';
-import { eventIconAt, HEIGHT as SCENE, styles as scene } from '../communities/EventScene';
-import { SectionTitle, styles as parts } from '../communities/parts';
-import { Heading } from '../ui';
+import { EventStreet, eventStreetAt } from '../communities/EventStreet';
+import { SectionTitle } from '../communities/parts';
+import { styles as top } from '../communities/TopEvent';
 import { useLargeText } from '../ui/textScale';
-import {
-  Building,
-  BuildingAt,
-  ButtonPlace,
-  IconPlace,
-  Line,
-  Mark,
-  Outline,
-  Page,
-  Round,
-} from './parts';
+import { Building, ButtonPlace, IconPlace, Line, Mark, Outline, Page } from './parts';
 
 const useGutter = () => ({ paddingHorizontal: screenGutter(useWindowDimensions().width) });
 
-/** A section's title that is not known yet, in the room its heading takes. */
-export const TitlePlace = ({ width }: { width: number }) => (
-  <Line variant="section" width={width} style={parts.section} />
-);
-
-/** The Communities tab (12.1) under its chips: this week, yours, and the rest. */
+/** The Communities tab (12.1) under its bar: the street with no mark on it yet, and the rows. */
 export function CommunitiesOutline() {
   const large = useLargeText();
-  const pad = useGutter();
+  const { width } = useWindowDimensions();
+  const gutter = screenGutter(width);
+  const pad = { paddingHorizontal: gutter };
+  const at = eventStreetAt(width, 'tab', true);
   return (
     <Outline name="communities">
-      <View style={[tab.body, pad]}>
-        <View>
-          <TitlePlace width={92} />
-          <View style={tab.list}>
-            {[0, 1].map((i) => (
-              <View key={i} style={[tab.weekRow, i > 0 ? tab.divider : null]}>
+      <View style={[tab.body, pad, tab.underTop]}>
+        <View style={{ marginHorizontal: -gutter }}>
+          <View style={[top.scene, { minHeight: at.height }]}>
+            <View style={top.event}>
+              <EventStreet cafe={null} community={null} />
+              <View style={[top.words, pad, { marginTop: at.words }, top.end]}>
+                <Line width={132} />
+                <Line variant="code" width="84%" large={2} />
+                <Line variant="small" width="68%" large={2} />
+              </View>
+            </View>
+          </View>
+        </View>
+        {[
+          // Later this week, with who goes at the end of its rows, and your communities.
+          { title: 132, rows: [0, 1, 2, 3], end: true },
+          { title: 158, rows: [0, 1], end: false },
+        ].map(({ title, rows, end }) => (
+          <View key={title}>
+            <Line variant="section" width={title} style={tab.title} />
+            {rows.map((i) => (
+              <View
+                key={i}
+                style={[tab.row, large ? tab.rowLarge : null, i > 0 ? tab.divided : null]}
+              >
                 <Mark size="list" />
                 <View style={tab.words}>
-                  <Line width="74%" />
-                  <Line variant="small" width="88%" />
-                  {large ? <Line variant="small" width={56} /> : null}
+                  <Line width="62%" />
+                  <Line variant="small" width="80%" />
+                  {large && end ? <Line variant="small" width={56} /> : null}
                 </View>
-                {large ? null : <Line variant="small" width={56} />}
+                {!large && end ? <Line variant="small" width={56} /> : null}
               </View>
             ))}
           </View>
-        </View>
-      </View>
-      <View style={tab.block}>
-        <View style={pad}>
-          <TitlePlace width={158} />
-        </View>
-        <View style={[tab.mine, pad, { flexDirection: 'row' }]}>
-          {[0, 1, 2].map((i) => (
-            <View key={i} style={[tab.mineCard, large ? tab.mineCardLarge : null]}>
-              <Mark size="list" />
-              <View style={tab.mineWords}>
-                <Line variant="section" width="86%" />
-                <Line variant="label" width="70%" />
-              </View>
-            </View>
-          ))}
-        </View>
-      </View>
-      <View style={[tab.block, pad]}>
-        <TitlePlace width={84} />
-        <View style={tab.discover}>
-          {[0, 1].map((i) => (
-            <View key={i} style={tab.discoverRow}>
-              <Mark size="card" />
-              <View style={tab.words}>
-                <Line variant="section" width="68%" />
-                <Line variant="small" width="92%" large={2} />
-                <Line variant="small" width="54%" />
-              </View>
-              <IconPlace />
-            </View>
-          ))}
-        </View>
+        ))}
       </View>
     </Outline>
   );
@@ -143,66 +117,6 @@ export function CommunityOutline() {
                 <Line width={24} />
               </View>
             </View>
-          </View>
-        </View>
-      </Page>
-    </Outline>
-  );
-}
-
-/** An event's page (12.5), under its real bar. */
-export function EventOutline() {
-  const large = useLargeText();
-  const pad = useGutter();
-  const { width } = useWindowDimensions();
-  const wide = width - 2 * screenGutter(width);
-  return (
-    <Outline name="the event" fill>
-      <Page>
-        <View style={[event.body, pad]}>
-          <View style={event.head}>
-            <View style={event.community}>
-              <Mark size="map" />
-              <Line variant="small" width="46%" />
-            </View>
-            <Line variant="headline" width="82%" large={2} />
-          </View>
-          <View style={event.card}>
-            <View style={[scene.scene, { width: wide, height: SCENE }]}>
-              <BuildingAt at={eventIconAt(wide)} />
-            </View>
-            <View style={event.rows}>
-              {(['72%', '58%', '64%'] as const).map((words, i) => (
-                <View key={words} style={[parts.infoRow, i > 0 ? parts.divider : null]}>
-                  <IconPlace size="small" />
-                  <Line width={words} large={2} />
-                </View>
-              ))}
-            </View>
-          </View>
-          <Line lines={2} large={4} />
-          <View style={event.who}>
-            <Heading level="section">Who is going</Heading>
-            <View style={event.faces}>
-              {[0, 1, 2].map((i) => (
-                <View key={i} style={i > 0 ? event.faceOverlap : null}>
-                  <Round size={event.face.width} />
-                </View>
-              ))}
-              <View style={[event.flex, event.facesLine]}>
-                <Line variant="small" width="62%" />
-              </View>
-            </View>
-            <View style={large ? event.nameStack : event.nameRow}>
-              <Line variant="label" lines={2} large={3} style={large ? null : event.flex} />
-              <View style={event.showName}>
-                <Line variant="small" width={98} />
-              </View>
-            </View>
-          </View>
-          <View style={event.action}>
-            <ButtonPlace words={52} />
-            <Line variant="small" width="88%" large={2} style={{ alignSelf: 'center' }} />
           </View>
         </View>
       </Page>

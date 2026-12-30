@@ -5,6 +5,8 @@ import { useEffect } from 'react';
 import { AppState, DevSettings, Platform } from 'react-native';
 
 import type { AppEnv } from './appEnv';
+import { dayMonth } from './dates';
+import { formatTime } from './staffCopy';
 
 /** Dev and staging builds with updates switched on. Never production. */
 export function previewUpdatesOn(appEnv: AppEnv): boolean {
@@ -26,15 +28,9 @@ export async function reloadApp(): Promise<void> {
   else await reloadAppAsync();
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** "14 Dec, 3:05 pm", in the phone's time zone. */
-export function formatUpdateTime(date: Date): string {
-  const hours = date.getHours();
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  const half = hours < 12 ? 'am' : 'pm';
-  return `${date.getDate()} ${MONTHS[date.getMonth()]}, ${hours % 12 || 12}:${minutes} ${half}`;
-}
+/** "14 Dec, 3:05 pm". */
+export const formatUpdateTime = (date: Date): string =>
+  `${dayMonth(date)}, ${formatTime(date.getTime())}`;
 
 /** What code is running: a downloaded update's message and date, or the code in the build. */
 export function runningUpdate(): string {

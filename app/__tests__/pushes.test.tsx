@@ -349,6 +349,15 @@ describe('a push about a hangout', () => {
   });
 });
 
+it('a walk-in opens the hosts’ page of the event, and a café’s answer their events', async () => {
+  const walkIn: NoticeTarget = { screen: 'organiserEvent', communityId: 'c1', eventId: 'e1' };
+  await render(app());
+  await arrive({ id: '10', kind: 'walk_in', target: walkIn });
+  await fireEvent.press(screen.getByTestId('push-banner'));
+  expect(mockNavigate).toHaveBeenLastCalledWith('/organiser/c1/event/e1');
+  expect(noticeHref({ screen: 'organiser', communityId: 'c1' })).toBe('/organiser/c1');
+});
+
 it('a kind or a screen from a newer server has a bell and opens nothing', () => {
   expect(noticeLook('later' as NoticeKind)).toBe(noticeLook('team'));
   expect(noticeLook('hangout')).not.toBe(noticeLook('team'));

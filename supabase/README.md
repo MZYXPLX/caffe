@@ -624,7 +624,7 @@ To answer, update both columns. Changing `show_name` alone also counts as an ans
 
 Migrations `20261230100000` to `20261230150000`. The whole of it is in `docs/contracts/events-access.md`; read it before you write a function that touches events.
 
-- **Never say where an event is to somebody who is not verified.** Ask `private.event_access(user, event)`: `full`, `locked` (title, community, day and `private.shown_area(event, access)`: the neighbourhood, or the city when fewer than two active cafés are in it) or `none` (as if there were no such event). Ask `private.may_attend(user, event)` before you give anybody a place.
+- **Never say where an event is to somebody who is not verified.** Ask `private.event_access(user, event)`: `full`, `locked` (title, community, day and `private.shown_area(event, access)`: the neighbourhood where it can mean three active cafés or more, else its group, else the city) or `none` (as if there were no such event). Ask `private.may_attend(user, event)` before you give anybody a place.
 - Read events with `community_events`, `event_page` and `my_events`. Take a walk-in place with `walk_in`.
 - An event is `open` or for `women`. `approval` and `walk_ins` are apart from that.
 
@@ -635,13 +635,13 @@ Migration `20261223100000_event_life.sql`. Its comments give each function's rul
 | Who | Functions |
 |---|---|
 | Anyone signed in | `rsvp_going`, `rsvp_cancel`, `event_button(event_id)`, `my_rsvps()` |
-| Organisers and co-hosts | `organiser_events(community_id)`, `propose_event(...)`, `change_event(event_id, ...)`, `cancel_event(event_id, reason, scope)`, `event_join_requests(event_id)`, `answer_join_request(event_id, user_id, answer)` |
+| Organisers and co-hosts | `organiser_events(community_id)`, `post_event(...)`, `propose_event(...)` for older builds, `change_event(event_id, ...)`, `cancel_event(event_id, reason, scope)`, `event_join_requests(event_id)`, `answer_join_request(event_id, user_id, answer)` |
 | The café's owner, own phone | `owner_event_requests(cafe_id)`, `owner_event_request(event_id)`, `owner_answer_event(event_id, accept, reason)` |
 | An owner's shift on the counter phone | `counter_event_requests(shift_token)`, `counter_event_request(shift_token, event_id)`, `counter_answer_event(shift_token, event_id, accept, reason, perk)`: `perk` is `none` or `double_punch`, saved with an acceptance on every event it accepts; left out, the perk stays as it is |
 | Service role | `lapse_event_requests()` |
 
 - **Refusals** raise with the app's own word for the reason in `DETAIL` (`error.details` in supabase-js), for example `locked` or `not_owner`. The migration lists them by SQLSTATE.
-- **Requests to a café** are rows of `event_requests`, which only admins read. A new time or café for a confirmed event is a request too, and the event stands as it was until the café says yes.
+- **Requests to a café** are rows of `event_requests`, which only admins read. A new time or café for a confirmed event is a request too, and the event stands as it was until the café says yes. Only a café with a punch card is asked: at one without, an event is posted and moved at once and has no row there (`docs/contracts/posting-events.md`).
 - **Lapsing** does not wait for a job: a request past `answer_by` reads as lapsed and cannot be answered. `lapse_event_requests()` only writes it down, every 15 minutes. An event with status `requested` and no open request counts as lapsed.
 - **Every write holds the event's row**, so two taps are counted one after another. The waitlist order is `queued_at`.
 
@@ -753,16 +753,16 @@ select public.create_challenge('Lahore', 'early', '{"goal": 4, "before_minutes":
 Migration `20270119100000_cafe_card.sql`, tests 191 and 192. Every café in the city can be on the map; only some have a punch card. Two columns of `cafes` say so:
 
 - **`status = 'live'`: people can see it.** Map, lists, search, its page, reviews, ranks and popularity, somebody's home neighbourhood, and the place of a hangout.
-- **`has_card`: it has a punch card.** Punches, rewards, staff and owners, counter phones, challenges, seasons and events ask for it as well. `card_since` is the day it got the card: "New" on the map is the first 30 days from then.
+- **`has_card`: it has a punch card.** Punches, rewards, staff and owners, counter phones, challenges and seasons ask for it as well. An event can be at any active café: one with a card is asked, at one without the event is live at once (`docs/contracts/posting-events.md`). `card_since` is the day it got the card: "New" on the map is the first 30 days from then.
 
 `brand_id` may be null without a card; with one the check `cafes_card_needs_brand` asks for it. `card_since` is stamped when the card is given, or when a café with a card goes live for the first time. Give it yourself in the same statement for another date. **A café is added without a card unless `has_card` is true in the insert.**
 
 Without a card:
 
-- A barista, an owner, a counter phone or a role link is refused with `55000 no_card`. An event there is `22023 not_partner`.
+- A barista, an owner, a counter phone or a role link is refused with `55000 no_card`.
 - When a card is taken away, nothing is deleted. The counter phone answers `CF001` and an open shift `CF003`, the owner's area is closed to its owner, and an unused role link reads as withdrawn. All of it works again when the card is back. Cards people hold stay in their wallets, and events that were confirmed stay: cancel those first.
 - `private.names_place` and the check on a hangout's title know the café by its name, its short name and its street. **Join `brands` with a left join wherever a café may have no card:** an inner join gives no row, and then a title that names the café would reach people who may not know the place.
-- `private.area_tells` counts cafés with a card only: events are at those, so any others in the neighbourhood hide nothing.
+- `private.area_tells` counts every café on the map, with a card or without, by the rule of hangouts: events are at all of them.
 
 ## Check in, and friends at a café
 
@@ -844,7 +844,7 @@ select set_config('request.jwt.claims', '{"role": "service_role"}', true);
 select public.team_set_area_group('Cavalry Ground', 'Cantt');
 ```
 
-**Before the launch, and whenever cafés are added or closed: look for a city that stands alone for one or two cafés.** Somebody who may not know where a hangout is reads the city alone when fewer than three cafés stand behind the neighbourhood and its group (`private.hangout_shown_area`). Everybody can work out from the list of cafés which ones those are. With fewer than three of them in a city, "Lahore" says which café it is. This has to find nothing:
+**Before the launch, and whenever cafés are added or closed: look for a city that stands alone for one or two cafés.** Somebody who may not know where a hangout or an event is reads the city alone when fewer than three cafés stand behind the neighbourhood and its group (`private.hangout_shown_area`). Everybody can work out from the list of cafés which ones those are. With fewer than three of them in a city, "Lahore" says which café it is. This has to find nothing:
 
 ```
 select c.city, count(*) from public.cafes c

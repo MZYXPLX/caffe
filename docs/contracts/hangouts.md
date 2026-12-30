@@ -317,7 +317,7 @@ Nothing of this comes back when a suspension or a ban is lifted or an account is
 ## Where it is, for people who are not accepted
 
 - A café gives its own neighbourhood.
-- **The neighbourhood is told only where it can mean three cafés on the map or more.** With fewer, `area` is its group ("Gulberg"), when the neighbourhoods of the group that have fewer than three have three together; else null, the city alone. So one café never stands behind a name. `private.hangout_shown_area` decides it, for planned ones and those on now, at a café and elsewhere, when somebody asks and not when the hangout is saved. The title may not name what the area leaves out.
+- **The neighbourhood is told only where it can mean three cafés on the map or more.** With fewer, `area` is its group ("Gulberg"), when the neighbourhoods of the group that have fewer than three have three together; else null, the city alone. So one café never stands behind a name. `private.hangout_shown_area` decides it, for events too (`events-access.md`), for planned ones and those on now, at a café and elsewhere, when somebody asks and not when the hangout is saved. The title may not name what the area leaves out.
 - For free text it is the neighbourhood of the nearest café on the map, when that is within 3 km; further away only the city; more than 60 km from every one is refused (`22023 point`). It is worked out once, when the hangout is saved, and only the name is given: never a distance, never an order by distance.
 - Whether the place is a café or not is not told either.
 

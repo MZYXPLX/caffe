@@ -3,6 +3,7 @@
 // a board and at which place; people are shown exactly as it returns them. The community board (11.2)
 // is read in ./communityNews and put in the screen's words here.
 import { daysBetween, monthName } from '../../lib/dates';
+import { lahore, lahoreMoment } from '../../lib/lahore';
 import { LEADERBOARD_SHOWN } from '../../lib/leaderboardShown';
 import { initials } from '../../lib/staffCopy';
 import type { TypedSupabaseClient } from '../../lib/supabase';
@@ -82,24 +83,18 @@ export type CommunityBoardJson = {
 /** Phase 1 is Lahore only. */
 export const CITY = 'Lahore';
 
-/**
- * The first moment of a season's month, or of one `after` months on, in the phone's own time, as the
- * screens write dates. Pakistan's midnight would read "31 to 30 Nov" on a phone further west.
- */
+/** The first moment of a season's month, or of one `after` months on. */
 function startOf(season: SeasonId, after = 0): Date {
   const [year, month] = season.split('-').map(Number);
-  return new Date(year!, month! - 1 + after, 1);
+  return new Date(lahoreMoment(year!, month! - 1 + after, 1));
 }
 
 /** "December" for "2026-12"; `after` months on. */
 const monthOf = (season: SeasonId, after = 0) => monthName(startOf(season, after));
 
 /** The season's last minute: "ends 31 Dec". */
-function lastMinute(season: SeasonId): string {
-  const end = startOf(season, 1);
-  end.setMinutes(-1);
-  return end.toISOString();
-}
+const lastMinute = (season: SeasonId): string =>
+  new Date(startOf(season, 1).getTime() - 60_000).toISOString();
 
 const placeOf = ({ rank, name, xp, you, hidden }: PlaceJson): BoardPlace => ({
   rank,
@@ -132,8 +127,10 @@ export function seasonPeopleOf(json: BoardJson, now: Date): SeasonPeople {
   };
 }
 
-const seasonAt = (now: Date): SeasonId =>
-  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+const seasonAt = (now: Date): SeasonId => {
+  const { year, month } = lahore(now);
+  return `${year}-${String(month + 1).padStart(2, '0')}`;
+};
 
 /** 11.2. A city with no such season is that month with nobody on it. */
 export function communityBoardOf(

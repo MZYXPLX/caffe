@@ -33,6 +33,7 @@ import {
 import { hangoutById, tell } from '../src/data/sim/rules/hangouts';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { trackScreen } from '../src/components/states';
+import { lahoreMoment } from '../src/lib/lahore';
 import { colors } from '../src/theme';
 import { find, layOut, type Json, type Phone } from '../testing/layout';
 import { openBoard } from '../testing/world';
@@ -604,7 +605,7 @@ describe('your own', () => {
 });
 
 describe('a café that is closed then', () => {
-  const NOON = new Date(2026, 11, 21, 12).getTime();
+  const NOON = lahoreMoment(2026, 11, 21, 12);
   const cafe = { opens: 9 * 60, closes: 22 * 60 } as MapCafe;
   it.each([
     ['open', 21, cafe, false],
@@ -614,7 +615,7 @@ describe('a café that is closed then', () => {
     // The phone knows today's hours only.
     ['tomorrow, which it does not know', 47, cafe, false],
   ])('is %s', (_, hour, which, closed) => {
-    const at = new Date(2026, 11, 21, hour).getTime();
+    const at = lahoreMoment(2026, 11, 21, hour);
     expect(closedAt(which, at, NOON)).toBe(closed);
   });
 });

@@ -55,8 +55,9 @@ export type NoticeTarget =
   | { screen: 'communityRequest' }
   /** The team's answer to the person's picture and video. */
   | { screen: 'verification' }
-  /** The organiser's own events, or who is asking to join one of them. */
+  /** The organiser's own events, one of them, or who is asking to join it. */
   | { screen: 'organiser'; communityId: string }
+  | { screen: 'organiserEvent'; communityId: string; eventId: string; picture?: string | null }
   | { screen: 'joinRequests'; communityId: string; eventId: string }
   /** The person's own payment at an event, and the organisers' list of them. */
   | { screen: 'payment'; eventId: string }

@@ -187,7 +187,7 @@ select is(pg_temp.news(5), 'nothing', 'the members hear nothing yet');
 select pg_temp.act(20, format('select public.owner_answer_event(%L, true)', r -> 'event_ids' ->> 0)) from asked;
 select is(pg_temp.news(5), (select 'community | Notice Readers has a new event | October read, ' || private.when_text(at) || ', in Notice Area 1. | event' from asked),
   'the café said yes: a member hears of it, once, with the neighbourhood and not the café');
-select is(pg_temp.news(21), 'community | Notice Café 1 accepted October read | It is on your community''s page now. | organiser',
+select is(pg_temp.news(21), 'organiser | Notice Café 1 accepted October read | It is on your community''s page now. | organiser',
   'the organiser, a member too, hears only the answer');
 select isnt(pg_temp.news(22), 'nothing', 'the co-host as well');
 select is(pg_temp.news(20) || pg_temp.news(23), 'nothingnothing', 'the café does not tell itself');
@@ -196,7 +196,7 @@ create temp table refused as
 select pg_temp.act(21, format('select public.propose_event(%L, %L, ''Late one'', %L, %L, 10)',
   pg_temp.id('a1', 1), pg_temp.id('c1', 1), now() + interval '9 days', now() + interval '9 days 2 hours'))::jsonb as r;
 select pg_temp.act(20, format('select public.owner_answer_event(%L, false, %L)', r -> 'event_ids' ->> 0, 'We are closed that evening.')) from refused;
-select is(pg_temp.news(21), 'community | Notice Café 1 declined Late one | We are closed that evening. | organiser', 'declined, with the café''s reason');
+select is(pg_temp.news(21), 'organiser | Notice Café 1 declined Late one | We are closed that evening. | organiser', 'declined, with the café''s reason');
 select is(pg_temp.news(5), 'nothing', 'the members hear nothing of it');
 select pg_temp.news(n) from unnest(array[6, 20, 22, 23]) n;
 
@@ -232,7 +232,7 @@ select is(pg_temp.news(20), (select 'owner | An event request is waiting | Notic
 select is(pg_temp.news(6), 'nothing', 'and no news before the café says yes');
 select pg_temp.act(20, 'select public.owner_answer_event(' || pg_temp.event(2) || ', true)');
 select is(pg_temp.news(6), (select 'event | Small table has moved | It is now ' || private.when_text(at) || ' at Notice Café 1. You keep your place. | event' from moved), 'then everyone going hears it');
-select is(pg_temp.news(21), (select 'community | Notice Café 1 accepted Small table | The new time is ' || private.when_text(at) || '. | organiser' from moved), 'the organiser hears the answer');
+select is(pg_temp.news(21), (select 'organiser | Notice Café 1 accepted Small table | The new time is ' || private.when_text(at) || '. | organiser' from moved), 'the organiser hears the answer');
 select is(pg_temp.news(5), 'nothing', 'someone who cancelled hears nothing');
 select pg_temp.act(21, 'select public.cancel_event(' || pg_temp.event(2) || ', ''The host is ill.'')');
 select is(pg_temp.news(6), 'event | Small table is cancelled | The host is ill. | event', 'cancelled, with the reason');

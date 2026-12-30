@@ -21,7 +21,7 @@ import OrganiserScreen from '../src/app/organiser/[communityId]';
 import AnnounceScreen from '../src/app/organiser/[communityId]/announce';
 import EditPageScreen from '../src/app/organiser/[communityId]/edit';
 import PostedScreen from '../src/app/organiser/[communityId]/posted';
-import ProposeScreen from '../src/app/organiser/[communityId]/propose';
+import PostEventScreen from '../src/app/organiser/[communityId]/post';
 import ManageCafeScreen from '../src/app/owner/[cafeId]';
 import OwnerReviewsScreen from '../src/app/owner/[cafeId]/reviews';
 import WriteReviewScreen from '../src/app/write-review/[id]';
@@ -358,11 +358,11 @@ describe('the owner and the organiser on launch day', () => {
     expect(screen.queryByTestId('filter-noReply')).toBeNull();
   });
 
-  it('has the organiser with no events and 1 member, an event to propose and a page to write on', async () => {
+  it('has the organiser with no events and 1 member, an event to post and a page to write on', async () => {
     await playAsCustomer('hira');
     const screens: Screen[] = [
       OrganiserScreen,
-      ProposeScreen,
+      PostEventScreen,
       CommunityScreen,
       AnnounceScreen,
       PostedScreen,
@@ -384,7 +384,7 @@ describe('the owner and the organiser on launch day', () => {
   });
 
   it('refuses anyone else in words, not with a blank page', async () => {
-    for (const Screen of [ManageCafeScreen, OwnerReviewsScreen, OrganiserScreen, ProposeScreen]) {
+    for (const Screen of [ManageCafeScreen, OwnerReviewsScreen, OrganiserScreen, PostEventScreen]) {
       await show(Screen as Screen, { cafeId: 'grove-coffee', communityId: 'margin-notes' });
       expect(words().join(' ')).toMatch(/owner|organiser/i);
       expect(screen.queryByTestId('owner-events')).toBeNull();
