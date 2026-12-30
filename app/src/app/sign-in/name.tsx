@@ -85,8 +85,8 @@ export default function SignInNameScreen() {
         onChangeText={setName}
         helper={
           LEADERBOARD_SHOWN
-            ? 'You can change it, or hide from the leaderboard, in Profile.'
-            : 'You can change it in Profile.'
+            ? 'You can change it, or hide from the leaderboard, in Settings.'
+            : 'You can change it in Settings.'
         }
         maxLength={NAME_MAX}
         autoFocus

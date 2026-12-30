@@ -12,6 +12,7 @@ import { Body, Button, CodeInput, formatSeconds, Heading, Text } from '../../../
 import { accountData, type DeleteResult } from '../../../data';
 import { useAuth } from '../../../lib/auth';
 import { authCopy } from '../../../lib/authErrors';
+import { useBackName } from '../../../lib/backName';
 import { RESEND_SECONDS, useSecondsLeft, type Wait } from '../../../lib/otp';
 import { formatE164 } from '../../../lib/phone';
 import { space } from '../../../theme';
@@ -29,11 +30,12 @@ const FAILED =
 
 export default function DeleteAccountCodeScreen() {
   const router = useRouter();
+  const backTo = useBackName('Settings');
   return (
     <FormScreen
       testID="delete-account-code"
       street
-      title="Delete account"
+      backTo={backTo}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
     >
       <Heading accessibilityRole="header">Enter the code to delete</Heading>

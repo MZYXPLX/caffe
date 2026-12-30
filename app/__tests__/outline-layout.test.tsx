@@ -138,6 +138,8 @@ const HIGH_AS_DATA = new Map<string, string>(
     'components/hangouts/parts openCard': 'as its last row',
     'components/hangouts/HangoutsTabView open': 'as the cards in it',
     'components/hangouts/HangoutsTabView body': 'as the cards in it',
+    'components/people/PersonPageView first': 'the answer under the name is optional',
+    'components/people/PersonPageView numbers': 'how many cafés were new is left out without any',
     'components/owner/ManageCafeView bar': 'a bar of the chart: its height is the number',
     'components/owner/ManageCafeView barColumn': 'a bar of the chart: its height is the number',
   }),
@@ -148,7 +150,7 @@ const HIGH_WHEN_LARGE = new Map<string, string>(
     'components/explore/RankedRows row': 'a long name takes a line more',
     'components/explore/RankedRows words': 'a long name takes a line more',
     'components/explore/RankedRows nameLine': 'a long name takes a line more',
-    'components/people/PersonPageView band': 'the tick goes under a long name',
+    'components/people/PersonPageView who': 'a long name takes a line more, and the tick another',
     'components/ui/TextField frame': 'only a phone knows how high its text box is',
     'components/ui/TextField wrap': 'as the text box in it',
     'app/profile fields': 'as the text box in it',
@@ -158,7 +160,7 @@ const HIGH_WHEN_LARGE = new Map<string, string>(
 const ONLY_SOMETIMES = new Map<string, string>(
   Object.entries({
     'components/communities/EventPageView perk': 'the café gives a perk',
-    'components/people/PersonPageView shared': 'you are both in a community',
+    'components/people/PersonPageView prompt': 'they answered a prompt',
   }),
 );
 /** Boxes that are not in the same place by themselves. */

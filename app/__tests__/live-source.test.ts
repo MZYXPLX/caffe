@@ -160,7 +160,6 @@ describe('Home', () => {
       customer: { firstName: 'Ayesha', initials: 'A', area: 'Gulberg III' },
       nearby: { cafe: { id: CAFE }, distanceMetres: 0, card: { punches: 1 } },
       cards: [{ cafe: { id: CAFE }, punches: 1, slots: 6 }],
-      firstReward: { cafeName: 'Grove Coffee', punchesAway: 5 },
       event: null,
       newOnes: false,
       challenge: null,
@@ -186,7 +185,6 @@ describe('Home', () => {
       nearby: null,
       rewards: [],
       cards: [{ cafe: { id: CAFE } }],
-      firstReward: null,
     });
   });
 

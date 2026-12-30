@@ -6,7 +6,7 @@ appId: app.thecommotion.staging
 - runFlow: common/home.yaml
 - tapOn: {id: home-profile}
 - extendedWaitUntil:
-    visible: {id: profile}
+    visible: {id: your-page}
     timeout: 15000
 - scrollUntilVisible:
     element: {id: profile-friends}

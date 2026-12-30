@@ -69,6 +69,8 @@ const mockRouter = {
 };
 let mockPathname = '/counter';
 let mockParams: Record<string, string> = {};
+// These screens stand alone here, with no page under them (ways-back.test.tsx has the real router).
+jest.mock('../src/lib/backName', () => ({ useBackName: (otherwise: string) => otherwise }));
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   usePathname: () => mockPathname,

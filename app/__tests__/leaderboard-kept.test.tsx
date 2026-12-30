@@ -89,7 +89,7 @@ it('an event that is over says what being there paid', async () => {
 });
 
 it('Profile can hide a person from it', async () => {
-  await open('7.3 Profile and settings');
+  await open('7.3 Settings');
   await fireEvent.press(await screen.findByTestId('toggle-hide-boards'));
   await act(async () => {});
   const ayesha = currentWorld()!.auth.accounts.find((account) => account.id === 'ayesha')!;

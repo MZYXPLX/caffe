@@ -21,6 +21,7 @@ import { simFriends } from '../src/data/sim/friendsSource';
 import { addFriend, areFriends } from '../src/data/sim/rules/friends';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { setConnection } from '../src/data/sim/connection';
+import { takeAskedCafe, useAskedCafe } from '../src/lib/openCafeOnMap';
 import { colors, space } from '../src/theme';
 import { find, layOut, type Json } from '../testing/layout';
 import { openBoard } from '../testing/world';
@@ -58,10 +59,14 @@ const camera = Camera as unknown as { __setPermission(next?: object): void; __re
 function Stub() {
   return <Text>{`At ${usePathname()}`}</Text>;
 }
+function MapStub() {
+  const asked = useAskedCafe();
+  const path = usePathname();
+  return <Text>{asked ? `The map, asked for ${asked.id}` : `At ${path}`}</Text>;
+}
 const app = {
   _layout: () => <Stack screenOptions={{ headerShown: false, animation: 'none' }} />,
-  explore: Stub,
-  'explore/cafe/[id]': Stub,
+  explore: MapStub,
   'chats/index': Stub,
   'f/[code]': FriendLinkScreen,
   'friends/index': FriendsScreen,
@@ -148,7 +153,8 @@ describe('the list', () => {
     expect(screen.queryByText(/friends since|not checked in|last seen/i)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Open Grove Coffee' }));
     await settle();
-    expect(screen.getByText('At /explore/cafe/grove-coffee')).toBeOnTheScreen();
+    expect(screen.getByText('The map, asked for grove-coffee')).toBeOnTheScreen();
+    await act(async () => takeAskedCafe());
   });
 
   it('leads to the messages, and says how many are new', async () => {

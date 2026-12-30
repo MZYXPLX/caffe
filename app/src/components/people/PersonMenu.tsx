@@ -1,5 +1,5 @@
 // The menu of a person page (7.17): Report and Hide as the board draws them, and Block (D117),
-// which asks once and can be undone from Profile.
+// which asks once and can be undone from Settings.
 import { Ban, EyeOff, Flag, type LucideIcon } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
@@ -92,7 +92,7 @@ export function PersonMenu({
         testID="block-sheet"
       >
         <Body small>
-          {`You and ${first} see nothing of each other: no page, photos, reviews, names or hangouts. ${first} is not told. You can undo it in Profile, under People you blocked.`}
+          {`You and ${first} see nothing of each other: no page, photos, reviews, names or hangouts. ${first} is not told. You can undo it in Settings, under People you blocked.`}
         </Body>
         <Body small testID="block-hangouts">
           {blockAndHangouts(first, hangout)}

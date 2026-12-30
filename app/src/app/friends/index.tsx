@@ -18,6 +18,7 @@ import { ReadFailed } from '../../components/states';
 import { Body, Button, Icon, PressableScale, Text, useLargeText } from '../../components/ui';
 import { friendsData, useFriends, useUnreadChats, type Friend } from '../../data';
 import { useAuth } from '../../lib/auth';
+import { useBackName } from '../../lib/backName';
 import { CHATS_PATH, unreadText } from '../../lib/chats';
 import { failedText } from '../../lib/connection';
 import { FRIENDS_PATH, outFirst } from '../../lib/friends';
@@ -26,14 +27,17 @@ import { borderWidth, colors, space } from '../../theme';
 export default function FriendsScreen() {
   const router = useRouter();
   const { status } = useAuth();
+  const backTo = useBackName('Your page');
   return (
     <PeopleScreen
       testID="friends"
       gap={space[5]}
       top={
         <BackTo
-          page="Profile"
-          onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
+          page={backTo}
+          onBack={() =>
+            router.canGoBack() ? router.back() : router.replace('/profile/page' as Href)
+          }
         />
       }
       bottom={

@@ -219,6 +219,8 @@ const mockRouter = {
   canGoBack: () => true,
 };
 let mockParams: Record<string, string> = {};
+// These screens stand alone here, with no page under them (ways-back.test.tsx has the real router).
+jest.mock('../src/lib/backName', () => ({ useBackName: (otherwise: string) => otherwise }));
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
@@ -265,7 +267,7 @@ const asCustomer = () => {
   owned = [];
 };
 
-describe('the way in, on Profile (7.4)', () => {
+describe('the way in, on Settings (7.4)', () => {
   it('has a row for each café the person owns', async () => {
     owned.push({ id: SECOND, name: 'Grove Model Town' });
     await show(ProfileScreen);

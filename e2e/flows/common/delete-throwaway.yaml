@@ -20,12 +20,9 @@ appId: app.thecommotion.staging
       - tapOn: {id: name-continue}
 - runFlow: verify-not-now.yaml
 - extendedWaitUntil:
-    visible: '.*, (Sana|Mina)\.'
+    visible: '.*, (Sana|Mina)'
     timeout: 15000
-- tapOn: {id: home-profile}
-- extendedWaitUntil:
-    visible: {id: profile-name}
-    timeout: 15000
+- runFlow: settings.yaml
 - runFlow:
     file: near-the-end.yaml
     env: {ID: profile-delete}

@@ -17,7 +17,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTeamMessage } from '../../components/account/parts';
 import { FormScreen } from '../../components/FormScreen';
 import { Body, Button, Card, Heading, Icon, PressableScale, Text } from '../../components/ui';
-import { useAuthIfAny } from '../../lib/auth';
+import { useBackName } from '../../lib/backName';
 import { AND_REWARDS } from '../../lib/xpWords';
 import { borderWidth, colors, space } from '../../theme';
 
@@ -42,7 +42,7 @@ const QUESTIONS: { icon: LucideIcon; question: string; answer: string }[] = [
     icon: Pencil,
     question: 'I want another way to sign in',
     answer:
-      'In Profile, under Sign-in, tap Add another sign-in. Google and Apple then open the same account.',
+      'In Settings, under Your data, tap Add another sign-in. Google and Apple then open the same account.',
   },
 ];
 
@@ -50,15 +50,14 @@ export default function HelpScreen() {
   const router = useRouter();
   const [open, setOpen] = useState<number | null>(0);
   const { message, toast } = useTeamMessage();
-  // Opened from sign-in there is no profile behind it to name.
-  const fromProfile = useAuthIfAny()?.status === 'signedIn';
+  const backTo = useBackName('Explore');
 
   return (
     <View style={styles.screen}>
       <FormScreen
         testID="help"
         street
-        title={fromProfile ? 'Profile' : undefined}
+        backTo={backTo}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/explore' as Href))}
       >
         <Heading accessibilityRole="header">Help</Heading>

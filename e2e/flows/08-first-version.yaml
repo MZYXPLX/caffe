@@ -19,7 +19,7 @@ appId: app.thecommotion.staging
 - tapOn: 'First version'
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home-check-in}
+    visible: {id: 'home-first-.*'}
     timeout: 15000
 # Four tabs, the ticket and the bell. The wallet is no tab, and the Leaderboard is hidden
 # (LEADERBOARD_SHOWN in app/src/lib/firstVersion.ts).
@@ -109,18 +109,11 @@ appId: app.thecommotion.staging
     visible: {id: profile}
     timeout: 15000
 - assertNotVisible: 'Manage.*'
-# Profile has her page, her friends, her name, the switch for showing it, the people she blocked, her
-# data, Delete account and Sign out. Push switches on Android only, no Help, and nothing to hide from.
-# Delete account opens; flow 11 goes through it.
-- assertVisible: {id: profile-page}
-- scrollUntilVisible:
-    element: {id: profile-friends}
+# Settings has her name, the push switches on Android only, the switch for showing her name, the people
+# she blocked, her data, Delete account and Sign out. No Help, and nothing to hide from. Delete account
+# opens; flow 11 goes through it.
 - scrollUntilVisible:
     element: {id: profile-name}
-- scrollUntilVisible:
-    element: {id: toggle-show-name}
-    centerElement: true
-- assertNotVisible: {id: toggle-hide-boards}
 - runFlow:
     when:
       platform: Android
@@ -134,6 +127,10 @@ appId: app.thecommotion.staging
     commands:
       - assertNotVisible: {id: toggle-punches}
       - assertNotVisible: 'Notifications.*'
+- scrollUntilVisible:
+    element: {id: toggle-show-name}
+    centerElement: true
+- assertNotVisible: {id: toggle-hide-boards}
 - scrollUntilVisible:
     element: {id: profile-blocked}
     centerElement: true
@@ -159,6 +156,15 @@ appId: app.thecommotion.staging
     element: {id: sign-out}
 - assertNotVisible: 'Manage.*'
 - assertNotVisible: {id: profile-help}
+# Her page has her friends, and Edit and the gear over it.
+- openLink: caffe://profile/page
+- extendedWaitUntil:
+    visible: {id: your-page-edit}
+    timeout: 15000
+- assertVisible: {id: your-page-settings}
+- scrollUntilVisible:
+    element: {id: profile-friends}
+    centerElement: true
 # A link to a hidden screen lands on Explore: the Leaderboard and what is in it, and Help.
 - runFlow:
     file: common/hidden-link.yaml
@@ -218,7 +224,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home-check-in}
+    visible: {id: 'home-first-.*'}
     timeout: 15000
 - assertVisible: {id: tab-bar}
 # Switched off, the whole app is back, still without the Leaderboard.

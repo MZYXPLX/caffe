@@ -3,7 +3,7 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
-import { PersonCircle } from '../../../components/friends/parts';
+import { ownFace, PersonCircle } from '../../../components/friends/parts';
 import { HangoutView, styles } from '../../../components/hangouts/HangoutView';
 import { NoHangout, SureSheet } from '../../../components/hangouts/parts';
 import { useHangoutAct, useToHangouts } from '../../../components/hangouts/useHangoutAct';
@@ -142,15 +142,11 @@ export default function HangoutScreen() {
   );
 }
 
-/** The person's own photo or initials. */
+/** The person's own picture or initials. */
 function OwnCircle() {
   const own = useOwnPage();
   const page = own.status === 'ready' && own.data?.state === 'open' ? own.data : null;
-  return (
-    <PersonCircle
-      person={{ initials: page?.initials ?? '', photo: page?.photos[0]?.uri ?? null }}
-    />
-  );
+  return <PersonCircle person={ownFace(page)} />;
 }
 
 /** Who hears of it (21.17): the ones going by name, the ones waiting by number. */

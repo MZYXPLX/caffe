@@ -100,14 +100,6 @@ export function homeOf(view: View): Home | null {
 
   const event = homeEventOf(world, userId, now);
 
-  // How far off the very first reward is, until one has been earned.
-  const everRewarded = world.loyalty.rewards.some(
-    (r) => r.userId === userId && r.voidedAt === null,
-  );
-  const closestToReward = [...held].sort(
-    (a, b) => a.brand.slots - a.card.punches - (b.brand.slots - b.card.punches),
-  )[0];
-
   const today = new Date(now);
   const challenge = homeChallengeOf(world, userId, now);
   return {
@@ -126,13 +118,6 @@ export function homeOf(view: View): Home | null {
       friendsOf(world, userId).length === 0 &&
       !world.loyalty.visits.some((v) => v.userId === userId && v.undoneAt === null) &&
       !world.checkIns.checkIns.some((c) => c.userId === userId),
-    firstReward:
-      !everRewarded && closestToReward
-        ? {
-            cafeName: closestToReward.nearest.name,
-            punchesAway: closestToReward.brand.slots - closestToReward.card.punches,
-          }
-        : null,
     challenge,
     challengeCount: challengesUnderWay(world, userId, now),
     suggestion: challenge ? null : suggestionOf(world, userId, now),

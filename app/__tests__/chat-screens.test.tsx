@@ -18,6 +18,7 @@ import { CHATS_SECTIONS } from '../src/data/sim/boards/chats';
 import { setConnection } from '../src/data/sim/connection';
 import { GROUP_CHAT, OMAR_CHAT } from '../src/data/sim/seed/chats';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
+import { takeAskedCafe, useAskedCafe } from '../src/lib/openCafeOnMap';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
@@ -37,6 +38,9 @@ jest.setTimeout(30_000);
 function Stub() {
   return <Text>{`At ${usePathname()}`}</Text>;
 }
+function MapStub() {
+  return <Text>{`The map, asked for ${useAskedCafe()?.id}`}</Text>;
+}
 const app = {
   _layout: () => (
     <>
@@ -45,6 +49,7 @@ const app = {
     </>
   ),
   index: Stub,
+  explore: MapStub,
   'friends/index': FriendsScreen,
   'chats/index': ChatsScreen,
   'chats/[id]': ChatScreen,
@@ -169,6 +174,12 @@ describe('a chat', () => {
     mockOut[OMAR_PAGE] = { cafeId: 'grove-coffee', cafeName: 'Grove Coffee', until: '' };
     await show('7.47 Chat with a friend');
     expect(screen.getByTestId('chat-under')).toHaveTextContent('At Grove Coffee');
+    // Their name still opens their page; the café opens on the map.
+    expect(screen.getByTestId('chat-title').props.accessibilityLabel).toBe('Omar');
+    await fireEvent.press(screen.getByRole('button', { name: 'At Grove Coffee. Opens the café' }));
+    await settle();
+    expect(screen.getByText('The map, asked for grove-coffee')).toBeOnTheScreen();
+    await act(async () => takeAskedCafe());
     delete mockOut[OMAR_PAGE];
   });
 

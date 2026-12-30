@@ -91,7 +91,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 # The counter while the event is on: somebody who is not verified is scanned as anybody is, with no word of
 # that or of the event.
-- openLink: caffe://preview?board=16.3&n=3
+- openLink: caffe://preview?board=16.3%20Scan%20during%20an%20event%2C%20not%20verified
 - extendedWaitUntil:
     visible: {id: scan-result}
     timeout: 60000

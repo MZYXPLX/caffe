@@ -23,17 +23,20 @@ import {
 } from '../../lib/photoCrop';
 import type { PickedPhoto } from '../../lib/pickPhoto';
 import { borderWidth, colors, radii } from '../../theme';
-import { PhotoFill } from './parts';
+import { FramePhoto } from './Polaroid';
 
 export function PhotoFrame({
   photo,
   shape = PHOTO_SHAPE,
+  inPolaroid = false,
   onCrop,
 }: {
   /** Null on the board: a marked placeholder. */
   photo: PickedPhoto | null;
   /** Width over height. */
   shape?: number;
+  /** The polaroid around it is its edge, with square corners. */
+  inPolaroid?: boolean;
   /** The part in the frame, each time a finger lets go. */
   onCrop: (crop: Crop) => void;
 }) {
@@ -46,11 +49,11 @@ export function PhotoFrame({
         photo ? 'Your photo, inside the frame' : 'Your photo, placeholder, inside the frame'
       }
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={[styles.frame, { aspectRatio: shape }]}
+      style={[styles.frame, { aspectRatio: shape }, inPolaroid ? styles.square : null]}
       testID="photo-frame"
     >
       {!photo ? (
-        <PhotoFill photo={{ id: 'yours', uri: null, pile: 'coffee' }} words="Your photo" />
+        <FramePhoto photo={{ uri: null }} words="Your photo" />
       ) : width > 0 ? (
         <Movable key={photo.uri} photo={photo} shape={shape} width={width} onCrop={onCrop} />
       ) : null}
@@ -60,7 +63,7 @@ export function PhotoFrame({
         <View style={[styles.line, styles.upright, { left: '66.66%' }]} />
         <View style={[styles.line, styles.level, { top: '33.33%' }]} />
         <View style={[styles.line, styles.level, { top: '66.66%' }]} />
-        <View style={styles.edge} />
+        {inPolaroid ? null : <View style={styles.edge} />}
       </View>
     </View>
   );
@@ -144,6 +147,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.surfaceInner,
   },
+  square: { borderRadius: 0 },
   hold: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   line: { position: 'absolute', backgroundColor: colors.line },
   upright: { top: 0, bottom: 0, width: borderWidth.hairline },

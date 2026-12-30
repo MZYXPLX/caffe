@@ -35,14 +35,15 @@ function hiraInvite(): string {
   return invite?.id ?? '';
 }
 
-const home = (): BoardRoute => ({ pathname: '/home', tab: true });
+/** From its first moment: at its top, and with the clock the board has set. */
+const home = (): BoardRoute => ({ pathname: '/home', params: { afresh: fresh() }, tab: true });
 
-/** Ayesha is at a café without friends there and has checked in; her friends do not see it. */
-async function hereAt(cafeId: string, clock = minutes(14, 30)) {
+/** Ayesha is at a café without friends there and has checked in; `share`: whether her friends see it. */
+async function hereAt(cafeId: string, share = true) {
   await setLocation({ kind: 'cafe', cafeId });
-  await setTimeOfDay(clock);
+  await setTimeOfDay(minutes(14, 30));
   await friendsAt('', 0);
-  await checkedIn(cafeId, false);
+  await checkedIn(cafeId, share);
 }
 
 /** 7.36: seven in the evening, away from a café, with nobody out. The October read starts at nine. */
@@ -60,6 +61,20 @@ async function readTonight(hosting: boolean) {
       ],
       rsvps: communities.rsvps.filter((r) => r.userId !== AYESHA.id),
     },
+  }));
+}
+
+/** An afternoon away from a café with nobody out and no event: what is left is a reward, or the nearest café. */
+async function nothingOn({ reward }: { reward: boolean }) {
+  await setLocation(SPOT);
+  await setTimeOfDay(minutes(14, 30));
+  await friendsAt('', 0);
+  updateWorld(({ communities, loyalty }) => ({
+    communities: {
+      ...communities,
+      rsvps: communities.rsvps.filter((r) => r.userId !== AYESHA.id),
+    },
+    loyalty: reward ? loyalty : { ...loyalty, rewards: [] },
   }));
 }
 
@@ -190,6 +205,7 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
       board('7.1 Home, a returning customer', none, home),
       board('7.2 Home, the first day', () => playAsCustomer(HIRA.id), home),
       board('7.1 Home, checked in at a café', () => hereAt(GROVE), home),
+      board('7.1 Home, checked in and friends do not see it', () => hereAt(GROVE, false), home),
       board(
         '7.2 Home, somebody new',
         async () => {
@@ -222,18 +238,28 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
       // The map's start place: Grove 4 min, Lantern 9 min, as on the board.
       board('7.1 Home, not near a café', () => setLocation({ kind: 'spot' }), home),
       board('7.1 Home, nobody signed in', signedOut, home),
+      board('7.1 Home, a free drink is ready', () => nothingOn({ reward: true }), home),
+      board('7.1 Home, only the nearest café', () => nothingOn({ reward: false }), home),
+      board(
+        '7.1 Home, location off',
+        async () => {
+          await nothingOn({ reward: false });
+          await setLocation({ kind: 'off' });
+        },
+        home,
+      ),
     ],
   },
   {
-    title: 'Profile and notifications',
+    title: 'Settings and notifications',
     boards: [
-      board('7.3 Profile and settings', none, () => profile()),
+      board('7.3 Settings', none, () => profile()),
       // The push switches, and the question about them, once pushes work (D111).
       ...(PUSHES_WORK
-        ? [board('7.3 Profile, notifications off on the phone', phoneOff, () => profile())]
+        ? [board('7.3 Settings, notifications off on the phone', phoneOff, () => profile())]
         : []),
       board(
-        '7.4 Profile, a café owner',
+        '7.4 Settings, a café owner',
         () => playAsCustomer(HINA.id),
         () => profile(),
       ),
@@ -243,9 +269,13 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
         () => playAsCustomer(HINA.id),
         () => ({ pathname: '/profile/delete' }),
       ),
-      board('7.3 Profile, add another sign-in', none, () => ({ pathname: '/profile/sign-ins' })),
+      board('7.3 Settings, add another sign-in', none, () => ({ pathname: '/profile/sign-ins' })),
       board('7.6 Delete account, make sure it is you', none, () => ({
         pathname: '/profile/delete/confirm',
+      })),
+      board('7.33 Delete account, the sign-in failed', none, () => ({
+        pathname: '/profile/delete/confirm',
+        params: { preview: 'failed' },
       })),
       ...(PHONE_CODES
         ? [

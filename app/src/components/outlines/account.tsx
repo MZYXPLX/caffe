@@ -1,4 +1,4 @@
-import { KeyRound, Plus, Smartphone } from 'lucide-react-native';
+import { Ban, RectangleEllipsis, Smartphone } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
@@ -7,8 +7,7 @@ import { styles as profile } from '../../app/profile';
 import { styles as blocked } from '../../app/profile/blocked';
 import { styles as goes } from '../../app/profile/delete';
 import { styles as confirm } from '../../app/profile/delete/confirm';
-import { useAuth } from '../../lib/auth';
-import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
+import { LEADERBOARD_SHOWN, PUSHES_WORK } from '../../lib/firstVersion';
 import { Group, LinkRow } from '../account/parts';
 import { styles as form } from '../FormScreen';
 import { RowsCard } from '../people/parts';
@@ -35,7 +34,7 @@ export const TogglePlace = ({
 }) => (
   <View style={[toggle.row, divider ? toggle.divider : null]}>
     <View style={toggle.text}>
-      <Text weight="semibold">{label}</Text>
+      <Text>{label}</Text>
       {help ? (
         <Text variant="small" color="textMuted">
           {help}
@@ -103,53 +102,39 @@ const FieldPlace = ({
   </View>
 );
 
-/** The neighbourhood you picked, with its real words. */
+/** The area you picked, with its real words. */
 const HomeAreaPlace = () => (
   <View style={profile.field}>
-    <Text variant="label">Home neighbourhood</Text>
+    <Text variant="small" weight="semibold">
+      Home area
+    </Text>
     <View style={[profile.box, profile.input]}>
       <View style={profile.flex}>
         <Line width={96} />
       </View>
       <IconPlace />
     </View>
-    <Text variant="label" color="textMuted">
-      Used for rankings near you when location is off.
+    <Text variant="small" color="textMuted">
+      Used for cafés near you when location is off.
     </Text>
   </View>
 );
 
-/** The same on the profile itself, while the neighbourhood is still on its way. */
+/** The same in Settings itself, while the area is still on its way. */
 export const HomeAreaOutline = () => (
   <Outline name="your neighbourhood" quiet hold>
     <HomeAreaPlace />
   </Outline>
 );
 
-/** One sign-in, Google's or Apple's, with the address under it. */
-const SignInPlace = ({ divider = false }: { divider?: boolean }) => (
-  <View style={[signIn.row, divider ? signIn.divider : null]}>
+/** One sign-in, Google's or Apple's. */
+const SignInPlace = () => (
+  <View style={signIn.row}>
     <View style={signIn.words}>
       <Line width={56} />
-      <Line variant="label" width="82%" />
     </View>
     <Line variant="label" width={62} />
   </View>
-);
-
-/** How you sign in, on the profile. Most people have one of the two, and can add the other. */
-const SignInsPlace = () => (
-  <Group title="Sign-in" note="With a second one you can still get in if you lose the first.">
-    <SignInPlace divider />
-    <LinkRow icon={Plus} label="Add another sign-in" onPress={nothing} />
-  </Group>
-);
-
-/** The same on the profile itself, while the sign-ins are still on their way. */
-export const SignInsPartOutline = () => (
-  <Outline name="how you sign in" quiet hold>
-    <SignInsPlace />
-  </Outline>
 );
 
 /** Add another sign-in: the one you have, and the button of the other. */
@@ -165,106 +150,75 @@ export const SignInsOutline = () => (
 
 /** Delete account, make sure it is you (7.6): which sign-in it asks for, and the two buttons. */
 export const DeleteConfirmOutline = () => (
-  <Outline name="which sign-in to use" style={{ gap: form.body.gap }}>
-    <Line variant="small" lines={2} large={4} />
+  <Outline name="which sign-in to use" fill style={{ gap: form.body.gap }}>
+    <Line lines={3} large={5} />
     <ButtonPlace words={172} />
+    <View style={confirm.room} />
     <View style={confirm.block}>
       <ButtonPlace kind="secondary" words={136} />
-      <ButtonPlace kind="secondary" words={128} />
+      <ButtonPlace kind="secondary" size="compact" words={128} />
     </View>
   </Outline>
 );
 
-/** Your profile (15.3), as far down as a screen shows. */
+/** Settings (7.3), as far down as a screen shows. */
 export function ProfileOutline() {
-  // Only an account from the time of phone codes has a number.
-  const { phone } = useAuth();
   return (
-    <Outline name="your profile" style={profile.section}>
-      <View style={profile.field}>
-        <View style={profile.person}>
-          <Round size={profile.photo.width} />
-          <View style={profile.flex}>
-            <Line variant="cafeName" width="72%" />
-          </View>
-        </View>
-      </View>
+    <Outline name="your settings" style={profile.section}>
       <View style={verify.row}>
-        <IconPlace size="regular" />
+        <IconPlace />
         <View style={verify.flex}>
           <Line width={118} />
-          <Line variant="label" width="84%" large={2} />
+          <Line variant="small" width="84%" large={2} />
         </View>
         <IconPlace />
       </View>
-      <View style={profile.ways}>
-        <View style={profile.pageRow}>
-          <IconPlace size="regular" />
-          <View style={profile.flex}>
-            <Line width={82} />
-            <Line variant="label" width="84%" large={2} />
-          </View>
-          <IconPlace />
-        </View>
-        <View style={profile.pageRow}>
-          <IconPlace size="regular" />
-          <View style={profile.flex}>
-            <Line width={58} />
-            <Line variant="label" width={108} />
-          </View>
-          <IconPlace />
-        </View>
-      </View>
       <View style={profile.fields}>
-        <FieldPlace label="Name" help="Shown in communities only if you turn on Show my name.">
+        <FieldPlace label="Name">
           <View style={field.frame}>
             <View style={field.input}>
               <Line width="42%" on="inner" />
             </View>
           </View>
         </FieldPlace>
-        {phone ? (
-          <View style={profile.field}>
-            <Text variant="label">Mobile number</Text>
-            <View style={profile.box}>
-              <View style={profile.flex}>
-                <Line width={134} />
-              </View>
-              <Line variant="label" width={48} />
-            </View>
-          </View>
-        ) : null}
-        <HomeAreaPlace />
       </View>
-      <SignInsPlace />
+      <HomeAreaPlace />
+      {PUSHES_WORK ? (
+        <Group title="Notifications">
+          <TogglePlace label="Punches added" help="After each visit" divider />
+          <TogglePlace label="Reward ready" help="When a card is full" divider />
+          <TogglePlace label="Your events" help="Reminders, changes and waitlist places" />
+        </Group>
+      ) : null}
+      <Group title="What others see">
+        {LEADERBOARD_SHOWN ? (
+          <TogglePlace
+            label="Hide me from the leaderboard"
+            help={'You keep earning XP. Others see "A Commotion member".'}
+            divider
+          />
+        ) : null}
+        <TogglePlace
+          label="Show my name in communities"
+          help="In member lists and under Going"
+          divider
+        />
+        <LinkRow icon={Ban} label="People you blocked" onPress={nothing} />
+      </Group>
       <Group title="For cafés and communities">
         <LinkRow
-          icon={KeyRound}
+          icon={RectangleEllipsis}
           label="Type a code from the Commotion team"
           onPress={nothing}
           divider
         />
         <LinkRow icon={Smartphone} label="Make this a café's counter phone" onPress={nothing} />
       </Group>
-      {LEADERBOARD_SHOWN ? (
-        <Group title="Leaderboard">
-          <TogglePlace
-            label="Hide me from the leaderboard"
-            help={'You keep earning XP. Others see "A Commotion member".'}
-          />
-        </Group>
-      ) : null}
-      <Group title="Communities">
-        <TogglePlace
-          label="Show my name"
-          help="Other members of your communities see your name. Off: you are counted, not named."
-        />
-      </Group>
     </Outline>
   );
 }
 
-/** The switches of the notifications you get, inside their card on the profile. */
+/** The switches of the notifications you get, in Settings. */
 export const NoticeSwitchesOutline = ({
   rows,
 }: {

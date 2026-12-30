@@ -9,17 +9,19 @@ import { PeopleScreen } from '../../components/people/parts';
 import { SignInGate } from '../../components/SignInGate';
 import { useOwnPage } from '../../data';
 import { useAuth } from '../../lib/auth';
+import { useBackName } from '../../lib/backName';
 import { FRIENDS_PATH, MY_FRIEND_CODE_PATH, SCAN_FRIEND_PATH } from '../../lib/friends';
 import { previewExpired } from '../../lib/preview';
 
 export default function MyFriendCodeScreen() {
   const router = useRouter();
   const { status } = useAuth();
+  const backTo = useBackName('Friends');
   const back = () => (router.canGoBack() ? router.back() : router.replace(FRIENDS_PATH as Href));
-  if (status === 'signedIn') return <Mine onBack={back} />;
+  if (status === 'signedIn') return <Mine backTo={backTo} onBack={back} />;
   return (
     <PeopleScreen
-      top={<BackTo page="Friends" onBack={back} />}
+      top={<BackTo page={backTo} onBack={back} />}
       streets={false}
       testID="friend-code-screen"
     >
@@ -39,7 +41,7 @@ export default function MyFriendCodeScreen() {
   );
 }
 
-function Mine({ onBack }: { onBack: () => void }) {
+function Mine({ backTo, onBack }: { backTo: string | undefined; onBack: () => void }) {
   const router = useRouter();
   const page = useOwnPage();
   // Boards: the code as it is after a while away.
@@ -47,6 +49,7 @@ function Mine({ onBack }: { onBack: () => void }) {
   return (
     <FriendCodeView
       me={page.status === 'ready' ? page.data : null}
+      backTo={backTo}
       onBack={onBack}
       onScan={() => router.replace(SCAN_FRIEND_PATH as Href)}
       startExpired={previewExpired(preview)}

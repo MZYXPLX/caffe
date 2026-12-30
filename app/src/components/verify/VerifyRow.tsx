@@ -1,4 +1,4 @@
-// How the person's check stands, as a row on Profile, and the way to it.
+// How the person's check stands, as a quiet row in Settings, and the way to it.
 import { useRouter } from 'expo-router';
 import { BadgeCheck, ChevronRight, CircleAlert, Hourglass, ScanFace } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
@@ -6,8 +6,8 @@ import { StyleSheet, View } from 'react-native';
 import type { Loaded, MyVerification } from '../../data';
 import { VERIFY } from '../../lib/verify/gate';
 import { hoursWords } from '../../lib/verify/words';
-import { borderWidth, colors, radii, space } from '../../theme';
-import { Icon, Label, PressableScale, Text } from '../ui';
+import { space } from '../../theme';
+import { Icon, PressableScale, Text } from '../ui';
 
 function rowOf(mine: MyVerification | null, failed: boolean) {
   if (!mine) {
@@ -53,10 +53,12 @@ export function VerifyRow({ loaded }: { loaded: Loaded<MyVerification | null> })
       style={styles.row}
       testID="profile-verify"
     >
-      <Icon icon={icon} />
+      <Icon icon={icon} size="inline" />
       <View style={styles.flex}>
-        <Text weight="semibold">{title}</Text>
-        <Label color="textMuted">{note}</Label>
+        <Text>{title}</Text>
+        <Text variant="small" color="textMuted">
+          {note}
+        </Text>
       </View>
       <Icon icon={ChevronRight} size="inline" color="textMuted" />
     </PressableScale>
@@ -66,15 +68,10 @@ export function VerifyRow({ loaded }: { loaded: Loaded<MyVerification | null> })
 export const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: {
-    minHeight: 64,
-    paddingVertical: 10,
-    paddingHorizontal: space[4],
+    minHeight: 56,
+    paddingVertical: space[2],
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[3],
-    borderRadius: radii.card,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
+    gap: 14,
   },
 });

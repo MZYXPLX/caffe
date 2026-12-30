@@ -15,13 +15,29 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: saved-line}
     timeout: 15000
-- tapOn: {id: check-in}
+# Nobody is said to be out when that is not known.
+- assertVisible: {id: 'home-first-.*'}
+- assertNotVisible: {id: home-first-friend}
+- openLink: caffe://explore/cafe/grove-coffee
+- extendedWaitUntil:
+    visible: {id: cafe-main-action}
+    timeout: 15000
+- assertVisible: 'Show my card'
+- tapOn: {id: cafe-main-action}
 - extendedWaitUntil:
     visible: {id: check-in-pass}
     timeout: 15000
 - assertVisible: {id: pass-offline}
 - assertVisible: {id: pass-qr}
 - tapOn: {id: pass-close}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- openLink: caffe://
+- extendedWaitUntil:
+    visible: {id: explore}
+    timeout: 15000
+- runFlow: common/home.yaml
 - extendedWaitUntil:
     visible: {id: saved-line}
     timeout: 15000
@@ -35,4 +51,5 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     notVisible: {id: saved-line}
     timeout: 15000
-- assertVisible: '4 of 6|(Grove Coffee, .*, )?4 of 6 punches, .*'
+- scrollUntilVisible:
+    element: 'Grove Coffee, 4 of 6 punches.*'

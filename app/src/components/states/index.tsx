@@ -192,10 +192,13 @@ export function ReadFailed({
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const offersCode = code && !signedOut;
   const body = offline
-    ? `${needs} the internet${plain ? '' : ' the first time'}.${offersCode ? ' Your card code works without it.' : ''}`
+    ? `${needs} the internet${plain ? '' : ' the first time'}.${offersCode ? ' Your card works without it.' : ''}`
     : `The problem is on our side. Your punches${AND_REWARDS} are safe.`;
   return (
-    <View testID={offline ? 'offline-full' : 'load-error'} style={styles.failed}>
+    <View
+      testID={offline ? 'offline-full' : 'load-error'}
+      style={[styles.failed, plain ? styles.plain : null]}
+    >
       <View style={[styles.words, plain ? styles.middle : null]} accessibilityLiveRegion="polite">
         <View style={styles.tile}>
           <Icon icon={offline ? WifiOff : CircleAlert} size="tile" />
@@ -258,7 +261,8 @@ const styles = StyleSheet.create({
     paddingVertical: space[6],
   },
   words: { alignItems: 'center', gap: space[3] },
-  // The button is at the foot of the screen (7.30).
+  // The button is at the foot of the screen, where every other one is (7.30).
+  plain: { paddingBottom: 0 },
   middle: { flexGrow: 1, justifyContent: 'center' },
   tile: {
     width: 72,

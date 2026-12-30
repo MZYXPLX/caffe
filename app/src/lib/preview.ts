@@ -15,6 +15,11 @@ export function previewTooSoon(param: string | undefined): boolean {
   return getAppEnv() !== 'prod' && param === 'tooSoon';
 }
 
+/** Whether "Make sure it is you" opens with a sign-in that did not work (7.33). */
+export function previewFailed(param: string | undefined): boolean {
+  return getAppEnv() !== 'prod' && param === 'failed';
+}
+
 /**
  * How Explore opens from the preview page: the map as it is (canvas 3a), with a café in focus
  * (3b), 360 wide (3f), a filter on (My cards, Events on in C1a to C1c, Open now in 3d), Grove's

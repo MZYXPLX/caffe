@@ -256,7 +256,13 @@ export const CHECK_IN_WALLET_SECTIONS: BoardSection[] = [
         () => playAsCustomer(HINA.id),
         () => wallet('/wallet'),
       ),
-      board('10.3 Card, Grove Coffee', none, () => wallet('/wallet/grove-coffee')),
+      // Route while they are on their way; at the café it is Show my card.
+      board(
+        '10.3 Card, Grove Coffee',
+        () => setLocation({ kind: 'away' }),
+        () => wallet('/wallet/grove-coffee'),
+      ),
+      board('10.3 Card, at Grove Coffee', none, () => wallet('/wallet/grove-coffee')),
       board('10.3 Card, a chain with a reward (Lantern)', none, () => wallet('/wallet/lantern')),
       board('10.3 Card, joined at the counter (Ferrow)', none, () => wallet('/wallet/ferrow')),
       board(

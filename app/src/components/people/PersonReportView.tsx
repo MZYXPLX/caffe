@@ -10,23 +10,17 @@ import {
   type OpenPage,
   type PersonReportReason,
 } from '../../data';
-import { PHOTO_SHAPE } from '../../lib/photoCrop';
-import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
+import { borderWidth, colors, POLAROID_SHAPE, radii, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { Field, Input, Radio } from '../organiser/parts';
 import { Button, FilterChip, Heading, Text } from '../ui';
-import {
-  firstNameOf,
-  MessageScreen,
-  Middle,
-  PeopleScreen,
-  PeopleTop,
-  PhotoFill,
-  RowsCard,
-} from './parts';
+import { firstNameOf, MessageScreen, Middle, PeopleScreen, PeopleTop, RowsCard } from './parts';
+import { PILES } from './PersonPageView';
+import { FramePhoto } from './Polaroid';
 
-/** What is sent: the photo's id, or null for the person. */
-export type PersonReport = { photoId: string | null; reason: PersonReportReason; note: string };
+/** What it is about: the person, their profile picture, or one of their photos by its id. */
+export type ReportAbout = 'person' | 'picture' | { photoId: string };
+export type PersonReport = { about: ReportAbout; reason: PersonReportReason; note: string };
 
 export function PersonReportView({
   page,
@@ -37,17 +31,19 @@ export function PersonReportView({
   onSend,
 }: {
   page: OpenPage;
-  /** A photo already picked, from 1, as the board draws it. */
-  startPhoto?: number | null;
+  /** The photo it was opened from (7.34): already picked. */
+  startPhoto?: string | null;
   sending: boolean;
   error: string | null;
   onClose: () => void;
   onSend: (report: PersonReport) => void;
 }) {
-  const { photos } = page;
-  const [photoId, setPhotoId] = useState<string | null>(
-    () => photos[(startPhoto ?? 0) - 1]?.id ?? null,
+  const { photos, picture } = page;
+  const [about, setAbout] = useState<ReportAbout>(() =>
+    photos.some((photo) => photo.id === startPhoto) ? { photoId: startPhoto! } : 'person',
   );
+  const [first] = photos;
+  const aPhoto: ReportAbout | null = picture ? 'picture' : first ? { photoId: first.id } : null;
   const [reason, setReason] = useState<PersonReportReason>(PERSON_REPORT_REASONS[0]);
   const [note, setNote] = useState('');
 
@@ -61,7 +57,7 @@ export function PersonReportView({
           <Button
             label={sending ? 'Sending' : 'Send report'}
             disabled={sending}
-            onPress={() => onSend({ photoId, reason, note: note.trim() })}
+            onPress={() => onSend({ about, reason, note: note.trim() })}
             testID="report-send"
           />
         </View>
@@ -74,7 +70,7 @@ export function PersonReportView({
         </Text>
       </View>
 
-      {photos.length > 0 ? (
+      {aPhoto ? (
         <View>
           <Text variant="small" weight="semibold">
             What are you reporting
@@ -82,54 +78,81 @@ export function PersonReportView({
           <View style={styles.chips} accessibilityLabel="What are you reporting">
             <FilterChip
               label="This person"
-              selected={photoId === null}
-              onPress={() => setPhotoId(null)}
+              selected={about === 'person'}
+              onPress={() => setAbout('person')}
               testID="report-person"
             />
             <FilterChip
               label="A photo"
-              selected={photoId !== null}
-              onPress={() => setPhotoId((now) => now ?? photos[0]!.id)}
+              selected={about !== 'person'}
+              onPress={() => setAbout((now) => (now === 'person' ? aPhoto : now))}
               testID="report-photo"
             />
           </View>
         </View>
       ) : null}
 
-      {photoId !== null ? (
+      {about !== 'person' ? (
         <View style={styles.group}>
           <Text variant="small" weight="semibold">
             Which photo
           </Text>
           <View
-            style={styles.photos}
+            style={styles.which}
             accessibilityRole="radiogroup"
             accessibilityLabel="Which photo"
           >
-            {photos.map((photo, i) => {
-              const on = photo.id === photoId;
-              return (
-                <Pressable
-                  key={photo.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
-                  accessibilityLabel={`Photo ${i + 1}`}
-                  onPress={() => setPhotoId(photo.id)}
-                  style={styles.photoTap}
-                  testID={`which-photo-${i + 1}`}
-                >
-                  <View style={[styles.photo, on ? styles.photoOn : null]}>
-                    {photo.uri ? (
-                      <PhotoFill photo={photo} />
-                    ) : (
-                      <Text variant="label" color={on ? 'text' : 'textMuted'} tabular>
-                        {String(i + 1)}
-                      </Text>
-                    )}
+            {picture ? (
+              <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ checked: about === 'picture' }}
+                accessibilityLabel="Profile picture"
+                onPress={() => setAbout('picture')}
+                style={[styles.picture, about === 'picture' ? styles.photoOn : null]}
+                testID="which-picture"
+              >
+                <Text variant="label" color={about === 'picture' ? 'text' : 'textMuted'}>
+                  Profile picture
+                </Text>
+              </Pressable>
+            ) : null}
+            <View style={styles.piles}>
+              {PILES.map(({ key, name }) => {
+                const inPile = photos.filter((photo) => photo.pile === key);
+                if (inPile.length === 0) return null;
+                return (
+                  <View key={key} style={styles.pile}>
+                    <Text variant="label" color="textMuted">
+                      {name}
+                    </Text>
+                    <View style={styles.photos}>
+                      {inPile.map((photo, i) => {
+                        const on = typeof about === 'object' && about.photoId === photo.id;
+                        return (
+                          <Pressable
+                            key={photo.id}
+                            accessibilityRole="radio"
+                            accessibilityState={{ checked: on }}
+                            accessibilityLabel={`${name} photo ${i + 1}`}
+                            onPress={() => setAbout({ photoId: photo.id })}
+                            style={[styles.photo, on ? styles.photoOn : null]}
+                            testID={`which-photo-${key}-${i + 1}`}
+                          >
+                            {photo.uri ? (
+                              <FramePhoto photo={photo} />
+                            ) : (
+                              <Text variant="label" color={on ? 'text' : 'textMuted'} tabular>
+                                {String(i + 1)}
+                              </Text>
+                            )}
+                          </Pressable>
+                        );
+                      })}
+                    </View>
                   </View>
-                </Pressable>
-              );
-            })}
+                );
+              })}
+            </View>
           </View>
         </View>
       ) : null}
@@ -244,17 +267,26 @@ export const styles = StyleSheet.create({
   group: { gap: space[2] },
   bottom: { gap: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  // Six fit on one line at 360 wide, each at least 48 wide with its gap.
-  photos: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -space[1] },
-  photoTap: {
-    width: `${100 / 6}%`,
-    minWidth: tapTarget.regular,
+  which: { gap: 10 },
+  picture: {
+    alignSelf: 'flex-start',
     minHeight: tapTarget.regular,
-    padding: space[1],
+    paddingHorizontal: 14,
+    justifyContent: 'center',
+    borderRadius: radii.chip,
+    borderWidth: borderWidth.strong,
+    borderColor: colors.surfaceInner,
+    backgroundColor: colors.surfaceInner,
   },
+  // The two piles stand side by side where both fit, three of 48 each.
+  piles: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 10 },
+  pile: { flexGrow: 1, flexBasis: 3 * tapTarget.regular + 2 * 6, gap: space[1] },
+  photos: { flexDirection: 'row', gap: 6 },
   photo: {
-    width: '100%',
-    aspectRatio: PHOTO_SHAPE,
+    flex: 1,
+    minWidth: tapTarget.regular,
+    maxWidth: 72,
+    aspectRatio: POLAROID_SHAPE,
     borderRadius: radii.chip,
     borderWidth: borderWidth.strong,
     borderColor: colors.surfaceInner,

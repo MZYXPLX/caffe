@@ -20,7 +20,7 @@ import {
   type PersonReport,
 } from '../../../components/people/PersonReportView';
 import { ReadFailed } from '../../../components/states';
-import { hangoutsData, peopleData, usePersonPage } from '../../../data';
+import { hangoutsData, PAGE_LIMITS, peopleData, usePersonPage } from '../../../data';
 import { failedText } from '../../../lib/connection';
 import { ENOUGH_FOR_TODAY } from '../../../lib/dayLimit';
 
@@ -34,8 +34,9 @@ export default function ReportPersonScreen() {
   } = useLocalSearchParams<{
     id: string;
     hangout?: string;
-    /** Boards: the photo picked, from 1, and a report that was sent. */
+    /** The photo it was opened from: its id. */
     photo?: string;
+    /** Boards: a report that was sent. */
     sent?: string;
   }>();
   const loaded = usePersonPage(id);
@@ -56,15 +57,19 @@ export default function ReportPersonScreen() {
     onDone: leave,
   });
 
-  const send = async ({ photoId, reason, note }: PersonReport) => {
+  const send = async ({ about, reason, note: written }: PersonReport) => {
+    // The picture is no photo of the page, so it has no report of its own: the team reads which it is.
+    const note = (about === 'picture' ? `The profile picture. ${written}` : written)
+      .trim()
+      .slice(0, PAGE_LIMITS.reportNote);
     setBusy(true);
     setError(null);
     const done = await (
-      photoId === null
-        ? hangout
+      typeof about === 'object'
+        ? peopleData().reportPhoto(about.photoId, reason, note)
+        : hangout
           ? hangoutsData().reportPerson(hangout, id, reason, note)
           : peopleData().reportPerson(id, reason, note)
-        : peopleData().reportPhoto(photoId, reason, note)
     ).catch(() => null);
     setBusy(false);
     if (done?.ok) setSent(page?.name ?? '');
@@ -107,7 +112,7 @@ export default function ReportPersonScreen() {
   return (
     <PersonReportView
       page={page}
-      startPhoto={photo ? Number(photo) : null}
+      startPhoto={photo ?? null}
       sending={busy}
       error={error}
       onClose={back}

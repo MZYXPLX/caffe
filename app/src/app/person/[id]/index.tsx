@@ -24,9 +24,10 @@ import {
 import { PersonMenu, type MenuStep } from '../../../components/people/PersonMenu';
 import {
   PersonPageView,
-  PrivatePhoto,
+  PrivatePage,
   useTickLine,
 } from '../../../components/people/PersonPageView';
+import { SignInGate } from '../../../components/SignInGate';
 import { ReadFailed } from '../../../components/states';
 import { Button, Text, useLargeText } from '../../../components/ui';
 import {
@@ -39,20 +40,51 @@ import {
   usePersonPage,
   type JoinAsk,
 } from '../../../data';
+import { useAuth } from '../../../lib/auth';
 import { failedText } from '../../../lib/connection';
 import { ENOUGH_FOR_TODAY } from '../../../lib/dayLimit';
-import { NOT_WAITING } from '../../../lib/hangouts';
+import { NOT_WAITING, personPath } from '../../../lib/hangouts';
+import { space } from '../../../theme';
 
 const NOT_SAVED = 'Could not save. Try again.';
 
+/** Everybody signed in can open one, verified or not. From a push, it can be opened signed out. */
 export default function PersonScreen() {
+  const router = useRouter();
+  const { status } = useAuth();
+  const { id, hangout, ask } = useLocalSearchParams<{
+    id: string;
+    hangout?: string;
+    ask?: string;
+  }>();
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
+  if (status === 'signedIn') return <Person onBack={back} />;
+  return (
+    <PeopleScreen
+      top={<PeopleTop onBack={back} />}
+      testID="person-page"
+      streets={status === 'signedOut'}
+      gap={space[2]}
+    >
+      <SignInGate
+        title="Sign in to see this page"
+        next={personPath(id, hangout, Boolean(ask))}
+        outline={<PersonOutline />}
+      >
+        {null}
+      </SignInGate>
+    </PeopleScreen>
+  );
+}
+
+function Person({ onBack: back }: { onBack: () => void }) {
   const router = useRouter();
   const params = useLocalSearchParams<{
     id: string;
     hangout?: string;
     ask?: string;
-    /** Boards: the tick's line, the menu or the grey shapes to draw. */
-    show?: 'tick' | 'menu' | 'loading';
+    /** Boards: the tick's line, the menu, an opened photo or the grey shapes to draw. */
+    show?: 'tick' | 'menu' | 'loading' | 'photo';
   }>();
   const { id, hangout, ask: asks, show } = params;
   const loaded = usePersonPage(id);
@@ -64,7 +96,6 @@ export default function PersonScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
   const top = <PeopleTop onBack={back} />;
   const page = loaded.status === 'ready' ? loaded.data : null;
   const name = page?.state === 'open' ? page.name : '';
@@ -77,29 +108,30 @@ export default function PersonScreen() {
 
   if (loaded.status === 'loading' || show === 'loading') {
     return (
-      <PeopleScreen top={top} testID="person-page">
+      <PeopleScreen top={top} testID="person-page" streets={false} gap={space[2]}>
         <PersonOutline />
       </PeopleScreen>
     );
   }
   if (loaded.status === 'error') {
     return (
-      <PeopleScreen top={top} testID="person-page">
+      <MessageScreen top={top} testID="person-page">
         <ReadFailed plain needs="A person page needs" />
-      </PeopleScreen>
+      </MessageScreen>
     );
   }
 
   if (page?.state === 'private') {
     return (
-      <PeopleScreen top={top} testID="person-page">
-        <PrivatePhoto name={page.name} initials={page.initials} />
-        <StandsBox
-          icon={Lock}
-          title="This page is private"
-          text={`${firstNameOf(page.name)} shows it only to people in the same hangout.`}
-          testID="page-private"
-        />
+      <PeopleScreen top={top} testID="person-page" streets={false} gap={space[2]}>
+        <PrivatePage name={page.name} initials={page.initials}>
+          <StandsBox
+            icon={Lock}
+            title="This page is private"
+            text={`${firstNameOf(page.name)} shows it only to people in the same hangout.`}
+            testID="page-private"
+          />
+        </PrivatePage>
       </PeopleScreen>
     );
   }
@@ -146,6 +178,11 @@ export default function PersonScreen() {
     setMenu(null);
     back();
   };
+  const report = (photo?: string) =>
+    router.push({
+      pathname: '/person/[id]/report',
+      params: { id, ...(hangout ? { hangout } : null), ...(photo ? { photo } : null) },
+    } as unknown as Href);
   const menus = (
     <>
       <PersonMenu
@@ -160,8 +197,7 @@ export default function PersonScreen() {
         }}
         onReport={() => {
           setMenu(null);
-          const from = hangout ? `?hangout=${encodeURIComponent(hangout)}` : '';
-          router.push(`/person/${encodeURIComponent(id)}/report${from}` as Href);
+          report();
         }}
         onHide={() => void hiding.hide().then((done) => done && setMenu(null))}
         onBlock={() => void block()}
@@ -179,8 +215,11 @@ export default function PersonScreen() {
     <>
       <PeopleScreen
         testID="person-page"
+        streets={false}
+        gap={space[2]}
         onTouch={tick.onTouch}
-        top={<PeopleTop onBack={back} right={more} />}
+        // Nobody reports, hides or blocks themselves.
+        top={<PeopleTop onBack={back} right={page.you ? undefined : more} />}
         bottom={
           askBar ??
           (isFriend ? <MessageFriend friend={{ id, name: firstNameOf(page.name) }} /> : undefined)
@@ -190,6 +229,8 @@ export default function PersonScreen() {
           page={page}
           tick={tick}
           onCommunity={(community) => router.push(`/communities/${community}` as Href)}
+          onReport={page.you ? undefined : report}
+          photoOpen={show === 'photo'}
         />
       </PeopleScreen>
       {menus}
@@ -214,7 +255,7 @@ function AskBar({
   if (ask.state === 'gone') {
     return (
       <BottomBar testID="ask-bar">
-        <Text>{`${name} is not waiting for an answer any more`}</Text>
+        <Text>{`${name} withdrew the request`}</Text>
       </BottomBar>
     );
   }

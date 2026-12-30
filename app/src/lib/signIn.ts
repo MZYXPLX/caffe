@@ -9,7 +9,8 @@ export type SignInWhy =
   | 'join'
   | 'going'
   | 'review'
-  | 'profile'
+  | 'page'
+  | 'settings'
   | 'link'
   | 'plain';
 
@@ -21,7 +22,8 @@ const TITLES: Record<SignInWhy, string> = {
   join: 'Sign in to join',
   going: 'Sign in to say you are going',
   review: 'Sign in to write a review',
-  profile: 'Sign in to see your profile',
+  page: 'Sign in to see your page',
+  settings: 'Sign in to see your settings',
   link: 'Sign in to open your link',
   plain: 'Sign in',
 };
@@ -50,7 +52,8 @@ export function whyOf(why: string | undefined, next: string | undefined): SignIn
   const path = next ?? '';
   if (path.startsWith('/check-in')) return 'card';
   if (path.startsWith('/write-review')) return 'review';
-  if (path.startsWith('/profile')) return 'profile';
+  if (path.startsWith('/profile/page')) return 'page';
+  if (path.startsWith('/profile')) return 'settings';
   if (isLinkPath(path)) return 'link';
   return 'plain';
 }

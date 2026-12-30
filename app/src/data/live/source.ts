@@ -213,10 +213,7 @@ const once = <T extends { id: string }>(list: readonly T[]): T[] => [
 ];
 
 /** The person's cards and all that is on them: three requests side by side. */
-async function walletRows(
-  db: TypedSupabaseClient,
-  userId: string,
-): Promise<WalletRows & { everRewarded: boolean }> {
+async function walletRows(db: TypedSupabaseClient, userId: string): Promise<WalletRows> {
   const [cards, earned, visits] = await Promise.all([
     db.from('cards').select(`${CARD_COLUMNS}, ${WITH_BRAND}`).eq('user_id', userId).then(rows),
     db
@@ -241,7 +238,6 @@ async function walletRows(
   return {
     cards,
     rewards,
-    everRewarded: earned.length > 0,
     brands,
     cafes: once(brands.flatMap((brand) => brand.cafes)),
     visits,
@@ -683,7 +679,6 @@ export const liveSource: DataSource = {
       displayName: user.data?.display_name ?? null,
       rows: cards,
       cafes: cafes.filter((cafe) => cafe.status === 'live'),
-      everRewarded: cards.everRewarded,
       position: place,
       now: new Date(),
     });

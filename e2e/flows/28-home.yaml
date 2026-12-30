@@ -1,0 +1,118 @@
+# Home (7.1, 7.2, 7.35 to 7.39): one thing first, each on its own board: here, a friend, an event, a reward,
+# the nearest café, the first day. The café opens on the map with its sheet up and Back leads here again, and
+# "I've left" goes on to the next thing. A friend's café in the list of friends opens the same way.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+# Checked in at Grove. Her card there and the two buttons stand under it, and the reward stays a row.
+- openLink: caffe://preview?board=7.1%20Home%2C%20checked%20in%20at%20a%20caf%C3%A9
+- extendedWaitUntil:
+    visible: {id: home-first-here}
+    timeout: 60000
+- assertVisible: "You're here · until .* pm"
+# On a short phone the buttons are under the tab bar until it scrolls.
+- scrollUntilVisible:
+    element: 'Show my card'
+- assertVisible: 'Start a hangout.*'
+- scrollUntilVisible:
+    element: {id: home-profile}
+    direction: UP
+- tapOn: {id: home-first-here}
+- extendedWaitUntil:
+    visible: {id: cafe-sheet-name}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: home-first-here}
+    timeout: 15000
+- tapOn: {id: ive-left}
+- extendedWaitUntil:
+    notVisible: {id: home-first-here}
+    timeout: 15000
+- assertVisible: {id: 'home-first-.*'}
+- assertNotVisible: "You're here.*"
+# A café without a punch card: the same, with no card and one button.
+- openLink: caffe://preview?board=7.39
+- extendedWaitUntil:
+    visible: {id: home-first-here}
+    timeout: 60000
+- assertVisible: 'Start a hangout.*'
+- assertNotVisible: 'Show my card'
+# A friend is out.
+- openLink: caffe://preview?board=7.35
+- extendedWaitUntil:
+    visible: {id: home-first-friend}
+    timeout: 60000
+- tapOn: {id: home-first-friend}
+- extendedWaitUntil:
+    visible: {id: cafe-sheet-name, text: 'Open the full page for Grove Coffee'}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: home-first-friend}
+    timeout: 15000
+# The same from her row in the list of friends.
+- openLink: caffe://friends
+- extendedWaitUntil:
+    visible: {id: friend-cafe-hira}
+    timeout: 15000
+- tapOn: {id: friend-cafe-hira}
+- extendedWaitUntil:
+    visible: {id: cafe-sheet-name, text: 'Open the full page for Grove Coffee'}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: friend-cafe-hira}
+    timeout: 15000
+# Her event is tonight, then one she hosts.
+- openLink: caffe://preview?board=7.36
+- extendedWaitUntil:
+    visible: {id: home-first-event}
+    timeout: 60000
+- tapOn: {id: home-first-event}
+- extendedWaitUntil:
+    visible: {id: event-page}
+    timeout: 15000
+- openLink: caffe://preview?board=7.36%20Home%2C%20an%20event%20you%20host
+- extendedWaitUntil:
+    visible: 'Open your event|.*Opens your event'
+    timeout: 60000
+# A free drink is ready.
+- openLink: caffe://preview?board=7.1%20Home%2C%20a%20free%20drink%20is%20ready
+- extendedWaitUntil:
+    visible: {id: home-first-reward}
+    timeout: 60000
+- tapOn: {id: home-first-reward}
+- extendedWaitUntil:
+    visible: {id: reward-ready}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: home-first-reward}
+    timeout: 15000
+# Nothing is on: the nearest café, and with location off the best ranked, without a walk.
+- openLink: caffe://preview?board=7.1%20Home%2C%20only%20the%20nearest%20caf%C3%A9
+- extendedWaitUntil:
+    visible: {id: home-first-near}
+    timeout: 60000
+- assertVisible: '.*Nearest café.*'
+- openLink: caffe://preview?board=7.1%20Home%2C%20location%20off
+- extendedWaitUntil:
+    notVisible: '.*Nearest café.*'
+    timeout: 60000
+- extendedWaitUntil:
+    visible: {id: home-first-near}
+    timeout: 15000
+- assertNotVisible: '.*min walk.*'
+# Somebody new.
+- openLink: caffe://preview?board=7.2%20Home%2C%20somebody%20new
+- extendedWaitUntil:
+    visible: {id: home-first-day}
+    timeout: 60000
+- assertVisible: 'Your first coffee is .* away'
+- scrollUntilVisible:
+    element: {id: home-add-friend}
+- tapOn: {id: home-add-friend}
+- extendedWaitUntil:
+    visible: {id: friend-code-screen}
+    timeout: 15000

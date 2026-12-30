@@ -8,13 +8,14 @@ import { letterOf } from '../../lib/beingHere';
 import { circle, colors } from '../../theme';
 import { Picture, Text } from '../ui';
 
-/** On the map, and in the line of a café's box, sheet and page. */
+/** On the map, in Home's scene, and in the line of a café's box, sheet and page. */
 const SIZES = {
   map: { size: 36, edge: 3, letter: 'body', count: 'body' },
+  scene: { size: 45, edge: 3.75, letter: 'stepper', count: 'topBar' },
   line: { size: 20, edge: 1.5, letter: 'tab', count: 'tab' },
 } as const;
 
-type FaceSize = keyof typeof SIZES;
+export type FaceSize = keyof typeof SIZES;
 
 /**
  * The white round. It keeps its size with large text, and so does what is in it: the words beside it, or

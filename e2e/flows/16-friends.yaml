@@ -7,7 +7,7 @@ appId: app.thecommotion.staging
 - runFlow: common/home.yaml
 - tapOn: {id: home-profile}
 - extendedWaitUntil:
-    visible: {id: profile}
+    visible: {id: your-page}
     timeout: 15000
 - scrollUntilVisible:
     element: {id: profile-friends}
@@ -73,7 +73,7 @@ appId: app.thecommotion.staging
     visible: {id: explore}
     timeout: 15000
 - runFlow: common/home.yaml
-- tapOn: {id: check-in}
+- runFlow: common/show-card.yaml
 - extendedWaitUntil:
     visible: {id: check-in-success}
     timeout: 30000
@@ -84,7 +84,7 @@ appId: app.thecommotion.staging
     element: {id: success-done}
 - tapOn: {id: success-done}
 - extendedWaitUntil:
-    visible: {id: home}
+    visible: {id: card-detail}
     timeout: 15000
 - openLink: caffe://wallet/grove-coffee
 - extendedWaitUntil:

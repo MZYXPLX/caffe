@@ -3,17 +3,15 @@ appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - runFlow: common/home.yaml
+- scrollUntilVisible:
+    element: {id: home-reward}
+    centerElement: true
 - assertVisible: '1 free drink at Lantern.*'
 # First with the barista not redeeming, so the code stays up to be checked.
 - runFlow: common/preview-barista.yaml
 - tapOn: 'Redeem a reward code that shows'
 - runFlow: common/back.yaml
 - tapOn: {id: home-reward}
-- extendedWaitUntil:
-    visible: {id: wallet}
-    timeout: 15000
-# The card is one button: an iPhone shows its spoken label in place of the name inside it.
-- tapOn: 'Lantern|Lantern, .*'
 - extendedWaitUntil:
     visible: {id: reward-ready}
     timeout: 15000

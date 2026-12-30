@@ -153,6 +153,9 @@ export const sheetShadow = '0px -12px 32px rgba(0, 0, 0, 0.5)';
 /** Under a photo print, which lies on the screen like paper (boards 7.43 and 7.45). */
 export const paperShadow = '0px 1px 5px rgba(0, 0, 0, 0.35), 0px 10px 24px rgba(0, 0, 0, 0.5)';
 
+/** Under the saucer that stands on such a print. */
+export const saucerShadow = '0px 8px 28px rgba(0, 0, 0, 0.5)';
+
 /** Bottom sheet sizes from the canvas (CafeSheet, MapKit). */
 export const sheet = {
   /** The peek shows about 40% of the screen with the map still visible above it. */
@@ -229,11 +232,6 @@ export const HEADING_MAX_FONT_SCALE = 1.5;
 export const home = {
   /** Initials circle and the tile behind the reward icon. */
   avatar: 40,
-  /** A punch card tile in the row of cards. It widens with large text, up to 150%. */
-  cardTileWidth: 176,
-  cardTileMinHeight: 132,
-  cardTileHut: 48,
-  maxTileScale: 1.5,
   progressHeight: 8,
   /** The narrowest a column of words gets before it takes its own line. */
   textColumn: 160,

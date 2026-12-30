@@ -39,6 +39,8 @@ jest.mock('../src/lib/firstVersion', () => ({
   ...jest.requireActual('../src/lib/firstVersion'),
   useFirstVersion: () => mockFirstVersion,
 }));
+// These screens stand alone here, with no page under them (ways-back.test.tsx has the real router).
+jest.mock('../src/lib/backName', () => ({ useBackName: (otherwise: string) => otherwise }));
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   usePathname: () => '/somewhere',
@@ -359,7 +361,7 @@ describe('phone screen', () => {
         <SignInPhoneScreen />
       </AuthProvider>,
     );
-    expect(screen.getByText('Sign in to see your profile')).toBeOnTheScreen();
+    expect(screen.getByText('Sign in to see your settings')).toBeOnTheScreen();
     expect(
       screen.getByText(
         'Your punches and rewards are kept under your mobile number. We will send a 6-digit code by WhatsApp or SMS.',
@@ -462,8 +464,8 @@ describe('profile', () => {
       expect(screen.getByTestId('profile-name')).toBeOnTheScreen();
       expect(screen.getByTestId('toggle-show-name')).toBeOnTheScreen();
       expect(screen.queryByTestId('toggle-hide-boards')).toBeNull();
-      // The neighbourhood comes with the settings, which this stand-in does not answer.
-      for (const id of ['page', 'friends', 'blocked', 'export', 'terms', 'delete']) {
+      // The home area comes with the settings, which this stand-in does not answer.
+      for (const id of ['blocked', 'export', 'terms', 'delete']) {
         expect(screen.getByTestId(`profile-${id}`)).toBeOnTheScreen();
       }
       // Pushes do not reach a phone, and there is no number to help on.
@@ -511,8 +513,9 @@ describe('profile', () => {
       </AuthProvider>,
     );
     const name = await screen.findByTestId('profile-name');
-    // An account from before Google and Apple still shows its number.
-    expect(screen.getByTestId('profile-phone')).toHaveTextContent('+92 300 0000001');
+    // An account from before Google and Apple has a number: it shows nowhere (7.3).
+    expect(screen.queryByTestId('profile-phone')).toBeNull();
+    expect(screen.queryByText(/300 0000001/)).toBeNull();
     expect(screen.queryByTestId('profile-save')).toBeNull();
     await fireEvent.changeText(name, '  Ayesha   Rana ');
     await fireEvent.press(screen.getByTestId('profile-save'));
@@ -554,7 +557,7 @@ describe('profile', () => {
         <ProfileScreen />
       </AuthProvider>,
     );
-    expect(await screen.findByText('Sign in to see your profile')).toBeOnTheScreen();
+    expect(await screen.findByText('Sign in to see your settings')).toBeOnTheScreen();
   });
 });
 

@@ -177,7 +177,7 @@ What it found in December 2026, so that nobody puts it back: an icon from `lucid
 
 ## Adding or changing a flow
 
-A flow is a file in `flows/` (`NN-name.yaml`, run in name order, or in the order you name them). Shared steps are in `flows/common/`: `start.yaml` (fresh world, on Explore, where the app opens), `home.yaml` (from there to the Home tab), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) `signed-out.yaml` (nobody on the phone, on the Home tab) `counter-shift.yaml` (counter phone, name and PIN) the four `community-*.yaml` steps of `09-communities.yaml` and `delete-throwaway.yaml` of `11-profile.yaml`; those two flows run them once in the whole app and once in the first version. Each job keeps its own flow current.
+A flow is a file in `flows/` (`NN-name.yaml`, run in name order, or in the order you name them). Shared steps are in `flows/common/`: `start.yaml` (fresh world, on Explore, where the app opens), `home.yaml` (from there to the Home tab), `show-card.yaml` (from Home, the punch card of Grove Coffee and its code), `settings.yaml` (from Home over Your page to Settings), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) `signed-out.yaml` (nobody on the phone, on the Home tab) `counter-shift.yaml` (counter phone, name and PIN) the four `community-*.yaml` steps of `09-communities.yaml` and `delete-throwaway.yaml` of `11-profile.yaml`; those two flows run them once in the whole app and once in the first version. Each job keeps its own flow current.
 
 - Find things by `testID` (`{id: ...}`) or by the words on screen (a regular expression that must match the whole text).
 - Wait for something (`extendedWaitUntil`), never for a number of seconds.
