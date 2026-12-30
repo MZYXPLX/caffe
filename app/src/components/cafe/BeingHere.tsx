@@ -109,7 +109,13 @@ export function HereLine({
         </View>
       ) : null}
       {seen && friends.length > 0 ? (
-        <Text variant="small" color="textMuted" tabular style={styles.under} testID="cafe-here-until">
+        <Text
+          variant="small"
+          color="textMuted"
+          tabular
+          style={styles.under}
+          testID="cafe-here-until"
+        >
           {`Friends can see you ${untilText(mine!.until)}`}
         </Text>
       ) : null}

@@ -18,7 +18,7 @@ import { Text } from '../ui';
 import { CountFace, FriendFace, Round } from './FriendFace';
 
 /** A round with its point under it, in the bubble's own box. */
-const SHAPE = 'M10 33.3A17.25 17.25 0 1 1 26 33.3L18 42.5Z';
+export const BUBBLE_SHAPE = 'M10 33.3A17.25 17.25 0 1 1 26 33.3L18 42.5Z';
 /** The dark edge that keeps a bubble apart from the lights behind it. */
 const EDGE = 2;
 /** 9.5: what friends would see, before the answer. */
@@ -127,7 +127,7 @@ function You({ asking }: { asking: boolean }) {
     <>
       <Shape>
         <Path
-          d={SHAPE}
+          d={BUBBLE_SHAPE}
           fill={colors.bg}
           fillOpacity={ASKED.fill}
           stroke={colors.text}
@@ -146,13 +146,13 @@ function Bubble({ children }: { children: ReactNode }) {
     <>
       <Shape>
         <Path
-          d={SHAPE}
+          d={BUBBLE_SHAPE}
           fill={colors.bg}
           stroke={colors.bg}
           strokeWidth={2 * EDGE}
           strokeLinejoin="round"
         />
-        <Path d={SHAPE} fill={colors.text} />
+        <Path d={BUBBLE_SHAPE} fill={colors.text} />
       </Shape>
       {children}
     </>

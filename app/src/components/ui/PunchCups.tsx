@@ -22,7 +22,7 @@ export type PunchCupsProps = {
   cols?: number;
   /** Tile height: 64 on the welcome card, 56 on success screens, 32 in staff results. */
   tile?: number;
-  /** How many of the latest punches have just landed: they are ringed and marked "Now". */
+  /** How many of the latest punches have just landed: ringed, and marked "Now" where there is room. */
   now?: number;
   /** How many cups are about to be punched. */
   pending?: number;
@@ -114,7 +114,7 @@ export function PunchCups({
           full={full}
           steam={full && tile >= 40}
         />
-        {state === 'now' ? (
+        {state === 'now' && tile >= 56 ? (
           <Text
             variant="label"
             weight="semibold"

@@ -1131,7 +1131,13 @@ const labelLeft = (x: number, wide: number, width: number) =>
  * How far across the name of a row and its marks reach, wherever the name slides for the buttons: the
  * bubbles of the café behind it keep clear of all of it.
  */
-function nameSpan(row: MapRow, x: number, width: number, fontScale: number, buttons: boolean): Span {
+function nameSpan(
+  row: MapRow,
+  x: number,
+  width: number,
+  fontScale: number,
+  buttons: boolean,
+): Span {
   const wide = labelGuess(row) * Math.min(Math.max(fontScale, 1), explore.maxLabelScale);
   const left = labelLeft(x, wide, width);
   const from = buttons ? left + asideShift(left, wide, width, EDGE) : left;

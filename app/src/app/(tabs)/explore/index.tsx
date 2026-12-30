@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CafeSheet, type CafeSheetHandle } from '../../../components/cafe/CafeSheet';
-import { useBeingHere } from '../../../components/checkIn/useBeingHere';
+import { NOT_CHECKED_IN, useBeingHere } from '../../../components/checkIn/useBeingHere';
 import { ExploreTop, MapButtons, mapButtonsTop } from '../../../components/explore/ExploreTop';
 import { LocationOffBanner } from '../../../components/explore/LocationOffBanner';
 import { CafeSheetOutline } from '../../../components/outlines/cafe';
@@ -127,6 +127,8 @@ function startOf(state: ExplorePreview, asked: string | null): Start {
       return { ...plain, filters: { ...NO_FILTERS, openNow: true } };
     case 'selected':
     case 'page':
+    case 'seen':
+    case 'notIn':
       return { ...plain, selection: { id: asked ?? PREVIEW_CAFE, show: 'sheet' } };
     default:
       return plain;
@@ -510,7 +512,15 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             now={data.clock}
             position={data.position}
             at={atCafe(picked.id, mine, friends)}
-            here={here}
+            here={
+              state === 'notIn' && !here.problem
+                ? {
+                    ...here,
+                    problem: { cafeId: picked.id, text: NOT_CHECKED_IN, offline: true },
+                  }
+                : here
+            }
+            justSaidYes={state === 'seen'}
             peekHeight={sheetPeek}
             maxHeight={sheetMax}
             mapHeight={view.height}

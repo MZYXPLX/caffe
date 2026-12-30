@@ -4,7 +4,8 @@ import { setLocation, setTimeOfDay } from '../actions';
 import { eventsFrom } from '../seed';
 import { loadWorld, updateWorld } from '../store';
 import { setMyVerification } from '../verificationSource';
-import { SPOT, board, minutes, explore, type BoardSection } from './kit';
+import { board, checkedIn, friendsAt } from './atCafes';
+import { AT_GROVE, GROVE, SPOT, minutes, explore, type BoardSection } from './kit';
 
 async function events(set: EventSet) {
   await loadWorld();
@@ -115,6 +116,33 @@ export const MAP_SECTIONS: BoardSection[] = [
           await events('none');
         },
         () => explore('events'),
+      ),
+      ...[1, 2, 3].map((count) =>
+        board(
+          `5.16 Explore, ${count === 1 ? 'a friend' : `${count} friends`} at a café`,
+          async () => {
+            await setLocation(SPOT);
+            await friendsAt(GROVE, count);
+          },
+          () => explore(),
+        ),
+      ),
+      board(
+        '5.16 Explore, a friend at a café further away',
+        async () => {
+          await setLocation(SPOT);
+          await friendsAt('juniper', 1);
+        },
+        () => explore(),
+      ),
+      board(
+        '5.16 Explore, you and two friends at a café',
+        async () => {
+          await setLocation(AT_GROVE);
+          await friendsAt(GROVE, 2);
+          await checkedIn(GROVE, true);
+        },
+        () => explore(),
       ),
     ],
   },

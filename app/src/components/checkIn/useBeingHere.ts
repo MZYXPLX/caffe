@@ -3,7 +3,7 @@
 // is looked at before the button is there (`cafeButtons`); where it is goes no further than that.
 import { uuid } from 'expo';
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 import {

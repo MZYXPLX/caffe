@@ -18,10 +18,20 @@ export function previewTooSoon(param: string | undefined): boolean {
 /**
  * How Explore opens from the preview page: the map as it is (canvas 3a), with a café in focus
  * (3b), 360 wide (3f), a filter on (My cards, Events on in C1a to C1c, Open now in 3d), Grove's
- * sheet raised (4a to 4d and 4f), or Grove's full page opened over its sheet (4e).
+ * sheet raised (4a to 4d and 4f), or Grove's full page opened over its sheet (4e). Two are what a tap on
+ * the sheet leads to: `seen`, a moment after the yes (9.6), and `notIn`, without internet (9.11).
  */
 export type ExplorePreview =
-  'default' | 'focus' | 'narrow' | 'myCards' | 'events' | 'openNow' | 'selected' | 'page';
+  | 'default'
+  | 'focus'
+  | 'narrow'
+  | 'myCards'
+  | 'events'
+  | 'openNow'
+  | 'selected'
+  | 'page'
+  | 'seen'
+  | 'notIn';
 
 const EXPLORE_PREVIEWS: readonly ExplorePreview[] = [
   'focus',
@@ -31,6 +41,8 @@ const EXPLORE_PREVIEWS: readonly ExplorePreview[] = [
   'openNow',
   'selected',
   'page',
+  'seen',
+  'notIn',
 ];
 
 export function previewExplore(param: string | undefined): ExplorePreview {

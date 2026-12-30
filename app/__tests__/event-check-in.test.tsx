@@ -27,6 +27,11 @@ const mockRouter = {
   canGoBack: jest.fn(() => true),
 };
 let mockParams: Record<string, string> = {};
+const mockPhone = { width: 390, height: 844, scale: 2, fontScale: 1 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => mockPhone,
+}));
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
@@ -119,15 +124,15 @@ describe('9.4: the words', () => {
   });
 });
 
-describe('9.4: the screen', () => {
+describe('12.6: the screen', () => {
   it('shows the event, the doubled punches, and event XP apart from drink XP', async () => {
-    await scanned('9.4 At an event, one drink');
+    await scanned('12.6 Checked in at an event, one drink');
     expect(screen.getByTestId('check-in-event')).toBeTruthy();
     expect(screen.getByText('Checked in to Margin Notes at Juniper', hidden)).toBeTruthy();
     expect(screen.getByText('Confirmed at the counter · 9:12 pm', hidden)).toBeTruthy();
     // One drink, two punches: 3 of 8 before.
-    expect(screen.getByText('5 of 8 punches', hidden)).toBeTruthy();
-    expect(screen.getAllByText('Now', hidden)).toHaveLength(2);
+    expect(screen.getByText('5 of 8', hidden)).toBeTruthy();
+    expect(screen.getAllByTestId('cup-now', hidden)).toHaveLength(2);
     expect(text('event-punch-line')).toBe('2 punches for 1 drink, double punch at this event.');
     expect(screen.getByText('3 more for your reward', hidden)).toBeTruthy();
     await pass(500);
@@ -146,7 +151,7 @@ describe('9.4: the screen', () => {
   });
 
   it('leads to the Juniper card and back to the event', async () => {
-    await scanned('9.4 At an event, one drink');
+    await scanned('12.6 Checked in at an event, one drink');
     await fireEvent.press(screen.getByText('See my Juniper card'));
     expect(mockRouter.dismissTo).toHaveBeenLastCalledWith('/wallet/juniper');
     await fireEvent.press(screen.getByText('Back to the event'));
@@ -154,10 +159,10 @@ describe('9.4: the screen', () => {
   });
 
   it('counts a scan with no drinks as being there: event XP, no punches', async () => {
-    await scanned('9.4 At an event, no drinks');
+    await scanned('12.6 Checked in at an event, no drinks');
     expect(screen.getByText('Checked in to Margin Notes at Juniper', hidden)).toBeTruthy();
-    expect(screen.getByText('3 of 8 punches', hidden)).toBeTruthy();
-    expect(screen.queryAllByText('Now', hidden)).toHaveLength(0);
+    expect(screen.getByText('3 of 8', hidden)).toBeTruthy();
+    expect(screen.queryAllByTestId('cup-now', hidden)).toHaveLength(0);
     expect(text('event-punch-line')).toBe(
       'No drinks on this scan, so no punches. Being there still counts.',
     );
@@ -167,7 +172,7 @@ describe('9.4: the screen', () => {
   });
 
   it('pays an organiser no event XP, and says why', async () => {
-    await scanned('9.4 At an event, as its co-host');
+    await scanned('12.6 Checked in at an event, as its co-host');
     await pass(500);
     expect(xpAdded()).toBe('+10 XP');
     expect(text('event-xp-split')).toBe('10 for your drink');
@@ -175,11 +180,11 @@ describe('9.4: the screen', () => {
       'No event XP: you organise Margin Notes, and organisers earn none at their own events.',
     );
     // The café's perk still doubles the punches.
-    expect(screen.getByText('5 of 8 punches', hidden)).toBeTruthy();
+    expect(screen.getByText('5 of 8', hidden)).toBeTruthy();
   });
 
   it('shows 9.3 for a visit with no event on', async () => {
-    await scanned('9.3 Success, one drink');
+    await scanned('9.3 Punch added, one drink');
     expect(screen.getByTestId('check-in-success')).toBeTruthy();
     expect(screen.queryByTestId('check-in-event')).toBeNull();
   });

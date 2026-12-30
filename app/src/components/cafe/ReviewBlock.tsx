@@ -38,13 +38,7 @@ export type ReviewBlockProps = {
   bordered?: boolean;
 };
 
-export function ReviewBlock({
-  review,
-  cafeName,
-  onReport,
-  onEdit,
-  bordered,
-}: ReviewBlockProps) {
+export function ReviewBlock({ review, cafeName, onReport, onEdit, bordered }: ReviewBlockProps) {
   const visited = dayMonth(new Date(review.visitedAt));
   const action = review.mine ? onEdit : onReport;
   return (

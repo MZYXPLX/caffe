@@ -48,7 +48,8 @@ export function bubblePlace(
   const mirrored = free(right) ? false : free(left) ? true : !fits(right);
   const at = mirrored ? left : right;
   const under = at + wide - (width - BUTTONS_WIDE);
+  const clear = -(under + BUTTONS_CLEAR);
   const aside =
-    !buttons || mirrored || under <= 0 ? 0 : free(left) ? left - right : -(under + BUTTONS_CLEAR);
+    !buttons || mirrored || under <= 0 ? 0 : free(left) ? Math.min(left - right, clear) : clear;
   return { left: at, wide, mirrored, up: free(at) ? 0 : RAISED, aside };
 }

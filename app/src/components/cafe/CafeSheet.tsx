@@ -50,6 +50,8 @@ export type CafeSheetProps = {
   /** Who is at this café. */
   at: AtCafe;
   here: BeingHere;
+  /** Preview only: as if the yes to friends had just been tapped (9.6). */
+  justSaidYes?: boolean;
   /** At normal text the sheet is this tall; larger text grows it up to `maxHeight`. */
   peekHeight: number;
   maxHeight: number;
@@ -76,6 +78,9 @@ export type CafeSheetHandle = {
 /** A drag this far down from peek, or a flick down, puts the sheet away. */
 const CLOSE_DRAG = 80;
 
+/** Whichever check-in is on. */
+const ANY = 'any';
+
 /** The name is 36 tall: a tap on it counts over 48. */
 const NAME_SLOP = { top: 6, bottom: 6 };
 
@@ -86,6 +91,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
     position,
     at,
     here,
+    justSaidYes = false,
     peekHeight,
     maxHeight,
     mapHeight,
@@ -116,9 +122,9 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
   }, [full, away, ends]);
 
   /** The check-in friends may see since this sheet came up: it says what that did (9.6), once. */
-  const [allowed, setAllowed] = useState<string | null>(null);
+  const [allowed, setAllowed] = useState<string | null>(justSaidYes ? ANY : null);
   const asking = at.mine?.share === null;
-  const justSeen = isSeen(at) && at.mine!.id === allowed;
+  const justSeen = isSeen(at) && (allowed === ANY || at.mine!.id === allowed);
   const allow = async () => {
     setAllowed(at.mine!.id);
     if (!(await here.answer(true))) setAllowed(null);

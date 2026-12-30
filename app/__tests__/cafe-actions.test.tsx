@@ -11,7 +11,9 @@ import StartHangoutScreen from '../src/app/hangouts/start';
 import { ExploreStateProvider } from '../src/components/explore/selection';
 import { setConnection } from '../src/data/sim/connection';
 import { AYESHA } from '../src/data/invented';
+import { setLocation } from '../src/data/sim/actions';
 import { MINE } from '../src/data/sim/boards/hangouts';
+import { SPOT } from '../src/data/sim/boards/kit';
 import { personOf } from '../src/data/sim/rules/person';
 import { currentWorld } from '../src/data/sim/store';
 import { layOut, type Json, type Phone } from '../testing/layout';
@@ -53,9 +55,10 @@ const app = {
 };
 
 const settle = (ms = 600) => act(async () => jest.advanceTimersByTimeAsync(ms));
-/** A café's page, opened over another screen, in a board's world. */
+/** A café's page, opened over another screen, in a board's world, from a street further away. */
 async function show(cafe: string, board: string, query = '') {
   await openBoard(board);
+  await setLocation(SPOT);
   return showHere(cafe, query);
 }
 async function showHere(cafe: string, query = '') {
