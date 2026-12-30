@@ -608,7 +608,7 @@ To answer, update both columns. Changing `show_name` alone also counts as an ans
 
 Migrations `20261230100000` to `20261230150000`. The whole of it is in `docs/contracts/events-access.md`; read it before you write a function that touches events.
 
-- **Never say where an event is to somebody who is not verified.** Ask `private.event_access(user, event)`: `full`, `locked` (title, community, day and `private.shown_area(event, access)`: the neighbourhood, or the city when fewer than two active cafés are in it) or `none` (as if there were no such event). Ask `private.may_attend(user, event)` before you give anybody a place.
+- **Never say where an event is to somebody who is not verified.** Ask `private.event_access(user, event)`: `full`, `locked` (title, community, day and `private.shown_area(event, access)`: the neighbourhood where it can mean three active cafés or more, else its group, else the city) or `none` (as if there were no such event). Ask `private.may_attend(user, event)` before you give anybody a place.
 - Read events with `community_events`, `event_page` and `my_events`. Take a walk-in place with `walk_in`.
 - An event is `open` or for `women`. `approval` and `walk_ins` are apart from that.
 
@@ -746,7 +746,7 @@ Without a card:
 - A barista, an owner, a counter phone or a role link is refused with `55000 no_card`.
 - When a card is taken away, nothing is deleted. The counter phone answers `CF001` and an open shift `CF003`, the owner's area is closed to its owner, and an unused role link reads as withdrawn. All of it works again when the card is back. Cards people hold stay in their wallets, and events that were confirmed stay: cancel those first.
 - `private.names_place` and the check on a hangout's title know the café by its name, its short name and its street. **Join `brands` with a left join wherever a café may have no card:** an inner join gives no row, and then a title that names the café would reach people who may not know the place.
-- `private.area_tells` counts cafés with a card only: events are at those, so any others in the neighbourhood hide nothing.
+- `private.area_tells` counts every café on the map, with a card or without, by the rule of hangouts: events are at all of them.
 
 ## Check in, and friends at a café
 
@@ -828,7 +828,7 @@ select set_config('request.jwt.claims', '{"role": "service_role"}', true);
 select public.team_set_area_group('Cavalry Ground', 'Cantt');
 ```
 
-**Before the launch, and whenever cafés are added or closed: look for a city that stands alone for one or two cafés.** Somebody who may not know where a hangout is reads the city alone when fewer than three cafés stand behind the neighbourhood and its group (`private.hangout_shown_area`). Everybody can work out from the list of cafés which ones those are. With fewer than three of them in a city, "Lahore" says which café it is. This has to find nothing:
+**Before the launch, and whenever cafés are added or closed: look for a city that stands alone for one or two cafés.** Somebody who may not know where a hangout or an event is reads the city alone when fewer than three cafés stand behind the neighbourhood and its group (`private.hangout_shown_area`). Everybody can work out from the list of cafés which ones those are. With fewer than three of them in a city, "Lahore" says which café it is. This has to find nothing:
 
 ```
 select c.city, count(*) from public.cafes c

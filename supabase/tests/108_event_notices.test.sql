@@ -60,9 +60,13 @@ insert into public.cafes (has_card, id, brand_id, name, short_name, location, ar
    extensions.st_point(74.3417, 31.5133, 4326)::extensions.geography, 'Gulberg III', '12-B, Copperfield Road, Gulberg III', 'live'),
   (true, pg_temp.id('c', 2), pg_temp.id('b', 2), 'Quince Café', null,
    extensions.st_point(74.40, 31.47, 4326)::extensions.geography, 'DHA Phase 5', '4 Willow Lane, DHA Phase 5', 'live'),
-  -- A second café in each neighbourhood, so that naming it tells nobody which one.
+  -- Two more cafés in each neighbourhood, so that naming it tells nobody which one.
   (true, pg_temp.id('c', 8), pg_temp.id('b', 2), 'Bramble Rooms', null,
    extensions.st_point(74.35, 31.52, 4326)::extensions.geography, 'Gulberg III', '9 Larch Road, Gulberg III', 'live'),
+  (true, pg_temp.id('c', 10), pg_temp.id('b', 2), 'Tansy Yard', null,
+   extensions.st_point(74.36, 31.52, 4326)::extensions.geography, 'Gulberg III', '3 Larch Road, Gulberg III', 'live'),
+  (true, pg_temp.id('c', 11), pg_temp.id('b', 2), 'Marrow Yard', null,
+   extensions.st_point(74.42, 31.48, 4326)::extensions.geography, 'DHA Phase 5', '6 Alder Lane, DHA Phase 5', 'live'),
   (true, pg_temp.id('c', 9), pg_temp.id('b', 2), 'Thimble Corner', null,
    extensions.st_point(74.41, 31.48, 4326)::extensions.geography, 'DHA Phase 5', '2 Alder Lane, DHA Phase 5', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role, user_id) values
@@ -125,7 +129,7 @@ select ok(pg_temp.heard(1, 'moved') ~ '^December read has moved / It is now Fri 
 select ok(pg_temp.heard(2, 'moved') !~ 'Her stories' and pg_temp.heard(3, 'moved') ~ 'Her stories', 'a man with a place at one for women is not told about it');
 select ok(exists (select 1 from private.push_outbox) and not exists (select 1 from private.push_outbox o where concat(o.title, o.body) ~* 'quince|lantern'), 'no push says where');
 
--- One active café in the neighbourhood: the city --------------------------------------------------------------------
+-- Fewer than three active cafés in the neighbourhood: the city --------------------------------------------------------
 insert into public.cafes (has_card, id, brand_id, name, short_name, location, area, address, status) values
   (true, pg_temp.id('c', 3), pg_temp.id('b', 2), 'Juniper Room', null,
    extensions.st_point(74.30, 31.55, 4326)::extensions.geography, 'Copse End', '7 Rowan Lane, Copse End', 'live'),
@@ -152,9 +156,11 @@ select is((select count(*) from public.notifications x where x.user_id in (pg_te
 select ok((select count(*) from private.push_outbox o join public.notifications x on x.id = o.notification_id where x.user_id = pg_temp.uid(1)) >= 5, 'each notice had its push');
 select is((select count(*) from private.push_outbox o join public.notifications x on x.id = o.notification_id where x.user_id in (pg_temp.uid(1), pg_temp.uid(7)) and o::text ~* 'copse'), 0::bigint, 'nor does a push');
 update public.cafes set status = 'live' where id = pg_temp.id('c', 4);
+insert into public.cafes (id, name, location, area, status)
+values (pg_temp.id('c', 5), 'Fern Yard', extensions.st_point(74.32, 31.55, 4326)::extensions.geography, 'Copse End', 'live');
 delete from public.notifications;
 update public.events set status = 'confirmed' where id = pg_temp.id('e', 8);
-select ok(pg_temp.heard(1, 'new_event') ~ 'Spring read, Thu 3 Jul, in Copse End\. Verify to see where\.$', 'two cafés: the neighbourhood');
+select ok(pg_temp.heard(1, 'new_event') ~ 'Spring read, Thu 3 Jul, in Copse End\. Verify to see where\.$', 'three cafés: the neighbourhood');
 delete from public.notifications;
 delete from private.push_outbox;
 update public.events set status = 'cancelled', cancelled_at = now(), cancelled_by = pg_temp.uid(4), cancel_reason = 'Quince Café is closed' where id = pg_temp.id('e', 1);
@@ -169,7 +175,7 @@ update public.event_rsvps set updated_at = now() - interval '1 day' where event_
 delete from public.notifications;
 select private.tell_events_soon();
 select ok(pg_temp.heard(2, 'event_soon') ~ 'at Lantern Coffee House, .* / You have a place at Poems at Lantern\.', 'soon: where, for a verified person');
-select ok(pg_temp.heard(1, 'event_soon') ~ 'Verify to see where, and to be let in\.' and pg_temp.heard(1, 'event_soon') !~* 'lantern', 'and what to do, for who is not');
+select is(pg_temp.heard(1, 'event_soon'), null, 'nothing for who is not: it would say the time');
 
 -- The café's answer and a request that ran out ------------------------------------------------------------------------------
 delete from public.notifications;

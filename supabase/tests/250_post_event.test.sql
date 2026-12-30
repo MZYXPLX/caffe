@@ -25,14 +25,14 @@ select pg_temp.quiet();
 insert into said values (2, pg_temp.post(1, 2, 2, 'Garden hour', 4, 19, $$'Bring a book', p_note => 'Nobody reads this'$$));
 select is(pg_temp.short((select r from said where n = 2)), 'live', 'live in the same moment');
 select is(pg_temp.how(pg_temp.e(2)) || ', ' || pg_temp.requests(pg_temp.e(2)), 'confirmed, posted at 2 on 4 19:00, none', 'nobody was asked');
-select is(pg_temp.told('new_event'), format('4: Margin Example has a new event / Garden hour, %1$s, in Post Area. + 5: Margin Example has a new event / Garden hour, %1$s, in Post Area.'
+select is(pg_temp.told('new_event'), format('2: Margin Example has a new event / Garden hour, %1$s, in Post Area. + 4: Margin Example has a new event / Garden hour, %1$s, in Post Area. + 5: Margin Example has a new event / Garden hour, %1$s, in Post Area.'
   || ' + 6: Margin Example has a new event / Garden hour, %1$s, in Post Area. + 7: Margin Example has a new event / Garden hour, %2$s, in Post Area. Verify to see where.',
-  private.when_text(pg_temp.t(4, 19)), private.day_text(pg_temp.t(4, 19))), 'members and followers hear it, as after a café''s yes, and the one who is not verified without the time');
+  private.when_text(pg_temp.t(4, 19)), private.day_text(pg_temp.t(4, 19))), 'the other host, members and followers hear it, and the one who is not verified without the time');
 select is(pg_temp.told('team_event'), format('30: An event at a café without a punch card / Margin Example: Garden hour, %s at Paper Lantern, Post Area.', private.when_text(pg_temp.t(4, 19))),
   'the team hears which one, where and when');
 select is(pg_temp.pushed(30, 'team_event'), 'An event at a café without a punch card / Open the app to see which one.', 'a locked screen does not say where');
 select is((select x.target from public.notifications x where x.source_key like 'team_event:%'), jsonb_build_object('screen', 'event', 'eventId', pg_temp.e(2)), 'it opens the event');
-select is((select count(*) from public.notifications), 5::bigint, 'and that is all');
+select is((select count(*) from public.notifications), 6::bigint, 'and that is all: not who posted it');
 select is(pg_temp.listed(1, pg_temp.e(2), 'state', 'asked', 'answer_by', 'note', 'decline_reason', 'change'), 'confirmed | false | null |  | null | null', 'the hosts see it as posted');
 select is(pg_temp.act(1, format('select x ->> ''cafe'' from jsonb_array_elements(public.organiser_events(%L)) x where x ->> ''id'' = %L', pg_temp.uid(401), pg_temp.e(2)))::jsonb,
   jsonb_build_object('id', pg_temp.uid(202), 'brand_id', null, 'name', 'Paper Lantern', 'short_name', 'Paper Lantern', 'area', 'Post Area', 'city', 'Postville',
@@ -80,7 +80,7 @@ select is(pg_temp.short((select r from said where n = 4)) || ' ' || jsonb_array_
 select is((select r::jsonb -> 'event_ids' ->> 0 from said where n = 4), pg_temp.e(7)::text, 'the first has the id of the form');
 select is((select string_agg(pg_temp.how(x::uuid), '; ' order by o) from said, jsonb_array_elements_text(r::jsonb -> 'event_ids') with ordinality y(x, o) where n = 4),
   'confirmed, posted at 2 on 6 18:00; confirmed, posted at 2 on 13 18:00; confirmed, posted at 2 on 20 18:00; confirmed, posted at 2 on 27 18:00', 'a week apart');
-select is(pg_temp.who('new_event') || ', ' || pg_temp.who('team_event'), '4 5 6 7, 30', 'everybody hears of it once');
+select is(pg_temp.who('new_event') || ', ' || pg_temp.who('team_event'), '2 4 5 6 7, 30', 'everybody hears of it once');
 select ok(pg_temp.told('team_event') ~ 'It repeats every week\.$', 'the team, that it repeats');
 select is(pg_temp.post(1, 7, 2, 'Every week', 6, 18, $$p_repeat => 'weekly'$$), (select r from said where n = 4), 'sent twice it is the same run');
 

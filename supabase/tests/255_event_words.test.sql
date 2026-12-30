@@ -12,11 +12,14 @@ select pg_temp.event(3, 2, 4, 'Winter read', now() + interval '3 days', now() + 
 create function pg_temp.area(e integer) returns text language sql as $$
   select pg_temp.as_person(1, 'select public.event_page(pg_temp.id(''e'', ' || e || ')) ->> ''area''')
 $$;
-select is(pg_temp.area(1), 'Gulberg III', 'a café with a card beside one without: the neighbourhood');
+select is(pg_temp.area(1), 'Lahore', 'two active cafés, one with a card and one without: the city');
+insert into public.cafes (id, name, location, area, status) values (pg_temp.id('c', 8), 'Tansy Yard', extensions.st_point(74.5, 31.6, 4326)::extensions.geography, 'Gulberg III', 'live');
+select is(pg_temp.area(1), 'Gulberg III', 'a third, without a card: the neighbourhood');
 select is(pg_temp.area(2), 'Model Town', 'a café without a card beside others without');
 select is(pg_temp.area(3), 'Lahore', 'the only active café there, without a card: the city');
-insert into public.cafes (id, name, location, area, status) values (pg_temp.id('c', 7), 'Fern', extensions.st_point(74.5, 31.6, 4326)::extensions.geography, 'Copse End', 'live');
-select is(pg_temp.area(3), 'Copse End', 'a second one opens, without a card: the neighbourhood');
+insert into public.cafes (id, name, location, area, status)
+select pg_temp.id('c', n), name, extensions.st_point(74.5, 31.6, 4326)::extensions.geography, 'Copse End', 'live' from (values (7, 'Fern'), (9, 'Marrow Yard')) x(n, name);
+select is(pg_temp.area(3), 'Copse End', 'two more open, without a card: the neighbourhood');
 update public.cafes set status = 'paused' where id = pg_temp.id('c', 7);
 select is(pg_temp.area(3), 'Lahore', 'it goes on hold: the city again');
 select is(pg_temp.as_person(2, $$select public.event_page(pg_temp.id('e', 3)) ->> 'area'$$), 'Copse End', 'a verified person reads the neighbourhood');
@@ -44,7 +47,7 @@ select pg_temp.event(4, 2, 4, 'Tea at Juniper', now() + interval '3 days', now()
 select pg_temp.event(5, 2, 4, 'Copse End by candle', now() + interval '4 days', now() + interval '4 days 2 hours');
 select is(pg_temp.as_person(n, 'select public.event_page(pg_temp.id(''e'', ' || e || ')) ->> ''title'''), got, who || ' reads the title: ' || e)
   from (values (0, 'signed out'), (1, 'not verified'), (5, 'a host who is not verified')) w(n, who)
-  cross join (values (1, 'December read'), (2, 'An event by Page Turners'), (3, 'Winter read'), (4, 'An event by a community'), (5, 'An event by a community')) t(e, got);
+  cross join (values (1, 'December read'), (2, 'An event by Page Turners'), (3, 'Winter read'), (4, 'An event by Juniper Readers'), (5, 'An event by Juniper Readers')) t(e, got);
 select is(pg_temp.as_person(2, $$select public.event_page(pg_temp.id('e', 4)) ->> 'title'$$), 'Tea at Juniper', 'verified: as it was written');
 insert into public.event_rsvps (event_id, user_id, status) select pg_temp.id('e', e), pg_temp.uid(1), 'going' from generate_series(1, 5) e;
 insert into public.community_members (community_id, user_id) select pg_temp.id('a', a), pg_temp.uid(1) from generate_series(1, 3) a;

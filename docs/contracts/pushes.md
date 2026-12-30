@@ -28,7 +28,9 @@ perform private.tell(
 
 The first six are needed. Use names for the rest: `p_push_body => 'Open the app to read it.'`.
 
-- **Locked screen.** Anyone can read a push over someone's shoulder. If the title or the line says where an event or a hangout is, repeats what a person wrote, or says anything about verification, payment or a suspension, give `p_push_title` or `p_push_body` without it. Keep it short: over 140 characters is cut. Words that never change can be a row in `private.push_words` instead, by the first part of the source key.
+- **Locked screen.** Anyone can read a push over someone's shoulder. If the title or the line says where an event or a hangout is, repeats what a person wrote, or says anything about verification, payment or a suspension, give `p_push_title` or `p_push_body` without it. Keep it short: over 140 characters is cut. Words that never change can be a row in `private.push_words` instead, by the first part of the source key. An empty `p_push_title` means the list only: nothing is sent.
+- **An event's title.** With an `eventId` in the target, a push that repeats the list has the title as somebody reads it who may not know the café (`events-access.md`, "What a title gives away"). Words you give for the push yourself are sent as they are, so give them `private.shown_title(event, 'locked')`.
+- **The two about events that say a café**, to who may know it: `event_soon` ("Margin Notes at Juniper, 9 pm") and a café's answer to the hosts ("Juniper accepted October read", or that it did not answer). `private.event_notice_stands` looks again when they go out: with the place given back, the event cancelled, or the person no host or not verified any more, nothing is sent.
 - **`p_about`.** When one of the two has hidden or blocked the other, nothing is written and nothing is sent. Leave it out where the person must hear it anyway, such as a host who has to answer.
 - **Taking it back.** Delete the row from `public.notifications` by its `source_key`. A push that has not gone yet does not go.
 - A push that was read in the app before it went does not go either, and somebody banned (`private.is_banned`) gets none.
