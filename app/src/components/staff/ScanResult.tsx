@@ -4,7 +4,7 @@
 // and the order's drinks can be added instead, which keeps the reward.
 import { Check, CircleAlert, Info } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import {
   cardCups,
@@ -20,6 +20,7 @@ import {
 import type { CardReward, CardState, ScanOk } from '../../lib/staffVisits';
 import { colors, radii, space } from '../../theme';
 import { InitialsCircle } from '../counter/InitialsCircle';
+import { ROOMY_HEIGHT } from '../counter/PinnedActions';
 import { useCounterBack } from '../counter/useCounterBack';
 import { PHONE_CODES } from '../../lib/phoneCodes';
 import { ErrorLine } from '../ErrorLine';
@@ -94,6 +95,9 @@ export function ScanResult({
   const busy = useRef(false);
   const reward = used ? undefined : card.rewards[0];
   const cups = cardCups(card, used ? 0 : drinks);
+  // On a low phone the line that says what will be added has to stand above Add, not under it. Cancel
+  // makes the room: the cross in the band does the same.
+  const roomy = useWindowDimensions().height >= ROOMY_HEIGHT;
 
   // Once Add or Redeem is sent it cannot be taken back here, so Back waits too.
   useCounterBack(working ? () => {} : null);
@@ -136,8 +140,8 @@ export function ScanResult({
     <StaffPage
       {...screen}
       arrive="rise"
-      top={space[5]}
-      gap={space[4]}
+      top={roomy ? space[5] : space[2]}
+      gap={roomy ? space[4] : space[3]}
       pinned
       testID="scan-result"
       close={{
@@ -202,7 +206,7 @@ export function ScanResult({
               disabled={working !== null}
               onPress={add}
             />
-            {reward ? null : (
+            {reward || !roomy ? null : (
               <Button
                 testID="scan-cancel"
                 variant="quiet"

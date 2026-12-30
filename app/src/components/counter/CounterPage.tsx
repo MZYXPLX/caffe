@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronLeft } from 'lucide-react-native';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,6 +24,8 @@ export type CounterPageProps = {
   footer?: ReactNode;
   /** Keeps the footer in reach whatever the text size: only what is above it scrolls. */
   pinned?: boolean;
+  /** Something was just said at the end of what scrolls: it is brought into view. */
+  saying?: boolean;
   /** Room above the content. */
   top?: number;
   testID?: string;
@@ -42,6 +44,7 @@ export function CounterPage({
   children,
   footer,
   pinned = false,
+  saying = false,
   top = space[4],
   testID,
 }: CounterPageProps) {
@@ -52,7 +55,12 @@ export function CounterPage({
     shown.set(fadeTo(1));
   }, [shown]);
   const look = useAnimatedStyle(() => ({ opacity: shown.value }));
-  const { over, measure } = useOverflow();
+
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { needs, over, measure } = useOverflow();
+  useEffect(() => {
+    if (saying) scroll.current?.scrollToEnd({ animated: false });
+  }, [saying, needs]);
 
   return (
     <View style={styles.screen} onTouchStart={onActivity} testID={testID}>
@@ -76,6 +84,7 @@ export function CounterPage({
           </View>
         ) : null}
         <ScrollView
+          ref={scroll}
           keyboardShouldPersistTaps="handled"
           {...measure}
           contentContainerStyle={[
