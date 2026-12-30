@@ -34,7 +34,7 @@ import {
 import { useAuthIfAny } from '../../lib/auth';
 import { useOnline } from '../../lib/connection';
 import { hangoutPath, planPath, refusalText, START_PATH } from '../../lib/hangouts';
-import { lahoreMidnight } from '../../lib/lahore';
+import { lahore, lahoreMidnight } from '../../lib/lahore';
 import { space } from '../../theme';
 
 /** Every café, with a punch card or without, so that the nearest ones are found wherever they are. */
@@ -195,13 +195,16 @@ export default function PlanHangoutScreen() {
 /** What the boards draw: a form that is filled in, at a time that has passed or not. */
 function filled(board: 'filled' | 'past' | 'place' | 'long'): HangoutFields {
   const past = board === 'past';
+  // Coffee on Sunday, on a Sunday.
+  const now = dataNow();
+  const day = lahoreMidnight(now, past ? 0 : 7 - lahore(now).day);
   return {
     ...NO_FIELDS,
     title:
       board === 'long'
         ? 'Bring the book you never finished and tell us why it was so'
         : 'Coffee on Sunday',
-    day: lahoreMidnight(dataNow(), past ? 0 : 2),
+    day,
     time: (past ? 9 : 16) * 60,
     place: atCafe({ id: 'grove-coffee', name: 'Grove Coffee', area: 'Gulberg III' }),
   };
