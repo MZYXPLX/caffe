@@ -107,7 +107,7 @@ export function StreetOf({ width, size }: { width: number; size: SceneSize }) {
 }
 
 /** Another café comes up in its place: a fade, also with reduced motion. */
-function Appears({ children }: { children: ReactNode }) {
+export function Appears({ children }: { children: ReactNode }) {
   const shown = useSharedValue(0);
   useEffect(() => {
     shown.set(fadeTo(1));
