@@ -441,12 +441,12 @@ describe('Help (7.10)', () => {
 });
 
 describe('Ask for notifications (18.3)', () => {
-  it('shows a push for an event as it is sent, without where it is', async () => {
+  it('shows a push for an event as it is sent to somebody who goes: who, where and when', async () => {
     await openBoard('7.3 Settings');
     await renderRouter(app, { initialUrl: '/ask-notifications' });
     const hidden = { includeHiddenElements: true };
     expect(screen.getByText('Margin Notes at Juniper, 9\u00a0pm', hidden)).toBeTruthy();
-    expect(screen.queryByText(/Juniper/, hidden)).toBeNull();
+    expect(screen.getByText('You have a place at October read.', hidden)).toBeTruthy();
   });
 
   it('keeps both buttons below the part that scrolls, so a small phone never cuts them', async () => {
