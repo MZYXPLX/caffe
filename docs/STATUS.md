@@ -108,6 +108,7 @@ Choices made while building, which they can change:
 - Hangouts, leaving: "I can't make it" does not ask first; planned ones keep "Leave". "Still coming?" is not built.
 - Hangouts, the chat: the starter has no Route in it. When the team ends a hangout its chat closes at once; when the starter is banned or suspended it stays open for 24 hours. Reports are answered in 24 hours, as the rules say; the board says 3 days.
 - The banner "asks to join" does not show over the screen of that same hangout.
+- Hangouts on a short phone or with large text: the title, the filters and the line above the map go while the start sheet is open, so that the café stays in view. In the list, "Verify to join" then comes before its sentence.
 - "Today" instead of "Tonight" for events in the list of people who are not verified. "Closed at that time" shows for today only. "Show all cafés" (21.4) has no search.
 
 ### For the one native build, near the end
