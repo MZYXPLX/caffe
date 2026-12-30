@@ -857,7 +857,7 @@ describe('the screens', () => {
     expect(screen.queryByRole('button', { name: /Check in|Route|Walk in/ })).toBeNull();
   });
 
-  it('over says how many came, and what is next', async () => {
+  it('over says how many came, the XP, and what is next', async () => {
     Object.assign(tables.events![0]!, { starts_at: hours(-3), ends_at: hours(-1) });
     tables.event_rsvps!.push({ event_id: EVENT, user_id: ME, status: 'going' });
     after = {
@@ -875,7 +875,7 @@ describe('the screens', () => {
     await show(EventScreen, { id: EVENT });
     expect(screen.getByText('This event is over')).toBeOnTheScreen();
     expect(screen.getByText('2 people came')).toBeOnTheScreen();
-    expect(screen.queryByText(/XP/)).toBeNull();
+    expect(screen.getByText('+30 XP')).toBeOnTheScreen();
     after = { here: { xp: 0 }, attended: 2, staff: true, next: null };
     expect(await data().event(EVENT)).toMatchObject({ myAttendance: { xp: 0, noXp: 'staff' } });
   });
