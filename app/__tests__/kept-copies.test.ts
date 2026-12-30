@@ -139,10 +139,15 @@ describe('what time alone changes in a copy', () => {
       endsAt: new Date(NOON + HOUR).toISOString(),
     };
     await keepAt('home', { event: next }, NOON - HOUR);
-    await keepAt('communities', { week: [next], mine: [{ next }], discover: [] }, NOON - HOUR);
+    const community = { id: 'c' };
+    await keepAt(
+      'communities',
+      { top: next, week: [], mine: [{ community, next }], discover: [] },
+      NOON - HOUR,
+    );
     expect((await readAt<Home>('home', NOON + HOUR - 1)).event).toEqual(next);
     expect((await readAt<Home>('home', NOON + HOUR)).event).toBeNull();
     const tab = await readAt<CommunitiesTab>('communities', NOON + HOUR);
-    expect([tab.week, tab.mine[0]!.next]).toEqual([[], null]);
+    expect([tab.top, tab.week, tab.mine[0]!.next]).toEqual([null, [], null]);
   });
 });

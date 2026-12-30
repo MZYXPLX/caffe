@@ -1,6 +1,6 @@
 // Who may know of an event, and who may be at it, as the server has it
 // (docs/contracts/events-access.md). Pure: it reads the world and changes nothing.
-import { dayOf, namesPlace } from '../../eventDay';
+import { dayOf, endOfDay, eventBy, namesPlace, saysTime } from '../../eventDay';
 import { CITY, CITY_CAFES } from '../../invented';
 import type { TextWarning } from '../../communityTypes';
 import type { SimCommunityEvent, World } from '../types';
@@ -52,28 +52,64 @@ export function attendRefusal(
 
 const cafeAt = (cafeId: string) => CITY_CAFES.find((c) => c.id === cafeId);
 
-/** The neighbourhood, or the city where the neighbourhood has fewer than two partner cafés. */
+/** The neighbourhood, or the city where the neighbourhood has fewer than two active cafés. */
 export function shownArea(cafeId: string): string {
   const cafe = cafeAt(cafeId);
   if (!cafe) return CITY;
-  const near = CITY_CAFES.filter((c) => c.area === cafe.area && c.city === cafe.city);
-  return near.length > 1 ? cafe.area : cafe.city;
+  return areaTells(cafe) ? cafe.city : cafe.area;
 }
+
+/** A neighbourhood with one café in it says which one it is. */
+const areaTells = ({ area, city }: { area: string; city: string }): boolean =>
+  CITY_CAFES.filter((c) => c.area === area && c.city === city).length < 2;
 
 /** What in a text gives a café away. */
 export function placeWarnings(text: string, cafeId: string): TextWarning[] {
-  const cafe = cafeAt(cafeId);
-  return cafe && namesPlace(text, [cafe.name, cafe.shortName]) ? ['cafe'] : [];
+  return namesPlace(text, namesOf(cafeId)) ? ['cafe'] : [];
 }
 
+/** The words that say which café it is. */
+function namesOf(cafeId: string): string[] {
+  const cafe = cafeAt(cafeId);
+  if (!cafe) return [];
+  return [cafe.name, cafe.shortName, ...(areaTells(cafe) ? [cafe.area] : [])];
+}
+
+/** The title, or "An event by Margin Notes" where the title gives the café away. */
 export const shownTitle = (world: World, event: SimCommunityEvent): string =>
   placeWarnings(event.title, event.cafeId).length > 0
-    ? (communityOf(world.communities, event.communityId)?.name ?? event.title)
+    ? eventBy(
+        communityOf(world.communities, event.communityId)?.name ?? 'a community',
+        namesOf(event.cafeId),
+      )
     : event.title;
 
 export const shownDay = (event: SimCommunityEvent): string => dayOf(event.startsAt);
 
-/** Whether an announcement names a café of one of the community's events. */
+/**
+ * Whether an event is on or still to come for this person. For somebody who may not know where it is it
+ * stays until the end of its day, over or not: that it went earlier would say when it was.
+ */
+export function stillComing(
+  world: World,
+  event: SimCommunityEvent,
+  userId: string | null,
+  now: number,
+): boolean {
+  if (event.status !== 'confirmed') return false;
+  const access = eventAccess(world, event, userId);
+  if (access === 'none') return false;
+  return now < Date.parse(access === 'full' ? event.endsAt : endOfDay(event.startsAt));
+}
+
+/** Whether an announcement, where it is about an event, says its time, or a café of the community. */
+export const announcementTells = (
+  world: World,
+  { communityId, eventId, text }: { communityId: string; eventId: string | null; text: string },
+): boolean =>
+  (eventId !== null && saysTime(text)) || announcementSaysWhere(world, communityId, text);
+
+/** Whether a text of a community names a café of one of its events. */
 export function announcementSaysWhere(world: World, communityId: string, text: string): boolean {
   const { events } = world.communities;
   const cafes = new Set(events.filter((e) => e.communityId === communityId).map((e) => e.cafeId));

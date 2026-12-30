@@ -1,6 +1,7 @@
 // When an event may be held at a café (13.5, 13.8). The one place this rule lives: the organiser's
-// time picker greys out what it refuses, and the data layer refuses the same. The project owner may
-// change it later (events outside opening hours), so change it here and nowhere else.
+// time picker greys out what it refuses, and the data layer refuses the same. Hours that nobody
+// confirmed never stop an event. The project owner may change it later (events outside opening hours),
+// so change it here and nowhere else.
 
 const MINUTE_MS = 60_000;
 
@@ -13,6 +14,8 @@ export type CafeHours = {
    * over the pair above. No hours on any day: nobody filled them in, and any time will do.
    */
   week?: { opens: number; closes: number }[][];
+  /** False: general hours that the café never gave us ("Not confirmed"). Any time will do. */
+  hoursConfirmed?: boolean;
 };
 
 /** Midnight at the start of the day `ms` falls in, in the phone's time zone. */
@@ -23,6 +26,7 @@ function dayStart(ms: number): number {
 
 /** The hours on the day `ms` falls in: empty on a closed day, null where any time will do. */
 export function hoursOn(cafe: CafeHours, ms: number): { opens: number; closes: number }[] | null {
+  if (cafe.hoursConfirmed === false) return null;
   if (!cafe.week) return [cafe];
   if (cafe.week.every((day) => day.length === 0)) return null;
   return cafe.week[new Date(ms).getDay()]!;
