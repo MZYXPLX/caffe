@@ -9,8 +9,8 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **What the flows found in the app:** in the test build the clock went back after 5 pm, so nobody was out in the evening; and the banner "asks to join" lay over the start screen.
 - **Lost time:** GitHub started none of our checks from about 17:00 to 19:40 UTC on 30 Dec, a fault on their side.
 - **Test database:** `20270125100000` to `20270125130000`; counts the same before and after; start, ask, accept, chat and leave tried with three invented people, rolled back.
-- **Preview:** update group `@@GROUP@@`, from `6f6bdc38`, with the repairs. Before it `7992c35f`, from `9049baec`, right after the merge.
-- **iPhone:** @@IOSSHORT@@
+- **Preview:** update group `217dc8b0`, from `6f6bdc38`, with the repairs. Before it `7992c35f`, from `9049baec`, right after the merge.
+- **iPhone:** the simulator, skipped since piece 3a, runs on `main` ([run 52839645206](https://github.com/MZYXPLX/caffe/actions/runs/52839645206)); the result goes in `STATUS.md`.
 - **Cost:** about 4,160,000 helper tokens (server 289,000, data 334,000, start 180,000, page and chat 302,000, tab and form 302,000, line and Settings 344,000, leak review 338,000, its repairs 254,000, joining 331,000, app review 188,000, its repairs 246,000, database tests 147,000, flows 207,000, pictures 697,000), as the tool counted them.
 - **Next:** pieces 5a and 6 run beside each other (PM 17 and PM 18). See `STATUS.md`, "Current task", and `pm-16-handover.md` in the shared notes.
 
