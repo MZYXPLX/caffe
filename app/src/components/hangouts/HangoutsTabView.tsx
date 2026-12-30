@@ -25,6 +25,8 @@ type Narrow = (typeof CHIPS)[number];
 /** The bar's title grows to 150% and no more, so the ticket and the bell keep their room (21.22). */
 const BAR_TITLE_MAX = 1.5;
 
+const NOTHING_READ: Loaded<null> = { status: 'loading' };
+
 const fits = (h: Hangout, narrow: readonly Narrow[], now: Date) => {
   // One that is on now is today's, also when it began before midnight.
   const days = h.now ? 0 : daysBetween(now, dayOfHangout(h.day));
@@ -162,7 +164,9 @@ export function HangoutsTabView({
         ) : null}
 
         <View style={[styles.body, gutter]}>
-          {failed ? <ReadFailed /> : <SavedLine loaded={loaded} what="hangouts" />}
+          {/* Nothing of an empty copy shows, so no line says how old it is, here or under the screen. */}
+          <SavedLine loaded={failed ? NOTHING_READ : loaded} what="hangouts" />
+          {failed ? <ReadFailed needs={old ? 'Hangouts need' : undefined} plain={old} /> : null}
           {loading ? <HangoutsOutline /> : null}
 
           {loaded.status === 'ready' && !tab && onSignIn ? (
