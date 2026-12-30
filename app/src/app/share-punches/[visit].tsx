@@ -1,20 +1,33 @@
-// Share punches (D128), from the check-in success screen and from the card in Wallet. The order, the
-// friends who can get punches and what is left are read when it opens and again when anything moves,
-// and never from a copy on the phone.
+// Share an order's punches with friends (10.8 to 10.10), from the end of a check-in (9.3) and from the card
+// (10.3). The order, the friends who can get punches and what is left are read when it opens and again when
+// anything moves, and never from a copy on the phone.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { Check, Users } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useRef } from 'react';
 
-import { ShareView } from '../../components/friends/ShareView';
+import { BackTo, AddAFriend } from '../../components/friends/parts';
+import { ShareDoneView } from '../../components/friends/ShareDone';
+import { SceneWords, ShareScene, styles } from '../../components/friends/ShareScene';
+import { ShareFoot, ShareView } from '../../components/friends/ShareView';
+import { useShare } from '../../components/friends/useShare';
+import type { SceneCafe } from '../../components/home/HomeScene';
 import { ShareOutline } from '../../components/outlines/friends';
-import { MessageScreen, Middle, PeopleScreen, PeopleTop } from '../../components/people/parts';
+import { PeopleScreen } from '../../components/people/parts';
 import { SignInGate } from '../../components/SignInGate';
 import { ReadFailed } from '../../components/states';
 import { Button } from '../../components/ui';
-import { dataNow, useShareOptions, type ShareDone } from '../../data';
-import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
-import { namesText, punchesText, sharePath } from '../../lib/friends';
+import { dataNow, useWalletCard } from '../../data';
+import { useAuth } from '../../lib/auth';
+import { usePageUnder } from '../../lib/backName';
+import { useOnline } from '../../lib/connection';
+import {
+  closedWords,
+  dayAndTime,
+  MY_FRIEND_CODE_PATH,
+  sharePath,
+  wishesOf,
+} from '../../lib/friends';
 import { cardHref } from '../../lib/wallet';
+import { space } from '../../theme';
 
 /** "hira:2,omar:1" on a board. */
 const pickedOf = (text = '') =>
@@ -29,60 +42,162 @@ const pickedOf = (text = '') =>
   );
 
 export default function SharePunchesScreen() {
-  const router = useRouter();
-  const { visit, picked } = useLocalSearchParams<{
-    visit: string;
-    /** Boards: friends already picked, and how many each. */
-    picked?: string;
-  }>();
-  const { loaded, retry, refresh } = useShareOptions(visit);
-  const [done, setDone] = useState<{ made: ShareDone; cafeId: string } | null>(null);
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/wallet' as Href));
-
-  if (done) {
-    const { made, cafeId } = done;
-    const got = made.shares.map((s) => `${s.person?.name ?? 'A friend'} got ${s.punches}`);
-    // The card, with whatever led here closed behind it: a success screen would show the old cups.
-    const toCard = () => router.dismissTo(cardHref(cafeId) as Href);
-    return (
-      <MessageScreen
-        testID="share-done"
-        top={<PeopleTop close title="Share punches" onBack={toCard} />}
-        bottom={<Button label="See my card" onPress={toCard} testID="share-see-card" />}
-      >
-        <Middle icon={Check} title={`${punchesText(made.punches)} shared`}>
-          {`${namesText(got)}. Your card is at ${made.card.punches} of ${made.card.slots}.${LEADERBOARD_SHOWN ? ' Your XP stays with you.' : ''}`}
-        </Middle>
-      </MessageScreen>
-    );
-  }
-
-  const options = loaded.status === 'ready' ? loaded.data : null;
+  const { status } = useAuth();
+  const { visit } = useLocalSearchParams<{ visit: string }>();
+  const back = useBack(undefined);
+  if (status === 'signedIn') return <Sharing key={visit} visit={visit} />;
   return (
-    <PeopleScreen top={<PeopleTop title="Share punches" onBack={back} />} testID="share-punches">
+    <PeopleScreen
+      top={<BackTo page={undefined} onBack={back} />}
+      streets={false}
+      gap={space[6]}
+      testID="share-off"
+    >
       <SignInGate
         title="Sign in to share punches"
         next={sharePath(visit)}
         outline={<ShareOutline />}
       >
-        {loaded.status === 'loading' ? (
-          <ShareOutline />
-        ) : loaded.status === 'error' ? (
-          <ReadFailed plain needs="Sharing punches needs" onRetry={retry} />
-        ) : options ? (
-          <ShareView
-            options={options}
-            now={dataNow()}
-            startWith={pickedOf(picked)}
-            onShared={(made) => setDone({ made, cafeId: options.cafe.id })}
-            onChanged={refresh}
-          />
-        ) : (
-          <Middle icon={Users} title="There is no such order">
-            Only your own orders of the last 24 hours can be shared.
-          </Middle>
-        )}
+        {null}
       </SignInGate>
     </PeopleScreen>
+  );
+}
+
+/** To where it was opened from; after a link there is nothing under it, and it is the card. */
+function useBack(cafeId: string | undefined) {
+  const router = useRouter();
+  return () =>
+    router.canGoBack()
+      ? router.back()
+      : router.replace((cafeId ? cardHref(cafeId) : '/wallet') as Href);
+}
+
+function Sharing({ visit }: { visit: string }) {
+  const router = useRouter();
+  const { picked, send } = useLocalSearchParams<{
+    /** Boards: friends already picked, and how many each. */
+    picked?: string;
+    /** Boards: shares what is picked at once, for what follows. */
+    send?: string;
+  }>();
+  const share = useShare(visit, pickedOf(picked));
+  const online = useOnline();
+  const { done, order, late } = share;
+  const cafe = (done?.order ?? order)?.cafe;
+  const card = useWalletCard(cafe?.id);
+  const look: SceneCafe | null =
+    (card.status === 'ready' && card.data?.brand.cafes.find((one) => one.id === cafe?.id)) || null;
+  const back = useBack(cafe?.id);
+  const under = usePageUnder();
+  const backTo =
+    cafe && (!under || under.pathname === '/(tabs)/wallet/[cafe]') ? `${cafe.name} card` : undefined;
+
+  const open = share.status === 'ready' && order !== null && order.canShare > 0 && !late && !done;
+  const nobody = open && order.friends.length === 0;
+  // No friends yet: it leads to adding one (7.43), and back here afterwards.
+  const known = useRef(false);
+  useEffect(() => {
+    if (!open || known.current) return;
+    known.current = true;
+    if (nobody) router.push(MY_FRIEND_CODE_PATH as Href);
+  }, [open, nobody, router]);
+
+  const sent = useRef(false);
+  useEffect(() => {
+    if (!send || !open || sent.current) return;
+    sent.current = true;
+    const wishes = wishesOf(share.picked, order);
+    const punches = wishes.reduce((sum, wish) => sum + wish.punches, 0);
+    void share.send(wishes, order.after[punches - 1]?.loses ?? []);
+  }, [send, open, order, share]);
+
+  if (done) {
+    return (
+      <ShareDoneView made={done.made} cafe={done.order.cafe.name} look={look} onDone={back} />
+    );
+  }
+  if (share.status !== 'ready') {
+    const loading = share.status === 'loading';
+    return (
+      <PeopleScreen
+        top={<BackTo page={backTo} onBack={back} />}
+        streets={false}
+        gap={space[6]}
+        bottom={loading ? <ShareFoot label="Share punches" disabled /> : null}
+        testID="share-punches"
+      >
+        {loading ? (
+          <ShareOutline />
+        ) : (
+          <ReadFailed plain needs="Sharing punches needs" onRetry={share.retry} />
+        )}
+      </PeopleScreen>
+    );
+  }
+  if (!order) {
+    return (
+      <ShareScene cafe={null} onClose={back} testID="share-not-found">
+        <SceneWords
+          title="There is no such order"
+          line="Only your own orders of the last 24 hours can be shared."
+        />
+      </ShareScene>
+    );
+  }
+  if (!open) {
+    return (
+      <ShareScene
+        cafe={look}
+        onClose={back}
+        foot={
+          <Button
+            variant="secondary"
+            label="See my card"
+            onPress={() => router.dismissTo(cardHref(order.cafe.id) as Href)}
+            style={styles.onStreet}
+            testID="share-see-card"
+          />
+        }
+        testID="share-closed"
+      >
+        <SceneWords {...closedWords(order, late, share.refused)} />
+      </ShareScene>
+    );
+  }
+  if (nobody) {
+    return (
+      <ShareScene cafe={look} onClose={back} foot={<AddAFriend />} testID="share-no-friends">
+        <SceneWords
+          title="No friends yet"
+          line={`Add a friend, then share. You have until ${dayAndTime(order.until, dataNow())}.`}
+        />
+      </ShareScene>
+    );
+  }
+  if (!order.friends.some((friend) => friend.canReceive)) {
+    return (
+      <ShareScene cafe={look} onClose={back} foot={<AddAFriend />} testID="share-nobody">
+        <SceneWords
+          title="Nobody to share with"
+          line="None of your friends can get punches from this café."
+        />
+      </ShareScene>
+    );
+  }
+  return (
+    <ShareView
+      order={order}
+      now={dataNow()}
+      backTo={backTo}
+      onBack={back}
+      picked={share.picked}
+      onPick={share.pick}
+      onShare={(wishes, loses) => void share.send(wishes, loses)}
+      online={online}
+      busy={share.busy}
+      sending={share.sending}
+      error={share.error}
+    />
   );
 }
