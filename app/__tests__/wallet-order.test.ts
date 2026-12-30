@@ -211,8 +211,8 @@ describe('The words', () => {
     const end = (days: number, hour = 18) => new Date(2026, 9, 29 + days, hour, 10);
     expect(keepText(end(90), NOW)).toBe('Keep it until 27 January');
     expect(keepText(end(3), NOW)).toBe('Keep it until 1 November');
-    expect(keepText(end(1), NOW)).toBe('Keep it until tomorrow, 6:10 pm');
-    expect(keepText(end(0), NOW)).toBe('Keep it until today, 6:10 pm');
+    expect(keepText(end(1), NOW)).toBe('Keep it until tomorrow, 6:10\u00a0pm');
+    expect(keepText(end(0), NOW)).toBe('Keep it until today, 6:10\u00a0pm');
   });
 
   it('names the café, and any café of a chain', () => {

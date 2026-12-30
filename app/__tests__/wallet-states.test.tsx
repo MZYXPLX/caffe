@@ -40,6 +40,7 @@ let mockOffline = false;
 jest.mock('../src/lib/connection', () => ({
   ...jest.requireActual('../src/lib/connection'),
   useNoInternet: () => mockOffline,
+  useOnline: () => !mockOffline,
 }));
 let mockCard: Loaded<WalletCard | null> | null = null;
 jest.mock('../src/data', () => {
@@ -181,7 +182,7 @@ describe('Before anything is known', () => {
 
   it('says what it could not load', async () => {
     await list({ status: 'error' });
-    expect(screen.getByTestId('wallet')).toHaveTextContent(/Your cards need/);
+    expect(screen.getByTestId('wallet')).toHaveTextContent(/This did not load/);
   });
 });
 

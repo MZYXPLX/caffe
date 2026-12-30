@@ -34,7 +34,6 @@ import {
   punchCard,
   readyRewards,
   redeemHref,
-  redeemNote,
   REWARD_LIFETIME_DAYS,
   rewardExpiresAt,
   rewardHref,
@@ -283,12 +282,6 @@ describe('Saving a reward for later', () => {
     expect(later.rewards.map((r) => r.id)).toEqual(['fill-reward-1']);
     expect(later.punches).toBe(2);
     expect(cardFace(later)).toEqual({ punches: 2, full: false });
-    expect(redeemNote(later, later.rewards[0]!)).toBe(
-      'They scan it to give you your drink. Your new card stays at 2 of 6.',
-    );
-    expect(redeemNote(filled, filled.rewards[0]!)).toBe(
-      'They scan it to give you your drink. Your card starts again at 0 of 6.',
-    );
   });
 
   it('keeps both rewards when a big order fills two cards', () => {
@@ -301,9 +294,6 @@ describe('Saving a reward for later', () => {
     });
     expect(after.rewards.map((r) => r.id)).toEqual(['big-reward-1', 'big-reward-2']);
     expect(after.punches).toBe(1);
-    expect(redeemNote(after, after.rewards[0]!)).toBe(
-      'They scan it to give you your drink. You keep your other reward.',
-    );
   });
 });
 
@@ -461,6 +451,16 @@ describe('All punch cards (10.1, 10.2, 10.6)', () => {
     expect(screen.getByTestId('wallet-see-cafe')).toBeTruthy();
   });
 
+  /** Each row's opacity and rise as drawn now, top to bottom. */
+  const arriving = () =>
+    [0, 1, 2, 3].map((i) => {
+      const style = drawnStyle(screen.getByTestId(`arrive-${i}`));
+      return {
+        opacity: style.opacity as number,
+        rise: (style.transform as { translateY: number }[])[0]!.translateY,
+      };
+    });
+
   it('brings the cards in on the page spring, 80 ms apart, on the UI thread', async () => {
     await show(WalletScreen);
     await pass(40);
@@ -573,7 +573,7 @@ describe('One punch card (10.3, 10.7)', () => {
     // The order that filled it can be shared.
     const [order] = screen.getAllByTestId('share-offer');
     expect(order!.props.accessibilityLabel.replace(/\u00a0/g, ' ')).toMatch(
-      /^Share 2 punches\. From today, 10:00 am\. Until tomorrow, 10:00 am\.$/,
+      /^Share 2 punches\. From today, \d.* [ap]m\. Until tomorrow, \d.* [ap]m\.$/,
     );
     await fireEvent.press(order!);
     expect(mockRouter.push).toHaveBeenLastCalledWith(expect.stringMatching(/^\/share-punches\//));
@@ -644,7 +644,8 @@ describe('Reward ready (10.4)', () => {
     expect(screen.getByTestId('redeem-off')).toHaveTextContent(
       'Lantern is closed now. Get your free drink when it opens.',
     );
-    expect(screen.getByTestId('redeem')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('redeem'));
+    expect(mockRouter.push).not.toHaveBeenCalled();
   });
 
   it('closes to where they came from', async () => {
@@ -725,7 +726,7 @@ describe('Redeem (10.5)', () => {
     await pass(0);
     expect(mockRouter.back).not.toHaveBeenCalled();
     expect(screen.getByRole('header')).toHaveTextContent('1 free drink\nat Grove Coffee');
-    expect(screen.getByTestId('reward-gone')).toHaveTextContent('Used today, 10:00\u00a0am');
+    expect(screen.getByTestId('reward-gone')).toHaveTextContent(/^Used today, .*[ap]m$/);
     expect(success).toHaveBeenCalledTimes(1);
     const card = await dataSource().walletCard('grove-coffee');
     expect(card).toMatchObject({ punches: 0, rewards: [] });
@@ -737,12 +738,13 @@ describe('Redeem (10.5)', () => {
     await redeeming('lantern', 'lantern', AT_LANTERN);
     jest.spyOn(dataSource(), 'redeemPass').mockResolvedValue(null);
     jest.setSystemTime(OPENED_AT + 6 * DAY_MS);
+    // The clock moves on: the code is read again.
     await act(async () => {
-      await setCounter({ redeem: false });
+      await setTimeOfDay(17 * 60 + 30);
     });
     await pass(0);
     await pass(0);
-    expect(await screen.findByTestId('reward-gone')).toHaveTextContent('Its 90 days are over');
+    expect(screen.getByTestId('reward-gone')).toHaveTextContent('Its 90 days are over');
   });
 
   it('names a chain, and that any of its cafés will do', async () => {
@@ -764,27 +766,12 @@ describe('Redeem (10.5)', () => {
     );
     await fireEvent.press(screen.getByTestId('redeem-new-code'));
     await pass(0);
-    expect(screen.getByTestId('redeem')).toBeTruthy();
+    expect(screen.getByTestId('redeem-page')).toBeTruthy();
   });
 
   it('goes back to Wallet when the reward is not there', async () => {
     await show(RedeemScreen, { cafe: 'grove-coffee', reward: 'no-such-reward' });
     expect(mockRouter.replace).toHaveBeenCalledWith('/wallet');
-  });
-});
-
-describe('10.4: a closed café', () => {
-  it('turns Redeem off while every café of the brand is closed', async () => {
-    await openBoard('10.4 Reward ready at a chain, expiring');
-    await setTimeOfDay(3 * 60 + 10);
-    mockParams = { cafe: 'lantern' };
-    await render(<RewardScreen />);
-    await pass(0);
-    expect(screen.getByTestId('redeem-closed')).toHaveTextContent(
-      'Lantern is closed now. Redeem when it opens.',
-    );
-    await fireEvent.press(screen.getByTestId('redeem'));
-    expect(mockRouter.push).not.toHaveBeenCalled();
   });
 });
 

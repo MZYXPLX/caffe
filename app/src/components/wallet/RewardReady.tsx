@@ -81,7 +81,8 @@ export function RewardPage({
       <ScreenScroll
         contentContainerStyle={[
           styles.content,
-          { paddingHorizontal: screenGutter(width), paddingBottom: space[6] },
+          styles.page,
+          { paddingHorizontal: screenGutter(width) },
         ]}
       >
         <View
@@ -228,11 +229,6 @@ export function RewardReady({
           {anywhere}
         </Text>
       ) : null}
-      {card.rewardNote ? (
-        <Text variant="small" color="textMuted" style={styles.centred}>
-          {card.rewardNote}
-        </Text>
-      ) : null}
     </RewardPage>
   );
 }
@@ -291,6 +287,9 @@ export const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
   },
+  page: {
+    paddingBottom: space[6],
+  },
   street: {
     position: 'absolute',
     left: 0,
@@ -303,6 +302,10 @@ export const styles = StyleSheet.create({
   },
   centred: {
     textAlign: 'center',
+  },
+  /** For the outline, whose lines are no text. */
+  middle: {
+    alignSelf: 'center',
   },
   footer: {
     marginTop: 'auto',

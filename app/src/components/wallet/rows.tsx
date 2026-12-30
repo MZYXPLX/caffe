@@ -5,10 +5,11 @@ import { StyleSheet, View } from 'react-native';
 
 import type { ShareOrder } from '../../data';
 import { walkText } from '../../lib/cafe';
-import { momentText, orderText, punchesText } from '../../lib/friends';
+import { punchesText } from '../../lib/friends';
 import {
   brandAreas,
   cardRule,
+  dayAndClock,
   expiresSoon,
   keepText,
   rewardTitle,
@@ -140,7 +141,8 @@ export function ShareRow({
   onShare: () => void;
 }) {
   const title = `Share ${punchesText(order.canShare)}`;
-  const detail = `From ${orderText(order, now)}. Until ${momentText(order.until, now)}.`;
+  const [from, until] = [order.at, order.until].map((at) => dayAndClock(new Date(at), now));
+  const detail = `From ${from}. Until ${until}.`;
   return (
     <PressableScale
       accessibilityRole="button"

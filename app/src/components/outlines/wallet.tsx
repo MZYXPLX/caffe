@@ -20,10 +20,11 @@ export const WalletOutline = () => (
       <Scene size="wallet" />
     </View>
     <View>
-      {[0, 1, 2].map((i) => (
+      {/* A card has 6 to 12 cups: ten and more take a second line on a narrow phone. */}
+      {[6, 6, 10].map((cups, i) => (
         <RowPlace key={i} first={i === 0} picture={<Building width={ROW_PICTURE} />}>
           <Line width="44%" />
-          <CupRow />
+          <CupRow cups={cups} />
           <Line variant="small" width="66%" />
         </RowPlace>
       ))}
@@ -112,14 +113,15 @@ export function RewardOutline({ onBack }: { onBack: () => void }) {
         <View style={reward.street}>
           <BuildingAt at={at.icon} />
         </View>
-        <View style={[reward.words, { marginTop: at.words, paddingHorizontal: gutter }]}>
-          <Line variant="headline" width="72%" lines={2} />
-          <Line width="36%" />
-          <Line variant="small" width="52%" />
-        </View>
-        <View style={[reward.footer, { paddingHorizontal: gutter, paddingBottom: space[6] }]}>
-          <ButtonPlace words={120} />
-          <View style={reward.get} />
+        <View style={[reward.content, reward.page, { paddingHorizontal: gutter }]}>
+          <View style={[reward.words, { marginTop: at.words }]}>
+            <Line variant="headline" width="72%" lines={2} style={reward.middle} />
+            <Line width="36%" style={reward.middle} />
+            <Line variant="small" width="52%" style={reward.middle} />
+          </View>
+          <View style={reward.footer}>
+            <ButtonPlace words={120} />
+          </View>
         </View>
       </Outline>
       <PressableScale

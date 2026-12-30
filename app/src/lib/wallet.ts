@@ -85,10 +85,18 @@ export const rewardTitle = (reward: Pick<WalletReward, 'item'>, brand: Brand): s
  * "Keep it until tomorrow, 6:10 pm". From 7 days before, the screens say it in amber (`expiresSoon`).
  */
 export function keepText(expiresAt: Date, now: Date): string {
-  const days = daysBetween(now, expiresAt);
-  if (days <= 0) return `Keep it until today, ${clock(expiresAt)}`;
-  if (days === 1) return `Keep it until tomorrow, ${clock(expiresAt)}`;
-  return `Keep it until ${expiresAt.getDate()} ${monthName(expiresAt)}`;
+  const until =
+    daysBetween(now, expiresAt) > 1
+      ? `${expiresAt.getDate()} ${monthName(expiresAt)}`
+      : dayAndClock(expiresAt, now);
+  return `Keep it until ${until}`;
+}
+
+/** "today, 8:40 am", "tomorrow, 8:40 am", "yesterday, 8:40 am"; else "28 Oct, 8:40 am". */
+export function dayAndClock(at: Date, now: Date): string {
+  const days = daysBetween(now, at);
+  const day = { [-1]: 'yesterday', 0: 'today', 1: 'tomorrow' }[days] ?? dayMonth(at);
+  return `${day}, ${clock(at)}`;
 }
 
 /** Where the brand's cafés are: "Gulberg III", "Gulberg III and Model Town", "3 cafés". */
