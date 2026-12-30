@@ -1,19 +1,76 @@
-# Both sides once, from punches to the owner's reply. Ayesha is at 4 of 6 at Grove and was last there too
-# long ago to review it. At the counter: 2 drinks fill the card, and the reward is redeemed from a second
-# scan. The visit opens the review; she writes one, Hina replies as the café, and Ayesha's notification
-# opens the reply.
-# Not repeated here: the pass on her own screen (03), undo (04), the reward's code on her phone (05), the
-# review terms put off and the review edited (10), Hina's other jobs (20).
+# The full loop of a punch card, once, at a café where Ayesha has none: the first scan starts it, one punch goes to
+# a friend, the counter adds more, the last order fills it, "Keep it for later" leads to Home, the reward waits there
+# and in the wallet, the barista gives the free drink, and the card is at what was left. Then the friend's side.
+# Juniper's card is 8 punches: 3, less the 1 shared, 5 more, and 2 of which 1 goes on a new card.
+# Not repeated here: the code on her screen (03), undo (04), the reward's code (05), sharing out of a full card (37),
+# what the counter says in each case (36), and the review a visit opens (39).
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- openLink: caffe://explore/reviews/grove-coffee
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'At Juniper'
+- tapOn: 'At Juniper'
+# The simulated barista is further down the same page.
+- scrollUntilVisible:
+    element: 'Redeem a reward code that shows'
+    centerElement: true
+    speed: 15
+    timeout: 90000
+- tapOn: '3'
+# (a) The first scan: no card yet, then one at 3 of 8.
+- openLink: caffe://explore/cafe/juniper
 - extendedWaitUntil:
-    visible: {id: reviews-screen}
+    visible: {id: cafe-main-action}
     timeout: 15000
-- assertVisible: {id: reviews-write, text: 'Get a new punch here first', enabled: false}
-# (a) The counter: the card fills up.
-- runFlow: common/counter-shift.yaml
+- scrollUntilVisible:
+    element: {id: cafe-page-card, text: 'Juniper punch card, 8 punches is 1 free drink. You have none here yet'}
+- tapOn: {id: cafe-main-action}
+- extendedWaitUntil:
+    visible: {id: check-in-success}
+    timeout: 45000
+- assertVisible: '3 punches added'
+- scrollUntilVisible:
+    element: 'Juniper punch card, 3 of 8, 5 more for your reward'
+# (b) One of them goes to Hira.
+- scrollUntilVisible:
+    element: {id: success-share}
+- tapOn: {id: success-share}
+- extendedWaitUntil:
+    visible: {id: share-order}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: share-give-hira}
+    centerElement: true
+- tapOn: {id: share-give-hira}
+- extendedWaitUntil:
+    visible: {id: share-confirm, enabled: true}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Your card after: 2 of 8, 6 more for your reward'
+- tapOn: {id: share-confirm}
+- extendedWaitUntil:
+    visible: 'Hira has your punch'
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: share-done-back}
+- tapOn: {id: share-done-back}
+- extendedWaitUntil:
+    visible: {id: check-in-shared}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: success-done}
+- tapOn: {id: success-done}
+# "Done" goes back to where she was: the café's page, with her card on it now.
+- extendedWaitUntil:
+    visible: {id: cafe-main-action}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: cafe-page-card, text: 'Your Juniper punch card, 2 of 8 punches.*'}
+# (c) The next order at the counter phone, typed by the barista: 5 drinks. Her code is a new one by now.
+- runFlow: common/counter-juniper.yaml
 - tapOn: {id: scanner-simulate}
 - extendedWaitUntil:
     visible: {id: simulated-scan}
@@ -22,38 +79,92 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: scan-result}
     timeout: 15000
-- assertVisible: {id: scan-card-line, text: 'Grove card 4 of 6 · 2 more for a free drink'}
-- tapOn: {id: drinks-more}
-- assertVisible: 'Add 2 punches'
-- tapOn: {id: scan-add}
+- assertVisible: {id: scan-card-line, text: 'Juniper card 2 of 8 · 6 more for a free drink'}
+- repeat:
+    times: 4
+    commands:
+      - tapOn: {id: drinks-more}
+- assertVisible: 'Adds 5 punches\. Card goes to 7 of 8\.'
+- tapOn: {id: scan-add, text: 'Add 5 punches'}
 - extendedWaitUntil:
     visible: {id: punches-added}
     timeout: 15000
-- assertVisible: '2 punches added for Ayesha.*'
+- assertVisible: '5 punches added for Ayesha.*'
 - tapOn: {id: added-next}
-# (b) Scanned again until her code is a new one: a code window is accepted once. Now the reward is ready.
-- repeat:
-    times: 30
-    while:
-      notVisible: {id: scan-result}
-    commands:
-      - runFlow:
-          when:
-            visible: {id: punches-added}
-          commands:
-            - tapOn: {id: added-next}
-      - extendedWaitUntil:
-          visible: {id: scanner-simulate}
-          timeout: 15000
-      - tapOn: {id: scanner-simulate}
-      - extendedWaitUntil:
-          visible: {id: simulated-scan}
-          timeout: 15000
-      - tapOn: 'Ayesha.*'
-      - extendedWaitUntil:
-          visible: {id: 'scan-result|punches-added'}
-          timeout: 15000
-- assertVisible: {id: scan-card-line, text: 'Grove card 0 of 6'}
+# (d) Back on her phone, the order that fills it, 2 drinks: a reward, and 1 punch on a new card.
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Ayesha Rana'
+- tapOn: 'Ayesha Rana'
+# The simulated barista is further down the same page.
+- scrollUntilVisible:
+    element: 'Redeem a reward code that shows'
+    centerElement: true
+    speed: 15
+    timeout: 90000
+- tapOn: '2'
+- openLink: caffe://explore/cafe/juniper
+# What the counter did comes as a banner first, over the top of the screen.
+- extendedWaitUntil:
+    notVisible: {id: sim-banner}
+    timeout: 60000
+- extendedWaitUntil:
+    visible: {id: cafe-main-action}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: cafe-page-card, text: 'Your Juniper punch card, 7 of 8 punches.*'}
+- tapOn: {id: cafe-main-action}
+- extendedWaitUntil:
+    visible: {id: check-in-success}
+    timeout: 45000
+- assertVisible: 'Your card is full'
+- assertVisible: {id: success-where, text: '1 free drink at Juniper'}
+- scrollUntilVisible:
+    element: '1 punch on your new Juniper card'
+- scrollUntilVisible:
+    element: {id: success-done}
+- tapOn: {id: success-done, text: 'Keep it for later'}
+# (e) Home, where the reward waits beside the one she had. The tapped one opens, and Close leads back.
+- extendedWaitUntil:
+    visible: {id: 'home-first-.*'}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Juniper, 1 of 8 punches.*'
+- scrollUntilVisible:
+    element: {id: home-reward, text: '1 free drink at Juniper, reward ready.*'}
+    direction: UP
+    centerElement: true
+- tapOn: {id: home-reward, text: '1 free drink at Juniper, reward ready.*'}
+- extendedWaitUntil:
+    visible: {id: reward-ready}
+    timeout: 15000
+- assertVisible: '1 free drink[\s\S]at Juniper'
+- assertVisible: 'Get my free drink'
+- tapOn: {id: reward-close}
+- extendedWaitUntil:
+    visible: {id: 'home-first-.*'}
+    timeout: 15000
+# The wallet: hers here comes first, since she is at the café.
+- openLink: caffe://wallet
+- extendedWaitUntil:
+    visible: {id: wallet-first-reward}
+    timeout: 15000
+- assertVisible: {id: wallet-first-reward, text: '1 free drink at Juniper, Reward ready.*'}
+- scrollUntilVisible:
+    element: {id: wallet-card, text: 'Juniper, 1 of 8 punches.*'}
+# (f) The barista gives the free drink: her next code says that one is ready.
+- runFlow: common/counter-juniper.yaml
+- tapOn: {id: scanner-simulate}
+- extendedWaitUntil:
+    visible: {id: simulated-scan}
+    timeout: 15000
+- tapOn: 'Ayesha.*'
+- extendedWaitUntil:
+    visible: {id: scan-result}
+    timeout: 15000
+- assertVisible: {id: scan-card-line, text: 'Juniper card 1 of 8'}
 - assertVisible: {id: reward-bar}
 # The buttons stay at the foot of the screen, whatever is above them.
 - assertVisible: {id: scan-redeem, text: 'Redeem free drink'}
@@ -62,131 +173,40 @@ appId: app.thecommotion.staging
     visible: {id: reward-redeemed}
     timeout: 15000
 - assertVisible: 'Reward redeemed: .*'
-- assertVisible: {id: scan-card-line, text: 'Grove card 0 of 6 · 6 more for a free drink'}
+- assertVisible: {id: scan-card-line, text: 'Juniper card 1 of 8 · 7 more for a free drink'}
 - tapOn: {id: redeem-next}
 - extendedWaitUntil:
     visible: {id: scanner}
     timeout: 15000
-# (c) Back on her phone: the visit opened the review.
-- tapOn: {id: preview-bar-open}
-- runFlow: common/preview-top.yaml
+# (g) Her card is at what was left, with the whole story in its history.
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/play-as.yaml
     env:
-      TEXT: 'Ayesha Rana'
-- tapOn: 'Ayesha Rana'
-- runFlow: common/back.yaml
+      NAME: 'Ayesha Rana'
+- openLink: caffe://wallet/juniper
 - extendedWaitUntil:
-    visible: {id: explore}
+    visible: {id: card-detail}
     timeout: 15000
-# What the counter did comes as banners, one after the other, over the top of the screen.
-- extendedWaitUntil:
-    notVisible: {id: sim-banner}
-    timeout: 60000
-- openLink: caffe://wallet
-- extendedWaitUntil:
-    visible: {id: wallet}
-    timeout: 15000
+- assertVisible: 'Punch card, 1 of 8'
 - scrollUntilVisible:
-    element: '0 of 6|Grove Coffee.* 0 of 6 .*'
-- openLink: caffe://explore/reviews/grove-coffee
-- extendedWaitUntil:
-    visible: {id: reviews-screen}
-    timeout: 15000
-- assertVisible: {id: reviews-write, text: 'Write a review'}
-- tapOn: {id: reviews-write}
-- extendedWaitUntil:
-    visible: {id: write-review}
-    timeout: 15000
+    element: {id: no-rewards}
 - scrollUntilVisible:
-    element: {id: overall-star-5}
-    centerElement: true
-- tapOn: {id: overall-star-5}
-- assertVisible: '5 of 5 · Excellent'
+    element: {id: card-visit, text: '2 punches, .* by Ali'}
 - scrollUntilVisible:
-    element: {id: review-text}
-    centerElement: true
-- tapOn: {id: review-text}
-- inputText: 'My sixth cup was free'
-- runFlow: common/hide-keyboard.yaml
-- tapOn: {id: review-post}
-- extendedWaitUntil:
-    visible: {id: review-terms}
-    timeout: 15000
-- tapOn: {id: review-terms-accept}
-- extendedWaitUntil:
-    visible: {id: reviews-screen}
-    timeout: 15000
+    element: {id: card-visit, text: '5 punches, .* by Ali'}
 - scrollUntilVisible:
-    element: 'My sixth cup was free'
-    centerElement: true
-# (d) Hina replies to it, as the café.
-- runFlow: common/preview.yaml
+    element: 'Shared 1 punch with Hira.*'
+- scrollUntilVisible:
+    element: {id: card-visit, text: '3 punches, .* by Ali'}
+# (h) Hira's side: a card that began with Ayesha's punch.
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/play-as.yaml
     env:
-      TEXT: 'Hina Saleem'
-- tapOn: 'Hina Saleem'
-- openLink: caffe://
+      NAME: 'Hira Javed'
+- openLink: caffe://wallet/juniper
 - extendedWaitUntil:
-    visible: {id: explore}
+    visible: {id: card-detail}
     timeout: 15000
-- openLink: caffe://owner/grove-coffee/reviews
-- extendedWaitUntil:
-    visible: {id: owner-reviews-page}
-    timeout: 15000
+- assertVisible: 'Punch card, 1 of 8'
 - scrollUntilVisible:
-    element: 'My sixth cup was free'
-    centerElement: true
-- scrollUntilVisible:
-    element: {id: reply-rv-own-1}
-    centerElement: true
-- tapOn: {id: reply-rv-own-1}
-- extendedWaitUntil:
-    visible: {id: owner-reply}
-    timeout: 15000
-- assertVisible: 'My sixth cup was free'
-- scrollUntilVisible:
-    element: {id: reply-text}
-    centerElement: true
-- tapOn: {id: reply-text}
-- inputText: 'See you for the next six'
-- runFlow: common/hide-keyboard.yaml
-- tapOn: {id: reply-post}
-- extendedWaitUntil:
-    visible: {id: owner-reviews-page}
-    timeout: 15000
-# Answered, so it moved below the two with no reply yet.
-- scrollUntilVisible:
-    element: 'See you for the next six'
-    centerElement: true
-# (e) Ayesha's notification opens the reviews, hers first with the reply under it.
-- runFlow: common/preview.yaml
-- runFlow:
-    file: common/preview-find.yaml
-    env:
-      TEXT: 'Ayesha Rana'
-- tapOn: 'Ayesha Rana'
-- openLink: caffe://
-- extendedWaitUntil:
-    visible: {id: explore}
-    timeout: 15000
-# The same words come as a banner first: once it is gone, only the list has them.
-- extendedWaitUntil:
-    notVisible: {id: sim-banner}
-    timeout: 60000
-- openLink: caffe://notifications
-- extendedWaitUntil:
-    visible: {id: notifications}
-    timeout: 15000
-- scrollUntilVisible:
-    element: {id: 'notice-.*', text: '.*Grove Coffee replied to your review.*'}
-    centerElement: true
-- tapOn: {id: 'notice-.*', text: '.*Grove Coffee replied to your review.*'}
-- extendedWaitUntil:
-    visible: {id: reviews-screen}
-    timeout: 15000
-- scrollUntilVisible:
-    element: 'See you for the next six'
-    centerElement: true
-- assertVisible: 'Reply from Grove Coffee'
+    element: '1 punch from Ayesha.*'

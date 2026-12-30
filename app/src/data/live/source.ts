@@ -220,9 +220,16 @@ const once = <T extends { id: string }>(list: readonly T[]): T[] => [
   ...new Map(list.map((item) => [item.id, item])).values(),
 ];
 
-/** The person's cards and all that is on them: three requests side by side. */
-async function walletRows(db: TypedSupabaseClient, userId: string): Promise<WalletRows> {
-  const [cards, earned, visits] = await Promise.all([
+/**
+ * The person's cards and all that is on them: three requests side by side, and a fourth for who gave the punches
+ * where the history shows (10.3).
+ */
+async function walletRows(
+  db: TypedSupabaseClient,
+  userId: string,
+  { names = false } = {},
+): Promise<WalletRows> {
+  const [cards, earned, visits, baristas] = await Promise.all([
     db.from('cards').select(`${CARD_COLUMNS}, ${WITH_BRAND}`).eq('user_id', userId).then(rows),
     db
       .from('rewards')
@@ -239,6 +246,8 @@ async function walletRows(db: TypedSupabaseClient, userId: string): Promise<Wall
       .order('created_at', { ascending: false })
       .limit(HISTORY_LIMIT)
       .then(rows),
+    // Without the names a card is still whole: it does not fail for them.
+    names ? db.rpc('my_visit_baristas').then(({ data }) => data ?? []) : [],
   ]);
   const rewards = earned.filter((reward) => !reward.redeemed_at);
   // The person may not read a brand with no live café any more: its card is left out.
@@ -246,6 +255,8 @@ async function walletRows(db: TypedSupabaseClient, userId: string): Promise<Wall
   return {
     cards,
     rewards,
+    used: earned.filter((reward) => reward.redeemed_at),
+    baristas,
     brands,
     cafes: once(brands.flatMap((brand) => brand.cafes)),
     visits,
@@ -489,8 +500,13 @@ async function livePass(cafeId: string): Promise<CheckInPass | null> {
 }
 
 /** The person's card at a café's brand, with whether they hold one there at all. */
-async function cardAtCafe(db: TypedSupabaseClient, userId: string, cafeId: string) {
-  const held = await walletRows(db, userId);
+async function cardAtCafe(
+  db: TypedSupabaseClient,
+  userId: string,
+  cafeId: string,
+  also?: { names: boolean },
+) {
+  const held = await walletRows(db, userId, also);
   const brandId = held.cafes.find((cafe) => cafe.id === cafeId)?.brand_id;
   return brandId ? walletCardOf(brandId, held, new Date()) : null;
 }
@@ -702,7 +718,8 @@ export const liveSource: DataSource = {
     const db = client();
     const userId = db && (await signedInUser(db));
     if (!db || !userId) return null;
-    return walletOf(await walletRows(db, userId), new Date());
+    // The page of a card opens from this one's copy, with its history.
+    return walletOf(await walletRows(db, userId, { names: true }), new Date());
   },
 
   async home() {
@@ -750,7 +767,9 @@ export const liveSource: DataSource = {
   async walletCard(cafeId) {
     const db = client();
     const userId = db && (await signedInUser(db));
-    return db && userId && UUID.test(cafeId) ? cardAtCafe(db, userId, cafeId) : null;
+    return db && userId && UUID.test(cafeId)
+      ? cardAtCafe(db, userId, cafeId, { names: true })
+      : null;
   },
 
   watch(topics, onChange) {

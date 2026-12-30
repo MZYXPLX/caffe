@@ -314,6 +314,20 @@ describe('changing it', () => {
     );
     expect(noted(moved, OMAR_PAGE)).toHaveLength(before + 1);
     expect(JSON.stringify(noted(moved, OMAR_PAGE))).not.toMatch(/banyan|Model Town/);
+    expect(noted(moved, OMAR_PAGE).at(-1)).toMatchObject({
+      title: 'A hangout has changed',
+      body: expect.stringMatching(
+        /^Coffee on Sunday, .+, 5\spm\. The place has changed\. You keep/,
+      ),
+    });
+    const later = after(
+      world,
+      changeHangout(world, me, id, { startsAt: daysAfter(NOW, 4, 18) }, NOW),
+    );
+    expect(noted(later, OMAR_PAGE).at(-1)).toMatchObject({
+      title: 'A hangout has changed',
+      body: expect.stringMatching(/, 6\spm\. The time has changed\. You keep/),
+    });
     expect(changeHangout(world, me, id, { womenOnly: true }, NOW).result).toMatchObject({
       reason: 'who',
     });

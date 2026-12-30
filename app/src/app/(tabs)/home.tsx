@@ -176,7 +176,7 @@ function Sections({
             rewards={data.rewards ? rows.rewards : null}
             event={rows.event}
             now={now}
-            onReward={(reward) => links.reward(reward.cafe.id)}
+            onReward={(reward) => links.reward(reward.cafe.id, reward.id)}
             onEvent={links.event}
           />
           <YourCards

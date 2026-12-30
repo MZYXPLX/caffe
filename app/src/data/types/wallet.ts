@@ -120,6 +120,12 @@ export type WalletReward = {
   cafe: Cafe;
 };
 
+/** A reward that waits no more: used at the counter, or not used in its 90 days. */
+export type PastReward = Pick<WalletReward, 'id' | 'item' | 'expiresAt'> & {
+  /** When the barista gave it (ISO); null for one that ended. */
+  usedAt: string | null;
+};
+
 /** A visit that punched a card, as the card's history lists it. */
 export type CardVisit = {
   id: string;
@@ -162,6 +168,8 @@ export type WalletCard = {
    * answered.
    */
   savedRewards?: WalletReward[];
+  /** For whoever opens one of them from an older notice. One whose punches were taken back is not among them. */
+  pastRewards?: PastReward[];
   /** Every visit that punched this card, newest first. */
   history: CardVisit[];
   /** The walk to the brand's nearest café; null with location off. */

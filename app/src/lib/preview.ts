@@ -25,7 +25,8 @@ export function previewFailed(param: string | undefined): boolean {
  * (3b), 360 wide (3f), a filter on (My cards, Events on in C1a to C1c, Open now in 3d), Grove's
  * sheet raised (4a to 4d and 4f), or Grove's full page opened over its sheet (4e). Two are what a tap on
  * the sheet leads to: `seen`, a moment after the yes (9.6), and `notIn`, without internet (9.11). `near` has
- * the list behind the line up (5.18), and `nearAll` the whole of it (5.20).
+ * the list behind the line up (5.18), and `nearAll` the whole of it (5.20). `starting` has the start of a hangout
+ * open on the sheet (21.27).
  */
 export type ExplorePreview =
   | 'default'
@@ -37,6 +38,7 @@ export type ExplorePreview =
   | 'selected'
   | 'page'
   | 'seen'
+  | 'starting'
   | 'notIn'
   | 'near'
   | 'nearAll';
@@ -50,6 +52,7 @@ const EXPLORE_PREVIEWS: readonly ExplorePreview[] = [
   'selected',
   'page',
   'seen',
+  'starting',
   'notIn',
   'near',
   'nearAll',

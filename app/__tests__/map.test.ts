@@ -464,8 +464,10 @@ describe('the scroll-up map', () => {
     expect(frontRow(576, 154, false)).toBe(350);
     expect(frontRow(576, 260, false)).toBe(270);
     expect(frontRow(576, 304, true)).toBe(242);
-    // Never so high that its label and marks would leave the map.
-    expect(frontRow(400, 380, true)).toBe(160);
+    // On a short map as high as it has to, clear of what lies over the map with its ring and its bubble.
+    expect(frontRow(350, 178, false)).toBe(350 - 178 - 30);
+    // Never so high that its label would leave the map: its marks go beside the label (5.11).
+    expect(frontRow(400, 380, true)).toBe(112);
   });
 
   it('puts each café on its own cell of the streets, in its column, 96px up a row', () => {

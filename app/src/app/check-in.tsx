@@ -3,8 +3,8 @@
 // the order's punches (10.10) it comes back to 9.3, with the card as it is since. The path and the
 // test ids keep their old name, /check-in: links and notifications have it. Opened from the café sheet
 // or page (within 150 m) and from Home; Close and
-// Done go back to where the customer came from. Until the server takes over (M5), the pass and
-// the barista's scan run on the simulated world, through src/data (D51, D63).
+// Done go back to where the customer came from, and "Keep it for later" to Home, where it waits. Until the
+// server takes over (M5), the pass and the barista's scan run on the simulated world, through src/data (D51, D63).
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
@@ -132,6 +132,10 @@ export default function CheckInScreen() {
       <SuccessView
         visit={visit}
         onDone={onDone}
+        onLater={() => {
+          router.dismissTo('/home' as Href);
+          askNotifications();
+        }}
         onSeeReward={() => toReward(visit.cafe.id)}
         onShare={onShare}
       />

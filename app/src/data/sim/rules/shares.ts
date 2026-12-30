@@ -335,7 +335,7 @@ function sharePushes(
       {
         userId: share.to,
         kind: 'reward',
-        ...rewardReadyWords(share.cafeId, brand.rewardItem),
+        ...rewardReadyWords(share.cafeId, brand.rewardItem, reward.id),
         about: reward.id,
       },
       now,

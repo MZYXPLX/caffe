@@ -65,6 +65,9 @@ export type CafeSheetProps = {
   /** At normal text the sheet is this tall; larger text grows it up to `maxHeight`. */
   peekHeight: number;
   maxHeight: number;
+  /** The most it may take while a hangout is started on it (21.27, 21.45), and how tall that would be whole. */
+  startMaxHeight?: number;
+  onStartHeight?: (height: number) => void;
   /** The map's height: the full page is the sheet's top reaching the top of the map. */
   mapHeight: number;
   /** Rise to peek, or straight on to the full page (a swipe up on the card). */
@@ -104,6 +107,8 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
     justSaidYes = false,
     peekHeight,
     maxHeight,
+    startMaxHeight = maxHeight,
+    onStartHeight,
     mapHeight,
     rise = 'peek',
     reduceMotion,
@@ -241,6 +246,17 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
   const [sizes, setSizes] = useState({ view: 0, content: 0 });
   const scrolls = sizes.content > sizes.view + 1;
 
+  // The start of a hangout is as tall as what is in it, whatever room there is: the map makes that room.
+  const [startParts, setStartParts] = useState({ details: 0, foot: 0 });
+  const measureStart = (part: 'details' | 'foot') => (event: LayoutChangeEvent) => {
+    const next = event.nativeEvent.layout.height;
+    setStartParts((was) => (was[part] === next ? was : { ...was, [part]: next }));
+  };
+  useEffect(() => {
+    const { details, foot } = startParts;
+    if (starting && details > 0 && foot > 0) onStartHeight?.(Math.ceil(AROUND + details + foot));
+  }, [starting, startParts, onStartHeight]);
+
   // The drag's configs are made once (Gesture Handler re-sends a config whenever it changes), so
   // what they call on the JavaScript side goes through refs, and less motion through a shared value.
   const reduced = useSharedValue(reduceMotion);
@@ -327,7 +343,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
             setHeight((before) => (Math.abs(before - measured) < 1 ? before : measured));
             onLayout?.(event);
           }}
-          style={[styles.sheet, { maxHeight }, move]}
+          style={[styles.sheet, { maxHeight: starting ? startMaxHeight : maxHeight }, move]}
         >
           <Animated.View
             pointerEvents="none"
@@ -379,7 +395,13 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
             )}
 
             {starting ? (
-              form.details
+              <View
+                style={styles.details}
+                onLayout={measureStart('details')}
+                testID="start-details"
+              >
+                {form.details}
+              </View>
             ) : asking ? (
               <AskFriends cafe={cafe} />
             ) : justSeen ? (
@@ -410,7 +432,9 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
           </ScrollView>
 
           {starting ? (
-            form.foot
+            <View onLayout={measureStart('foot')} testID="start-foot">
+              {form.foot}
+            </View>
           ) : asking ? (
             <AskAnswers cafe={cafe} here={here} onAllow={() => void allow()} />
           ) : (
@@ -434,16 +458,21 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
   );
 });
 
+const PADDING_TOP = 10;
+const GAP = 10;
+/** What the sheet has around its details and its buttons: its handle, and the room between them. */
+const AROUND = PADDING_TOP + sheet.handleAreaHeight + GAP + GAP + space[4];
+
 export const styles = StyleSheet.create({
   sheet: {
     position: 'absolute',
     left: space[4],
     right: space[4],
     bottom: explore.sheetGap,
-    paddingTop: 10,
+    paddingTop: PADDING_TOP,
     paddingHorizontal: space[5],
     paddingBottom: space[4],
-    gap: 10,
+    gap: GAP,
     borderRadius: radii.card,
     backgroundColor: colors.surface,
     boxShadow: sheetShadow,

@@ -99,7 +99,10 @@ jest.mock('../src/lib/supabase', () => ({ getSupabase: () => mockClient() }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn(() => 'dev') }));
 
 beforeEach(async () => {
-  mockAnswers = { my_home: mockHome };
+  mockAnswers = {
+    my_home: mockHome,
+    my_visit_baristas: { data: [{ visit_id: 'v-1', given_by: 'Bilal', undone_by: null }] },
+  };
   tables = {
     brands: [
       { id: BRAND, name: 'Grove Coffee', card_slots: 6, reward_text: '6 punches = 1 free drink' },
@@ -239,9 +242,24 @@ it('reads the wallet and the card at a café', async () => {
   const wallet = await liveSource.wallet();
   expect(wallet!.cards).toHaveLength(1);
   expect(wallet!.cards[0]!.history).toEqual([
-    expect.objectContaining({ id: 'v-1', punches: 1, joined: true, by: null }),
+    expect.objectContaining({ id: 'v-1', punches: 1, joined: true, by: 'Bilal' }),
   ]);
   expect((await liveSource.walletCard(CAFE))!.punches).toBe(1);
+});
+
+it('has the card whole when the names of the baristas do not come', async () => {
+  mockAnswers.my_visit_baristas = { data: null };
+  const card = await liveSource.walletCard(CAFE);
+  expect(card!.history).toEqual([expect.objectContaining({ id: 'v-1', by: null })]);
+});
+
+it('knows a reward that was used, and does not count it as one that waits', async () => {
+  tables.rewards!.push(reward({ redeemed_at: '2026-12-20T09:00:00Z' }));
+  const card = await liveSource.walletCard(CAFE);
+  expect(card!.rewards).toEqual([]);
+  expect(card!.pastRewards).toEqual([
+    expect.objectContaining({ id: REWARD, usedAt: '2026-12-20T09:00:00Z' }),
+  ]);
 });
 
 it('lands each new visit from this phone once, every 2 seconds, until stopped', async () => {

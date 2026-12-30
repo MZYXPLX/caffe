@@ -318,5 +318,9 @@ it('reads what is on now again when a push about a hangout comes, and for no oth
   account.noticeArrived({ screen: 'hangout', hangoutId: CAFE });
   account.noticeArrived({ screen: 'hangoutRequests', hangoutId: CAFE });
   expect(times()).toEqual([2, 2, 4, 0]);
+  // "The hangout has ended", which opens its chat; and a new message.
+  account.noticeArrived({ screen: 'chat', chatId: CAFE, hangoutId: CAFE });
+  account.noticeArrived({ screen: 'chat', chatId: CAFE });
+  expect(times()).toEqual([3, 3, 6, 0]);
   stops.forEach((stop) => stop());
 });

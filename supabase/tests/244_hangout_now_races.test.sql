@@ -126,14 +126,14 @@ select is(pg_temp.race('pg_temp.call(9, ''withdraw_hangout_request'', 1)', 'pg_t
 select is(pg_temp.ask('pg_temp.call(8, ''leave_hangout'', 1)'), 'ok', 'a place is free');
 select is(pg_temp.race('pg_temp.accept(1, 10)', 'pg_temp.leave(1)'), 'waited | ok | ok', 'accepted while the starter leaves the café');
 select is(pg_temp.ask('pg_temp.how(1)'), 'over, 6 left, 7 accepted, 8 left, 9 withdrawn, 10 accepted, 11 lapsed', 'in, and then it is over');
-select is(pg_temp.ask('(select string_agg(n.title, '', '' order by n.id) from public.notifications n where n.user_id = pg_temp.uid(10) and n.kind = ''hangout'')'), 'You are going to Race, Race is over', 'and both are told');
+select is(pg_temp.ask('(select string_agg(n.title, '', '' order by n.id) from public.notifications n where n.user_id = pg_temp.uid(10) and n.kind = ''hangout'')'), 'You are going to Race, The hangout has ended', 'and both are told');
 select is(pg_temp.ask('pg_temp.go(1, 1, 11) || '' '' || pg_temp.start(1, 11, 11) || '' '' || pg_temp.call(6, ''ask_hangout'', 1)'), 'ok ok ok', 'another one');
 select is(pg_temp.race('pg_temp.leave(1)', 'pg_temp.accept(1, 6)'), 'waited | ok | CF183 over', 'the other way round: not in');
 select is(pg_temp.ask('pg_temp.go(1, 1, 12) || '' '' || pg_temp.start(1, 12, 12)'), 'ok ok', 'another one');
 select is(pg_temp.race('pg_temp.go(1, 2, 13)', 'pg_temp.call(6, ''ask_hangout'', 1)'), 'waited | ok | P0002 not_found', 'asked while the starter goes to another café: too late');
 select is(pg_temp.ask('pg_temp.start(1, 13, 13)'), 'ok', 'another one, there');
 select is(pg_temp.race('pg_temp.call(6, ''ask_hangout'', 1)', 'pg_temp.go(1, 1, 14)') || ', ' || pg_temp.ask('pg_temp.how(1)'), 'waited | ok | ok, over, 6 lapsed', 'asked just before: told that it is over');
-select is(pg_temp.ask('(select n.title from public.notifications n where n.user_id = pg_temp.uid(6) and n.kind = ''hangout'' order by n.id desc limit 1)'), 'Race is over', 'as everybody who waits');
+select is(pg_temp.ask('(select n.title from public.notifications n where n.user_id = pg_temp.uid(6) and n.kind = ''hangout'' order by n.id desc limit 1)'), 'The hangout has ended', 'as everybody who waits');
 select is(pg_temp.race('pg_temp.leave(2)', 'pg_temp.act(20, format(''select public.team_end_hangout(%L, ''''Example'''')'', pg_temp.h(2)))'), 'waited | ok | 55000 over', 'the team ends one that its starter is ending');
 select is(pg_temp.race('pg_temp.act(20, format(''select public.team_end_hangout(%L, ''''Example'''')'', pg_temp.h(3)))', 'pg_temp.leave(3)') || ', ' || pg_temp.ask('pg_temp.how(3)'), 'waited | ok | ok, over', 'and the other way round');
 select is(pg_temp.ask('pg_temp.call(12, ''ask_hangout'', 4) || '' '' || pg_temp.call(13, ''ask_hangout'', 4)'), 'ok ok', 'two ask 4');
