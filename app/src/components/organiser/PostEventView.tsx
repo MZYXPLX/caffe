@@ -82,11 +82,7 @@ export const whoWords = (audience: EventAudience, approval: boolean): string =>
 const REPEATS: Record<Repeat, string> = { none: 'No', weekly: 'Weekly', monthly: 'Monthly' };
 
 /** Why these times cannot be posted, in the form's own words; null when they can. */
-export function whenProblem(
-  cafe: MapCafe | null,
-  times: Times,
-  now: number,
-): string | null {
+export function whenProblem(cafe: MapCafe | null, times: Times, now: number): string | null {
   if (times.start <= now) return 'That time has passed. Pick a later one.';
   if (!cafe || timesOpen(cafe, times.start, times.end)) return null;
   return `${cafe.name} is closed then. Pick another time.`;
@@ -430,12 +426,7 @@ export function PostEventView({
         </View>
       ) : null}
 
-      <AskSheet
-        visible={open === 'who'}
-        title="Who can come"
-        onClose={close}
-        testID="who-can-come"
-      >
+      <AskSheet visible={open === 'who'} title="Who can come" onClose={close} testID="who-can-come">
         <View>
           <View accessibilityRole="radiogroup" accessibilityLabel="Who can come">
             <ChoiceRow

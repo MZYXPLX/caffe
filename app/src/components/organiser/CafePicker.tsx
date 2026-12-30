@@ -25,10 +25,7 @@ export function cafeOrder<T extends Pick<MapCafe, 'id' | 'walkMinutes'>>(
   const byId = new Map(cafes.map((c) => [c.id, c]));
   const own = [...new Set(theirs)].flatMap((id) => byId.get(id) ?? []);
   const ownIds = new Set(own.map((c) => c.id));
-  return [
-    ...own,
-    ...cafes.filter((c) => !ownIds.has(c.id)).sort((a, b) => walk(a) - walk(b)),
-  ];
+  return [...own, ...cafes.filter((c) => !ownIds.has(c.id)).sort((a, b) => walk(a) - walk(b))];
 }
 
 const AREA_FITS = 3;
@@ -203,7 +200,10 @@ export function CafePicker({
           {...LONG_LIST}
           style={styles.list}
           automaticallyAdjustKeyboardInsets
-          contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: insets.bottom + space[4] }}
+          contentContainerStyle={{
+            paddingHorizontal: gutter,
+            paddingBottom: insets.bottom + space[4],
+          }}
           data={items}
           renderItem={renderItem}
           keyExtractor={keyOf}

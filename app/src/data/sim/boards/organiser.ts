@@ -2,15 +2,19 @@
 // world starts on Tuesday at 5 pm with Zara Iqbal on the phone: she runs Margin Notes with Omar.
 // Its October read is at Juniper tonight, 14 of 20 going; Juniper has not answered the book swap;
 // Nightjar declined the late reading night; three people asked to join the women's reading evening.
+import { uuid } from 'expo';
+
 import {
   AYESHA,
+  BOOK_SWAP_EVENT,
   HIRA,
   MARGIN_NOTES,
   MARGIN_NOTES_EVENT,
   WOMENS_READING_EVENT,
 } from '../../invented';
-import { playAsCustomer, setLocation } from '../actions';
+import { playAsCustomer, setLocation, setTimeOfDay } from '../actions';
 import { simCommunities } from '../communitySource';
+import { worldNow } from '../counter';
 import { loadWorld, updateWorld } from '../store';
 import type { CommunitiesPart } from '../types';
 import { board, fresh, SPOT, type BoardRoute, type BoardSection } from './kit';
@@ -90,6 +94,53 @@ async function answer(people: string[], how: 'approve' | 'waitlist' | 'decline')
 
 let moved: Record<string, string> = {};
 
+const JUNIPER = 'juniper';
+/** The café without a punch card: nobody there is asked. */
+const FERNHOUSE = 'fernhouse';
+
+/** Midnight, so many days from the world's today. */
+async function dayFrom(days: number): Promise<Date> {
+  const day = new Date(worldNow(await loadWorld()));
+  day.setHours(0, 0, 0, 0);
+  day.setDate(day.getDate() + days);
+  return day;
+}
+
+const NOVEMBER_READ = {
+  title: 'November read, first half',
+  description:
+    "We cover the first half of November's book. Bring your notes, or just come and listen.",
+};
+const GARDEN_HOUR = {
+  title: 'An hour in the garden',
+  description: "Bring whatever you're reading. One quiet hour under the trees, then we talk.",
+};
+
+let sentId = '';
+/** Zara has just posted this one: from `starts` to `ends` o'clock, 12 days from today. */
+const justPosted =
+  (cafeId: string, words: { title: string; description: string }, starts: number, ends: number) =>
+  async () => {
+    await asZara();
+    const day = (await dayFrom(12)).getTime();
+    const done = await simCommunities.post({
+      ...words,
+      id: uuid.v4(),
+      communityId: MARGIN_NOTES,
+      cafeId,
+      startsAt: day + starts * 3_600_000,
+      endsAt: day + ends * 3_600_000,
+      capacity: 20,
+      audience: 'open',
+      approval: false,
+      walkIns: true,
+      repeat: 'none',
+      note: '',
+      price: null,
+    });
+    sentId = done.ok ? done.eventIds[0]! : '';
+  };
+
 export const ORGANISER_SECTIONS: BoardSection[] = [
   {
     title: 'Organiser',
@@ -126,16 +177,41 @@ export const ORGANISER_SECTIONS: BoardSection[] = [
           () => at('/posted', { id }),
         );
       })(),
-      board('13.5 Propose an event', asZara, () =>
-        at('/propose', {
-          title: 'November read, first half',
-          description:
-            "We cover the first half of November's book. Bring your notes, or just come and listen.",
+      board('13.5 Post an event, at a café with a card', asZara, () =>
+        at('/post', {
+          ...NOVEMBER_READ,
+          cafe: JUNIPER,
+          walkIns: '1',
           note: 'Corner tables upstairs if possible. Most people order one drink, some stay for a second.',
         }),
       ),
+      board('13.5 Post an event, the cafés', asZara, () =>
+        at('/post', { ...NOVEMBER_READ, open: 'cafe' }),
+      ),
+      board('13.14 Post an event, at a café without a card', asZara, () =>
+        at('/post', { ...GARDEN_HOUR, cafe: FERNHOUSE, places: '12', walkIns: '1' }),
+      ),
+      board('13.15 Who can come', asZara, () =>
+        at('/post', { ...NOVEMBER_READ, cafe: JUNIPER, open: 'who' }),
+      ),
+      board('13.16 It is on', justPosted(FERNHOUSE, GARDEN_HOUR, 16, 18), () =>
+        at('/post', { posted: sentId }),
+      ),
+      board('13.17 Sent to the café', justPosted(JUNIPER, NOVEMBER_READ, 19, 21), () =>
+        at('/post', { posted: sentId }),
+      ),
       board('13.6 Your events', asZara, () => at('')),
-      board('13.7 Manage one event', asZara, () => manage(MARGIN_NOTES_EVENT)),
+      board(
+        '13.7 Manage one event, while it is on',
+        async () => {
+          await asZara();
+          await setTimeOfDay(21 * 60 + 40);
+        },
+        () => manage(MARGIN_NOTES_EVENT),
+      ),
+      board('13.18 Manage one event', asZara, () => manage(MARGIN_NOTES_EVENT)),
+      board('13.18 Manage one event, sent to the café', asZara, () => manage(BOOK_SWAP_EVENT)),
+      board('13.18 Manage one event, declined', asZara, () => manage('late-reading')),
       board(
         '13.8 Change an event',
         async () => {
@@ -143,6 +219,26 @@ export const ORGANISER_SECTIONS: BoardSection[] = [
           moved = await movedTime();
         },
         () => manage(MARGIN_NOTES_EVENT, '/change', moved),
+      ),
+      board(
+        '13.8 Change an event, at a café without a card',
+        async () => {
+          await justPosted(FERNHOUSE, GARDEN_HOUR, 16, 18)();
+          const day = (await dayFrom(13)).getTime();
+          moved = {
+            startsAt: String(day + 16 * 3_600_000),
+            endsAt: String(day + 18 * 3_600_000),
+          };
+        },
+        () => manage(sentId, '/change', moved),
+      ),
+      board(
+        '13.8 Change an event, less than 3 hours to go',
+        async () => {
+          await asZara();
+          await setTimeOfDay(19 * 60);
+        },
+        () => manage(MARGIN_NOTES_EVENT, '/change'),
       ),
       board('13.9 Cancel an event', asZara, () => manage(MARGIN_NOTES_EVENT, '', { cancel: '1' })),
       board('13.10 Approve people', asZara, () => manage(WOMENS_READING_EVENT, '/requests')),

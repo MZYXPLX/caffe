@@ -3,8 +3,14 @@
 // and times, a notice line, places taken, and the sheet that asks before closing with changes.
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronRight } from 'lucide-react-native';
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import {
+  useContext,
+  useEffect,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import {
   BackHandler,
   Pressable,
@@ -22,6 +28,7 @@ import type { MapCafe } from '../../data';
 import { walkText } from '../../lib/cafe';
 import { hutTone } from '../../lib/map/cafes';
 import { hoursOn, type CafeHours } from '../../lib/eventHours';
+import { OnScreen } from '../../lib/onScreen';
 import {
   borderWidth,
   buttonHeight,
@@ -266,17 +273,18 @@ export function Radio({ on }: { on: boolean }) {
  * back, or what was typed is asked about. Null: they leave the page as always.
  */
 export function useStepBack(back: (() => void) | null) {
+  const shown = useContext(OnScreen);
   useSwipeStep(back);
-  useFocusEffect(
-    useCallback(() => {
-      if (!back) return;
-      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-        back();
-        return true;
-      });
-      return () => sub.remove();
-    }, [back]),
-  );
+  useEffect(() => {
+    if (!back) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // Another screen is over this one: Back is for that one.
+      if (shown && !shown.isFocused()) return false;
+      back();
+      return true;
+    });
+    return () => sub.remove();
+  }, [back, shown]);
 }
 
 /** One of a few to choose, in a sheet or on a page: its name, what it means, and the ring. */
@@ -368,7 +376,10 @@ export function CafeField({
   onPress,
   testID,
 }: {
-  cafe: MapCafe | null;
+  cafe: Pick<
+    MapCafe,
+    'id' | 'name' | 'area' | 'look' | 'walkMinutes' | 'punches' | 'challenge'
+  > | null;
   /** What the line under its name says, when not its walk. */
   note?: string | null;
   locked?: boolean;

@@ -54,6 +54,11 @@ export type Tone = 'text' | 'caution' | 'danger' | 'textMuted';
 export const eventMeta = (event: OrganiserEvent, now: number): string =>
   `${whenText(event, now)} · ${event.cafe.name}`;
 
+type Times = { startsAt: string; endsAt: string };
+const sameTime = (a: Times, b: Times) =>
+  Date.parse(a.startsAt) === Date.parse(b.startsAt) &&
+  Date.parse(a.endsAt) === Date.parse(b.endsAt);
+
 export type EventStatus = {
   text: string;
   tone: Tone;
@@ -97,7 +102,9 @@ export function eventStatus(event: OrganiserEvent, now: number): EventStatus {
           pending > 0
             ? `${pending === 1 ? '1 person wants' : `${pending} people want`} to join`
             : undefined,
-        change: change ? `New time: waiting for ${to}, until ${untilText(change.answerBy)}` : undefined,
+        change: change
+          ? `${sameTime(event, change) ? 'New café' : 'New time'}: waiting for ${to}, until ${untilText(change.answerBy)}`
+          : undefined,
       };
     }
   }
