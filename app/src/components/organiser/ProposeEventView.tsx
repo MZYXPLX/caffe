@@ -10,8 +10,8 @@ import type {
   MapCafe,
   OrganiserEvent,
   OrganiserView,
+  PostInput,
   PriceTerms,
-  ProposeInput,
 } from '../../data';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { TERMS_PROBLEM } from '../payments/copy';
@@ -152,7 +152,11 @@ export function ProposeEventView({
   onBack: () => void;
   /** Whether our team lets this organiser set a price (D127). */
   mayCharge?: boolean;
-  onSend: (input: ProposeInput, cafeName: string, price: PriceTerms | null) => void;
+  onSend: (
+    input: Omit<PostInput, 'id' | 'price'>,
+    cafeName: string,
+    price: PriceTerms | null,
+  ) => void;
 }) {
   const large = useLargeText();
   const from = draft.from ?? null;
@@ -168,7 +172,7 @@ export function ProposeEventView({
   const [approval, setApproval] = useState(from?.approval ?? false);
   const [walkIns, setWalkIns] = useState(from?.walkIns ?? false);
   const where = useWhereWarning(view.community.id, view.community.name);
-  const [repeat, setRepeat] = useState<ProposeInput['repeat']>('none');
+  const [repeat, setRepeat] = useState<PostInput['repeat']>('none');
   const [paid, setPaid] = useState(draft.paid === true);
   const price = usePriceDraft(null);
   const charges = mayCharge && paid;

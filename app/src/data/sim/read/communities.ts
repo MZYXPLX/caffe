@@ -383,6 +383,7 @@ export function communitiesTabOf(view: View): CommunitiesTab {
           ['going', 'waitlist', 'pending'].includes(rsvpOf(part, e.id, userId)?.status ?? ''))),
   );
   return {
+    top: null,
     week: cards(world, week, now),
     mine,
     discover: rows.filter((r) => r.me === 'none' && !runs(r)),
@@ -741,7 +742,8 @@ export function organiserViewOf(view: View, communityId: string): OrganiserView 
                   answerBy: e.change.answerBy,
                 }
               : null,
-          answerBy: e.answerBy,
+          asked: e.asked !== false,
+          answerBy: e.asked === false ? null : e.answerBy,
           locked: isLocked(e, now),
           attended: attendedCount(part, e),
           repeat: e.seriesId ? e.repeat : 'none',
