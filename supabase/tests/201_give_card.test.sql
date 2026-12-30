@@ -87,7 +87,7 @@ select is((select format('%s | %s | %s | %s', n.kind, n.title, n.body, n.target 
   'card_here | Juniper now has a punch card | 6 punches = 1 free drink | t', 'in the list, and it opens the café');
 select is((select string_agg(format('%s | %s | %s', o.title, o.body, o.status), ', ') from private.push_outbox o where o.user_id = pg_temp.uid(2)),
   'Juniper now has a punch card | 6 punches = 1 free drink | waiting', 'and as a push');
-select is((select count(*) from private.push_outbox o where o.user_id = pg_temp.uid(3)), 0::bigint, 'no push with the switch for rewards off');
+select is((select count(*) from private.push_outbox o where o.user_id = pg_temp.uid(3)), 1::bigint, 'the push comes with the switch for rewards off too: they asked for this card');
 
 -- Taken away and given again -----------------------------------------------------------------------------------
 update public.cafes set has_card = false where id = pg_temp.uid(201);
