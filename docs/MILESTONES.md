@@ -18,13 +18,13 @@ Weeks count from the start of M0. Overlapping milestones (for example the pilot 
   *Exit: scan to done takes two taps on a mid-range Android phone.*
 ### The launch pieces, from 29 Dec 2026 (D151): the plan now
 
-One at a time. What each holds and when it is done: `LAUNCH-FLOWS.md`, "The pieces".
+Two or three beside each other since 30 Dec. What each holds and when it is done: `LAUNCH-FLOWS.md`, "The pieces".
 
 - [ ] 1 What is broken: the video, counter mode, the cut-off button, the first real notification
 - [x] 2 Cafés with or without a punch card (30 Dec 2026)
 - [x] 3a Check in and friends at a café (30 Dec 2026; the check with two real phones is on the owner's final list)
 - [x] 3b Home, Your page, Settings (30 Dec 2026)
-- [ ] 4 Hangouts
+- [x] 4 Hangouts (31 Dec 2026; the check with two real phones is on the owner's final list)
 - [ ] 5a Posting events at any café
 - [ ] 5b Tickets and the door
 - [ ] 6 Punch card screens, notifications, staff
