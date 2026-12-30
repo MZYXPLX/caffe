@@ -10,6 +10,7 @@ import { AYESHA, MARGIN_NOTES_EVENT, NIGHT_SKETCH_EVENT } from '../src/data/inve
 import { playSignedOut } from '../src/data/sim/actions';
 import { BOARD_SECTIONS } from '../src/data/sim/boards';
 import { setConnection } from '../src/data/sim/connection';
+import { targetOf } from '../src/data/sim/read/notifications';
 import { cancelEvent, TEAM } from '../src/data/sim/rules/communities';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
 import type { SimCommunityEvent } from '../src/data/sim/types';
