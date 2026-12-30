@@ -358,6 +358,21 @@ describe('your own page', () => {
     expect(screen.getByText('Settings screen')).toBeOnTheScreen();
   });
 
+  it('shows the kept copy without internet, and says so', async () => {
+    await show('7.22 Your page, no internet');
+    expect(screen.getByTestId('page-photo')).toBeOnTheScreen();
+    expect(screen.getByText(/Showing your page as of/)).toBeOnTheScreen();
+  });
+
+  it.each([1, 2])('can be edited at 360 wide, text at %s', async (fontScale) => {
+    Object.assign(mockPhone, { width: 360, height: 640, fontScale });
+    await show('7.23 Edit your page');
+    expect(screen.getByText('Checked by video')).toBeOnTheScreen();
+    expect(screen.getByTestId('edit-picture')).toBeOnTheScreen();
+    expect(screen.getByTestId('pile-count-coffee')).toHaveTextContent('2 of 3');
+    expect(screen.getAllByRole('button', { name: 'Add a photo to Activities' })).toHaveLength(2);
+  });
+
   it('puts a photo in the other pile when its own is full', async () => {
     await show('7.26 Add a photo, Coffee is full');
     expect(screen.getByTestId('photo-pile-coffee')).toBeDisabled();

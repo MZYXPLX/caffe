@@ -124,7 +124,7 @@ export default function EditPageScreen() {
         }
         onPrompt={({ key }) => router.push(`/profile/page/answer?prompt=${key}` as Href)}
         onAddPrompt={() => router.push('/profile/page/prompt' as Href)}
-        onArea={() => router.dismissTo('/profile' as Href)}
+        onArea={() => router.push('/profile' as Href)}
         onCommunity={(id) => router.push(`/communities/${id}/settings` as Href)}
         onAudience={(audience) =>
           void save({
