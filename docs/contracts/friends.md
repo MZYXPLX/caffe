@@ -154,7 +154,7 @@ One order as above, with who can get its punches, who got some, and what sharing
 - `after` has a row for each number from 1 to `can_share`: the payer's card after sharing so many, and the rewards that go away. Sharing works it out with the same function (`private.plan_share`), so the warning can stand on the screen without another question, and `loses` of the chosen row is what `share_punches` wants. `[]` when nothing can be shared.
 - `shares` has `{"id", "person", "punches", "at"}` for each friend who got some.
 
-- `friends` is by name. Show those with `can_receive` false as not to be chosen, with "Can't get punches from this café". Never say why.
+- `friends` is by name. Leave out those with `can_receive` false, and never say why. Nobody left: "None of your friends can get punches from this café."
 - `person` in `shares` is null when they left, or when either blocked the other.
 - An undone or older order still opens, with `can_share` 0. `P0002` for one that is not theirs.
 
