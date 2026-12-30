@@ -473,8 +473,10 @@ describe('asking for a community (12.17 to 12.21)', () => {
 });
 
 describe('the reads', () => {
-  it('lists every community, mine first by next event, and this week', async () => {
+  it('lists every community, mine first by next event, with the next event on top', async () => {
+    // Also for somebody who has joined nothing.
     expect(await data().tab()).toMatchObject({
+      top: { id: EVENT },
       week: [],
       mine: [],
       discover: [{ community: { name: 'Canal Run' } }, { community: { name: 'Reading Room' } }],
@@ -486,14 +488,15 @@ describe('the reads', () => {
     const tab = await data().tab();
     expect(tab!.mine.map((r) => r.community.name)).toEqual(['Reading Room', 'Canal Run']);
     expect(tab!.mine[0]!.next).toMatchObject({ id: EVENT, going: 1, placesLeft: 3 });
-    // The event in more than a week is not in This week.
-    expect(tab!.week.map((e) => e.id)).toEqual([EVENT]);
+    // The one on top is not there twice, and the event in more than a week is not in the week.
+    expect(tab!.top!.id).toBe(EVENT);
+    expect(tab!.week).toEqual([]);
     expect(tab!.discover).toEqual([]);
   });
 
   it('shows an event I go to this week without being a member', async () => {
     tables.event_rsvps!.push({ event_id: EVENT, user_id: ME, status: 'going' });
-    expect((await data().tab())!.week).toMatchObject([{ id: EVENT, mine: { status: 'going' } }]);
+    expect((await data().tab())!.top).toMatchObject({ id: EVENT, mine: { status: 'going' } });
   });
 
   it('reads a community, with nothing the server does not have', async () => {

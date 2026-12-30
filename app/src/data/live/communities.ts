@@ -4,7 +4,6 @@
 // announcements, editing a page and the community board in ./communityNews; its photos and the marks
 // in ./communityPictures. What the server does not know is null or left out, never made up.
 import { isHere, walkMinutesTo } from '../../lib/cafe';
-import { daysBetween } from '../../lib/dates';
 import type { Database } from '../../lib/database.types';
 import { initials } from '../../lib/staffCopy';
 import type { TypedSupabaseClient } from '../../lib/supabase';
@@ -14,6 +13,7 @@ import {
   type CommunitiesSource,
   type CommunityResult,
 } from '../communityTypes';
+import { eventsTabOf, soonestFirst } from '../eventsTab';
 import type {
   CommunityMark,
   CommunityRow,
@@ -158,14 +158,17 @@ export function liveCommunities({
     }
   }
 
-  /** Confirmed events on now or still to come, soonest first; of one community or of all. */
+  /**
+   * Confirmed events on now or still to come, soonest first; of one community or of all. For a person
+   * who is not verified those of one day in the order of their communities, which says no time.
+   */
   async function liveEvents(me: Me, now: Date, communityId?: string): Promise<EventCard[]> {
     const { data, error } = await me.db.rpc(
       'community_events',
       communityId ? { p_community_id: communityId } : {},
     );
     if (error) throw error;
-    return (data as EventJson[]).map((e) => eventCardOf(e, now));
+    return (data as EventJson[]).map((e) => eventCardOf(e, now)).sort(soonestFirst);
   }
 
   const pictures = liveCommunityPictures();
@@ -243,12 +246,7 @@ export function liveCommunities({
       const byNext = (a: CommunityRow, b: CommunityRow) =>
         soonest(a) === soonest(b) ? 0 : soonest(a) - soonest(b);
       return {
-        top: null,
-        week: events.filter(
-          (e) =>
-            daysBetween(now, new Date(e.startsAt)) < 7 &&
-            (mine.has(e.community.id) || runs.has(e.community.id) || HOLDS.includes(e.mine.status)),
-        ),
+        ...eventsTabOf(events, (id) => mine.has(id) || runs.has(id), now.getTime()),
         mine: all.filter((r) => r.me !== 'none' && !runs.has(r.community.id)).sort(byNext),
         discover: all.filter((r) => r.me === 'none' && !runs.has(r.community.id)),
         managed: all.filter((r) => runs.has(r.community.id)).sort(byNext),
@@ -316,14 +314,28 @@ export function liveCommunities({
     async managedNeeds(ids) {
       const me = await signedIn();
       if (!me) return null;
-      const [cafes, ...lists] = await Promise.all([
-        me.db.from('cafes').select('id, name').then(rows),
-        ...ids.map(async (id) => {
+      const lists = await Promise.all(
+        ids.map(async (id) => {
           const { data, error } = await me.db.rpc('organiser_events', { p_community_id: id });
           if (error) throw error;
           return (data ?? []) as EventItem[];
         }),
-      ]);
+      );
+      // The events have their own café by name; one that is asked for a change only by its id.
+      const unnamed = lists
+        .flat()
+        .flatMap((e) => [
+          ...(e.change?.cafe_id ? [e.change.cafe_id] : []),
+          ...(!e.cafe && e.cafe_id ? [e.cafe_id] : []),
+        ]);
+      const cafes =
+        unnamed.length > 0
+          ? await me.db
+              .from('cafes')
+              .select('id, name')
+              .in('id', [...new Set(unnamed)])
+              .then(rows)
+          : [];
       const cafe = (id: string | null) => cafes.find((c) => c.id === id)?.name ?? 'The café';
       const needs: Record<string, ManagedNeed> = {};
       ids.forEach((id, i) => {
@@ -331,7 +343,7 @@ export function liveCommunities({
           lists[i]!.map((e) => ({
             state: e.state,
             pending: e.pending,
-            cafe: cafe(e.cafe_id),
+            cafe: e.cafe?.name ?? cafe(e.cafe_id),
             changeCafe: e.change && cafe(e.change.cafe_id),
           })),
         );
@@ -360,7 +372,8 @@ export function liveCommunities({
       const now = new Date();
       const card = knownEventOf(event, now);
       const over = card.phase === 'over';
-      const button = buttonOf(event.button);
+      // Whoever runs it takes no place, and has "Manage this event" there.
+      const button = event.organiser ? null : buttonOf(event.button);
       const shown = [
         ...event.shown.filter((p) => p.user_id === me.userId),
         ...event.shown.filter((p) => p.user_id !== me.userId),

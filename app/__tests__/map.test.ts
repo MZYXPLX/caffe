@@ -144,7 +144,12 @@ describe('filters', () => {
   });
 
   it('keeps only cafés with an event this week with Events on (C1a)', () => {
-    expect(ids(shownCafes(data, { ...NO_FILTERS, events: true }))).toEqual(['juniper', 'nightjar']);
+    // Fernhouse has no punch card and is the nearest of the three.
+    expect(ids(shownCafes(data, { ...NO_FILTERS, events: true }))).toEqual([
+      'fernhouse',
+      'juniper',
+      'nightjar',
+    ]);
     const two = boardExplore('eventsTwo');
     expect(ids(shownCafes(two, { ...NO_FILTERS, events: true }))).toEqual([
       'grove-coffee',

@@ -413,19 +413,21 @@ describe('somebody who is not verified', () => {
 });
 
 describe('my places', () => {
-  it('are on the cards, and a place on a waitlist counts for This week', async () => {
-    // Neither a member nor an organiser: only the place itself can bring it in.
+  it('are on the cards, also for somebody who is in no community', async () => {
     tables.community_members = [];
     tables.community_roles = [];
     const standing = (mine: Row) => () => ok([eventItem(tables, tables.events![0]!, { mine })]);
     answers.community_events = standing({ status: 'waitlist', position: 2 });
-    expect((await data().tab())!.week).toMatchObject([
-      { id: EVENT, mine: { status: 'waitlist', position: 2 } },
-    ]);
+    expect((await data().tab())!.top).toMatchObject({
+      id: EVENT,
+      mine: { status: 'waitlist', position: 2 },
+    });
     expect((await data().settings(ROOM))!.stillGoing).toHaveLength(1);
     answers.community_events = standing({ status: 'declined' });
-    expect((await data().tab())!.week).toEqual([]);
-    expect(called('community_events')).toHaveLength(3);
+    // Still to come, and no longer one they are waiting for.
+    expect((await data().tab())!.top).toMatchObject({ id: EVENT, mine: { status: 'declined' } });
+    expect((await data().settings(ROOM))!.stillGoing).toEqual([]);
+    expect(called('community_events')).toHaveLength(4);
   });
 
   it('put the next event on Home', async () => {
