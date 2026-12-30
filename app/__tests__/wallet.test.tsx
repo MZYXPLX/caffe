@@ -177,10 +177,8 @@ function mapsLink(id: string) {
 
 /** The invented wallet's cards, unordered as the data layer returns them. */
 const invented = (state: WalletState = 'returning') => boardWallet(state).cards;
-const named = (cards: WalletCard[]) => cards.map((card) => card.brand.name);
 
 const FULL = '10.4 Reward ready, card full today';
-const FULL_AND_NEW = '10.4 Reward kept, a new card (3 drinks)';
 /** The id of Ayesha's unused reward at a brand, in the live world. */
 const readyAt = (brandId: string) =>
   currentWorld()!.loyalty.rewards.find((r) => r.brandId === brandId && !r.redeemedAt)!.id;
