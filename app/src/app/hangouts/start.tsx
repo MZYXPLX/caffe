@@ -195,7 +195,12 @@ export default function PlanHangoutScreen() {
 function filled(board: 'filled' | 'past' | 'place' | 'long'): HangoutFields {
   const now = dataNow();
   const past = board === 'past';
-  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (past ? 0 : 2));
+  // Coffee on Sunday, on a Sunday.
+  const day = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + (past ? 0 : 7 - now.getDay()),
+  );
   return {
     ...NO_FIELDS,
     title:

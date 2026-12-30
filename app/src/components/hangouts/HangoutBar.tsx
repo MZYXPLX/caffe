@@ -1,6 +1,6 @@
 // The place and the time of a hangout, fixed over its chat (21.14, 21.39): the café as the map draws it,
-// and Route for whoever still has to get there. With large text it is one row that opens the hangout, so
-// that the messages and the field keep room. One that was on and is over has no place any more: the line
+// and Route for whoever still has to get there. With large text it is one row, the place alone, that opens
+// the hangout, so that the messages and the field keep room. One that was on and is over has no place any more: the line
 // then says how long the chat stays open.
 import { Clock, MapPin } from 'lucide-react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -62,7 +62,11 @@ export function HangoutBar({
         )}
         <View style={styles.flex}>
           <Text weight="semibold" numberOfLines={large ? 1 : 2}>
-            {large && !over ? 'Where and when' : first}
+            {large && !over && place
+              ? place.kind === 'cafe'
+                ? place.cafe.name
+                : place.name
+              : first}
           </Text>
           {large && !over ? null : (
             <Text variant="small" color="textMuted" tabular numberOfLines={2}>
