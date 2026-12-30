@@ -422,8 +422,8 @@ describe('all reviews of a café', () => {
   it.each([
     [{ kind: 'noVisit' }, 'Get a punch here first'],
     [{ kind: 'staff' }, 'Staff cannot review their own café'],
-    // The team removed this person's review: closed, as without a visit.
-    [{ kind: 'removed' }, 'Get a punch here first'],
+    // The team removed this person's review: closed, and a punch would not open it.
+    [{ kind: 'removed' }, 'You cannot review this café'],
   ])('closes writing for %j', async (given, label) => {
     access = given;
     await show(ReviewsScreen, { id: CAFE });
