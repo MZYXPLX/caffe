@@ -7,15 +7,7 @@ import { EventStreet, eventStreetAt } from '../communities/EventStreet';
 import { SectionTitle } from '../communities/parts';
 import { styles as top } from '../communities/TopEvent';
 import { useLargeText } from '../ui/textScale';
-import {
-  Building,
-  ButtonPlace,
-  IconPlace,
-  Line,
-  Mark,
-  Outline,
-  Page,
-} from './parts';
+import { Building, ButtonPlace, IconPlace, Line, Mark, Outline, Page } from './parts';
 
 const useGutter = () => ({ paddingHorizontal: screenGutter(useWindowDimensions().width) });
 

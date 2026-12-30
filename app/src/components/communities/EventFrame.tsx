@@ -172,6 +172,7 @@ export const styles = StyleSheet.create({
   community: {
     minHeight: tapTarget.regular,
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,

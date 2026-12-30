@@ -122,9 +122,7 @@ export function EventPageView({
       ) : null}
       <PriceCard page={page} now={now} onPayment={act.onPayment} />
       {live ? <WhoIsGoing page={page} onShowName={act.onShowName} /> : null}
-      {page.cancelled?.reason ? (
-        <Body testID="cancel-reason">{page.cancelled.reason}</Body>
-      ) : null}
+      {page.cancelled?.reason ? <Body testID="cancel-reason">{page.cancelled.reason}</Body> : null}
     </EventFrame>
   );
 }

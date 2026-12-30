@@ -252,12 +252,12 @@ async function tap(testID: string) {
 describe('the button', () => {
   it.each([
     ['going', { kind: 'going', places_left: 3 }, 'none', 'Going'],
-    ['youAreGoing', { kind: 'youAreGoing' }, 'going', 'You are going'],
-    ['joinWaitlist', { kind: 'joinWaitlist' }, 'none', 'Join waitlist'],
+    ['youAreGoing', { kind: 'youAreGoing' }, 'going', "You're going"],
+    ['joinWaitlist', { kind: 'joinWaitlist' }, 'none', 'Join the waitlist'],
     ['onWaitlist', { kind: 'onWaitlist', position: 3 }, 'waitlist', /3rd on the waitlist/],
     ['request', { kind: 'request' }, 'none', 'Request to join'],
     ['requestSent', { kind: 'requestSent' }, 'pending', 'Request sent'],
-    ['cancelled', { kind: 'cancelled' }, 'none', 'Event cancelled'],
+    ['cancelled', { kind: 'cancelled' }, 'none', 'This event is cancelled'],
   ])('shows %s as the server says', async (kind, from, status, words) => {
     button = { audience: 'open', mine: { status, position: 3 }, button: from };
     if (kind === 'cancelled') {
@@ -290,9 +290,11 @@ describe('the button', () => {
     await tap('event-button');
     expect(screen.getByText(/2nd on the waitlist/)).toBeOnTheScreen();
     expect(screen.queryByText(/full/)).toBeNull();
+    // They asked for a place, so it says where that place went.
+    expect(screen.getByText(/went to somebody else just before you/)).toBeOnTheScreen();
     // They are not going, so nothing says they are.
-    expect(screen.queryByText(/You are going to/)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Leave waitlist' }));
+    expect(screen.queryByText(/You're going/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Leave the waitlist' }));
     await settle();
     expect(called('rsvp_cancel')).toEqual([{ p_event_id: EVENT }]);
   });
@@ -317,11 +319,11 @@ describe('walking in', () => {
       return ok({ status: 'going' });
     };
     await show(EventScreen, { id: EVENT });
-    expect(screen.getByText(/^2 places left/)).toBeOnTheScreen();
+    expect(screen.getByText('Walk-ins welcome. 2 places left.')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Walk in' }));
     await settle();
     expect(called('walk_in')).toEqual([{ p_event_id: EVENT }]);
-    await fireEvent.press(screen.getByRole('button', { name: 'Give the place back' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Cancel my place/ }));
     await settle();
     expect(called('rsvp_cancel')).toEqual([{ p_event_id: EVENT }]);
   });
@@ -337,19 +339,14 @@ describe('walking in', () => {
 });
 
 describe('the café’s perk', () => {
-  const LINE = /Each drink you order at this event adds 2 punches to your Grove Coffee card/;
-
-  it('shows on the event, the community’s page and the organiser’s event', async () => {
-    await show(EventScreen, { id: EVENT });
-    expect(screen.queryByTestId('event-perk')).toBeNull();
-    await screen.unmount();
-
+  it('shows on the organiser’s event, and to nobody else until hosts can scan', async () => {
     tables.events![0]!.perk = 'double_punch';
     await show(EventScreen, { id: EVENT });
-    expect(screen.getByText(LINE)).toBeOnTheScreen();
+    expect(screen.getByTestId('event-page')).toBeOnTheScreen();
+    expect(screen.queryByText(/double punch/i)).toBeNull();
     await screen.unmount();
     await show(CommunityScreen, { id: ROOM });
-    expect(screen.getAllByText('Double punch').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/double punch/i)).toBeNull();
     await screen.unmount();
 
     answers.organiser_events = () => ok([item({ perk: 'double_punch' })]);

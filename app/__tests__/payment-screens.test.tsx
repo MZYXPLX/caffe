@@ -98,7 +98,12 @@ const BOARDS: [label: string, page: Screen, says: RegExp][] = [
     PayScreen,
     /^The organisers say you were refunded$/,
   ],
-  ['P12 Event page, a place held', EventScreen, /^Your place is held\. 2[34] h/],
+  ['P12 Event page, a place held', EventScreen, /^Your place is held$/],
+  [
+    'P12 Event page, the organisers are looking',
+    EventScreen,
+    /^The organisers are looking at your payment$/,
+  ],
   ['P13 Event page, no new paid places', EventScreen, /cannot take payments right now/],
   ['P14 Propose an event with a price', ProposeEventScreen, /^When somebody cancels$/],
   ['P15 Manage an event with payments', ManageEventScreen, /^1 payment to look at$/],
@@ -141,7 +146,7 @@ describe('the person', () => {
     expect(screen.getByText(/a place is held for up to 24 hours/)).toBeOnTheScreen();
     // The account is only for a person who takes a place.
     expect(screen.queryByText(/03000000000/)).toBeNull();
-    await fireEvent.press(screen.getByText('Going'));
+    await fireEvent.press(screen.getByText('Going, Rs 500'));
     await settle();
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/communities/pay/[id]',
@@ -201,13 +206,13 @@ describe('the person', () => {
     mockParams = { id: SWAP };
     await render(<EventScreen />);
     await settle();
-    await fireEvent.press(screen.getByText('Cancel'));
+    await fireEvent.press(screen.getByText('Cancel my place'));
     await settle();
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/communities/pay/[id]',
       params: { id: SWAP, cancel: '1' },
     });
-    expect(screen.getByText('You are going')).toBeOnTheScreen();
+    expect(screen.getByText("You're going")).toBeOnTheScreen();
   });
 
   it('says if a refund came or not', async () => {

@@ -38,7 +38,7 @@ export type EventButtonState =
   | { kind: 'paymentSent' }
   | { kind: 'cancelled'; by?: string; date?: string }
   /** `next`: the community has another one. */
-  | { kind: 'over'; community: string; next?: boolean; there?: 'yes' | 'missed' };
+  | { kind: 'over'; community: string; next?: boolean; there?: 'yes' | 'missed'; xp?: number };
 
 export type EventButtonKind = EventButtonState['kind'];
 
@@ -51,6 +51,7 @@ type Look = {
   title?: string;
   titleColor?: ColorToken;
   note?: string;
+  noteColor?: ColorToken;
   /** Beside the title, in red: gives the place back. */
   give?: string;
   button?: { label: string; quiet?: boolean; ticket?: boolean };
@@ -154,7 +155,12 @@ function lookOf(state: EventButtonState): Look {
               ? "We didn't see you there"
               : 'This event is over',
         note:
-          state.there === 'missed' ? 'If you came, ask the host to mark you.' : undefined,
+          state.there === 'missed'
+            ? 'If you came, ask the host to mark you.'
+            : state.xp
+              ? `+${state.xp} XP`
+              : undefined,
+        noteColor: state.xp ? 'cyan' : undefined,
         button: {
           label: state.next ? `See the next ${state.community} event` : `See ${state.community}`,
           quiet: true,
@@ -276,7 +282,16 @@ export function EventLine({
   testID?: string;
 }) {
   const large = useLargeText();
-  const { icon, iconColor = 'text', dot, title, titleColor = 'text', note, give } = lookOf(state);
+  const {
+    icon,
+    iconColor = 'text',
+    dot,
+    title,
+    titleColor = 'text',
+    note,
+    noteColor,
+    give,
+  } = lookOf(state);
   if (!hasEventLine(state)) return null;
   return (
     <View style={styles.line} testID={testID}>
@@ -309,7 +324,7 @@ export function EventLine({
         ) : null}
       </View>
       {note ? (
-        <Text variant="small" tabular>
+        <Text variant="small" color={noteColor} tabular>
           {note}
         </Text>
       ) : null}

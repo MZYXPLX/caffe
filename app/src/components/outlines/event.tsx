@@ -1,7 +1,7 @@
 import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { screenGutter } from '../../theme';
+import { screenGutter, tapTarget } from '../../theme';
 import { styles as frame, underBar } from '../communities/EventFrame';
 import { styles as page } from '../communities/EventPageView';
 import { EventStreet, eventStreetAt } from '../communities/EventStreet';
@@ -69,6 +69,9 @@ export function EventOutline() {
               </View>
             </View>
           </View>
+          {/* Room for "Report this event": most of it is under the bar. */}
+          <View style={frame.room} />
+          <View style={{ height: tapTarget.regular }} />
         </View>
       </Page>
       <View style={[frame.bar, pad, { paddingBottom: underBar(bottom) }]}>
