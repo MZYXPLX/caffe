@@ -425,9 +425,10 @@ let firstStart;
 
 /**
  * Puts the APK on the emulator unless it is there already (or `fresh`), and saves the snapshot
- * (`keep`: not on a machine that is thrown away afterwards).
+ * (`keep`: not on a machine that is thrown away afterwards). Without `open` the app is left never opened,
+ * for the flow FIRST.
  */
-async function install(apk, id, key, fresh, keep) {
+async function install(apk, id, key, fresh, keep, { open = true } = {}) {
   const marker = '/data/local/tmp/e2e-app';
   if (!fresh && tryAdb('shell', 'cat', marker) === key && tryAdb('shell', 'pm', 'path', id)) return;
   console.log('Installing the app on the emulator.');
@@ -451,10 +452,30 @@ async function install(apk, id, key, fresh, keep) {
   // small-screens.mjs reads the id from the phone.
   adb('shell', `echo ${id} > ${marker}-id`);
   adb('shell', `echo ${key} > ${marker}`);
-  await openOnce(id);
+  if (open) {
+    await openOnce(id);
+    await saveInstalled(keep);
+  }
+}
+
+/** Off the app and, on a machine that is kept, the phone saved as it is with the app on it. */
+async function saveInstalled(keep) {
   adb('shell', 'input', 'keyevent', 'HOME');
   await sleep(3000);
   if (keep) adb('emu', 'avd', 'snapshot', 'save', SNAPSHOT);
+}
+
+/** The flow that is the app's very first start. It takes openOnce's place on the machine that runs it. */
+const FIRST = '00-first-start';
+
+/** What the phone says is wrong with the app, whatever the time taken: a crash, gone, or not on top. */
+function appFault(id) {
+  if (tryAdb('logcat', '-b', 'crash', '-d').includes(id)) return 'The app crashed (crash.txt has its entry)';
+  if (!tryAdb('shell', 'pidof', id)) return 'The app closed: its process is not running';
+  const top = tryAdb('shell', 'dumpsys', 'activity', 'activities')
+    .split('\n')
+    .find((line) => line.includes('topResumedActivity'));
+  if (!top?.includes(`${id}/`)) return `The app is not on top: ${top?.trim() ?? 'Android names nothing there'}`;
 }
 
 /** Maestro's own log of a run, wherever it put it. */
@@ -712,18 +733,26 @@ async function main() {
   const results = [];
   try {
     if (options.watch) watch();
-    await install(apk, id, key, options.fresh || cold, !options.apk);
+    const first = !options['install-only'] && flows.find((file) => path.basename(file, '.yaml') === FIRST);
+    // First of all, on an app that nobody has opened.
+    if (first) flows.splice(0, 0, ...flows.splice(flows.indexOf(first), 1));
+    await install(apk, id, key, options.fresh || cold || Boolean(first), !options.apk, { open: !first });
     console.log(`Ready after ${Math.round((Date.now() - started) / 1000)} s.`);
     if (options['install-only']) return;
     const quiet = silence({ adb: ADB, serial: SERIAL, javaHome: JAVA_HOME, env, app: id, maestro });
     for (const flow of flows) {
       let result = await runFlow(flow, quiet);
       let lostTime = 0;
-      for (let start = 1; start <= STARTS && result.stuck && result.cut && !result.silent; start += 1) {
+      // FIRST is asked again what the phone says: only an app that is alive and well may start again.
+      let fault = flow === first ? appFault(id) : undefined;
+      for (let start = 1; start <= STARTS && result.stuck && result.cut && !result.silent && !fault; start += 1) {
         console.log(`      ${result.name}: Android's opening animation is stuck, starting again.`);
         lostTime += result.seconds;
         await quiet.clean();
+        // A second try of the first start is a first start too.
+        if (flow === first) await install(apk, id, key, true, false, { open: false });
         result = await runFlow(flow, quiet, { leave: start === STARTS });
+        if (flow === first) fault = appFault(id);
         result.retried.unshift(`Second try, after: Android's opening animation was stuck, so every touch took 10 s (${lostTime} s lost)`);
       }
       if (result.stuck && !result.cut) result.retried.unshift("Android's opening animation was stuck all along: every touch took 10 s.");
@@ -733,6 +762,7 @@ async function main() {
         console.log(`      ${result.name}: the device was lost, trying once more.`);
         run(ADB, ['wait-for-device'], { timeout: 60_000 });
         const lost = result.step;
+        if (flow === first) await install(apk, id, key, true, false, { open: false });
         result = await runFlow(flow, quiet);
         result.retried.unshift(`Second try, after: ${lost}`);
       }
@@ -745,12 +775,26 @@ async function main() {
         const how = await quiet.restore();
         console.log(`      ${first.name}: ${how}${again ? ', running it once more' : ', no second run'}.`);
         if (again) {
+          if (flow === first) await install(apk, id, key, true, false, { open: false });
           result = await runFlow(flow, quiet, { again: true, leave: true });
           if (result.silent) await quiet.restore();
           result.retried.unshift(...first.retried, `Second run, after it went ${first.step}; ${how}`);
           result.seconds += first.seconds;
           result.second = true;
         }
+      }
+      if (flow === first) {
+        // Also after a pass: the app may have closed behind the last step. A second run may have changed it.
+        fault = appFault(id);
+        if (fault) {
+          const dir = path.join(OUT, 'fail', result.name);
+          fs.mkdirSync(dir, { recursive: true });
+          fs.writeFileSync(path.join(dir, 'crash.txt'), tryAdb('logcat', '-b', 'crash', '-d'));
+          if (result.passed) keepScreen(dir);
+          result.passed = false;
+          result.step = [fault, result.step].filter(Boolean).join('. At: ');
+        }
+        await saveInstalled(!options.apk);
       }
       if (result.cut) await quiet.clean();
       if (firstStart && !results.length) result.firstStart = firstStart;
