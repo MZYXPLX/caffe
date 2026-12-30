@@ -54,6 +54,11 @@ appId: app.thecommotion.staging
     timeout: 60000
 - assertVisible: {id: near-list-title, text: 'This week in Gulberg'}
 - assertNotVisible: {id: near-list-plan}
+# At its peek the middle of the screen is the map, which would take the swipe.
+- tapOn: 'Show the whole list'
+- extendedWaitUntil:
+    visible: 'Show less of the list'
+    timeout: 15000
 - scrollUntilVisible:
     element: {id: near-hangout-near-crosswords}
 - tapOn: {id: near-hangout-near-crosswords}
