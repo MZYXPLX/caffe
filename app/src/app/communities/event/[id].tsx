@@ -1,5 +1,5 @@
-// An event's page (12.6, 12.7, 12.12, 12.13). The button writes through src/data; the first Going
-// or Request to join asks once whether to show the customer's name (12.14).
+// An event's page (12.6, 12.7, 12.12, 12.13, 12.25, 12.26). The button writes through src/data; the first
+// Going or Request to join asks once whether to show the customer's name (12.14).
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
@@ -7,10 +7,10 @@ import { Share, StyleSheet, View } from 'react-native';
 import { EventPageView } from '../../../components/communities/EventPageView';
 import { LockedEventView } from '../../../components/communities/LockedEventView';
 import { AskSheet, PageMessage } from '../../../components/communities/parts';
-import { EventOutline } from '../../../components/outlines/communities';
+import { EventOutline } from '../../../components/outlines/event';
 import { signInHref } from '../../../components/SignInGate';
 import { Body, Button, Text } from '../../../components/ui';
-import { refusedText, whenLine } from '../../../components/communities/format';
+import { refusedText, standsAt, whenLine } from '../../../components/communities/format';
 import {
   communitiesData,
   dataNow,
@@ -22,8 +22,7 @@ import {
 import { readAgain } from '../../../data/useData';
 import { useAskNotifications } from '../../../lib/askNotifications';
 import { useAuthIfAny } from '../../../lib/auth';
-import { openWalkingDirections } from '../../../lib/directions';
-import { useFirstVersion } from '../../../lib/firstVersion';
+import { EVENT_TICKETS } from '../../../lib/eventTickets';
 import { needsVerification, useVerifyGate } from '../../../lib/verify/gate';
 import { space } from '../../../theme';
 
@@ -37,10 +36,9 @@ export default function EventScreen() {
   const { id, ask: asked } = useLocalSearchParams<{ id: string; ask?: 'going' | 'request' }>();
   const loaded = useEventPage(id);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  // Help is answered on WhatsApp, and there is no number yet: the first version has neither
-  // (HIDDEN_SCREENS, D132).
-  const help = !useFirstVersion();
+  /** What went wrong, and where they stood then: once that has changed, the page itself says why. */
+  const [failed, setFailed] = useState<{ text: string; at: string } | null>(null);
+  const [justFull, setJustFull] = useState(false);
   const waitlist = useEventLife();
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const askNotifications = useAskNotifications();
@@ -71,13 +69,20 @@ export default function EventScreen() {
     );
   }
 
-  const refused = (reason: string) => setError(refusedText(reason));
+  const at = page.locked ? page.card.phase : `${page.phase} ${standsAt(page, waitlist)?.kind}`;
+  const error = failed?.at === at ? failed.text : null;
+  const refused = (reason: string) => {
+    setFailed({ text: refusedText(reason), at });
+    // The event is not as this page has it: called off, full or begun since. The page says so at once.
+    if (reason !== 'not_saved') readAgain();
+  };
+  const report = () => go('/communities/report', { kind: 'event', id });
 
   if (page.locked) {
     const { card } = page;
     const giveUp = async () => {
       setBusy(true);
-      setError(null);
+      setFailed(null);
       const done = await communitiesData()
         .cancelRsvp(id)
         .catch(() => ({ ok: false as const, reason: 'not_saved' }));
@@ -97,6 +102,7 @@ export default function EventScreen() {
         // Verified on another phone meanwhile, or on the way back from /verify: the page reads again.
         onVerify={() => void verify.run(readAgain)}
         onCancel={() => void giveUp()}
+        onReport={report}
       />
     );
   }
@@ -115,14 +121,20 @@ export default function EventScreen() {
     if (paid && (kind === 'youAreGoing' || kind === 'walkedIn')) return toPayment({ cancel: '1' });
     const data = communitiesData();
     setBusy(true);
-    setError(null);
+    setFailed(null);
+    setJustFull(false);
     try {
       if (kind === 'walkIn') {
         const done = await data.walkIn(id);
         if (done.ok) return done.held ? toPayment() : undefined;
         if (needsVerification(done)) verify.open(() => void press());
         else refused(done.reason);
-      } else if (kind === 'youAreGoing' || kind === 'onWaitlist' || kind === 'walkedIn') {
+      } else if (
+        kind === 'youAreGoing' ||
+        kind === 'walkedIn' ||
+        kind === 'onWaitlist' ||
+        kind === 'requestSent'
+      ) {
         const done = await data.cancelRsvp(id);
         if (!done.ok) refused(done.reason);
       } else if (kind === 'going' || kind === 'joinWaitlist' || kind === 'request') {
@@ -133,12 +145,13 @@ export default function EventScreen() {
         // The time to pay runs already, so nothing is asked before it.
         else if (done.status === 'held') toPayment();
         // Full by the time they tapped: they are on the waitlist, and the page says so.
-        else if (page.askName && done.status !== 'waitlist') {
+        else if (done.status === 'waitlist') setJustFull(kind === 'going');
+        else if (page.askName) {
           setAsk(kind === 'request' ? 'request' : 'going');
         } else if (done.status === 'going') askNotifications();
       }
     } catch {
-      setError(refusedText('not_saved'));
+      refused('not_saved');
     } finally {
       setBusy(false);
     }
@@ -151,7 +164,7 @@ export default function EventScreen() {
       .then((done) => {
         if (!done.ok) refused(done.reason);
       })
-      .catch(() => setError(refusedText('not_saved')));
+      .catch(() => refused('not_saved'));
   };
 
   return (
@@ -159,8 +172,8 @@ export default function EventScreen() {
       <EventPageView
         page={page}
         busy={busy}
-        help={help}
         waitlist={waitlist}
+        justFull={justFull}
         error={error}
         now={dataNow().getTime()}
         onPayment={() => toPayment()}
@@ -177,21 +190,21 @@ export default function EventScreen() {
         onCommunity={() => go('/communities/[id]', { id: page.community.id })}
         onCafe={() => go('/explore/cafe/[id]', { id: page.cafe.id })}
         onButton={() => void press()}
-        onCheckIn={() =>
-          router.navigate({
-            pathname: '/check-in',
-            params: { cafe: page.cafe.id },
-          } as unknown as Href)
+        // Piece 5b makes this page: until then no button leads to it (EVENT_TICKETS).
+        onTicket={() => go('/communities/ticket/[id]', { id })}
+        onManage={() =>
+          go('/organiser/[communityId]/event/[eventId]', {
+            communityId: page.community.id,
+            eventId: id,
+          })
         }
-        onRoute={() => void openWalkingDirections(page.cafeDetails)}
         onNext={() => go('/communities/[id]', { id: page.community.id })}
         onShowName={() =>
           page.signedIn
             ? go('/communities/[id]/settings', { id: page.community.id })
             : router.push(signInHref(`/communities/event/${page.id}`))
         }
-        onHelp={() => go('/profile/help')}
-        onReport={() => go('/communities/report', { kind: 'event', id: page.id })}
+        onReport={report}
       />
       <AskSheet
         visible={ask !== null}
@@ -202,7 +215,7 @@ export default function EventScreen() {
         <Body>
           {ask === 'request'
             ? `You asked to join ${page.title}. People on the event page can see who is coming, if you want them to.`
-            : `You are going to ${page.title}. People on the event page can see who is coming, if you want them to.`}
+            : `You're going to ${page.title}. People on the event page can see who is coming, if you want them to.`}
         </Body>
         <View style={styles.stack}>
           <Button
@@ -219,7 +232,7 @@ export default function EventScreen() {
           />
         </View>
         <Text variant="small" color="textMuted">
-          You can change this in the settings of any community.
+          {`You can change this in the settings of any community.${EVENT_TICKETS ? ' The hosts see the name on your ticket.' : ''}`}
         </Text>
       </AskSheet>
     </>

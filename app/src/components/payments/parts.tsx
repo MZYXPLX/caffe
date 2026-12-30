@@ -220,6 +220,12 @@ export const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
+  content: {
+    paddingBottom: space[8],
+  },
+  body: {
+    gap: space[6],
+  },
   head: {
     gap: space[1],
   },
@@ -231,6 +237,10 @@ export const styles = StyleSheet.create({
     gap: space[3],
     borderRadius: radii.card,
     backgroundColor: colors.surface,
+  },
+  /** On an event's page: the words stand on the page itself. */
+  price: {
+    gap: space[2],
   },
   time: {
     flexDirection: 'row',

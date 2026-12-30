@@ -79,8 +79,6 @@ async function renderHome(board: string | null = HERE) {
   await settle();
 }
 
-const styleOf = (element: { props: { style?: unknown } }) =>
-  StyleSheet.flatten(element.props.style as never) as Record<string, unknown>;
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 const tap = (id: string) => fireEvent.press(screen.getByTestId(id));
 const wentTo = () => mockRouter.navigate.mock.calls.at(-1)?.[0];
@@ -292,11 +290,13 @@ describe('7.35 Home, a friend is out', () => {
 });
 
 describe('7.36 Home, an event tonight', () => {
-  it("puts the community's mark over the café, and opens the event, where the ticket is", async () => {
+  it("puts the community's mark over the café, and opens the event", async () => {
     await renderHome(TONIGHT);
     expect(scenes()).toEqual(['home-first-event']);
     expect(screen.getByText(/, tonight$/)).toBeOnTheScreen();
-    expect(screen.getByText('Open my ticket')).toBeOnTheScreen();
+    expect(screen.getByText('See the event')).toBeOnTheScreen();
+    // Nothing about a ticket until hosts can scan one (piece 5b).
+    expect(screen.queryByText(/ticket/i)).toBeNull();
     expect(within(screen.getByTestId('home-street', hidden)).getByText('MN', hidden)).toBeTruthy();
     // It stands above, so it is no row.
     expect(screen.queryByTestId('home-event')).toBeNull();
@@ -422,13 +422,14 @@ describe('an event before it is known where', () => {
 
 describe('large text', () => {
   it.each([360, 390])(
-    'keeps every part and puts the ticket under its row, %i wide',
+    'keeps every part, and the event has its whole row, %i wide',
     async (width) => {
       mockWindow = { ...mockWindow, width, fontScale: 2 };
       await renderHome();
       expect(screen.getByRole('header', { name: 'Afternoon, Ayesha' })).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Show my card' })).toBeOnTheScreen();
-      expect(styleOf(screen.getByTestId('home-event-ticket')).width).toBe('100%');
+      expect(screen.getByTestId('home-event')).toBeOnTheScreen();
+      expect(screen.queryByTestId('home-event-ticket')).toBeNull();
     },
   );
 });

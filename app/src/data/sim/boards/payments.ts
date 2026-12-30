@@ -163,6 +163,7 @@ export const PAYMENT_SECTIONS: BoardSection[] = [
         pay(),
       ),
       board('P12 Event page, a place held', held, event),
+      board('P12 Event page, the organisers are looking', sent, event),
       board('P13 Event page, no new paid places', then(priced, paused), event),
     ],
   },

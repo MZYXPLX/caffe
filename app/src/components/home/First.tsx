@@ -2,6 +2,7 @@
 import type { Explore, FriendAtCafe, HomeEvent, MapCafe } from '../../data';
 import { atCafe, atTheDoor, hangoutOf, isSeen, untilText } from '../../lib/beingHere';
 import { hoursLine, hoursStatus, rankText, walkText } from '../../lib/cafe';
+import { EVENT_TICKETS } from '../../lib/eventTickets';
 import { lastFirst, type HomeFirst } from '../../lib/homeFirst';
 import { hutTone, rewardReady } from '../../lib/map/cafes';
 import { daysBetween } from '../../lib/dates';
@@ -115,13 +116,21 @@ export function First({
           community={event.community}
           title={title}
           label={`${title}, ${event.community.name}, at ${event.cafe.name}, ${when}. ${
-            event.hosting ? 'Opens your event' : 'Opens your ticket'
+            event.hosting
+              ? 'Opens your event'
+              : EVENT_TICKETS
+                ? 'Opens your ticket'
+                : 'Opens the event'
           }`}
           onPress={() => links.event(event)}
           testID="home-first-event"
         >
           <SceneLine parts={[event.cafe.shortName, when]} />
-          <SceneAction words={event.hosting ? 'Open your event' : 'Open my ticket'} />
+          <SceneAction
+            words={
+              event.hosting ? 'Open your event' : EVENT_TICKETS ? 'Open my ticket' : 'See the event'
+            }
+          />
         </HomeScene>
       );
     }

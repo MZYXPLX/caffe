@@ -451,16 +451,44 @@ describe('C1a to C1c Events on', () => {
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/explore/list');
   });
 
-  it('shows the one event at the café in focus, with Going', async () => {
+  it('shows the one event at the café in focus, and your place at it', async () => {
     await renderExplore('5.6 Events on, one tonight');
     expect(card().getByText('Margin Notes at Juniper')).toBeOnTheScreen();
     expect(card().getByText('14 of 20 going')).toBeOnTheScreen();
     expect(card().getByText('Juniper · 7 min walk')).toHaveStyle({ color: colors.white });
+    expect(card().getByText("You're going")).toBeOnTheScreen();
+    expect(card().queryByRole('button', { name: 'Going' })).toBeNull();
+    await fireEvent.press(card().getByRole('button', { name: 'See the event' }));
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/communities/event/[id]',
+      params: { id: 'margin-notes' },
+    });
+  });
+
+  it('has Going for somebody with no place yet, and it opens the event', async () => {
+    await renderExplore('5.6 Events on, no place yet');
+    expect(card().getByText('13 of 20 going')).toBeOnTheScreen();
     await fireEvent.press(card().getByRole('button', { name: 'Going' }));
     expect(mockRouter.push).toHaveBeenLastCalledWith({
       pathname: '/communities/event/[id]',
-      params: { id: expect.any(String) },
+      params: { id: 'margin-notes' },
     });
+  });
+
+  it('is the same at a café without a card', async () => {
+    await renderExplore('5.6 Events on, at a café without a card');
+    expect(focused()).toHaveAccessibleName(/^Fernhouse/);
+    expect(card().getByText('Night Sketch at Fernhouse')).toBeOnTheScreen();
+    expect(card().getByRole('button', { name: 'Going' })).toBeOnTheScreen();
+    expect(card().queryByText(/card|partner/i)).toBeNull();
+  });
+
+  it('has no Going for whoever runs it', async () => {
+    await renderExplore('5.6 Events on, you run it');
+    await act(async () => new Promise((done) => setTimeout(done, 50)));
+    expect(card().getByText('Margin Notes at Juniper')).toBeOnTheScreen();
+    expect(card().queryByRole('button', { name: 'Going' })).toBeNull();
+    expect(card().getByRole('button', { name: 'See the event' })).toBeOnTheScreen();
   });
 
   it('draws two marks, then a +N square, when a café has more events', async () => {

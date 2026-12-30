@@ -260,28 +260,43 @@ describe('Notification row and empty state', () => {
 describe('Event button (board 3.7)', () => {
   const cases: [EventButtonState, string][] = [
     [{ kind: 'open' }, 'Going'],
-    [{ kind: 'going' }, 'You are going'],
-    [{ kind: 'full', capacity: 20 }, 'Join waitlist'],
-    [{ kind: 'waitlisted', position: 3 }, 'You are 3rd on the waitlist'],
-    [{ kind: 'approval', note: 'Needs approval.' }, 'Request to join'],
-    [{ kind: 'requested', organisers: 'Zara or Omar' }, 'Request sent'],
-    [{ kind: 'cancelled', by: 'Zara Iqbal', date: '27 Oct' }, 'Event cancelled'],
+    [{ kind: 'open', price: 'Rs 500' }, 'Going, Rs 500'],
+    [{ kind: 'going' }, "You're going"],
+    [{ kind: 'here', until: '11 pm' }, 'On now, until 11 pm'],
+    [{ kind: 'walkIn', placesLeft: 6, until: '11 pm' }, 'Walk-ins welcome. 6 places left.'],
+    [{ kind: 'walkIn', placesLeft: 1, until: '11 pm' }, 'Walk-ins welcome. 1 place left.'],
+    [{ kind: 'full', capacity: 20 }, 'Join the waitlist'],
+    [{ kind: 'full', capacity: 20, waitlist: false }, 'All 20 places are taken'],
+    [{ kind: 'waitlisted', position: 3 }, "You're 3rd on the waitlist"],
+    [{ kind: 'approval' }, 'Request to join'],
+    [{ kind: 'requested' }, 'Request sent'],
+    [{ kind: 'declined' }, 'The organisers could not give you a place'],
+    [{ kind: 'pay', deadline: null }, 'Pay for your place'],
+    [{ kind: 'paymentSent' }, 'See your payment'],
+    [{ kind: 'cancelled', by: 'Zara Iqbal', date: '27 Oct' }, 'This event is cancelled'],
+    [{ kind: 'cancelled', by: 'Commotion', date: '27 Oct' }, 'Cancelled by Commotion'],
+    [{ kind: 'over', community: 'Margin Notes', next: true }, 'See the next Margin Notes event'],
+    [{ kind: 'over', community: 'Margin Notes' }, 'See Margin Notes'],
   ];
 
-  it.each(cases)('shows each of the seven states: %j', async (state, words) => {
+  it.each(cases)('says each state: %j', async (state, words) => {
     await render(<EventButton state={state} />);
     expect(screen.getByText(words)).toBeOnTheScreen();
   });
 
   it('has an action where the state has one', async () => {
     const onPress = jest.fn();
-    await render(<EventButton state={{ kind: 'going' }} onPress={onPress} />);
-    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    await render(<EventButton state={{ kind: 'going' }} onGive={onPress} />);
+    fireEvent.press(screen.getByRole('button', { name: 'Cancel my place' }));
     expect(onPress).toHaveBeenCalled();
   });
 
-  it('has no action once a request is sent', async () => {
-    await render(<EventButton state={{ kind: 'requested', organisers: 'Zara' }} />);
+  it.each<EventButtonState>([
+    { kind: 'declined' },
+    { kind: 'full', capacity: 20, waitlist: false },
+    { kind: 'cancelled', by: 'Commotion' },
+  ])('has no button where there is nothing to do: %j', async (state) => {
+    await render(<EventButton state={state} />);
     expect(screen.queryByRole('button')).toBeNull();
   });
 
