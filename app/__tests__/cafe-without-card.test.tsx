@@ -78,7 +78,8 @@ const here: BeingHere = {
   problem: null,
   checkIn: async () => null,
   answer: async () => true,
-  leave: async () => {},
+  leave: async () => true,
+  sheets: null,
 };
 
 describe('what the app reads', () => {
@@ -173,6 +174,8 @@ describe('the screens there are', () => {
   const actions: CafeActions = {
     onShowCard: none,
     onPlan: none,
+    onStart: none,
+    onOpenHangout: none,
     planError: null,
     onAsk: jest.fn(),
     asked: false,

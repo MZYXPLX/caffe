@@ -13,10 +13,13 @@ import { VerifyScreen } from './parts';
 
 /** The offer, in the owner's words. */
 export function OfferScreen({
+  first = false,
   onSeen,
   onStart,
   onNotNow,
 }: {
+  /** They tapped "Start a hangout" where they are checked in. */
+  first?: boolean;
   onSeen: () => void;
   onStart: () => void;
   onNotNow: () => void;
@@ -38,6 +41,11 @@ export function OfferScreen({
           "Take a quick video so people know you're real. It's private, seen only by our verification team, and deleted after the check."
         }
       </Middle>
+      {first ? (
+        <Body style={styles.first} testID="verify-first">
+          This comes before your first hangout, and our check takes a while. You stay checked in.
+        </Body>
+      ) : null}
     </MessageScreen>
   );
 }
@@ -246,6 +254,7 @@ const DOT = 12;
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   buttons: { gap: 10 },
+  first: { textAlign: 'center' },
   answer: {
     minHeight: tapTarget.staff,
     paddingVertical: space[2],

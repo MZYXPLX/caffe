@@ -1,0 +1,130 @@
+// The person's own hangout that is on now (21.28, 21.30, 21.31): from "Start now", "Open your hangout", the box
+// on the map and Home. It is asked for again while it shows, so whoever asks to join comes up by themselves.
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
+
+import { useBeingHere } from '../../components/checkIn/useBeingHere';
+import { comingText, HangoutNowView } from '../../components/hangouts/now/HangoutNowView';
+import { useHangoutAct } from '../../components/hangouts/useHangoutAct';
+import {
+  hangoutsData,
+  useExplore,
+  useHangoutPage,
+  useHangoutRequests,
+  type HangoutPerson,
+} from '../../data';
+import { useTimeAt } from '../../data/useTimeAt';
+import { hoursStatus } from '../../lib/cafe';
+import { chatPath } from '../../lib/chats';
+import { NOT_WAITING, personPath } from '../../lib/hangouts';
+import { hutTone } from '../../lib/map/cafes';
+import { showCafeOnMap } from '../../lib/openCafeOnMap';
+
+const say = (words: string) => AccessibilityInfo.announceForAccessibility(words);
+
+/** What the check-in says of it, known before anything is read. */
+type Known = { id: string; title: string; until: string; cafe: { id: string; name: string } };
+
+export default function HangoutNowScreen() {
+  const router = useRouter();
+  const { from, id: asked } = useLocalSearchParams<{
+    /** 'map': the map is under this screen. */
+    from?: string;
+    /** One that this phone does not know of yet: it was started on another. */
+    id?: string;
+  }>();
+  const here = useBeingHere();
+  const { mine } = here;
+  // Kept once it is over, so that the screen says so in place of going blank.
+  const [known, setKnown] = useState<Known | null>(null);
+  const hangout = mine?.hangout;
+  if (hangout && (hangout.id !== known?.id || mine!.until !== known.until)) {
+    setKnown({ id: hangout.id, title: hangout.title, until: mine!.until, cafe: mine!.cafe });
+  }
+  const id = hangout?.id ?? known?.id ?? asked ?? null;
+  const page = useHangoutPage(id);
+  const requests = useHangoutRequests(id);
+  const explore = useExplore();
+  const { act, busy, error, setError, sheets } = useHangoutAct();
+
+  const read = page.status === 'ready' ? page.data : null;
+  const people = requests.status === 'ready' ? requests.data : null;
+  const until = hangout ? mine!.until : (read?.until ?? known?.until ?? null);
+  // Drawn again when that moment comes: a hangout ends by itself.
+  const end = until === null ? Infinity : Date.parse(until);
+  const past = useTimeAt([end]) >= end;
+  const ended = read ? read.status !== 'on' : page.status === 'ready';
+  const state =
+    hangout && !past && !(read && ended)
+      ? 'on'
+      : past || ended || (known !== null && !here.waiting)
+        ? 'over'
+        : read
+          ? 'on'
+          : page.status === 'error'
+            ? 'failed'
+            : !here.waiting && id === null
+              ? 'over'
+              : 'loading';
+
+  const place = read?.place?.kind === 'cafe' ? read.place.cafe : (known?.cafe ?? null);
+  const map = explore.status === 'ready' ? explore.data : null;
+  const cafe = map?.cafes.find((one) => one.id === place?.id) ?? null;
+  const guests = people?.guests ?? read?.guests ?? [];
+  const waiting = state === 'on' ? (people?.waiting ?? []) : [];
+
+  // Said once for each person, also to somebody who does not see the card come up.
+  const first = waiting[0];
+  const next = first ? `${first.id} ${first.name}` : null;
+  useEffect(() => {
+    if (next) say(`${next.slice(next.indexOf(' ') + 1)} would like to join you`);
+  }, [next]);
+
+  const toMap = () => {
+    if (from === 'map' && router.canGoBack()) router.back();
+    else showCafeOnMap(router, place?.id ?? null);
+  };
+  const answer = (person: HangoutPerson, accept: boolean) =>
+    void act(
+      () => hangoutsData().answer(id!, person.id, accept),
+      () => say(accept ? comingText([person]) : `${person.name} is told`),
+      ({ reason }) => {
+        // They took it back a moment before.
+        if (reason !== 'not_found') return false;
+        hangoutsData().refresh();
+        setError(NOT_WAITING);
+        say(NOT_WAITING);
+        return true;
+      },
+    );
+  const chatId = read?.chatId ?? null;
+
+  return (
+    <>
+      <HangoutNowView
+        state={state}
+        cafe={cafe ?? (explore.status === 'loading' ? null : place)}
+        tone={cafe ? hutTone(cafe) : 'white'}
+        closed={cafe !== null && map !== null && hoursStatus(cafe, map.clock) === 'closed'}
+        cafeName={place?.name ?? null}
+        title={hangout?.title ?? read?.title ?? known?.title ?? null}
+        until={until}
+        womenOnly={read?.womenOnly ?? false}
+        waiting={waiting}
+        guests={guests}
+        full={people?.full ?? false}
+        busy={busy || here.busy}
+        error={error}
+        problem={here.problem}
+        onBack={toMap}
+        // Cast: typed routes are generated by the dev server and are absent in CI.
+        onPerson={(person) => router.push(personPath(person.id, id!, true) as Href)}
+        onAnswer={answer}
+        onChat={chatId && guests.length > 0 ? () => router.push(chatPath(chatId) as Href) : null}
+        onLeave={() => void here.leave().then((left) => left && toMap())}
+      />
+      {sheets}
+    </>
+  );
+}

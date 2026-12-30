@@ -50,6 +50,8 @@ export type SceneBubble = {
   name: string | null;
   photo?: string | null;
   look: 'here' | keyof typeof LOOKS;
+  /** Stands for this many people: "+3" in place of a face. */
+  count?: number;
 };
 
 export type HangoutSceneProps = {
@@ -168,7 +170,7 @@ export function HangoutScene({
   );
 }
 
-function PersonBubble({ person: { name, photo = null, look } }: { person: SceneBubble }) {
+function PersonBubble({ person: { name, photo = null, look, count } }: { person: SceneBubble }) {
   if (look === 'here') {
     return (
       <DoorBubbles
@@ -197,15 +199,16 @@ function PersonBubble({ person: { name, photo = null, look } }: { person: SceneB
         />
       </Shape>
       <View style={[styles.inside, { opacity: inside }]}>
-        {name !== null && photo ? (
+        {name !== null && photo && !count ? (
           <Picture uri={photo} face={DRAWN - 8} />
         ) : (
           <Text
             variant={name === null ? 'body' : 'stepper'}
             weight="semibold"
+            tabular
             allowFontScaling={false}
           >
-            {name === null ? 'You' : letterOf(name)}
+            {name === null ? 'You' : count ? `+${count}` : letterOf(name)}
           </Text>
         )}
       </View>

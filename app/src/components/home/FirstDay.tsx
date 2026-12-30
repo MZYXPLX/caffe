@@ -7,7 +7,7 @@ import { hoursStatus } from '../../lib/cafe';
 import { hutTone, allDay, timeOfDay, walkTime } from '../../lib/map/cafes';
 import { screenGutter, space } from '../../theme';
 import { Body, Button, Heading, Text } from '../ui';
-import { ScenePicture, sceneAt } from './HomeScene';
+import { sceneAt, sceneOn, ScenePicture } from './HomeScene';
 
 const YOU_HERE = { you: 'asking', friend: null, more: 0, spoken: null } as const;
 
@@ -46,7 +46,7 @@ export function FirstDay({
   onCafe: (cafeId: string) => void;
   onAddFriend: () => void;
 }) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const open = cafe ? openWords(cafe, clock) : null;
   return (
     <View style={styles.section} testID="home-first-day">
@@ -55,7 +55,10 @@ export function FirstDay({
           <View
             style={[
               styles.scene,
-              { height: sceneAt(width, 'first').height, marginHorizontal: -screenGutter(width) },
+              {
+                height: sceneAt(width, sceneOn(height, 'first')).height,
+                marginHorizontal: -screenGutter(width),
+              },
             ]}
           >
             <ScenePicture

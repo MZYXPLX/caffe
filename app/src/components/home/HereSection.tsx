@@ -1,13 +1,13 @@
-// Under the scene while a person is checked in (7.1, 7.38, 7.39): until when, "I've left", their card here if
+// Under the scene while a person is checked in (7.1, 7.37 to 7.39): until when, "I've left", their card here if
 // the café has one, and the two buttons of the café's own sheet. A café without a card has only no card.
 import { MapPinCheck } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import type { MapCafe } from '../../data';
-import { isSeen, untilText, type AtCafe } from '../../lib/beingHere';
+import { hangoutOf, isSeen, untilText, type AtCafe } from '../../lib/beingHere';
 import { hasCard } from '../../lib/cafe';
 import { space } from '../../theme';
-import { ALLOW, FriendsHere, HereProblemLine, Left } from '../cafe/BeingHere';
+import { ALLOW, FriendsHere, HangoutOn, HereProblemLine, Left } from '../cafe/BeingHere';
 import { CafeButtons, CardHere } from '../cafe/parts';
 import { useCafeActions } from '../cafe/useCafeActions';
 import type { BeingHere } from '../checkIn/useBeingHere';
@@ -47,6 +47,14 @@ function Until({ at, here }: { at: AtCafe; here: BeingHere }) {
   const seen = isSeen(at);
   const until = untilText(at.mine!.until);
   const together = seen && at.friends.length > 0;
+  if (hangoutOf(at)) {
+    return (
+      <View style={styles.lines}>
+        <HangoutOn at={at} here={here} testID="home-here" />
+        {at.friends.length > 0 ? <FriendsHere at={at} /> : null}
+      </View>
+    );
+  }
   return (
     <View style={styles.lines}>
       <View style={[styles.row, large ? styles.wraps : null]} testID="home-here">

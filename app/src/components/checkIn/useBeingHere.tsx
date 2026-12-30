@@ -3,7 +3,7 @@
 // is looked at before the button is there (`cafeButtons`); where it is goes no further than that.
 import { uuid } from 'expo';
 import { useRouter } from 'expo-router';
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 import {
@@ -19,6 +19,7 @@ import { untilText } from '../../lib/beingHere';
 import { noInternet } from '../../lib/connection';
 import { haptics } from '../../lib/haptics';
 import { cafePath } from '../cafe/cafePath';
+import { SureSheet } from '../hangouts/parts';
 import { signInHref } from '../SignInGate';
 
 /** 9.11. Nothing is kept to send later: they may have left by then. */
@@ -26,14 +27,16 @@ export const NOT_CHECKED_IN = "No connection, so you're not checked in yet.";
 const AGAIN = 'Could not do that. Try again.';
 const STOPPED = 'You cannot check in now. The Commotion team stopped this for you.';
 
-const REFUSED: Record<Exclude<CheckInRefusal, 'signed_out'>, string> = {
+const REFUSED: Record<Exclude<CheckInRefusal, 'signed_out' | 'hangout_on'>, string> = {
   suspended: STOPPED,
   not_found: 'You cannot check in at this café now.',
   day_limit: 'You have checked in at 5 cafés today. You can check in again tomorrow.',
   too_often: 'You have checked in too many times today. You can check in again tomorrow.',
   over: 'This check-in is over. Check in again.',
-  hangout_on: 'Your hangout is on at another café, and would end.',
 };
+
+/** The question before a check-in that ends their hangout. `from`: where that is, when the phone knows. */
+type Ending = { cafe: string; from: string | null; answer: (yes: boolean) => void };
 
 /** Why something was not done, for the line above the buttons of that café. */
 export type HereProblem = { cafeId: string; text: string; offline: boolean };
@@ -46,11 +49,17 @@ export type BeingHere = {
   /** Something is on its way: a second tap does nothing. */
   busy: boolean;
   problem: HereProblem | null;
-  /** Gives the check-in, or null when it was not made: `problem` says why. */
+  /**
+   * Gives the check-in, or null when it was not made: `problem` says why. With their hangout on at another
+   * café it asks first, because that ends too.
+   */
   checkIn: (cafe: Pick<MapCafe, 'id' | 'name'>) => Promise<CheckIn | null>;
   /** The answer to "Allow friends to see you're here". False when it was not taken. */
   answer: (share: boolean) => Promise<boolean>;
-  leave: () => Promise<void>;
+  /** "I've left": their hangout ends with it. True when it was done. */
+  leave: () => Promise<boolean>;
+  /** The one question it asks. Draw it beside the screen's content. */
+  sheets: ReactNode;
 };
 
 /**
@@ -72,6 +81,9 @@ function subscribe(listener: () => void): () => void {
   };
 }
 const lastDone = () => done;
+
+/** They started a hangout here: every screen knows before it reads again. The check-in lasts as long. */
+export const hangoutStarted = (mine: CheckIn) => setDone({ mine });
 
 const say = (words: string) => AccessibilityInfo.announceForAccessibility(words);
 
@@ -119,6 +131,48 @@ export function useBeingHere(): BeingHere {
     setProblem({ cafeId, text, offline });
     say(text);
   }
+  /** 'hangout_on': the server knows of a hangout that this phone did not. */
+  const make = (cafe: Pick<MapCafe, 'id' | 'name'>, endHangout: boolean) =>
+    once<CheckIn | 'hangout_on' | null>(null, async () => {
+      if (noInternet()) {
+        tell(cafe.id, NOT_CHECKED_IN, true);
+        return null;
+      }
+      // Each tap is a new one. Still checked in here gives the one there is.
+      const made = await checkInData()
+        .checkIn(cafe.id, uuid.v4(), { endHangout })
+        .catch(() => null);
+      if (!made) {
+        if (noInternet()) tell(cafe.id, NOT_CHECKED_IN, true);
+        else tell(cafe.id, 'Could not check you in. Try again.');
+        return null;
+      }
+      if (!made.ok) {
+        if (made.reason === 'signed_out') askToSignIn(cafe.id);
+        else if (made.reason === 'hangout_on') return 'hangout_on';
+        else tell(cafe.id, REFUSED[made.reason]);
+        return null;
+      }
+      learn(made.checkIn);
+      haptics.success();
+      say(`You're checked in at ${cafe.name}`);
+      return made.checkIn;
+    });
+
+  /** Checking in here ends the hangout they have on somewhere else. */
+  const [ending, setEnding] = useState<Ending | null>(null);
+  const sure = (cafe: string, from: string | null) =>
+    new Promise<boolean>((resolve) => {
+      setEnding({
+        cafe,
+        from,
+        answer: (yes) => {
+          setEnding(null);
+          resolve(yes);
+        },
+      });
+    });
+
   const askToSignIn = (cafeId: string) =>
     router.push(signInHref(cafePath(cafeId, 'checkIn'), 'checkIn'));
 
@@ -132,30 +186,13 @@ export function useBeingHere(): BeingHere {
         askToSignIn(cafe.id);
         return null;
       }
-      return once<CheckIn | null>(null, async () => {
-        if (noInternet()) {
-          tell(cafe.id, NOT_CHECKED_IN, true);
-          return null;
-        }
-        // Each tap is a new one. Still checked in here gives the one there is.
-        const made = await checkInData()
-          .checkIn(cafe.id, uuid.v4())
-          .catch(() => null);
-        if (!made) {
-          if (noInternet()) tell(cafe.id, NOT_CHECKED_IN, true);
-          else tell(cafe.id, 'Could not check you in. Try again.');
-          return null;
-        }
-        if (!made.ok) {
-          if (made.reason === 'signed_out') askToSignIn(cafe.id);
-          else tell(cafe.id, REFUSED[made.reason]);
-          return null;
-        }
-        learn(made.checkIn);
-        haptics.success();
-        say(`You're checked in at ${cafe.name}`);
-        return made.checkIn;
-      });
+      const elsewhere = mine?.hangout && mine.cafe.id !== cafe.id ? mine.cafe.name : null;
+      if (elsewhere && !(await sure(cafe.name, elsewhere))) return null;
+      const made = await make(cafe, elsewhere !== null);
+      if (made !== 'hangout_on') return made;
+      if (!(await sure(cafe.name, null))) return null;
+      const again = await make(cafe, true);
+      return again === 'hangout_on' ? null : again;
     },
     answer: async (share) => {
       if (!mine) return false;
@@ -184,18 +221,38 @@ export function useBeingHere(): BeingHere {
       });
     },
     leave: async () => {
-      if (!mine) return;
-      const { id, cafe, until } = mine;
-      await once(undefined, async () => {
+      if (!mine) return false;
+      const { id, cafe, until, hangout } = mine;
+      return once(false, async () => {
         try {
           learn(await checkInData().leave(id));
-          say("Friends don't see you here any more");
+          say(hangout ? 'Your hangout is over' : "Friends don't see you here any more");
+          return true;
         } catch {
-          if (noInternet()) {
-            tell(cafe.id, `No connection, so friends may still see you ${untilText(until)}.`, true);
-          } else tell(cafe.id, AGAIN);
+          if (!noInternet()) tell(cafe.id, AGAIN);
+          else {
+            const still = hangout
+              ? 'No connection, so your hangout is still on.'
+              : `No connection, so friends may still see you ${untilText(until)}.`;
+            tell(cafe.id, still, true);
+          }
+          return false;
         }
       });
     },
+    sheets: ending ? (
+      <SureSheet
+        visible
+        title={`Check in at ${ending.cafe}?`}
+        body={`This ends your hangout${ending.from ? ` at ${ending.from}` : ''}. Whoever is coming is told.`}
+        yes="Check in here"
+        no="Keep my hangout"
+        busy={false}
+        error={null}
+        onYes={() => ending.answer(true)}
+        onNo={() => ending.answer(false)}
+        testID="end-hangout"
+      />
+    ) : null,
   };
 }
