@@ -339,7 +339,7 @@ describe('walking in', () => {
 describe('the café’s perk', () => {
   const LINE = /Each drink you order at this event adds 2 punches to your Grove Coffee card/;
 
-  it('shows on the event, the community’s page and the organiser’s event', async () => {
+  it('shows on the event and the organiser’s event, not on the community’s page', async () => {
     await show(EventScreen, { id: EVENT });
     expect(screen.queryByTestId('event-perk')).toBeNull();
     await screen.unmount();
@@ -349,7 +349,8 @@ describe('the café’s perk', () => {
     expect(screen.getByText(LINE)).toBeOnTheScreen();
     await screen.unmount();
     await show(CommunityScreen, { id: ROOM });
-    expect(screen.getAllByText('Double punch').length).toBeGreaterThan(0);
+    // Not on the community's page until the counter gives it (piece 5b).
+    expect(screen.queryByText('Double punch')).toBeNull();
     await screen.unmount();
 
     answers.organiser_events = () => ok([item({ perk: 'double_punch' })]);
