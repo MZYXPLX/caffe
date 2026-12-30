@@ -85,12 +85,12 @@ const tap = (id: string) => fireEvent.press(screen.getByTestId(id));
 const wentTo = () => mockRouter.navigate.mock.calls.at(-1)?.[0];
 /** Every testID of a scene: only one comes first. */
 const SCENES = [
-  'home-check-in',
-  'home-friend',
-  'home-event-tonight',
-  'home-reward-first',
+  'home-first-here',
+  'home-first-friend',
+  'home-first-event',
+  'home-first-reward',
   'home-first-day',
-  'home-nearest',
+  'home-first-near',
 ];
 const scenes = () => SCENES.filter((id) => screen.queryByTestId(id));
 /** The café the map was asked for, by its id. */
@@ -142,10 +142,25 @@ describe('the top of Home', () => {
   });
 });
 
+it.each([
+  [HERE, 'home-first-here'],
+  [NO_CARD, 'home-first-here'],
+  [EVENING, 'home-first-friend'],
+  [TONIGHT, 'home-first-event'],
+  ['7.1 Home, a free drink is ready', 'home-first-reward'],
+  ['7.1 Home, only the nearest café', 'home-first-near'],
+  ['7.1 Home, location off', 'home-first-near'],
+  [SOMEBODY_NEW, 'home-first-day'],
+])('%s: only %s comes first', async (board, scene) => {
+  await renderHome(board);
+  expect(scenes()).toEqual([scene]);
+  if (board.endsWith('location off')) expect(screen.queryByText(/min walk|Nearest/)).toBeNull();
+});
+
 describe('7.1 Home, checked in', () => {
   it('shows that café with their card there, and one primary button', async () => {
     await renderHome();
-    expect(scenes()).toEqual(['home-check-in']);
+    expect(scenes()).toEqual(['home-first-here']);
     expect(screen.getByText(/^You're here · until 4:\d\d pm$/)).toBeOnTheScreen();
     expect(
       screen.getByRole('button', { name: /^You are at Grove Coffee, .*Opens the café$/ }),
@@ -161,7 +176,7 @@ describe('7.1 Home, checked in', () => {
 
   it('opens the café on the map, the card and a hangout', async () => {
     await renderHome();
-    await tap('home-check-in');
+    await tap('home-first-here');
     expect(onMap()).toBe('grove-coffee');
     await press('Show my card');
     expect(wentTo()).toEqual({ pathname: '/check-in', params: { cafe: 'grove-coffee' } });
@@ -180,7 +195,7 @@ describe('7.1 Home, checked in', () => {
     await renderHome();
     await press(/^I've left/);
     await settle();
-    expect(screen.queryByTestId('home-check-in')).toBeNull();
+    expect(screen.queryByTestId('home-first-here')).toBeNull();
     expect(screen.queryByText(/You're here/)).toBeNull();
     expect(scenes()).toHaveLength(1);
   });
@@ -190,7 +205,7 @@ describe('7.1 Home, checked in', () => {
     await act(async () => void (await jest.advanceTimersByTimeAsync(2 * 3_600_000 + 60_000)));
     expect(screen.queryByText(/You're here/)).toBeNull();
     expect(scenes()).toHaveLength(1);
-    expect(scenes()).not.toContain('home-check-in');
+    expect(scenes()).not.toContain('home-first-here');
   });
 
   it('starts a full card again at 0, with its reward as a row that says they are there', async () => {
@@ -204,7 +219,7 @@ describe('7.1 Home, checked in', () => {
 
   it('has no card and one button at a café without one, and says nothing about that', async () => {
     await renderHome(NO_CARD);
-    expect(scenes()).toEqual(['home-check-in']);
+    expect(scenes()).toEqual(['home-first-here']);
     expect(screen.queryByRole('button', { name: 'Show my card' })).toBeNull();
     expect(screen.getByRole('button', { name: /^Start a hangout at/ })).toBeOnTheScreen();
     expect(screen.queryByText(/no punch card|no card|without a/i)).toBeNull();
@@ -215,12 +230,12 @@ describe('7.1 Home, checked in', () => {
 describe('7.35 Home, a friend is out', () => {
   it('says who is where, and opens that café', async () => {
     await renderHome(EVENING);
-    expect(scenes()).toEqual(['home-friend']);
+    expect(scenes()).toEqual(['home-first-friend']);
     expect(screen.getByText(/ is at Grove Coffee$/)).toBeOnTheScreen();
     expect(screen.getByTestId('home-scene-line')).toHaveTextContent(
       '4 min walk · Closes at 6 pm, in 30 min',
     );
-    await tap('home-friend');
+    await tap('home-first-friend');
     expect(onMap()).toBe('grove-coffee');
   });
 
@@ -237,7 +252,7 @@ describe('7.35 Home, a friend is out', () => {
     await renderHome(EVENING);
     await act(async () => setConnection('offline'));
     await settle();
-    expect(screen.queryByTestId('home-friend')).toBeNull();
+    expect(screen.queryByTestId('home-first-friend')).toBeNull();
     expect(screen.queryByText(/ is at /)).toBeNull();
     expect(scenes()).toHaveLength(1);
     await act(async () => setConnection('online'));
@@ -257,20 +272,20 @@ describe('7.35 Home, a friend is out', () => {
 describe('7.36 Home, an event tonight', () => {
   it("puts the community's mark over the café, and opens the event, where the ticket is", async () => {
     await renderHome(TONIGHT);
-    expect(scenes()).toEqual(['home-event-tonight']);
+    expect(scenes()).toEqual(['home-first-event']);
     expect(screen.getByText(/, tonight$/)).toBeOnTheScreen();
     expect(screen.getByText('Open my ticket')).toBeOnTheScreen();
     expect(within(screen.getByTestId('home-street', hidden)).getByText('MN', hidden)).toBeTruthy();
     // It stands above, so it is no row.
     expect(screen.queryByTestId('home-event')).toBeNull();
-    await tap('home-event-tonight');
+    await tap('home-first-event');
     expect(wentTo()).toMatch(/^\/communities\/event\//);
   });
 
   it('opens their own page of it for an organiser', async () => {
     await renderHome(HOSTING);
     expect(screen.getByText('Open your event')).toBeOnTheScreen();
-    await tap('home-event-tonight');
+    await tap('home-first-event');
     expect(wentTo()).toMatch(/^\/organiser\/margin-notes\/event\//);
   });
 });
@@ -303,7 +318,7 @@ describe('Home when nothing is on', () => {
   it('shows the nearest café, with the walk and until when it is open', async () => {
     await quiet();
     await renderHome(null);
-    expect(scenes()).toEqual(['home-nearest']);
+    expect(scenes()).toEqual(['home-first-near']);
     expect(screen.getByTestId('home-scene-line')).toHaveTextContent(
       /^Nearest café · \d+ min walk · Open until /,
     );
@@ -319,7 +334,7 @@ describe('Home when nothing is on', () => {
       cafes: map.cafes.map((cafe) => ({ ...cafe, walkMinutes: null })),
     } as never);
     await renderHome(null);
-    expect(scenes()).toEqual(['home-nearest']);
+    expect(scenes()).toEqual(['home-first-near']);
     expect(screen.queryByText(/min walk|Nearest/)).toBeNull();
   });
 
@@ -339,10 +354,10 @@ describe('Home when nothing is on', () => {
       ],
     } as never);
     await renderHome(null);
-    expect(scenes()).toEqual(['home-reward-first']);
+    expect(scenes()).toEqual(['home-first-reward']);
     expect(screen.getByText('Reward ready')).toHaveStyle({ color: colors.pink });
     expect(screen.queryByTestId('home-reward')).toBeNull();
-    await tap('home-reward-first');
+    await tap('home-first-reward');
     expect(wentTo()).toBe('/wallet/lantern/reward?from=/home');
   });
 
@@ -376,7 +391,7 @@ describe('an event before it is known where', () => {
       event: { ...data.event!, place: null, verification: 'none' },
     } as never);
     await renderHome(null);
-    expect(scenes()).toEqual(['home-nearest']);
+    expect(scenes()).toEqual(['home-first-near']);
     expect(screen.getByText(/Verify to see where$/)).toBeOnTheScreen();
     expect(screen.queryByTestId('home-event-ticket')).toBeNull();
     expect(screen.queryByText(new RegExp(data.event!.cafe.name))).toBeNull();

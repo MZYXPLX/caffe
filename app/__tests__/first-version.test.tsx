@@ -359,7 +359,7 @@ describe('Home', () => {
     const view = await renderRouter(realApp, { initialUrl: '/home' });
     const ticket = await screen.findByRole('button', { name: 'Wallet, reward ready' });
     expect(screen.getByTestId('ticket-dot')).toBeOnTheScreen();
-    expect(await screen.findByTestId('home-friend')).toBeOnTheScreen();
+    expect(await screen.findByTestId('home-first-friend')).toBeOnTheScreen();
     expect(screen.getAllByTestId('home-card').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /^Notifications/ })).toBeOnTheScreen();
     expect(screen.queryByTestId('home-season')).toBeNull();

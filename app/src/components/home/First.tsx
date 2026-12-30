@@ -66,7 +66,7 @@ export function First({
             title={mine.cafe.name}
             label={`You are at ${mine.cafe.name}, ${untilText(mine.until)}. Opens the café`}
             onPress={() => links.cafe(mine.cafe.id)}
-            testID="home-check-in"
+            testID="home-first-here"
           />
           <HereSection at={at} cafe={cafe} here={here} onCard={links.card} />
         </>
@@ -90,7 +90,7 @@ export function First({
           title={title}
           label={`${spoken(title, ...line, others)}. Opens the café`}
           onPress={() => links.cafe(friend.cafe.id)}
-          testID="home-friend"
+          testID="home-first-friend"
         >
           <SceneLine parts={cafe ? line : [friend.cafe.area]} />
           {others ? <SceneLine parts={[others]} /> : null}
@@ -114,7 +114,7 @@ export function First({
             event.hosting ? 'Opens your event' : 'Opens your ticket'
           }`}
           onPress={() => links.event(event)}
-          testID="home-event-tonight"
+          testID="home-first-event"
         >
           <SceneLine parts={[event.cafe.shortName, when]} />
           <SceneAction words={event.hosting ? 'Open your event' : 'Open my ticket'} />
@@ -135,7 +135,7 @@ export function First({
           title={title}
           label={`${spoken(title, 'reward ready', walk)}. Opens the reward`}
           onPress={() => links.reward(reward.cafe.id)}
-          testID="home-reward-first"
+          testID="home-first-reward"
         >
           <SceneLine pink="Reward ready" parts={[walk]} />
         </HomeScene>
@@ -161,7 +161,7 @@ export function First({
           title={cafe.name}
           label={`${spoken(cafe.name, why, ...line)}. Opens the café`}
           onPress={() => links.cafe(cafe.id)}
-          testID="home-nearest"
+          testID="home-first-near"
         >
           <SceneLine parts={[why, ...line]} />
         </HomeScene>

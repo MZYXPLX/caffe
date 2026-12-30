@@ -14,7 +14,7 @@ appId: app.thecommotion.staging
 - tapOn: 'Hira Javed'
 - runFlow: common/back.yaml
 - runFlow: common/home.yaml
-- assertVisible: '.*, Hira\.'
+- assertVisible: '.*, Hira'
 - runFlow: common/community-going.yaml
 # Her first Going: the question, once.
 - extendedWaitUntil:
@@ -92,10 +92,7 @@ appId: app.thecommotion.staging
 - tapOn: '15'
 - runFlow: common/back.yaml
 - tapOn: 'Home'
-- extendedWaitUntil:
-    visible: {id: check-in}
-    timeout: 15000
-- tapOn: {id: check-in}
+- runFlow: common/show-card.yaml
 - extendedWaitUntil:
     visible: {id: check-in-success}
     timeout: 45000
@@ -105,9 +102,9 @@ appId: app.thecommotion.staging
 - runFlow: common/ask-answer.yaml
 # More full cards, and it never asks again. The counter takes a code once, so this waits for the next.
 - extendedWaitUntil:
-    visible: {id: check-in}
+    visible: {id: card-check-in}
     timeout: 15000
-- tapOn: {id: check-in}
+- tapOn: {id: card-check-in}
 - extendedWaitUntil:
     visible: {id: check-in-success}
     timeout: 45000
@@ -115,4 +112,4 @@ appId: app.thecommotion.staging
     element: {id: success-done}
 - tapOn: {id: success-done}
 - runFlow: common/ask-stays-away.yaml
-- assertVisible: {id: home}
+- assertVisible: {id: card-detail}
