@@ -64,7 +64,7 @@ import { atCafe, atTheDoor, type AtCafe, type DoorPeople } from '../../../lib/be
 import { distanceMetres, isRanked } from '../../../lib/cafe';
 import { cafeList } from '../../../lib/cafeList';
 import { hangoutPath, START_PATH } from '../../../lib/hangouts';
-import { openHangoutPath, useStarting } from '../../../lib/startingHangout';
+import { openHangoutPath, startAt, useStarting } from '../../../lib/startingHangout';
 import { haptics } from '../../../lib/haptics';
 import { goWayBack, takeAskedCafe, useAskedCafe, useWayBack } from '../../../lib/openCafeOnMap';
 import { setRewardReady } from '../../../lib/rewardDot';
@@ -150,6 +150,7 @@ function startOf(state: ExplorePreview, asked: string | null): Start {
     case 'selected':
     case 'page':
     case 'seen':
+    case 'starting':
     case 'notIn':
       return { ...plain, selection: { id: asked ?? PREVIEW_CAFE, show: 'sheet' } };
     default:
@@ -311,6 +312,11 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const sheetPeek = Math.min(Math.round(window.height * sheet.peekFraction), sheetMax);
   // Everything on the start of a hangout is in view (21.27, 21.45). Where that would cover the café, on a short
   // phone and with large text, what stands over the map makes room for it.
+  // Preview only: open once the sheet it stands on is up.
+  const isUp = view !== null && data !== null;
+  useEffect(() => {
+    if (state === 'starting' && isUp) startAt(asked ?? PREVIEW_CAFE);
+  }, [state, isUp, asked]);
   const startAsked = useStarting(picked?.id ?? '') !== null;
   const starting = startAsked && !mine?.hangout;
   const alone = starting && usualHeight !== null && startHeight > clearHeight(usualHeight);

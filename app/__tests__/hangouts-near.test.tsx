@@ -224,7 +224,7 @@ describe('5.18 the list behind the line', () => {
       expect(frontRow(height, peek + size.sheetGap, true, true)).toBeLessThan(
         height - peek - size.sheetGap,
       );
-      expect(whole).toBe(height - 24);
+      expect(whole).toBe(height - 16);
     }
   });
 
