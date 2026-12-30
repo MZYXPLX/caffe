@@ -16,6 +16,9 @@ on:
       font:
         description: 'Text sizes for the small-screen check, for example: 1 2'
         default: '2'
+      times:
+        description: 'Run the flows above this many times, each on its own machine, to see whether they are steady (at most 15)'
+        default: '1'
   pull_request:
     types: [labeled, synchronize, reopened]
 
@@ -64,6 +67,7 @@ jobs:
         env:
           FLOWS: ${{ inputs.flows }}
           BOARDS: ${{ inputs.boards }}
+          TIMES: ${{ inputs.times }}
         # Unquoted on purpose: each word is one flow.
         run: |
           plan=$(node e2e/ci.mjs plan 8 $FLOWS)
@@ -219,12 +223,15 @@ jobs:
           name: results ${{ matrix.name }}
           # A repeat of a failed machine takes the place of its first answer.
           overwrite: true
-          path: e2e/.out/results.json
+          path: |
+            e2e/.out/results.json
+            e2e/.out/logs
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7
+      # Also after a flow that went silent and then passed: its proof is in e2e/.out/fail as well.
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: ${{ !cancelled() && (failure() || hashFiles('e2e/.out/fail/**') != '') }}
         with:
           name: failed ${{ matrix.name }}
           overwrite: true
