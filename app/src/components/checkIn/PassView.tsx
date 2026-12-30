@@ -207,6 +207,7 @@ function Street({
           cafe={cafe}
           tone={pink ? 'pink' : 'white'}
           closed={false}
+          light
           icon={{ width: icon, left: (width - icon) / 2, top: under }}
         />
       ) : null}

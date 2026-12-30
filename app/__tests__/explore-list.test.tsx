@@ -12,7 +12,8 @@ import type { CafeSearch, MapCafe } from '../src/data';
 import { setConnection } from '../src/data/sim/connection';
 import type { MissingCafeResult } from '../src/data/types/cafes';
 import { getAppEnv } from '../src/lib/appEnv';
-import { NO_FILTERS, subLine, walkTime } from '../src/lib/map/cafes';
+import { routeLabel } from '../src/lib/directions';
+import { NO_FILTERS, subLine, walkText, walkTime } from '../src/lib/map/cafes';
 import { cafeList, type ListOrder } from '../src/lib/cafeList';
 import { closeSearch, slips } from '../src/lib/closeNames';
 import {
@@ -23,6 +24,7 @@ import {
   rowMeta,
   scoreText,
   spokenRow,
+  topOf,
 } from '../src/lib/rankedList';
 import {
   cafeScore,
@@ -256,8 +258,11 @@ describe('what a row says (8.7 and 8.21)', () => {
     const off = boardCity('locationOff').cafes.find((c) => c.id === 'oakline')!;
     expect(rowMeta(off, now, false)).toBe('Open until 11\u00a0pm');
     expect(walkTime(45)).toBe('45 min');
-    expect(walkTime(60)).toBe('1 hr');
-    expect(walkTime(91)).toBe('1 hr 31 min');
+    // From an hour's walk on, how far it is.
+    expect([59, 60, 61].map(walkTime)).toEqual(['59 min', '5 km', '5 km']);
+    expect([59, 60, 61].map(walkText)).toEqual(['59 min walk', '5 km', '5 km']);
+    expect([59, 60, 61].map(routeLabel)).toEqual(['Route · 59\u00a0min', 'Route', 'Route']);
+    expect(walkText(103)).toBe('8 km');
     expect(walkTime(null)).toBeNull();
   });
 
@@ -282,20 +287,27 @@ describe('what a row says (8.7 and 8.21)', () => {
 
   it('has the map’s line over it, and names the area or the city it is of', () => {
     const explore = boardExplore();
+    const some = (n: number) => explore.cafes.slice(0, n);
     const line = (more: Partial<Parameters<typeof listLine>[2]>, filters = NO_FILTERS) =>
-      listLine(explore, filters, { order: 'nearest', place: null, shown: 12, ...more });
-    expect(line({})).toBe(subLine(explore, NO_FILTERS, 12));
-    expect(line({ order: 'topRated' })).toBe('Lahore · 12 cafés');
-    expect(line({ place: 'Gulberg', shown: 1 })).toBe('Gulberg · 1 café');
+      listLine(explore, filters, { order: 'nearest', place: null, shown: some(10), ...more });
+    expect(line({})).toBe(subLine(explore, NO_FILTERS, some(10)));
+    expect(line({ order: 'topRated' })).toBe('Lahore · 10 cafés');
+    expect(line({ place: 'Gulberg', shown: some(1) })).toBe('Gulberg · 1 café');
     const all = { openNow: true, myCards: true, events: false };
-    expect(line({ place: 'Gulberg' }, all)).toBe('Gulberg · 12 cafés open now with your card');
+    expect(line({ place: 'Gulberg' }, all)).toBe('Gulberg · 10 cafés open now with your card');
     const events = { ...NO_FILTERS, events: true };
-    expect(line({ place: 'Cantt', shown: 0 }, events)).toBe('Cantt · no events this week');
+    expect(line({ place: 'Cantt', shown: some(2) }, events)).toBe(
+      'Cantt · 2 cafés with events this week',
+    );
+    expect(line({ place: 'Cantt', shown: some(2), tight: true }, events)).toBe(
+      'Cantt · 2 cafés with events',
+    );
+    expect(line({ place: 'Cantt', shown: [] }, events)).toBe('Cantt · no events this week');
     expect(
       listLine(boardExplore('locationOff'), NO_FILTERS, {
         order: 'topRated',
         place: null,
-        shown: 9,
+        shown: some(9),
       }),
     ).toBe('Lahore · 9 cafés · location is off');
   });
@@ -479,7 +491,7 @@ describe('8.7 the café list, nearest first', () => {
     expect(nearest).toContain('fernhouse');
     expect(rows()).toEqual(nearest);
     expect(screen.getByTestId('list-line')).toHaveTextContent(
-      `Gulberg III · ${nearest.length} cafés nearby`,
+      `Gulberg III · ${nearest.length} cafés`,
     );
     expect(
       screen.getByRole('button', { name: 'Order: Nearest first. Tap for Top rated' }),
@@ -501,9 +513,7 @@ describe('8.7 the café list, nearest first', () => {
     jest.spyOn(source.dataSource(), 'explore').mockResolvedValue({ ...some, cafes: many });
     await render(<CafeListScreen />);
     await act(async () => {});
-    expect(screen.getByTestId('list-line')).toHaveTextContent(
-      /^Gulberg III · 3,?000 cafés nearby$/,
-    );
+    expect(screen.getByTestId('list-line')).toHaveTextContent(/^Gulberg III · 3,?000 cafés$/);
     expect(rows()).toEqual(many.slice(0, 12).map((c) => c.id));
     expect((await scrollThrough()).length).toBeGreaterThan(12);
     expect(rows().length).toBeLessThan(200);
@@ -600,6 +610,23 @@ describe('8.21 the café list, top rated', () => {
     expect(rows()).toEqual(all('nearest'));
   });
 
+  it('keeps the numbers in one column, as wide as the longest of the list', async () => {
+    await renderList({ order: 'topRated', at: '1' }, '8.21 Café list, top rated');
+    // #1 to #20 in the invented city: every row leaves room for two figures.
+    for (const id of rows()) {
+      expect(row(id).getByText('#00', { includeHiddenElements: true })).toHaveStyle({ opacity: 0 });
+    }
+    const cafes = boardExplore().cafes;
+    const nth = (n: number) => ({
+      ...cafes[0]!,
+      reviews: 9,
+      rank: { ...cafes[0]!.rank!, inCity: n },
+    });
+    expect(topOf([nth(9)], undefined, 'Lahore').digits).toBe(1);
+    expect(topOf([nth(9), nth(104)], undefined, 'Lahore').digits).toBe(3);
+    expect(topOf([], undefined, 'Lahore').digits).toBe(1);
+  });
+
   it('ranks one area by its own places, New in place of a score', async () => {
     await renderList({ search: 'Gulberg II' });
     await press('Gulberg II, 5 cafés');
@@ -608,7 +635,7 @@ describe('8.21 the café list, top rated', () => {
     expect(row(rows()[0]!).getByText('#1')).toBeOnTheScreen();
     expect(rows().at(-1)).toBe('thistle');
     expect(row('thistle').getByText('New')).toHaveStyle({ color: colors.white });
-    expect(row('thistle').queryByText(/#/)).toBeNull();
+    expect(row('thistle').queryByText(/#\d*[1-9]/)).toBeNull();
     expect(row('thistle').getByText('32 min · Open until 8 pm')).toBeOnTheScreen();
   });
 

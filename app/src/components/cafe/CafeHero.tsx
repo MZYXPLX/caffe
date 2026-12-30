@@ -52,8 +52,8 @@ const heroStreet = () => {
   return street;
 };
 
-/** The soft light on the ground under a café that is open (board 2.1): the app's one gradient. */
-export function GroundLight({ at }: { at: { width: number; left: number; top: number } }) {
+/** The soft light on the ground under a café (board 2.1): the app's one gradient. */
+function GroundLight({ at }: { at: { width: number; left: number; top: number } }) {
   const unit = at.width / 112;
   const width = LIGHT.rx * 2 * unit;
   const height = LIGHT.ry * 2 * unit;
@@ -82,21 +82,24 @@ export function GroundLight({ at }: { at: { width: number; left: number; top: nu
   );
 }
 
-/** The café standing on its street, in its warm light while it is open: on its page and over "Show my card". */
+/** The café standing on its street: on its page, and with its warm light over "Show my card". */
 export function CafeOnGround({
   cafe,
   tone,
   closed,
+  light = false,
   icon,
 }: {
   cafe: Pick<MapCafe, 'id' | 'name' | 'look'>;
   tone: ReturnType<typeof hutTone>;
   closed: boolean;
+  /** The light on the ground: only on "Show my card" (9.1), not on the page (8.6). */
+  light?: boolean;
   icon: { width: number; left: number; top: number };
 }) {
   return (
     <>
-      {closed ? null : <GroundLight at={icon} />}
+      {light ? <GroundLight at={icon} /> : null}
       <CafeIcon
         cafe={cafe}
         tone={tone}

@@ -61,7 +61,14 @@ import {
   rowGround,
   rowStrength,
   labelStrength,
+  LABEL_TOP,
+  MARK,
+  MARKS_ABOVE,
+  marksAt,
   markStrength,
+  namedAmount,
+  passesButtons,
+  STEM,
   swipeTo,
 } from '../../lib/map/scroll';
 import { easing, fadeTo, springConfig, timeTo } from '../../lib/motion';
@@ -135,6 +142,11 @@ export type ScrollMapProps = {
   height: number;
   /** Where the front row's ground stands, from the top of the map. */
   front: number;
+  /**
+   * Where it stood as the sheet came up, while the sheet is up: the marks keep their side of the names as
+   * the sheet gets taller or shorter (8.16). Without it, `front`.
+   */
+  marksFront?: number;
   /** The café in front to begin with. */
   startId: string | null;
   reduceMotion: boolean;
@@ -155,10 +167,7 @@ export type ScrollMapProps = {
 /** A row's box: its ground stands this far down it, with room for the label and marks above. */
 const GROUND = 160;
 const BOX_HEIGHT = 210;
-/** The label's top, the stem and the marks, above the ground (canvas Explore). */
-const LABEL_TOP = 104;
-const STEM = 12;
-const MARK = 32;
+/** Between two marks. */
 const MARK_GAP = 4;
 /** Names and marks keep this far from the map's edges (5.1). */
 const EDGE = space[4];
@@ -166,11 +175,6 @@ const EDGE = space[4];
 const HIT = { width: 104, height: 128, top: 100 };
 /** The dashed ring under the café in focus, from the hut's own drawing (Hut board). */
 const RING = { width: 94, height: 46, rx: 45.4, ry: 21.4, dash: '3.4 3.4', stroke: 1.4 };
-/** The marks' top stands this far above the row's ground, over the label and its stem. */
-const MARKS_ABOVE = LABEL_TOP + STEM + MARK;
-/** Marks closer than this to the top of the map move beside the label, over this many px. */
-const MARKS_ROOM = 4;
-const BESIDE_OVER = 24;
 /**
  * On a phone the streets move in a world layer of their own by the same transform as the cafés'
  * (see StreetBands). On the web each canvas is a WebGL context and a browser keeps 16, so the
@@ -282,6 +286,7 @@ export const ScrollMap = memo(
       width,
       height,
       front,
+      marksFront = front,
       startId,
       reduceMotion,
       arriving = false,
@@ -344,6 +349,7 @@ export const ScrollMap = memo(
 
     const pos = useSharedValue(startPlace);
     const frontAt = useSharedValue(front);
+    const marksFrontAt = useSharedValue(marksFront);
     const last = useSharedValue(line.length - 1);
     const target = useSharedValue(startPlace);
     /** The rows are closing up after a filter: the café in focus is known, whatever passes the front. */
@@ -368,6 +374,9 @@ export const ScrollMap = memo(
     useEffect(() => {
       frontAt.set(reduceMotion ? front : withSpring(front, springConfig('camera')));
     }, [front, reduceMotion, frontAt]);
+    useEffect(() => {
+      marksFrontAt.set(reduceMotion ? marksFront : withSpring(marksFront, springConfig('camera')));
+    }, [marksFront, reduceMotion, marksFrontAt]);
 
     // The place in focus is the one nearest the front row. A row lights up when it stands there.
     const focusAt = useDerivedValue(() => {
@@ -655,6 +664,7 @@ export const ScrollMap = memo(
                   buttons={buttons}
                   pos={pos}
                   front={frontAt}
+                  marksFront={marksFrontAt}
                   focusAt={focusAt}
                   focus={id === focus}
                   reachable={
@@ -710,6 +720,7 @@ type RowProps = {
   buttons: number;
   pos: SharedValue<number>;
   front: SharedValue<number>;
+  marksFront: SharedValue<number>;
   /** The place in focus. */
   focusAt: SharedValue<number>;
   focus: boolean;
@@ -743,6 +754,7 @@ const Row = memo(function Row({
   buttons,
   pos,
   front,
+  marksFront,
   focusAt,
   focus,
   reachable,
@@ -811,22 +823,33 @@ const Row = memo(function Row({
       { translateY: -slot.value * ROW },
     ],
   }));
+  // A café that passes behind the two buttons is not drawn there while its name is off the map: it comes
+  // in with its name (5.1). With reduced motion the map cuts, so it fades in where it lands.
+  const passes = buttons >= 0 && passesButtons(x, width);
+  const landed = useSharedValue(1);
+  useAnimatedReaction(
+    () =>
+      !passes ||
+      !reduceMotion ||
+      namedAmount(rowGround(front.value, slot.value, pos.value), banner) > 0.5,
+    (now, before) => {
+      if (now === before) return;
+      const to = now ? 1 : 0;
+      landed.set(before === null ? to : fadeTo(to));
+    },
+    [passes, reduceMotion, banner],
+  );
   // How strongly each layer shows: a number, so a frame that leaves it as it was sends nothing.
   const layer = useAnimatedStyle(() => {
     const ground = rowGround(front.value, slot.value, pos.value);
-    return { opacity: rowStrength(ground, slot.value, pos.value, height) * here.value };
-  });
-  const tonight = row.marks[0]?.brightness === 'today';
-  const markLayer = useAnimatedStyle(() => {
-    const ground = rowGround(front.value, slot.value, pos.value);
-    const up = (1 - besideAmount(ground, banner)) * (STEM + MARK);
     return {
       opacity:
-        markStrength(ground, slot.value, pos.value, height, tonight) *
-        clearOfBanner(ground - LABEL_TOP - up, banner) *
+        rowStrength(ground, slot.value, pos.value, height) *
+        (!passes ? 1 : reduceMotion ? landed.value : namedAmount(ground, banner)) *
         here.value,
     };
   });
+  const tonight = row.marks[0]?.brightness === 'today';
   // The label stays at full strength out of focus; only the building drops to half. One the top
   // edge would cut, or under "Location is off", does not show until it has moved down (5.9).
   const labelLayer = useAnimatedStyle(() => {
@@ -838,8 +861,8 @@ const Row = memo(function Row({
         here.value,
     };
   });
-  // With no room above the label, near the top of the map, the marks slide beside it (5.7), a
-  // clear gap from the label as drawn. A name that would sit under the search or list button
+  // With no room above the label, near the top of the map, the marks come down their stem and then slide
+  // beside the label (5.7), a clear gap from it as drawn. A name that would sit under the search or list button
   // moves to the left (5.1), and its marks go with it.
   const [measured, setLabelSize] = useState<LabelSize | null>(null);
   const label = useMemo(
@@ -858,20 +881,38 @@ const Row = memo(function Row({
     const ground = rowGround(front.value, slot.value, pos.value);
     return { transform: [{ translateX: aside * asideAmount(ground - LABEL_TOP, tall, buttons) }] };
   });
-  // Away from the top the marks stay put, and the same still transform sends nothing.
-  const markRow = useAnimatedStyle(() => {
-    const amount = besideAmount(rowGround(front.value, slot.value, pos.value), banner);
-    if (amount === 0) return { transform: STILL };
+  const level = beside.dy;
+  const markLayer = useAnimatedStyle(() => {
+    const ground = rowGround(front.value, slot.value, pos.value);
+    const side = rowGround(marksFront.value, slot.value, pos.value);
+    const { fall } = marksMove(ground, side, banner, level);
     return {
-      transform: [
-        { translateX: besideAcross(amount) * beside.dx },
-        { translateY: amount * beside.dy },
-      ],
+      opacity:
+        markStrength(ground, slot.value, pos.value, height, tonight) *
+        clearOfBanner(ground - MARKS_ABOVE + fall, banner) *
+        (!passes ? 1 : reduceMotion ? landed.value : namedAmount(ground, banner)) *
+        here.value,
     };
   });
-  const stem = useAnimatedStyle(() => ({
-    opacity: 1 - besideAmount(rowGround(front.value, slot.value, pos.value), banner),
-  }));
+  // Away from the top the marks stay put, and the same still transform sends nothing.
+  const markRow = useAnimatedStyle(() => {
+    const ground = rowGround(front.value, slot.value, pos.value);
+    const side = rowGround(marksFront.value, slot.value, pos.value);
+    const { across, fall } = marksMove(ground, side, banner, level);
+    if (fall === 0) return { transform: STILL };
+    return { transform: [{ translateX: across * beside.dx }, { translateY: fall }] };
+  });
+  // The stem is as long as what is left between the marks and the label.
+  const stem = useAnimatedStyle(() => {
+    const ground = rowGround(front.value, slot.value, pos.value);
+    const side = rowGround(marksFront.value, slot.value, pos.value);
+    const { down } = marksMove(ground, side, banner, level);
+    if (down === 0) return { opacity: 1, transform: STEM_WHOLE };
+    return {
+      opacity: down < STEM ? 1 : 0,
+      transform: [{ translateY: down / 2 }, { scaleY: 1 - down / STEM }],
+    };
+  });
   // The star of a waiting reward at a café that passes under the two buttons goes from over the sign to
   // beside it on its way, so that they do not cover it (5.15). Everywhere else it is in the picture.
   const starMoves =
@@ -892,6 +933,11 @@ const Row = memo(function Row({
       transform: [{ translateX: amount * STAR.across }, { translateY: amount * STAR.down }],
     };
   });
+  // A tap where nothing is drawn yet is a tap on the street. A screen reader's own actions still work.
+  const tapped = () => {
+    if (passes && namedAmount(rowGround(front.value, at, pos.value), banner) === 0) return;
+    onTap(row.id);
+  };
   const inFocus = useAnimatedStyle(() => ({ opacity: lit.value }));
   const outOfFocus = useAnimatedStyle(() => ({ opacity: 1 - lit.value }));
 
@@ -962,7 +1008,7 @@ const Row = memo(function Row({
           importantForAccessibility={reachable ? 'yes' : 'no-hide-descendants'}
           accessibilityElementsHidden={!reachable}
           pointerEvents={reachable ? 'auto' : 'none'}
-          onPress={() => onTap(row.id)}
+          onPress={tapped}
           style={[
             styles.hit,
             {
@@ -1044,31 +1090,21 @@ function marksPlace(row: MapRow, x: number, width: number) {
   return { left, rowWidth };
 }
 
-/** The marks are all the way across by this much of the slide: dropped less than the stem. */
-const BESIDE_ACROSS_BY = 0.25;
-
 /**
- * How far across the marks are, `amount` of the way beside the label: they clear the label's end
- * before they drop to its level, so they never cover it on the way.
+ * How far the marks have moved: `down` their stem, `across`, and how far they stand lower in all, `fall`.
+ * `level` is how far they fall to stand beside the label. The shared values are read in the styles
+ * themselves: Reanimated does not see one that is read inside a function a style calls.
  */
-export function besideAcross(amount: number): number {
+function marksMove(ground: number, side: number, banner: number, level: number) {
   'worklet';
-  return Math.min(1, amount / BESIDE_ACROSS_BY);
-}
-
-/**
- * How far the marks have slid beside the label, 0 to 1, as the row nears the top of the map, or the
- * end of "Location is off".
- */
-function besideAmount(ground: number, banner: number): number {
-  'worklet';
-  const top = ground - MARKS_ABOVE - banner;
-  return Math.min(1, Math.max(0, (MARKS_ROOM - top) / BESIDE_OVER));
+  const { down, across, drop } = marksAt(ground, side, banner);
+  return { down, across, fall: down + drop * (level - STEM) };
 }
 
 /** The marks' transform while they stay above the label: one object, so it is never resent. */
 const STILL = [{ translateX: 0 }, { translateY: 0 }];
 const STILL_X = [{ translateX: 0 }];
+const STEM_WHOLE = [{ translateY: 0 }, { scaleY: 1 }];
 
 /** The clear gap between a label and marks beside it (5.1, 5.7). */
 const BESIDE_GAP = 14;
@@ -1248,7 +1284,7 @@ const Marks = memo(function Marks({
   width: number;
   /** Slides the marks beside the label near the top of the map. */
   rowStyle: ReturnType<typeof useAnimatedStyle>;
-  /** Fades the stem as they do. */
+  /** Shortens the stem as they come down it. */
   stemStyle: ReturnType<typeof useAnimatedStyle>;
   reachable: boolean;
   reduceMotion: boolean;
@@ -1261,15 +1297,20 @@ const Marks = memo(function Marks({
   const hidden = !reachable;
   return (
     <>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, stemStyle]}>
-        <View
-          style={[
-            styles.stem,
-            { left: x - 1, top: GROUND - LABEL_TOP - STEM, opacity: dimStem ? 0.5 : 1 },
-          ]}
+      <View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, dimStem ? styles.stemLater : null]}
+      >
+        <Animated.View
+          testID={`stem-${row.id}`}
+          style={[styles.stem, { left: x - 1, top: GROUND - LABEL_TOP - STEM }, stemStyle]}
         />
-      </Animated.View>
-      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, rowStyle]}>
+      </View>
+      <Animated.View
+        testID={`marks-${row.id}`}
+        pointerEvents="box-none"
+        style={[StyleSheet.absoluteFill, rowStyle]}
+      >
         {row.marks.map((mark, k) => (
           <Rise key={mark.eventId} order={k} reduceMotion={reduceMotion}>
             <Pressable
@@ -1424,6 +1465,9 @@ const styles = StyleSheet.create({
     width: 2,
     height: STEM,
     backgroundColor: colors.text,
+  },
+  stemLater: {
+    opacity: 0.5,
   },
   mark: {
     position: 'absolute',

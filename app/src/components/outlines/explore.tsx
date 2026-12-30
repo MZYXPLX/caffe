@@ -2,7 +2,15 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { G } from 'react-native-svg';
 
 import { ICON_VIEW } from '../../lib/cafeIcon/draw';
-import { columnAt, columns, ROW, rowGround, rowStrength } from '../../lib/map/scroll';
+import {
+  columnAt,
+  columns,
+  namedAmount,
+  passesButtons,
+  ROW,
+  rowGround,
+  rowStrength,
+} from '../../lib/map/scroll';
 import { explore, punchCup } from '../../theme';
 import { styles as card } from '../explore/MapCard';
 import { ROW_ICON, styles as row } from '../explore/RankedRows';
@@ -40,7 +48,11 @@ export function MapBuildingsOutline({
             return (
               <G
                 key={slot}
-                opacity={rowStrength(ground, slot, 0, height)}
+                // As on the map, none behind the two buttons without its name (5.1).
+                opacity={
+                  rowStrength(ground, slot, 0, height) *
+                  (passesButtons(columnAt(slot, cols), width) ? namedAmount(ground, 0) : 1)
+                }
                 transform={`translate(${x - ICON_VIEW.x * scale} ${y - ICON_VIEW.y * scale}) scale(${scale})`}
               >
                 <BuildingShape />

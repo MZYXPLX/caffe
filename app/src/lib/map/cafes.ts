@@ -36,17 +36,26 @@ export const allDay = ({ opens, closes }: Pick<MapCafe, 'opens' | 'closes'>) =>
 /** Beside hours nobody confirmed: the general ones, until the café tells its own (5.15, 8.14, 8.16). */
 export const NOT_CONFIRMED = 'Not confirmed';
 
-/** "4 min", or "1 hr 30 min" across the city; nothing with location off. */
+/** A working walking pace, in metres a minute in a straight line (D25 is still open). */
+export const METRES_A_MINUTE = 78;
+/** Nobody walks this long to a coffee: from here on how far it is says more than how long it takes. */
+const FAR_WALK_MINUTES = 60;
+
+/** Whether a café is an hour's walk away or more. */
+export const isFar = (minutes: number | null) => minutes !== null && minutes >= FAR_WALK_MINUTES;
+
+/**
+ * How far a café is, wherever that is said: "4 min", and from an hour's walk on "8 km". Nothing with
+ * location off.
+ */
 export function walkTime(minutes: number | null): string | null {
   if (minutes === null) return null;
-  if (minutes < 60) return `${minutes} min`;
-  const left = minutes % 60;
-  return `${Math.floor(minutes / 60)} hr${left === 0 ? '' : ` ${left} min`}`;
+  return isFar(minutes) ? `${Math.round((minutes * METRES_A_MINUTE) / 1000)} km` : `${minutes} min`;
 }
 
-/** "4 min walk", or nothing with location off. */
+/** The same where there is room to say it is a walk: "4 min walk", and "8 km". */
 export const walkText = (minutes: number | null) =>
-  minutes === null ? null : `${walkTime(minutes)} walk`;
+  minutes === null || isFar(minutes) ? walkTime(minutes) : `${walkTime(minutes)} walk`;
 
 /** "Open until 6 pm", "Open 24 hours" for a café that never closes, or "Closed · opens 8 am". */
 export function statusText(cafe: Pick<MapCafe, 'opens' | 'closes'>, now: number): string {
@@ -272,13 +281,26 @@ export function focusNote(cafe: MapCafe): { text: string; tone: Tone } | null {
 export const focusOffer = (cafe: MapCafe): string | null =>
   cafe.punches === null ? cardGives(cafe) : null;
 
-/** "Gulberg III · 10 cafés nearby", or what else the map is showing. */
-export function subLine(explore: Explore, filters: Filters, shown: number): string {
+/** What the Events filter leaves, after "2 cafés". Without "this week" where it would be cut. */
+export const withEvents = (tight: boolean) => (tight ? 'with events' : 'with events this week');
+
+/**
+ * "Gulberg III · 10 cafés nearby", or what else the map is showing. "Nearby" only while every one of them
+ * is a short walk away: with the whole city on the map it is "Gulberg III · 28 cafés". `tight`: with
+ * larger text a long line leaves its last words out.
+ */
+export function subLine(
+  explore: Explore,
+  filters: Filters,
+  cafes: readonly MapCafe[],
+  tight = false,
+): string {
   const { area } = explore;
+  const shown = cafes.length;
   if (filters.events) {
     return shown === 0
       ? `${area} · no events this week`
-      : `${area} · ${number(shown)} ${cafesWord(shown)} with events this week`;
+      : `${area} · ${number(shown)} ${cafesWord(shown)} ${withEvents(tight)}`;
   }
   if (!explore.position) return `${area} · location is off`;
   // With one further away open, that is on the map and counted: 5.5 is only for none at all.
@@ -286,7 +308,8 @@ export function subLine(explore: Explore, filters: Filters, shown: number): stri
     return `${area} · ${timeOfDay(explore.clock)}`;
   // 5.4: "3 cafés with your card".
   if (filters.myCards) return `${area} · ${number(shown)} ${cafesWord(shown)} with your card`;
-  return `${area} · ${number(shown)} ${cafesWord(shown)} nearby`;
+  const near = cafes.every((cafe) => within(cafe, QUIET_WALK_MINUTES));
+  return `${area} · ${number(shown)} ${cafesWord(shown)}${near ? ' nearby' : ''}`;
 }
 
 /** Today's event: full brightness on the map; later this week: 50% (CLAUDE.md, Communities). */
