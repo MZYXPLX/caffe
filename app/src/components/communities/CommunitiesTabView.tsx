@@ -101,6 +101,7 @@ export function CommunitiesTabView({
     (request === null || (request?.status === 'declined' && request.canSendAgain));
   const joinedNone = tab !== null && tab.mine.length === 0 && managed.length === 0;
   const locked = [top, ...week].some((event) => event?.verification === 'needed');
+  const nextOf = ({ next }: CommunityRow) => (next && stillOn(next, now) ? next : null);
 
   /** What stands under an event whose café the person may not know. */
   const where = (event: EventCard): WhereLine | null =>
@@ -184,7 +185,7 @@ export function CommunitiesTabView({
             {managed.map((row, i) => {
               // Until what waits is read, "No event planned" would be a guess.
               const known = needs !== null || row.next !== null;
-              const { text, waits } = managedWords(needs?.[row.community.id], row.next, now);
+              const { text, waits } = managedWords(needs?.[row.community.id], nextOf(row), now);
               return (
                 <TabRow
                   key={row.community.id}
@@ -249,7 +250,7 @@ export function CommunitiesTabView({
               <TabRow
                 key={row.community.id}
                 mark={row.community}
-                line={nextWords(row.next && stillOn(row.next, now) ? row.next : null, now)}
+                line={nextWords(nextOf(row), now)}
                 first={i === 0}
                 onPress={() => onCommunity(row.community.id)}
                 testID={`mine-${row.community.id}`}

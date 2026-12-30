@@ -78,6 +78,46 @@ describe('12.1 and 12.2 the Communities tab', () => {
     expect(screen.getByText("You haven't joined a community yet")).toBeOnTheScreen();
     expect(screen.getByText('Communities to join')).toBeOnTheScreen();
   });
+
+  // Nothing that says where or when: only the day and the area (D125).
+  for (const label of [
+    '12.22 Communities tab: not verified',
+    '12.22 Communities tab: not verified, nothing joined',
+    '12.22 Communities tab: our team is checking',
+    '12.22 Communities tab: signed out',
+  ]) {
+    it(`${label}: today and the area, no time, no café, no number`, async () => {
+      await show(label, CommunitiesScreen);
+      expect(screen.getByTestId('top-when')).toHaveTextContent(/^Today in Gulberg/);
+      expect(screen.getByTestId('top-line')).toHaveTextContent('Margin Notes');
+      expect(screen.queryByText(/Tonight|Juniper|\d.(am|pm)\b| going\b|on the map/)).toBeNull();
+      expect(screen.queryAllByRole('button', { name: /Juniper|\d.(am|pm)\b|women only/ })).toEqual(
+        [],
+      );
+    });
+  }
+
+  it('12.22: the one way in, until our team has the video', async () => {
+    await show('12.22 Communities tab: not verified', CommunitiesScreen);
+    await press('Verify to see where');
+    expect(mockRouter.push).toHaveBeenCalledWith('/verify');
+    await show('12.22 Communities tab: our team is checking', CommunitiesScreen);
+    expect(screen.queryByTestId('top-verify')).toBeNull();
+    expect(screen.getByTestId('top-checking')).toBeOnTheScreen();
+  });
+
+  it('12.23: the next one with its day when nothing is on tonight', async () => {
+    await show('12.23 Communities tab: nothing on tonight', CommunitiesScreen);
+    expect(screen.queryByText(/^(Tonight|Today)/)).toBeNull();
+    expect(screen.getByTestId('top-when')).toHaveTextContent(/ at /);
+  });
+
+  it('12.23: no street and no week with no event planned', async () => {
+    await show('12.23 Communities tab: no event planned', CommunitiesScreen);
+    expect(screen.queryByTestId('event-street')).toBeNull();
+    expect(screen.queryByTestId('later-this-week')).toBeNull();
+    expect(screen.getByTestId('your-communities')).toBeOnTheScreen();
+  });
 });
 
 describe('12.3 to 12.5 and 12.8 the community page', () => {

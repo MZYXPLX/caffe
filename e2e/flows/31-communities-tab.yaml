@@ -6,7 +6,7 @@ appId: app.thecommotion.staging
 - runFlow: common/start.yaml
 - tapOn: 'Communities'
 - extendedWaitUntil:
-    visible: {id: top-event, text: 'Tonight at Juniper: October read.*, by Margin Notes, 9 to 11.pm, 14 of 20 going'}
+    visible: {id: top-event, text: 'Tonight at Juniper: .* read, open discussion, by Margin Notes, 9 to 11.pm, 14 of 20 going'}
     timeout: 15000
 - assertNotVisible: {id: top-verify}
 - tapOn: {id: top-event}
@@ -44,7 +44,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: top-verify}
     timeout: 60000
-- assertVisible: {id: top-event, text: 'Today in Gulberg.*: October read.*, by Margin Notes'}
+- assertVisible: {id: top-event, text: 'Today in Gulberg.*: .* read, open discussion, by Margin Notes'}
 - assertNotVisible: '.*Tonight.*'
 - assertNotVisible: '.*Juniper.*'
 - assertNotVisible: '.*9 to 11.pm.*'
@@ -72,8 +72,8 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: top-event}
     timeout: 60000
-- assertNotVisible: 'Tonight.*'
-- assertVisible: {id: top-event, text: '.* at .*, [0-9]+ of [0-9]+ going.*'}
+- assertNotVisible: 'Tonight .*|Today .*'
+- assertVisible: {id: top-event, text: '.* at .*: .*, by .*'}
 - openLink: caffe://preview?board=12.23%20Communities%20tab%3A%20no%20event%20planned
 - extendedWaitUntil:
     visible: {id: your-communities}
