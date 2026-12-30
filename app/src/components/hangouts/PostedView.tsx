@@ -7,7 +7,7 @@ import { hangoutWhen } from '../../lib/hangouts';
 import { PeopleTop } from '../people/parts';
 import { Button, Heading, Text } from '../ui';
 import { useHangoutCafe } from './onNow';
-import { SceneFrame } from './SceneFrame';
+import { onStreet, SceneFrame } from './SceneFrame';
 
 const YOU = [{ name: null, look: 'coming' }] as const;
 
@@ -36,6 +36,7 @@ export function PostedView({
           variant="secondary"
           label="Back to Hangouts"
           onPress={onDone}
+          style={onStreet}
           testID="posted-done"
         />
       }
