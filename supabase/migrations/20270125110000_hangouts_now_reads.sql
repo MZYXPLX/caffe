@@ -391,5 +391,18 @@ $$;
 revoke all on function
   private.lahore_midnight(integer), private.hangouts_to_join(uuid, timestamptz, integer), private.check_in_item(private.check_ins)
   from public, anon, authenticated;
+
+-- Who waits, for the starter: with the kind and the end, as in hangout_item.
+do $$
+declare
+  c_was constant text := '''status'', private.hangout_status(h),';
+  v_body text := pg_get_functiondef('private.hangout_requests_of(private.hangouts)'::regprocedure);
+begin
+  if array_length(string_to_array(v_body, c_was), 1) <> 2 then
+    raise exception 'private.hangout_requests_of has another text';
+  end if;
+  execute replace(v_body, c_was, c_was || ' ''now'', h.ends_at is not null, ''until'', h.ends_at,');
+end $$;
+
 revoke all on function public.hangouts_near() from public, anon, authenticated;
 grant execute on function public.hangouts_near() to authenticated, service_role;

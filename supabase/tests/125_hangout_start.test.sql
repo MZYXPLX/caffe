@@ -36,10 +36,13 @@ create function pg_temp.verify(n integer, p_woman boolean default false) returns
   insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, woman, decided_at)
   values (pg_temp.uid(n), array['straight', 'left', 'right'], now(), 'approved', p_woman, 5, now(), p_woman, now())
 $$;
--- Two cafés 5.5 km apart, far from every other one. The secret place is 1.4 km from the first.
+-- Two cafés 5.5 km apart, far from every other one, and two more beside the first, so that its neighbourhood does not say
+-- which one it is. The secret place is 1.4 km from the first.
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(900), 'Corner Brand', 6, 'One free drink');
 insert into public.cafes (has_card, id, brand_id, name, short_name, location, area, city, address, status) values
   (true, pg_temp.uid(901), pg_temp.uid(900), 'Café Quiet Corner', 'Quiet Corner', extensions.st_point(10, 10, 4326)::extensions.geography, 'North Side', 'Testville', 'Shop 5, Secret Street, North Side', 'live'),
+  (true, pg_temp.uid(904), pg_temp.uid(900), 'Second Room', null, extensions.st_point(9.999, 10, 4326)::extensions.geography, 'North Side', 'Testville', null, 'live'),
+  (true, pg_temp.uid(905), pg_temp.uid(900), 'Third Room', null, extensions.st_point(9.998, 10, 4326)::extensions.geography, 'North Side', 'Testville', null, 'live'),
   (true, pg_temp.uid(902), pg_temp.uid(900), 'South Room', null, extensions.st_point(10, 10.05, 4326)::extensions.geography, 'South Side', 'Testville', null, 'live'),
   (true, pg_temp.uid(903), pg_temp.uid(900), 'Not Yet', null, extensions.st_point(10, 10.01, 4326)::extensions.geography, 'Nowhere', 'Testville', null, 'draft');
 create function pg_temp.start(
@@ -150,7 +153,7 @@ select is((select count(*)::integer from private.hangouts), 0, 'nothing was writ
 select is(pg_temp.short(pg_temp.start(1, title => E'  North \n Side games ', women => true)), 'ok', 'the neighbourhood may be in the title');
 select is((select concat_ws(' | ', h.title, h.area, h.city, h.people, h.women_only) from private.hangouts h), 'North Side games | North Side | Testville | 4 | t', 'saved, with the neighbourhood of the nearest café');
 select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(pg_temp.page(1, pg_temp.h(1))) k),
-  'area button chat_id city day going guests id mine people place places_left starter starts_at status title verify waiting women_only', 'these and no more');
+  'area button chat_id city coming day going guests id mine now people place places_left starter starts_at status title until verify waiting where women_only', 'these and no more');
 select is(pg_temp.page(1, pg_temp.h(1)) -> 'place', '{"kind": "elsewhere", "name": "House 77, Hidden Lane", "lat": 10.0123, "lon": 10.0045}', 'the starter gets the place');
 select is(pg_temp.look(1, pg_temp.h(1)), 'coming starter - place', 'as theirs');
 select is((select concat_ws(' | ', c.title, c.closes_at = h.starts_at + interval '24 hours') from private.chats c join private.hangouts h on h.id = c.hangout_id), 'North Side games | t', 'its chat is there, until 24 hours after the start');

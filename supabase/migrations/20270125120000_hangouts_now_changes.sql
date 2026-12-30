@@ -186,7 +186,7 @@ $$;
 -- phone once for each sheet that opens: the same call again gives the same hangout, also when it is over. Answers as
 -- hangout_page, with the hangout's own id.
 create function public.start_hangout_now(
-  p_id uuid, p_check_in_id uuid, p_title text, p_people integer, p_women_only boolean default false
+  p_id uuid, p_check_in_id uuid, p_title text, p_people integer, p_women_only boolean
 )
 returns jsonb
 language plpgsql

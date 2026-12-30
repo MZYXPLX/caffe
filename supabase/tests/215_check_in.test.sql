@@ -88,7 +88,7 @@ select is(pg_temp.go(2, 8, 1), '1 at 08, not asked, on', 'and at one with a card
 
 select is(pg_temp.act(1, 'select public.my_check_in()')::jsonb, jsonb_build_object('id', pg_temp.uid(1001),
     'cafe', jsonb_build_object('id', pg_temp.uid(201), 'name', 'Here Café 01', 'area', 'Here Area'),
-    'at', now(), 'until', now() + interval '2 hours', 'share', null, 'answer', 0, 'on', true),
+    'at', now(), 'until', now() + interval '2 hours', 'share', null, 'answer', 0, 'on', true, 'hangout', null),
   'the answer: the café, since when, until when, and that nobody asked them yet');
 select is((select array[(select count(*) from public.punch_ledger), (select count(*) from public.xp_ledger),
     (select count(*) from public.notifications), (select count(*) from public.visits), (select count(*) from public.cards)]),
@@ -99,7 +99,7 @@ select is((select string_agg(a.attname, ', ' order by a.attnum) from pg_attribut
 select is((select string_agg(p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')', ', ' order by p.proname)
              from pg_proc p where p.pronamespace = 'public'::regnamespace
               and p.proname in ('check_in', 'share_check_in', 'leave_cafe', 'my_check_in', 'friends_at_cafes')),
-  'check_in(p_cafe_id uuid, p_id uuid), friends_at_cafes(), leave_cafe(p_id uuid), my_check_in(), share_check_in(p_id uuid, p_share boolean, p_answer integer)',
+  'check_in(p_cafe_id uuid, p_id uuid, p_end_hangout boolean), friends_at_cafes(), leave_cafe(p_id uuid), my_check_in(), share_check_in(p_id uuid, p_share boolean, p_answer integer)',
   'and no call takes it');
 
 -- ---------------------------------------------------------------------------
@@ -165,8 +165,8 @@ select is(pg_temp.mine(1), '4 at 02, not asked, on', 'just before two hours');
 select pg_temp.later(1, interval '1 minute');
 select is(pg_temp.mine(1), 'null', 'after two hours it is over by itself');
 select is(pg_temp.show(1, 4, 'true'), '55000 over', 'and cannot be shown any more');
-select throws_ok(format('update private.check_ins set ends_at = created_at + interval ''2 hours 1 second'' where user_id = %L and id = %L',
-  pg_temp.uid(1), pg_temp.uid(1004)), '23514', null, 'nothing makes it longer');
+select throws_ok(format('update private.check_ins set ends_at = created_at + interval ''4 hours 1 second'' where user_id = %L and id = %L',
+  pg_temp.uid(1), pg_temp.uid(1004)), '23514', null, 'a hangout can make it longer, by two hours at most');
 
 -- ---------------------------------------------------------------------------
 -- Five cafés a day, and the day is Lahore's
