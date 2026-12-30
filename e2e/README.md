@@ -131,8 +131,10 @@ Three things go wrong on the emulator that no person would ever see. `run.mjs` k
 
 What `run.mjs` does about it:
 
-1. It opens the app once after the install (`openOnce`), so no flow meets the very first start: 0 of 87 in a trial, and 1 of the first 46 machines since. The table says how long that start held the main thread, so a slower one is seen.
+1. It opens the app once after the install (`openOnce`), so no flow meets the very first start: 0 of 87 in a trial, and 1 of the first 46 machines since. The table says how long that start held the main thread, so a slower one is seen. One machine of a run does not: the very first start is what `00-first-start` checks there (below).
 2. If it still happens, it sees Android's line at the first tap, stops the flow and starts it again, twice at most. The table says **Unsteady** with the reason. A flow in which a check has failed is left alone.
+
+**The very first start is checked once a run.** `flows/00-first-start.yaml` runs first on the machine that has it, on an app that was installed and never opened: it must open, reach the map with a café at the front, and a tap on that café must raise its sheet. After it, `run.mjs` asks the phone: an entry for the app in the crash log, no process, or something else on top fails the check, also when every step passed. A start that Android's opening animation got stuck in is tried again, twice at most, on a new install, only while the app is alive, on top and without a crash. The table then says **Unsteady**. An app that closed is never started again. It runs on Android only.
 
 **Maestro goes silent.** Nothing new for 110 seconds, or it ends without naming a step. `silence.mjs` then asks everybody and keeps the answers in `silent/`: where Maestro waits (`maestro-threads.txt`), what each thread of the app and of Maestro's driver does (`app-threads.txt`, `driver-threads.txt`), whether the app's main thread answers, the memory and the processor (`phone.txt`), and with Maestro gone whether the app still opens two links and follows a swipe.
 
