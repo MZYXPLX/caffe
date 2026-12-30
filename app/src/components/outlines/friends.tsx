@@ -1,20 +1,17 @@
-import { Check } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { STAYS_WITH_YOU } from '../../lib/xpWords';
 import { colors, space } from '../../theme';
 import { styles as result } from '../friends/AddResult';
 import { ASK_CIRCLE } from '../friends/AskFriend';
 import { EDGE, styles as mine, usePrintWidth } from '../friends/FriendCodeView';
 import { styles as list } from '../friends/FriendRow';
 import { ROW_CIRCLE } from '../friends/parts';
-import { styles as share } from '../friends/ShareView';
-import { MessageScreen, RowsCard, styles as people } from '../people/parts';
-import { NoticeBox } from '../states';
+import { SHARE_CUPS, styles as share } from '../friends/ShareView';
+import { MessageScreen, styles as people } from '../people/parts';
 import { Heading } from '../ui';
 import { styles as code } from '../ui/QrCode';
-import { Block, ButtonPlace, IconPlace, Line, Outline, Round } from './parts';
+import { Block, ButtonPlace, CupGrid, IconPlace, Line, Outline, Round } from './parts';
 
 /** Your friends (7.42): the rows. What stands above and below them is real. */
 export const FriendsOutline = () => (
@@ -101,33 +98,32 @@ export const AddingFriend = ({ top, asks = false }: { top: ReactNode; asks?: boo
 
 /** Sharing an order's punches: the order, and who can get them. */
 export const ShareOutline = () => (
-  <Outline name="your order" style={{ gap: space[4] }}>
-    <View style={share.words}>
-      <Line variant="cafeName" lines={2} />
-      <Line variant="small" lines={2} large={3} />
+  <Outline name="your order" style={{ gap: space[6] }}>
+    <View style={{ gap: 6 }}>
+      <Heading level="headline">Share punches</Heading>
+      <Line variant="small" lines={2} large={4} />
     </View>
-    <NoticeBox icon={Check} strong="Only punches move." text={STAYS_WITH_YOU} />
-    <View style={share.group}>
+    <View>
       <View style={share.head}>
         <Heading level="section">Who gets them</Heading>
         <Line variant="small" width={40} />
       </View>
-      <RowsCard>
-        {(['34%', '46%', '40%'] as const).map((width, i) => (
-          <View key={width} style={i > 0 ? share.divider : null}>
-            <View style={share.friend}>
-              <Round size={40} />
-              <View style={share.flex}>
-                <Line width={width} />
-              </View>
-              <View style={share.box} />
+      {(['34%', '46%', '40%'] as const).map((width, i) => (
+        <View key={width} style={[share.friend, i > 0 ? share.divider : null]}>
+          <View style={[share.person, share.flex]}>
+            <Round size={ROW_CIRCLE} />
+            <View style={share.flex}>
+              <Line width={width} />
             </View>
           </View>
-        ))}
-      </RowsCard>
+          <View style={share.button} />
+        </View>
+      ))}
     </View>
-    <View style={share.confirm}>
-      <ButtonPlace words={116} />
+    <View style={share.group}>
+      <Heading level="section">Your card now</Heading>
+      <CupGrid tile={SHARE_CUPS} />
+      <Line width="56%" />
     </View>
   </Outline>
 );

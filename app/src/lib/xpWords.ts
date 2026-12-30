@@ -8,7 +8,7 @@ export const AND_REWARDS = LEADERBOARD_SHOWN ? ', rewards and XP' : ' and reward
 /** What staff cannot earn where they work. */
 export const PUNCHES_OR_XP = LEADERBOARD_SHOWN ? 'punches or XP' : 'punches';
 
-/** After "Only punches move", when an order's punches are shared. */
+/** After "Only the punches move", when an order's punches are shared. */
 export const STAYS_WITH_YOU = LEADERBOARD_SHOWN
   ? 'The XP from this order stays with you.'
-  : 'The visit stays with you.';
+  : 'The visit stays yours.';

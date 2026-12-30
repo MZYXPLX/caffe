@@ -1,10 +1,9 @@
-// Friends (7.42 to 7.45) and shared punches (D128). A friend's code opened as a link and sharing are not
-// on the design sheet, so they carry the number of the board they open from: 7.3 Settings, 7.8
-// Notifications, 9.3 Check-in success and 10.3 a card. Ayesha starts with three friends: Hina, who owns Grove, Hira and Omar.
-import { AYESHA, BILAL_PAGE, HIRA, MAHAM_PAGE, OMAR_PAGE } from '../../invented';
+// Friends (7.42 to 7.45) and shared punches (10.8 to 10.10). A friend's code opened as a link is not on
+// the design sheet, so it carries the number of the board it opens from: 7.3 Settings. Ayesha starts with three friends: Hina, who owns Grove, Hira and Omar.
+import { AYESHA, BILAL_PAGE, HINA, HIRA, MAHAM_PAGE, OMAR_PAGE } from '../../invented';
 import { playAsCustomer, setCounter, setLocation, skipAhead } from '../actions';
 import { setConnection } from '../connection';
-import { counterScanPass, counterUndoLast, worldNow } from '../counter';
+import { counterRedeem, counterScanPass, counterUndoLast, worldNow } from '../counter';
 import { atTheLimit, simFriends } from '../friendsSource';
 import { addFriend, CODE_LAST_MS, CODE_LIFE_MS, FRIEND_LINK, WRONG_TRIES } from '../rules/friends';
 import { blockPerson } from '../rules/pages';
@@ -73,8 +72,20 @@ async function mahamScans() {
 }
 
 let visit = '';
-/** Ayesha's order at Grove, where her card is at 4 of 6. */
-async function orderAtGrove(drinks: number) {
+/** Ayesha's order at Grove, where her card is at 4 of 6 unless `before` says otherwise. */
+async function orderAtGrove(drinks: number, before?: number) {
+  if (before !== undefined) {
+    updateWorld(({ loyalty }) => ({
+      loyalty: {
+        ...loyalty,
+        cards: loyalty.cards.map((card) =>
+          card.userId === AYESHA.id && card.brandId === 'grove'
+            ? { ...card, punches: before }
+            : card,
+        ),
+      },
+    }));
+  }
   await setLocation(AT_GROVE);
   await setCounter({ scanDrinks: 0 });
   const result = await counterScanPass(GROVE, drinks);
@@ -88,10 +99,51 @@ async function give(wishes: Record<string, number>) {
   await simFriends.share(visit, list, loses, `board-${fresh()}`);
 }
 
-const share = (picked?: string): BoardRoute => ({
+/** `send`: shares what is picked at once, for what comes after. */
+const share = (picked?: string, send = false): BoardRoute => ({
   pathname: '/share-punches/[visit]',
-  params: { visit, at: fresh(), ...(picked ? { picked } : {}) },
+  params: { visit, at: fresh(), ...(picked ? { picked } : {}), ...(send ? { send: '1' } : {}) },
 });
+
+/** The order of the board: 2 punches on a card that is then at 4 of 6. */
+const plainOrder = () => orderAtGrove(2, 2);
+/** One that filled the card: its reward, and a new card at 0. */
+const fullOrder = () => orderAtGrove(2, 4);
+
+const NAMES = 'Adil Amna Bisma Danish Fahad Iqra Junaid Kiran Laiba Mina Noor Sana Taha Uzma Zara';
+/** As many friends as somebody has who knows everybody. */
+export const MANY_FRIENDS = 40;
+const manyFriends = async () => {
+  const names = NAMES.split(' ');
+  const ids = Array.from({ length: MANY_FRIENDS }, (_, i) => `p:many-${i}`);
+  updateWorld((world) => ({
+    pages: {
+      ...world.pages,
+      met: {
+        ...world.pages.met,
+        ...Object.fromEntries(
+          ids.map((id, i) => [
+            id,
+            { ...world.pages.met[MAHAM_PAGE]!, id, name: `${names[i % names.length]} Khan` },
+          ]),
+        ),
+      },
+    },
+    friends: {
+      ...world.friends,
+      friendships: ids.map((id) => ({
+        a: AYESHA.id,
+        b: id,
+        at: new Date(worldNow(world)).toISOString(),
+      })),
+    },
+  }));
+};
+/** Only somebody who works at the café is left. */
+const onlyStaff = () =>
+  change(({ friendships }) => ({
+    friendships: friendships.filter(({ a, b }) => a === HINA.id || b === HINA.id),
+  }));
 const card = (): BoardRoute => ({ pathname: `/wallet/${GROVE}`, tab: true });
 
 export const FRIENDS_SECTIONS: BoardSection[] = [
@@ -204,55 +256,112 @@ export const FRIENDS_SECTIONS: BoardSection[] = [
   },
   {
     title: 'Share punches',
-    note: 'Not on the design sheet. Ayesha had 3 drinks at Grove with her card at 4 of 6: a reward, and 1 punch on a new card. Hina owns Grove, so she gets no punches from it. Tap Share to see what follows. The boards of 9.3 above offer it too.',
+    note: 'Ayesha had 2 drinks at Grove. Hina owns Grove, so she is not in the list. The boards of 9.3 above offer it too.',
     boards: [
+      board('10.8 Share punches', plainOrder, () => share()),
+      board('10.8 Share punches, one given', plainOrder, () => share(`${HIRA.id}:1`)),
       board(
-        '9.3 Share punches, choose friends',
-        () => orderAtGrove(3),
+        '10.8 Share punches, one punch only',
+        () => orderAtGrove(1),
         () => share(),
       ),
       board(
-        '9.3 Share punches, from the new card',
-        () => orderAtGrove(3),
-        () => share(`${HIRA.id}:1`),
-      ),
-      board(
-        '9.3 Share punches, a reward goes away',
-        () => orderAtGrove(3),
-        () => share(`${HIRA.id}:2,${OMAR_PAGE}:1`),
-      ),
-      board(
-        '9.3 Share punches, some shared before',
+        '10.8 Share punches, 40 friends',
         async () => {
-          await orderAtGrove(3);
-          await give({ [HIRA.id]: 1 });
+          await plainOrder();
+          await manyFriends();
         },
         () => share(),
       ),
       board(
-        '9.3 Share punches, nothing left',
+        '10.8 Share punches, the 24 hours end in a minute',
         async () => {
-          await orderAtGrove(3);
+          await plainOrder();
+          await skipAhead(DAY_MS - 60_000);
+        },
+        () => share(`${HIRA.id}:1`),
+      ),
+      board(
+        '10.8 Share punches, too late',
+        async () => {
+          await plainOrder();
           await skipAhead(DAY_MS);
         },
         () => share(),
       ),
       board(
-        '9.3 Share punches, no friends yet',
+        '10.8 Share punches, the order undone',
         async () => {
-          await orderAtGrove(3);
+          await plainOrder();
+          await counterUndoLast();
+        },
+        () => share(),
+      ),
+      board(
+        '10.8 Share punches, shared before',
+        async () => {
+          await plainOrder();
+          await give({ [HIRA.id]: 1 });
+        },
+        () => share(),
+      ),
+      board(
+        '10.8 Share punches, nobody can get them',
+        async () => {
+          await plainOrder();
+          onlyStaff();
+        },
+        () => share(),
+      ),
+      board(
+        '10.8 Share punches, no friends yet',
+        async () => {
+          await plainOrder();
           await noFriends();
         },
         () => share(),
       ),
       board(
-        '9.3 Share punches, no internet',
+        '10.8 Share punches, no internet',
         async () => {
-          await orderAtGrove(3);
+          await plainOrder();
           await setConnection('offline');
         },
         () => share(),
       ),
+      board('10.9 Share from a full card', fullOrder, () => share(`${HIRA.id}:1`)),
+      board(
+        '10.9 Share from a full card, 1 punch on the new one',
+        () => orderAtGrove(3),
+        () => share(),
+      ),
+      board(
+        '10.9 Share from two full cards',
+        () => orderAtGrove(9),
+        () => share(`${HIRA.id}:4,${OMAR_PAGE}:4`),
+      ),
+      board(
+        '10.9 Share from a full card, the reward used',
+        async () => {
+          await fullOrder();
+          const reward = currentWorld()?.loyalty.rewards.at(-1);
+          if (reward) await counterRedeem(GROVE, reward.id);
+        },
+        () => share(),
+      ),
+      board('10.10 Punches shared', plainOrder, () => share(`${HIRA.id}:1`, true)),
+      board('10.10 Punches shared, with two friends', plainOrder, () =>
+        share(`${HIRA.id}:1,${OMAR_PAGE}:1`, true),
+      ),
+      board(
+        '10.10 Punches shared, with four friends',
+        async () => {
+          await orderAtGrove(6, 0);
+          await manyFriends();
+        },
+        () => share('p:many-0:2,p:many-1:1,p:many-2:1,p:many-3:1', true),
+      ),
+      board('10.10 Punches shared, the reward gone', fullOrder, () => share(`${HIRA.id}:1`, true)),
       board('10.3 Card, punches to share', () => orderAtGrove(3), card),
       board(
         '10.3 Card, after sharing 2',
