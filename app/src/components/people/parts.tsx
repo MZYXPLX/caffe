@@ -13,11 +13,13 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { drawnSize } from '../../lib/androidTextSize';
+import { borderWidth, colors, radii, screenGutter, space, tapTarget, typeScale } from '../../theme';
 import { AboveKeyboard } from '../AboveKeyboard';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
 import { Heading, Icon, Text } from '../ui';
+import { useTextScale } from '../ui/textScale';
 
 export const firstNameOf = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
 
@@ -177,6 +179,17 @@ export function BottomBar({ children, testID }: { children: ReactNode; testID?: 
   );
 }
 
+/** From this text size on, words at the end of a row leave no room for the ones before them. */
+const WIDE_TEXT = 1.3;
+export const useWideText = () => useTextScale() >= WIDE_TEXT;
+
+/** An icon before words that may wrap: level with their first line, at every text size. */
+export function AtFirstLine({ line, children }: { line: number; children: ReactNode }) {
+  const { fontScale } = useWindowDimensions();
+  const height = drawnSize(line, fontScale);
+  return <View style={{ height, justifyContent: 'center' }}>{children}</View>;
+}
+
 /** What stands, and what it means under it: a page that is private (7.18), a place hidden (21.5). */
 export function StandsBox({
   icon,
@@ -197,7 +210,9 @@ export function StandsBox({
       style={styles.stands}
       testID={testID}
     >
-      <Icon icon={icon} size="inline" />
+      <AtFirstLine line={typeScale.small.lineHeight}>
+        <Icon icon={icon} size="inline" />
+      </AtFirstLine>
       <View style={styles.standsWords}>
         <Text variant="small" weight="semibold">
           {title}

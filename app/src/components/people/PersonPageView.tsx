@@ -13,6 +13,7 @@ import {
   colors,
   gutter as gutters,
   ICON_STROKE,
+  iconSize,
   polaroid,
   POLAROID_TILT,
   radii,
@@ -21,9 +22,9 @@ import {
   tapTarget,
   typeScale,
 } from '../../theme';
-import { CommunityMark, Heading, Icon, PressableScale, Text } from '../ui';
+import { CommunityMark, Heading, PressableScale, Text } from '../ui';
 import { LARGE_TEXT, useTextScale } from '../ui/textScale';
-import { firstNameOf } from './parts';
+import { AtFirstLine, firstNameOf } from './parts';
 import {
   PolaroidPile,
   photoInPile,
@@ -46,10 +47,12 @@ export const PILES: readonly { key: PhotoPile; name: PileName; side: 1 | -1 }[] 
 /** Whether the tick's line shows. A touch anywhere takes it away, and so do four seconds. */
 export function useTickLine(start = false) {
   const [open, setOpen] = useState(start);
+  // On a board it stays until a touch: there is time to look at it.
+  const stays = useRef(start);
   // The touch that lands on the tick has already closed the line: the tap must not open it again.
   const closed = useRef(false);
   useEffect(() => {
-    if (!open) return;
+    if (!open || stays.current) return;
     const timer = setTimeout(() => setOpen(false), TICK_LINE_MS);
     return () => clearTimeout(timer);
   }, [open]);
@@ -57,6 +60,7 @@ export function useTickLine(start = false) {
     open,
     onTouch: () => {
       closed.current = open;
+      stays.current = false;
       if (open) setOpen(false);
     },
     onTick: () => {
@@ -83,6 +87,7 @@ export function nameSize(name: string, room: number, narrow: boolean) {
   return { fontSize, most: Math.min(2, Math.max(1, fits / fontSize)) };
 }
 
+const TICK = 26;
 /** The name in full, the tick straight after its last word. It wraps and is never cut. */
 function FullName({ name, tick }: { name: string; tick?: () => void }) {
   const { width } = useWindowDimensions();
@@ -100,6 +105,8 @@ function FullName({ name, tick }: { name: string; tick?: () => void }) {
       </Text>
     );
   }
+  // It grows with the name, and what it stands in with it: as far from the name as before.
+  const mark = Math.round(TICK * Math.min(scale, 1.6));
   const words = name.trim().split(/\s+/);
   const last = words.pop() ?? '';
   const hide = { importantForAccessibility: 'no', accessibilityElementsHidden: true } as const;
@@ -123,13 +130,15 @@ function FullName({ name, tick }: { name: string; tick?: () => void }) {
           accessibilityRole="button"
           accessibilityLabel="Scanned at a café"
           onPress={tick}
-          style={styles.tick}
+          style={[
+            styles.tick,
+            { width: Math.max(tapTarget.regular, mark + tapTarget.regular - TICK) },
+          ]}
           testID="page-tick"
         >
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            {/* It grows with the name. */}
             <CircleCheck
-              size={Math.round(26 * Math.min(scale, 1.6))}
+              size={mark}
               color={colors.text}
               strokeWidth={ICON_STROKE}
               absoluteStrokeWidth
@@ -385,6 +394,7 @@ export function PersonPageView({
   onCommunity,
   onReport,
   own,
+  photoOpen = false,
 }: {
   page: OpenPage;
   tick: TickLine;
@@ -392,12 +402,18 @@ export function PersonPageView({
   /** Report an opened photo: on somebody else's page only. */
   onReport?: (photoId: string) => void;
   own?: OwnParts;
+  /** Boards: start with the first Coffee photo opened (7.34). */
+  photoOpen?: boolean;
 }) {
+  const scale = useTextScale();
   const [first, second, third] = page.prompts;
   const line = placeLine(page);
   const { coffee, activities } = page;
   const ran = (count: number) => (count > 0 ? `hosted ${digits(count)} of them` : null);
-  const [opened, setOpened] = useState<{ key: PhotoPile; from: PileSpot } | null>(null);
+  const { width: screen, height: high } = useWindowDimensions();
+  const [opened, setOpened] = useState<{ key: PhotoPile; from: PileSpot } | null>(
+    photoOpen ? { key: 'coffee', from: { x: screen * 0.7, y: high / 2, width: screen / 2 } } : null,
+  );
   const both = new Set(page.you ? [] : page.shared.map((c) => c.id));
 
   const framesOf = (key: PhotoPile): PileFrame[] => {
@@ -451,9 +467,14 @@ export function PersonPageView({
           ) : null}
           <View style={styles.place} accessible accessibilityLabel={line.text}>
             {line.place ? (
-              <View style={styles.pin}>
-                <Icon icon={MapPin} size="detail" />
-              </View>
+              <AtFirstLine line={typeScale.body.lineHeight}>
+                <MapPin
+                  size={Math.round(iconSize.detail * Math.min(scale, 1.4))}
+                  color={colors.text}
+                  strokeWidth={ICON_STROKE}
+                  absoluteStrokeWidth
+                />
+              </AtFirstLine>
             ) : null}
             <Text style={styles.shrink}>{line.text}</Text>
           </View>
@@ -559,8 +580,8 @@ export const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   shrink: { flexShrink: 1 },
   page: { gap: space[8] },
-  // 12 under the print, not the 32 between the parts.
-  big: { marginBottom: -space[5] },
+  // The name is 12 under the print, which `height` already holds: not the 32 between the parts.
+  big: { marginBottom: -space[8] },
   tilted: { position: 'absolute', top: space[2], transform: [{ rotate: POLAROID_TILT }] },
   initials: { fontSize: 88, lineHeight: 108 },
   first: { gap: space[5] },
@@ -569,7 +590,6 @@ export const styles = StyleSheet.create({
   // The tick goes under the last word when there is no room beside it.
   lastWord: { maxWidth: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   tick: {
-    width: tapTarget.regular,
     height: tapTarget.regular,
     marginVertical: -space[2],
     alignItems: 'center',
@@ -584,7 +604,6 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.surfaceInner,
   },
   place: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  pin: { marginTop: 3 },
   prompt: { gap: 2 },
   rule: { height: borderWidth.hairline, backgroundColor: colors.line },
   part: { gap: space[6] },

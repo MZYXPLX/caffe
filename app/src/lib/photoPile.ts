@@ -29,8 +29,8 @@ const OPENED: readonly Spot[] = [
 ];
 const SMALL_WIDE = 204;
 const OPENED_WIDE = 318;
-/** The further back, the darker: how much of the page's black lies over it. */
-const SHADE = [0, 0.09, 0.18] as const;
+/** The further back, the greyer its paper: from white, 0, to `PAPER_BEHIND`, 1. */
+const SHADE = [0, 0.5, 1] as const;
 
 export type PileMove = {
   /** Which photo is in front. The rest follow it in order. */

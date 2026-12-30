@@ -153,6 +153,9 @@ export const sheetShadow = '0px -12px 32px rgba(0, 0, 0, 0.5)';
 /** Under a photo print, which lies on the screen like paper (boards 7.43 and 7.45). */
 export const paperShadow = '0px 1px 5px rgba(0, 0, 0, 0.35), 0px 10px 24px rgba(0, 0, 0, 0.5)';
 
+/** Under the saucer that stands on such a print. */
+export const saucerShadow = '0px 8px 28px rgba(0, 0, 0, 0.5)';
+
 /** Bottom sheet sizes from the canvas (CafeSheet, MapKit). */
 export const sheet = {
   /** The peek shows about 40% of the screen with the map still visible above it. */

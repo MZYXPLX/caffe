@@ -17,7 +17,7 @@ import type { PagePhoto } from '../../data';
 import { easing, settleTo, timeTo } from '../../lib/motion';
 import { cardAt, goesRound, MOVE_MS, nextFront, SWIPE } from '../../lib/photoPile';
 import { useReduceMotion } from '../../lib/useReduceMotion';
-import { colors, FLICK_SPEED, polaroid } from '../../theme';
+import { PAPER_BEHIND, FLICK_SPEED, polaroid } from '../../theme';
 import { PressableScale, Text } from '../ui';
 import { FramePhoto, FramePlus, Polaroid } from './Polaroid';
 
@@ -216,6 +216,7 @@ function PileCard({
       <Polaroid
         width={width}
         dark={frame.photo === null}
+        paper={<Animated.View style={[StyleSheet.absoluteFill, styles.shade, shade]} />}
         foot={
           frame.photo ? null : (
             <Animated.View style={label}>
@@ -228,7 +229,6 @@ function PileCard({
       >
         {frame.photo ? <FramePhoto photo={frame.photo} words={words} /> : <FramePlus />}
       </Polaroid>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.shade, shade]} />
     </Animated.View>
   );
 }
@@ -361,5 +361,5 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   gone: { opacity: 0 },
   card: { position: 'absolute', left: '50%', top: '50%' },
-  shade: { backgroundColor: colors.bg },
+  shade: { backgroundColor: PAPER_BEHIND },
 });

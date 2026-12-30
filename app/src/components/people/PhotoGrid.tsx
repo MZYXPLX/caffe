@@ -20,7 +20,7 @@ import type { PhotoUpload } from '../../lib/pageChanges';
 import { photoBand, radii, screenGutter, space, tapTarget } from '../../theme';
 import { Icon, PressableScale, Text } from '../ui';
 import { PILES } from './PersonPageView';
-import { FramePhoto, FramePlus, Polaroid } from './Polaroid';
+import { FramePhoto, FramePlus, Polaroid, PrintText } from './Polaroid';
 
 const COLUMNS = PAGE_LIMITS.pile;
 const GAP = space[3];
@@ -160,14 +160,9 @@ export function PhotoGrid({
                     width={tile}
                     dark
                     foot={
-                      <Text
-                        variant="label"
-                        weight="semibold"
-                        color="bg"
-                        maxFontSizeMultiplier={1.2}
-                      >
+                      <PrintText weight="semibold" color="bg">
                         Add
-                      </Text>
+                      </PrintText>
                     }
                   >
                     <FramePlus small />

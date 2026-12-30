@@ -21,7 +21,7 @@ import { PersonCircle } from '../friends/parts';
 import { CafeIcon, Heading, Icon, PressableScale, Text } from '../ui';
 import { Cup } from '../ui/Cup';
 import { punchCounts, spokenCount } from '../ui/MiniPunchRow';
-import { RowsCard } from './parts';
+import { RowsCard, useWideText } from './parts';
 
 /** A small lock and two words: nobody else sees this part. */
 export const OnlyYou = () => (
@@ -39,6 +39,8 @@ const FACES = 3;
 
 /** Your friends and your messages. Before the first friend it adds one. */
 export function FriendsRow() {
+  // Beside large words it would leave no room for them: it goes under.
+  const under = useWideText();
   const router = useRouter();
   const loaded = useFriends();
   const unread = useUnreadChats();
@@ -59,8 +61,9 @@ export function FriendsRow() {
         <View style={styles.flex}>
           <Text weight="semibold">Add a friend</Text>
           <Text variant="small">{note}</Text>
+          {under ? <OnlyYou /> : null}
         </View>
-        <OnlyYou />
+        {under ? null : <OnlyYou />}
         <Icon icon={ChevronRight} size="inline" color="textMuted" />
       </PressableScale>
     );
@@ -96,8 +99,9 @@ export function FriendsRow() {
             {news}
           </Text>
         ) : null}
+        {under ? <OnlyYou /> : null}
       </View>
-      <OnlyYou />
+      {under ? null : <OnlyYou />}
       <Icon icon={ChevronRight} size="inline" color="textMuted" />
     </PressableScale>
   );

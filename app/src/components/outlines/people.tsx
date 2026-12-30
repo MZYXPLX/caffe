@@ -128,7 +128,7 @@ const Head = ({ title, count = true }: { title: string; count?: boolean }) => (
 const Row = ({ divider = false }: { divider?: boolean }) => (
   <View style={[edit.row, divider ? edit.divider : null]}>
     <View style={edit.rowWords}>
-      <View style={edit.rowMain}>
+      <View style={edit.flex}>
         <Line variant="label" width="58%" />
         <Line width="80%" />
       </View>
