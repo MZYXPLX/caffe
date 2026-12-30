@@ -169,20 +169,20 @@ export const labelName = (cafe: Pick<MapCafe, 'name' | 'shortName'>) =>
 
 /**
  * A hut's label: the café in focus by name only; the others with the walk, or with Events on
- * the next event's time; "Closed" in place of either at a closed café.
+ * the next event's time; "Closed" in place of either at a closed café. No walk to where they are.
  */
 export function labelText(
   cafe: MapCafe,
-  { now, focus, when }: { now: number; focus: boolean; when: string | null },
+  { now, focus, when, here }: { now: number; focus: boolean; when: string | null; here?: boolean },
 ): string {
   const name = labelName(cafe);
   if (!isOpen(cafe, now)) return `${name} · Closed`;
-  const extra = when ?? walkTime(cafe.walkMinutes);
+  const extra = when ?? (here ? null : walkTime(cafe.walkMinutes));
   return focus || !extra ? name : `${name} · ${extra}`;
 }
 
 /** What a screen reader says for a hut: "Grove Coffee, your card, 4 min walk, open until 6 pm". */
-export function spokenCafe(cafe: MapCafe, now: number): string {
+export function spokenCafe(cafe: MapCafe, now: number, here = false): string {
   return [
     cafe.name,
     cafe.punches === null ? null : 'your card',
@@ -192,7 +192,7 @@ export function spokenCafe(cafe: MapCafe, now: number): string {
         ? `counts toward your challenge, ${cafe.challengeTitle}`
         : 'counts toward a challenge'
       : null,
-    walkText(cafe.walkMinutes),
+    here ? null : walkText(cafe.walkMinutes),
     statusText(cafe, now).replace(' · ', ', ').toLowerCase(),
     cafe.hoursConfirmed === false ? NOT_CONFIRMED.toLowerCase() : null,
   ]
@@ -216,7 +216,7 @@ const line = (parts: (string | null)[]) => parts.filter(Boolean).join(' · ');
  * The box's muted lines under the name (5.1, 5.9, 5.15): "4 min walk · Open until 6 pm · 1 of 10", with
  * location off the rank in place of the walk. Hours nobody confirmed have a line of their own. With
  * large text each has its own, and the place in the order is only spoken (5.11). A café on its own has
- * no place in an order.
+ * no place in an order. `here`: they are checked in at it, so there is no walk (9.10).
  */
 export function focusMeta(
   cafe: MapCafe,
@@ -224,11 +224,13 @@ export function focusMeta(
   place: number,
   count: number,
   large = false,
+  here = false,
 ): string[] {
   const walk = walkText(cafe.walkMinutes);
   const unsure = cafe.hoursConfirmed === false;
   const hours = unsure ? `${statusText(cafe, now)} · ${NOT_CONFIRMED}` : statusText(cafe, now);
   const order = count > 1 && !large ? `${number(place)} of ${number(count)}` : null;
+  if (here) return [unsure ? line([order, hours]) : line([hours, order])];
   const where = walk ?? rankWords(cafe);
   let lines: string[];
   if (unsure) lines = [line([where, order]), hours];

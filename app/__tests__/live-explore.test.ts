@@ -136,7 +136,7 @@ describe('the map', () => {
       rank: null,
     });
     expect(focusNote(explore.cafes[0]!)).toEqual({ tone: 'white', text: 'New' });
-    expect(cafeButtons(located, explore.cafes[0]!)).toEqual(['showCard', 'plan']);
+    expect(cafeButtons(located, explore.cafes[0]!)).toEqual(['showCard', 'checkIn']);
     expect(focusOffer(explore.cafes[0]!)).toBe('6 punches = 1 free drink');
     expect(mockRpc).toHaveBeenCalledWith('explore_map', {});
   });

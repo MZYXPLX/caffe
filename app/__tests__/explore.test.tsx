@@ -870,7 +870,7 @@ describe('8.5 you are here', () => {
     async (board) => {
       await renderExplore(board);
       expect(sheet().queryByRole('button', { name: /^Route/ })).toBeNull();
-      expect(sheet().getByTestId('cafe-second-action')).toHaveTextContent('Plan a hangout');
+      expect(sheet().getByTestId('cafe-second-action')).toHaveTextContent('Check in');
       await press('Show my card');
       expect(mockRouter.navigate).toHaveBeenLastCalledWith({
         pathname: '/check-in',

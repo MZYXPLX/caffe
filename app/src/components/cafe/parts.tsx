@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   MapPin,
+  MapPinCheck,
   Navigation,
   ScanLine,
   Star,
@@ -44,6 +45,8 @@ import {
   Text,
   useLargeText,
 } from '../ui';
+import type { BeingHere } from '../checkIn/useBeingHere';
+import { HereProblemLine } from './BeingHere';
 import type { CafeActions } from './useCafeActions';
 
 /** Open, Closing soon or Closed; nothing on hours that nobody confirmed. */
@@ -183,26 +186,33 @@ function LocationLine({ onTurnOn }: { onTurnOn: () => void }) {
 }
 
 /**
- * The café's two buttons (`cafeButtons`), side by side, and one under the other with large text. `one`
- * keeps the main one alone, on the sheet with large text (8.27). Route opens Google Maps with the walk
- * here, and says so in the danger colour if it could not.
+ * The café's buttons (`cafeButtons`), side by side, and one under the other with large text. `one` keeps
+ * the main one alone, on the sheet with large text (8.27). `only`: this one and nothing else (9.6). Route
+ * opens Google Maps with the walk here, and says so in the danger colour if it could not.
  */
 export function CafeButtons({
   cafe,
   position,
   actions,
+  here,
+  onCheckIn,
   onTurnOnLocation,
   one = false,
+  only,
 }: {
   cafe: MapCafe;
   position: Place | null;
   actions: Pick<CafeActions, 'onShowCard' | 'onPlan' | 'planError'>;
+  here: Pick<BeingHere, 'mine' | 'problem'>;
+  onCheckIn: () => void;
   onTurnOnLocation: () => void;
   one?: boolean;
+  only?: CafeButton;
 }) {
   const directions = useWalkingDirections();
   const large = useLargeText();
-  const buttons = cafeButtons(position, cafe);
+  const checkedIn = here.mine?.cafe.id === cafe.id;
+  const buttons = only ? [only] : cafeButtons(position, cafe, checkedIn);
   const draw = (button: CafeButton, i: number) => {
     const { label, spoken, icon, onPress } = {
       showCard: {
@@ -210,6 +220,12 @@ export function CafeButtons({
         spoken: undefined,
         icon: ScanLine,
         onPress: actions.onShowCard,
+      },
+      checkIn: {
+        label: 'Check in',
+        spoken: `Check in at ${cafe.name}`,
+        icon: i === 0 ? MapPinCheck : undefined,
+        onPress: onCheckIn,
       },
       route: {
         label: routeLabel(cafe.walkMinutes),
@@ -223,11 +239,17 @@ export function CafeButtons({
         icon: undefined,
         onPress: actions.onPlan,
       },
+      start: {
+        label: 'Start a hangout',
+        spoken: `Start a hangout at ${cafe.name}`,
+        icon: undefined,
+        onPress: actions.onPlan,
+      },
     }[button];
     return (
       <Button
         key={button}
-        variant={i === 0 ? 'primary' : 'secondary'}
+        variant={i === 0 && button !== 'start' ? 'primary' : 'secondary'}
         label={label}
         accessibilityLabel={spoken}
         icon={icon}
@@ -240,7 +262,8 @@ export function CafeButtons({
   const error = directions.failed ? DIRECTIONS_ERROR : actions.planError;
   return (
     <View style={styles.buttons}>
-      {position === null ? <LocationLine onTurnOn={onTurnOnLocation} /> : null}
+      {position === null && !checkedIn ? <LocationLine onTurnOn={onTurnOnLocation} /> : null}
+      <HereProblemLine problem={here.problem} cafeId={cafe.id} />
       {error ? (
         <ErrorLine text={error} testID={directions.failed ? 'route-error' : 'plan-error'} />
       ) : null}

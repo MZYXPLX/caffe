@@ -96,16 +96,23 @@ describe('the two buttons (docs/LAUNCH-FLOWS.md, flow 5)', () => {
   });
 
   it.each([
-    ['at the café, with a card', 0, 6, ['showCard', 'plan']],
-    ['at 150 m, with a card', 150, 6, ['showCard', 'plan']],
+    ['at the café, with a card', 0, 6, ['showCard', 'checkIn']],
+    ['at 150 m, with a card', 150, 6, ['showCard', 'checkIn']],
     ['at 151 m, with a card', 151, 6, ['route', 'plan']],
     ['further away, with a card', 330, 6, ['route', 'plan']],
-    ['at the café, without a card', 0, null, ['route', 'plan']],
+    ['at the café, without a card', 0, null, ['checkIn', 'plan']],
+    ['at 150 m, without a card', 150, null, ['checkIn', 'plan']],
     ['further away, without a card', 330, null, ['route', 'plan']],
     ['with location off, with a card', null, 6, ['route', 'plan']],
     ['with location off, without a card', null, null, ['route', 'plan']],
   ])('%s', (_, metres, slots, buttons) => {
     expect(cafeButtons(metres === null ? null : north(metres), cafe({ slots }))).toEqual(buttons);
+  });
+
+  it.each([0, 400, null])('checked in, with the phone %s metres away', (metres) => {
+    const at = metres === null ? null : north(metres);
+    expect(cafeButtons(at, cafe({ slots: 6 }), true)).toEqual(['showCard', 'start']);
+    expect(cafeButtons(at, cafe({ slots: null }), true)).toEqual(['start']);
   });
 });
 
@@ -394,7 +401,7 @@ describe('8.6 the full café page', () => {
     expect(page().getByText("18-B MM Alam Road, Gulberg III · You're here")).toBeOnTheScreen();
     expect(page().queryByRole('button', { name: /^Route/ })).toBeNull();
     expect(page().getByTestId('cafe-main-action')).toHaveTextContent('Show my card');
-    expect(page().getByTestId('cafe-second-action')).toHaveTextContent('Plan a hangout');
+    expect(page().getByTestId('cafe-second-action')).toHaveTextContent('Check in');
     await press('Show my card');
     expect(mockRouter.navigate).toHaveBeenLastCalledWith({
       pathname: '/check-in',

@@ -35,11 +35,11 @@ const pass = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
 
 describe.each([1, 2])('360 wide, text at %s', (fontScale) => {
   it.each([
-    ['9.3 Success, one drink', 'check-in-success', 'success-done'],
-    ['9.3 Success, the card fills (2 drinks)', 'check-in-success', 'see-reward'],
-    ['9.4 At an event, one drink', 'check-in-event', 'see-card'],
-    ['9.4 At an event, no drinks', 'check-in-event', 'back-to-event'],
-    ['9.4 At an event, as its co-host', 'check-in-event', 'back-to-event'],
+    ['9.3 Punch added, one drink', 'check-in-success', 'success-done'],
+    ['9.4 The card is full (2 drinks)', 'check-in-success', 'see-reward'],
+    ['12.6 Checked in at an event, one drink', 'check-in-event', 'see-card'],
+    ['12.6 Checked in at an event, no drinks', 'check-in-event', 'back-to-event'],
+    ['12.6 Checked in at an event, as its co-host', 'check-in-event', 'back-to-event'],
   ])('%s', async (label, testID, wayOn) => {
     mockPhone.fontScale = fontScale;
     mockParams = (await openBoard(label)).params ?? {};
