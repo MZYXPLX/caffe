@@ -20,6 +20,7 @@ const as = (id: string) =>
 const later = (ms: number) =>
   updateWorld(({ clock }) => ({ clock: { offsetMs: clock.offsetMs + ms } }));
 const first = { title: 'Coffee and a chat', people: 3, womenOnly: false };
+const MINE = 'hangout-mine';
 const start = (id = 'mine', checkInId = 'here') => hangouts.startNow({ id, checkInId, ...first });
 
 beforeEach(async () => {
@@ -42,13 +43,13 @@ it('has somebody ask to join a few seconds after it starts, and lets the reader 
   await checkIn.share('here', false);
   expect(await start()).toMatchObject({ ok: true, data: { status: 'on', where: 'Fernhouse' } });
   // The answer was lost and it is tried again: one hangout, and nobody asks twice.
-  expect(await start()).toMatchObject({ ok: true, data: { id: 'mine' } });
+  expect(await start()).toMatchObject({ ok: true, data: { id: MINE } });
   await jest.advanceTimersByTimeAsync(ASKS_MS);
-  expect((await checkIn.mine())?.hangout).toEqual({ id: 'mine', title: first.title, waiting: 1 });
+  expect((await checkIn.mine())?.hangout).toEqual({ id: MINE, title: first.title, waiting: 1 });
   await jest.advanceTimersByTimeAsync(2 * ASKS_MS);
-  const { waiting } = (await hangouts.requests('mine'))!;
+  const { waiting } = (await hangouts.requests(MINE))!;
   expect(waiting.map((p) => p.name)).toEqual(['Zain', 'Maham']);
-  await hangouts.answer('mine', waiting[0]!.id, true);
+  await hangouts.answer(MINE, waiting[0]!.id, true);
   expect((await hangouts.tab())?.onNow[0]).toMatchObject({ coming: ['Zain'], waiting: 1 });
   // Friends see them there, after "Not now" too, and are told.
   as(HIRA.id);
@@ -92,7 +93,7 @@ it('says that the check-in is over, and asks before one elsewhere ends the hango
   expect(await checkIn.checkIn('juniper', 'next')).toEqual({
     ok: false,
     reason: 'hangout_on',
-    hangoutId: 'mine',
+    hangoutId: MINE,
   });
   expect(await checkIn.checkIn('juniper', 'next', { endHangout: true })).toMatchObject({
     ok: true,

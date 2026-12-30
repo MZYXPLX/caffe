@@ -1,7 +1,8 @@
 // What ends by itself, for the screens: a check-in, a friend at a café, a hangout that is on now.
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { OnScreen } from '../lib/onScreen';
 import { dataSource } from './active';
 
 /** How often what is on at this moment is asked for again while a screen shows it. */
@@ -29,4 +30,21 @@ export function useTimeAt(times: number[]): number {
     return () => clearTimeout(timer);
   }, [next, now]);
   return now;
+}
+
+/** Asks again every minute while the screen shows, and when the app comes to the front. */
+export function useEachMinute(on: boolean, ask: () => void): void {
+  const screen = useContext(OnScreen);
+  useEffect(() => {
+    if (!on) return;
+    const look = () => {
+      if (AppState.currentState === 'active' && (!screen || screen.isFocused())) ask();
+    };
+    const timer = setInterval(look, NOW_AGAIN_MS);
+    const front = AppState.addEventListener('change', look);
+    return () => {
+      clearInterval(timer);
+      front.remove();
+    };
+  }, [on, screen, ask]);
 }

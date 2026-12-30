@@ -19,7 +19,7 @@ import type {
 } from './types/hangouts';
 import { useData, type Loaded } from './useData';
 import { useFresh } from './useFriends';
-import { dataTime, NOW_AGAIN_MS, NOW_OLD_MS, useTimeAt } from './useTimeAt';
+import { dataTime, NOW_AGAIN_MS, NOW_OLD_MS, useEachMinute, useTimeAt } from './useTimeAt';
 
 /** The writes: starting, asking, answering, leaving, reporting. */
 export const hangoutsData = (): HangoutsSource => dataSource().hangouts;
@@ -131,19 +131,7 @@ export function useNearHangouts(on = true): NearHangouts | null {
   );
   const { loaded, refresh } = useFresh(load, HANGOUTS);
   const online = useOnline();
-  const screen = useContext(OnScreen);
-  useEffect(() => {
-    if (!on) return;
-    const look = () => {
-      if (AppState.currentState === 'active' && (!screen || screen.isFocused())) refresh();
-    };
-    const timer = setInterval(look, NOW_AGAIN_MS);
-    const front = AppState.addEventListener('change', look);
-    return () => {
-      clearInterval(timer);
-      front.remove();
-    };
-  }, [on, screen, refresh]);
+  useEachMinute(on, refresh);
 
   const { near, at } = loaded.status === 'ready' ? loaded.data : { near: null, at: 0 };
   const old = at + NOW_OLD_MS;

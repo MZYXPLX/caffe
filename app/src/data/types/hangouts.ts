@@ -97,7 +97,8 @@ export type NearEvent = {
   title: string;
   /** "2027-01-03". */
   day: string;
-  area: string | null;
+  /** The neighbourhood, or the city where that would say which café it is. */
+  area: string;
   group: string | null;
   /** `mark`: it supplied its own. The picture: useCommunityMark (../communityMarks.ts). */
   community: { id: string; name: string; mark: boolean };
@@ -177,7 +178,7 @@ export type HangoutChanges = Partial<HangoutDraft>;
 export type StartNow = {
   /**
    * A uuid, made once for each time the sheet opens (`uuid.v4()` of expo): trying again after a lost
-   * connection gives the same hangout.
+   * connection gives the same hangout. It is not the hangout's id: that is in the answer.
    */
   id: string;
   /** The check-in it is started from (`CheckIn.id`). */

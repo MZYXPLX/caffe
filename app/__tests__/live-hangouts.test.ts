@@ -369,11 +369,13 @@ describe('one that is on now', () => {
 
   it('is waited in while it is on (7.15)', async () => {
     const answer = { id: ID, title: '', people: 3, going: 0, full: false, guests: [] };
-    const requests = (status: string) =>
+    const requests = (status: string, rest: object = { now: true, until: UNTIL }) =>
       setUp({
-        hangout_requests: { ...answer, now: true, until: UNTIL, status, waiting: [person('omar')] },
+        hangout_requests: { ...answer, status, waiting: [person('omar')], ...rest },
       }).hangouts.requests(ID);
     expect(joinAskOf(await requests('on'), 'omar')).toMatchObject({ state: 'waiting' });
+    // Also from a server that says neither.
+    expect(joinAskOf(await requests('on', {}), 'omar')).toMatchObject({ state: 'waiting' });
     expect(joinAskOf(await requests('over'), 'omar')).toBeNull();
   });
 });

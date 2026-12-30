@@ -97,3 +97,23 @@ it("ends the person's own check-in at its time", async () => {
   await pass(3 * 60_000);
   expect(result.current).toEqual({ status: 'ready', data: null });
 });
+
+it('asks again every minute while their hangout is on, and has none without internet', async () => {
+  const hangout = { id: 'h', title: 'Coffee and a chat', waiting: 0 };
+  const mine = { id: 'a', cafe, at: '', until: friend('x', 90).until, share: null, on: true };
+  mockMine.mockResolvedValue({ ...mine, hangout });
+  const { result, rerender } = await renderHook(() => useCheckIn().loaded);
+  await pass(10);
+  mockMine.mockResolvedValue({ ...mine, hangout: { ...hangout, waiting: 1 } });
+  await pass(FRIENDS_AGAIN_MS);
+  expect(result.current).toMatchObject({ data: { hangout: { waiting: 1 } } });
+  mockOnline = false;
+  await rerender({});
+  expect(result.current).toEqual({ status: 'ready', data: { ...mine, hangout: null } });
+  mockOnline = true;
+  mockMine.mockResolvedValue({ ...mine, hangout: null });
+  await pass(FRIENDS_AGAIN_MS);
+  const asked = mockMine.mock.calls.length;
+  await pass(3 * FRIENDS_AGAIN_MS);
+  expect(mockMine).toHaveBeenCalledTimes(asked);
+});
