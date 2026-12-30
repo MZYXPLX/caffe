@@ -32,10 +32,13 @@ const mockChat = {
   follows: true,
   /** The room for the keyboard under the newest message, kept by the library. */
   under: { value: 0 },
+  /** The UI thread is told of every move at once. */
+  moved: (_to: number): void => {},
   end: (): number => Math.max(0, mockChat.content - mockChat.room + mockChat.under.value),
   scrollTo: (to: number): void => {
     const y = Math.min(Math.max(to, 0), mockChat.end());
     mockChat.y = y;
+    mockChat.moved(y);
     mockLate.push({
       isScroll: true,
       run: () => {
@@ -52,6 +55,14 @@ jest.mock('react-native-worklets', () => ({
   ...jest.requireActual('react-native-worklets'),
   scheduleOnRN: (run: (...args: unknown[]) => void, ...args: unknown[]) =>
     void mockLate.push({ run: () => run(...args) }),
+}));
+// The two that only a phone has: where the list is now, and a move of it.
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated'),
+  useScrollOffset: (_list: unknown, y: { set: (to: number) => void }) => {
+    mockChat.moved = (to) => y.set(to);
+  },
+  scrollTo: (_list: unknown, _x: number, y: number) => mockChat.scrollTo(y),
 }));
 jest.mock('react-native-keyboard-controller', () => ({
   useKeyboardHandler: jest.requireActual('react-native-keyboard-controller/src/hooks')
@@ -116,10 +127,12 @@ const list = {
   current: {
     getState: () => ({
       scroll: mockChat.known,
+      contentLength: mockChat.content + mockChat.under.value,
+      scrollLength: mockChat.room,
       isWithinMaintainScrollAtEndThreshold:
         mockChat.follows || mockChat.end() - mockChat.known <= NEAR,
     }),
-    getNativeScrollRef: () => ({ scrollTo: ({ y }: { y: number }) => mockChat.scrollTo(y) }),
+    getNativeScrollRef: () => mockChat,
   },
 } as unknown as MessageList;
 
@@ -239,7 +252,27 @@ beforeEach(async () => {
 describe('somebody at the newest message', () => {
   afterEach(() => expect(mockChat.y).toBe(mockChat.end()));
 
-  it('is there again after the rules, when the way down fell together with the keyboard', () => {
+  it('is there again when the way down fell together with the keyboard', () => {
+    scrollsUpTo(mockChat.end() - KEYBOARD);
+    play('onStart', KEYBOARD);
+    play('onMove', KEYBOARD);
+    toNewest();
+    lands();
+    play('onEnd', KEYBOARD);
+    catchUp();
+    lands();
+    catchUp();
+    expect(mockChat.y).toBe(mockChat.end());
+    askedAt.current = 0;
+
+    closes();
+    // The picture of the fault: the list by itself ends a whole keyboard too high, and stays there.
+    expect(mockChat.end() - mockChat.y).toBe(KEYBOARD);
+    expect(mockChat.follows).toBe(false);
+    lands();
+  });
+
+  it('is there after the rules, which open and close the keyboard', () => {
     opens();
     isSent();
     lands();
@@ -265,9 +298,6 @@ describe('somebody at the newest message', () => {
     askedAt.current = 0;
 
     closes();
-    // The picture of the fault: the list by itself ends a whole keyboard too high, and stays there.
-    expect(mockChat.end() - mockChat.y).toBe(KEYBOARD);
-    expect(mockChat.follows).toBe(false);
     lands();
   });
 
