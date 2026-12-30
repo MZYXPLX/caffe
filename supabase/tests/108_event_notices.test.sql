@@ -138,7 +138,7 @@ delete from public.notifications;
 delete from private.push_outbox;
 update public.events set status = 'confirmed' where id = pg_temp.id('e', 6);
 update public.events set status = 'confirmed' where id = pg_temp.id('e', 7);
-select is(pg_temp.heard(1, 'new_event'), 'Page Turners has a new event / Winter read, Thu 3 Jul, in Lahore. Verify to see where. + Page Turners has a new event / Page Turners, Thu 3 Jul, in Lahore. Verify to see where.',
+select is(pg_temp.heard(1, 'new_event'), 'Page Turners has a new event / Winter read, Thu 3 Jul, in Lahore. Verify to see where. + Page Turners has a new event / An event by Page Turners, Thu 3 Jul, in Lahore. Verify to see where.',
   'one café: a new event is in the city, and a title that names the neighbourhood is not told');
 select ok(pg_temp.heard(2, 'new_event') ~ 'Winter read, Thu 3 Jul, 6 pm, in Copse End\.', 'a verified person reads the neighbourhood');
 insert into public.event_rsvps (event_id, user_id, status) values (pg_temp.id('e', 6), pg_temp.uid(1), 'pending'), (pg_temp.id('e', 7), pg_temp.uid(1), 'pending');
@@ -187,7 +187,7 @@ delete from public.notifications;
 insert into public.announcements (community_id, author_id, event_id, text, created_at) values
   (pg_temp.id('a', 1), pg_temp.uid(4), null, 'We meet at Lantern again.', now());
 select ok(pg_temp.heard(2, 'announcement') ~ 'We meet at Lantern again\.', 'verified: the text');
-select ok(pg_temp.heard(1, 'announcement') ~ 'It says where an event is\. Verify to read it\.' and pg_temp.heard(1, 'announcement') !~* 'lantern', 'not verified: not the text');
+select ok(pg_temp.heard(1, 'announcement') ~ 'It says where or when an event is\. Verify to read it\.' and pg_temp.heard(1, 'announcement') !~* 'lantern', 'not verified: not the text');
 delete from public.announcements;
 delete from public.notifications;
 insert into public.announcements (community_id, author_id, event_id, text) values (pg_temp.id('a', 1), pg_temp.uid(4), pg_temp.id('e', 2), 'Bring a story.');

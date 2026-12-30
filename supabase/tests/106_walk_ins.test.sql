@@ -93,8 +93,10 @@ create function pg_temp.button(n integer, e integer) returns text language sql a
 $$;
 
 -- Who, and when ----------------------------------------------------------------------------------------
+-- Who is not verified has an event until the end of its day: in the first hour after midnight this one began yesterday.
 select is(pg_temp.button(w.n, 1), w.got, 'the button: ' || w.who)
-  from (values (0, 'verify', 'signed out'), (1, 'verify', 'not verified'), (6, 'verify', 'staff, not verified'), (2, 'walkIn', 'a verified man'), (3, 'walkIn', 'a verified woman')) w(n, got, who);
+  from (values (0, case when private.lahore_date(now() - interval '1 hour') = private.lahore_date(now()) then 'verify' end, 'signed out'),
+               (1, case when private.lahore_date(now() - interval '1 hour') = private.lahore_date(now()) then 'verify' end, 'not verified'), (6, 'verify', 'staff, not verified'), (2, 'walkIn', 'a verified man'), (3, 'walkIn', 'a verified woman')) w(n, got, who);
 select is(left(pg_temp.walk(0, 1), 5), '42501', 'walking in: signed out');
 select is(pg_temp.walk(w.n, 1), w.got, 'walking in: ' || w.who)
   from (values (1, 'CF164 verify', 'not verified'), (5, 'CF164 verify', 'the co-host, not verified'),
