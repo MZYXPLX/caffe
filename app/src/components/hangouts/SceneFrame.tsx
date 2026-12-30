@@ -1,0 +1,104 @@
+// A screen that is one scene (21.35 to 21.38, 21.42): the street behind it, the words under who stands
+// there, and the buttons at the bottom. Where the words and the buttons need more room, the scene goes up
+// and gets smaller; with the largest text the whole screen scrolls, the scene with it.
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { colors, screenGutter, space, tapTarget } from '../../theme';
+import { useSpaceAbove } from '../SampleDataFrame';
+import { ScreenScroll } from '../ScreenScroll';
+import { useTextScale } from '../ui/textScale';
+import { HANGOUT_SCENE, HangoutScene, sceneGround, type HangoutSceneProps } from './now/HangoutScene';
+
+/** From where the bubbles point to the first line of the words, on the boards without a café. */
+const STREET_WORDS = 98;
+/** Under the top row, the least that is kept for the scene. */
+const LOWEST = 120;
+/** A screen as tall as the boards has room for them as they are drawn. */
+const BOARD_HEIGHT = 800;
+
+export function SceneFrame({
+  scene,
+  top,
+  note,
+  children,
+  foot,
+  testID,
+}: {
+  scene: Omit<HangoutSceneProps, 'ground'>;
+  top: ReactNode;
+  /** Under the top row: that this may be old. */
+  note?: ReactNode;
+  /** The words, in the middle of the screen. */
+  children: ReactNode;
+  foot: ReactNode;
+  testID: string;
+}) {
+  const insets = useSafeAreaInsets();
+  const { width, height: whole } = useWindowDimensions();
+  const height = whole - useSpaceAbove();
+  const [words, setWords] = useState(0);
+  const [feet, setFeet] = useState(0);
+  const [noted, setNoted] = useState(0);
+  const under = Math.round(((scene.cafe ? HANGOUT_SCENE.words : STREET_WORDS) * width) / 390);
+  const end = insets.bottom + space[4];
+  const measured = words > 0 && feet > 0;
+  const drawn = sceneGround(width) + under;
+  const least = insets.top + tapTarget.regular + LOWEST;
+  const from = measured
+    ? Math.max(least, Math.min(drawn, height - end - feet - space[4] - words))
+    : drawn;
+  // Only a screen that may have to move it waits, so that the scene never starts in one place and jumps.
+  const roomy = useTextScale() <= 1 && height >= BOARD_HEIGHT;
+  return (
+    <View style={styles.screen} testID={testID}>
+      <ScreenScroll contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
+        {measured || roomy ? <HangoutScene {...scene} ground={from - under} /> : null}
+        {top}
+        {note ? (
+          <View
+            style={{ paddingHorizontal: screenGutter(width) }}
+            onLayout={({ nativeEvent }) => setNoted(Math.round(nativeEvent.layout.height))}
+          >
+            {note}
+          </View>
+        ) : null}
+        <View
+          pointerEvents="box-none"
+          style={[styles.body, { paddingHorizontal: screenGutter(width), paddingBottom: end }]}
+        >
+          <View
+            style={[
+              styles.words,
+              {
+                marginTop: Math.max(
+                  space[4],
+                  from - insets.top - tapTarget.regular - (note ? noted : 0),
+                ),
+              },
+            ]}
+            onLayout={({ nativeEvent }) => setWords(Math.round(nativeEvent.layout.height))}
+            testID={`${testID}-words`}
+          >
+            {children}
+          </View>
+          <View
+            style={styles.foot}
+            onLayout={({ nativeEvent }) => setFeet(Math.round(nativeEvent.layout.height))}
+          >
+            {foot}
+          </View>
+        </View>
+      </ScreenScroll>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  content: { flexGrow: 1 },
+  body: { flexGrow: 1, justifyContent: 'space-between', gap: space[4] },
+  words: { gap: 6, alignItems: 'center' },
+  foot: { gap: space[1] },
+});

@@ -1,23 +1,31 @@
-// The place and the time of a hangout, fixed over its chat (21.14), with Route for a café.
-// With large text it is one row that opens the hangout, so that the messages and the field keep room.
-// A hangout that is over has no place any more, and no bar.
-import { ChevronRight, MapPin } from 'lucide-react-native';
+// The place and the time of a hangout, fixed over its chat (21.14, 21.39): the café as the map draws it,
+// and Route for whoever still has to get there. With large text it is one row that opens the hangout, so
+// that the messages and the field keep room. One that was on and is over has no place any more: the line
+// then says how long the chat stays open.
+import { Clock, MapPin } from 'lucide-react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { dataNow, type HangoutCafe, type HangoutPage } from '../../data';
-import { hangoutArea, hangoutWhen } from '../../lib/hangouts';
-import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { hangoutArea } from '../../lib/hangouts';
+import { borderWidth, colors, screenGutter, space, tapTarget } from '../../theme';
 import { asOfText } from '../states';
-import { Icon, PressableScale, Text, useLargeText } from '../ui';
+import { CafeIcon, Icon, PressableScale, Text, useLargeText } from '../ui';
+import { chatCloses, useHangoutCafe, whenText } from './onNow';
 import { RowAction } from './parts';
+
+/** As wide as on the board. */
+const CAFE = 52;
 
 export function HangoutBar({
   page,
+  over,
   asOf,
   onOpen,
   onRoute,
 }: {
   page: HangoutPage;
+  /** It was on, and is over: by the server, or by the phone's clock. */
+  over: boolean;
   /** It may be old: when it was read. */
   asOf?: number;
   onOpen: () => void;
@@ -25,12 +33,22 @@ export function HangoutBar({
 }) {
   const large = useLargeText();
   const { width } = useWindowDimensions();
-  const { place } = page;
+  const place = over ? null : page.place;
+  const { cafe, tone } = useHangoutCafe(place ?? undefined);
   const now = dataNow();
-  const when = hangoutWhen(page, now);
-  const where =
-    place && `${place.kind === 'cafe' ? place.cafe.name : place.name}, ${hangoutArea(page)}`;
-  const old = asOf === undefined ? null : `As of ${asOfText(asOf, now)}`;
+  const old = asOf === undefined || over ? null : `As of ${asOfText(asOf, now)}`;
+  const closes = chatCloses(page.startsAt, now);
+  const when = over
+    ? closes && `The chat stays open until ${closes}`
+    : whenText(page, now);
+  const where = over
+    ? 'This hangout is over'
+    : place?.kind === 'cafe'
+      ? `${place.cafe.name}, ${place.cafe.area || hangoutArea(page)}`
+      : place && `${place.name}, ${hangoutArea(page)}`;
+  // Who started one that is on is there already.
+  const route = place?.kind === 'cafe' && !(page.now && page.mine === 'starter') ? place.cafe : null;
+  const [first, second] = where ? [where, [when, old]] : [when, [old]];
   return (
     <View style={[styles.bar, { marginHorizontal: screenGutter(width) }]}>
       <PressableScale
@@ -40,26 +58,27 @@ export function HangoutBar({
         style={styles.words}
         testID="chat-hangout"
       >
-        <Icon icon={MapPin} size="inline" />
+        {large ? null : cafe ? (
+          <CafeIcon cafe={cafe} width={CAFE} tone={tone} />
+        ) : (
+          <Icon icon={over ? Clock : MapPin} size="inline" />
+        )}
         <View style={styles.flex}>
           <Text weight="semibold" numberOfLines={large ? 1 : 2}>
-            {large ? 'Where and when' : (where ?? when)}
+            {large && !over ? 'Where and when' : first}
           </Text>
-          {large ? null : (
-            <Text variant="label" color="textMuted" tabular numberOfLines={1}>
-              {[where ? when : null, old].filter(Boolean).join(' · ')}
+          {large && !over ? null : (
+            <Text variant="small" color="textMuted" tabular numberOfLines={2}>
+              {second.filter(Boolean).join(' · ')}
             </Text>
           )}
         </View>
-        {place?.kind === 'cafe' ? null : (
-          <Icon icon={ChevronRight} size="inline" color="textMuted" />
-        )}
       </PressableScale>
-      {place?.kind === 'cafe' ? (
+      {route ? (
         <RowAction
           label="Route"
-          spoken={`Route to ${place.cafe.name} in Google Maps`}
-          onPress={() => onRoute(place.cafe)}
+          spoken={`Route to ${route.name} in Google Maps`}
+          onPress={() => onRoute(route)}
           testID="chat-route"
         />
       ) : null}
@@ -69,25 +88,21 @@ export function HangoutBar({
 
 const styles = StyleSheet.create({
   bar: {
-    marginTop: 14,
-    marginBottom: space[2],
-    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
-    borderRadius: radii.inner,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
+    borderBottomWidth: borderWidth.hairline,
+    borderBottomColor: colors.line,
   },
   words: {
     flex: 1,
     minWidth: 0,
     minHeight: tapTarget.regular,
-    paddingVertical: space[3],
+    paddingTop: space[2],
+    paddingBottom: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[3],
+    gap: 14,
   },
   flex: { flex: 1, minWidth: 0 },
 });

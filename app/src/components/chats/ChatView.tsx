@@ -50,7 +50,7 @@ import { useReduceMotion } from '../../lib/useReduceMotion';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ReadState } from '../account/parts';
 import { HangoutBar } from '../hangouts/HangoutBar';
-import { BlockTop } from '../map/BlockTop';
+import { useIsOver } from '../hangouts/onNow';
 import { ChatOutline } from '../outlines/chats';
 import { PageModal } from '../PageModal';
 import { useFriendsAtCafes } from '../friends/useFriendsAtCafes';
@@ -145,6 +145,7 @@ function Ready({
   // The chat of a hangout: where and when it is, and the ways out of it.
   const hangout = useHangoutPage(chat.hangoutId);
   const at = hangout.status === 'ready' ? hangout.data : null;
+  const over = useIsOver(at);
   const list = useRef<ChatHandle | null>(null);
   const messageList = useRef<MessageList['current']>(null!);
   const reduceMotion = useReduceMotion();
@@ -356,20 +357,21 @@ function Ready({
     typing.length > 0
       ? `${typing.join(' and ')} ${typing.length > 1 ? 'are' : 'is'} typing`
       : chat.kind === 'group'
-        ? whoText(chat.people, me)
+        ? whoText(chat.people, me, at?.mine === 'going' ? at.starter?.id : undefined)
         : cafe
           ? `At ${cafe.cafeName}`
           : null;
   const title = chatTitle(chat);
-  // Once it is over there is no place to say.
-  const bar = at && at.status !== 'cancelled' && at.status !== 'over' ? at : null;
+  // Once a planned one is over its chat is closed, and says so itself. One that was on leaves its chat open.
+  const bar = at && at.status !== 'cancelled' && !(over && (closed || !at.now)) ? at : null;
+  const ahead = !over && (at?.status === 'coming' || at?.status === 'on');
   const gutter = screenGutter(width);
 
   return (
     <View style={styles.screen} testID="chat">
-      {bar ? <BlockTop /> : null}
       <Top
         line={!bar}
+        group={chat.kind === 'group'}
         friend={chat.kind === 'friends' ? chat.person : null}
         title={title}
         under={under}
@@ -391,6 +393,7 @@ function Ready({
       {bar ? (
         <HangoutBar
           page={bar}
+          over={over}
           asOf={hangout.status === 'ready' ? hangout.asOf : undefined}
           onOpen={() => router.push(hangoutPath(bar.id) as Href)}
           onRoute={(cafe) =>
@@ -526,17 +529,17 @@ function Ready({
           )
         }
         hangout={
-          at
+          chat.hangoutId
             ? {
                 onLeave:
-                  at.mine === 'going' && (at.status === 'coming' || at.status === 'on')
+                  at?.mine === 'going' && ahead
                     ? () => {
                         setStep(null);
                         router.push(`${hangoutPath(at.id)}?ask=leave` as Href);
                       }
                     : null,
                 onRemove:
-                  at.mine === 'starter' && (at.status === 'coming' || at.status === 'on')
+                  at?.mine === 'starter' && ahead
                     ? () => {
                         setStep(null);
                         router.push(requestsPath(at.id) as Href);
@@ -544,7 +547,7 @@ function Ready({
                     : null,
                 onReport: () => {
                   setStep(null);
-                  router.push(reportPath(at.id) as Href);
+                  router.push(reportPath(chat.hangoutId!) as Href);
                 },
               }
             : undefined
@@ -580,6 +583,7 @@ const UNDER_SLOP = { top: 6, bottom: 24, right: 24 };
 
 function Top({
   line,
+  group,
   friend,
   title,
   under,
@@ -588,8 +592,10 @@ function Top({
   onTitle,
   onMore,
 }: {
-  /** A line under it. The card of a hangout is its edge already (21.14). */
+  /** A line under it. Where a hangout is has its own (21.14). */
   line: boolean;
+  /** The chat of a hangout: its menu has other things (21.43). */
+  group: boolean;
   /** The other one, in a chat with a friend: their picture leads to their page. */
   friend: FriendTag | null;
   title: string;
@@ -647,7 +653,7 @@ function Top({
       </View>
       <TopIcon
         icon={EllipsisVertical}
-        label="More: mute, delete, report or block"
+        label={group ? 'More: mute, report or leave' : 'More: mute, delete, report or block'}
         onPress={onMore}
         testID="chat-more"
       />

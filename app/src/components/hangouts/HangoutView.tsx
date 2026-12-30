@@ -36,7 +36,15 @@ import {
   Text,
   useLargeText,
 } from '../ui';
-import { HangoutFact, peopleText, PersonRow, SectionHead, styles as parts, Tag } from './parts';
+import {
+  HangoutFact,
+  peopleText,
+  PersonRow,
+  SectionHead,
+  styles as parts,
+  Tag,
+  VERIFY_ONCE,
+} from './parts';
 
 export type HangoutActions = {
   onBack: () => void;
@@ -251,9 +259,6 @@ export function HangoutView({
     </PeopleScreen>
   );
 }
-
-/** What the check is, in one line (21.42). */
-export const VERIFY_ONCE = 'Verify once, with a picture and a short video, to join.';
 
 const hiddenText = (starter: string | undefined) =>
   starter ? `You see the exact place once ${starter} accepts you.` : 'Only the area shows.';

@@ -21,9 +21,25 @@ export const chatTitle = (chat: Names): string =>
   chat.kind === 'group' ? (chat.title ?? 'Hangout') : (chat.person?.name ?? DELETED_ACCOUNT);
 
 /** "You, Bilal and Hira" (21.14). */
-export function whoText(people: readonly ChatPerson[], me: string | null): string {
-  const names = ['You', ...people.filter((p) => p.here && p.id !== me).map((p) => p.name)];
-  return names.length < 2 ? 'You' : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+export function whoText(
+  people: readonly ChatPerson[],
+  me: string | null,
+  /** Who started the hangout, where the person who reads did not: "Ayesha and you" (21.39). */
+  starter?: string,
+): string {
+  const others = people.filter((p) => p.here && p.id !== me);
+  const names = starter
+    ? [
+        ...others.filter((p) => p.id === starter),
+        ...others.filter((p) => p.id !== starter),
+        { name: 'you' },
+      ]
+    : [{ name: 'You' }, ...others];
+  if (names.length < 2) return 'You';
+  return `${names
+    .slice(0, -1)
+    .map((p) => p.name)
+    .join(', ')} and ${names.at(-1)!.name}`;
 }
 
 export const nameIn = (people: readonly FriendTag[], id: string | null): string =>

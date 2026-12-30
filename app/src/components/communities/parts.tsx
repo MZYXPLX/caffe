@@ -224,12 +224,15 @@ function StripPhoto({ photo, of }: { photo: CommunityPhoto; of: string }) {
 export function AskSheet({
   visible,
   title,
+  untitled = false,
   onClose,
   children,
   testID,
 }: {
   visible: boolean;
   title: string;
+  /** A few rows and nothing over them (21.43): the title is spoken and not drawn. */
+  untitled?: boolean;
   onClose: () => void;
   children: ReactNode;
   testID?: string;
@@ -265,9 +268,11 @@ export function AskSheet({
             bounces={false}
           >
             <View style={styles.handle} />
-            <Heading level="cafeName" accessibilityRole="header">
-              {title}
-            </Heading>
+            {untitled ? null : (
+              <Heading level="cafeName" accessibilityRole="header">
+                {title}
+              </Heading>
+            )}
             {children}
           </ScrollView>
         </View>

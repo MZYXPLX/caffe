@@ -81,14 +81,18 @@ export function Choice({
   onPress,
   disabled = false,
   divider = false,
+  danger = false,
   testID,
 }: {
-  icon: LucideIcon;
+  /** Left out: the words alone, as in the menu of a hangout's chat (21.43). */
+  icon?: LucideIcon;
   label: string;
   note?: string;
   onPress: () => void;
   disabled?: boolean;
   divider?: boolean;
+  /** It gives something up. */
+  danger?: boolean;
   testID: string;
 }) {
   return (
@@ -101,9 +105,11 @@ export function Choice({
       style={[styles.choice, divider ? styles.divider : null]}
       testID={testID}
     >
-      <Icon icon={icon} size="inline" />
+      {icon ? <Icon icon={icon} size="inline" /> : null}
       <View style={styles.flex}>
-        <Text weight="semibold">{label}</Text>
+        <Text weight={icon ? 'semibold' : 'regular'} color={danger ? 'danger' : 'text'}>
+          {label}
+        </Text>
         {note ? (
           <Text variant="label" color="textMuted">
             {note}
