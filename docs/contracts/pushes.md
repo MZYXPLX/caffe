@@ -98,7 +98,7 @@ Nothing about challenges or seasons is sent, listed or counted on the icon while
 
 `card_here` is "Juniper now has a punch card", with the brand's reward as its line, to everybody who asked for a card there. It opens the café (`{"screen": "cafe", "cafeId": "..."}`). A trigger on `cafes` sends it: never call it yourself (`supabase/README.md`, "Asking for a punch card, and giving one"). An app from before shows it with a bell, and a tap only marks it as read.
 
-`team` is for `private.tell_team`: something waits for the Commotion team.
+`team` is for `private.tell_team`: something waits for the Commotion team, or an event was posted at a café without a punch card (`posting-events.md`), where nothing waits.
 
 ## How it goes out
 

@@ -91,7 +91,7 @@ alter table public.event_rsvps disable trigger user;
 update public.event_rsvps set created_at = now() - interval '2 days', updated_at = now() - interval '2 days' where event_id = pg_temp.id('e1', 3);
 alter table public.event_rsvps enable trigger user;
 select private.tell_events_soon();
-select is(pg_temp.push(5), (select 'Quiet Readers, ' || split_part(private.when_text(e.starts_at), ', ', 2) || ' | Show your code at the counter.'
+select is(pg_temp.push(5), (select 'Quiet Readers, ' || split_part(private.when_text(e.starts_at), ', ', 2) || ' | You have a place at Tonight''s chapter.'
   from public.events e where e.id = pg_temp.id('e1', 3)), 'it starts soon');
 
 select pg_temp.act(2, format('select public.post_announcement(%L, %L)', pg_temp.id('a1', 1), 'We are at the back of Quiet Café 1.'));

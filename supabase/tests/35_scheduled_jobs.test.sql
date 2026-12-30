@@ -169,7 +169,7 @@ delete from public.notifications;
 
 select is(pg_temp.quarter(), 'all well', 'the 15-minute job goes well');
 select is(pg_temp.news(1), 'event | Job Readers at Job Café, '
-    || split_part(private.when_text(now() + interval '3 hours'), ', ', 2) || ' | Show your code at the counter. | event',
+    || split_part(private.when_text(now() + interval '3 hours'), ', ', 2) || ' | You have a place at Job event 1. | event',
   'a reminder 3 hours before');
 select is((select x.target ->> 'eventId' from public.notifications x where x.user_id = pg_temp.uid(1)),
   pg_temp.id('e1', 1)::text, 'it opens the event');
