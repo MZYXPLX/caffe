@@ -48,7 +48,7 @@ update public.users u set display_name = 'P' || lpad(n::text, 2, '0') || ' Examp
 create temp table shown as select pg_temp.code(1) as c;
 create temp table before as select k.* from private.friend_codes k join shown s on s.c = k.code;
 select is(pg_temp.look(2, pg_temp.code(1)),
-  '{"status": "person", "person": {"name": "P01", "initials": "PE", "photo": null}}'::jsonb, 'a first name, initials and a picture, and no id');
+  '{"status": "person", "person": {"name": "P01", "initials": "PE", "photo": null, "picture": null}}'::jsonb, 'a first name, initials and a picture, and no id');
 select is(pg_temp.look(2, 'https://thecommotion.app/f/' || pg_temp.code(1)) ->> 'status', 'person', 'the whole link works too, and so does looking again');
 select is((select count(*)::int from private.friends), 0, 'nobody is added');
 select is((select count(*)::int from private.friend_tries), 0, 'and nothing is counted');
@@ -69,7 +69,7 @@ select is(pg_temp.look(3, c), '{"status": "wrong_code"}'::jsonb, what) from (val
 select is(pg_temp.wrong(3), 6, 'and each of them counts, so the count does not say which it was either');
 select is(pg_temp.look(3, pg_temp.code(3)), '{"status": "yourself"}'::jsonb, 'their own');
 select is(pg_temp.look(6, pg_temp.code(3)),
-  '{"status": "you_blocked", "person": {"name": "P03", "initials": "PE", "photo": null}}'::jsonb, 'somebody they blocked themselves');
+  '{"status": "you_blocked", "person": {"name": "P03", "initials": "PE", "photo": null, "picture": null}}'::jsonb, 'somebody they blocked themselves');
 select is(pg_temp.wrong(6), 0, 'which is no wrong try');
 select is(pg_temp.act(3, format('select public.block_person(%L)', pg_temp.uid(6))), '', 'blocked both ways');
 select is(pg_temp.look(3, pg_temp.code(6)) ->> 'status', 'you_blocked', 'they hear of their own block only');
