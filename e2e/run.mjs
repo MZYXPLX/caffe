@@ -10,6 +10,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import { SILENT, silence } from './silence.mjs';
+
 const E2E = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.dirname(E2E);
 const APP = path.join(REPO, 'app');
@@ -410,34 +412,70 @@ async function install(apk, id, key, fresh, keep) {
   if (keep) adb('emu', 'avd', 'snapshot', 'save', SNAPSHOT);
 }
 
-/** One flow with Maestro. Returns its time and, when it failed, the step it failed on. */
-async function runFlow(file) {
+/** Maestro's own log of a run, wherever it put it. */
+function maestroLog(scratch) {
+  const file = fs.existsSync(scratch)
+    ? fs.readdirSync(scratch, { recursive: true }).find((one) => path.basename(one) === 'maestro.log')
+    : undefined;
+  return file ? path.join(scratch, file) : undefined;
+}
+
+/**
+ * One flow with Maestro. Returns its time and, when it failed, the step it failed on. A flow that went
+ * silent has `silent` as well: who had stopped answering (silence.mjs). `again`: its second run.
+ */
+async function runFlow(file, quiet, again = false) {
   const name = path.basename(file, '.yaml');
   const dir = path.join(OUT, 'fail', name);
-  fs.rmSync(dir, { recursive: true, force: true });
+  const quietDir = path.join(dir, again ? 'silent-again' : 'silent');
+  if (!again) fs.rmSync(dir, { recursive: true, force: true });
   const scratch = path.join(OUT, 'maestro', name);
   fs.rmSync(scratch, { recursive: true, force: true });
   tryAdb('logcat', '-c');
   const started = Date.now();
-  const { code, output } = await new Promise((resolve) => {
+  const { code, output, silent } = await new Promise((resolve) => {
     let text = '';
+    let last = Date.now();
+    let asked;
     const child = spawn(
       ...maestro(['--device', SERIAL, 'test', '--test-output-dir', scratch, '--debug-output', scratch, file]),
       { env, cwd: E2E, windowsHide: true, detached: !WINDOWS },
     );
-    child.stdout.on('data', (chunk) => (text += chunk));
-    child.stderr.on('data', (chunk) => (text += chunk));
-    const limit = setTimeout(() => {
-      text += '\nTimed out after 10 minutes.';
+    for (const from of [child.stdout, child.stderr]) {
+      from.on('data', (chunk) => {
+        text += chunk;
+        last = Date.now();
+      });
+    }
+    const closed = new Promise((done) => child.on('close', done));
+    const stop = async () => {
       try {
-        stopTree(child);
+        if (child.exitCode === null && child.signalCode === null) stopTree(child);
       } catch {
         // It stopped by itself just now.
       }
-    }, 10 * 60_000);
-    child.on('close', (status) => {
-      clearTimeout(limit);
-      resolve({ code: status, output: text });
+      await closed;
+    };
+    const ask = (alive) =>
+      quiet.ask(quietDir, { alive, stop, opened: /Launch app .*COMPLETED/.test(text) });
+    const watch = setInterval(() => {
+      if (asked) return;
+      if (Date.now() - started > 10 * 60_000) {
+        text += '\nTimed out after 10 minutes.';
+        void stop();
+      } else if (Date.now() - last > SILENT) {
+        text += `\nNothing more for ${SILENT / 1000} s.`;
+        asked = ask(true);
+      }
+    }, 1000);
+    void closed.then(async (status) => {
+      clearInterval(watch);
+      // Maestro that loses its driver ends without a word: no step says FAILED and no check was made.
+      if (!asked && status !== 0 && /> Flow /.test(text) && !/FAILED|Exception:|Timed out|is not connected/.test(text)) {
+        text += '\nMaestro stopped without a word.';
+        asked = ask(false);
+      }
+      resolve({ code: status, output: text, silent: await asked });
     });
   });
   const seconds = Math.round((Date.now() - started) / 1000);
@@ -446,20 +484,47 @@ async function runFlow(file) {
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => /WARNED$|^Looking again from the top.*(COMPLETED|FAILED)$/.test(line));
-  if (code === 0) {
+  const log = maestroLog(scratch);
+  if (log) {
+    fs.mkdirSync(path.join(OUT, 'logs'), { recursive: true });
+    fs.copyFileSync(log, path.join(OUT, 'logs', `${name}${again ? '-again' : ''}.log`));
+  }
+  if (code === 0 && !silent) {
     fs.rmSync(scratch, { recursive: true, force: true });
     return { name, seconds, passed: true, retried };
   }
   // Kept only for a failure: the picture, the app's log and Maestro's output.
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'maestro.txt'), output);
+  const to = silent ? quietDir : dir;
+  fs.writeFileSync(path.join(to, 'maestro.txt'), output);
+  if (log) fs.copyFileSync(log, path.join(to, 'maestro.log'));
+  // silence.mjs has the pictures and the logs of a silent one.
+  if (!silent) keepScreen(dir);
+  fs.rmSync(scratch, { recursive: true, force: true });
+  // The first step Maestro did not complete.
+  const lines = output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  // A step that failed says FAILED; a script that threw says Exception on its own line.
+  const at = lines.findIndex((line) => /FAILED$|Exception:/.test(line));
+  const found = at >= 0 ? lines.slice(at, at + 2).join(' ') : (lines.at(-1) ?? '');
+  // What it was doing when it went silent: the last line before the one that says so.
+  const doing = lines.filter((line) => /\.\.\.( COMPLETED)?$/.test(line)).at(-1) ?? 'its start';
+  const step = silent ? `silent at: ${doing} (${silent.words})` : found.slice(0, 200);
+  return { name, seconds, passed: false, step, retried, ...(silent && { silent: silent.app }) };
+}
+
+/** What a failure needs beside Maestro's words: the picture, the words on screen and the app's log. */
+function keepScreen(dir) {
   try {
+    fs.writeFileSync(
+      path.join(dir, 'logcat.txt'),
+      adb('logcat', '-d', '-v', 'brief', 'ReactNativeJS:V', 'AndroidRuntime:E', 'DEBUG:F', '*:S'),
+    );
     fs.writeFileSync(
       path.join(dir, 'screen.png'),
       run(ADB, ['-s', SERIAL, 'exec-out', 'screencap', '-p'], { encoding: 'buffer' }),
     );
     // What was on screen as words: cheaper to read than the picture.
-    const tree = run(...maestro(['--device', SERIAL, 'hierarchy', '--compact']));
+    const tree = run(...maestro(['--device', SERIAL, 'hierarchy', '--compact']), { timeout: 60_000 });
     fs.writeFileSync(
       path.join(dir, 'screen.txt'),
       [...tree.matchAll(/(?:resource-id|text|accessibilityText)=[^;"]+/g)]
@@ -467,20 +532,9 @@ async function runFlow(file) {
         .filter((word) => !word.includes('com.android.systemui'))
         .join('\n'),
     );
-    fs.writeFileSync(
-      path.join(dir, 'logcat.txt'),
-      adb('logcat', '-d', '-v', 'brief', 'ReactNativeJS:V', 'AndroidRuntime:E', 'DEBUG:F', '*:S'),
-    );
   } catch {
     // The emulator may be the thing that failed: Maestro's output is still there.
   }
-  fs.rmSync(scratch, { recursive: true, force: true });
-  // The first step Maestro did not complete.
-  const lines = output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  // A step that failed says FAILED; a script that threw says Exception on its own line.
-  const at = lines.findIndex((line) => /FAILED$|Exception:/.test(line));
-  const step = (at >= 0 ? lines.slice(at, at + 2).join(" ") : (lines.at(-1) ?? "")).slice(0, 200);
-  return { name, seconds, passed: false, step, retried };
 }
 
 const { values: options, positionals: wanted } = parseArgs({
@@ -564,12 +618,10 @@ async function main() {
   }
 
   need(ADB, EMULATOR, MAESTRO, java);
-  const flows = fs
-    .readdirSync(path.join(E2E, 'flows'))
-    .filter((file) => file.endsWith('.yaml'))
-    .filter((file) => !wanted.length || wanted.some((name) => file.includes(name)))
-    .sort()
-    .map((file) => path.join(E2E, 'flows', file));
+  const all = fs.readdirSync(path.join(E2E, 'flows')).filter((file) => file.endsWith('.yaml')).sort();
+  // In the order asked for, or by name.
+  const chosen = wanted.length ? wanted.flatMap((name) => all.filter((file) => file.includes(name))) : all;
+  const flows = [...new Set(chosen)].map((file) => path.join(E2E, 'flows', file));
   if (!flows.length) fail(`No flow matches ${wanted.join(', ')}.`);
 
   const started = Date.now();
@@ -585,23 +637,40 @@ async function main() {
     await install(apk, id, key, options.fresh || cold, !options.apk);
     console.log(`Ready after ${Math.round((Date.now() - started) / 1000)} s.`);
     if (options['install-only']) return;
+    const quiet = silence({ adb: ADB, serial: SERIAL, javaHome: JAVA_HOME, env, app: id, maestro });
     for (const flow of flows) {
-      let result = await runFlow(flow);
+      let result = await runFlow(flow, quiet);
       // Maestro now and then loses the device between flows. That alone is tried once more, and a
       // flow that then passes is reported as unsteady.
       if (!result.passed && /is not connected/.test(result.step)) {
         console.log(`      ${result.name}: the device was lost, trying once more.`);
         run(ADB, ['wait-for-device'], { timeout: 60_000 });
         const lost = result.step;
-        result = await runFlow(flow);
+        result = await runFlow(flow, quiet);
         result.retried.unshift(`Second try, after: ${lost}`);
+      }
+      // Silent: no check has failed. Unless the app itself was the one that froze or stopped, the flow
+      // runs once more on a clean phone, and the result says so. A check that failed is never repeated.
+      if (result.silent) {
+        const first = result;
+        console.log(`      ${first.name}: ${first.step}`);
+        const again = first.silent === 'fine' || first.silent === 'unknown';
+        const how = await quiet.restore();
+        console.log(`      ${first.name}: ${how}${again ? ', running it once more' : ', no second run'}.`);
+        if (again) {
+          result = await runFlow(flow, quiet, true);
+          if (result.silent) await quiet.restore();
+          result.retried.unshift(`Second run, after it went ${first.step}; ${how}`);
+          result.seconds += first.seconds;
+          result.second = true;
+        }
       }
       results.push(result);
       fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 1));
       for (const line of result.retried) console.log(`      ${result.name}: ${line}`);
       console.log(
-        `${result.passed ? 'PASS' : 'FAIL'}  ${result.name}  ${result.seconds} s` +
-          (result.passed ? '' : `  at: ${result.step}  (e2e/.out/fail/${result.name})`),
+        `${result.passed ? (result.second ? 'PASS after silence' : 'PASS') : 'FAIL'}  ${result.name}  ${result.seconds} s` +
+          (result.passed && !result.second ? '' : result.passed ? `  (e2e/.out/fail/${result.name}/silent)` : `  at: ${result.step}  (e2e/.out/fail/${result.name})`),
       );
     }
   } finally {

@@ -30,6 +30,8 @@ const SECONDS = {
 const USUAL = 150;
 /** Flow seconds one machine should have at most, while there are machines left to add. */
 const SHARE = 330;
+/** GitHub runs 20 machines at a time for the whole repository. */
+const MOST_TIMES = 15;
 
 /** Every flow that run.mjs can run: the .yaml files right in flows/. */
 const flowNames = () =>
@@ -52,6 +54,16 @@ function plan(most, wanted) {
   const none = wanted[0] === 'none';
   const chosen = names.filter((name) => !none && (!wanted.length || wanted.some((word) => `${name}.yaml`.includes(word))));
   if (!none && !chosen.length) throw new Error(`No flow matches ${wanted.join(', ')}.`);
+  // TIMES: the same flows on that many machines, to see whether they are steady. Each machine starts with
+  // another flow, as the first one meets a phone that has only just woken up.
+  const times = Number(process.env.TIMES || 1);
+  if (times > 1) {
+    const minutes = Math.max(30, Math.ceil(chosen.reduce((sum, name) => sum + seconds(name), 0) / 30));
+    return Array.from({ length: Math.min(times, MOST_TIMES) }, (_, i) => {
+      const from = i % chosen.length;
+      return { name: `flows ${i + 1}`, flows: [...chosen.slice(from), ...chosen.slice(0, from)].join(' '), minutes };
+    });
+  }
   const needed = Math.ceil(chosen.reduce((sum, name) => sum + seconds(name), 0) / SHARE);
   const shares = Array.from({ length: Math.min(most, needed, chosen.length) }, () => ({ flows: [], total: 0 }));
   for (const name of chosen.sort((a, b) => seconds(b) - seconds(a))) {
@@ -77,16 +89,22 @@ function summary(folder) {
   const found = fs.existsSync(folder)
     ? fs.readdirSync(folder, { recursive: true }).filter((file) => path.basename(file) === 'results.json')
     : [];
+  // Each machine's answers are in a folder with its name. Without one (a single download), by flow alone.
   const results = new Map(
-    found.flatMap((file) => JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8'))).map((one) => [one.name, one]),
+    found.flatMap((file) =>
+      JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8')).map((one) => {
+        const machine = file.match(/^results ([^\\/]+)/)?.[1];
+        return [machine ? `${machine}/${one.name}` : one.name, one];
+      }),
+    ),
   );
-  const count = { Passed: 0, Unsteady: 0, Failed: 0, 'Did not run': 0 };
+  const count = { Passed: 0, 'Silent, then passed': 0, Unsteady: 0, Failed: 0, 'Did not run': 0 };
   const lines = planned
     .sort((a, b) => a.name.localeCompare(b.name))
     .map(({ name, machine }) => {
-      const result = results.get(name);
+      const result = results.get(`${machine}/${name}`) ?? results.get(name);
       const second = result?.retried.some((line) => line.startsWith('Second try'));
-      const word = !result ? 'Did not run' : !result.passed ? 'Failed' : second ? 'Unsteady' : 'Passed';
+      const word = !result ? 'Did not run' : !result.passed ? 'Failed' : result.second ? 'Silent, then passed' : second ? 'Unsteady' : 'Passed';
       count[word] += 1;
       const notes = result ? [result.step, ...result.retried].filter(Boolean).map(cell).join('<br>') : `See the job "${machine}".`;
       const strong = word === 'Passed' ? word : `**${word}**`;
@@ -116,6 +134,9 @@ function summary(folder) {
       '|---|---|---|---|---|',
       ...lines,
       '',
+      ...(count['Silent, then passed']
+        ? ['Silent, then passed: Maestro stopped answering in the middle, no check had failed and the app was proven alive, so the flow ran once more. The proof is in the artifact "failed" of its machine, in the folder "silent".', '']
+        : []),
       'Unsteady: passed only at a second try. For a failure, download the artifact "failed" of its machine below: the picture, the words on screen and the logs (e2e/README.md, "Reading a failure").',
     ].join('\n'),
   );
