@@ -66,6 +66,8 @@ const base: PostInput = {
   endsAt: at(20, 0, 3),
   capacity: 12,
   audience: 'open',
+  approval: false,
+  walkIns: false,
   repeat: 'none',
   note: '',
   price: null,

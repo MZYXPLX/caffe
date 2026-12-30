@@ -98,6 +98,24 @@ describe('a kept copy', () => {
     expect(withoutPlaces({ list: [tab.onNow[0], tab.open[0]] }).list).toHaveLength(1);
   });
 
+  it('of the Communities tab has the day of an event and the city, also of the one on top', async () => {
+    await loadWorld();
+    const tab = (await simSource.communities.tab())!;
+    expect(tab.top).toMatchObject({ cafe: { name: 'Juniper' }, cafeHasCard: true });
+    const kept = withoutPlaces(tab);
+    const events = [kept.top!, ...kept.week];
+    expect(events).toHaveLength(tab.week.length + 1);
+    for (const event of events) {
+      expect(event).toMatchObject({ dayOnly: true, cafe: { name: 'Lahore', area: 'Lahore' } });
+      expect(event).not.toHaveProperty('cafeHasCard');
+      // Midnight in Lahore: the day without a time.
+      expect(event.startsAt).toMatch(/T19:00:00\.000Z$/);
+    }
+    // One with its café's name in its title is called after its community.
+    expect(events.map((e) => e.title)).toContain('An event by Night Sketch');
+    expect(JSON.stringify(events)).not.toMatch(/fernhouse|juniper|nightjar/i);
+  });
+
   it('never says that punches can still be shared, or with whom', () => {
     const order = { visitId: 'v', canShare: 3, friends: [{ id: 'hira', canReceive: true }] };
     const shown = { visitId: 'v', canShare: null, friends: [{ id: 'hira', canReceive: null }] };
