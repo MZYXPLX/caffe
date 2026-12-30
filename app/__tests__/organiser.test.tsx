@@ -120,7 +120,7 @@ describe('13.1 the community page with the organiser tools', () => {
     expect(screen.getByText(/86 members/)).toBeOnTheScreen();
     const tools = within(screen.getByTestId('organiser-tools'));
     for (const [label, pathname] of [
-      ['Post an event', '/organiser/[communityId]/propose'],
+      ['Post an event', '/organiser/[communityId]/post'],
       ['Edit page', '/organiser/[communityId]/edit'],
       ['Announce', '/organiser/[communityId]/announce'],
       ['Manage your events', '/organiser/[communityId]'],

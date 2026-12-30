@@ -259,7 +259,9 @@ export function CommunityPageView({
                     {`${authorOf(a)} · ${dayMonth(new Date(a.at))}`}
                   </Text>
                   {a.needsVerification ? (
-                    <Text color="textMuted">It says where an event is. Verify to read it.</Text>
+                    <Text color="textMuted">
+                      It says where or when an event is. Verify to read it.
+                    </Text>
                   ) : (
                     <Body>{a.text}</Body>
                   )}
