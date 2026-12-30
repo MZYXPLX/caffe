@@ -85,7 +85,7 @@ export type NearJson = {
   hangouts: (HangoutJson & { group: string | null })[];
   events: (Omit<NearEvent, 'community'> & {
     /** `mark`: where its picture is; null while it has none. */
-    community: { id: string; name: string; mark: unknown };
+    community: { id: string; name: string; mark: string | null };
   })[];
 };
 export type HangoutRequestsJson = {
@@ -157,7 +157,9 @@ export function hangoutPageOf(json: HangoutPageJson, linkOf: LinkOf = NO_LINKS):
   const inIt = json.mine.status === 'starter' || json.mine.status === 'going';
   return {
     ...hangoutOf(json, linkOf),
-    guests: (json.guests ?? []).map((p) => personOf(p, linkOf)),
+    // Who comes is for verified people: a friend who is not may know the café, and no more (flow 13).
+    guests:
+      json.button?.kind === 'verify' ? [] : (json.guests ?? []).map((p) => personOf(p, linkOf)),
     place: mayKnowWhere(json) && json.place ? placeOf(json.place) : null,
     chatId: (inIt && json.chat_id) || null,
   };
@@ -169,7 +171,8 @@ export const requestsOf = (
 ): HangoutRequests => ({
   id: json.id,
   title: json.title,
-  now: json.now ?? false,
+  // Left out, it shows by who waits: while it is on, that is only in one that is on now.
+  now: json.now ?? (json.status === 'on' && json.waiting.length > 0),
   status: json.status,
   until: json.until ?? null,
   people: json.people,

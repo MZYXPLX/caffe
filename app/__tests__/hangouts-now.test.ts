@@ -92,6 +92,7 @@ const NEW = {
   people: 3,
   womenOnly: false,
 };
+const MADE = 'hangout-new-one';
 const on = (world = here(), some: Partial<typeof NEW> = {}, at = NOW): World =>
   after(world, startNow(world, me, { ...NEW, ...some }, at));
 const left = (world: World, at = NOW): World => ({
@@ -105,7 +106,7 @@ const everything = (world: World, id: string, at = NOW) =>
   JSON.stringify([
     tabOf(world, id, at),
     nearOf(world, id, at),
-    hangoutPageFor(world, id, NEW.id, at),
+    hangoutPageFor(world, id, MADE, at),
     noticesOf(world, id, at),
     friendsAtCafesOf(world, id, at),
   ]);
@@ -175,6 +176,19 @@ describe('who sees what (flow 13)', () => {
     );
   });
 
+  it('says a planned one by its day to somebody who is not checked: nothing moves as it begins', () => {
+    const world = as(ready(), me, {});
+    const start = Date.parse(world.hangouts.hangouts.find((h) => h.id === WALK)!.startsAt);
+    const at = start + HOUR_MS;
+    expect(hangoutPageFor(world, me, WALK, at)).toMatchObject({
+      status: 'coming',
+      button: 'verify',
+    });
+    expect(nearOf(world, me, at).hangouts.map((h) => h.id)).toContain(WALK);
+    expect(hangoutPageFor(world, me, WALK, start + 12 * HOUR_MS)).toMatchObject({ status: 'over' });
+    expect(nearOf(ready(), me, at).hangouts.map((h) => h.id)).not.toContain(WALK);
+  });
+
   it.each([
     ['a verified man', man],
     ['somebody who is not checked', {}],
@@ -205,9 +219,9 @@ describe('who sees what (flow 13)', () => {
       'Model Town',
       'DHA Phase 5',
     ]);
-    // Two cafés: the city alone. And a small part of a big group: the group.
+    // Two cafés: the city alone. And "Gulberg" would say that it is in none of its big parts.
     expect(shownAreaOf('Garden Town')).toBeNull();
-    expect(shownAreaOf('Gulberg V')).toBe('Gulberg');
+    expect(shownAreaOf('Gulberg V')).toBeNull();
     expect(hangoutPageFor(ready(), me, DRAFTS, NOW)).toMatchObject({ area: null, city: 'Lahore' });
   });
 });
@@ -238,13 +252,13 @@ describe('the line above the map and its list (flow 3)', () => {
     let world = after(ready(), askHangout(ready(), me, WALK, NOW));
     expect(ids(world)).not.toContain(WALK);
     world = on(here());
-    expect(ids(world)).not.toContain(NEW.id);
-    expect(tabOf(world, me, NOW)).toMatchObject({ ownNow: NEW.id, own: null });
-    expect(tabOf(world, me, NOW).onNow[0]).toMatchObject({ id: NEW.id, where: 'Fernhouse' });
+    expect(ids(world)).not.toContain(MADE);
+    expect(tabOf(world, me, NOW)).toMatchObject({ ownNow: MADE, own: null });
+    expect(tabOf(world, me, NOW).onNow[0]).toMatchObject({ id: MADE, where: 'Fernhouse' });
     const h = world.hangouts.hangouts.at(-1)!;
     const full = { ...world.hangouts, hangouts: [{ ...h, guests: [OMAR_PAGE, BILAL_PAGE, me] }] };
     expect(nearOf({ ...world, hangouts: full }, MAHAM_PAGE, NOW).hangouts).not.toContainEqual(
-      expect.objectContaining({ id: NEW.id }),
+      expect.objectContaining({ id: MADE }),
     );
   });
 
@@ -276,7 +290,7 @@ describe('starting one now (flow 9)', () => {
     const later = NOW + 40 * MINUTE_MS;
     const world = on(here(), {}, later);
     const until = new Date(later + 2 * HOUR_MS).toISOString();
-    expect(hangoutPageFor(world, me, NEW.id, later)).toMatchObject({
+    expect(hangoutPageFor(world, me, MADE, later)).toMatchObject({
       now: true,
       status: 'on',
       mine: 'starter',
@@ -289,11 +303,11 @@ describe('starting one now (flow 9)', () => {
     });
     expect(checkInOf(world, me, later)).toMatchObject({
       until,
-      hangout: { id: NEW.id, title: NEW.title, waiting: 0 },
+      hangout: { id: MADE, title: NEW.title, waiting: 0 },
     });
     // A second try after a lost connection is the same one, and nobody is told twice.
     const again = startNow(world, me, NEW, later);
-    expect(again.result).toMatchObject({ ok: true, data: { id: NEW.id } });
+    expect(again.result).toMatchObject({ ok: true, data: { id: MADE } });
     expect({ ...world, ...again.patch }.inbox).toBe(world.inbox);
   });
 
@@ -312,7 +326,7 @@ describe('starting one now (flow 9)', () => {
     expect(refusal(on(), { id: 'second' })).toEqual({
       ok: false,
       reason: 'hangout_on',
-      hangoutId: NEW.id,
+      hangoutId: MADE,
     });
   });
 
@@ -325,7 +339,7 @@ describe('starting one now (flow 9)', () => {
       place: { kind: 'cafe', cafeId: 'juniper', name: 'Juniper', area: 'Gulberg III' },
     } as const;
     const both = on(here(after(ready(), startHangout(ready(), me, draft, NOW))));
-    expect(tabOf(both, me, NOW)).toMatchObject({ own: 'hangout-1', ownNow: NEW.id });
+    expect(tabOf(both, me, NOW)).toMatchObject({ own: 'hangout-1', ownNow: MADE });
     expect(startHangout(on(), me, draft, NOW).result).toMatchObject({ ok: true });
   });
 
@@ -336,7 +350,7 @@ describe('starting one now (flow 9)', () => {
       kind: 'friend_hangout',
       title: 'Ayesha started a hangout',
       body: 'Coffee and a chat, now at Fernhouse',
-      target: { screen: 'hangout', hangoutId: NEW.id },
+      target: { screen: 'hangout', hangoutId: MADE },
     });
     const sent = (w: World) => w.inbox.pushes.filter((p) => p.kind === 'friend_hangout').length;
     expect(sent(world)).toBeGreaterThan(0);
@@ -363,6 +377,15 @@ describe('starting one now (flow 9)', () => {
     const hiraNot = on(here(as(ready(), HIRA.id, {})), { womenOnly: true });
     expect(everything(hiraNot, HIRA.id)).not.toContain(NEW.title);
     expect(friendsSee(hiraNot, HIRA.id)).toBeNull();
+  });
+
+  it('of one for women keeps its longer end from friends who may not see it', () => {
+    const at = NOW + HOUR_MS;
+    const world = on(here(ready(), true), { womenOnly: true }, at);
+    const until = (ms: number) => ({ until: new Date(ms).toISOString() });
+    expect(friendsSee(world, HIRA.id, at)).toMatchObject(until(at + 2 * HOUR_MS));
+    expect(friendsSee(world, OMAR_PAGE, at)).toMatchObject(until(NOW + 2 * HOUR_MS));
+    expect(friendsSee(world, OMAR_PAGE, NOW + 2 * HOUR_MS)).toBeNull();
   });
 
   it('after "Not now" shows them to friends while it is on, and no longer', () => {
@@ -408,20 +431,20 @@ describe('asking and answering while it is on (flow 11)', () => {
   it('can come in until it ends, and the starter answers until then', () => {
     let world = on();
     const at = NOW + HOUR_MS;
-    world = after(world, askHangout(world, HIRA.id, NEW.id, at));
-    world = after(world, askHangout(world, BILAL_PAGE, NEW.id, at));
+    world = after(world, askHangout(world, HIRA.id, MADE, at));
+    world = after(world, askHangout(world, BILAL_PAGE, MADE, at));
     expect(checkInOf(world, me, at)?.hangout?.waiting).toBe(2);
-    expect(requestsFor(world, me, NEW.id, at)).toMatchObject({
+    expect(requestsFor(world, me, MADE, at)).toMatchObject({
       now: true,
       status: 'on',
       waiting: [{ id: HIRA.id }, { id: BILAL_PAGE }],
     });
-    world = after(world, answerRequest(world, me, NEW.id, HIRA.id, true, at));
-    expect(hangoutPageFor(world, me, NEW.id, at)).toMatchObject({ coming: ['Hira'], going: 1 });
-    expect(hangoutPageFor(world, HIRA.id, NEW.id, at)).toMatchObject({ coming: null });
+    world = after(world, answerRequest(world, me, MADE, HIRA.id, true, at));
+    expect(hangoutPageFor(world, me, MADE, at)).toMatchObject({ coming: ['Hira'], going: 1 });
+    expect(hangoutPageFor(world, HIRA.id, MADE, at)).toMatchObject({ coming: null });
     const end = NOW + 2 * HOUR_MS;
-    expect(askHangout(world, MAHAM_PAGE, NEW.id, end).result).toMatchObject({ reason: 'over' });
-    expect(answerRequest(world, me, NEW.id, BILAL_PAGE, true, end).result.ok).toBe(false);
+    expect(askHangout(world, MAHAM_PAGE, MADE, end).result).toMatchObject({ reason: 'over' });
+    expect(answerRequest(world, me, MADE, BILAL_PAGE, true, end).result.ok).toBe(false);
   });
 
   it('is told when somebody else took the last place at that moment', () => {
@@ -444,26 +467,25 @@ describe('asking and answering while it is on (flow 11)', () => {
 
   it('a block takes them out of one that is on, and the café with it', () => {
     let world = on();
-    world = after(world, askHangout(world, HIRA.id, NEW.id, NOW));
-    world = after(world, answerRequest(world, me, NEW.id, HIRA.id, true, NOW));
+    world = after(world, askHangout(world, HIRA.id, MADE, NOW));
+    world = after(world, answerRequest(world, me, MADE, HIRA.id, true, NOW));
     const blocked: World = {
       ...world,
       ...blockInHangouts(world, me, HIRA.id, NOW),
       pages: { ...world.pages, blocks: [{ by: me, id: HIRA.id }] },
     };
     expect(everything(blocked, HIRA.id)).not.toContain('Fernhouse');
-    expect(hangoutPageFor(blocked, HIRA.id, NEW.id, NOW)).toBeNull();
+    expect(hangoutPageFor(blocked, HIRA.id, MADE, NOW)).toBeNull();
     expect(friendsSee(blocked, HIRA.id)).toBeNull();
-    expect(hangoutPageFor(blocked, me, NEW.id, NOW)).toMatchObject({ going: 0 });
+    expect(hangoutPageFor(blocked, me, MADE, NOW)).toMatchObject({ going: 0 });
   });
 });
 
 describe('how it ends', () => {
   const withTwo = () => {
     let world = on();
-    for (const id of [BILAL_PAGE, HIRA.id])
-      world = after(world, askHangout(world, id, NEW.id, NOW));
-    return after(world, answerRequest(world, me, NEW.id, BILAL_PAGE, true, NOW));
+    for (const id of [BILAL_PAGE, HIRA.id]) world = after(world, askHangout(world, id, MADE, NOW));
+    return after(world, answerRequest(world, me, MADE, BILAL_PAGE, true, NOW));
   };
   const about = (world: World, id: string, at: number) =>
     noticesOf(world, id, at).filter((n) => n.kind === 'hangout' && /is over/.test(n.title));
@@ -473,13 +495,13 @@ describe('how it ends', () => {
     const end = NOW + 2 * HOUR_MS;
     expect(about(world, BILAL_PAGE, end)).toEqual([]);
     expect(everything(world, BILAL_PAGE, end)).not.toContain('Fernhouse');
-    expect(hangoutPageFor(world, BILAL_PAGE, NEW.id, end)).toMatchObject({
+    expect(hangoutPageFor(world, BILAL_PAGE, MADE, end)).toMatchObject({
       status: 'over',
       button: 'over',
       place: null,
       chatId: expect.any(String),
     });
-    expect(hangoutPageFor(world, me, NEW.id, end)).toMatchObject({ where: 'Fernhouse' });
+    expect(hangoutPageFor(world, me, MADE, end)).toMatchObject({ where: 'Fernhouse' });
     expect(tabOf(world, me, end)).toMatchObject({ ownNow: null });
     expect(checkInOf(world, me, end)).toBeNull();
   });
@@ -494,7 +516,7 @@ describe('how it ends', () => {
       expect(everything(world, id, at)).not.toContain('Fernhouse');
     }
     expect(checkInOf(world, me, at)).toBeNull();
-    const { chatId } = hangoutPageFor(world, BILAL_PAGE, NEW.id, at)!;
+    const { chatId } = hangoutPageFor(world, BILAL_PAGE, MADE, at)!;
     const chat = world.chats.chats.find((c) => c.id === chatId);
     expect(Date.parse(chat!.closesAt!)).toBe(NOW + 24 * HOUR_MS);
   });
@@ -504,11 +526,11 @@ describe('how it ends', () => {
     expect(checkIn(world, me, 'juniper', 'next', NOW).result).toEqual({
       ok: false,
       reason: 'hangout_on',
-      hangoutId: NEW.id,
+      hangoutId: MADE,
     });
     expect(checkIn(world, me, 'fernhouse', 'next', NOW).result).toMatchObject({
       ok: true,
-      checkIn: { id: HERE, hangout: { id: NEW.id } },
+      checkIn: { id: HERE, hangout: { id: MADE } },
     });
     expect(checkIn(world, me, 'juniper', 'next', NOW, true).result).toMatchObject({
       ok: true,

@@ -236,17 +236,14 @@ export function buttonOf(
 // The map and Home
 
 /**
- * The events behind the line above the map, for somebody who is not verified: the title and the day,
- * the soonest first. The café is for whoever words the area, and goes no further.
+ * The events behind the line above the map, for somebody who is not verified: the title, the day and the
+ * area, the soonest first.
  */
-export function nearEventsOf(
-  world: World,
-  now: number,
-): (Omit<NearEvent, 'area' | 'group'> & { cafeId: string })[] {
+export function nearEventsOf(world: World, now: number): Omit<NearEvent, 'group'>[] {
   const userId = userOf(world);
   const last = dayStart(now) + 7 * DAY_MS;
   return liveEvents(world.communities, now)
-    .filter((e) => msOf(e.endsAt) > now && msOf(e.startsAt) < last)
+    .filter((e) => msOf(e.startsAt) >= dayStart(now) && msOf(e.startsAt) < last)
     .sort((a, b) => msOf(a.startsAt) - msOf(b.startsAt))
     .flatMap((event) => {
       const community = communityOf(world.communities, event.communityId);
@@ -256,7 +253,7 @@ export function nearEventsOf(
           id: event.id,
           title: shownTitle(world, event),
           day: dayKey(msOf(event.startsAt)),
-          cafeId: event.cafeId,
+          area: shownArea(event.cafeId),
           community: { id: community.id, name: community.name, mark: false },
         },
       ];

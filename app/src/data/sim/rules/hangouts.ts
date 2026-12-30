@@ -28,6 +28,7 @@ import {
   type StartNow,
 } from '../../types/hangouts';
 import { areaGroup } from '../../../lib/areas';
+import { clock, shortDay } from '../../../lib/dates';
 import { CITY, CITY_CAFES, MET_PEOPLE } from '../../invented';
 import { nearEventsOf } from '../read/communities';
 import { cafeById } from '../read/view';
@@ -99,18 +100,21 @@ const placeText = (place: HangoutPlace | null) =>
 
 const ENOUGH_CAFES = 3;
 /**
- * What is said of where it is to people who may not know: the neighbourhood, its group where it has too
- * few cafés to hide one, or nothing but the city.
+ * What is said of where it is to people who may not know: the neighbourhood; the group where that has too
+ * few cafés to hide one, and so have others in it, enough of them together; or nothing but the city.
  */
 export function shownAreaOf(area: string | null): string | null {
   if (!area) return null;
+  const cafesIn = (one: string) => CITY_CAFES.filter((c) => c.area === one).length;
+  if (cafesIn(area) >= ENOUGH_CAFES) return area;
   const group = areaGroup(area);
-  const cafes = (inIt: (one: string) => boolean) => CITY_CAFES.filter((c) => inIt(c.area)).length;
-  if (cafes((one) => one === area) >= ENOUGH_CAFES) return area;
-  return cafes((one) => areaGroup(one) === group) >= ENOUGH_CAFES ? group : null;
+  const small = CITY_CAFES.filter(
+    (c) => areaGroup(c.area) === group && cafesIn(c.area) < ENOUGH_CAFES,
+  );
+  return small.length >= ENOUGH_CAFES ? group : null;
 }
 const areaOf = (place: SimHangoutPlace) =>
-  shownAreaOf(place.kind === 'elsewhere' ? place.area : (cafeById(place.cafeId)?.area ?? null));
+  place.kind === 'elsewhere' ? place.area : (cafeById(place.cafeId)?.area ?? null);
 const groupOf = (area: string | null) => area && areaGroup(area);
 
 export function personIn(world: World, id: string, now: number): HangoutPerson | null {
@@ -139,23 +143,30 @@ function buttonFor(
   return room(h) > 0 ? 'ask' : 'full';
 }
 
+const dayStatus = (h: SimHangout, now: number) =>
+  Date.parse(h.startsAt) >= dayStart(now) ? 'coming' : 'over';
+
 function hangoutFor(world: World, me: string, h: SimHangout, now: number): Hangout | null {
   const access = accessTo(world, me, h, now);
   if (!access) return null;
   const locked = access === 'locked';
   const mine = placeIn(h, me);
-  const status = statusOf(h, now);
+  const isOn = statusOf(h, now) === 'on';
+  // Only the day of a planned one is theirs to know, so it is over when the day is.
+  const status = locked && !h.now && !h.cancelledAt ? dayStatus(h, now) : statusOf(h, now);
+  const place = placeFor(world, h, me, now);
   return {
     id: h.id,
     title: h.title,
     locked,
     now: h.now !== null,
     status,
-    until: locked ? null : (h.now?.until ?? null),
-    where: placeText(placeFor(world, h, me, now)),
+    // Afterwards it can be the minute the starter left the café: for who was in it.
+    until: !locked && (isOn || isIn(h, me)) ? (h.now?.until ?? null) : null,
+    where: placeText(place),
     coming: mine === 'starter' ? peopleIn(world, h.guests, now).map((p) => p.name) : null,
     day: dayKey(Date.parse(h.startsAt)),
-    area: areaOf(h.place),
+    area: place ? areaOf(h.place) : shownAreaOf(areaOf(h.place)),
     city: CITY,
     startsAt: locked ? null : h.startsAt,
     womenOnly: locked ? false : h.womenOnly,
@@ -165,15 +176,21 @@ function hangoutFor(world: World, me: string, h: SimHangout, now: number): Hango
     starter: locked || !(isOpen(h, now) || isIn(h, me)) ? null : personIn(world, h.by, now),
     mine,
     waiting: mine === 'starter' ? h.waiting.length : null,
-    button: buttonFor(h, me, now, isVerified(world.verification, me)),
+    button:
+      locked && status === 'coming'
+        ? 'verify'
+        : buttonFor(h, me, now, isVerified(world.verification, me)),
   };
 }
 
 const soonestFirst = (world: World, now: number) =>
   allHangouts(world, now).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
-/** They could still join it. */
-const isForThem = (h: SimHangout, me: string, now: number) =>
-  placeIn(h, me) === 'none' && isOpen(h, now) && room(h) > 0;
+/** They could still join it, or could once they are checked: then a planned one stays for its day. */
+const isForThem = (world: World, h: SimHangout, me: string, now: number) => {
+  const byDay = !h.now && !h.cancelledAt && !isVerified(world.verification, me);
+  const stands = byDay ? dayStatus(h, now) === 'coming' : isOpen(h, now);
+  return placeIn(h, me) === 'none' && stands && room(h) > 0;
+};
 
 export function tabOf(world: World, me: string, now: number): HangoutsTab {
   if (world.chats.suspended[me]) {
@@ -190,7 +207,7 @@ export function tabOf(world: World, me: string, now: number): HangoutsTab {
     onNow: show([
       ...on.filter((h) => h.by === me),
       ...on.filter((h) => ['going', 'asked'].includes(placeIn(h, me))),
-      ...on.filter((h) => isForThem(h, me, now)),
+      ...on.filter((h) => isForThem(world, h, me, now)),
     ]),
     yours: show(
       all.filter((h) => {
@@ -201,7 +218,7 @@ export function tabOf(world: World, me: string, now: number): HangoutsTab {
           : mine === 'asked' && status === 'coming';
       }),
     ),
-    open: show(all.filter((h) => isForThem(h, me, now))),
+    open: show(all.filter((h) => isForThem(world, h, me, now))),
   };
 }
 
@@ -212,10 +229,14 @@ export function nearOf(world: World, me: string, now: number): NearHangouts {
     group,
     areas: areas.filter((area) => areaGroup(area) === group),
   }));
-  if (world.chats.suspended[me]) return { access: 'suspended', groups, hangouts: [], events: [] };
+  if (world.chats.suspended[me]) {
+    return { access: 'suspended', groups: [], hangouts: [], events: [] };
+  }
   const verified = isVerified(world.verification, me);
   const isThisWeek = (h: SimHangout) => Date.parse(h.startsAt) < dayStart(now) + 7 * DAY_MS;
-  const theirs = soonestFirst(world, now).filter((h) => isForThem(h, me, now) && isThisWeek(h));
+  const theirs = soonestFirst(world, now).filter(
+    (h) => isForThem(world, h, me, now) && isThisWeek(h),
+  );
   const events = verified ? [] : nearEventsOf(world, now);
   return {
     access: verified ? 'ok' : 'verify',
@@ -224,10 +245,10 @@ export function nearOf(world: World, me: string, now: number): NearHangouts {
       const shown = hangoutFor(world, me, h, now);
       return shown ? [{ ...shown, group: groupOf(shown.area) }] : [];
     }),
-    events: events.map(({ cafeId, ...event }) => {
-      const area = shownAreaOf(cafeById(cafeId)?.area ?? null);
-      return { ...event, area, group: groupOf(area) };
-    }),
+    events: events.map((event) => ({
+      ...event,
+      group: event.area === CITY ? null : groupOf(event.area),
+    })),
   };
 }
 
@@ -430,7 +451,7 @@ const TOLD_A_DAY = 3;
 /** Friends are told the café (flow 9): of one for women, only friends who are verified women. */
 function tellFriends(world: World, h: SimHangout, now: number): InboxPart {
   const today = world.hangouts.hangouts.filter(
-    (one) => one.by === h.by && one.now && Date.parse(one.startsAt) >= dayStart(now),
+    (one) => one.by === h.by && one.now && Date.parse(one.startsAt) > now - DAY_MS,
   );
   if (today.length >= TOLD_A_DAY || h.place.kind !== 'cafe') return world.inbox;
   const cafe = cafeById(h.place.cafeId)?.name;
@@ -461,8 +482,9 @@ export function startNow(
   start: StartNow,
   now: number,
 ): HangoutAct<HangoutPage> {
-  const again = hangoutById(world, start.id);
-  if (again) return again.by === me ? done(world, {}, me, again.id, now) : refuse('refused');
+  // As on the server, the hangout's own id is another than the one the phone made.
+  const id = `hangout-${start.id}`;
+  if (hangoutById(world, id)) return done(world, {}, me, id, now);
   const before = notYet(world, me);
   if (before) return refuse(before);
   const own = ownNowOf(world, me, now);
@@ -476,7 +498,7 @@ export function startNow(
   if (start.womenOnly && !isWoman(world, me)) return refuse('women');
   const until = iso(now + NOW_MS);
   const h: SimHangout = {
-    id: start.id,
+    id,
     by: me,
     title,
     startsAt: iso(now),
@@ -484,7 +506,7 @@ export function startNow(
     people: start.people,
     womenOnly: start.womenOnly,
     place: { kind: 'cafe', cafeId: here.cafeId },
-    chatId: `chat-${start.id}`,
+    chatId: `chat-${id}`,
     cancelledAt: null,
     guests: [],
     waiting: [],
@@ -504,6 +526,7 @@ export function endOwnNow(world: World, me: string, now: number): Partial<Patch>
   const h = ownNowOf(world, me, now);
   if (!h?.now) return {};
   const over = { ...h, now: { ...h.now, until: iso(now) } };
+  const closes = new Date(endOf(h));
   return {
     hangouts: withHangout(world, over),
     inbox: tell(
@@ -511,12 +534,15 @@ export function endOwnNow(world: World, me: string, now: number): Partial<Patch>
         world.inbox,
         h,
         h.guests,
-        { title: `${h.title} is over`, body: 'The chat stays open until tomorrow.' },
+        {
+          title: `${h.title} is over`,
+          body: `The chat stays open until ${shortDay(closes)}, ${clock(closes)}.`,
+        },
         now,
       ),
       h,
       h.waiting,
-      { title: `${h.title} is over`, body: 'You can look for another one.' },
+      { title: `${h.title} is over`, body: 'There are others in the app.' },
       now,
     ),
   };
