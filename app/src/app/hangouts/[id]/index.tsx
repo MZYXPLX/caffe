@@ -1,9 +1,12 @@
-// One hangout (21.6, 21.7, 21.9, 21.10), and the sheets that ask before leaving it (21.18) and before
+// One hangout (21.6, 21.7, 21.9, 21.10), one that is on now (21.35 to 21.38, 21.42), and the sheets that ask before leaving it (21.18) and before
 // cancelling it (21.17). A notice and a link open it too, also while signed out.
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { ownFace, PersonCircle } from '../../../components/friends/parts';
+import { HANGOUT_NOW_PATH } from '../../../lib/startingHangout';
+import { useHangoutCafe } from '../../../components/hangouts/onNow';
+import { NowPageView } from '../../../components/hangouts/NowPageView';
 import { HangoutView, styles } from '../../../components/hangouts/HangoutView';
 import { NoHangout, SureSheet } from '../../../components/hangouts/parts';
 import { useHangoutAct, useToHangouts } from '../../../components/hangouts/useHangoutAct';
@@ -52,6 +55,7 @@ export default function HangoutScreen() {
   const { act, busy, error, setError, first, sheets } = useHangoutAct();
   const [sheet, setSheet] = useState<Sheet>(ask ?? null);
   const page = loaded.status === 'ready' ? loaded.data : null;
+  const onMap = useHangoutCafe(page?.now ? page.place : undefined);
   // Who waits, by name, and only when somebody does.
   const requests = useHangoutRequests(page?.waiting ? id : null);
   const back = () => (router.canGoBack() ? router.back() : router.replace(HANGOUTS_PATH as Href));
@@ -72,43 +76,67 @@ export default function HangoutScreen() {
     );
   }
 
+  // Your own that is on has a screen of its own, with who asks and who comes (21.28).
+  if (page.now && page.mine === 'starter' && page.status === 'on') {
+    return <Redirect href={`${HANGOUT_NOW_PATH}?id=${encodeURIComponent(id)}` as Href} />;
+  }
+
   const open = (next: Sheet) => {
     setError(null);
     setSheet(next);
   };
-  const leaving = sheet === 'leave' && page.mine === 'going';
+  const leaving = sheet === 'leave' && page.mine === 'going' && page.status !== 'over';
   const cancelling = sheet === 'cancel' && page.mine === 'starter' && page.status === 'coming';
+  const outside = {
+    onBack: back,
+    onReport: () => router.push(reportPath(id) as Href),
+    onPerson: (person: string) => router.push(personPath(person, id) as Href),
+    onVerify: () => router.push(VERIFY),
+    onAsk: () => first(() => void act(() => hangoutsData().ask(id), nothing)),
+    onWithdraw: () => void act(() => hangoutsData().withdraw(id), nothing),
+    onChat: () => page.chatId && router.push(chatPath(page.chatId) as Href),
+    onRoute: () => {
+      if (page.place?.kind !== 'cafe') return;
+      void openWalkingDirections(page.place.cafe).then(
+        (opened) => !opened && setError('Google Maps did not open. Try again.'),
+      );
+    },
+  };
+  const check = mine.status === 'ready' ? (mine.data?.state ?? null) : null;
   const asked = requests.status === 'ready' ? requests.data?.waiting : null;
   return (
     <>
-      <HangoutView
-        loaded={loaded}
-        page={page}
-        now={dataNow()}
-        check={mine.status === 'ready' ? (mine.data?.state ?? null) : null}
-        waiting={asked ? asked.map((p) => p.name) : null}
-        you={<OwnCircle />}
-        one={one !== undefined && page.mine === 'starter' && page.status === 'coming'}
-        busy={busy}
-        error={leaving || cancelling ? null : error}
-        onBack={back}
-        onReport={() => router.push(reportPath(id) as Href)}
-        onPerson={(person) => router.push(personPath(person, id) as Href)}
-        onVerify={() => router.push(VERIFY)}
-        onAsk={() => first(() => void act(() => hangoutsData().ask(id), nothing))}
-        onWithdraw={() => void act(() => hangoutsData().withdraw(id), nothing)}
-        onLeave={() => open('leave')}
-        onChat={() => router.push(chatPath(page.chatId!) as Href)}
-        onRoute={() => {
-          if (page.place?.kind !== 'cafe') return;
-          void openWalkingDirections(page.place.cafe).then(
-            (opened) => !opened && setError('Google Maps did not open. Try again.'),
-          );
-        }}
-        onRequests={() => router.push(requestsPath(id) as Href)}
-        onChange={() => router.push(changePath(id) as Href)}
-        onCancel={() => open('cancel')}
-      />
+      {page.now ? (
+        <NowPageView
+          loaded={loaded}
+          page={page}
+          {...onMap}
+          now={dataNow()}
+          check={check}
+          busy={busy}
+          error={leaving ? null : error}
+          {...outside}
+          // Said once, and done: it can be asked for again.
+          onLeave={() => void act(() => hangoutsData().leave(id), toTab)}
+        />
+      ) : (
+        <HangoutView
+          loaded={loaded}
+          page={page}
+          now={dataNow()}
+          check={check}
+          waiting={asked ? asked.map((p) => p.name) : null}
+          you={<OwnCircle />}
+          one={one !== undefined && page.mine === 'starter' && page.status === 'coming'}
+          busy={busy}
+          error={leaving || cancelling ? null : error}
+          {...outside}
+          onLeave={() => open('leave')}
+          onRequests={() => router.push(requestsPath(id) as Href)}
+          onChange={() => router.push(changePath(id) as Href)}
+          onCancel={() => open('cancel')}
+        />
+      )}
       <SureSheet
         visible={leaving}
         testID="leave-hangout"

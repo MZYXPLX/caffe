@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { NoHangout, SureSheet } from '../../../components/hangouts/parts';
+import { whenText } from '../../../components/hangouts/onNow';
 import { RequestsView, styles } from '../../../components/hangouts/RequestsView';
 import { useHangoutAct } from '../../../components/hangouts/useHangoutAct';
 import { RequestsOutline } from '../../../components/outlines/hangouts';
@@ -21,7 +22,6 @@ import { chatPath } from '../../../lib/chats';
 import {
   changePath,
   HANGOUTS_PATH,
-  hangoutWhen,
   NOT_AVAILABLE,
   NOT_WAITING,
   personPath,
@@ -66,7 +66,7 @@ export default function RequestsScreen() {
       <RequestsView
         loaded={loaded}
         requests={requests}
-        when={page.status === 'ready' && page.data ? hangoutWhen(page.data, dataNow()) : null}
+        when={page.status === 'ready' && page.data ? whenText(page.data, dataNow()) : null}
         busy={busy}
         error={removing ? null : error}
         onBack={back}
