@@ -19,8 +19,8 @@ import { SavedLine } from '../states';
 import { Button, Heading, StatusCard, Text, useLargeText } from '../ui';
 import type { SceneBubble } from './now/HangoutScene';
 import { chatCloses, whenText } from './onNow';
-import { VERIFY_ONCE } from './parts';
-import { SceneFrame } from './SceneFrame';
+import { fullText, VERIFY_ONCE } from './parts';
+import { onStreet, SceneFrame } from './SceneFrame';
 
 export type NowPageActions = {
   onBack: () => void;
@@ -276,7 +276,7 @@ function In({
           variant="secondary"
           label="Open chat"
           onPress={act.onChat}
-          style={large ? undefined : styles.half}
+          style={[onStreet, large ? null : styles.half]}
           testID="hangout-chat"
         />
       </View>
@@ -335,11 +335,7 @@ function Outside({
       ) : button === 'ask' ? (
         <Button label="Ask to join" disabled={busy} onPress={act.onAsk} testID="hangout-ask" />
       ) : button === 'full' ? (
-        <StatusCard
-          title="This hangout is full"
-          note={`${people === null ? 'Every place is' : `All ${people} places are`} taken. If someone leaves, it opens again.`}
-          testID="hangout-is-full"
-        />
+        <StatusCard title="This hangout is full" note={fullText(people)} testID="hangout-is-full" />
       ) : (
         // Declined, or taken out: no reason, and no button.
         <StatusCard

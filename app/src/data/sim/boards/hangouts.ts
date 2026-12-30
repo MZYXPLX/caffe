@@ -48,14 +48,17 @@ const one = (id: string, how: (h: SimHangout, now: number) => Partial<SimHangout
   }));
 };
 
-/** A hangout of Ayesha's in three days, with its chat. */
+/** How many days until a Sunday that is still to come. */
+export const toSunday = (now: number) => 7 - new Date(now).getDay();
+
+/** A hangout of Ayesha's on Sunday, with its chat. */
 export const mine =
   (how: (now: number) => Partial<SimHangout> = () => ({})) =>
   async () => {
     await still();
     updateWorld((world) => {
       const now = worldNow(world);
-      const h = newHangout(MINE, AYESHA.id, daysAfter(now, 3, 17), {
+      const h = newHangout(MINE, AYESHA.id, daysAfter(now, toSunday(now), 17), {
         title: 'Coffee on Sunday',
         people: 3,
         place: { kind: 'cafe', cafeId: GROVE },

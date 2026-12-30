@@ -1,5 +1,6 @@
 // The Hangouts tab with nothing open (21.2): an empty street with the person's own bubble on it, and what a
-// hangout is. Where the words need more room the bubble goes up; with the largest text the page scrolls.
+// hangout is. The street goes on behind the button, down to the tabs. Where the words need more room the bubble
+// goes up; with the largest text the page scrolls, under a button that then stands on bg.
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +14,7 @@ import { HangoutScene } from './now/HangoutScene';
 /** The board, 390 wide: the first line of the words, how far over it the bubble points, and its height. */
 const BOARD = { words: 430, point: 116, bubble: 88 } as const;
 /** What the parts take at normal text, until they are measured. */
-const USUAL = { page: 684, head: 124, words: 126 };
+const USUAL = { page: 760, head: 120, words: 126, foot: 84 };
 /** A screen as tall as the board has room for it as it is drawn, so it need not wait to be measured. */
 const BOARD_HEIGHT = 800;
 
@@ -35,19 +36,20 @@ export function HangoutsEmpty({ head, foot }: { head: ReactNode; foot: ReactNode
   const least = size.head + space[2] + Math.round(BOARD.bubble * Math.min(1, scale)) + under;
   const from = Math.max(
     least,
-    Math.min(Math.round(BOARD.words * scale), size.page - size.words - space[4]),
+    Math.min(Math.round(BOARD.words * scale), size.page - size.foot - size.words - space[4]),
   );
+  const fits = from + size.words + space[4] <= size.page - size.foot;
   const roomy = useTextScale() <= 1 && height >= BOARD_HEIGHT;
-  const known = measured.page && measured.head && measured.words;
+  const known = measured.page && measured.head && measured.words && measured.foot;
   return (
     <View style={styles.screen}>
       <ScreenScroll
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: size.foot + space[4] }]}
         onLayout={measure('page')}
         testID="hangouts"
       >
         {known || roomy ? <HangoutScene cafe={null} people={YOU} ground={from - under} /> : null}
-        <View style={{ paddingTop: insets.top }} onLayout={measure('head')}>
+        <View style={[styles.head, { paddingTop: insets.top }]} onLayout={measure('head')}>
           {head}
         </View>
         <View
@@ -64,15 +66,31 @@ export function HangoutsEmpty({ head, foot }: { head: ReactNode; foot: ReactNode
           </Text>
         </View>
       </ScreenScroll>
-      <View style={[styles.foot, gutter]}>{foot}</View>
+      <View
+        style={[styles.foot, gutter, fits ? null : styles.solid]}
+        onLayout={measure('foot')}
+        testID="hangouts-foot"
+      >
+        {foot}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { flexGrow: 1, paddingBottom: space[4] },
+  content: { flexGrow: 1 },
+  head: { paddingBottom: space[1], backgroundColor: colors.bg },
   words: { gap: 6 },
   middle: { textAlign: 'center' },
-  foot: { paddingTop: space[2], paddingBottom: space[5], gap: space[2] },
+  foot: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingTop: space[2],
+    paddingBottom: space[5],
+    gap: space[2],
+  },
+  solid: { backgroundColor: colors.bg },
 });

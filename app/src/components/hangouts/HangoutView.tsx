@@ -37,6 +37,7 @@ import {
   useLargeText,
 } from '../ui';
 import {
+  fullText,
   HangoutFact,
   peopleText,
   PersonRow,
@@ -422,7 +423,7 @@ function State({ page, check, busy, ...act }: Foot & { check: MyVerification['st
       return (
         <StatusCard
           title="This hangout is full"
-          note={`${page.people === null ? 'Every place is' : `All ${page.people} places are`} taken. If someone leaves, it opens again.`}
+          note={fullText(page.people)}
           testID="hangout-is-full"
         />
       );
