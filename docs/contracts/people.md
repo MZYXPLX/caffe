@@ -4,7 +4,7 @@ The server half of the person page (boards 7.12 to 7.32) and of blocking and rep
 
 Everything here goes through functions. The tables are in the `private` schema and no client reads them. Every function of the app needs a signed-in person (`42501` otherwise) and returns JSON unless it says nothing.
 
-Friends can open each other's page (`docs/contracts/friends.md`). Until hangouts exist nobody else can: `person_page` gives `unavailable` for every other person.
+Friends can open each other's page (`docs/contracts/friends.md`). From a hangout, others can too: `hangouts.md`, "Who may open whose page". For everybody else `person_page` gives `unavailable`.
 
 ## Refusals
 
@@ -80,7 +80,7 @@ Somebody's page as the caller may see it. `state` says which board to show.
 | `coffee.new_this_month` | Those whose first visit was in this calendar month. |
 | `activities.events` | Events that are over where the person was scanned in or marked there by hand, and those they hosted, each once. |
 | `activities.events_hosted` | Events that took place of a community they were an organiser or co-host of when it ended. |
-| `activities.hangouts` | Hangouts they started or were going to when it began, and to which at least one person was accepted. One that was ended after it began counts. One that was cancelled before, or that the team ended, does not. |
+| `activities.hangouts` | Hangouts they started or were going to when it began, and to which at least one person was accepted. One that was ended after it began counts. One that was cancelled before, or that the team ended, does not. For one that was on now: everybody who was accepted, also when they left before the end. |
 | `activities.hangouts_hosted` | Those of them that they started. |
 
 - **When they move.** For the person, every number and the tick count up to yesterday in Lahore. **For everybody else they move once a week: they count up to the end of Sunday, from Monday at 6 in the morning.** So the page others read does not change while somebody is out, nor the day after. Whoever reads it every week learns that there was a visit in the week before, not on which day and not where; and a check-in with "Not now" is in it like any other visit.
