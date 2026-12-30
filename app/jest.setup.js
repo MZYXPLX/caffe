@@ -48,6 +48,7 @@ jest.mock('@shopify/react-native-skia', () => {
     Canvas: host('SkiaCanvas'),
     Group: host('SkiaGroup'),
     Picture: host('SkiaPicture'),
+    Image: host('SkiaImage'),
     Path: host('SkiaPath'),
     Oval: host('SkiaOval'),
     BlurMask: host('SkiaBlurMask'),

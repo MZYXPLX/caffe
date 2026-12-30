@@ -4,7 +4,7 @@
 // changes settle without a render loop.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef, Profiler } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 import {
   createGestureController,
   getByGestureTestId,
@@ -17,6 +17,8 @@ import {
   type MapRow,
   type ScrollMapHandle,
 } from '../src/components/map/ScrollMap';
+import { ROW } from '../src/lib/map/scroll';
+import { BAND, BAND_ABOVE, bandsOnScreen } from '../src/lib/map/streets';
 import { drawnStyle } from '../testing/screenJson';
 import { openBoard } from '../testing/world';
 
@@ -218,7 +220,12 @@ describe('a long map', () => {
   const map = createRef<ScrollMapHandle>();
   const nothing = () => {};
   const onFocus = jest.fn();
-  const longMap = (places: MapPlace[], rowOf = rows(), still = true) => (
+  const longMap = (
+    places: MapPlace[],
+    rowOf = rows(),
+    still = true,
+    startId: string | null = null,
+  ) => (
     <ScrollMap
       ref={map}
       cafes={places}
@@ -226,7 +233,7 @@ describe('a long map', () => {
       width={390}
       height={560}
       front={304}
-      startId={null}
+      startId={startId}
       reduceMotion={still}
       onFocus={onFocus}
       onOpen={nothing}
@@ -404,5 +411,59 @@ describe('a long map', () => {
     await view.rerender(longMap([{ id: '2000', shown: true }, ...cafes(1200)]));
     await act(async () => {});
     expect(focused()).toHaveAccessibleName('Café 0');
+  });
+
+  // The first start after an install: what is on screen comes first (5.13).
+  describe('its streets while it opens', () => {
+    /** The bands of streets drawn now, the nearest first. */
+    const streets = () => {
+      const layer = screen.getByTestId('map-streets-world', { includeHiddenElements: true });
+      const world = -Number(StyleSheet.flatten(layer.props.style).top);
+      return layer.children
+        .map((band) => {
+          if (typeof band === 'string') return NaN;
+          const top = Number(StyleSheet.flatten(band.props.style).top) - world;
+          return 0 - (top + BAND / 2 + BAND_ABOVE) / BAND;
+        })
+        .sort((a, b) => a - b);
+    };
+    const bandsAt = (front: number) => {
+      const [near, far] = bandsOnScreen(front, 560);
+      return from(near, far);
+    };
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('are the ones on screen, and the next ones once it has opened', async () => {
+      await render(longMap(cafes(28)));
+      expect(streets()).toEqual(bandsAt(304));
+      await act(async () => jest.advanceTimersByTime(1000));
+      expect(streets()).toEqual(from(-2, 3));
+    });
+
+    it('reach as far as one move goes, wherever the card or the sheet puts the front', async () => {
+      for (let place = 0; place < 9; place += 1) {
+        const view = await render(longMap(cafes(28), rows(), true, `${place}`));
+        for (const front of [200, 224, 304, 334]) {
+          for (const at of [place - 1, place, place + 1]) {
+            if (at >= 0)
+              expect(streets()).toEqual(expect.arrayContaining(bandsAt(front + at * ROW)));
+          }
+        }
+        await view.unmount();
+      }
+    });
+
+    it('are all there at once when a finger comes down or the map is sent somewhere', async () => {
+      const first = await render(longMap(cafes(28)));
+      const pan = createGestureController('scroll-map-pan');
+      await act(async () => pan.begin({ translationY: 0 }));
+      await act(async () => jest.advanceTimersByTime(16));
+      expect(streets()).toEqual(from(-2, 3));
+      await first.unmount();
+      await render(longMap(cafes(28)));
+      await goTo(2);
+      expect(streets()).toEqual(from(-2, 3));
+    });
   });
 });
