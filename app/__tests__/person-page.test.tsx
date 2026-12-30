@@ -1,10 +1,11 @@
-// The person page and your own page (7.12 to 7.32), and the steps for meeting people safely
+// The person page and your own page (7.12 to 7.34), and the steps for meeting people safely
 // (D117), through the real router on the simulated world.
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
+import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 
 import PersonScreen from '../src/app/person/[id]';
 import ReportScreen from '../src/app/person/[id]/report';
@@ -14,8 +15,10 @@ import AnswerScreen from '../src/app/profile/page/answer';
 import EditScreen from '../src/app/profile/page/edit';
 import PhotoScreen from '../src/app/profile/page/photo';
 import PromptScreen from '../src/app/profile/page/prompt';
+import { nearestReward } from '../src/components/people/OwnPageParts';
+import { nameSize } from '../src/components/people/PersonPageView';
 import { moved, placeAfter } from '../src/components/people/PhotoGrid';
-import { peopleData } from '../src/data';
+import { peopleData, type PagePhoto, type WalletCard } from '../src/data';
 import { AYESHA, OMAR_PAGE } from '../src/data/invented';
 import { MINE } from '../src/data/sim/boards/hangouts';
 import { SIM_MEETING_TERMS } from '../src/data/sim/rules/pages';
@@ -35,14 +38,21 @@ jest.mock('../src/lib/cropPhoto', () => ({
   cropPhoto: jest.fn(async () => ({ uri: 'data:image/jpeg;base64,AA==', bytes: null })),
 }));
 
+const mockPhone = { width: 390, height: 844, scale: 2, fontScale: 1 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => mockPhone,
+}));
+
 jest.setTimeout(30_000);
 
 const app = {
   _layout: () => <Stack screenOptions={{ headerShown: false, animation: 'none' }} />,
   index: () => <Text>Home screen</Text>,
+  home: () => <Text>Home screen</Text>,
   'person/[id]/index': PersonScreen,
   'person/[id]/report': ReportScreen,
-  'profile/index': () => <Text>Profile screen</Text>,
+  'profile/index': () => <Text>Settings screen</Text>,
   'profile/blocked': BlockedScreen,
   'profile/page/index': YourPageScreen,
   'profile/page/edit': EditScreen,
@@ -68,6 +78,23 @@ async function tap(testID: string) {
   await fireEvent.press(screen.getAllByTestId(testID).at(-1)!);
   await settle();
 }
+/** A finger that goes across a pile, or down an opened photo. */
+async function swipe(id: string, translationX: number, translationY = 0) {
+  const pan = createGestureController(id);
+  const still = { velocityX: 0, velocityY: 0 };
+  await act(async () => {
+    pan.begin({ translationX: 0, translationY: 0, ...still });
+    pan.activate({ translationX: 0, translationY: 0, ...still });
+    pan.update({ translationX, translationY, ...still });
+    pan.end({ translationX, translationY, ...still });
+  });
+  await settle();
+}
+/** The photos in a pile of your page, by the last figure of their ids. */
+const inPile = (pile: string) =>
+  mine()
+    .photos.filter((p) => p.pile === pile && !p.gone)
+    .map((p) => p.id.slice(-1));
 const pages = () => currentWorld()!.pages;
 const mine = () => pages().pages[AYESHA.id]!;
 const pick = (photo: { width: number; height: number }) =>
@@ -79,26 +106,125 @@ const pick = (photo: { width: number; height: number }) =>
 beforeEach(() => {
   forgetPageChanges();
   keepPicked(null);
+  Object.assign(mockPhone, { width: 390, height: 844, fontScale: 1 });
+  // An opened photo grows out of where its pile is on the screen.
+  jest
+    .requireActual<{ default: { measureInWindow: jest.Mock } }>(
+      '@react-native/jest-preset/jest/MockNativeMethods',
+    )
+    .default.measureInWindow.mockImplementation((at: (...box: number[]) => void) =>
+      at(120, 400, 240, 290),
+    );
 });
 
 describe("somebody's page", () => {
   it('shows their page, and never a phone number', async () => {
     await show('7.12 Person page');
     expect(screen.getByLabelText('Omar Farooq')).toBeOnTheScreen();
-    expect(screen.queryByTestId('page-season')).toBeNull();
-    expect(screen.getByText('You are both in Margin Notes')).toBeOnTheScreen();
-    expect(screen.getByLabelText('On Commotion since: June 2026')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Photo 6 of 6, placeholder')).toBeOnTheScreen();
-    expect(screen.queryByText(/\+92/)).toBeNull();
+    expect(screen.getByText('Gulberg, Lahore, since June 2026')).toBeOnTheScreen();
+    expect(screen.getByLabelText('71 visits')).toBeOnTheScreen();
+    expect(screen.getByLabelText('11 cafés, 4 new this month')).toBeOnTheScreen();
+    expect(screen.getByLabelText('14 events, hosted 6 of them')).toBeOnTheScreen();
+    expect(screen.getByLabelText('9 hangouts, hosted 7 of them')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(/^Margin Notes\. .*You are in it too\. 8 events$/),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/\+92|XP|season|\brank/i)).toBeNull();
+    // What only its owner sees.
+    expect(screen.queryByText('Only you')).toBeNull();
+    expect(screen.queryByText('Add a photo')).toBeNull();
+    expect(screen.queryByTestId('nearest-reward')).toBeNull();
+  });
+
+  it('puts one answer under the name, one under Coffee and one under Activities', async () => {
+    await show('7.12 Person page');
+    const order = screen
+      .getAllByTestId(/^(page-prompt-.+|pile-(Coffee|Activities))$/)
+      .map((one) => one.props.testID as string);
+    expect(order).toEqual([
+      'page-prompt-talk_about',
+      'pile-Coffee',
+      'page-prompt-usual_order',
+      'pile-Activities',
+      'page-prompt-come_along',
+    ]);
   });
 
   it('leaves out what was not added, and shows initials with no photo', async () => {
     await show('7.13 Person page, little added');
     expect(screen.queryByTestId('page-tick')).toBeNull();
-    expect(screen.queryByText('Communities')).toBeNull();
-    expect(screen.queryByText('Not ranked yet')).toBeNull();
+    expect(screen.queryByTestId('page-communities')).toBeNull();
+    expect(screen.queryByTestId('pile-Coffee')).toBeNull();
+    expect(screen.queryByText(/new this month|hosted/)).toBeNull();
+    expect(screen.getByLabelText('0 visits')).toBeOnTheScreen();
+    expect(screen.getByLabelText('1 hangout')).toBeOnTheScreen();
     await show('7.14 Person page, no photo');
+    expect(screen.getByLabelText('No profile picture')).toBeOnTheScreen();
     expect(screen.getByText('MI', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.queryByTestId(/^pile-(Coffee|Activities)$/)).toBeNull();
+  });
+
+  it('swipes a pile round, and springs the only photo back', async () => {
+    await show('7.12 Person page');
+    const pile = (id: string) => screen.getByTestId(id).props.accessibilityLabel as string;
+    await swipe('pile-pan-Coffee', 20);
+    expect(pile('pile-Coffee')).toMatch(/^Coffee photos, 1 of 3/);
+    await swipe('pile-pan-Coffee', -80);
+    expect(pile('pile-Coffee')).toMatch(/^Coffee photos, 2 of 3/);
+    expect(pile('pile-Activities')).toMatch(/^Activities photos, 1 of 3/);
+    await fireEvent(screen.getByTestId('pile-Coffee'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'previous' },
+    });
+    expect(pile('pile-Coffee')).toMatch(/^Coffee photos, 1 of 3/);
+    await show('7.12 Person page, one photo in one pile');
+    await swipe('pile-pan-Coffee', -200);
+    expect(pile('pile-Coffee')).toMatch(/^Coffee photos, 1 of 1/);
+    expect(screen.queryByTestId('pile-Activities')).toBeNull();
+  });
+
+  it('opens the photo in front, goes on to the next, and puts it back', async () => {
+    await show('7.12 Person page');
+    await tap('pile-Coffee');
+    expect(screen.getByTestId('viewer-count')).toHaveTextContent('1 of 3');
+    await swipe('viewer-pan', 120);
+    expect(screen.getByTestId('viewer-count')).toHaveTextContent('2 of 3');
+    await swipe('viewer-pan', 0, 40);
+    expect(screen.getByTestId('photo-viewer')).toBeOnTheScreen();
+    await swipe('viewer-pan', 0, 160);
+    expect(screen.queryByTestId('photo-viewer')).toBeNull();
+    // It stays in front in its pile.
+    expect(screen.getByTestId('pile-Coffee')).toHaveProp(
+      'accessibilityLabel',
+      'Coffee photos, 2 of 3, placeholder. Open',
+    );
+    for (const way of ['viewer-close', 'viewer-outside']) {
+      await tap('pile-Activities');
+      await tap(way);
+      expect(screen.queryByTestId('photo-viewer')).toBeNull();
+    }
+  });
+
+  it('reports the photo that is open, already picked', async () => {
+    await show('7.12 Person page');
+    await swipe('pile-pan-Activities', 80);
+    await tap('pile-Activities');
+    await tap('viewer-report');
+    expect(screen.queryByTestId('photo-viewer')).toBeNull();
+    expect(screen.getByTestId('which-photo-activities-2')).toBeChecked();
+    await tap('report-send');
+    expect(pages().reports[0]!.target).toEqual({ kind: 'photo', id: `${OMAR_PAGE}-photo-5` });
+  });
+
+  it.each([
+    { width: 360, height: 640, fontScale: 1 },
+    { width: 360, height: 640, fontScale: 2 },
+  ])('shows all of it at $width wide, text at $fontScale', async (phone) => {
+    Object.assign(mockPhone, phone);
+    await show('7.12 Person page');
+    expect(screen.getByLabelText('Omar Farooq')).toBeOnTheScreen();
+    expect(screen.getByLabelText('11 cafés, 4 new this month')).toBeOnTheScreen();
+    await tap('pile-Activities');
+    expect(screen.getByTestId('viewer-count')).toHaveTextContent('1 of 3');
   });
 
   it('says what the tick means for four seconds', async () => {
@@ -118,13 +244,14 @@ describe("somebody's page", () => {
     await show('7.30 Person page, no internet');
     expect(screen.getByTestId('try-again')).toBeOnTheScreen();
     expect(screen.queryByTestId('my-code')).toBeNull();
+    expect(screen.queryByTestId('page-photo')).toBeNull();
   });
 
   it('answers a request from the page', async () => {
     await show('7.15 Person page, your hangout is full');
     expect(screen.getByTestId('ask-accept')).toBeDisabled();
     await show('7.15 Person page, request withdrawn');
-    expect(screen.getByText('Omar is not waiting for an answer any more')).toBeOnTheScreen();
+    expect(screen.getByText('Omar withdrew the request')).toBeOnTheScreen();
     expect(screen.queryByTestId('ask-accept')).toBeNull();
     await show('7.15 Person page, from Requests');
     await tap('ask-accept');
@@ -160,7 +287,8 @@ describe("somebody's page", () => {
 
   it('reports a photo, then offers to hide them', async () => {
     await show('7.20 Report a person or a photo');
-    await tap('which-photo-3');
+    await tap('report-photo');
+    await tap('which-photo-coffee-3');
     await tap('reason-3');
     await tap('report-send');
     expect(pages().reports[0]).toMatchObject({
@@ -171,14 +299,27 @@ describe("somebody's page", () => {
     await tap('report-hide');
     expect(pages().hidden[AYESHA.id]).toEqual([OMAR_PAGE]);
   });
+
+  it('reports a profile picture as the person, and says which photo it is', async () => {
+    await show('7.20 Report a person or a photo');
+    await tap('report-photo');
+    expect(screen.getByTestId('which-picture')).toBeChecked();
+    await tap('report-send');
+    expect(pages().reports[0]).toMatchObject({
+      target: { kind: 'person', id: OMAR_PAGE },
+      note: 'The profile picture.',
+    });
+  });
 });
 
 describe('your own page', () => {
   it('offers what is left to add, and asks for the terms before a photo', async () => {
     await show('7.27 Your page, first visit');
-    expect(screen.getByTestId('to-add-prompt')).toBeOnTheScreen();
+    for (const row of ['to-add-friend', 'to-add-prompt', 'to-add-community'])
+      expect(screen.getByTestId(row)).toBeOnTheScreen();
     pick({ width: 1200, height: 1600 });
-    await tap('to-add-photo');
+    // A black frame of the second pile.
+    await tap('pile-Activities');
     expect(screen.getByText('Before you meet people')).toBeOnTheScreen();
     // No box: the line at the button is the confirmation (D120).
     expect(screen.queryByRole('checkbox')).toBeNull();
@@ -186,8 +327,45 @@ describe('your own page', () => {
     await tap('meeting-terms-accept');
     expect(Object.values(pages().terms)).toEqual([SIM_MEETING_TERMS]);
     expect(screen.getByTestId('photo-frame')).toBeOnTheScreen();
+    expect(screen.getByTestId('photo-pile-activities')).toBeSelected();
     await tap('photo-use');
-    expect(screen.queryByTestId('to-add-photo')).toBeNull();
+    expect(screen.getByTestId('pile-Activities')).toHaveProp(
+      'accessibilityLabel',
+      expect.stringMatching(/^Activities photos, 1 of 1/),
+    );
+    expect(screen.getByTestId('pile-Coffee')).toHaveProp(
+      'accessibilityLabel',
+      'Coffee photos. Add a photo',
+    );
+  });
+
+  it('has the parts only you see, Edit and the gear', async () => {
+    await show('7.22 Your page, as others see it');
+    expect(screen.getByTestId('profile-friends')).toHaveProp(
+      'accessibilityLabel',
+      expect.stringMatching(/^Friends\. .*Only you see this$/),
+    );
+    expect(screen.getByTestId('nearest-reward')).toBeOnTheScreen();
+    expect(screen.queryByText(/XP|season|\brank/i)).toBeNull();
+    // Nobody reports their own photo.
+    await tap('pile-Coffee');
+    expect(screen.queryByTestId('viewer-report')).toBeNull();
+    await tap('viewer-close');
+    await tap('your-page-edit');
+    expect(screen.getByTestId('edit-page')).toBeOnTheScreen();
+    await show('7.22 Your page, as others see it');
+    await tap('your-page-settings');
+    expect(screen.getByText('Settings screen')).toBeOnTheScreen();
+  });
+
+  it('puts a photo in the other pile when its own is full', async () => {
+    await show('7.26 Add a photo, Coffee is full');
+    expect(screen.getByTestId('photo-pile-coffee')).toBeDisabled();
+    expect(screen.getByTestId('photo-pile-activities')).toBeSelected();
+    await tap('photo-use');
+    await settle();
+    expect(inPile('activities')).toHaveLength(2);
+    expect(inPile('coffee')).toHaveLength(3);
   });
 
   it('refuses a photo that is too small', async () => {
@@ -200,22 +378,31 @@ describe('your own page', () => {
 
   it('removes a photo with Undo, and moves one for a screen reader', async () => {
     await show('7.23 Edit your page');
-    await tap('remove-photo-1');
-    expect(mine().photos.filter((p) => !p.gone)).toHaveLength(2);
+    await tap('remove-photo-coffee-1');
+    expect(inPile('coffee')).toEqual(['2']);
     await tap('undo');
-    expect(mine().photos.filter((p) => !p.gone)).toHaveLength(3);
-    await fireEvent(screen.getByTestId('edit-photo-1'), 'accessibilityAction', {
-      nativeEvent: { actionName: 'later' },
-    });
-    await settle();
-    expect(mine().photos.map((p) => p.id.slice(-1))).toEqual(['2', '1', '3']);
+    expect(inPile('coffee')).toEqual(['1', '2']);
+    const move = async (id: string, actionName: string) => {
+      await fireEvent(screen.getByTestId(id), 'accessibilityAction', {
+        nativeEvent: { actionName },
+      });
+      await settle();
+    };
+    await move('edit-photo-coffee-1', 'later');
+    expect(inPile('coffee')).toEqual(['2', '1']);
+    await move('edit-photo-coffee-1', 'other');
+    expect([inPile('coffee'), inPile('activities')]).toEqual([['1'], ['3', '2']]);
     await tap('audience-hangouts');
     expect(mine().audience).toBe('hangouts');
   });
 
   it('takes the ways to add away when the page is full', async () => {
     await show('7.23 Edit your page, nothing left to add');
-    expect(screen.queryByTestId('photo-add')).toBeNull();
+    expect(screen.queryByTestId(/^photo-add/)).toBeNull();
+    // Nor can one go to the other pile: that is full too.
+    expect(screen.getByTestId('edit-photo-coffee-1').props.accessibilityActions).toEqual([
+      { name: 'later', label: 'Move later' },
+    ]);
     expect(screen.queryByTestId('prompt-add')).toBeNull();
   });
 
@@ -242,11 +429,43 @@ describe('your own page', () => {
   });
 });
 
-it('works out where a dragged photo lands', () => {
-  const tile = { width: 100, height: 125 };
-  expect(placeAfter(0, 110, 0, tile, 6)).toBe(1);
-  expect(placeAfter(0, 220, 135, tile, 6)).toBe(5);
-  expect(placeAfter(4, -900, -900, tile, 6)).toBe(0);
-  expect(placeAfter(0, 220, 300, tile, 4)).toBe(3);
-  expect(moved(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a']);
+it('works out where a dragged photo lands, and never in a full pile', () => {
+  const grid = { step: 120, apart: 180 };
+  const from = { pile: 'coffee', at: 0 } as const;
+  const counts = { coffee: 3, activities: 1 };
+  expect(placeAfter(from, 110, 20, grid, counts)).toEqual({ pile: 'coffee', at: 1 });
+  expect(placeAfter(from, 900, 0, grid, counts)).toEqual({ pile: 'coffee', at: 2 });
+  expect(placeAfter(from, -40, 170, grid, counts)).toEqual({ pile: 'activities', at: 0 });
+  expect(placeAfter(from, 300, 170, grid, counts)).toEqual({ pile: 'activities', at: 1 });
+  expect(placeAfter(from, 0, 170, grid, { coffee: 3, activities: 3 })).toEqual(from);
+  // Up from the second pile; down from it there is nothing.
+  const low = { pile: 'activities', at: 0 } as const;
+  expect(placeAfter(low, 0, -170, grid, { coffee: 1, activities: 1 }).pile).toBe('coffee');
+  expect(placeAfter(low, 0, 170, grid, { coffee: 1, activities: 1 })).toEqual(low);
+
+  const photos = [
+    ['a', 'coffee'],
+    ['b', 'coffee'],
+    ['c', 'activities'],
+  ].map(([id, pile]) => ({ id, pile, uri: null }) as PagePhoto);
+  expect(moved(photos, from, { pile: 'activities', at: 1 })).toEqual({
+    coffee: ['b'],
+    activities: ['c', 'a'],
+  });
+  expect(moved(photos, from, from)).toBeNull();
+});
+
+it('makes a long name smaller only as far as its longest word needs', () => {
+  expect(nameSize('Omar Farooq', 350, false)).toMatchObject({ fontSize: 46 });
+  expect(nameSize('Omar Farooq', 328, true)).toMatchObject({ fontSize: 42 });
+  const long = nameSize('Abdulrahman Chaudhryshahbaz', 328, true);
+  expect(long.fontSize).toBeLessThan(42);
+  expect(long.most).toBeCloseTo(1, 1);
+});
+
+it('finds the reward that is nearest, and not one that is ready', () => {
+  const card = (id: string, punches: number, slots: number) =>
+    ({ brand: { id, cafes: [{ id }] }, punches, slots }) as unknown as WalletCard;
+  expect(nearestReward([card('a', 1, 6), card('b', 8, 10), card('c', 6, 6)])?.brand.id).toBe('b');
+  expect(nearestReward([])).toBeNull();
 });

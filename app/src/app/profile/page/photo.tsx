@@ -1,19 +1,22 @@
-// Add a photo (7.26): place it in the frame, then use it. On Edit your page it shows as a tile
+// Add a photo (7.26): place it in the frame, say which pile it goes in, then use it. On Edit your page it shows as a tile
 // while it is sent; anywhere else this screen waits for it.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { PeopleScreen, PeopleTop } from '../../../components/people/parts';
+import { PILES } from '../../../components/people/PersonPageView';
 import { PhotoFrame } from '../../../components/people/PhotoFrame';
+import { Polaroid } from '../../../components/people/Polaroid';
 import { ErrorLine } from '../../../components/ErrorLine';
-import { Button, Text } from '../../../components/ui';
-import { PAGE_LIMITS, peopleData, useMyPage, type ReadyPhoto } from '../../../data';
+import { Button, FilterChip, Text } from '../../../components/ui';
+import { PAGE_LIMITS, peopleData, useMyPage, type PhotoPile, type ReadyPhoto } from '../../../data';
 import { cropPhoto } from '../../../lib/cropPhoto';
 import { addPagePhoto } from '../../../lib/pageChanges';
 import { pageRefusal } from '../../../lib/pageRefusal';
 import { CENTRED, coverSize, cropOf, largeEnough, PHOTO_SHAPE } from '../../../lib/photoCrop';
 import { keepPicked, pickedPhoto, pickPhoto, type PickedPhoto } from '../../../lib/pickPhoto';
+import { space } from '../../../theme';
 
 /** The middle of the photo, when it was not moved. */
 const middleOf = (photo: PickedPhoto) => {
@@ -23,8 +26,14 @@ const middleOf = (photo: PickedPhoto) => {
 
 export default function AddPhotoScreen() {
   const router = useRouter();
-  const { from = 'edit', sample } = useLocalSearchParams<{
+  const {
+    from = 'edit',
+    pile: asked,
+    sample,
+  } = useLocalSearchParams<{
     from?: 'edit' | 'page' | 'nudge';
+    /** The pile they came from: it is picked already. */
+    pile?: PhotoPile;
     /** Boards: a marked placeholder in the frame. */
     sample?: string;
   }>();
@@ -34,10 +43,12 @@ export default function AddPhotoScreen() {
   const [error, setError] = useState<string | null>(null);
   const small = photo !== null && !largeEnough(photo);
   const page = useMyPage();
-  // The first pile with room.
-  const coffees =
-    page.status === 'ready' ? page.data?.photos.filter((p) => p.pile === 'coffee') : [];
-  const pile = (coffees?.length ?? 0) < PAGE_LIMITS.pile ? 'coffee' : 'activities';
+  const photos = page.status === 'ready' ? (page.data?.photos ?? []) : [];
+  const full = (one: PhotoPile) => photos.filter((p) => p.pile === one).length >= PAGE_LIMITS.pile;
+  const [chosen, setChosen] = useState<PhotoPile | null>(asked ?? null);
+  // What was picked, or else the first pile with room.
+  const pile = [chosen, 'coffee' as const, 'activities' as const].find((one) => one && !full(one));
+  const { width } = useWindowDimensions();
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/profile/page' as Href));
 
@@ -54,6 +65,7 @@ export default function AddPhotoScreen() {
     }
   };
   const use = async () => {
+    if (!pile) return;
     setBusy(true);
     setError(null);
     let ready: ReadyPhoto;
@@ -87,10 +99,11 @@ export default function AddPhotoScreen() {
       bottom={
         <View style={styles.bottom}>
           {error ? <ErrorLine text={error} testID="photo-error" /> : null}
+          {pile ? null : <ErrorLine text={pageRefusal('six_photos')} testID="photo-full" />}
           {small ? <ErrorLine text="Pick a larger photo" testID="photo-small" /> : null}
           <Button
             label={busy ? 'Adding' : 'Use this photo'}
-            disabled={busy || small || (photo === null && !sample)}
+            disabled={busy || small || !pile || (photo === null && !sample)}
             onPress={() => void use()}
             testID="photo-use"
           />
@@ -105,13 +118,46 @@ export default function AddPhotoScreen() {
         </View>
       }
     >
-      <PhotoFrame photo={photo} onCrop={setCrop} />
+      <View style={styles.frame}>
+        <Polaroid width={Math.round(Math.min(width * 0.815, 420))}>
+          <PhotoFrame inPolaroid photo={photo} onCrop={setCrop} />
+        </Polaroid>
+      </View>
       <Text variant="small" color="textMuted">
-        Drag to move it and pinch to make it bigger. The frame is the shape people see.
+        Drag to move it and pinch to make it bigger.
       </Text>
-      <Text>Your own photos only. The first should show your face.</Text>
+      <View style={styles.piles}>
+        <Text variant="small" weight="semibold">
+          Which pile
+        </Text>
+        <View style={styles.chips} accessibilityLabel="Which pile">
+          {PILES.map(({ key, name }) => (
+            <FilterChip
+              key={key}
+              label={name}
+              selected={key === pile}
+              disabled={busy || full(key)}
+              accessibilityHint={full(key) ? 'This pile has three photos' : undefined}
+              onPress={() => setChosen(key)}
+              testID={`photo-pile-${key}`}
+            />
+          ))}
+        </View>
+      </View>
+      <Text>Your own photos only.</Text>
     </PeopleScreen>
   );
 }
 
-const styles = StyleSheet.create({ bottom: { gap: 10 } });
+const styles = StyleSheet.create({
+  bottom: { gap: 10 },
+  frame: { alignItems: 'center' },
+  piles: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: space[3],
+  },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+});

@@ -6,7 +6,7 @@ import { CircleCheck, MapPin } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import type { OpenPage, PageCommunity, PagePrompt } from '../../data';
+import { PAGE_LIMITS, type OpenPage, type PagePrompt, type PhotoPile } from '../../data';
 import { monthOf } from '../../lib/dates';
 import {
   borderWidth,
@@ -33,15 +33,12 @@ import {
   type PileSpot,
 } from './PolaroidPile';
 import { PhotoViewer } from './PhotoViewer';
-import { CoffeeCup, FramePhoto, Polaroid, type FramedPhoto } from './Polaroid';
+import { CoffeeCup, FramePhoto, Polaroid } from './Polaroid';
 
 /** How long the line under the tick stays (7.16). */
 export const TICK_LINE_MS = 4000;
-/** The most photos in a pile. */
-export const PILE_HOLDS = 3;
 
-export type PileKey = 'coffee' | 'activities';
-export const PILES: readonly { key: PileKey; name: PileName; side: 1 | -1 }[] = [
+export const PILES: readonly { key: PhotoPile; name: PileName; side: 1 | -1 }[] = [
   { key: 'coffee', name: 'Coffee', side: 1 },
   { key: 'activities', name: 'Activities', side: -1 },
 ];
@@ -145,16 +142,13 @@ function FullName({ name, tick }: { name: string; tick?: () => void }) {
 }
 
 /** The profile picture, or the initials on black, as a big tilted polaroid with a coffee on it. */
-function BigPrint({ picture, initials }: { picture: FramedPhoto | null; initials: string }) {
+function BigPrint({ picture, initials }: { picture: OpenPage['picture']; initials: string }) {
   const { width: screen } = useWindowDimensions();
   const width = bigPrint(screen);
   const { height } = polaroid(width);
   return (
     <View
-      style={[
-        styles.big,
-        { height: height + space[5], marginHorizontal: -screenGutter(screen) },
-      ]}
+      style={[styles.big, { height: height + space[5], marginHorizontal: -screenGutter(screen) }]}
       testID="page-photo"
     >
       <View
@@ -265,6 +259,18 @@ function numbersWidth(counts: readonly Count[], scale: number): number {
 const LEAST_PILE = 176;
 const BESIDE = space[2];
 
+/** How wide the pile is, and whether it stands under the numbers instead of beside them. */
+export function usePileRoom(counts: readonly Count[]) {
+  const { width: screen } = useWindowDimensions();
+  const scale = useTextScale();
+  const room = screen - screenGutter(screen) - numbersWidth(counts, scale) - BESIDE;
+  const under = scale >= LARGE_TEXT || room < LEAST_PILE;
+  return {
+    under,
+    photo: under ? Math.round(Math.min(screen * 0.655, 300)) : photoInPile(Math.min(300, room)),
+  };
+}
+
 /** Coffee or Activities: the numbers, and the pile beside them, or under them with large text (7.32). */
 function Part({
   title,
@@ -278,11 +284,8 @@ function Part({
   /** Null: no photo to show. */
   pile: ((width: number) => ReactNode) | null;
 }) {
-  const { width: screen } = useWindowDimensions();
-  const scale = useTextScale();
-  const edge = screenGutter(screen);
-  const beside = Math.min(300, screen - edge - numbersWidth(counts, scale) - BESIDE);
-  const under = scale >= LARGE_TEXT || beside < LEAST_PILE;
+  const edge = screenGutter(useWindowDimensions().width);
+  const { under, photo } = usePileRoom(counts);
   const numbers = counts.map((count) => <BigNumber key={count.many} count={count} />);
   if (!pile) {
     return (
@@ -297,9 +300,7 @@ function Part({
       <View style={styles.under}>
         <Heading level="section">{title}</Heading>
         {numbers}
-        <View style={[styles.middle, { marginHorizontal: -edge }]}>
-          {pile(Math.round(Math.min(screen * 0.655, 300)))}
-        </View>
+        <View style={[styles.middle, { marginHorizontal: -edge }]}>{pile(photo)}</View>
       </View>
     );
   }
@@ -313,7 +314,7 @@ function Part({
   return (
     <View style={[styles.beside, side === 1 ? { marginRight: -edge } : { marginLeft: -edge }]}>
       {side === 1 ? column : null}
-      {pile(photoInPile(beside))}
+      {pile(photo)}
       {side === -1 ? column : null}
     </View>
   );
@@ -327,7 +328,7 @@ function CommunityRow({
   both,
   onPress,
 }: {
-  community: PageCommunity;
+  community: OpenPage['communities'][number];
   /** You are in it too, and both of you show your names there. */
   both: boolean;
   onPress: () => void;
@@ -375,7 +376,7 @@ export type OwnParts = {
   /** At the foot: the reward that is nearest. */
   foot: ReactNode;
   /** A black frame was tapped. */
-  onAdd: (pile: PileKey) => void;
+  onAdd: (pile: PhotoPile) => void;
 };
 
 export function PersonPageView({
@@ -389,19 +390,19 @@ export function PersonPageView({
   tick: TickLine;
   onCommunity: (id: string) => void;
   /** Report an opened photo: on somebody else's page only. */
-  onReport?: (photo: FramedPhoto) => void;
+  onReport?: (photoId: string) => void;
   own?: OwnParts;
 }) {
   const [first, second, third] = page.prompts;
   const line = placeLine(page);
   const { coffee, activities } = page;
   const ran = (count: number) => (count > 0 ? `hosted ${digits(count)} of them` : null);
-  const [opened, setOpened] = useState<{ key: PileKey; from: PileSpot } | null>(null);
+  const [opened, setOpened] = useState<{ key: PhotoPile; from: PileSpot } | null>(null);
   const both = new Set(page.you ? [] : page.shared.map((c) => c.id));
 
-  const framesOf = (key: PileKey): PileFrame[] => {
-    const photos = page.photos.filter((photo) => photo.pile === key).slice(0, PILE_HOLDS);
-    const empty = own ? PILE_HOLDS - photos.length : 0;
+  const framesOf = (key: PhotoPile): PileFrame[] => {
+    const photos = page.photos.filter((photo) => photo.pile === key).slice(0, PAGE_LIMITS.pile);
+    const empty = own ? PAGE_LIMITS.pile - photos.length : 0;
     return [
       ...photos.map((photo) => ({ key: photo.id, photo })),
       ...Array.from({ length: empty }, (_, i) => ({
@@ -415,21 +416,23 @@ export function PersonPageView({
     coffee: usePile(frames.coffee.length),
     activities: usePile(frames.activities.length),
   };
-  const pileOf = (key: PileKey) => {
+  const pileOf = (key: PhotoPile) => {
     const { name, side } = PILES.find((pile) => pile.key === key)!;
     if (frames[key].length === 0) return null;
-    return (width: number) => (
-      <PolaroidPile
-        pile={piles[key]}
-        frames={frames[key]}
-        name={name}
-        side={side}
-        width={width}
-        hidden={opened?.key === key}
-        onOpen={(from) => setOpened({ key, from })}
-        onAdd={own ? () => own.onAdd(key) : undefined}
-      />
-    );
+    return function draw(width: number) {
+      return (
+        <PolaroidPile
+          pile={piles[key]}
+          frames={frames[key]}
+          name={name}
+          side={side}
+          width={width}
+          hidden={opened?.key === key}
+          onOpen={(from) => setOpened({ key, from })}
+          onAdd={own ? () => own.onAdd(key) : undefined}
+        />
+      );
+    };
   };
   const shown = opened ? PILES.find((pile) => pile.key === opened.key)! : null;
 
@@ -470,7 +473,8 @@ export function PersonPageView({
               value: coffee.cafes,
               one: 'café',
               many: 'cafés',
-              note: coffee.newThisMonth > 0 ? `${digits(coffee.newThisMonth)} new this month` : null,
+              note:
+                coffee.newThisMonth > 0 ? `${digits(coffee.newThisMonth)} new this month` : null,
             },
           ]}
           pile={pileOf('coffee')}
@@ -530,10 +534,10 @@ export function PersonPageView({
           onClosed={() => setOpened(null)}
           onReport={
             onReport
-              ? (photo) => {
+              ? (photoId) => {
                   // Closed first: the report comes over the page, and Back leads to the page.
                   setOpened(null);
-                  onReport(photo);
+                  onReport(photoId);
                 }
               : undefined
           }

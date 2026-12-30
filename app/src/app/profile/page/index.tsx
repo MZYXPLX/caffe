@@ -2,7 +2,7 @@
 // (7.27), the empty frames and your nearest reward. Edit changes it, the gear leads to Settings.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { Pencil, Settings } from 'lucide-react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { ErrorLine } from '../../../components/ErrorLine';
 import { YourPageOutline } from '../../../components/outlines/people';

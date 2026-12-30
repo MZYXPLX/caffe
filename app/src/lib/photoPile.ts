@@ -51,7 +51,12 @@ const mix = (a: number, b: number, t: number) => {
 };
 
 /** Where a place in the pile is, on its way from the small pile (0) to the opened one (1). */
-function spotAt(rank: number, side: 1 | -1, width: number, opened: number): [number, number, number] {
+function spotAt(
+  rank: number,
+  side: 1 | -1,
+  width: number,
+  opened: number,
+): [number, number, number] {
   'worklet';
   const small = SMALL[Math.min(rank, SMALL.length - 1)]!;
   const large = OPENED[Math.min(rank, OPENED.length - 1)]!;
@@ -88,7 +93,14 @@ export function cardAt(
   const [x, y, turn] = spotAt(rank, side, width, opened);
   if (rank === 0) {
     if (move.leaving === 0) {
-      return { x: x + move.drag, y, turn: turn + move.drag * 0.04, depth: count, shade: 0, front: 1 };
+      return {
+        x: x + move.drag,
+        y,
+        turn: turn + move.drag * 0.04,
+        depth: count,
+        shade: 0,
+        front: 1,
+      };
     }
     const outX = x + move.leaving * width * 1.02;
     const outTurn = turn + move.leaving * 9;

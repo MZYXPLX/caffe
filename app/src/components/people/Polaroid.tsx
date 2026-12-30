@@ -9,7 +9,7 @@ import { coffeeCup, colors, paperShadow, polaroid, space } from '../../theme';
 import { Icon, Picture, Text } from '../ui';
 
 /** Somebody's photo as the frame needs it. `uri` null: an invented person's, a marked placeholder. */
-export type FramedPhoto = { id: string; uri: string | null };
+type FramedPhoto = { id?: string; uri: string | null };
 
 export function Polaroid({
   width,
@@ -63,7 +63,11 @@ export function FramePhoto({
   const [failed, setFailed] = useState<string | null>(null);
   if (photo.uri) {
     return failed === photo.uri ? null : (
-      <Picture uri={photo.uri} onGone={() => setFailed(photo.uri)} testID={`photo-${photo.id}`} />
+      <Picture
+        uri={photo.uri}
+        onGone={() => setFailed(photo.uri)}
+        testID={`photo-${photo.id ?? 'picture'}`}
+      />
     );
   }
   return (
@@ -71,12 +75,7 @@ export function FramePhoto({
       <Icon icon={ImageIcon} size={small ? 'regular' : 'tile'} color="textMuted" />
       {words ? (
         // On a print of a set size: these words grow only so far.
-        <Text
-          variant="label"
-          color="textMuted"
-          maxFontSizeMultiplier={1.2}
-          style={styles.centred}
-        >
+        <Text variant="label" color="textMuted" maxFontSizeMultiplier={1.2} style={styles.centred}>
           {`${words}\nPlaceholder`}
         </Text>
       ) : null}
@@ -104,10 +103,7 @@ export function CoffeeCup({ size, style }: { size: number; style?: StyleProp<Vie
         <Circle cx={47} cy={55} r={43} fill={colors.shadow} opacity={0.22} />
         <Circle cx={47} cy={51} r={43} fill={coffeeCup.saucer} />
         <Circle cx={47} cy={51} r={33} fill={coffeeCup.well} />
-        <Path
-          d="M70 36 86.5 24.5a5.2 5.2 0 0 1 6.8 7.6L78 45Z"
-          fill={coffeeCup.cup}
-        />
+        <Path d="M70 36 86.5 24.5a5.2 5.2 0 0 1 6.8 7.6L78 45Z" fill={coffeeCup.cup} />
         <Circle cx={47} cy={51} r={28.5} fill={coffeeCup.cup} />
         <Circle cx={47} cy={51} r={24} fill={coffeeCup.coffee} />
         <Path d={heart(47, 50, 16)} fill={coffeeCup.milk} />

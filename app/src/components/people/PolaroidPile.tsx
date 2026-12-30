@@ -2,7 +2,7 @@
 // back, a tap opens it (PhotoViewer.tsx). The small pile and the opened one share one `usePile`, so what
 // is in front stays in front. Everything that moves is worked out on the UI thread (lib/photoPile.ts):
 // only places, turns and opacities change, never a size.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -13,21 +13,23 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import type { PagePhoto } from '../../data';
 import { easing, settleTo, timeTo } from '../../lib/motion';
 import { cardAt, goesRound, MOVE_MS, nextFront, SWIPE } from '../../lib/photoPile';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { colors, FLICK_SPEED, polaroid } from '../../theme';
 import { PressableScale, Text } from '../ui';
-import { FramePhoto, FramePlus, Polaroid, type FramedPhoto } from './Polaroid';
+import { FramePhoto, FramePlus, Polaroid } from './Polaroid';
 
 /** What people read and hear: "Coffee photo 1". */
 export type PileName = 'Coffee' | 'Activities';
 /** A place in the pile: a photo, or on your own page an empty black frame. */
-export type PileFrame = { key: string; photo: FramedPhoto | null };
+export type PileFrame = { key: string; photo: PagePhoto | null };
 
 /** Which one is in front, for both the small pile and the opened one. */
 export function usePile(count: number) {
-  const reduced = useReduceMotion();
+  // Not known yet: nothing moves by itself.
+  const reduced = useReduceMotion() !== false;
   // What is read out and what a tap opens. The shared values are what is drawn.
   const [at, setAt] = useState(0);
   const front = useSharedValue(0);
@@ -118,6 +120,8 @@ export function usePile(count: number) {
 
   return {
     count,
+    /** The phone asks for less motion. */
+    reduced,
     /** The one in front, from 0. */
     at: count ? at % count : 0,
     move: { front, drag, leaving, from, clock },
@@ -253,7 +257,7 @@ export function PolaroidPile({
   /** A black frame in front was tapped. */
   onAdd?: () => void;
 }) {
-  const box = useRef<View>(null);
+  const box = useRef<ComponentRef<typeof View>>(null);
   const closed = useSharedValue(0);
   const { move, finish, letGo, settle } = pile;
   const { drag } = move;

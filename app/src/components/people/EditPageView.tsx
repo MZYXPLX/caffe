@@ -1,5 +1,6 @@
-// Edit your page (7.23): photos, prompts, the neighbourhood kept in Profile, communities, and who
-// can see the page. Each change saves by itself. With no internet it waits, and a line says so.
+// Edit your page (7.23): the profile picture, two piles of photos, prompts, the area kept in Settings,
+// communities, and who can see the page. Each change saves by itself. With no internet it waits, and a
+// line says so.
 import { ChevronRight, CloudOff, Plus } from 'lucide-react-native';
 import { useEffect, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -10,16 +11,23 @@ import {
   type PageAudience,
   type PagePhoto,
   type PagePrompt,
+  type PhotoPile,
+  type PhotoPiles,
 } from '../../data';
 import type { PageUndo, PhotoUpload } from '../../lib/pageChanges';
-import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
+import { borderWidth, colors, POLAROID_TILT, radii, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { Radio } from '../organiser/parts';
 import { Arrive, Heading, Icon, PressableScale, Text } from '../ui';
 import { PeopleScreen, PeopleTop, RowsCard } from './parts';
 import { PhotoGrid } from './PhotoGrid';
+import { FramePhoto, Polaroid } from './Polaroid';
 
 export const UNDO_MS = 5000;
+export const MOVE_PHOTOS =
+  'Hold a photo and drag it to change the order, or to move it to the other pile. The first is on top.';
+/** The profile picture's frame here. */
+export const PICTURE = 84;
 
 const AUDIENCES: { value: PageAudience; label: string; note?: string }[] = [
   { value: 'everyone', label: 'Everyone on Commotion' },
@@ -32,15 +40,17 @@ const AUDIENCES: { value: PageAudience; label: string; note?: string }[] = [
 
 export function EditPageView({
   page,
+  pictureWaits,
   upload,
   waiting,
   undo,
   error,
   onBack,
+  onPicture,
   onAddPhoto,
   onRetryPhoto,
   onRemovePhoto,
-  onOrder,
+  onArrange,
   onPrompt,
   onAddPrompt,
   onArea,
@@ -50,16 +60,20 @@ export function EditPageView({
   onUndoOver,
 }: {
   page: MyPage;
+  /** A new picture waits for the team. The old one stays until then. */
+  pictureWaits: boolean;
   upload: PhotoUpload | null;
   /** A change waits for the internet. */
   waiting: boolean;
   undo: PageUndo | null;
   error: string | null;
   onBack: () => void;
-  onAddPhoto: () => void;
+  /** Another profile picture: it needs a new video. */
+  onPicture: () => void;
+  onAddPhoto: (pile: PhotoPile) => void;
   onRetryPhoto: () => void;
-  onRemovePhoto: (photo: PagePhoto, at: number) => void;
-  onOrder: (ids: string[]) => void;
+  onRemovePhoto: (photo: PagePhoto) => void;
+  onArrange: (piles: PhotoPiles) => void;
   onPrompt: (prompt: PagePrompt) => void;
   onAddPrompt: () => void;
   onArea: () => void;
@@ -86,17 +100,21 @@ export function EditPageView({
       ) : null}
       {error ? <ErrorLine text={error} testID="edit-error" /> : null}
 
+      <Section title="Profile picture">
+        <ProfilePicture picture={page.picture} waits={pictureWaits} onChange={onPicture} />
+      </Section>
+
       <Section title="Photos" count={`${page.photos.length} of ${PAGE_LIMITS.photos}`}>
         <PhotoGrid
           photos={page.photos}
           upload={upload}
           onAdd={onAddPhoto}
           onRemove={onRemovePhoto}
-          onOrder={onOrder}
+          onArrange={onArrange}
           onRetry={onRetryPhoto}
         />
         <Text variant="label" color="textMuted">
-          Hold a photo and drag it to change the order. The first is your main photo.
+          {MOVE_PHOTOS}
         </Text>
       </Section>
 
@@ -129,12 +147,12 @@ export function EditPageView({
         </RowsCard>
       </Section>
 
-      <Section title="Home neighbourhood">
+      <Section title="Home area">
         <RowsCard>
           <Row
             over="Shown as"
             text={page.area ?? 'Not chosen yet'}
-            side="Change in Profile"
+            side="Change in Settings"
             onPress={onArea}
             testID="edit-area"
           />
@@ -197,6 +215,58 @@ export function EditPageView({
         </RowsCard>
       </Section>
     </PeopleScreen>
+  );
+}
+
+/** The picture the team checked against a video, small and tilted, and the way to a new one. */
+function ProfilePicture({
+  picture,
+  waits,
+  onChange,
+}: {
+  picture: MyPage['picture'];
+  waits: boolean;
+  onChange: () => void;
+}) {
+  const [title, note] = waits
+    ? ['Waiting for our team', picture ? 'The old one stays until the new one is approved.' : null]
+    : picture
+      ? ['Checked by video', 'A new picture needs a new short video.']
+      : ['No picture yet', 'A short video checks that it is you.'];
+  return (
+    <View style={styles.picture}>
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={
+          !picture ? 'No profile picture' : `Profile picture${picture.uri ? '' : ', placeholder'}`
+        }
+        style={styles.tilted}
+      >
+        <Polaroid width={PICTURE} dark={!picture}>
+          {picture ? <FramePhoto photo={picture} small /> : null}
+        </Polaroid>
+      </View>
+      <View style={styles.flex}>
+        <Text>{title}</Text>
+        {note ? (
+          <Text variant="label" color="textMuted">
+            {note}
+          </Text>
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={picture ? 'Change your profile picture' : 'Add your profile picture'}
+          onPress={onChange}
+          style={styles.change}
+          testID="edit-picture"
+        >
+          <Text weight="semibold" style={styles.underline}>
+            {picture || waits ? 'Change' : 'Add'}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
@@ -317,6 +387,9 @@ export const styles = StyleSheet.create({
     borderRadius: radii.inner,
     backgroundColor: colors.surfaceInner,
   },
+  picture: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
+  tilted: { marginLeft: 2, transform: [{ rotate: POLAROID_TILT }] },
+  change: { alignSelf: 'flex-start', minHeight: tapTarget.regular, justifyContent: 'center' },
   section: { gap: space[3] },
   sectionHead: {
     flexDirection: 'row',

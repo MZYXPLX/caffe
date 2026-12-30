@@ -1,8 +1,8 @@
 // Pieces the person page screens share (7.12 to 7.32): the frame with the streets on top, a photo
 // or its marked placeholder, a prompt, the facts and the grey shapes.
 import type { LucideIcon } from 'lucide-react-native';
-import { ChevronLeft, ImageIcon, X } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { ChevronLeft, X } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -13,14 +13,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { OpenPage, PagePhoto, PagePrompt } from '../../data';
-import { monthOf } from '../../lib/dates';
-import { PHOTO_SHAPE } from '../../lib/photoCrop';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { AboveKeyboard } from '../AboveKeyboard';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
-import { Heading, Icon, Picture, Text } from '../ui';
+import { Heading, Icon, Text } from '../ui';
 
 export const firstNameOf = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
 
@@ -126,91 +123,6 @@ export function PeopleScreen({
         </View>
       ) : null}
     </AboveKeyboard>
-  );
-}
-
-/** A photo, or the marked place of one. Never a stock or generated picture. */
-export function PhotoFill({
-  photo,
-  words,
-  size = 'tile',
-}: {
-  photo: PagePhoto;
-  /** "Photo 2 of 6"; left out where the tile is small. */
-  words?: string;
-  size?: 'tile' | 'regular';
-}) {
-  const [failed, setFailed] = useState<string | null>(null);
-  if (photo.uri && failed !== photo.uri) {
-    return (
-      <Picture uri={photo.uri} onGone={() => setFailed(photo.uri)} testID={`photo-${photo.id}`} />
-    );
-  }
-  return (
-    <View style={styles.placeholder}>
-      <Icon icon={ImageIcon} size={size} color="textMuted" />
-      {words ? (
-        <Text variant="label" color="textMuted" style={styles.centred}>
-          {`${words}\n${photo.uri ? 'Did not load' : 'Placeholder'}`}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-/** Photos two to six, in the shape of the first. */
-export function MorePhoto({ photo, words }: { photo: PagePhoto; words: string }) {
-  return (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={photo.uri ? words : `${words}, placeholder`}
-      style={[styles.photo, styles.shape]}
-    >
-      <PhotoFill photo={photo} words={words} />
-    </View>
-  );
-}
-
-export function PromptCard({ prompt }: { prompt: PagePrompt }) {
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${prompt.prompt}: ${prompt.answer}`}
-      style={styles.prompt}
-    >
-      <Text variant="small" color="textMuted">
-        {prompt.prompt}
-      </Text>
-      <Text variant="section">{prompt.answer}</Text>
-    </View>
-  );
-}
-
-export function Facts({ page }: { page: OpenPage }) {
-  const rows: [string, string][] = [
-    ['On Commotion since', monthOf(page.since)],
-    ['Café visits', String(page.coffee.visits)],
-    ['Hangouts', String(page.activities.hangouts)],
-  ];
-  return (
-    <View style={styles.rows} testID="page-facts">
-      {rows.map(([label, value], i) => (
-        <View
-          key={label}
-          accessible
-          accessibilityLabel={`${label}: ${value}`}
-          style={[styles.fact, i > 0 ? styles.divider : null]}
-        >
-          <Text variant="small" color="textMuted">
-            {label}
-          </Text>
-          <Text weight="semibold" tabular>
-            {value}
-          </Text>
-        </View>
-      ))}
-    </View>
   );
 }
 
@@ -368,24 +280,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  photo: {
-    width: '100%',
-    borderRadius: radii.card,
-    overflow: 'hidden',
-    backgroundColor: colors.surfaceInner,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  shape: { aspectRatio: PHOTO_SHAPE },
-  placeholder: { alignItems: 'center', gap: space[2], padding: space[2] },
   centred: { textAlign: 'center' },
-  prompt: {
-    paddingVertical: 18,
-    paddingHorizontal: space[5],
-    gap: 6,
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
-  },
   rows: {
     paddingVertical: space[1],
     paddingHorizontal: space[4],
@@ -393,17 +288,6 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   edged: { borderWidth: borderWidth.hairline, borderColor: colors.line },
-  fact: {
-    minHeight: tapTarget.regular,
-    paddingVertical: space[2],
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    columnGap: space[3],
-    rowGap: 2,
-  },
-  divider: { borderTopWidth: borderWidth.hairline, borderTopColor: colors.line },
   bottomBar: {
     paddingTop: 14,
     gap: space[3],

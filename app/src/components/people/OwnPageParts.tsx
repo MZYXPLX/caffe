@@ -12,7 +12,7 @@ import {
 } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import { useFriends, useUnreadChats, useWallet, type OpenPage, type PunchCard } from '../../data';
+import { useFriends, useUnreadChats, useWallet, type OpenPage, type WalletCard } from '../../data';
 import { unreadText } from '../../lib/chats';
 import { FRIENDS_PATH, MY_FRIEND_CODE_PATH } from '../../lib/friends';
 import { cardHref } from '../../lib/wallet';
@@ -170,15 +170,14 @@ export function ToAdd({
 }
 
 /**
- * The card with the fewest punches left. A full one is not it: a reward that is ready shows on Home and
- * in the wallet. Null: no card, or none that is known yet.
+ * The card with the fewest punches left. A reward that is ready is not it: that one shows on Home and in
+ * the wallet. Null without a card.
  */
-export function nearestReward(cards: readonly PunchCard[]): (PunchCard & { punches: number }) | null {
-  const left = (card: PunchCard) => card.slots - (card.punches ?? 0);
+export function nearestReward(cards: readonly WalletCard[]): WalletCard | null {
+  const left = (card: WalletCard) => card.slots - card.punches;
   return cards
-    .filter((card): card is PunchCard & { punches: number } => card.punches !== null)
-    .filter((card) => left(card) > 0)
-    .reduce<(PunchCard & { punches: number }) | null>(
+    .filter((card) => left(card) > 0 && card.brand.cafes.length > 0)
+    .reduce<WalletCard | null>(
       (best, card) => (best && left(best) <= left(card) ? best : card),
       null,
     );
@@ -186,9 +185,12 @@ export function nearestReward(cards: readonly PunchCard[]): (PunchCard & { punch
 
 const CUP = 22;
 
-export function NearestReward({ card }: { card: PunchCard & { punches: number } }) {
+export function NearestReward({ card }: { card: WalletCard }) {
   const router = useRouter();
   const { have, total } = punchCounts(card.punches, card.slots);
+  const { name, cafes } = card.brand;
+  const [cafe] = cafes;
+  if (!cafe) return null;
   return (
     <View style={styles.nearest}>
       <View style={styles.nearestHead}>
@@ -199,14 +201,14 @@ export function NearestReward({ card }: { card: PunchCard & { punches: number } 
       </View>
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel={`${card.cafe.name}, ${spokenCount(card.punches, card.slots)}`}
-        onPress={() => router.push(cardHref(card.cafe.id) as Href)}
+        accessibilityLabel={`${name}, ${spokenCount(card.punches, card.slots)}`}
+        onPress={() => router.push(cardHref(cafe.id) as Href)}
         style={styles.card}
         testID="nearest-reward"
       >
-        <CafeIcon cafe={card.cafe} tone="pink" width={56} />
+        <CafeIcon cafe={cafe} tone="pink" width={56} />
         <View style={[styles.flex, styles.cardWords]}>
-          <Text weight="semibold">{card.cafe.name}</Text>
+          <Text weight="semibold">{name}</Text>
           <View style={styles.cups}>
             {Array.from({ length: total }, (_, i) => (
               <Cup

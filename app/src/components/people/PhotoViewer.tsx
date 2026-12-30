@@ -10,15 +10,26 @@ import {
   View,
   type AccessibilityActionEvent,
 } from 'react-native';
-import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
+import {
+  GestureDetector,
+  GestureHandlerRootView,
+  usePanGesture,
+} from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { easing, settleTo, timeTo } from '../../lib/motion';
 import { PULL_CLOSES, SWIPE } from '../../lib/photoPile';
-import { useReduceMotion } from '../../lib/useReduceMotion';
-import { colors, duration, FLICK_SPEED, polaroid, screenGutter, space, tapTarget } from '../../theme';
+import {
+  colors,
+  duration,
+  FLICK_SPEED,
+  polaroid,
+  screenGutter,
+  space,
+  tapTarget,
+} from '../../theme';
 import { PageModal } from '../PageModal';
 import { SampleDataBandInModal, useSpaceAbove } from '../SampleDataFrame';
 import { Icon, Text } from '../ui';
@@ -31,7 +42,6 @@ import {
   type PileName,
   type PileSpot,
 } from './PolaroidPile';
-import type { FramedPhoto } from './Polaroid';
 import { TopIcon } from './parts';
 
 /** Room over the photo for Close and under it for the line, with their gaps. */
@@ -59,10 +69,10 @@ export function PhotoViewer({
   /** It is back in its pile. */
   onClosed: () => void;
   /** On somebody else's page only. */
-  onReport?: (photo: FramedPhoto) => void;
+  onReport?: (photoId: string) => void;
   onAdd?: () => void;
 }) {
-  const reduced = useReduceMotion();
+  const { reduced, move, finish, letGo, settle } = pile;
   const insets = useSafeAreaInsets();
   // This window starts at the top of the phone, also with the "Sample data" band.
   const top = useSpaceAbove() + insets.top;
@@ -99,7 +109,6 @@ export function PhotoViewer({
     );
   }, [onClosed, opened, pull, reduced]);
 
-  const { move, finish, letGo, settle } = pile;
   const { drag } = move;
   const config = useMemo(
     () => ({
@@ -226,14 +235,19 @@ export function PhotoViewer({
               around,
             ]}
           >
-            <Text tabular accessibilityLiveRegion="polite" style={styles.count} testID="viewer-count">
+            <Text
+              tabular
+              accessibilityLiveRegion="polite"
+              style={styles.count}
+              testID="viewer-count"
+            >
               {count}
             </Text>
             {onReport && front ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Report this photo"
-                onPress={() => onReport(front)}
+                onPress={() => onReport(front.id)}
                 style={styles.report}
                 testID="viewer-report"
               >
