@@ -160,22 +160,38 @@ export function FriendCodeView({
   );
 }
 
-/** A code that stopped working while the app was away: faded on its paper, with a tap for the next. */
+/** As over the card's code (9.2). */
+const ON_CODE_MAX = 1.4;
+
+/**
+ * A code that stopped working while the app was away, said as the card's code says it (9.2), with a tap
+ * for the next.
+ */
 function RunOut({ value, size, onRenew }: { value: string; size: number; onRenew: () => void }) {
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel="This code has run out. Show a new one"
+      accessibilityLabel="This code ran out. Show a new one"
       onPress={onRenew}
       style={{ width: size, height: size }}
       testID="friend-code-expired"
     >
       <QrCode value={value} size={size} expired testID="friend-qr" />
       <View style={styles.runOut} accessibilityElementsHidden>
-        <Text weight="semibold" color="bg" style={styles.centred}>
-          This code has run out.
+        <Text
+          variant="code"
+          color="onNeon"
+          style={styles.centred}
+          maxFontSizeMultiplier={ON_CODE_MAX}
+        >
+          This code ran out
         </Text>
-        <Text variant="small" color="bg" style={styles.centred}>
+        <Text
+          variant="small"
+          color="onNeon"
+          style={styles.centred}
+          maxFontSizeMultiplier={ON_CODE_MAX}
+        >
           Tap to show a new one.
         </Text>
       </View>

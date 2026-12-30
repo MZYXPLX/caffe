@@ -1,10 +1,10 @@
 // Friends and shared punches (D128) through the real router on the simulated world: the list, my code,
 // the camera and links, sharing after an order and from the card, and what the friend sees.
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import * as Camera from 'expo-camera';
 import { Stack, usePathname } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import CardScreen from '../src/app/(tabs)/wallet/[cafe]';
 import FriendLinkScreen from '../src/app/f/[code]';
@@ -12,6 +12,7 @@ import FriendsScreen from '../src/app/friends';
 import MyFriendCodeScreen from '../src/app/friends/code';
 import ScanFriendScreen from '../src/app/friends/scan';
 import SharePunchesScreen from '../src/app/share-punches/[visit]';
+import { PHOTO_PRINT } from '../src/components/friends/Print';
 import type { FriendAtCafe } from '../src/components/friends/useFriendsAtCafes';
 import { AYESHA, BILAL_PAGE, HIRA, MAHAM_PAGE, OMAR_PAGE } from '../src/data/invented';
 import { friendsData } from '../src/data';
@@ -20,6 +21,7 @@ import { simFriends } from '../src/data/sim/friendsSource';
 import { addFriend, areFriends } from '../src/data/sim/rules/friends';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { setConnection } from '../src/data/sim/connection';
+import { colors, space } from '../src/theme';
 import { find, layOut, type Json } from '../testing/layout';
 import { openBoard } from '../testing/world';
 
@@ -255,6 +257,21 @@ describe('my code', () => {
     expect(screen.queryByTestId('friend-qr')).toBeNull();
   });
 
+  it('says that it ran out in the words of the card code, in grey', async () => {
+    await show('7.43 Your friend code, run out');
+    const said = screen.getAllByText('This code ran out', { includeHiddenElements: true });
+    // On the paper, and in the line over the bar.
+    expect(said).toHaveLength(2);
+    expect(within(screen.getByTestId('friend-timer')).getByText('This code ran out')).toHaveStyle({
+      color: colors.textMuted,
+    });
+    expect(
+      screen.getByText('Tap to show a new one.', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/expired|has run out/i, { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByLabelText('This code ran out. Show a new one')).toBeOnTheScreen();
+  });
+
   it('gives a new one after it ran out', async () => {
     await show('7.43 Your friend code, run out');
     await fireEvent.press(screen.getByTestId('friend-code-expired'));
@@ -316,6 +333,24 @@ describe("a friend's code", () => {
     expect(screen.getByLabelText('Maham is your friend now')).toBeOnTheScreen();
     await tap('top-back');
     expect(screen.getByTestId('friend-scan')).toBeOnTheScreen();
+  });
+
+  it.each([1, 2])('writes a long name where it can be seen, with text at %s', async (fontScale) => {
+    mockPhone.fontScale = fontScale;
+    await show('7.45 You are friends now, long names');
+    const [mine, theirs] = screen.getAllByTestId('print-name', { includeHiddenElements: true });
+    expect(mine).toHaveTextContent('Muhammad');
+    expect(theirs).toHaveTextContent('Muhammad-Abdullah');
+    for (const name of [mine!, theirs!]) {
+      expect(name.props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
+      // Never smaller than small text: 14 of the 20 it starts from, whatever the phone's text size.
+      const drawn = 20 * Math.min(fontScale, name.props.maxFontSizeMultiplier);
+      expect(drawn * name.props.minimumFontScale).toBeCloseTo(14);
+    }
+    // The second print starts 144 across, and the first name ends before it.
+    const { marginRight } = StyleSheet.flatten(mine!.parent!.props.style);
+    expect(PHOTO_PRINT.width - space[3] - marginRight).toBeLessThan(144 - space[2]);
+    expect(StyleSheet.flatten(theirs!.parent!.props.style).marginRight).toBe(0);
   });
 
   it('opens the page of somebody who is a friend already', async () => {
