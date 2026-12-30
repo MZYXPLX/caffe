@@ -49,7 +49,10 @@ export function eventStatus(event: OrganiserEvent): { text: string; tone: Tone }
   const cafe = hostName(event);
   switch (event.state) {
     case 'requested':
-      return { text: `Waiting for ${cafe}, until ${shortDay(event.answerBy)}`, tone: 'caution' };
+      return {
+        text: `Waiting for ${cafe}${event.answerBy ? `, until ${shortDay(event.answerBy)}` : ''}`,
+        tone: 'caution',
+      };
     case 'declined':
       return {
         text: `Declined by ${cafe}${event.declineReason ? `. ${event.declineReason}` : ''}`,

@@ -488,8 +488,9 @@ describe('the organiser', () => {
     expect(screen.getByText('Declined by Grove Coffee. We are closed then')).toBeOnTheScreen();
   });
 
-  it('sends a proposal, and says a refusal in the screen’s words', async () => {
+  it('posts an event with its price in one call, and says a refusal in the screen’s words', async () => {
     const input = {
+      id: '0b8f0c1e-6a55-4d0e-9a54-000000000001',
       communityId: ROOM,
       cafeId: CAFE,
       title: 'Poems',
@@ -502,17 +503,56 @@ describe('the organiser', () => {
       walkIns: false,
       repeat: 'weekly' as const,
       note: '',
+      price: {
+        rs: 800,
+        refundRule: 'until_24h' as const,
+        refundText: '',
+        details: {
+          method: 'jazzcash' as const,
+          bank: null,
+          name: 'Ayesha Khan',
+          number: '0300 0000000',
+        },
+      },
     };
-    answers.propose_event = () => ok({ event_ids: [EVENT, WAITING], answer_by: hours(48) });
-    expect(await data().propose(input)).toEqual({ ok: true, eventIds: [EVENT, WAITING] });
-    expect(called('propose_event')[0]).toMatchObject({
+    const answerBy = hours(48);
+    answers.post_event = () =>
+      ok({ event_ids: [EVENT, WAITING], live: false, answer_by: answerBy, warnings: [] });
+    expect(await data().post(input)).toEqual({
+      ok: true,
+      eventIds: [EVENT, WAITING],
+      live: false,
+      answerBy,
+    });
+    expect(called('set_event_price')).toEqual([]);
+    expect(called('post_event')[0]).toMatchObject({
+      p_id: input.id,
+      p_price: {
+        price: 800,
+        refund_rule: 'until_24h',
+        refund_text: '',
+        method: 'jazzcash',
+        account_name: 'Ayesha Khan',
+        account_number: '0300 0000000',
+        bank: null,
+      },
       p_starts_at: '2027-01-04T14:00:00.000Z',
       p_capacity: 12,
       p_approval: true,
       p_walk_ins: false,
       p_repeat: 'weekly',
     });
-    answers.propose_event = () => no('22023', 'cafe_closed');
+    // Free, at a café without a card: nobody is asked.
+    answers.post_event = () =>
+      ok({ event_ids: [EVENT], live: true, answer_by: null, warnings: [] });
+    expect(await data().post({ ...input, price: null })).toEqual({
+      ok: true,
+      eventIds: [EVENT],
+      live: true,
+      answerBy: null,
+    });
+    expect(called('post_event')[1]).toMatchObject({ p_price: null });
+    answers.post_event = () => no('22023', 'cafe_closed');
     await show(ProposeEventScreen, { communityId: ROOM, title: 'Poems' });
     expect(screen.queryByText(/push/)).toBeNull();
     await tap('propose-send');

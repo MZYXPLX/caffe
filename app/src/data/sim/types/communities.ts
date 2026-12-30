@@ -90,6 +90,10 @@ export type SimCommunityEvent = {
   seriesId: string | null;
   status: SimEventStatus;
   proposedBy: string;
+  /** The id the phone made for the form it was posted from: the same one again is the same event. */
+  postId?: string;
+  /** False: the café has no card, so nobody was asked. Absent means it was asked. */
+  asked?: boolean;
   /** To the café. */
   note: string;
   requestedAt: string;

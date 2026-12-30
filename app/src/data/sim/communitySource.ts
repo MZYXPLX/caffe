@@ -177,7 +177,13 @@ export const simCommunities: CommunitiesSource = {
     }
     return [...new Set(cafes.flatMap((id) => (id ? placeWarnings(text, id) : [])))];
   },
-  propose: (input) => asVerified((w, u, now) => proposeEvent(w.communities, input, u, now)),
+  post: async (input) => {
+    const done = await asVerified((w, u, now) => proposeEvent(w.communities, input, u, now));
+    if (!done.ok) return done;
+    const { communities } = await loadWorld();
+    const event = eventOf(communities, done.eventIds[0]!);
+    return { ...done, live: false, answerBy: event?.answerBy ?? null };
+  },
   // Places and walk-ins say nothing of where it is.
   change: (eventId, input) =>
     (input.description ?? input.cafeId ?? input.startsAt ?? input.endsAt) === undefined

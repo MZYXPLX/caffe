@@ -34,6 +34,8 @@ const SINCE: Record<string, (data: never, at: number, now: Date) => unknown> = {
       list.map((row) => (row.next && over(row.next) ? { ...row, next: null } : row));
     return {
       ...data,
+      // A copy written before there was one has none.
+      top: data.top && !over(data.top) ? data.top : null,
       week: data.week.filter((e) => !over(e)),
       mine: rows(data.mine),
       discover: rows(data.discover),
