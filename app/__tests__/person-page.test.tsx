@@ -1,6 +1,6 @@
 // The person page and your own page (7.12 to 7.34), and the steps for meeting people safely
 // (D117), through the real router on the simulated world.
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
@@ -306,6 +306,16 @@ describe("somebody's page", () => {
     expect(screen.queryByTestId('tick-line')).toBeNull();
   });
 
+  it('starts with the tick tapped, or a photo opened, on their boards', async () => {
+    await show('7.16 Person page, the tick tapped');
+    // There is time to look at it: it goes with a touch.
+    await settle(5000);
+    expect(screen.getByTestId('tick-line')).toBeOnTheScreen();
+    await show('7.34 Person page, a photo opened');
+    expect(screen.getByText('1 of 3')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Coffee photo 1 of 3, placeholder')).toBeOnTheScreen();
+  });
+
   it('is closed when private, deleted or without internet', async () => {
     await show('7.18 Person page, private');
     expect(screen.getByText('This page is private')).toBeOnTheScreen();
@@ -384,6 +394,20 @@ describe("somebody's page", () => {
 });
 
 describe('your own page', () => {
+  it('puts the words at the end of a row under the others when text is large', async () => {
+    const rowOf = (id: string, words: string) => {
+      const { flexDirection } = StyleSheet.flatten(
+        within(screen.getByTestId(id)).getByText(words).parent?.props.style,
+      );
+      return flexDirection;
+    };
+    await show('7.23 Edit your page');
+    expect(rowOf('edit-area', 'Change in Settings')).toBe('row');
+    Object.assign(mockPhone, { width: 360, height: 640, fontScale: 1.3 });
+    await show('7.23 Edit your page');
+    expect(rowOf('edit-area', 'Change in Settings')).toBeUndefined();
+  });
+
   it('offers what is left to add, and asks for the terms before a photo', async () => {
     await show('7.27 Your page, first visit');
     for (const row of ['to-add-friend', 'to-add-prompt', 'to-add-community'])

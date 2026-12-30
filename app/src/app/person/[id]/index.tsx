@@ -83,8 +83,8 @@ function Person({ onBack: back }: { onBack: () => void }) {
     id: string;
     hangout?: string;
     ask?: string;
-    /** Boards: the tick's line, the menu or the grey shapes to draw. */
-    show?: 'tick' | 'menu' | 'loading';
+    /** Boards: the tick's line, the menu, an opened photo or the grey shapes to draw. */
+    show?: 'tick' | 'menu' | 'loading' | 'photo';
   }>();
   const { id, hangout, ask: asks, show } = params;
   const loaded = usePersonPage(id);
@@ -115,9 +115,9 @@ function Person({ onBack: back }: { onBack: () => void }) {
   }
   if (loaded.status === 'error') {
     return (
-      <PeopleScreen top={top} testID="person-page">
+      <MessageScreen top={top} testID="person-page">
         <ReadFailed plain needs="A person page needs" />
-      </PeopleScreen>
+      </MessageScreen>
     );
   }
 
@@ -230,6 +230,7 @@ function Person({ onBack: back }: { onBack: () => void }) {
           tick={tick}
           onCommunity={(community) => router.push(`/communities/${community}` as Href)}
           onReport={page.you ? undefined : report}
+          photoOpen={show === 'photo'}
         />
       </PeopleScreen>
       {menus}
