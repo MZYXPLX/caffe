@@ -36,10 +36,13 @@ create function pg_temp.verify(n integer, p_woman boolean default false) returns
   insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, woman, decided_at)
   values (pg_temp.uid(n), array['straight', 'left', 'right'], now(), 'approved', p_woman, 5, now(), p_woman, now())
 $$;
--- Two cafés 5.5 km apart, far from every other one. The secret place is 1.4 km from the first.
+-- Two cafés 5.5 km apart, far from every other one, and two more beside the first, so that its neighbourhood does not say
+-- which one it is. The secret place is 1.4 km from the first.
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(900), 'Corner Brand', 6, 'One free drink');
 insert into public.cafes (has_card, id, brand_id, name, short_name, location, area, city, address, status) values
   (true, pg_temp.uid(901), pg_temp.uid(900), 'Café Quiet Corner', 'Quiet Corner', extensions.st_point(10, 10, 4326)::extensions.geography, 'North Side', 'Testville', 'Shop 5, Secret Street, North Side', 'live'),
+  (true, pg_temp.uid(904), pg_temp.uid(900), 'Second Room', null, extensions.st_point(9.999, 10, 4326)::extensions.geography, 'North Side', 'Testville', null, 'live'),
+  (true, pg_temp.uid(905), pg_temp.uid(900), 'Third Room', null, extensions.st_point(9.998, 10, 4326)::extensions.geography, 'North Side', 'Testville', null, 'live'),
   (true, pg_temp.uid(902), pg_temp.uid(900), 'South Room', null, extensions.st_point(10, 10.05, 4326)::extensions.geography, 'South Side', 'Testville', null, 'live'),
   (true, pg_temp.uid(903), pg_temp.uid(900), 'Not Yet', null, extensions.st_point(10, 10.01, 4326)::extensions.geography, 'Nowhere', 'Testville', null, 'draft');
 create function pg_temp.start(
@@ -142,10 +145,10 @@ select is(pg_temp.look(17, pg_temp.a()), 'nothing', 'nor somebody whom one of th
 select is(pg_temp.look(14, pg_temp.a()), 'nothing', 'nor somebody the team suspended');
 select is(pg_temp.do_(15, 'hangout_page', pg_temp.a()), 'CF100 banned', 'a banned person is refused');
 select is(pg_temp.do_(0, 'hangout_page', pg_temp.a()), '42501', 'whoever is not signed in too');
-select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(pg_temp.page(9, pg_temp.a())) k), 'area button city day id mine status title verify', 'not verified: this and no more');
-select is(pg_temp.page(9, pg_temp.a()) - array['id', 'day'], '{"title": "Board games", "area": "North Side", "city": "Testville", "status": "coming", "verify": true, "mine": {"status": "none"}, "button": {"kind": "verify"}}', 'the neighbourhood, and the way to be verified');
+select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(pg_temp.page(9, pg_temp.a())) k), 'area button city coming day id mine now status title until verify where', 'not verified: this and no more');
+select is(pg_temp.page(9, pg_temp.a()) - array['id', 'day'], '{"title": "Board games", "area": "North Side", "city": "Testville", "status": "coming", "verify": true, "now": false, "until": null, "where": null, "coming": null, "mine": {"status": "none"}, "button": {"kind": "verify"}}', 'the neighbourhood, and the way to be verified');
 select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(pg_temp.page(7, pg_temp.a())) k),
-  'area button chat_id city day going guests id mine people place places_left starter starts_at status title verify women_only', 'verified: this and no more');
+  'area button chat_id city coming day going guests id mine now people place places_left starter starts_at status title until verify where women_only', 'verified: this and no more');
 select is((select concat_ws(' ', p ->> 'going', p ->> 'places_left', p ->> 'chat_id', p #>> '{starter,name}', p #>> '{guests,0,name}', p #>> '{guests,1,name}') from pg_temp.page(7, pg_temp.a()) p),
   '2 2 Person1 Person2 Person16', 'who starts it and who goes, by first name, and no chat');
 select ok(pg_temp.page(2, pg_temp.a()) ->> 'chat_id' is not null, 'whoever goes gets the chat');
@@ -196,7 +199,10 @@ select is((pg_temp.act(9, 'select public.my_hangouts()')::jsonb #> '{open,0}') -
 select is(pg_temp.list(14), 'suspended | - | -', 'a suspended person none');
 select is(pg_temp.act(0, 'select public.my_hangouts()'), '42501', 'signed out: refused');
 select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(pg_temp.act(7, 'select public.my_hangouts()')::jsonb #> '{open,0}') k),
-  'area button city day going id mine people places_left starter starts_at status title verify women_only', 'a row has no place, not even an empty one');
+  'area button city coming day going id mine now people places_left starter starts_at status title until verify where women_only', 'a row says no more than the page');
+select is((select concat_ws(' ', o ->> 'where', o ->> 'coming', o ->> 'until') from (select pg_temp.act(7, 'select public.my_hangouts()')::jsonb #> '{open,0}' as o) t), '', 'and not where it is, nor who is coming');
+select is((select concat_ws(' | ', y ->> 'where', y ->> 'coming') from (select pg_temp.act(1, 'select public.my_hangouts()')::jsonb #> '{yours,0}' as y) t), 'House 77, Hidden Lane | ["Person2", "Person16"]', 'the starter''s own row says both');
+select is((select concat_ws(' | ', y ->> 'where', y ->> 'coming') from (select pg_temp.act(2, 'select public.my_hangouts()')::jsonb #> '{yours,0}' as y) t), 'House 77, Hidden Lane', 'and that of who is going the place');
 update private.hangouts set people = 2 where id = pg_temp.a();
 select is(pg_temp.list(7), 'ok | - | -', 'a full one leaves the list');
 select is(pg_temp.look(7, pg_temp.a()), 'coming none full no place', 'and says so on its page');
@@ -250,6 +256,12 @@ update auth.users set banned_until = null where id = pg_temp.uid(2);
 select is(pg_temp.look(2, pg_temp.a()), 'coming going youAreGoing place', 'and does again');
 
 -- Once it began -------------------------------------------------------------------------------------
+-- Whoever is not verified knows the day and not the time, so nothing they read changes at the start.
+update private.hangouts set starts_at = greatest(private.lahore_midnight(), now() - interval '1 minute') where id = pg_temp.a();
+select is(pg_temp.look(7, pg_temp.a()), 'on none over no place', 'it began: over for a stranger');
+select is(pg_temp.look(9, pg_temp.a()) || ', ' || pg_temp.list(9), 'coming none verify no place, verify | - | Board games', 'not for somebody who is not verified, until the day is over');
+update private.hangouts set starts_at = private.lahore_midnight() - interval '1 second' where id = pg_temp.a();
+select is(pg_temp.look(9, pg_temp.a()) || ', ' || pg_temp.list(9), 'over none over no place, verify | - | -', 'which it is now');
 update private.hangouts set starts_at = now() - interval '23 hours' where id = pg_temp.a();
 select is(pg_temp.look(2, pg_temp.a()), 'on going youAreGoing place', 'the place is there while it is on');
 select is(pg_temp.list(2), 'ok | Board games | -', 'and it is in the list');

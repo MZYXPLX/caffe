@@ -278,14 +278,14 @@ select ok(not has_table_privilege('anon', 'public.notifications', 'select'), 'no
 
 -- Settings ----------------------------------------------------------------------------------------
 select is(pg_temp.act(7, 'select public.my_settings()')::jsonb -> 'switches',
-  '{"punches": true, "rewards": true, "challenges": true, "events": true, "season": false}'::jsonb, 'the switches as they start');
+  '{"punches": true, "rewards": true, "challenges": true, "events": true, "season": false, "hangouts": true, "friend_hangouts": true}'::jsonb, 'the switches as they start');
 select ok((s -> 'area') = 'null' and s -> 'areas' ? 'Notice Area 2' and not s -> 'areas' ? 'Notice Area 3', 'no home area yet, and the areas with a live café')
   from (select pg_temp.act(7, 'select public.my_settings()')::jsonb as s) t;
 select pg_temp.act(7, $$select public.set_notice_switch('punches', false)$$);
 select pg_temp.act(7, $$select public.set_notice_switch('season', true)$$);
 select pg_temp.act(7, $$select public.set_home_area('Notice Area 2')$$);
 select is(pg_temp.act(7, 'select public.my_settings()')::jsonb - 'areas',
-  '{"area": "Notice Area 2", "switches": {"punches": false, "rewards": true, "challenges": true, "events": true, "season": true}}'::jsonb, 'each is kept');
+  '{"area": "Notice Area 2", "switches": {"punches": false, "rewards": true, "challenges": true, "events": true, "season": true, "hangouts": true, "friend_hangouts": true}}'::jsonb, 'each is kept');
 select is(pg_temp.act(8, 'select public.my_settings()')::jsonb -> 'area', 'null'::jsonb, 'for that person only');
 select is(pg_temp.act(7, $$select public.set_notice_switch('chat', true)$$), '22023', 'no such switch');
 select is(pg_temp.act(7, $$select public.set_notice_switch('punches', null)$$), '22023', 'on or off');

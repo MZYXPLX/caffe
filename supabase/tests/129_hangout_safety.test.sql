@@ -40,6 +40,8 @@ $$;
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(900), 'Corner Brand', 6, 'One free drink');
 insert into public.cafes (has_card, id, brand_id, name, short_name, location, area, city, address, status) values
   (true, pg_temp.uid(901), pg_temp.uid(900), 'Café Quiet Corner', 'Quiet Corner', extensions.st_point(10, 10, 4326)::extensions.geography, 'North Side', 'Testville', 'Shop 5, Secret Street, North Side', 'live'),
+  (true, pg_temp.uid(904), pg_temp.uid(900), 'Second Room', null, extensions.st_point(9.999, 10, 4326)::extensions.geography, 'North Side', 'Testville', null, 'live'),
+  (true, pg_temp.uid(905), pg_temp.uid(900), 'Third Room', null, extensions.st_point(9.998, 10, 4326)::extensions.geography, 'North Side', 'Testville', null, 'live'),
   (true, pg_temp.uid(902), pg_temp.uid(900), 'South Room', null, extensions.st_point(10, 10.05, 4326)::extensions.geography, 'South Side', 'Testville', null, 'live'),
   (true, pg_temp.uid(903), pg_temp.uid(900), 'Not Yet', null, extensions.st_point(10, 10.01, 4326)::extensions.geography, 'Nowhere', 'Testville', null, 'draft');
 create function pg_temp.start(
@@ -129,7 +131,7 @@ select is(pg_temp.report(5, pg_temp.uid(999)), 'P0002 not_found', 'nor anybody o
 select is(pg_temp.report(5, pg_temp.x(), reason => 'No reason'), '22023 reason', 'the reasons are the ones there are');
 select is(pg_temp.report(0, pg_temp.x()), '42501', 'signed out: refused');
 select is((select r.snapshot - 'starts_at' from private.people_reports r where r.reporter_id = pg_temp.uid(5)),
-  '{"name": "Person1 Example", "title": "Board games", "area": "North Side", "city": "Testville", "women_only": false, "people": 4, "going": 2}', 'the copy says what was planned, and not where');
+  '{"now": false, "name": "Person1 Example", "title": "Board games", "area": "North Side", "city": "Testville", "women_only": false, "people": 4, "going": 2}', 'the copy says what was planned, and not where');
 select is((select concat_ws(' ', r.kind, r.thing = pg_temp.x()::text, r.person_id = pg_temp.uid(1)) from private.people_reports r where r.reporter_id = pg_temp.uid(5)), 'hangout t t', 'it is about who started it');
 select is((select count(*)::integer from public.notifications n where n.user_id = pg_temp.uid(1) and n.kind <> 'hangout'), 0, 'who is not told');
 
@@ -206,7 +208,7 @@ select is((select sum(x.delta)::integer from public.xp_ledger x where x.user_id:
 select is((select count(*)::integer from public.punch_ledger p where p.user_id::text like '12900000%'), 0, 'and no punches');
 
 -- The export ----------------------------------------------------------------------------------------
-select is((private.my_hangouts_data(pg_temp.uid(1)) #> '{started,0}') - array['starts_at', 'created_at', 'cancelled_at'],
+select is((private.my_hangouts_data(pg_temp.uid(1)) #> '{started,0}') - array['starts_at', 'ends_at', 'created_at', 'cancelled_at'],
   '{"title": "Board games", "people": 4, "women_only": false, "area": "North Side", "city": "Testville", "place": "House 77, Hidden Lane", "lat": 10.0123, "lon": 10.0045}', 'their own, whole');
 select is(private.my_hangouts_data(pg_temp.uid(6)) #> '{started}', '[]', 'nothing that is not theirs');
 select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(private.my_hangouts_data(pg_temp.uid(6)) #> '{asked,0}') k), 'accepted_at area asked_at city day ended_at state', 'where they went: no title and no place');
@@ -227,7 +229,7 @@ select is((select string_agg(p.oid::regprocedure::text, ', ') from pg_proc p
 select is((select string_agg(p.oid::regprocedure::text, ', ') from pg_proc p
             where p.pronamespace = 'public'::regnamespace and p.proname ~ 'hangout'
               and (has_function_privilege('anon', p.oid, 'execute') or not has_function_privilege('authenticated', p.oid, 'execute') or not p.prosecdef or p.proconfig is null)), null, 'the app''s are for whoever is signed in');
-select is((select count(*)::integer from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~ 'hangout'), 14, 'which are these');
+select is((select count(*)::integer from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~ 'hangout'), 16, 'which are these');
 select is((select string_agg(c.relname, ' ' order by c.relname) from pg_class c where c.relnamespace = 'private'::regnamespace and c.relkind = 'r' and c.relname ~ '^hangout' and c.relrowsecurity
               and not has_table_privilege('anon', c.oid, 'select') and not has_table_privilege('authenticated', c.oid, 'select') and not has_table_privilege('service_role', c.oid, 'select')), 'hangout_people hangout_places hangouts', 'the tables are closed');
 
