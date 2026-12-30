@@ -30,7 +30,9 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 **Not there yet, on purpose:** a café's small sheet opened from Friends and Home (3b), the hangouts line above the map and "your hangout is on, it ends too" (4), "Verify to join" (5a), the event screen's own look (5b), "Is this your café?" (hidden until there is a WhatsApp number).
 
-FIRSTSTART
+**Two small faults, found on the way:** a chat could jump away from the newest message when a sheet came or went while the phone was busy, mended in [PR #314](https://github.com/MZYXPLX/caffe/pull/314); and the app's very first start is slower since it opens on the map (the longest stretch without a frame went from about 0.75 to 1.05 s on the test phone, over 90% of it Skia drawing its canvases for the first time). A helper of PM 14 works on the second; where it stands is in the shared notes and in its pull request.
+
+**A new PM starts here.** PM 14 hands over after this piece: its steps had grown to 300,000 tokens. Besides this page, the note `pm-14-handover.md` in Brainstorm's shared notes folder has the brief of 3b in short and how the work ran.
 
 **The boards** are on the owner's computer, in `C:/Claude Shenanigans/commotion-launch-designs` (`INDEX.md` first). They are approved, but private until the owner says the official sheet may be saved: do not copy boards or pictures into this repository. Where a board and `LAUNCH-FLOWS.md` disagree on behaviour, the flows win; on looks, the board wins.
 
@@ -121,7 +123,7 @@ Everything of piece 1 is merged and on the owner's phone ([PR #275](https://gith
 
 **The test database, `caffe-dev`,** has every migration up to `20270123130000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. Four of its 43 cafés have no punch card since 30 Dec, so that asking for one can be tried; a card is given back in the admin, on the café's page. The two Vault secrets and the owner's word list are in since 25 Dec.
 
-**The owner's phone** can take update group `UPDATEGROUP` from `main` (30 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
+**The owner's phone** can take update group `5fc10152` from `main` (30 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
 
 **Open work**
 

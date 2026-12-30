@@ -4,13 +4,13 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 ## 30 Dec 2026, PM 14 (piece 3a: check in and friends at a café)
 
-- **Merged:** the server ([#308](https://github.com/MZYXPLX/caffe/pull/308)), the screens ([#313](https://github.com/MZYXPLX/caffe/pull/313): check in [#311](https://github.com/MZYXPLX/caffe/pull/311), Friends and Messages [#309](https://github.com/MZYXPLX/caffe/pull/309), [#310](https://github.com/MZYXPLX/caffe/pull/310)), the six fixes of piece 2 ([#306](https://github.com/MZYXPLX/caffe/pull/306)), and the steady tap-through ([#312](https://github.com/MZYXPLX/caffe/pull/312)). FLOWRESULT
+- **Merged:** the server ([#308](https://github.com/MZYXPLX/caffe/pull/308)), the screens ([#313](https://github.com/MZYXPLX/caffe/pull/313): check in [#311](https://github.com/MZYXPLX/caffe/pull/311), Friends and Messages [#309](https://github.com/MZYXPLX/caffe/pull/309), [#310](https://github.com/MZYXPLX/caffe/pull/310)), the six fixes of piece 2 ([#306](https://github.com/MZYXPLX/caffe/pull/306)), and the steady tap-through ([#312](https://github.com/MZYXPLX/caffe/pull/312)). All 26 flows passed; flow 25 at its second run, after it learned to scroll past "Omar is here".
 - **A second look before the merge paid off:** a helper who had not built it found that a review gave the exact time and that the map's numbers moved when one person arrived. Both are closed, and test 222 now asks every function open to the app's roles before and after a check-in with "Not now".
 - **Why flows failed now and then:** Android's opening animation could get stuck at the first start, and every tap of Maestro then took 10 seconds. It became more frequent when the app began to open on the map.
 - **Test database:** `20270123100000` to `20270123130000`; counts the same before and after; tried with two invented accounts, rolled back.
-- **Preview:** update group `UPDATEGROUP`. Before it `a808b80e`, the six fixes.
-- **Cost:** about COST helper tokens, as the tool counted them.
-- **Next:** piece 3b. See `STATUS.md`, "Current task".
+- **Preview:** update group `5fc10152`. Before it `a808b80e`, the six fixes.
+- **Cost:** about 1,380,000 helper tokens (server 316,000, review and corrections 281,000, Friends and Messages 283,000, check in screens 148,000, steady tests 156,000, six fixes 192,000), as the tool counted them.
+- **Handover:** to a fresh PM for piece 3b. See `STATUS.md`, "Current task", and `pm-14-handover.md` in the shared notes.
 
 ## 30 Dec 2026, PM 14 (piece 2: the screens)
 
