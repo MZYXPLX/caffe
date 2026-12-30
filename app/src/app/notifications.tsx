@@ -1,9 +1,12 @@
-// Notifications (7.8): the last 30 days, Today first. The icon takes the colour of its subject, a
-// white dot marks the ones not read, and a row opens the screen it is about.
+// Notifications (7.8): the last 30 days, Today first. A row shows who or where it is about, what happened
+// and when, a white dot marks the ones not read, and a tap opens the screen it is about. Pink is for
+// punches and rewards only.
 import { useRouter, type Href } from 'expo-router';
 import { Bell } from 'lucide-react-native';
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { isChat, NoticeMark } from '../components/account/NoticeMark';
 import { groupNotices, noticeLook, noticeTime } from '../components/account/notices';
 import { openNotice } from '../components/account/openNotice';
 import { ReadState } from '../components/account/parts';
@@ -11,15 +14,27 @@ import { FormScreen } from '../components/FormScreen';
 import { NotificationsOutline } from '../components/outlines/account';
 import { SignInGate } from '../components/SignInGate';
 import { Button, EmptyState, Heading, NotificationRow, Text } from '../components/ui';
-import { accountData, dataNow, useNotices, type Notice } from '../data';
+import {
+  accountData,
+  dataNow,
+  useNoticeChats,
+  useNotices,
+  useNoticeSubjects,
+  type Notice,
+} from '../data';
 import { useAuth } from '../lib/auth';
-import { space } from '../theme';
 
 export default function NotificationsScreen() {
   const router = useRouter();
   const { status } = useAuth();
   const { loaded, retry } = useNotices();
-  const notices = status === 'signedIn' && loaded.status === 'ready' ? loaded.data : null;
+  const chats = useNoticeChats();
+  const sent = status === 'signedIn' && loaded.status === 'ready' ? loaded.data : null;
+  // Newest first, as the server's own.
+  const notices = useMemo(
+    () => sent && [...chats.rows, ...sent].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)),
+    [sent, chats.rows],
+  );
 
   return (
     <FormScreen
@@ -31,7 +46,10 @@ export default function NotificationsScreen() {
           <Button
             variant="quiet"
             label="Mark all as read"
-            onPress={() => void accountData().markAllNoticesRead()}
+            onPress={() => {
+              chats.clear();
+              void accountData().markAllNoticesRead();
+            }}
             testID="mark-all-read"
           />
         ) : loaded.status === 'loading' ? (
@@ -55,14 +73,14 @@ export default function NotificationsScreen() {
       >
         {loaded.status !== 'ready' ? (
           <ReadState status={loaded.status} outline={<NotificationsOutline />} onRetry={retry} />
-        ) : loaded.data === null ? (
+        ) : notices === null ? (
           <EmptyState
             icon={Bell}
             title="Not ready yet"
             body="Notifications are not connected yet. Your punches and rewards are in your wallet."
             testID="notifications-unavailable"
           />
-        ) : loaded.data.length === 0 ? (
+        ) : notices.length === 0 ? (
           <EmptyState
             icon={Bell}
             title="Nothing new"
@@ -70,38 +88,60 @@ export default function NotificationsScreen() {
             testID="notifications-empty"
           />
         ) : (
-          <NoticeList notices={loaded.data} />
+          <NoticeList notices={notices} />
         )}
       </SignInGate>
     </FormScreen>
   );
 }
 
+/** Pink words: how far the card is, and what the free drink is. A café that has a card now is news. */
+const PINK = new Set<Notice['kind']>([
+  'punches',
+  'reward_ready',
+  'reward_ending',
+  'reward_used',
+  'visit_undone',
+]);
+
 function NoticeList({ notices }: { notices: Notice[] }) {
   const router = useRouter();
+  const subjectOf = useNoticeSubjects(notices);
   const now = dataNow();
   const open = (notice: Notice) => {
-    if (!notice.read) void accountData().markNoticeRead(notice.id);
+    // A chat is read by opening it.
+    if (!notice.read && !isChat(notice)) void accountData().markNoticeRead(notice.id);
     openNotice(router, notice);
   };
   return groupNotices(notices, now).map((group) => (
-    <View key={group.label} style={styles.group}>
+    <View key={group.label}>
       <Text variant="label" weight="semibold" color="textMuted" accessibilityRole="header">
         {group.label}
       </Text>
-      {group.items.map((notice) => (
-        <NotificationRow
-          key={notice.id}
-          {...noticeLook(notice.kind)}
-          title={notice.title}
-          body={notice.body}
-          picture={notice.picture}
-          time={noticeTime(notice.at, now)}
-          unread={!notice.read}
-          onPress={() => open(notice)}
-          testID={`notice-${notice.id}`}
-        />
-      ))}
+      <View>
+        {group.items.map((notice, i) => {
+          const subject = subjectOf(notice);
+          return (
+            <NotificationRow
+              key={notice.id}
+              {...noticeLook(notice.kind)}
+              mark={
+                subject === null && !isChat(notice) ? undefined : (
+                  <NoticeMark notice={notice} subject={subject ?? undefined} />
+                )
+              }
+              title={notice.title}
+              body={notice.body}
+              pink={PINK.has(notice.kind)}
+              time={noticeTime(notice.at, now)}
+              unread={!notice.read}
+              divider={i > 0}
+              onPress={() => open(notice)}
+              testID={`notice-${notice.id}`}
+            />
+          );
+        })}
+      </View>
     </View>
   ));
 }
@@ -109,8 +149,5 @@ function NoticeList({ notices }: { notices: Notice[] }) {
 export const styles = StyleSheet.create({
   unseen: {
     opacity: 0,
-  },
-  group: {
-    gap: space[2],
   },
 });

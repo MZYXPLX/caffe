@@ -303,7 +303,10 @@ describe('Delete account (7.5 to 7.7)', () => {
 describe('Notifications (7.8)', () => {
   it('opens the screen a row is about, and marks it as read', async () => {
     const view = await open('7.8 Notifications', '/notifications');
-    const unread = screen.getAllByLabelText(/^Unread, /).length;
+    // Without the rows of the chats, which are not on the server's list.
+    const unread = screen
+      .getAllByLabelText(/^Unread, /)
+      .filter((row) => !String(row.props.testID).startsWith('notice-chat-')).length;
     await fireEvent.press(screen.getAllByLabelText(/^Unread, .*Lantern/)[0]!);
     await settle();
     expect(view.getPathname()).toBe('/wallet/lantern/reward');

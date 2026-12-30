@@ -116,6 +116,8 @@ export * from './types/account';
 export * from './types/roleLinks';
 export * from './types/notifications';
 export * from './useAccount';
+export * from './useNoticeSubjects';
+export * from './useNoticeChats';
 export * from './types/people';
 export * from './usePeople';
 export * from './types/verification';

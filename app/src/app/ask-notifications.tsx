@@ -67,8 +67,9 @@ function AskNotifications() {
         </>
       }
     >
-      {/* Pictures of what a push looks like: a screen reader goes straight to the question. The
-          event's café is on the board and not here: a push never says where an event is. */}
+      {/* Pictures of three pushes, in the words we send: a screen reader goes straight to the question.
+          The event's café is on the board and not here: a push never says where an event is. Its ticket
+          comes with the tickets. */}
       <View
         style={styles.examples}
         accessibilityElementsHidden
@@ -76,18 +77,18 @@ function AskNotifications() {
       >
         <Example
           mark={pink(Gift)}
-          title="Reward ready at Lantern"
-          line="Your free drink is waiting."
+          title="Your reward is ready at Lantern"
+          line="1 free drink. Get it at the counter."
         />
         <Example
           mark={<CommunityMark name="Margin Notes" />}
           title={'Margin Notes, 9\u00a0pm'}
-          line="Show your code at the counter."
+          line="October read starts in 3 hours."
         />
         <Example
           mark={pink(Coffee)}
-          title="2 punches added at Grove Coffee"
-          line="Two more for your reward."
+          title="2 punches at Grove Coffee"
+          line="2 more for your reward."
         />
       </View>
       <Heading accessibilityRole="header">Know when a reward is ready</Heading>
