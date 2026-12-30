@@ -23,6 +23,7 @@ import { useTimeAt } from '../../data/useTimeAt';
 import { hoursStatus } from '../../lib/cafe';
 import { chatPath } from '../../lib/chats';
 import { noInternet } from '../../lib/connection';
+import { useShowsHangout } from '../../lib/hangoutOnScreen';
 import { comingText, NOT_WAITING, personPath } from '../../lib/hangouts';
 import { hutTone } from '../../lib/map/cafes';
 import { showCafeOnMap } from '../../lib/openCafeOnMap';
@@ -51,6 +52,7 @@ export default function HangoutNowScreen() {
     setHad(true);
   }
   const id = hangout?.id ?? known?.id ?? asked ?? null;
+  useShowsHangout(id);
   const page = useHangoutPage(id);
   const requests = useHangoutRequests(id);
   const explore = useExplore();
