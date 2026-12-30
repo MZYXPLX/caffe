@@ -46,8 +46,9 @@ appId: app.thecommotion.staging
     visible: 'Next: today'
     timeout: 60000
 - scrollUntilVisible:
-    element: {id: top-verify}
+    element: {id: top-event}
     direction: UP
+- assertVisible: {id: top-verify}
 - assertVisible: {id: top-event, text: 'Today in Gulberg.*: .* read, open discussion, by Margin Notes'}
 - assertNotVisible: '.*Tonight.*'
 - assertNotVisible: '.*Juniper.*'

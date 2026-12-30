@@ -74,5 +74,6 @@ appId: app.thecommotion.staging
 - assertVisible: 'A café in .*'
 - assertVisible: {id: locked-verify}
 - assertNotVisible: '.*Fernhouse.*'
-- assertNotVisible: '.*[0-9].(am|pm).*'
+# After the day; the phone's own clock at the top is a time too.
+- assertNotVisible: '.* · [0-9].*.(am|pm)'
 - assertNotVisible: '.* going.*'
