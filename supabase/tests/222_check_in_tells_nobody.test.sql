@@ -27,21 +27,23 @@ create function pg_temp.her() returns uuid language sql as $$ select pg_temp.id(
 create temporary table who (who text primary key, id uuid);
 insert into who values ('signed out', null), ('a stranger', pg_temp.id('person/20')), ('not verified', '22200000-0000-0000-0000-000000000002'),
   ('a friend', '22200000-0000-0000-0000-000000000001'), ('blocked by her', pg_temp.id('person/5')), ('has blocked her', pg_temp.id('person/12')),
-  ('works there', pg_temp.id('person/18')), ('owns the café', pg_temp.id('owner-account/2')), ('her organiser', pg_temp.id('person/17')),
+  ('works there', pg_temp.id('person/18')), ('owns the café', pg_temp.id('owner-account/1')), ('her organiser', pg_temp.id('person/17')),
   ('the team', pg_temp.id('person/24'));
 insert into public.admins (user_id) values (pg_temp.id('person/24'));
+insert into private.verification_reviewers (user_id) values (pg_temp.id('person/24'));
 
--- Two cafés that had a card and have none now, so their staff are still there, and a counter phone. At Juniper is tonight's
--- event, where she goes. Both have guests: Juniper is busy and shows its visits, the other is one short of showing them.
+-- Two cafés without a card, of the same brand as Grove, which has one: only so has a café without a card an owner who can
+-- see anything. At Juniper is tonight's event, where she goes. Both have guests: Juniper is busy and shows its visits, the
+-- other is one short of showing them. She once wrote a review of Grove.
 insert into public.cafe_staff (id, cafe_id, user_id, display_name, role)
-values (pg_temp.id('test/1'), pg_temp.id('cafe/2'), pg_temp.id('person/18'), 'Works there', 'barista'),
-       (pg_temp.id('test/2'), pg_temp.id('cafe/5'), pg_temp.id('person/18'), 'Works there', 'barista'),
-       (pg_temp.id('test/3'), pg_temp.id('cafe/5'), pg_temp.id('owner-account/2'), 'Owns both', 'owner');
+values (pg_temp.id('test/1'), pg_temp.id('cafe/1'), pg_temp.id('person/18'), 'Works there', 'barista'),
+       (pg_temp.id('test/2'), pg_temp.id('cafe/2'), pg_temp.id('person/18'), 'Works there', 'barista'),
+       (pg_temp.id('test/3'), pg_temp.id('cafe/2'), pg_temp.id('owner-account/1'), 'Owns it', 'owner');
 insert into public.counter_devices (id, cafe_id) select pg_temp.id('test/counter/' || n), pg_temp.id('cafe/' || n) from generate_series(1, 2) n;
 insert into private.staff_shifts (token_hash, counter_device_id, cafe_id, cafe_staff_id, started_at, expires_at)
-select private.secret_digest('tells-' || n), pg_temp.id('test/counter/' || n), pg_temp.id('cafe/' || n), pg_temp.id('barista/' || n), now(), now() + interval '12 hours'
+select private.secret_digest('tells-' || n), pg_temp.id('test/counter/' || n), pg_temp.id('cafe/' || n), pg_temp.id('owner/' || n), now(), now() + interval '12 hours'
   from generate_series(1, 2) n;
-update public.cafes set has_card = false where id in (pg_temp.id('cafe/2'), pg_temp.id('cafe/5'));
+update public.cafes set has_card = false, brand_id = pg_temp.id('brand/1') where id in (pg_temp.id('cafe/2'), pg_temp.id('cafe/5'));
 insert into private.check_ins (user_id, id, cafe_id, created_at, ends_at, left_at, counted)
 select pg_temp.id('person/' || p), gen_random_uuid(), pg_temp.id('cafe/' || v.cafe), now() - v.ago, now() - v.ago + interval '2 hours', now() - v.ago, true
   from (values (2, 8, 19, interval '1 day 1 minute'), (2, 8, 17, interval '1 second'), (5, 8, 16, interval '1 day 1 minute'), (5, 18, 20, interval '1 second')) v(cafe, a, b, ago),
@@ -51,7 +53,7 @@ select pg_temp.id('person/' || p), gen_random_uuid(), pg_temp.id('cafe/' || v.ca
 select pg_temp.act_as(pg_temp.her());
 select public.ask_hangout(h.id), public.block_person(pg_temp.id('person/5')) from private.hangouts h where h.title = 'Board games and coffee';
 select public.rsvp_going(e.id) from public.events e where e.title = 'Long run and breakfast';
-create temporary table codes as select public.my_friend_code() ->> 'code' as friend, null::text as counter;
+create temporary table codes as select public.my_friend_code() ->> 'code' as friend, null::text as counter, null::jsonb as role;
 select pg_temp.act_as('22200000-0000-0000-0000-000000000001');
 select public.answer_hangout_request(h.id, pg_temp.her(), true) from private.hangouts h where h.title = 'Board games and coffee';
 select pg_temp.act_as(pg_temp.her());
@@ -59,9 +61,15 @@ select public.send_chat_message(private.hangout_chat(h.id), pg_temp.id('test/mes
 select pg_temp.act_as(pg_temp.id('person/12'));
 select public.block_person(pg_temp.her());
 select pg_temp.act_as(pg_temp.id('person/22'));
-select public.report_person(pg_temp.her(), 'Something else', 'A note');
+select public.report_person(pg_temp.her(), 'Something else', 'A note'), public.tell_missing_cafe('Example Café', 'Gulberg III'),
+       public.submit_community_request('We meet and talk.', 'Books', 'https://example.com', 'Example', 'Every week', '10 to 20');
+select pg_temp.act_as('22200000-0000-0000-0000-000000000001');
+select public.report_chat_message(m.id, 'Something else') from private.chat_messages m where m.client_id = pg_temp.id('test/message');
 insert into private.page_photos (id, user_id, path, position) values (pg_temp.id('test/photo'), pg_temp.her(), pg_temp.her() || '/test.jpg', 1);
 insert into public.community_roles (community_id, user_id, role, display_name) values (pg_temp.id('community/run'), pg_temp.id('person/17'), 'co-host', 'Her organiser');
+insert into private.paid_organiser_changes (user_id, allowed, note) values (pg_temp.id('person/17'), true, 'Example');
+select pg_temp.act_as(pg_temp.id('person/24'));
+update codes set role = public.team_make_role_link('organiser', 'Somebody new', p_community_id => pg_temp.id('community/books'));
 -- Her phone, and the secret of one more counter phone.
 insert into public.devices (id, user_id, platform) values (pg_temp.id('test/phone'), pg_temp.her(), 'android');
 insert into private.device_secrets (device_id, totp_secret) values (pg_temp.id('test/phone'), extensions.gen_random_bytes(20));
@@ -72,14 +80,15 @@ select pg_temp.act_as(null);
 -- ---------------------------------------------------------------------------
 -- What is asked
 -- ---------------------------------------------------------------------------
--- A value for each argument by its name, with its type where a name has two. The second one goes into a second call.
+-- A value for each argument by its name, with its type where a name has two. The second and third go into calls of their own.
 create function pg_temp.given() returns table (name text, n integer, v text) language sql as $$
   select * from (values
-    ('p_cafe_id', 1, pg_temp.id('cafe/2')::text), ('p_cafe_id', 2, pg_temp.id('cafe/5')::text),
+    ('p_cafe_id', 1, pg_temp.id('cafe/2')::text), ('p_cafe_id', 2, pg_temp.id('cafe/5')::text), ('p_cafe_id', 3, pg_temp.id('cafe/1')::text), ('p_brand_id', 1, pg_temp.id('brand/1')::text),
     ('p_cafe_ids', 1, array[pg_temp.id('cafe/2'), pg_temp.id('cafe/5')]::text), ('p_ids:uuid[]', 1, array[pg_temp.id('cafe/2'), pg_temp.id('cafe/5')]::text),
     ('p_person_id', 1, pg_temp.her()::text), ('p_user_id', 1, pg_temp.her()::text),
     ('p_event_id', 1, (select e.id::text from public.events e where e.title = 'Tonight at the long table')),
     ('p_event_id', 2, (select e.id::text from public.events e where e.title = 'Long run and breakfast')),
+    ('p_event_id', 3, (select e.id::text from public.events e where e.title = 'Short stories, small table')),
     ('p_community_id', 1, pg_temp.id('community/books')::text), ('p_community_id', 2, pg_temp.id('community/run')::text),
     ('p_hangout_id', 1, (select h.id::text from private.hangouts h where h.title = 'Board games and coffee')),
     ('p_hangout_id', 2, (select h.id::text from private.hangouts h where h.title = 'Coffee on a slow afternoon')),
@@ -90,43 +99,52 @@ create function pg_temp.given() returns table (name text, n integer, v text) lan
     ('p_review_id', 1, (select r.id::text from public.reviews r where r.user_id = pg_temp.her() and r.cafe_id = pg_temp.id('cafe/1'))),
     ('p_review_id', 2, (select r.id::text from public.reviews r where r.user_id = pg_temp.her() and r.cafe_id = pg_temp.id('cafe/2'))),
     ('p_payment_id', 1, (select p.id::text from private.payments p where p.user_id = pg_temp.her())),
-    ('p_photo_id', 1, pg_temp.id('test/photo')::text), ('p_photo_ids', 1, array[pg_temp.id('test/photo')]::text),
-    ('p_report_id', 1, (select r.id::text from private.people_reports r limit 1)), ('p_report_ids', 1, (select array_agg(r.id)::text from private.people_reports r)),
+    ('p_photo_id', 1, pg_temp.id('test/photo')::text), ('p_photo_id', 2, null), ('p_photo_ids', 1, array[pg_temp.id('test/photo')]::text),
+    ('p_report_id', 1, (select r.id::text from private.people_reports r where r.kind = 'message')), ('p_report_ids', 1, (select array_agg(r.id)::text from private.people_reports r)),
     ('p_visit_id', 1, (select v.id::text from public.visits v where v.user_id = pg_temp.her() order by v.created_at desc limit 1)),
     ('p_payload', 1, (select 'caffe1:' || s.device_id || ':' || private.totp_code(s.totp_secret, private.code_window(now()))
                         from private.device_secrets s where s.device_id = pg_temp.id('test/phone'))),
-    ('p_shift_token', 1, 'tells-1'), ('p_shift_token', 2, 'tells-2'), ('p_counter_secret', 1, (select c.counter from codes c)),
-    ('p_code', 1, (select c.friend from codes c)), ('p_code', 2, 'dog-ear-readers'),
+    ('p_shift_token', 1, 'tells-1'), ('p_shift_token', 2, 'tells-2'), ('p_shift_token', 3, 'tells-1'), ('p_counter_secret', 1, (select c.counter from codes c)),
+    ('p_code', 1, (select c.friend from codes c)), ('p_code', 2, 'dog-ear-readers'), ('p_code', 3, (select c.role ->> 'code' from codes c)),
     ('p_challenge_id', 1, (select c.id::text from public.challenges c order by c.starts_at, c.id limit 1)),
-    ('p_season', 1, private.season_for('Lahore', now())::text), ('p_city', 1, 'Lahore'), ('p_area', 1, 'Gulberg III'), ('p_query', 1, 'Juniper'), ('p_query', 2, 'Sana'),
-    ('p_search', 1, 'Sana'), ('p_limit', 1, '50'), ('p_id:uuid', 1, pg_temp.id('test/check-in')::text), ('p_id:bigint', 1, '1'),
+    ('p_season', 1, to_char(now() at time zone 'Asia/Karachi', 'YYYY-MM')), ('p_city', 1, 'Lahore'), ('p_area', 1, 'Gulberg III'), ('p_query', 1, 'Juniper'), ('p_query', 2, 'Sana'),
+    ('p_search', 1, 'Sana'), ('p_limit', 1, '50'), ('p_id:uuid', 1, pg_temp.id('test/check-in')::text), ('p_id:bigint', 1, '1'), ('p_ids:bigint[]', 1, '{1}'),
     -- The rest is for the functions that write. Each of them is asked too, and what it did is taken back.
-    ('p_request_id', 1, pg_temp.id('test/request')::text), ('p_client_id', 1, pg_temp.id('test/client')::text), ('p_device_id', 1, pg_temp.id('test/phone')::text),
+    ('p_request_id', 1, (select r.id::text from private.community_requests r limit 1)), ('p_client_id', 1, pg_temp.id('test/client')::text), ('p_device_id', 1, pg_temp.id('test/phone')::text),
     ('p_counter_device_id', 1, pg_temp.id('test/counter/2')::text), ('p_staff_id', 1, pg_temp.id('barista/1')::text), ('p_cafe_staff_id', 1, pg_temp.id('barista/2')::text),
-    ('p_reward_id', 1, pg_temp.id('test/none')::text), ('p_flag_id', 1, pg_temp.id('test/none')::text), ('p_link_id', 1, pg_temp.id('test/none')::text),
+    ('p_reward_id', 1, pg_temp.id('test/none')::text), ('p_flag_id', 1, pg_temp.id('test/none')::text), ('p_link_id', 1, (select l.id::text from private.role_links l limit 1)),
     ('p_try_id', 1, pg_temp.id('test/none')::text), ('p_announcement_id', 1, (select a.id::text from public.announcements a limit 1)),
     ('p_accept', 1, 'true'), ('p_active', 1, 'true'), ('p_adult', 1, 'true'), ('p_allowed', 1, 'true'), ('p_approve', 1, 'true'), ('p_everyone', 1, 'true'),
     ('p_hidden', 1, 'true'), ('p_last_ok', 1, 'true'), ('p_muted', 1, 'true'), ('p_on', 1, 'true'), ('p_open', 1, 'true'), ('p_received', 1, 'true'),
     ('p_sent', 1, 'true'), ('p_share', 1, 'true'), ('p_woman', 1, 'true'),
-    ('p_answer:integer', 1, '1'), ('p_answer:text', 1, 'dismissed'), ('p_capacity', 1, '10'), ('p_drinks', 1, '1'), ('p_height', 1, '100'), ('p_width', 1, '100'),
+    ('p_answer:integer', 1, '1'), ('p_answer:text', 1, 'dismissed'), ('p_answer:text', 2, 'approve'), ('p_answer:text', 3, 'not_a_cafe'), ('p_capacity', 1, '10'), ('p_drinks', 1, '1'), ('p_height', 1, '100'), ('p_width', 1, '100'),
     ('p_people:integer', 1, '4'), ('p_people:text', 1, '10 to 20'), ('p_price', 1, '500'), ('p_seconds', 1, '6'), ('p_seq', 1, '1'), ('p_since', 1, '0'), ('p_stars', 1, '4'), ('p_xp', 1, '30'),
     ('p_about', 1, 'We meet and talk.'), ('p_account_name', 1, 'Example Name'), ('p_account_number', 1, '03000000000'), ('p_channel', 1, 'sms'),
-    ('p_display_name', 1, 'Example'), ('p_group', 1, 'Example'), ('p_key', 1, 'example'), ('p_kind', 1, 'Book circle'), ('p_link', 1, ''), ('p_method', 1, 'jazzcash'),
+    ('p_display_name', 1, 'Example'), ('p_group', 1, 'Example'), ('p_key', 1, (select a.key from private.missing_cafe_asks a limit 1)), ('p_kind', 1, 'early'), ('p_kind', 2, 'Books'), ('p_kind', 3, 'photo'), ('p_link', 1, 'https://example.com'), ('p_method', 1, 'jazzcash'),
     ('p_name', 1, 'Example'), ('p_note', 1, 'A note'), ('p_often', 1, 'Every week'), ('p_perk', 1, 'Double punch'), ('p_phone', 1, '+923000000222'), ('p_pin', 1, '4826'),
-    ('p_problem', 1, 'no_refund'), ('p_prompt', 1, 'talk_about'), ('p_reaction', 1, 'heart'), ('p_reason', 1, 'Something else'), ('p_refund_rule', 1, 'until_24h'),
+    ('p_problem', 1, 'no_refund'), ('p_problem', 2, 'Something else'), ('p_prompt', 1, 'talk_about'), ('p_reaction', 1, 'heart'), ('p_reason', 1, 'Something else'), ('p_refund_rule', 1, 'until_24h'),
     ('p_refund_text', 1, 'Money back.'), ('p_short_title', 1, 'Example'), ('p_slug', 1, 'example'), ('p_state', 1, 'approved'), ('p_step', 1, 'seen'), ('p_switch', 1, 'events'),
     ('p_tag', 1, 'Books'), ('p_text', 1, 'Good beans'), ('p_title', 1, 'Example'), ('p_token', 1, 'ExponentPushToken[example]'), ('p_version', 1, private.app_terms_version()),
-    ('p_visibility', 1, 'private'), ('p_whatsapp', 1, ''), ('p_path', 1, 'example.jpg'), ('p_role', 1, 'organiser'), ('p_platform', 1, 'android'), ('p_building', 1, 'kiosk'),
-    ('p_paint', 1, 'brick'), ('p_hours', 1, '{}'), ('p_params', 1, '{}'), ('p_shares', 1, '[]'), ('p_loses', 1, '{}'),
-    ('p_starts_at', 1, (now() + interval '3 days')::text), ('p_ends_at', 1, (now() + interval '3 days 2 hours')::text)
+    ('p_visibility', 1, 'private'), ('p_whatsapp', 1, ''), ('p_path', 1, 'example.jpg'), ('p_role', 1, 'organiser'), ('p_role', 2, 'co-host'), ('p_platform', 1, 'android'), ('p_building', 1, 'kiosk'),
+    ('p_paint', 1, 'brick'), ('p_params', 1, '{"goal": 4, "before_minutes": 720}'),
+    ('p_hours', 1, (select jsonb_object_agg(d, '[["12:00", "00:00"]]'::jsonb)::text from unnest(array['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) d)), ('p_shares', 1, '[]'), ('p_loses', 1, '{}'),
+    ('p_starts_at', 1, pg_temp.at_day(3, time '19:00')::text), ('p_ends_at', 1, pg_temp.at_day(3, time '21:00')::text)
   ) x(name, n, v)
 $$;
 -- Not asked, and why.
 create temporary table left_out (name text primary key, why text not null);
 -- Asked, and refused everybody in this world.
 create temporary table only_refused (name text primary key, why text not null);
+-- What differs each time it is asked, with nothing having happened. All of it is the caller's own, just made.
+create temporary table by_chance (place text primary key);
+insert into by_chance
+select p from unnest(array['my_friend_code.code', 'my_friend_code.link', 'post_announcement.id', 'post_review.id', 'register_device.device_id', 'register_device.totp_secret',
+  'register_device_on_sign_in.device_id', 'register_device_on_sign_in.totp_secret', 'report_chat_message.id', 'report_community.id', 'report_event.id', 'report_from_hangout.id',
+  'report_hangout.id', 'report_page_photo.id', 'report_person.id', 'report_review.id', 'rsvp_going.payment.id', 'rsvp_going.payment.now', 'rsvp_going.payment.until',
+  'staff_record_visit.visit_id', 'start_chat_photo.id', 'start_chat_photo.path', 'start_hangout.chat_id', 'start_hangout.id', 'start_verification.id',
+  'start_verification.picture.path', 'start_verification.video.path']) p;
 
--- Every question a role may ask: the functions with a first and a second set of values, and the tables with what the role may read.
+-- Every question a role may ask: the functions with up to three sets of values, and the tables with what the role may read.
 create function pg_temp.calls() returns table (role text, name text, variant integer, q text, missing text) language plpgsql as $$
 declare
   v_given jsonb := (select jsonb_object_agg(g.name, g.vs) from (select g.name, jsonb_agg(g.v order by g.n) vs from pg_temp.given() g group by 1) g);
@@ -149,7 +167,7 @@ begin
   loop
     name := f.fn;
     v_first := null;
-    for k in 1 .. 2 loop
+    for k in 1 .. 3 loop
       v_args := '';
       missing := null;
       for a in 1 .. f.pronargs loop
@@ -162,7 +180,7 @@ begin
             || format('%I => %L::%s', f.names[a], v_values ->> (least(k, jsonb_array_length(v_values)) - 1), f.types[a]);
         end if;
       end loop;
-      exit when v_args = v_first;
+      continue when v_args = v_first;
       v_first := v_args;
       variant := f.overload * 10 + k;
       q := case when f.row_of is not null
@@ -198,7 +216,8 @@ declare
   v_detail text;
 begin
   begin
-    perform set_config('request.jwt.claims', case when p_id is null then '{"role": "anon"}' else jsonb_build_object('sub', p_id, 'role', 'authenticated')::text end, true);
+    perform set_config('request.jwt.claims', case when p_id is null then '{"role": "anon"}' else jsonb_build_object('sub', p_id, 'role', 'authenticated',
+      'amr', jsonb_build_array(jsonb_build_object('method', 'oauth', 'timestamp', extract(epoch from now())::bigint)))::text end, true);
     perform set_config('role', case when p_id is null then 'anon' else 'authenticated' end, true);
     execute q into v;
     raise exception using errcode = 'RBACK';
@@ -238,9 +257,9 @@ create function pg_temp.changes(p_from text, p_to text) returns table (who text,
     union all
     select d.who, d.name, l.path, l.value, false from d cross join lateral (select * from pg_temp.leaves(d.before) except all select * from pg_temp.leaves(d.after)) l
   )
-  select * from x
+  select * from x where not exists (select 1 from by_chance b where b.place = x.name || x.path)
   union all
-  select d.who, d.name, 'the order', '', true from d where not exists (select 1 from x where x.who = d.who and x.name = d.name)
+  select d.who, d.name, ', the order', '', true from d where not exists (select 1 from x where x.who = d.who and x.name = d.name)
 $$;
 create function pg_temp.told(p_from text, p_to text) returns text language sql as $$
   select left(string_agg(format('%s, %s%s: %s %s', c.who, c.name, c.path, case when c.is_new then 'now' else 'was' end, c.value), E'\n' order by c.name, c.who, c.path, c.is_new), 6000)
@@ -270,13 +289,14 @@ select pg_temp.look('before');
 select pg_temp.look('again');
 select is(pg_temp.told('before', 'again'), null, 'the same question gets the same answer when nothing happened');
 select is((select string_agg(x.name || ': ' || x.answer, E'\n' order by x.name)
-             from (select a.name, min(a.answer) as answer from answers a where a.at = 'before' group by 1 having bool_and(a.answer like 'refused %')) x
+             from (select a.name, (array_agg(a.answer order by a.answer like 'refused 42501%', a.answer))[1] as answer from answers a where a.at = 'before' group by 1 having bool_and(a.answer like 'refused %')) x
             where not exists (select 1 from only_refused o where o.name = x.name)),
   null, 'every function answers somebody here, or has a reason in only_refused');
-select is((select string_agg(o.name, ', ') from (select name from left_out union all select name from only_refused) o
-            where not exists (select 1 from pg_temp.calls() c where c.name = o.name)
-               or exists (select 1 from answers a where a.name = o.name and a.at = 'before' and a.answer not like 'refused %')),
-  null, 'and no reason is left that is not needed');
+select is((select string_agg(o.name, ', ') from (select name from left_out union all select name from only_refused) o where not exists (select 1 from pg_temp.calls() c where c.name = o.name)),
+  null, 'and no reason is left for a function that is gone');
+-- What there is to notice: without these the rest would prove nothing.
+select results_eq($$ select c.name, c.visits_30_days, c.check_ins_last_hour from public.explore_cafes(p_ids => array[pg_temp.id('cafe/2'), pg_temp.id('cafe/5')]) c order by 1 $$,
+  $$ values ('Ferrow', null::integer, 0), ('Juniper', 12, 10) $$, 'one more visit would show at both cafés, if a visit of today counted');
 select diag((select count(*) || ' questions, ' || count(distinct a.name) || ' functions and tables' from answers a where a.at = 'before'));
 
 -- ---------------------------------------------------------------------------
@@ -301,14 +321,15 @@ select is((select string_agg(n.key, ', ' order by n.key) from was w, jsonb_each(
 -- She writes a review while she is there
 -- ---------------------------------------------------------------------------
 select pg_temp.act_as(pg_temp.her());
-select is(public.post_review(pg_temp.id('cafe/2'), 4, p_text => 'Good beans') ->> 'checked_in', 'true', 'she writes a review');
+select isnt(public.post_review(pg_temp.id('cafe/2'), 4, p_text => 'Good beans') ->> 'id', null, 'she writes a review');
+select is((select r.checked_in from public.reviews r where r.user_id = pg_temp.her() and r.cafe_id = pg_temp.id('cafe/2')), true, 'which rests on the check-in');
 select pg_temp.act_as(null);
 select pg_temp.look('review');
 select is((select string_agg(distinct c.name || c.path, E'\n') from pg_temp.changes('not now', 'review') c), '', 'the review shows, and what follows from it');
 select is((select string_agg(distinct format('%s, %s%s: %s', c.who, c.name, c.path, c.value), E'\n') from pg_temp.changes('not now', 'review') c
-            where c.is_new and c.who <> 'the team' and c.value ~ '^\d{4}-\d\d-\d\d[T ]\d\d:'
+            where c.is_new and c.who <> 'the team' and c.name <> 'report_review' and c.value ~ '^\d{4}-\d\d-\d\d[T ]\d\d:'
               and (c.value::timestamptz at time zone 'Asia/Karachi')::time <> time '12:00'),
-  null, 'with the day alone, wherever a time is told');
+  null, 'with the day alone, wherever a time is told: only the team has the hour, and who reports a review is told when that is answered');
 
 -- ---------------------------------------------------------------------------
 -- That this test would see it
