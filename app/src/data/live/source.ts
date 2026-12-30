@@ -26,6 +26,7 @@ import type {
   Home,
   Place,
   RedeemPass,
+  RewardDigits,
   Wallet,
 } from '../types';
 import { liveAccount } from './account';
@@ -508,6 +509,18 @@ async function liveRedeemPass(cafeId: string, rewardId: string): Promise<RedeemP
   return { card, reward, codeFor: (window) => passPayload(device.id, device.secret, window) };
 }
 
+/** The server's words for the digits of a reward (my_reward_digits). */
+function rewardDigitsOf(data: unknown): RewardDigits | null {
+  const {
+    digits,
+    good_for: goodFor,
+    ask_again_in: askAgainIn,
+  } = (data ?? {}) as Record<string, unknown>;
+  return typeof digits === 'string' && typeof goodFor === 'number' && typeof askAgainIn === 'number'
+    ? { digits, goodFor, askAgainIn }
+    : null;
+}
+
 async function liveCardCheckIn(cafeId: string): Promise<Cafe | null> {
   const db = client();
   const userId = db && (await signedInUser(db));
@@ -641,6 +654,19 @@ export const liveSource: DataSource = {
         return codeFor && card && reward ? { card: { ...card, rewards }, reward, codeFor } : null;
       },
     ),
+
+  async rewardDigits(rewardId) {
+    const db = client();
+    const userId = db && (await signedInUser(db));
+    const device = userId && UUID.test(rewardId) ? await thisDevice(db, userId) : null;
+    if (!db || !device) return null;
+    const { data, error } = await db.rpc('my_reward_digits', {
+      p_reward_id: rewardId,
+      p_device_id: device.id,
+    });
+    if (error) throw error;
+    return rewardDigitsOf(data);
+  },
 
   watchRedeem(_cafeId, rewardId) {
     let done = false;

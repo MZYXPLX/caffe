@@ -47,7 +47,8 @@ import { simReviews } from './reviewSource';
 import { simSeason } from './seasonSource';
 import { simVerification } from './verificationSource';
 import { passPayload } from './rules/loyalty';
-import { currentWorld, loadWorld, updateWorld, watchWorld } from './store';
+import { giveDigits } from './rules/rewardDigits';
+import { actOnWorld, currentWorld, loadWorld, updateWorld, watchWorld } from './store';
 import { WINDOW_MS } from './time';
 import type { PartName, World } from './types';
 import { cafeById } from './read/view';
@@ -192,11 +193,15 @@ const world: DataSource = withSavedLooks({
   redeemPass: async (cafeId, rewardId) => {
     const card = walletCardAt(await viewNow(), cafeId);
     const reward = card?.rewards.find((r) => r.id === rewardId);
-    // The digits are the last of the code's own, as a counter would work them out from it.
-    return card && reward
-      ? { card, reward, codeFor: passCodeFor, digitsFor: (w) => passCodeFor(w).slice(-4) }
-      : null;
+    return card && reward ? { card, reward, codeFor: passCodeFor } : null;
   },
+  rewardDigits: (rewardId) =>
+    actOnWorld((world) => {
+      const { session } = world.auth;
+      return session
+        ? giveDigits(world, session, rewardId, worldNow(world))
+        : { patch: null, result: null };
+    }),
 
   watchRedeem(cafeId, rewardId) {
     return later(() => {

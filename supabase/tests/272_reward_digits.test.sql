@@ -75,8 +75,7 @@ select pg_temp.uid(500 + n), pg_temp.uid(case when n <= 5 then 1 when n = 8 then
 -- The phone asks -------------------------------------------------------------------------------------------------
 create temp table a as select pg_temp.ask(1, 501) as j;
 select ok((select j ->> 'status' = 'ok' and j ->> 'digits' ~ '^[0-9]{4}$' from a), 'a ready reward gets 4 digits');
-select is((select (j ->> 'expires_at')::timestamptz - now() from a), interval '2 minutes', 'they are good for 2 minutes');
-select is((select (j ->> 'refresh_at')::timestamptz - now() from a), interval '90 seconds', 'and the phone asks again before they end');
+select is((select (j ->> 'good_for') || ' ' || (j ->> 'ask_again_in') from a), '120 90', 'they are good for 2 minutes, and the phone asks again before they end');
 select is(pg_temp.ask(1, 501), (select j from a), 'asking again gives the same ones');
 select is(concat_ws(' ', pg_temp.ask(1, 503) ->> 'status', pg_temp.ask(1, 504) ->> 'status', pg_temp.ask(1, 505) ->> 'status',
                     pg_temp.ask(1, 506) ->> 'status', pg_temp.ask(1, 999) ->> 'status'),
@@ -154,7 +153,7 @@ select is((select string_agg(distinct pg_temp.type_in('tok-272-1', digits)::text
 select is(pg_temp.type_in('tok-272-1', (select digits from g)) ->> 'status', 'ok', 'good ones work after 9 wrong ones');
 select is(pg_temp.type_in('tok-272-1', null) ->> 'status', 'wrong_digits', 'no digits count as wrong ones');
 select is(pg_temp.type_in('tok-272-1', (select digits from g)),
-          jsonb_build_object('status', 'wait', 'try_again_at', now() + interval '15 minutes'), 'after 10 the counter phone waits, with good ones too');
+          '{"status": "wait", "try_again_in": 900}'::jsonb, 'after 10 the counter phone waits, with good ones too');
 select is(pg_temp.wrong(), 10::bigint, 'waiting is not a try');
 select is(pg_temp.type_in('tok-272-2', (select digits from g)) ->> 'status', 'ok', 'another counter phone does not');
 select is(pg_temp.redeem('tok-272-1', pg_temp.pass(1003), 507), 'redeemed', 'and a scan works all the while');

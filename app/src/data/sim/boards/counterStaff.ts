@@ -19,6 +19,7 @@ import { answerEvent } from '../rules/communities';
 import { MAX_CODE_TRIES, makeCounterCode } from '../rules/counter';
 import { NOT_STARTED } from '../seed/verification';
 import { passPayload, readyRewardsOf, type Shift } from '../rules/loyalty';
+import { giveDigits, MAX_DIGIT_TRIES } from '../rules/rewardDigits';
 import { shareOptionsOf, sharePunches } from '../rules/shares';
 import { simulatedCodes } from '../scans';
 import { actOnWorld, resetWorld, updateWorld } from '../store';
@@ -169,6 +170,25 @@ const shareOne = (visitId: string) =>
     const { patch } = sharePunches(world, AYESHA.id, visitId, wishes, [], newUuid(), now);
     return { patch: patch ?? {}, result: null };
   });
+
+/** The digits under the code of Ayesha's reward at Grove (10.5), good for 2 minutes from now. */
+const DIGITS = '4821';
+
+async function digitsShow(tries = 0): Promise<void> {
+  await rewardReady();
+  await actOnWorld((world) => {
+    const now = worldNow(world);
+    const [reward] = readyRewardsOf(world.loyalty, AYESHA.id, GROVE_BRAND, now);
+    const device = world.auth.devices.find((d) => d.userId === AYESHA.id && !d.revokedAt)!;
+    const who = { userId: AYESHA.id, deviceId: device.id };
+    const counter = giveDigits(world, who, reward!.id, now, () => DIGITS).patch!.counter;
+    const digitTries = Array.from({ length: tries }, () => ({
+      counterDeviceId: counter.phone!.deviceId,
+      at: new Date(now).toISOString(),
+    }));
+    return { patch: { counter: { ...counter, digitTries } }, result: null };
+  });
+}
 
 /** The reward goes with the order it came from, undone at another counter. */
 const rewardGone = (world: World): Partial<World> => ({
@@ -436,6 +456,28 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
       shiftBoard('16.4 Scan result, two rewards ready', async () => {
         await visitAgo(60, 8);
         return { scan: await codeFor(AYESHA.name) };
+      }),
+      shiftBoard('16.4 Code of a reward, to type', async () => {
+        await digitsShow();
+        return { typing: true };
+      }),
+      shiftBoard('16.4 Code of a reward, wrong', async () => {
+        await digitsShow();
+        return { digits: '1111' };
+      }),
+      shiftBoard('16.4 Code of a reward, too many wrong', async () => {
+        await digitsShow(MAX_DIGIT_TRIES);
+        return { digits: '1111' };
+      }),
+      shiftBoard('16.4 Code of a reward, no connection', async () => {
+        await digitsShow();
+        beforeNext('staff_scan_digits', 'offline');
+        return { digits: DIGITS };
+      }),
+      shiftBoard('16.5 Code of a reward, changed before Redeem', async () => {
+        await digitsShow();
+        beforeNext('staff_redeem_reward', codeChanged);
+        return { digits: DIGITS, then: 'redeem' };
       }),
       shiftBoard('16.4 Redeem, no answer', async () => {
         const scan = await rewardReady();

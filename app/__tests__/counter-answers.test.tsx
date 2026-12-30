@@ -9,7 +9,13 @@ import { AuthProvider } from '../src/lib/auth';
 import { counterCopy, saveCounterConfig, type CounterConfig } from '../src/lib/counter';
 import { CounterProvider } from '../src/lib/counterMode';
 import { haptics } from '../src/lib/haptics';
-import { settle, UNANSWERED_MS, unsureProblem, type Unanswered } from '../src/lib/staffCopy';
+import {
+  digitsCopy,
+  settle,
+  UNANSWERED_MS,
+  unsureProblem,
+  type Unanswered,
+} from '../src/lib/staffCopy';
 import { ANSWER_MS, parseScan, type ScanOk } from '../src/lib/staffVisits';
 import { fakeSupabase, type FakeOptions, type RpcAnswer } from '../testing/fakeSupabase';
 
@@ -376,6 +382,129 @@ describe('the rest of the counter', () => {
     await scan();
     await fireEvent.press(await screen.findByTestId('scan-cancel'));
     expect(screen.getByTestId('scanner-camera').props.enableTorch).toBe(true);
+  });
+});
+
+describe('the digits of a reward', () => {
+  const OTHER = { ...REWARD, id: 'r2', reward_text: '8 punches = 1 free cookie' };
+  const OPENED = {
+    data: { ...scanOf(0, [REWARD, OTHER]), payload: PASS, reward_id: 'r2' },
+  };
+  const WRONG: RpcAnswer = { data: { status: 'wrong_digits' } };
+  const asked = (fake: Awaited<ReturnType<typeof onShift>>, name: string) =>
+    fake.rpc.mock.calls.filter(([fn]) => fn === name).map(([, args]) => args);
+  async function type(digits: string) {
+    for (const digit of digits) await press(`digits-pad-${digit}`);
+  }
+  async function typing(rpcs: Rpcs) {
+    const fake = await onShift(rpcs);
+    await press('scanner-digits');
+    return fake;
+  }
+  const said = () => screen.findByTestId('digits-said');
+
+  it('open the reward they belong to, and only a tap on Redeem uses it', async () => {
+    const fake = await typing({
+      staff_scan_digits: () => OPENED,
+      staff_redeem_reward: () => ({ data: { status: 'redeemed', card: card(0, [REWARD]) } }),
+    });
+    await type('4821');
+    expect(await screen.findByTestId('scan-redeem')).toHaveTextContent('Redeem free cookie');
+    expect(screen.getByText('Ayesha Rana')).toBeOnTheScreen();
+    expect(screen.getByText('Add 1 punch instead')).toBeOnTheScreen();
+    expect(asked(fake, 'staff_scan_digits')).toEqual([{ p_shift_token: TOKEN, p_digits: '4821' }]);
+    expect(asked(fake, 'staff_scan')).toEqual([]);
+    expect(asked(fake, 'staff_redeem_reward')).toEqual([]);
+    await press('scan-redeem');
+    expect(await screen.findByTestId('reward-redeemed')).toBeOnTheScreen();
+    expect(asked(fake, 'staff_redeem_reward')).toEqual([
+      { p_shift_token: TOKEN, p_payload: PASS, p_reward_id: 'r2' },
+    ]);
+  });
+
+  it('say one thing for every wrong code, and what to tell the customer', async () => {
+    await typing({ staff_scan_digits: () => WRONG });
+    await type('1111');
+    expect(await said()).toHaveTextContent(digitsCopy.wrong.text);
+    expect(digitsCopy.wrong.text).toMatch(/^Nothing was used\..*Ask them to read out/);
+    expect(screen.getByTestId('digits-typed')).toHaveAccessibleName('Digits typed: none yet');
+    await type('2');
+    expect(screen.queryByTestId('digits-said')).toBeNull();
+    expect(screen.getByTestId('digits-typed')).toHaveAccessibleName('Digits typed: 2');
+  });
+
+  it('wait after too many wrong ones, and scanning still works', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+    const fake = await typing({
+      staff_scan_digits: () => ({ data: { status: 'wait', try_again_in: 90 } }),
+    });
+    await type('1111');
+    expect(await said()).toHaveTextContent(
+      'Too many wrong codes. Nothing was used. Scan their code, or type again in 2 minutes.',
+    );
+    await type('2222');
+    expect(asked(fake, 'staff_scan_digits')).toHaveLength(1);
+    await act(async () => {
+      jest.advanceTimersByTime(92_000);
+    });
+    expect(screen.queryByTestId('digits-said')).toBeNull();
+    await type('2222');
+    expect(asked(fake, 'staff_scan_digits')).toHaveLength(2);
+    await press('digits-to-scanner');
+    await scan();
+    expect(await screen.findByTestId('scan-result')).toBeOnTheScreen();
+  });
+
+  it('say that nothing was used without a connection', async () => {
+    await typing({ staff_scan_digits: () => LOST });
+    await type('4821');
+    expect(await said()).toHaveTextContent(digitsCopy.network.text);
+    expect(digitsCopy.network.text).toContain('Nothing was used.');
+  });
+
+  it('that changed before Redeem lead back to typing the new ones', async () => {
+    await typing({ staff_scan_digits: () => OPENED, staff_redeem_reward: () => STALE });
+    await type('4821');
+    await press('scan-redeem');
+    expect(await screen.findByTestId('scan-problem')).toBeOnTheScreen();
+    expect(screen.getByText(/^The reward was not used\. .* read out the new one\.$/)).toBeTruthy();
+    await press('problem-type-again');
+    expect(await screen.findByTestId('digits-pad')).toBeOnTheScreen();
+  });
+
+  it('can be used at one of two counters only', async () => {
+    await typing({
+      staff_scan_digits: () => OPENED,
+      staff_redeem_reward: () => ({
+        data: {
+          status: 'already_redeemed',
+          redeemed_at: '2026-12-13T20:30:00Z',
+          cafe_id: CONFIG.cafeId,
+          cafe_name: CONFIG.cafeName,
+        },
+      }),
+    });
+    await type('4821');
+    await press('scan-redeem');
+    expect(await screen.findByTestId('reward-problem')).toHaveTextContent(
+      /^Reward used on 14 Dec .*A reward works once\.$/,
+    );
+    expect(screen.queryByTestId('reward-redeemed')).toBeNull();
+  });
+
+  it('end with the shift, and Back goes to the scanner', async () => {
+    await typing({ staff_scan_digits: () => ({ error: { code: 'CF003' } }) });
+    await fireEvent.press(screen.getByLabelText('Back'));
+    expect(await screen.findByTestId('scanner')).toBeOnTheScreen();
+    await press('scanner-digits');
+    await type('4821');
+    expect(await screen.findByText(counterCopy.shiftEndedFirst)).toBeOnTheScreen();
+  });
+
+  it('are typed on keys of the PIN pad that the largest text never pushes off', async () => {
+    await typing({ staff_scan_digits: () => WRONG });
+    const page = within(screen.getByTestId('reward-digits'));
+    expect(page.getByTestId('digits-pad-0')).toHaveStyle({ minHeight: 56 });
   });
 });
 

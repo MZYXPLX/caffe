@@ -23,7 +23,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - assertVisible: {id: redeem-what, text: '1 free drink at Lantern'}
 - assertVisible: 'New code in .*'
-# The counter of the preview can take the digits (10.5).
+# The digits to read out (10.5). The counter types them in 36-counter.
 - scrollUntilVisible:
     element: {id: redeem-read-out}
 - scrollUntilVisible:

@@ -25,6 +25,7 @@ import { answeredNotice, type EventRequest as Request } from '../../lib/staffEve
 import {
   addFailed,
   connectionProblem,
+  digitsCopy,
   firstTryCounted,
   inviteFailed,
   lastVisitFrom,
@@ -41,6 +42,8 @@ import {
   undoneNotice,
   undoRefusalCopy,
   unsureProblem,
+  type DigitsSaid,
+  type Doing,
   type LastVisit,
   type Problem,
   type Settled,
@@ -51,6 +54,7 @@ import {
   mayHaveHappened,
   recordVisit,
   redeemReward,
+  scanDigits,
   scanPass,
   undoVisit,
   type Added,
@@ -65,6 +69,7 @@ import { CustomerAdded, type CustomerAddedProps } from './CustomerAdded';
 import { EventRequest, type AnswerOutcome, type EventAnswer } from './EventRequest';
 import { PunchesAdded, type UndoOutcome } from './PunchesAdded';
 import { Scanner, type ScannerNotice } from './Scanner';
+import { RewardDigits } from './RewardDigits';
 import { ScanResult, type AddOutcome, type RedeemOutcome } from './ScanResult';
 import { Checking, ScanProblem } from './ShiftScreens';
 import { SimulatedScan } from './SimulatedScan';
@@ -82,7 +87,9 @@ type View =
       said?: AddOutcome | RedeemOutcome;
     }
   | { name: 'request'; request: Request; declining?: boolean }
-  | { name: 'problem'; problem: Problem; retry?: () => void }
+  /** The digits of a reward, read out by the customer. */
+  | { name: 'digits'; typed?: string }
+  | { name: 'problem'; problem: Problem; retry?: () => void; typed?: boolean }
   | {
       name: 'added';
       visit: LastVisit;
@@ -96,10 +103,11 @@ type View =
 
 /** Where the flow opens: on the scanner, or where a board of the preview page puts it. */
 function firstView(
-  { scan, last, show, add, send, request }: StaffPreview,
+  { scan, last, show, add, send, request, typing, digits, then }: StaffPreview,
   unanswered: Unanswered | null,
 ): View {
-  if (scan || send || request || show === 'undo') return { name: 'checking' };
+  if (scan || send || request || show === 'undo' || (digits && then)) return { name: 'checking' };
+  if (typing || digits) return { name: 'digits', typed: digits };
   if (last && show) return { name: 'added', visit: last, confirm: show === 'confirm' };
   if (add && PHONE_CODES) return { name: 'addCustomer', phone: add, error: pkMobileError(add) };
   return { name: 'scanner', notice: unanswered ? noAnswer(unanswered) : undefined };
@@ -184,6 +192,8 @@ export function ShiftFlow({
   }, [unanswered]);
   /** The visit that shows, and since when: a late answer and a second try can both bring it. */
   const showing = useRef<{ at: number; visitId: string } | null>(null);
+  /** The code that typed digits led to: the barista has none to scan again. */
+  const typed = useRef<string | null>(null);
   /** The visit whose undo got no answer. */
   const undoTried = useRef<string | null>(null);
 
@@ -294,6 +304,14 @@ export function ShiftFlow({
     setView({ name: 'problem', problem, retry });
   }
 
+  /** The same for a code that was good when it was scanned or typed. */
+  function refuseLater(result: Parameters<typeof scanProblem>[0], doing: Doing, payload: string) {
+    const again =
+      typed.current === payload && result.status === 'invalid_pass' && result.reason === 'code';
+    haptics.warning();
+    setView({ name: 'problem', problem: scanProblem(result, doing, again), typed: again });
+  }
+
   /** Shows a visit the server has. */
   function added(at: number, result: Recorded, by: string | null, note?: string) {
     const before = tried.current?.customerName === result.customerName ? tried.current : null;
@@ -321,6 +339,7 @@ export function ShiftFlow({
   /** Asks who a code is, and shows them, or why nothing can be added. */
   async function look(
     payload: string,
+    opened?: ScanOk,
   ): Promise<{ scan: ScanOk; earlier: Settled | null } | undefined> {
     onActivity();
     turn.current += 1;
@@ -329,7 +348,8 @@ export function ShiftFlow({
       void onScanned(payload);
     };
     setView({ name: 'checking' });
-    const scan = await scanPass(source, shift.token, payload);
+    // Digits have the answer of a scan already.
+    const scan = opened ?? (await scanPass(source, shift.token, payload));
     if (moved(at)) return undefined;
 
     if (scan.status === 'error') {
@@ -356,7 +376,7 @@ export function ShiftFlow({
       return undefined;
     }
     if (scan.isStaffHere) {
-      refuse(scanProblem({ status: 'staff_here' }));
+      refuse(scanProblem({ status: 'staff_here' }, opened ? 'redeem' : 'scan'));
       return undefined;
     }
     haptics.success();
@@ -368,6 +388,41 @@ export function ShiftFlow({
   async function onScanned(payload: string) {
     const found = await look(payload);
     if (found) setView({ name: 'result', payload, ...found });
+  }
+
+  /** Digits that were typed: whose reward they open, or what to say under them. */
+  async function openDigits(
+    digits: string,
+  ): Promise<{ line: DigitsSaid } | Extract<View, { name: 'result' }> | undefined> {
+    onActivity();
+    const at = turn.current;
+    const result = await scanDigits(source, shift.token, digits);
+    if (moved(at)) return undefined;
+    if (result.status === 'ok') {
+      const { payload, ...scan } = result;
+      typed.current = payload;
+      const found = await look(payload, scan);
+      return found && { name: 'result', payload, ...found };
+    }
+    if (result.status === 'error' && result.kind === 'shiftEnded') {
+      shiftGone();
+      return undefined;
+    }
+    if (result.status !== 'error' && result.status !== 'wait' && result.status !== 'wrong_digits') {
+      refuse(scanProblem(result, 'redeem'));
+      return undefined;
+    }
+    haptics.warning();
+    return {
+      line:
+        result.status === 'wrong_digits'
+          ? digitsCopy.wrong
+          : result.status === 'wait'
+            ? { tone: 'caution', text: '', waits: result.seconds }
+            : result.kind === 'network'
+              ? digitsCopy.network
+              : digitsCopy.other,
+    };
   }
 
   /** Records the visit. Returns only what the barista still has to do on the same screen. */
@@ -413,11 +468,8 @@ export function ShiftFlow({
       haptics.warning();
       return { message: tooManyDrinks(result.maxDrinks), maxDrinks: result.maxDrinks };
     }
-    refuse(
-      first && result.status === 'invalid_pass'
-        ? unsureProblem(first, result.reason)
-        : scanProblem(result, 'add'),
-    );
+    if (first && result.status === 'invalid_pass') refuse(unsureProblem(first, result.reason));
+    else refuseLater(result, 'add', payload);
     return undefined;
   }
 
@@ -447,7 +499,8 @@ export function ShiftFlow({
       return { redeemed: null };
     }
     if (result.status === 'invalid_pass') {
-      refuse(first ? unsureProblem(first, result.reason) : scanProblem(result, 'redeem'));
+      if (first) refuse(unsureProblem(first, result.reason));
+      else refuseLater(result, 'redeem', payload);
       return undefined;
     }
     if (result.status === 'error' && result.kind === 'shiftEnded') {
@@ -555,6 +608,7 @@ export function ShiftFlow({
     send,
     request,
     declining,
+    digits,
   }: StaffPreview) {
     if (last) onLastVisit(last);
     if (request) {
@@ -564,6 +618,11 @@ export function ShiftFlow({
       if (refused) setView({ name: 'added', visit: last, undo: refused });
     } else if (phone && send) {
       await sendInvite(phone, drinks, send);
+    } else if (digits && then) {
+      const found = await openDigits(digits);
+      if (found && 'scan' in found) {
+        await redeem(found.scan, found.payload, found.scan.card.rewards[0]!);
+      }
     } else if (scan) {
       const found = await look(scan);
       if (!found) return;
@@ -603,6 +662,23 @@ export function ShiftFlow({
           onClose={() => toScanner()}
         />
       );
+    case 'digits':
+      return (
+        <RewardDigits
+          cafeName={cafeName}
+          now={source.now}
+          onActivity={onActivity}
+          tryDigits={view.typed}
+          onTyped={async (digits) => {
+            const found = await openDigits(digits);
+            if (!found) return undefined;
+            if ('line' in found) return found.line;
+            setView(found);
+            return undefined;
+          }}
+          onBack={() => toScanner()}
+        />
+      );
     case 'checking':
       return <Checking cafeName={cafeName} onActivity={onActivity} onClose={() => toScanner()} />;
     case 'result':
@@ -637,6 +713,7 @@ export function ShiftFlow({
           problem={view.problem}
           onRetry={view.retry}
           onScanAgain={() => toScanner()}
+          onTypeAgain={view.typed ? () => setView({ name: 'digits' }) : undefined}
         />
       );
     case 'added':
@@ -676,6 +753,7 @@ export function ShiftFlow({
           onScanned={onScanned}
           onAddCustomer={() => setView({ name: 'addCustomer' })}
           onEndShift={onEndShift}
+          onTypeDigits={() => setView({ name: 'digits' })}
           onOpenUndo={() => {
             if (lastVisit) setView({ name: 'added', visit: lastVisit });
           }}

@@ -35,8 +35,9 @@ alter table private.digit_tries enable row level security;
 revoke all on table private.reward_digits, private.digit_tries from public, anon, authenticated;
 
 -- The digits to show now. In their last 30 seconds they make way for new ones and still work, so the digits on a
--- screen that asks again at refresh_at never fail. Asking uses nothing up.
---   status 'ok'    digits, expires_at, refresh_at
+-- screen that asks again in time never fail. Asking uses nothing up. Times are seconds from now, for a phone with
+-- the wrong time.
+--   status 'ok'    digits, good_for, ask_again_in
 --   status 'none'  no digits to show: the reward is not this person's or not ready, or the phone is not the one
 --                  their code works on (a sign-in on a new phone stops the old one)
 create function public.my_reward_digits(p_reward_id uuid, p_device_id uuid)
@@ -82,8 +83,9 @@ begin
       return jsonb_build_object('status', 'none');
     end if;
   end if;
-  return jsonb_build_object('status', 'ok', 'digits', v_row.digits, 'expires_at', v_row.expires_at,
-                            'refresh_at', v_row.expires_at - c_last);
+  return jsonb_build_object('status', 'ok', 'digits', v_row.digits,
+    'good_for', floor(extract(epoch from v_row.expires_at - now()))::integer,
+    'ask_again_in', floor(extract(epoch from v_row.expires_at - c_last - now()))::integer);
 end;
 $$;
 
@@ -93,7 +95,7 @@ $$;
 --                          staff_redeem_reward and staff_record_visit) and reward_id (the reward they opened)
 --   status 'wrong_digits'  one answer for digits that never were, that ran out, of another brand, and of a reward
 --                          that is used, ended or undone
---   status 'wait'          10 wrong ones on this counter phone in 15 minutes: try_again_at
+--   status 'wait'          10 wrong ones on this counter phone in 15 minutes: try_again_in, seconds
 create function public.staff_scan_digits(p_shift_token text, p_digits text)
 returns jsonb
 language plpgsql
@@ -105,7 +107,7 @@ declare
   c_wrong_max constant integer := 10;
   c_wrong_in constant interval := interval '15 minutes';
   v_shift private.staff_shifts;
-  v_again timestamptz;
+  v_first timestamptz;
   v_reward uuid;
   v_user uuid;
   v_device uuid;
@@ -120,11 +122,12 @@ begin
    where t.counter_device_id = v_shift.counter_device_id and t.tried_at <= now() - c_wrong_in;
 
   -- Before the digits are looked at: whoever is guessing learns nothing more.
-  select t.tried_at + c_wrong_in into v_again from private.digit_tries t
+  select t.tried_at into v_first from private.digit_tries t
    where t.counter_device_id = v_shift.counter_device_id
    order by t.tried_at desc, t.id desc offset c_wrong_max - 1 limit 1;
   if found then
-    return jsonb_build_object('status', 'wait', 'try_again_at', v_again);
+    return jsonb_build_object('status', 'wait',
+      'try_again_in', ceil(extract(epoch from v_first + c_wrong_in - now()))::integer);
   end if;
 
   select r.id, r.user_id, d.id, s.totp_secret into v_reward, v_user, v_device, v_secret

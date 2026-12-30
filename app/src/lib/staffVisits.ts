@@ -56,6 +56,17 @@ export const mayHaveHappened = ({ kind }: CallError): boolean =>
 
 export type ScanResult = ScanOk | PassProblem | CallError;
 
+/**
+ * What the digits of a reward open: the scan of that phone, with the text its code had (for Redeem and Add) and
+ * that reward first on the card.
+ */
+export type DigitsResult =
+  | (ScanOk & { payload: string })
+  | PassProblem
+  | { status: 'wrong_digits' }
+  | { status: 'wait'; seconds: number }
+  | CallError;
+
 export type Recorded = {
   status: 'recorded';
   /** True when this code was recorded before: this is that first result, and nothing is new. */
@@ -203,6 +214,20 @@ export function parseScan(data: unknown): ScanResult {
   };
 }
 
+export function parseDigits(data: unknown): DigitsResult {
+  if (!isObject(data)) return UNREAD;
+  if (data.status === 'wrong_digits') return { status: 'wrong_digits' };
+  if (data.status === 'wait') return { status: 'wait', seconds: whole(data.try_again_in) ?? 60 };
+  const scan = parseScan(data);
+  if (scan.status !== 'ok') return scan;
+  const payload = text(data.payload);
+  const { rewards } = scan.card;
+  const opened = rewards.find((reward) => reward.id === data.reward_id);
+  if (!payload || !opened) return UNREAD;
+  const others = rewards.filter((reward) => reward !== opened);
+  return { ...scan, payload, card: { ...scan.card, rewards: [opened, ...others] } };
+}
+
 function tooMany(data: Json): { status: 'too_many_drinks'; maxDrinks: number } | CallError {
   const maxDrinks = whole(data.max_drinks);
   return maxDrinks ? { status: 'too_many_drinks', maxDrinks } : UNREAD;
@@ -342,6 +367,18 @@ export function scanPass(
 }
 
 /** Records one visit. The same code a second time returns the first result (`repeat`). */
+/** The digits a customer reads out for a reward. Uses nothing up. */
+export function scanDigits(
+  source: CounterSource,
+  shiftToken: string,
+  digits: string,
+): Promise<DigitsResult> {
+  return call(
+    () => source.rpc('staff_scan_digits', { p_shift_token: shiftToken, p_digits: digits }),
+    parseDigits,
+  );
+}
+
 export function recordVisit(
   source: CounterSource,
   shiftToken: string,
