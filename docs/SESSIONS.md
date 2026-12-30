@@ -8,8 +8,9 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **A second look before the merge paid off:** a helper who had not built it found that a review gave the exact time and that the map's numbers moved when one person arrived. Both are closed, and test 222 now asks every function open to the app's roles before and after a check-in with "Not now".
 - **Why flows failed now and then:** Android's opening animation could get stuck at the first start, and every tap of Maestro then took 10 seconds. It became more frequent when the app began to open on the map.
 - **Test database:** `20270123100000` to `20270123130000`; counts the same before and after; tried with two invented accounts, rolled back.
-- **Preview:** update group `5fc10152`. Before it `a808b80e`, the six fixes.
-- **Cost:** about 1,380,000 helper tokens (server 316,000, review and corrections 281,000, Friends and Messages 283,000, check in screens 148,000, steady tests 156,000, six fixes 192,000), as the tool counted them.
+- **After it:** the chat keeps its place ([#314](https://github.com/MZYXPLX/caffe/pull/314)) and a quicker first start ([#316](https://github.com/MZYXPLX/caffe/pull/316)). The cause of the slow start was not the number of drawings, as #312 guessed, but the graphics chip preparing for each kind of shape; measuring first showed it.
+- **Preview:** update group `f53093b6`, with those two. Before it `5fc10152`, piece 3a, and `a808b80e`, the six fixes.
+- **Cost:** about 1,670,000 helper tokens (server 316,000, review and corrections 281,000, Friends and Messages 283,000, check in screens 148,000, steady tests 156,000, six fixes 192,000, chat and first start 292,000), as the tool counted them.
 - **Handover:** to a fresh PM for piece 3b. See `STATUS.md`, "Current task", and `pm-14-handover.md` in the shared notes.
 
 ## 30 Dec 2026, PM 14 (piece 2: the screens)

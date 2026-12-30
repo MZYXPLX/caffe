@@ -19,7 +19,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Current task
 
-**PM 14, 30 Dec 2026: piece 3a, check in and friends at a café, is done:** on `main`, on the test database and in a preview. **Next: piece 3b, Home, Your page and Settings,** when Brainstorm sends it.
+**PM 14, 30 Dec 2026: piece 3a, check in and friends at a café, is done:** on `main`, on the test database and in a preview. **Next: piece 3b, Home, Your page and Settings.** Its brief is in the handover note; a fresh PM starts it.
 
 | Piece | Pull requests |
 |---|---|
@@ -30,7 +30,9 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 **Not there yet, on purpose:** a café's small sheet opened from Friends and Home (3b), the hangouts line above the map and "your hangout is on, it ends too" (4), "Verify to join" (5a), the event screen's own look (5b), "Is this your café?" (hidden until there is a WhatsApp number).
 
-**Two small faults, found on the way:** a chat could jump away from the newest message when a sheet came or went while the phone was busy, mended in [PR #314](https://github.com/MZYXPLX/caffe/pull/314); and the app's very first start is slower since it opens on the map (the longest stretch without a frame went from about 0.75 to 1.05 s on the test phone, over 90% of it Skia drawing its canvases for the first time). A helper of PM 14 works on the second; where it stands is in the shared notes and in its pull request.
+**Two small faults, found on the way:** a chat could jump away from the newest message when a sheet came or went while the phone was busy, mended in [PR #314](https://github.com/MZYXPLX/caffe/pull/314); and the app's very first start had become slower since it opens on the map, mended in [PR #316](https://github.com/MZYXPLX/caffe/pull/316). The streets are now drawn once into an image each, those on screen first. On 6 emulators, 36 first starts each: the longest standstill went from 858 to 550 ms, the map with its cafés comes after 2.0 s instead of 2.8 s, for 16 to 21 MB more memory (about double that is expected on a 1,080 px phone). Not measured on a real phone. The 550 ms that are left come from the rest of the first screen.
+
+**A small job for later:** flow `26-find-a-cafe` is unsteady on the simulated iPhone. It failed at three different places, also on `main` before PR #316 ([run 52699812375](https://github.com/MZYXPLX/caffe/actions/runs/52699812375)), and passed one time in three on that branch. Settle it before piece 7, which checks everything on both phones.
 
 **A new PM starts here.** PM 14 hands over after this piece: its steps had grown to 300,000 tokens. Besides this page, the note `pm-14-handover.md` in Brainstorm's shared notes folder has the brief of 3b in short and how the work ran.
 
@@ -123,7 +125,7 @@ Everything of piece 1 is merged and on the owner's phone ([PR #275](https://gith
 
 **The test database, `caffe-dev`,** has every migration up to `20270123130000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. Four of its 43 cafés have no punch card since 30 Dec, so that asking for one can be tried; a card is given back in the admin, on the café's page. The two Vault secrets and the owner's word list are in since 25 Dec.
 
-**The owner's phone** can take update group `5fc10152` from `main` (30 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
+**The owner's phone** can take update group `f53093b6` from `main` (30 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
 
 **Open work**
 
