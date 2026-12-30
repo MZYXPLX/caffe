@@ -79,7 +79,7 @@ describe('tab bar', () => {
   it('is not on the wallet, which is a page from the ticket and no tab', async () => {
     const view = await renderRouter(app, { initialUrl: '/wallet' });
     expect(view.getPathname()).toBe('/wallet');
-    expect(screen.getByRole('header', { name: 'Wallet' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Your punch cards' })).toBeOnTheScreen();
     expect(screen.queryByTestId('tab-bar')).toBeNull();
     expect(screen.queryAllByRole('tab')).toEqual([]);
   });

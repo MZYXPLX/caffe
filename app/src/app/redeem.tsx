@@ -1,21 +1,38 @@
-// Redeem a reward (canvas 8d): the code a barista scans, over the whole screen like the check-in
-// pass. Close and "Not now, keep my reward" go back with the reward kept. Nothing on the phone
-// redeems a reward: only the barista's scan does, on the simulated world until M5 (D51, D63).
-// Once it is redeemed, the reward leaves the card and the screen goes back.
+// A reward's code (10.5), over the whole screen like Show my card. Close and "Not now, keep my reward" go back
+// with the reward kept: nothing on the phone uses it up, only the barista's scan does. Once it is used, here or
+// from another phone, the reward leaves the card and the screen says so.
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 
 import { AnotherPhoneView } from '../components/account/AnotherPhoneView';
 import { FormScreen } from '../components/FormScreen';
 import { RedeemOutline } from '../components/outlines/pass';
 import { ReadFailed } from '../components/states';
+import { goneText, RewardUsed, type RewardGone } from '../components/wallet/RewardReady';
 import { RedeemView } from '../components/wallet/RedeemView';
-import { dataNow, useRedeemPass, useRedeemScans } from '../data';
+import {
+  dataNow,
+  useRedeemPass,
+  useRedeemScans,
+  useWalletCard,
+  type RedeemPass,
+  type WalletCard,
+} from '../data';
 import { useAccountMoved } from '../lib/device';
 import { haptics } from '../lib/haptics';
 import { usePassWindow } from '../lib/usePassWindow';
-import { colors } from '../theme';
+import { isExpired } from '../lib/wallet';
+
+/**
+ * Why the reward is gone. It ran out while its code showed, or the order that made it was undone; otherwise the
+ * barista scanned it, or it was used from another phone.
+ */
+function whyGone({ reward }: RedeemPass, card: WalletCard | null, now: Date): RewardGone {
+  if (isExpired(reward, now)) return 'ended';
+  const undone = card?.history.some((visit) => visit.undone && visit.at === reward.earnedAt);
+  return undone ? 'takenBack' : 'used';
+}
 
 export default function RedeemScreen() {
   const router = useRouter();
@@ -26,15 +43,22 @@ export default function RedeemScreen() {
   const showing = loaded.status === 'ready' && loaded.data !== null;
   useRedeemScans(cafe, reward, showing);
 
-  // Shown, then gone from the card: the barista redeemed it.
-  const [shown, setShown] = useState(false);
-  if (showing && !shown) setShown(true);
-  const used = shown && !moved && loaded.status === 'ready' && !loaded.data;
+  // Shown, then gone from the card.
+  const [shown, setShown] = useState<RedeemPass | null>(null);
+  if (showing && loaded.data && shown?.reward.id !== loaded.data.reward.id) setShown(loaded.data);
+  const gone = shown && !moved && loaded.status === 'ready' && !loaded.data ? shown : null;
+  const card = useWalletCard(gone ? cafe : undefined);
+  const asked = gone !== null && card.status !== 'loading';
+  const [end, setEnd] = useState<{ how: RewardGone; at: Date } | null>(null);
+  if (gone && asked && !end) {
+    const at = dataNow();
+    setEnd({ how: whyGone(gone, card.status === 'ready' ? card.data : null, at), at });
+  }
   useEffect(() => {
-    if (!used) return;
-    if (router.canGoBack()) router.back();
-    else router.replace('/wallet' as Href);
-  }, [used, router]);
+    if (!end) return;
+    if (end.how === 'used') haptics.success();
+    AccessibilityInfo.announceForAccessibility(`${goneText(end.how, end.at)}.`);
+  }, [end]);
 
   // An expired code is a warning, as on the check-in pass (canvas Motion, "Haptics").
   useEffect(() => {
@@ -50,8 +74,19 @@ export default function RedeemScreen() {
     return <AnotherPhoneView next={next} onClose={leave} />;
   }
   if (loaded.status === 'loading') return <RedeemOutline onClose={leave} />;
-  // The reward was just used: this page closes itself.
-  if (used) return <View style={styles.loading} />;
+  if (gone) {
+    return end ? (
+      <RewardUsed
+        card={gone.card}
+        item={gone.reward.item}
+        how={end.how}
+        now={end.at}
+        onDone={leave}
+      />
+    ) : (
+      <RedeemOutline onClose={leave} />
+    );
+  }
   if (loaded.status === 'error') {
     return (
       <FormScreen testID="redeem-failed" onBack={leave}>
@@ -61,14 +96,5 @@ export default function RedeemScreen() {
   }
   if (!loaded.data) return <Redirect href={'/wallet' as Href} />;
 
-  return <RedeemView pass={loaded.data} clock={clock} now={dataNow()} onClose={leave} />;
+  return <RedeemView pass={loaded.data} clock={clock} onClose={leave} />;
 }
-
-const styles = StyleSheet.create({
-  loading: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.bg,
-  },
-});

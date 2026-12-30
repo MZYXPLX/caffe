@@ -31,7 +31,7 @@ import { haptics } from '../../lib/haptics';
 import { easing, fadeTo, springTo, timeTo } from '../../lib/motion';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { BUBBLE } from '../../lib/map/bubbles';
-import { REWARD_LIFETIME_DAYS as REWARD_DAYS } from '../../lib/wallet';
+import { getLabel, REWARD_LIFETIME_DAYS as REWARD_DAYS } from '../../lib/wallet';
 import {
   colors,
   duration,
@@ -78,8 +78,7 @@ export function rewardsText(item: string, count: number): string {
 
 /** "Get my free drink", in the café's words where they start with how many. */
 export function getRewardLabel(item: string): string {
-  const one = /^(?:1|a) (.+)$/i.exec(item)?.[1];
-  return `Get my ${one ?? 'reward'}`;
+  return getLabel(item.replace(/^an? /i, '1 '));
 }
 
 /**

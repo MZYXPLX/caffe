@@ -26,7 +26,7 @@ import {
 /** A café in a row: the boards crop its drawing to 60 wide. */
 const PICTURE = 60;
 
-function Row({
+export function Row({
   first,
   picture,
   label,

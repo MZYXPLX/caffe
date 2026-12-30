@@ -116,12 +116,12 @@ export function PassView({
       under={<Under pass={pass} />}
       behind={
         streetTop === null ? null : (
-          <Street cafe={cafe} pink={card !== null} top={streetTop} width={width} size={size} />
+          <PassStreet cafe={cafe} pink={card !== null} top={streetTop} width={width} size={size} />
         )
       }
     >
       <PassTimer clock={clock} width={passFrameSize(width)} />
-      <PassFrame pass={pass} clock={clock} size={passFrameSize(width)} />
+      <PassFrame codeFor={pass.codeFor} clock={clock} size={passFrameSize(width)} />
       <View
         style={[styles.street, { minHeight: frame.street * size }]}
         onLayout={(event) => setStreetTop(event.nativeEvent.layout.y)}
@@ -166,7 +166,7 @@ function Under({ pass: { cafe, card } }: { pass: CheckInPass }) {
 }
 
 /** The café on its street at night. Decorative: the words say everything. */
-function Street({
+export function PassStreet({
   cafe,
   pink,
   top,
@@ -217,7 +217,24 @@ function Street({
 }
 
 /** The code on its white tile in the pink frame, whose point leads to the café under it. */
-function PassFrame({ pass, clock, size }: { pass: CheckInPass; clock: PassWindow; size: number }) {
+export function PassFrame({
+  codeFor,
+  clock,
+  size,
+  name = 'pass',
+  label = 'Your card code',
+  kept = 'Nothing was added to your card.',
+}: {
+  codeFor: CheckInPass['codeFor'];
+  clock: PassWindow;
+  size: number;
+  /** Starts the test ids: also a reward's code stands in this frame (10.5). */
+  name?: string;
+  /** What a screen reader says the code is. */
+  label?: string;
+  /** Said over a code that ran out. */
+  kept?: string;
+}) {
   const { window, expired } = clock;
   // The code itself, and the 16 of white that QrCode draws around it.
   const code = Math.round((size * frame.code) / frame.size) + 2 * space[4];
@@ -234,11 +251,11 @@ function PassFrame({ pass, clock, size }: { pass: CheckInPass; clock: PassWindow
             testID="expired-code"
           >
             <QrCode
-              value={pass.codeFor(window)}
+              value={codeFor(window)}
               size={code}
               expired
               accessibilityLabel="A code that ran out"
-              testID="pass-qr"
+              testID={`${name}-qr`}
             />
             <View style={styles.ranOutWords} accessibilityElementsHidden>
               <Text
@@ -255,12 +272,12 @@ function PassFrame({ pass, clock, size }: { pass: CheckInPass; clock: PassWindow
                 style={styles.centred}
                 maxFontSizeMultiplier={ON_CODE_MAX}
               >
-                Nothing was added to your card.
+                {kept}
               </Text>
             </View>
           </PressableScale>
         ) : (
-          <ChangingCode codeFor={pass.codeFor} window={window} size={code} label="Your card code" />
+          <ChangingCode codeFor={codeFor} window={window} size={code} name={name} label={label} />
         )}
       </View>
     </View>
@@ -268,7 +285,7 @@ function PassFrame({ pass, clock, size }: { pass: CheckInPass; clock: PassWindow
 }
 
 /** The countdown on its own: the code and the page around it stay as they are each second. */
-function PassTimer({ clock, width }: { clock: PassWindow; width: number }) {
+export function PassTimer({ clock, width }: { clock: PassWindow; width: number }) {
   const { window, expired, run } = clock;
   const counted = useSecondsLeft(clock);
   const left = expired ? 0 : Math.min(CODE_WINDOW_SECONDS, Math.max(0, counted));
