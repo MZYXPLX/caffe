@@ -2,11 +2,27 @@
 // frames of your own page, and the cup of coffee that stands on the big one.
 import { ImageIcon, Plus } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { coffeeCup, colors, paperShadow, polaroid, space } from '../../theme';
+import {
+  circle,
+  coffeeCup,
+  colors,
+  paperShadow,
+  polaroid,
+  saucerShadow,
+  space,
+  typeScale,
+} from '../../theme';
 import { Icon, Picture, Text } from '../ui';
+import type { TextProps } from '../ui/Text';
 
 /** Somebody's photo as the frame needs it. `uri` null: an invented person's, a marked placeholder. */
 type FramedPhoto = { id?: string; uri: string | null };
@@ -14,6 +30,7 @@ type FramedPhoto = { id?: string; uri: string | null };
 export function Polaroid({
   width,
   dark = false,
+  paper,
   foot,
   style,
   children,
@@ -21,6 +38,8 @@ export function Polaroid({
   width: number;
   /** Nothing in it yet: black instead of grey. */
   dark?: boolean;
+  /** Laid over the white, under everything else: the grey of a print further back in a pile. */
+  paper?: ReactNode;
   /** Written on the white under the photo. */
   foot?: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -35,6 +54,7 @@ export function Polaroid({
         style,
       ]}
     >
+      {paper}
       <View
         style={[
           styles.photo,
@@ -48,6 +68,26 @@ export function Polaroid({
     </View>
   );
 }
+
+/**
+ * Words on a print. The print keeps its size, so they grow only a little with the phone's text, and
+ * their line with them: Android grows a line past `maxFontSizeMultiplier`, and cut "Add" off.
+ */
+export function PrintText({ style, ...rest }: TextProps) {
+  const { fontScale } = useWindowDimensions();
+  const by = Math.min(fontScale, PRINT_TEXT);
+  const { fontSize, lineHeight } = typeScale.label;
+  return (
+    <Text
+      variant="label"
+      maxFontSizeMultiplier={PRINT_TEXT}
+      {...rest}
+      allowFontScaling={false}
+      style={[{ fontSize: fontSize * by, lineHeight: lineHeight * by }, style]}
+    />
+  );
+}
+const PRINT_TEXT = 1.2;
 
 /** What is in the frame: the photo, the marked place of one, or plain grey when it did not load. */
 export function FramePhoto({
@@ -74,10 +114,9 @@ export function FramePhoto({
     <View style={styles.placeholder}>
       <Icon icon={ImageIcon} size={small ? 'regular' : 'tile'} color="textMuted" />
       {words ? (
-        // On a print of a set size: these words grow only so far.
-        <Text variant="label" color="textMuted" maxFontSizeMultiplier={1.2} style={styles.centred}>
+        <PrintText color="textMuted" style={styles.centred}>
           {`${words}\nPlaceholder`}
-        </Text>
+        </PrintText>
       ) : null}
     </View>
   );
@@ -97,10 +136,19 @@ export function CoffeeCup({ size, style }: { size: number; style?: StyleProp<Vie
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
+      <View
+        style={[
+          styles.saucer,
+          {
+            left: size * 0.04,
+            top: size * 0.08,
+            width: size * 0.86,
+            height: size * 0.86,
+            borderRadius: circle(size * 0.86),
+          },
+        ]}
+      />
       <Svg width={size} height={size} viewBox="0 0 100 100">
-        {/* A soft edge under the saucer, without a blur: two flat rings. */}
-        <Circle cx={47} cy={57} r={43} fill={colors.shadow} opacity={0.18} />
-        <Circle cx={47} cy={55} r={43} fill={colors.shadow} opacity={0.22} />
         <Circle cx={47} cy={51} r={43} fill={coffeeCup.saucer} />
         <Circle cx={47} cy={51} r={33} fill={coffeeCup.well} />
         <Path d="M70 36 86.5 24.5a5.2 5.2 0 0 1 6.8 7.6L78 45Z" fill={coffeeCup.cup} />
@@ -132,6 +180,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceInner,
   },
   dark: { backgroundColor: colors.bg },
+  // Under the drawing, as large as its saucer.
+  saucer: {
+    position: 'absolute',
+    backgroundColor: coffeeCup.saucer,
+    boxShadow: saucerShadow,
+  },
   foot: { alignItems: 'center', justifyContent: 'center' },
   placeholder: { alignItems: 'center', gap: space[2], padding: space[1] },
   centred: { textAlign: 'center' },

@@ -1,10 +1,10 @@
 // The person page and your own page (7.12 to 7.34), and the steps for meeting people safely
 // (D117), through the real router on the simulated world.
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 
 import PersonScreen from '../src/app/person/[id]';
@@ -91,6 +91,18 @@ async function swipe(id: string, translationX: number, translationY = 0) {
     pan.end({ translationX, translationY, ...still });
   });
   await settle();
+}
+/** Everything around a view, up to the piles: what each is, how it looks and where it is among others. */
+function around(testID: string) {
+  const path: unknown[] = [];
+  let view = screen.getByTestId(testID);
+  while (view.props.testID !== 'photo-grid') {
+    const parent = view.parent!;
+    const { style, collapsable } = parent.props;
+    path.push([parent.type, StyleSheet.flatten(style), collapsable, parent.children.indexOf(view)]);
+    view = parent;
+  }
+  return path;
 }
 /** The photos in a pile of your page, by the last figure of their ids. */
 const inPile = (pile: string) =>
@@ -294,6 +306,16 @@ describe("somebody's page", () => {
     expect(screen.queryByTestId('tick-line')).toBeNull();
   });
 
+  it('starts with the tick tapped, or a photo opened, on their boards', async () => {
+    await show('7.16 Person page, the tick tapped');
+    // There is time to look at it: it goes with a touch.
+    await settle(5000);
+    expect(screen.getByTestId('tick-line')).toBeOnTheScreen();
+    await show('7.34 Person page, a photo opened');
+    expect(screen.getByText('1 of 3')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Coffee photo 1 of 3, placeholder')).toBeOnTheScreen();
+  });
+
   it('is closed when private, deleted or without internet', async () => {
     await show('7.18 Person page, private');
     expect(screen.getByText('This page is private')).toBeOnTheScreen();
@@ -372,6 +394,20 @@ describe("somebody's page", () => {
 });
 
 describe('your own page', () => {
+  it('puts the words at the end of a row under the others when text is large', async () => {
+    const rowOf = (id: string, words: string) => {
+      const { flexDirection } = StyleSheet.flatten(
+        within(screen.getByTestId(id)).getByText(words).parent?.props.style,
+      );
+      return flexDirection;
+    };
+    await show('7.23 Edit your page');
+    expect(rowOf('edit-area', 'Change in Settings')).toBe('row');
+    Object.assign(mockPhone, { width: 360, height: 640, fontScale: 1.3 });
+    await show('7.23 Edit your page');
+    expect(rowOf('edit-area', 'Change in Settings')).toBeUndefined();
+  });
+
   it('offers what is left to add, and asks for the terms before a photo', async () => {
     await show('7.27 Your page, first visit');
     for (const row of ['to-add-friend', 'to-add-prompt', 'to-add-community'])
@@ -491,6 +527,34 @@ describe('your own page', () => {
     expect([inPile('coffee'), inPile('activities')]).toEqual([['1'], ['3', '2']]);
     await tap('audience-hangouts');
     expect(mine().audience).toBe('hangouts');
+  });
+
+  it('takes a photo to the other pile under a finger, and moves nothing around it meanwhile', async () => {
+    await show('7.23 Edit your page');
+    const layout = (id: string, y: number) =>
+      fireEvent(screen.getByTestId(id), 'layout', { nativeEvent: { layout: { y } } });
+    await layout('pile-count-coffee', 0);
+    await layout('pile-count-activities', 171);
+    await layout('photo-row-coffee', 30);
+    const hidden = { includeHiddenElements: true };
+    // The tile itself is the first step up: it alone may go, into the hand.
+    const before = around('edit-photo-coffee-1').slice(1);
+    const still = { velocityX: 0, velocityY: 0 };
+    const pan = createGestureController(`drag-${mine().photos[0]!.id}`);
+    await act(async () => {
+      pan.begin({ translationX: 0, translationY: 0, ...still });
+      pan.activate({ translationX: 0, translationY: 0, ...still });
+      pan.update({ translationX: 10, translationY: 184, ...still });
+    });
+    await settle(50);
+    expect(screen.getByTestId('photo-in-hand', hidden)).toHaveStyle({ left: 0, top: 30 });
+    // A zIndex on the pile put its views in anew on the phone, and the drag ended there and then.
+    expect(around('edit-photo-coffee-1').slice(1)).toEqual(before);
+    expect(inPile('coffee')).toEqual(['1', '2']);
+    await act(async () => pan.end({ translationX: 10, translationY: 184, ...still }));
+    await settle();
+    expect(screen.queryByTestId('photo-in-hand', hidden)).toBeNull();
+    expect([inPile('coffee'), inPile('activities')]).toEqual([['2'], ['1', '3']]);
   });
 
   it('takes the ways to add away when the page is full', async () => {

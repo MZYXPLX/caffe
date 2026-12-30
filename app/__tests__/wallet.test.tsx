@@ -613,7 +613,7 @@ describe('8b: a card', () => {
 
   it('says so in the danger colour when Google Maps does not open', async () => {
     jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('No app can open this link'));
-    await show(CardScreen, { cafe: 'grove-coffee' });
+    await show(CardScreen, { cafe: 'grove-coffee' }, '5.1 Explore, the map');
     await fireEvent.press(screen.getByTestId('card-route'));
     await pass(0);
     expect(screen.getByText('Google Maps did not open. Try again.')).toHaveStyle({

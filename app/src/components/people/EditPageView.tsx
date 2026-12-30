@@ -19,7 +19,7 @@ import { borderWidth, colors, POLAROID_TILT, radii, space, tapTarget } from '../
 import { ErrorLine } from '../ErrorLine';
 import { Radio } from '../organiser/parts';
 import { Arrive, Heading, Icon, PressableScale, Text } from '../ui';
-import { PeopleScreen, PeopleTop, RowsCard } from './parts';
+import { PeopleScreen, PeopleTop, RowsCard, useWideText } from './parts';
 import { PhotoGrid } from './PhotoGrid';
 import { FramePhoto, Polaroid } from './Polaroid';
 
@@ -314,6 +314,7 @@ function Row({
   onPress: () => void;
   testID: string;
 }) {
+  const under = useWideText();
   return (
     <PressableScale
       accessibilityRole="button"
@@ -323,8 +324,8 @@ function Row({
       testID={testID}
     >
       {/* With large text the words on the right drop under the rest. */}
-      <View style={styles.rowWords}>
-        <View style={styles.rowMain}>
+      <View style={under ? styles.rowUnder : styles.rowWords}>
+        <View style={under ? null : styles.flex}>
           <Text variant="label" color="textMuted">
             {over}
           </Text>
@@ -411,11 +412,10 @@ export const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
     columnGap: space[3],
   },
-  rowMain: { flexGrow: 1, flexShrink: 1, flexBasis: '55%' },
+  rowUnder: { flex: 1, minWidth: 0, gap: space[1] },
   addRow: {
     minHeight: 56,
     paddingVertical: space[2],

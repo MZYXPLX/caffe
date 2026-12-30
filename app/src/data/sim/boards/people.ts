@@ -13,6 +13,7 @@ import { playAsCustomer } from '../actions';
 import { setConnection } from '../connection';
 import { setShowName } from '../rules/communities';
 import { SIM_MEETING_TERMS } from '../rules/pages';
+import { NOT_STARTED } from '../seed/verification';
 import { updateWorld } from '../store';
 import type { PagesPart } from '../types';
 import { full, mine, MINE } from './hangouts';
@@ -54,6 +55,12 @@ const hiraPrivate = async () =>
     pages: { ...part.pages, [HIRA_PAGE]: { ...part.pages[HIRA_PAGE]!, audience: 'hangouts' } },
   }));
 
+/** Hira with her picture and nothing else (7.13). */
+const hiraAddedLittle = async () =>
+  pages((part) => ({
+    pages: { ...part.pages, [HIRA_PAGE]: { ...part.pages[HIRA_PAGE]!, photos: [] } },
+  }));
+
 const blockedTwo = async () =>
   pages(() => ({
     blocks: [
@@ -93,11 +100,11 @@ const fullPage = async () => {
 export const PEOPLE_SECTIONS: BoardSection[] = [
   {
     title: 'Person page',
-    note: 'Opened from hangouts, chats and friends. Photos of invented people are marked placeholders. Tap a pile to open a photo (7.34), or swipe it.',
+    note: 'Opened from hangouts, chats and friends. Photos of invented people are marked placeholders. Tap a pile to open a photo, or swipe it.',
     boards: [
       board('7.12 Person page', bothInMarginNotes, () => person(OMAR_PAGE)),
       board('7.12 Person page, one photo in one pile', none, () => person(BILAL_PAGE)),
-      board('7.13 Person page, little added', none, () => person(HIRA_PAGE)),
+      board('7.13 Person page, little added', hiraAddedLittle, () => person(HIRA_PAGE)),
       board('7.14 Person page, no photo', none, () => person(MAHAM_PAGE)),
       board(
         '7.15 Person page, from Requests',
@@ -128,6 +135,9 @@ export const PEOPLE_SECTIONS: BoardSection[] = [
         () => setConnection('offline'),
         () => person(OMAR_PAGE),
       ),
+      board('7.34 Person page, a photo opened', bothInMarginNotes, () =>
+        person(OMAR_PAGE, { show: 'photo' }),
+      ),
     ],
   },
   {
@@ -157,8 +167,14 @@ export const PEOPLE_SECTIONS: BoardSection[] = [
         '7.27 Your page, first visit',
         async () => {
           await playAsCustomer(HIRA.id);
-          // No friend yet either.
-          updateWorld(({ friends }) => ({ friends: { ...friends, friendships: [] } }));
+          // No friend yet either, and no picture: those come with the check by video.
+          updateWorld(({ friends, verification }) => ({
+            friends: { ...friends, friendships: [] },
+            verification: {
+              ...verification,
+              people: { ...verification.people, [HIRA.id]: NOT_STARTED },
+            },
+          }));
         },
         () => page(),
       ),

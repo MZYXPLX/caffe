@@ -142,7 +142,7 @@ describe('nothing to show (18.6, 18.9)', () => {
     await setConnection('nothingSaved');
     await open(url);
     expect(screen.getByText('You are offline')).toBeOnTheScreen();
-    expect(screen.getAllByText(/Your card code works without it\.$/)).toHaveLength(1);
+    expect(screen.getAllByText(/Your card works without it\.$/)).toHaveLength(1);
     expect(screen.getByTestId('my-code')).toBeOnTheScreen();
     await connection('online');
     expect(screen.queryByText('You are offline')).toBeNull();

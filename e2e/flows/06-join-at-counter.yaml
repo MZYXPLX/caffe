@@ -11,7 +11,7 @@ appId: app.thecommotion.staging
 - tapOn: {id: continue-google}
 - runFlow: common/verify-not-now.yaml
 - extendedWaitUntil:
-    visible: '.*, Mina\.'
+    visible: '(Morning|Afternoon|Evening), Mina'
     timeout: 15000
 - runFlow: common/counter-shift.yaml
 - assertNotVisible: {id: scanner-add}

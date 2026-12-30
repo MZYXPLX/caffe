@@ -18,6 +18,9 @@ export function polaroid(width: number) {
 /** The tilt of the big one at the top of a page, and of the small one on Edit your page. */
 export const POLAROID_TILT = '-2.5deg';
 
+/** The paper of the last print in a pile. The one in the middle is half way there from white. */
+export const PAPER_BEHIND = '#C9D0D5';
+
 /** The coffee that stands on the big polaroid, seen from above. A drawing: never a meaning. */
 export const coffeeCup = {
   saucer: '#C9D0D5',

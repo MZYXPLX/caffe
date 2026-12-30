@@ -10,8 +10,13 @@ appId: app.thecommotion.staging
     visible: {id: home-first-here}
     timeout: 60000
 - assertVisible: "You're here · until .* pm"
-- assertVisible: 'Show my card'
+# On a short phone the buttons are under the tab bar until it scrolls.
+- scrollUntilVisible:
+    element: 'Show my card'
 - assertVisible: 'Start a hangout.*'
+- scrollUntilVisible:
+    element: {id: home-profile}
+    direction: UP
 - tapOn: {id: home-first-here}
 - extendedWaitUntil:
     visible: {id: cafe-sheet-name}
@@ -40,7 +45,7 @@ appId: app.thecommotion.staging
     timeout: 60000
 - tapOn: {id: home-first-friend}
 - extendedWaitUntil:
-    visible: {id: cafe-sheet-name, text: 'Grove Coffee'}
+    visible: {id: cafe-sheet-name, text: 'Open the full page for Grove Coffee'}
     timeout: 15000
 - runFlow: common/back.yaml
 - extendedWaitUntil:
@@ -53,7 +58,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: friend-cafe-hira}
 - extendedWaitUntil:
-    visible: {id: cafe-sheet-name, text: 'Grove Coffee'}
+    visible: {id: cafe-sheet-name, text: 'Open the full page for Grove Coffee'}
     timeout: 15000
 - runFlow: common/back.yaml
 - extendedWaitUntil:

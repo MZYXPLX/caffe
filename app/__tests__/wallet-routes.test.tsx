@@ -18,7 +18,7 @@ import Card from '../src/app/(tabs)/wallet/[cafe]/index';
 import WalletLayout from '../src/app/(tabs)/wallet/_layout';
 import Wallet from '../src/app/(tabs)/wallet/index';
 import Redeem from '../src/app/redeem';
-import { currentWorld } from '../src/data/sim';
+import { currentWorld, setLocation } from '../src/data/sim';
 
 // A dev build, so the wallet and Explore have their invented cards and cafés.
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
@@ -38,6 +38,7 @@ const app = {
   '(tabs)/wallet/[cafe]/reward': Reward,
   '(tabs)/leaderboard': Leaderboard,
   redeem: Redeem,
+  'check-in': () => <Text>The code</Text>,
 };
 
 const noTabs = () => expect(screen.queryByTestId('tab-bar')).toBeNull();
@@ -91,8 +92,28 @@ describe('Wallet in the app', () => {
     noTabs();
   });
 
+  // 10.3 and 10.7. Home has no button for the code but while you are checked in (7.1), so without this
+  // one its card leads somebody who stands in the café to a walk there.
+  it('has the code on the card at the café, and the way there further off', async () => {
+    const view = await renderRouter(app, { initialUrl: '/wallet/grove-coffee' });
+    await settle();
+    expect(screen.getByRole('button', { name: 'Show my card' })).toBeOnTheScreen();
+    expect(screen.queryByTestId('card-route')).toBeNull();
+    await act(async () => setLocation({ kind: 'away' }));
+    await settle();
+    expect(screen.getByTestId('card-route')).toBeOnTheScreen();
+    expect(screen.queryByTestId('card-check-in')).toBeNull();
+    await act(async () => setLocation({ kind: 'cafe', cafeId: 'grove-coffee' }));
+    await settle();
+    await fireEvent.press(screen.getByTestId('card-check-in'));
+    await settle();
+    expect(view.getPathname()).toBe('/check-in');
+    expect(view.getSearchParams()).toMatchObject({ cafe: 'grove-coffee' });
+  });
+
   it('opens Google Maps from the card, and stays on the card', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await setLocation({ kind: 'away' });
     const view = await renderRouter(app, { initialUrl: '/wallet/grove-coffee' });
     await settle();
     await fireEvent.press(screen.getByTestId('card-route'));
