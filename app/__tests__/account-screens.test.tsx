@@ -19,6 +19,7 @@ import { dataSource, type Notice } from '../src/data';
 import { HIRA } from '../src/data/invented';
 import { currentWorld, playAsCustomer, playSignedOut, simSignInWith } from '../src/data/sim';
 import { targetOf } from '../src/data/sim/read/notifications';
+import { askDue } from '../src/data/sim/rules/person';
 import { AuthProvider } from '../src/lib/auth';
 import { openBoard } from '../testing/world';
 
@@ -466,6 +467,40 @@ describe('Ask for notifications (18.3)', () => {
     expect(await dataSource().account.askDue()).toBe(false);
     await press('ask-turn-on');
     expect((await dataSource().account.settings())?.phoneAllows).toBe(true);
+  });
+
+  it('is due after a first Going, and not once more for the same one after cancelling it', async () => {
+    await openBoard('7.3 Settings');
+    const world = currentWorld()!;
+    const [event] = world.communities.events;
+    const going = (status: 'going' | 'cancelled', again = false) =>
+      askDue(
+        {
+          ...world,
+          loyalty: { ...world.loyalty, visits: [] },
+          person: { ...world.person, people: {} },
+          communities: {
+            ...world.communities,
+            rsvps: [
+              {
+                eventId: event!.id,
+                userId: 'new-one',
+                status,
+                joinedAt: event!.startsAt,
+                queuedAt: null,
+                changedAt: event!.startsAt,
+                again,
+              },
+            ],
+          },
+        },
+        'new-one',
+      );
+    expect([going('going'), going('cancelled'), going('going', true)]).toEqual([
+      true,
+      false,
+      false,
+    ]);
   });
 });
 

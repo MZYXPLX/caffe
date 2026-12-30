@@ -5,7 +5,7 @@
 import { CITY_CAFES } from '../../invented';
 import { daysBetween } from '../../../lib/dates';
 import { LEADERBOARD_SHOWN } from '../../../lib/firstVersion';
-import { EXPIRY_NOTICE_DAYS, rewardName } from '../../../lib/wallet';
+import { cardHref, EXPIRY_NOTICE_DAYS, rewardHref, rewardName } from '../../../lib/wallet';
 import { DAY_MS } from '../time';
 import type {
   CounterNote,
@@ -89,8 +89,6 @@ export function counterNote(inbox: InboxPart, text: string, now: number): InboxP
 }
 
 const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
-const cardLink = (cafeId: string) => `/wallet/${encodeURIComponent(cafeId)}`;
-const rewardLink = (cafeId: string) => `${cardLink(cafeId)}/reward`;
 
 /** "A free drink" from "1 free drink". */
 const aReward = (item: string) => {
@@ -99,10 +97,10 @@ const aReward = (item: string) => {
 };
 
 /** "Your reward is ready at Lantern", which opens it. */
-export const rewardReadyWords = (cafeId: string, item: string) => ({
+export const rewardReadyWords = (cafeId: string, item: string, rewardId: string) => ({
   title: `Your reward is ready at ${cafeName(cafeId)}`,
   body: `${item}. Get it at the counter.`,
-  link: rewardLink(cafeId),
+  link: rewardHref(cafeId, rewardId),
 });
 
 /** The pushes a recorded visit sends its customer (7.9): the punches, and one for each full card. */
@@ -126,7 +124,7 @@ export function visitPushes(
       body: full
         ? `Your card is full. ${aReward(brand.rewardItem)} is ready.`
         : `${left} more for your reward.`,
-      link: cardLink(visit.cafeId),
+      link: cardHref(visit.cafeId),
     },
     now,
   );
@@ -136,7 +134,7 @@ export function visitPushes(
       {
         userId: visit.userId,
         kind: 'reward',
-        ...rewardReadyWords(visit.cafeId, brand.rewardItem),
+        ...rewardReadyWords(visit.cafeId, brand.rewardItem, rewardId),
         about: rewardId,
       },
       now,
@@ -160,7 +158,7 @@ export function redeemedPush(
       kind: 'redeemed',
       title: `You used your reward at ${cafeName(reward.cafeId)}`,
       body: `${reward.item}. Your card is at ${punches} of ${slots}.`,
-      link: cardLink(reward.cafeId),
+      link: cardHref(reward.cafeId),
     },
     now,
   );
@@ -187,7 +185,7 @@ export function undonePush(
       kind: 'undone',
       title: `A visit was undone at ${cafeName(visit.cafeId)}`,
       body: undoneWords(visit.drinks),
-      link: cardLink(visit.cafeId),
+      link: cardHref(visit.cafeId),
     },
     now,
   );
@@ -222,7 +220,7 @@ export function dueNotices(
         kind: 'expiring',
         title: `Your reward at ${brand?.name ?? cafeName(reward.cafeId)} ends ${when}`,
         body: `${reward.item}. Get it at the counter.`,
-        link: rewardLink(reward.cafeId),
+        link: rewardHref(reward.cafeId, reward.id),
         about: reward.id,
       },
       Math.min(now, Math.max(due, 0)),

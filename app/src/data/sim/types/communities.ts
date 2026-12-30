@@ -123,6 +123,8 @@ export type SimRsvp = {
   changedAt: string;
   /** Going by walking in: it can be given back while the event is on, until the scan. */
   walkIn?: boolean;
+  /** They had cancelled before: not their first Going (18.3). */
+  again?: boolean;
 };
 
 /** Being there, from a barista's scan: unique on (eventId, userId), written with the visit. */

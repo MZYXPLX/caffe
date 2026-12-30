@@ -903,6 +903,7 @@ export type Database = {
       }
       event_rsvps: {
         Row: {
+          again: boolean
           created_at: string
           event_id: string
           queued_at: string | null
@@ -912,6 +913,7 @@ export type Database = {
           walk_in_at: string | null
         }
         Insert: {
+          again?: boolean
           created_at?: string
           event_id: string
           queued_at?: string | null
@@ -921,6 +923,7 @@ export type Database = {
           walk_in_at?: string | null
         }
         Update: {
+          again?: boolean
           created_at?: string
           event_id?: string
           queued_at?: string | null
@@ -2290,6 +2293,14 @@ export type Database = {
       my_shareable_orders: { Args: never; Returns: Json }
       my_sign_up: { Args: never; Returns: Json }
       my_verification: { Args: never; Returns: Json }
+      my_visit_baristas: {
+        Args: never
+        Returns: {
+          given_by: string
+          undone_by: string
+          visit_id: string
+        }[]
+      }
       notice_ask_due: { Args: never; Returns: boolean }
       open_verification_video: { Args: { p_try_id: string }; Returns: Json }
       order_page_photos: { Args: { p_photo_ids: string[] }; Returns: Json }

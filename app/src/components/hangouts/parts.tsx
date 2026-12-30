@@ -18,6 +18,10 @@ import { Body, Button, Heading, Icon, PressableScale, Text, useLargeText } from 
 /** What the check is, in one line (21.42). */
 export const VERIFY_ONCE = 'Verify once, with a picture and a short video, to join.';
 
+/** What a full one says (21.7). `people` is null while how many it is for is not known. */
+export const fullText = (people: number | null) =>
+  `${people === null ? 'Every place is' : people === 2 ? 'Both places are' : `All ${people} places are`} taken. If someone leaves, it opens again.`;
+
 /** "Women only", "You started it": a line around it, and nothing to tap. */
 export const Tag = ({ children, testID }: { children: string; testID?: string }) => (
   <View style={styles.tag} testID={testID}>

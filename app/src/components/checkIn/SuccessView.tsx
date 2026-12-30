@@ -348,11 +348,15 @@ export function SuccessView({
   visit,
   onSeeReward,
   onDone,
+  onLater,
   onShare,
 }: {
   visit: CheckInVisit;
   onSeeReward: () => void;
+  /** Back to where they were. */
   onDone: () => void;
+  /** The reward is kept: to Home, where it waits (7.38). */
+  onLater: () => void;
   /** Given while punches of this order can be shared (D128). */
   onShare?: () => void;
 }) {
@@ -398,7 +402,7 @@ export function SuccessView({
               <Button
                 variant="quiet"
                 label={`Keep ${land.rewards === 1 ? 'it' : 'them'} for later`}
-                onPress={onDone}
+                onPress={onLater}
                 testID="success-done"
               />
             </>

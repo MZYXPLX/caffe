@@ -424,6 +424,8 @@ All four are called by the counter phone as `anon` with the shift token from `co
 
 The rows are in `private.reward_digits` and `private.digit_tries`, which no client reads. The job `commotion-reward-digits` clears them every 10 minutes.
 
+**Who gave the punches** (board 10.3, migration `20270128130000_card_history_names.sql`, test 273). `my_visit_baristas()` gives the signed-in customer, for their own newest 200 visits, `visit_id`, `given_by` and `undone_by`: the first word of the name on the barista's badge, and null once their account is gone. The app reads the visits themselves from the table; `cafe_staff` stays closed to customers.
+
 `staff_undo_visit(shift_token, visit_id)` takes back a visit, in one transaction.
 
 | status | Meaning |
@@ -1109,7 +1111,7 @@ Migrations `20261223190000_notifications.sql` and `20261223200000_delete_account
 
 | Who | Functions |
 |---|---|
-| Signed-in person | `mark_notification_read`, `mark_all_notifications_read`, `my_settings`, `set_home_area`, `set_notice_switch`, `notice_ask_due`, `mark_notice_asked`, `set_push_token`, `my_badge_count`, `account_losses`, `my_data`, `delete_my_account` |
+| Signed-in person | `mark_notification_read`, `mark_all_notifications_read`, `my_visit_baristas`, `my_settings`, `set_home_area`, `set_notice_switch`, `notice_ask_due`, `mark_notice_asked`, `set_push_token`, `my_badge_count`, `account_losses`, `my_data`, `delete_my_account` |
 | Service role | `delete_old_notifications`, `claim_pushes`, `report_pushes`, `pushes_to_check`, `check_pushes` |
 
 **Deleting an account.** `delete_my_account()` works only on a session opened with Google or Apple in the last 5 minutes (the `amr` claim of the token; `private.require_fresh_sign_in()` has the exceptions), and refuses the only owner of a café or the only organiser of a community. Everything of the person goes. Their visits, punches, rewards and attendance stay as figures of the café and the community, on a new account with no name, number or way to sign in (`raw_app_meta_data` has `stands_in`). A staff row of theirs stays as "Former staff".
@@ -1234,7 +1236,7 @@ Migrations `20270101100000_chat_tables.sql` to `20270101150000_chat_keeping.sql`
 
 ## Hangouts
 
-Migrations `20270102100000_hangout_tables.sql` to `20270102130000_hangout_safety.sql`, and `20270125100000_hangouts_now.sql` to `20270125130000_hangout_notices.sql` for one that starts now, tests 125 to 129 and 240 to 244. The contract is `docs/contracts/hangouts.md`. Nothing to set up on a hosted project beyond the migrations.
+Migrations `20270102100000_hangout_tables.sql` to `20270102130000_hangout_safety.sql`, and `20270125100000_hangouts_now.sql` to `20270125130000_hangout_notices.sql` for one that starts now, `20270128140000_hangout_notice_words.sql` for the words of two notices, tests 125 to 129 and 240 to 244. The contract is `docs/contracts/hangouts.md`. Nothing to set up on a hosted project beyond the migrations.
 
 **Where a hangout is** is in `private.hangout_places` and nowhere else, and `private.hangout_place(hangout, person)` is the only function that gives it to somebody. A new function, notice, export or page asks that one, and never the table. Tests 125, 126 and 243 look for the place in everything a person who is not going can call.
 

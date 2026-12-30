@@ -11,7 +11,7 @@ import { accountData, dataSource, type NearLine } from '../src/data';
 import { playSignedOut, setLocation } from '../src/data/sim/actions';
 import { setConnection } from '../src/data/sim/connection';
 import { updateWorld } from '../src/data/sim/store';
-import { FRONT_HIGHEST, FRONT_HIGHEST_LARGE, frontRow } from '../src/lib/map/scroll';
+import { FRONT_HIGHEST_LARGE, FRONT_OVER_SHEET, frontRow } from '../src/lib/map/scroll';
 import { nearText, nearTitle } from '../src/lib/nearWords';
 import { openCafeOnMap } from '../src/lib/openCafeOnMap';
 import { explore as size } from '../src/theme';
@@ -224,8 +224,24 @@ describe('5.18 the list behind the line', () => {
       expect(frontRow(height, peek + size.sheetGap, true, true)).toBeLessThan(
         height - peek - size.sheetGap,
       );
-      expect(whole).toBe(height - 24);
+      expect(whole).toBe(height - 16);
     }
+  });
+
+  it('is up on its board, also when a café was still picked on the board before', async () => {
+    await show('5.18 The line above the map');
+    await act(async () => openCafeOnMap(mockRouter as never, 'juniper'));
+    await settle();
+    expect(screen.getByTestId('cafe-sheet')).toBeOnTheScreen();
+    mockParams = (await openBoard('5.18 The list behind the line')).params ?? {};
+    await screen.rerender(<ExploreScreen />);
+    await settle();
+    await fireEvent(screen.getByTestId('map-area'), 'layout', {
+      nativeEvent: { layout: { width: mockWindow.width, height: mapHeight } },
+    });
+    await settle();
+    expect(screen.queryByTestId('cafe-sheet')).toBeNull();
+    expect(list()).toBeOnTheScreen();
   });
 
   it('gives way to a café whose sheet comes up', async () => {
@@ -451,8 +467,11 @@ describe('the smallest phone and the largest text', () => {
     // 360 by 640, with the line: 368 px of map, and 342 with the largest text.
     const front = (height: number, large: boolean) =>
       frontRow(height, cardMaxHeight(height, large) + size.cardGap, false, large);
-    expect(front(368, false)).toBeGreaterThanOrEqual(FRONT_HIGHEST);
-    expect(front(368, false)).toBeLessThanOrEqual(368 - cardMaxHeight(368) - size.cardGap);
+    expect(front(368, false)).toBeGreaterThanOrEqual(FRONT_HIGHEST_LARGE);
+    // Its ring and the tip of its bubble are clear of the box too.
+    expect(front(368, false)).toBeLessThanOrEqual(
+      368 - cardMaxHeight(368) - size.cardGap - FRONT_OVER_SHEET,
+    );
     expect(front(342, true)).toBeGreaterThanOrEqual(FRONT_HIGHEST_LARGE);
     expect(front(342, true)).toBeLessThanOrEqual(342 - cardMaxHeight(342, true) - size.cardGap);
   });

@@ -5,7 +5,6 @@ import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { clock } from '../../lib/dates';
 import {
   DIRECTIONS_ERROR,
   routeLabel,
@@ -14,6 +13,7 @@ import {
 } from '../../lib/directions';
 import { haptics } from '../../lib/haptics';
 import {
+  dayAndClock,
   expiresSoon,
   firstSight,
   getLabel,
@@ -239,28 +239,35 @@ export function RewardReady({
   );
 }
 
-/** Why a reward's code went while it was open. */
-export type RewardGone = 'used' | 'ended' | 'takenBack';
+/** Why a reward waits no more. `gone`: it is not on the card, and that is all that is known. */
+export type RewardGone = 'used' | 'ended' | 'takenBack' | 'gone';
 
-export const goneText = (how: RewardGone, now: Date): string =>
-  how === 'used'
-    ? `Used today, ${clock(now)}`
-    : how === 'ended'
-      ? 'Its 90 days are over'
-      : 'The order that filled this card was taken back at the counter';
+/** `usedAt`: for one that was used before now. */
+export const goneText = (how: RewardGone, now: Date, usedAt = now): string =>
+  ({
+    used: `Used ${dayAndClock(usedAt, now)}`,
+    ended: 'Its 90 days are over',
+    takenBack: 'The order that filled this card was taken back at the counter',
+    gone: 'It is not on your card any more',
+  })[how];
 
-/** The reward left the card while its code was open: scanned here, or used from another phone. */
+/**
+ * The reward left the card while its code was open: scanned here, or used from another phone. Also for one that was
+ * gone before they opened it, from an older notice.
+ */
 export function RewardUsed({
   card,
   item,
   how,
   now,
+  usedAt,
   onDone,
 }: {
   card: Pick<PlacedCard, 'brand' | 'open'>;
   item: string;
   how: RewardGone;
   now: Date;
+  usedAt?: Date;
   onDone: () => void;
 }) {
   return (
@@ -279,7 +286,7 @@ export function RewardUsed({
         accessibilityLiveRegion="polite"
         testID="reward-gone"
       >
-        {goneText(how, now)}
+        {goneText(how, now, usedAt)}
       </Text>
     </RewardPage>
   );

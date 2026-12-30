@@ -1,11 +1,12 @@
-// A reward that waits (10.4), opened from its row in the wallet, on its card and on Home, and from
-// "Get my free drink" after a scan (9.4), which goes on to its code. With none waiting, the card shows.
+// A reward that waits (10.4), opened from its row in the wallet, on its card and on Home, from its notice, and
+// from "Get my free drink" after a scan (9.4), which goes on to its code. One that was used or has ended by then
+// says so. With none waiting, and none named, the card shows.
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useOffline } from '../../../../components/states';
 import { NoCard } from '../../../../components/wallet/NoCard';
-import { RewardReady } from '../../../../components/wallet/RewardReady';
+import { RewardReady, RewardUsed } from '../../../../components/wallet/RewardReady';
 import { useBackTo } from '../../../../components/wallet/useBackTo';
 import { useWhere } from '../../../../components/wallet/useWhere';
 import { dataNow, useWalletCard } from '../../../../data';
@@ -52,6 +53,9 @@ export default function RewardScreen() {
           ).id,
         )
       : null;
+  // Used while this page was open, and said at its code (10.5): then the card, as when none is named.
+  const [had, setHad] = useState<string | null>(null);
+  if (one && had !== one.reward.id) setHad(one.reward.id);
   // Over this page, which Back from the code comes to.
   const at = get ? code : null;
   useEffect(() => {
@@ -64,10 +68,24 @@ export default function RewardScreen() {
   if (!card) return <NoCard reward loaded={loaded} onBack={back} />;
   if (!one) {
     // A copy from before the scan that filled the card has no reward yet.
-    return loaded.status === 'ready' && loaded.updating ? (
-      <NoCard reward loaded={{ status: 'loading' }} onBack={back} />
-    ) : (
-      <Redirect href={cardHref(card.brand.cafes[0]!.id) as Href} />
+    if (loaded.status === 'ready' && loaded.updating) {
+      return <NoCard reward loaded={{ status: 'loading' }} onBack={back} />;
+    }
+    if (!reward || had === reward) {
+      return <Redirect href={cardHref(card.brand.cafes[0]!.id) as Href} />;
+    }
+    const past = card.pastRewards?.find((each) => each.id === reward);
+    // What became of it, only the server can say.
+    if (!past && old) return <NoCard reward loaded={{ status: 'error' }} onBack={back} />;
+    return (
+      <RewardUsed
+        card={card}
+        item={past?.item ?? card.rewardItem}
+        how={!past ? 'gone' : past.usedAt ? 'used' : 'ended'}
+        now={now}
+        usedAt={past?.usedAt ? new Date(past.usedAt) : undefined}
+        onDone={back}
+      />
     );
   }
 
