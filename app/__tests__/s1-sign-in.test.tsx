@@ -320,7 +320,11 @@ describe('preview page', () => {
     for (const [i, [label, userId, place]] of states.entries()) {
       await fireEvent.press(screen.getByRole('button', { name: label }));
       await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledTimes(i + 1));
-      expect(mockRouter.dismissTo).toHaveBeenLastCalledWith('/home');
+      // The Home that is there already, from its first moment.
+      expect(mockRouter.dismissTo).toHaveBeenLastCalledWith({
+        pathname: '/home',
+        params: { afresh: expect.any(String) },
+      });
       expect(currentWorld()).toMatchObject({
         auth: { session: { userId } },
         place: { location: { kind: place } },
