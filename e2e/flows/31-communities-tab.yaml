@@ -39,16 +39,11 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: communities}
     timeout: 15000
-# Not verified: today and the area, never tonight, the time or the café. The tab is where it was left, so
-# the event on top is above.
+# Not verified: today and the area, never tonight, the time or the café.
 - openLink: caffe://preview?board=12.22
 - extendedWaitUntil:
-    visible: 'Next: today'
+    visible: {id: top-verify}
     timeout: 60000
-- scrollUntilVisible:
-    element: {id: top-event}
-    direction: UP
-- assertVisible: {id: top-verify}
 - assertVisible: {id: top-event, text: 'Today in Gulberg.*: .* read, open discussion, by Margin Notes'}
 - assertNotVisible: '.*Tonight.*'
 - assertNotVisible: '.*Juniper.*'
@@ -64,6 +59,9 @@ appId: app.thecommotion.staging
     timeout: 15000
 - scrollUntilVisible:
     element: {id: later-this-week}
+- assertNotVisible: '.*, [0-9]+.(am|pm).*'
+- scrollUntilVisible:
+    element: 'Next: today'
 - assertNotVisible: '.*, [0-9]+.(am|pm).*'
 - scrollUntilVisible:
     element: {id: top-event}

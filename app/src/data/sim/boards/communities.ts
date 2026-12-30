@@ -75,11 +75,11 @@ const tab = (): BoardRoute => ({
   params: { afresh: fresh() },
   tab: true,
 });
-const community = (params: Record<string, string> = {}): BoardRoute => ({
-  pathname: '/communities/[id]',
-  params: { id: MARGIN_NOTES, ...params, afresh: fresh() },
-  tab: true,
-});
+let opened = '';
+const community = (afresh = fresh()): BoardRoute => {
+  opened = afresh;
+  return { pathname: '/communities/[id]', params: { id: MARGIN_NOTES, afresh }, tab: true };
+};
 // The event page, settings and Report are drawn without the tab bar: they open over the tabs.
 const event = (id = MARGIN_NOTES_EVENT, params: Record<string, string> = {}): BoardRoute => ({
   pathname: '/communities/event/[id]',
@@ -233,7 +233,8 @@ export const COMMUNITIES_SECTIONS: BoardSection[] = [
             welcome: { ...p.welcome, [ME]: [...(p.welcome[ME] ?? []), MARGIN_NOTES] },
           }));
         },
-        () => community(),
+        // A page of it that is open already stays: closing it would take the welcome line with it.
+        () => community(opened || fresh()),
       ),
       board(
         '12.8 Community page: following',
