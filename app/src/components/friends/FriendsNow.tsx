@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import { useOwnPage, type FriendTag } from '../../data';
+import { usePageUnder } from '../../lib/backName';
 import { FRIENDS_PATH, namesText } from '../../lib/friends';
 import { haptics } from '../../lib/haptics';
 import { space } from '../../theme';
@@ -23,6 +24,8 @@ export function FriendsNow({
   onClose: () => void;
 }) {
   const router = useRouter();
+  // Added to share an order's punches with (10.8): that goes on from here.
+  const sharing = usePageUnder()?.pathname.startsWith('/share-punches') ?? false;
   const page = useOwnPage();
   const me = page.status === 'ready' && page.data?.state === 'open' ? page.data : null;
   const newest = friends[0]!;
@@ -45,11 +48,15 @@ export function FriendsNow({
       top={<PeopleTop close onBack={onClose} />}
       bottom={
         <View style={styles.actions}>
-          <Button
-            label="See your friends"
-            onPress={() => router.dismissTo(FRIENDS_PATH as Href)}
-            testID="add-friends"
-          />
+          {sharing ? (
+            <Button label="Share your punches" onPress={() => router.back()} testID="add-share" />
+          ) : (
+            <Button
+              label="See your friends"
+              onPress={() => router.dismissTo(FRIENDS_PATH as Href)}
+              testID="add-friends"
+            />
+          )}
           {one ? (
             <Button
               variant="quiet"
