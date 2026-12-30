@@ -487,7 +487,7 @@ describe('7b: success', () => {
     expect(size()).toBeCloseTo(1, 2);
   });
 
-  it('offers to share the punches, and gives way to the card once that is done (D128)', async () => {
+  it('offers to share the punches, and has the card as it is once that is done (10.10)', async () => {
     await scanned('punch');
     await pass(landingMs(1));
     await fireEvent.press(screen.getByTestId('success-share'));
@@ -499,7 +499,18 @@ describe('7b: success', () => {
       await dataSource().friends.share(visitId, shares, [], 'one');
     });
     await pass(0);
-    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/wallet/grove-coffee');
+    // What was added stays true; the card is one lower, and it cannot be shared twice.
+    expect(screen.getByText('1 punch added')).toBeTruthy();
+    expect(screen.getByText(/^Added by Bilal, .* You shared it\.$/)).toBeTruthy();
+    expect(screen.getByTestId('share-own-count')).toHaveTextContent('4 of 6');
+    expect(screen.queryByTestId('success-share')).toBeNull();
+    // Also when the orders cannot be read any more.
+    await act(async () => void (await setConnection('offline')));
+    await pass(5_000);
+    expect(screen.getByTestId('share-own-count')).toHaveTextContent('4 of 6');
+    expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('success-done'));
+    expect(mockRouter.back).toHaveBeenCalled();
   });
 
   it('says how many drinks a large order made (9.4)', async () => {
