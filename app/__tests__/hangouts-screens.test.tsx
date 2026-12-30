@@ -373,6 +373,20 @@ describe('going', () => {
     off('hangout-route');
   });
 
+  it('scrolls "You are going" and Leave with the page, and keeps the foot of the others', async () => {
+    const scrolls = (testID: string) => {
+      let at = screen.getByTestId(testID).parent;
+      while (at && at.type !== 'RCTScrollView') at = at.parent;
+      return at !== null;
+    };
+    await show('21.9 You are going, at a café');
+    expect(scrolls('hangout-is-going')).toBe(true);
+    expect(scrolls('hangout-leave')).toBe(true);
+    await show('21.6 Hangout page');
+    expect(scrolls('hangout-area')).toBe(true);
+    expect(scrolls('hangout-ask')).toBe(false);
+  });
+
   it('is left after a question, and the place is gone', async () => {
     const view = await show('21.18 Leave, are you sure');
     await tap('leave-hangout-no');
@@ -511,6 +525,15 @@ describe('planning one', () => {
 });
 
 describe('your own', () => {
+  it('says "You started it" on the middle line of the arrow back', async () => {
+    await show('21.10 Your hangout, two people wait');
+    const mark = screen.getByTestId('hangout-yours');
+    expect(mark).toHaveTextContent('You started it');
+    expect(mark).not.toHaveStyle({ alignSelf: 'flex-start' });
+    expect(mark.parent).toContainElement(screen.getByTestId('top-back'));
+    expect(mark.parent).toHaveStyle({ alignItems: 'center' });
+  });
+
   it('answers from the page of who asked, and goes back', async () => {
     const view = await show('21.11 Requests');
     await tap(`person-${OMAR_PAGE}`);
