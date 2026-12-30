@@ -59,7 +59,11 @@ export const NotificationsOutline = () => (
         {Array.from({ length: count }, (_, i) => (
           <View key={i} style={[notice.row, i ? notice.divider : null]}>
             <View style={notice.mark}>
-              <View style={notice.tile} />
+              <Block
+                width={notice.tile.width}
+                height={notice.tile.height}
+                radius={notice.tile.borderRadius}
+              />
             </View>
             <View style={notice.words}>
               <Line width="92%" large={2} />

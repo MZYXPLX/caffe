@@ -133,14 +133,14 @@ async function oneOfEach() {
     const sent = [
       [
         -120,
-        'review_reply',
+        'review',
         'Grove Coffee replied to your review',
         'Thank you.',
         '/explore/reviews/grove-coffee',
       ],
       [
         -7,
-        'reward_ready',
+        'reward',
         'Your reward is ready at Lantern',
         '1 free drink',
         '/wallet/lantern/reward',
@@ -154,7 +154,7 @@ async function oneOfEach() {
       ],
       [
         0.1,
-        'punches',
+        'punch',
         '2 punches at Grove Coffee',
         '2 more for your reward',
         '/wallet/grove-coffee',
