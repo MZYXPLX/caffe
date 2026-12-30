@@ -13,8 +13,10 @@ export type Loaded<T> =
    * `asOf` is set while this may be old: when it was read, in milliseconds. `updating` is set while a
    * kept copy shows and the first fresh answer is on its way: what may have changed is null in it
    * (copies.ts). Else it is current.
+   *
+   * `at` is when the answer was read, for who asked for it with `timed`.
    */
-  | { status: 'ready'; data: T; asOf?: number; updating?: true };
+  | { status: 'ready'; data: T; asOf?: number; updating?: true; at?: number };
 
 /** With nothing on screen and no answer by now, the screen says it did not load (18.7, 18.9). */
 export const SLOW_MS = 10_000;
@@ -46,11 +48,15 @@ export const readAgain = (): void => [...again].forEach((call) => call());
  * A read that fails keeps what is on screen, marked with when it was read. With nothing on screen, or
  * only the copy, the copy shows the same way; without one, the read has failed. Coming back online
  * reads again once: now if the screen shows, else when it shows next.
+ *
+ * `timed` is for what is true for a moment only: the result says when it was read, also when the same
+ * was read again.
  */
 export function useData<T>(
   load: () => Promise<T>,
   topics: readonly Topic[] = [],
   key?: CopyKey<T>,
+  timed = false,
 ): Loaded<T> {
   const [state, setState] = useState<{ load: () => Promise<T>; result: Loaded<T> } | null>(null);
   const watched = topics.join(' ');
@@ -81,7 +87,7 @@ export function useData<T>(
         const old = before.result;
         if (!same(old.data, result.data)) return { load, result };
         // The same object as before, so what is drawn from it stays as it is.
-        return old.asOf === result.asOf && old.updating === result.updating
+        return old.asOf === result.asOf && old.updating === result.updating && old.at === result.at
           ? before
           : { load, result: { ...result, data: old.data } };
       });
@@ -133,7 +139,7 @@ export function useData<T>(
           readAt = now();
           failed = false;
           updating = false;
-          show({ status: 'ready', data });
+          show({ status: 'ready', data, ...(timed ? { at: readAt } : {}) });
           if (!key || !saved || data === null) return;
           void ticket
             ?.then((whose) => (whose ? saved.write(key, data, whose) : undefined))
@@ -188,7 +194,7 @@ export function useData<T>(
       again.delete(retry);
       stops.forEach((stop) => stop());
     };
-  }, [load, watched, key, screen]);
+  }, [load, watched, key, timed, screen]);
 
   // A result for an earlier `load` is not shown: that would flash the wrong thing.
   const result: Loaded<T> = state?.load === load ? state.result : { status: 'loading' };

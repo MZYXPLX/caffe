@@ -188,8 +188,6 @@ const allOf = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map
 const SERVER_KINDS = allOf(SQL, /insert into private\.notice_kinds([\s\S]*?);/g).flatMap((rows) =>
   allOf(rows, /\(\s*'([a-z_]+)'/g),
 );
-/** Written for piece 4 on the server's own branch: take these out once its migrations are here. */
-const KINDS_ON_THE_WAY = ['friend_hangout', 'hangout_message', 'hangout_soon'];
 /** `'screen', 'card'`, `"screen": "card"`, and a `case` that picks one of several. */
 const SERVER_SCREENS = [
   ...allOf(SQL, /'screen'\s*,\s*'(\w+)'/g),
@@ -327,8 +325,7 @@ describe('routes', () => {
   });
 
   it('knows every kind of notification the server sends, and every screen it names', () => {
-    const kinds = new Set([...SERVER_KINDS, ...KINDS_ON_THE_WAY]);
-    expect([...kinds].sort()).toEqual(Object.keys(NOTICE_LOOK).sort());
+    expect([...new Set(SERVER_KINDS)].sort()).toEqual(Object.keys(NOTICE_LOOK).sort());
     expect([...new Set(SERVER_SCREENS)].sort()).toEqual(Object.keys(NOTICES).sort());
   });
 });

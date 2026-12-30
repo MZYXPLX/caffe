@@ -32,7 +32,8 @@ const readSignIns = () => accountData().signIns();
 
 /** The last 30 days, newest first; null where notifications are not connected yet. */
 export const useNotices = (): Retryable<Notice[] | null> =>
-  useRetryable(readNotices, ['account', 'inbox', 'notices', 'clock']);
+  // Also with the hangouts: the notice of one that is on now goes when it is over.
+  useRetryable(readNotices, ['account', 'inbox', 'notices', 'hangouts', 'clock']);
 
 /** Photo, neighbourhood and notification switches; null where they are not connected yet. */
 export const useAccountSettings = (): Retryable<AccountSettings | null> =>

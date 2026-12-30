@@ -13,7 +13,7 @@ import ReportHangoutScreen from '../src/app/hangouts/[id]/report';
 import HangoutRequestsScreen from '../src/app/hangouts/[id]/requests';
 import PlanHangoutScreen from '../src/app/hangouts/start';
 import { closedAt } from '../src/components/hangouts/FormView';
-import type { MapCafe } from '../src/data';
+import { dataSource, type MapCafe } from '../src/data';
 import NotificationsScreen from '../src/app/notifications';
 import PersonScreen from '../src/app/person/[id]/index';
 import { AYESHA, BILAL_PAGE, MAHAM_PAGE, OMAR_PAGE } from '../src/data/invented';
@@ -493,6 +493,20 @@ describe('your own', () => {
     expect(hangout(MINE).guests).toEqual([BILAL_PAGE, OMAR_PAGE]);
   });
 
+  it('has no buttons for somebody who was answered, before anything is read again', async () => {
+    await show('21.11 Requests');
+    const { hangouts } = dataSource();
+    const spy = jest.spyOn(hangouts, 'answer').mockImplementation(async (id, person) => {
+      const is = (await hangouts.requests(id))!;
+      return { ok: true, data: { ...is, waiting: is.waiting.filter((one) => one.id !== person) } };
+    });
+    await tap(`decline-${OMAR_PAGE}`);
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+    off(`accept-${OMAR_PAGE}`);
+    off(`decline-${OMAR_PAGE}`);
+  });
+
   it('cannot take more than it has room for, and says so', async () => {
     const view = await show('21.12 Requests, your hangout is full');
     on('requests-full');
@@ -554,6 +568,22 @@ describe('a café that is closed then', () => {
   });
 });
 
+/** Omar's, on now at Fernhouse. */
+const omars = () => theirId(FRIEND_NOW);
+/** Only the hangouts change: nothing else in the world is told. */
+const over = (id: string) =>
+  updateWorld((world) => {
+    const is = hangoutById(world, id)!;
+    const until = new Date(worldNow(world) - 1000).toISOString();
+    const hangouts = world.hangouts.hangouts.filter((h) => h.id !== id);
+    return {
+      hangouts: {
+        ...world.hangouts,
+        hangouts: [...hangouts, { ...is, now: { ...is.now!, until } }],
+      },
+    };
+  });
+
 describe('a notice', () => {
   it.each([
     ['who asks', '/requests', '/requests'],
@@ -585,6 +615,54 @@ describe('a report', () => {
     await tap('hide-part-yes');
     expect(hangout(CHESS).guests).toEqual([MAHAM_PAGE]);
     expect(view.getPathname()).toBe('/hangouts');
+  });
+
+  const NOTE = 'He was not at the table';
+  async function writeAboutNow() {
+    await openBoard('21.1 Hangouts tab');
+    await renderRouter(app, { initialUrl: `/hangouts/${omars()}/report` });
+    await settle();
+    await fireEvent.changeText(screen.getByTestId('report-note'), NOTE);
+  }
+
+  it('stays when the hangout is over while it is written, and is sent', async () => {
+    await writeAboutNow();
+    await act(async () => over(omars()));
+    await settle();
+    expect(screen.getByTestId('report-note')).toHaveProp('value', NOTE);
+    await tap('report-send');
+    on('person-report-sent');
+    expect(currentWorld()!.hangouts.reports).toMatchObject([{ hangoutId: omars(), note: NOTE }]);
+  });
+
+  it('keeps what was written while there is no internet', async () => {
+    await writeAboutNow();
+    await act(async () => setConnection('offline'));
+    await settle();
+    expect(screen.getByTestId('report-note')).toHaveProp('value', NOTE);
+    await act(async () => setConnection('online'));
+    await settle(3000);
+    expect(screen.getByTestId('report-note')).toHaveProp('value', NOTE);
+  });
+
+  it('is about somebody who left while it was written', async () => {
+    await show('21.19 Report a hangout');
+    await tap('report-person');
+    await tap(`report-who-${MAHAM_PAGE}`);
+    await act(async () =>
+      updateWorld(({ hangouts }) => ({
+        hangouts: {
+          ...hangouts,
+          hangouts: hangouts.hangouts.map((h) =>
+            h.id === CHESS ? { ...h, guests: h.guests.filter((id) => id !== MAHAM_PAGE) } : h,
+          ),
+        },
+      })),
+    );
+    await settle();
+    expect(screen.getByText('Maham is not told who reported it.')).toBeOnTheScreen();
+    await tap('report-send');
+    on('person-report-sent');
   });
 
   it('is about somebody in it once one is picked', async () => {

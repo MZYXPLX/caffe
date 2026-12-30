@@ -12,10 +12,12 @@ import { signInHref } from '../../../components/SignInGate';
 import {
   dataNow,
   hangoutsData,
+  useAnswered,
   useHangoutPage,
   useHangoutRequests,
   type HangoutAnswer,
   type HangoutPerson,
+  type HangoutRequests,
 } from '../../../data';
 import { useAuthIfAny } from '../../../lib/auth';
 import { chatPath } from '../../../lib/chats';
@@ -36,7 +38,7 @@ export default function RequestsScreen() {
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const { act, busy, error, setError } = useHangoutAct();
   const [removing, setRemoving] = useState<HangoutPerson | null>(null);
-  const requests = loaded.status === 'ready' ? loaded.data : null;
+  const { requests, answered } = useAnswered(loaded.status === 'ready' ? loaded.data : null);
   const chatId = page.status === 'ready' ? page.data?.chatId : null;
   const toTab = useToHangouts();
   const back = () => (router.canGoBack() ? router.back() : router.replace(HANGOUTS_PATH as Href));
@@ -56,7 +58,6 @@ export default function RequestsScreen() {
       />
     );
   }
-  const nothing = () => {};
   /** They took it back, or left, a moment before. */
   const gone = ({ reason }: Extract<HangoutAnswer<unknown>, { ok: false }>) => {
     if (reason !== 'not_found') return false;
@@ -74,7 +75,7 @@ export default function RequestsScreen() {
         onBack={back}
         onPerson={(person, asked) => router.push(personPath(person, id, asked) as Href)}
         onAnswer={(person, accept) =>
-          void act(() => hangoutsData().answer(id, person, accept), nothing, gone)
+          void act(() => hangoutsData().answer(id, person, accept), answered, gone)
         }
         onRemove={(person) => {
           setError(null);
@@ -95,7 +96,10 @@ export default function RequestsScreen() {
         onYes={() =>
           void act(
             () => hangoutsData().remove(id, removing!.id),
-            () => setRemoving(null),
+            (after: HangoutRequests) => {
+              answered(after);
+              setRemoving(null);
+            },
           )
         }
         onNo={() => {

@@ -26,9 +26,11 @@ import {
   dataNow,
   useChatState,
   useHangoutPage,
+  useLookAgain,
   type ChatInList,
   type HangoutPerson,
 } from '../../data';
+import { NOW_AGAIN_MS } from '../../data/useTimeAt';
 import { useAuth } from '../../lib/auth';
 import { useBackName } from '../../lib/backName';
 import {
@@ -78,6 +80,8 @@ function Chats() {
   const status = useChatState((state) => state.listStatus);
   const waiting = useChatState((state) => state.waiting);
   const [error, setError] = useState<string | null>(null);
+  // Once for all the groups together: every row reads again each time one asks.
+  useLookAgain(list?.chats.some(({ kind }) => kind === 'group') ?? false, NOW_AGAIN_MS);
   if (!list) {
     return (
       <ReadState
@@ -151,7 +155,7 @@ type RowProps = {
 /** The list does not say who is in a group: its hangout does. */
 function GroupRow(props: RowProps) {
   const { userId: me } = useAuth();
-  const page = useHangoutPage(props.chat.hangoutId);
+  const page = useHangoutPage(props.chat.hangoutId, false);
   const found = page.status === 'ready' ? page.data : null;
   const people = found ? [found.starter, ...found.guests] : [];
   return (

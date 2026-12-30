@@ -5,23 +5,27 @@ import { AppState } from 'react-native';
 
 import { hangoutOf, hangoutPageOf, type HangoutPageJson } from '../src/data/live/hangouts';
 import type { HangoutsTab, NearHangouts } from '../src/data/types/hangouts';
+import { useNotices } from '../src/data/useAccount';
 import { useHangoutPage, useHangoutsTab, useNearHangouts } from '../src/data/useHangouts';
 import { NOW_AGAIN_MS, NOW_OLD_MS } from '../src/data/useTimeAt';
 
 const mockTab = jest.fn();
 const mockPage = jest.fn();
 const mockNear = jest.fn();
+const mockNotices = jest.fn();
 let mockOnline = true;
-const mockReaders = new Set<() => void>();
-const mockTell = () => mockReaders.forEach((read) => read());
+const mockReaders = new Map<() => void, string[]>();
+/** As the real source: only what follows the hangouts reads again. */
+const mockTell = () => mockReaders.forEach((topics, read) => topics.includes('hangouts') && read());
 jest.mock('../src/data/active', () => ({
   dataSource: () => ({
-    watch: (_topics: string[], read: () => void) => {
-      mockReaders.add(read);
+    watch: (topics: string[], read: () => void) => {
+      mockReaders.set(read, topics);
       return () => mockReaders.delete(read);
     },
     now: () => new Date(),
     hangouts: { tab: mockTab, page: mockPage, near: mockNear, refresh: mockTell },
+    account: { notices: mockNotices },
   }),
 }));
 jest.mock('../src/lib/connection', () => ({
@@ -110,17 +114,50 @@ describe('the tab', () => {
     return hook;
   };
 
-  it('asks again every minute while one is on, and when the app comes back', async () => {
-    await read();
+  it('asks again every minute, also while none is on, and when the app comes back', async () => {
+    const { result } = await read();
     await pass(NOW_AGAIN_MS);
     expect(mockTab).toHaveBeenCalledTimes(2);
     await front();
     expect(mockTab).toHaveBeenCalledTimes(3);
     mockTab.mockResolvedValue(tab({ ownNow: null, onNow: [] }));
     await pass(NOW_AGAIN_MS);
+    expect(result.current?.onNow).toEqual([]);
     const asked = mockTab.mock.calls.length;
+    // One began since: nobody tells this phone, and it is there within a minute.
+    mockTab.mockResolvedValue(tab());
+    await pass(NOW_AGAIN_MS);
+    expect(result.current?.onNow).toMatchObject([{ id: 'mine' }]);
+    await pass(2 * NOW_AGAIN_MS);
+    expect(mockTab).toHaveBeenCalledTimes(asked + 3);
+  });
+
+  it('is not asked for again when nobody is signed in', async () => {
+    mockTab.mockResolvedValue(null);
+    await read();
     await pass(3 * NOW_AGAIN_MS);
-    expect(mockTab).toHaveBeenCalledTimes(asked);
+    expect(mockTab).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps what is on for as long as the same answer comes, and drops it while the next is late', async () => {
+    mockTab.mockImplementation(async () => tab({ onNow: [tab().onNow[0]!] }));
+    const { result } = await renderHook(() => useHangoutsTab());
+    await pass(4 * NOW_OLD_MS);
+    expect(result.current).toMatchObject({ data: { onNow: [{ where: 'Fernhouse' }] } });
+    expect(result.current).not.toHaveProperty('updating', true);
+    let come = (_: HangoutsTab) => {};
+    mockTab.mockImplementation(() => new Promise((resolve) => (come = resolve)));
+    await pass(40 * 60_000);
+    // As a copy that waits for its answer: it does not say that there is none either.
+    expect(result.current).toMatchObject({
+      status: 'ready',
+      updating: true,
+      data: { ownNow: null, onNow: [], yours: [{ where: null }] },
+    });
+    expect(result.current).not.toHaveProperty('asOf');
+    await act(async () => come(tab({ onNow: [tab().onNow[0]!] })));
+    expect(result.current).toMatchObject({ data: { onNow: [{ where: 'Fernhouse' }] } });
+    expect(result.current).not.toHaveProperty('updating', true);
   });
 
   it('drops one the moment it is over, between two answers', async () => {
@@ -178,6 +215,22 @@ describe('the page', () => {
     expect(result.current).toMatchObject({ status: 'ready', data: null });
   });
 
+  it('of one that is on is loading while its answer is old and the next is on its way', async () => {
+    mockPage.mockImplementation(async () => hangoutPageOf(onNow('omars', 90, { place })));
+    const { result } = await read();
+    await pass(2 * NOW_OLD_MS);
+    expect(result.current).toMatchObject({ status: 'ready', data: { place } });
+    let come = (_: ReturnType<typeof hangoutPageOf>) => {};
+    mockPage.mockImplementation(() => new Promise((resolve) => (come = resolve)));
+    await pass(40 * 60_000);
+    expect(result.current).toEqual({ status: 'loading' });
+    await act(async () => come(hangoutPageOf(onNow('omars', 90, { place }))));
+    expect(result.current).toMatchObject({ status: 'ready', data: { place } });
+    mockPage.mockRejectedValue(new Error('no'));
+    await pass(NOW_OLD_MS + NOW_AGAIN_MS);
+    expect(result.current).toEqual({ status: 'error' });
+  });
+
   it('of one that is on has failed without internet; a planned one stays', async () => {
     mockPage.mockResolvedValue(hangoutPageOf(onNow('omars', 90, { place })));
     const { result, rerender } = await read();
@@ -223,4 +276,15 @@ describe('what is on around here', () => {
     expect((await read(false)).result.current).toBeNull();
     expect(mockNear).not.toHaveBeenCalled();
   });
+});
+
+it('reads the open list of notifications again: the one of a hangout goes when it is over', async () => {
+  const started = { id: 'n', kind: 'friend_hangout', body: 'Coffee, now at Fernhouse' };
+  mockNotices.mockResolvedValue([started]);
+  const { result } = await renderHook(() => useNotices().loaded);
+  await pass(10);
+  expect(result.current).toMatchObject({ data: [started] });
+  mockNotices.mockResolvedValue([]);
+  await act(async () => mockTell());
+  expect(result.current).toMatchObject({ data: [] });
 });
