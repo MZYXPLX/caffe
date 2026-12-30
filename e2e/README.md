@@ -10,12 +10,13 @@ Every flow in `e2e/flows` runs on a headless Android emulator, tapped by [Maestr
 gh pr edit <number> --add-label flows                       # a pull request, joined with main; again after each push to it
 gh workflow run android-flows.yml --ref <branch>            # a branch as it is (see below for an older one)
 gh workflow run android-flows.yml --ref <branch> -f flows="04 redeem"                       # some flows
+gh workflow run android-flows.yml --ref <branch> -f flows="09 14" -f times=5                 # those, on five machines each: are they steady?
 gh workflow run android-flows.yml --ref <branch> -f flows=none -f boards="8.5 9." -f font="1 2"   # small screens only
 ```
 
 A branch made before the workflow was merged does not hold the file: merge `main` into it first, then start it. The label also needs that for a branch whose pull request cannot be joined with `main` (a conflict).
 
-A newer run stops the older one of the same branch. The run's page has one table: each flow, passed or failed, its seconds, and what it needed a second look for. **Unsteady** means the emulator lost the flow once and it passed at the second try; nothing else is tried twice. A flow file that no machine ran (a `.yml`, or one in a folder other than `common/`) turns the run red and is named; a run asked for some flows says which it left out. For a failure, download `failed flows N` (`gh run download <run id> -n "failed flows N"`): the files under "Reading a failure". The small-screen check puts its list on the run's page and its pictures in `small screens`.
+A newer run stops the older one of the same branch. The run's page has one table: each flow, passed or failed, its seconds, and what it needed a second look for. Two words stand for a fault of the phone and not of the app, and both are explained under "When the phone is at fault": **Unsteady** and **Silent, then passed**. A check that fails is never tried again. A flow file that no machine ran (a `.yml`, or one in a folder other than `common/`) turns the run red and is named; a run asked for some flows says which it left out. For a failure, download `failed flows N` (`gh run download <run id> -n "failed flows N"`): the files under "Reading a failure". The small-screen check puts its list on the run's page and its pictures in `small screens`.
 
 How it works:
 
@@ -113,8 +114,29 @@ For a flow to work on both phones:
 | `screen.txt` | The text and `testID`s on screen at the end. Read this before the picture. |
 | `screen.png` | The picture. |
 | `logcat.txt` | JavaScript errors and native crashes. |
+| `maestro.log` | Maestro's own log, with the time of every step. `maestro.txt` has no times: a flow that ran into its 10 minutes looks there as if it had hung at its last step. |
+| `silent/` | Only after a flow went silent: `verdict.txt` first (next section). |
 
 `e2e/.out/emulator.log` is the emulator's own. If the app is wrong, leave the flow failing and report the bug: do not weaken the check. A flow that has failed four times is left failing and noted for the owner (D106).
+
+The log of every flow, passed or not, is in `e2e/.out/logs/` and in the artifact `results flows N`.
+
+## When the phone is at fault
+
+Three things go wrong on the emulator that no person would ever see. `run.mjs` knows each by its own sign, and only that sign lets a flow run again.
+
+**Android's opening animation gets stuck.** Android 14 lays a picture over an app that opens and hands it to the app, which has 2 seconds to take it. On a slow machine the very first start after an install can miss that. Android then takes the picture away itself, and from there on believes that the app is still opening, until it is closed ("Activity transferring splash screen timeout", then "Timed out waiting for animations to complete ... starting_reveal" in the phone's log). Maestro's touches wait for the end of every animation, 5 seconds for the finger down and 5 for up. So every tap takes 10 seconds: a bar that stays 5 seconds is gone before Maestro looks, and a long flow runs into its 10 minutes and looks like a hang. A real finger does not wait: a swipe and the back key were answered in under a second on the same screen.
+
+In December 2026 this was 37 of 136 first starts on GitHub's slower machines. It is prevented by opening the app once after the install (`openOnce`): none of 87. If it still happens, `run.mjs` sees Android's line at the first tap, stops the flow and starts it again, twice at most, and the table says **Unsteady** with the reason. It does not touch a flow in which a check has failed.
+
+**Maestro goes silent.** Nothing new for 110 seconds, or it ends without naming a step. `silence.mjs` then asks everybody and keeps the answers in `silent/`: where Maestro waits (`maestro-threads.txt`), what each thread of the app and of Maestro's driver does (`app-threads.txt`, `driver-threads.txt`), whether the app's main thread answers, the memory and the processor (`phone.txt`), and with Maestro gone whether the app still opens two links and follows a swipe.
+
+- The app answered: the phone gets a clean driver (or a restart, if Maestro still cannot read the screen) and the flow runs once more. The table says **Silent, then passed**.
+- **The app was frozen or had stopped:** the flow failed, and there is no second run.
+
+An app that freezes seldom gets this far: Maestro goes on, does not find the next thing and says `FAILED` within half a minute (tried by stopping the app's process).
+
+**Maestro was stopped from outside.** Its driver then stays on the phone, and the next Maestro dies in its first seconds with "Device server died" (only in `maestro.log`). So the driver is taken off after every flow that was stopped.
 
 ## Speed
 
@@ -148,7 +170,7 @@ What it found in December 2026, so that nobody puts it back: an icon from `lucid
 
 ## Adding or changing a flow
 
-A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps are in `flows/common/`: `start.yaml` (fresh world, on Explore, where the app opens), `home.yaml` (from there to the Home tab), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) `signed-out.yaml` (nobody on the phone, on the Home tab) `counter-shift.yaml` (counter phone, name and PIN) the four `community-*.yaml` steps of `09-communities.yaml` and `delete-throwaway.yaml` of `11-profile.yaml`; those two flows run them once in the whole app and once in the first version. Each job keeps its own flow current.
+A flow is a file in `flows/` (`NN-name.yaml`, run in name order, or in the order you name them). Shared steps are in `flows/common/`: `start.yaml` (fresh world, on Explore, where the app opens), `home.yaml` (from there to the Home tab), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) `signed-out.yaml` (nobody on the phone, on the Home tab) `counter-shift.yaml` (counter phone, name and PIN) the four `community-*.yaml` steps of `09-communities.yaml` and `delete-throwaway.yaml` of `11-profile.yaml`; those two flows run them once in the whole app and once in the first version. Each job keeps its own flow current.
 
 - Find things by `testID` (`{id: ...}`) or by the words on screen (a regular expression that must match the whole text).
 - Wait for something (`extendedWaitUntil`), never for a number of seconds.

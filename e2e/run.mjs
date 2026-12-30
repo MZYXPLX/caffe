@@ -379,6 +379,31 @@ async function settle() {
   }
 }
 
+/** Waits until the processor has had little to do for three seconds in a row, a minute at most. */
+async function calm() {
+  const read = () => tryAdb('shell', 'head', '-1', '/proc/stat').split(/ +/).slice(1, 9).map(Number);
+  let before = read();
+  for (let second = 0, quiet = 0; second < 60 && quiet < 3; second += 1) {
+    await sleep(1000);
+    const now = read();
+    const spent = now.map((ticks, i) => ticks - before[i]);
+    const idle = (spent[3] + spent[4]) / spent.reduce((sum, ticks) => sum + ticks, 0);
+    quiet = idle > 0.75 ? quiet + 1 : 0;
+    before = now;
+  }
+}
+
+/**
+ * Opens a newly installed app once and closes it. The very first start is the slowest there is, and on a
+ * slow machine one in four got Android's opening animation stuck (see STUCK). After this none did.
+ */
+async function openOnce(id) {
+  adb('shell', 'am', 'start', '-W', '-n', `${id}/.MainActivity`);
+  await sleep(3000);
+  await calm();
+  adb('shell', 'am', 'force-stop', id);
+}
+
 /**
  * Puts the APK on the emulator unless it is there already (or `fresh`), and saves the snapshot
  * (`keep`: not on a machine that is thrown away afterwards).
@@ -407,6 +432,7 @@ async function install(apk, id, key, fresh, keep) {
   // small-screens.mjs reads the id from the phone.
   adb('shell', `echo ${id} > ${marker}-id`);
   adb('shell', `echo ${key} > ${marker}`);
+  await openOnce(id);
   adb('shell', 'input', 'keyevent', 'HOME');
   await sleep(3000);
   if (keep) adb('emu', 'avd', 'snapshot', 'save', SNAPSHOT);
@@ -424,9 +450,10 @@ function maestroLog(scratch) {
 const FLOW_LIMIT = 10 * 60_000;
 
 /**
- * Android's own word for a broken phone: it believes that the app is still opening, for as long as the app
- * runs. Maestro's touches wait for that, 5 s for the finger down and 5 s for up, so every tap takes 10 s and
- * nothing that shows for a few seconds can be checked. A finger does not wait. e2e/README.md has the story.
+ * Android's own word for a fault of the phone: it believes that the app is still opening, for as long as the
+ * app runs. Maestro's touches wait for that, 5 s for the finger down and 5 s for up, so every tap takes 10 s
+ * and nothing that shows for a few seconds can be checked. A finger does not wait. See e2e/README.md, "When
+ * the phone is at fault".
  */
 const STUCK = /Timed out waiting for animations to complete.*starting_reveal/;
 /** How often a flow starts again for that. After it the flow goes on as it is, and says so. */
