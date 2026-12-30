@@ -274,7 +274,8 @@ export function undoBody(visit: LastVisit): string {
   if (visit.rewardsCreated > 1) parts.push(`the ${visit.rewardsCreated} rewards are removed`);
   const last = parts.pop();
   const list = parts.length ? `${parts.join(', ')}, and ${last}` : last;
-  return `${list}. You cannot redo this.`;
+  // The counter is not told whether they shared any: it can happen on their phone at any moment.
+  return `${list}. Punches they shared from this order go too. You cannot redo this.`;
 }
 
 /**
@@ -436,15 +437,36 @@ export const recordedProblem = (kind: string): Problem => ({
  */
 export type Unanswered = {
   payload: string;
-  /** When it was sent, on the counter's clock. */
+  /** When the counter stopped waiting, on its own clock. */
   at: number;
   customerName: string;
   memberSince: string | null;
   card: CardState;
+  /** Their newest visit here before it (`ScanOk`). */
+  lastVisit?: ScanOk['lastVisit'];
+  /** A scan has said what became of it: it is not asked about again. */
+  told?: boolean;
 } & ({ what: 'add'; drinks: number } | { what: 'redeem'; reward: CardReward });
 
 /** After this long a card may have changed for any reason. */
 export const UNANSWERED_MS = 30 * 60_000;
+
+/** Until then the server may still be at work on a request that this phone has stopped. */
+export const NOT_YET_MS = 60_000;
+
+/** Whose code it was, as far as a counter knows: a code names the phone that shows it. */
+type Holder = Pick<Unanswered, 'payload' | 'customerName' | 'memberSince'>;
+const phoneOf = (payload: string) => payload.split(':')[1];
+
+/** The same phone, or somebody who signed in again since: the same name and first visit here. */
+export const samePerson = (a: Holder, b: Holder): boolean =>
+  a.customerName === b.customerName &&
+  (phoneOf(a.payload) === phoneOf(b.payload) ||
+    (a.memberSince !== null && a.memberSince === b.memberSince));
+
+/** The tries nobody knows the end of yet. */
+export const stillOpen = (tries: readonly Unanswered[], now: number): Unanswered[] =>
+  tries.filter((one) => !one.told && now - one.at <= UNANSWERED_MS);
 
 /** No answer, and the code can no longer be sent again: only their card can say. */
 export function unsureProblem(tried: Unanswered, reason: 'format' | 'device' | 'code'): Problem {
@@ -466,55 +488,73 @@ export function unsureProblem(tried: Unanswered, reason: 'format' | 'device' | '
 }
 
 /** On the scanner, when the barista leaves a try that got no answer. */
-export function unansweredNotice(tried: Unanswered): string {
+export function unansweredNotice(tries: readonly Unanswered[]): string {
+  const [tried] = tries;
+  const names = [...new Set(tries.map((one) => shortName(one.customerName)))];
+  if (!tried) return '';
+  if (names.length > 1) {
+    return `No answer yet for ${names.slice(0, -1).join(', ')} and ${names.at(-1)}. Scan their codes again to see what went through.`;
+  }
   const who = shortName(tried.customerName);
   return tried.what === 'add'
     ? `No answer yet for ${who}. Scan their code again to see if the ${punchCount(tried.drinks)} ${tried.drinks === 1 ? 'is' : 'are'} on the card.`
     : `No answer yet for ${who}. Scan their code again to see if the reward was used.`;
 }
 
-/** What became of a try with no answer, from the same person's card as it is now. */
-export type Settled = { tone: 'pink' | 'caution'; text: string };
+/** What became of a try with no answer. `yet`: that could still change. */
+export type Settled = { tone: 'pink' | 'caution'; text: string; yet?: boolean };
 
+/**
+ * Told from the next scan of the same person, by their visits and not by the number on the card: a punch that
+ * was added and given to a friend leaves the number as it was. `redeemed` is left out where the
+ * server said only what is on the card.
+ */
 export function settle(
   tried: Unanswered,
-  scan: Pick<ScanOk, 'customerName' | 'memberSince' | 'card'>,
+  scan: Holder & Pick<ScanOk, 'card' | 'lastVisit' | 'redeemed'>,
   now: number,
 ): Settled | null {
-  const { card: before } = tried;
-  const { card } = scan;
-  const same =
-    scan.customerName === tried.customerName &&
-    // Their first visit here may be the one with no answer: then they had no card before.
-    (tried.memberSince === null || scan.memberSince === tried.memberSince);
-  if (!same || now - tried.at > UNANSWERED_MS) return null;
+  if (!samePerson(tried, scan) || now - tried.at > UNANSWERED_MS) return null;
+  const { card, lastVisit, redeemed } = scan;
+  const yet = now - tried.at < NOT_YET_MS;
   if (tried.what === 'redeem') {
-    return card.rewards.some((r) => r.id === tried.reward.id)
-      ? { tone: 'caution', text: 'The last try did not go through. The reward was not used.' }
-      : { tone: 'pink', text: `The last try went through: ${tried.reward.item} was redeemed.` };
+    const { id, item } = tried.reward;
+    if (card.rewards.some((reward) => reward.id === id)) {
+      return yet
+        ? { tone: 'caution', text: 'The reward is not used yet.', yet }
+        : { tone: 'caution', text: 'The last try did not go through. The reward was not used.' };
+    }
+    return redeemed && !redeemed.includes(id)
+      ? {
+          tone: 'caution',
+          text: 'The last try did not go through. The reward is no longer on their card.',
+        }
+      : { tone: 'pink', text: `The last try went through: ${item} was redeemed.` };
   }
   const added = punchCount(tried.drinks);
-  if (card.punches === before.punches && card.rewards.length === before.rewards.length) {
+  const [is, was] = tried.drinks === 1 ? ['is', 'was'] : ['are', 'were'];
+  const seen = tried.lastVisit ? Date.parse(tried.lastVisit.at) : 0;
+  if (lastVisit === null || (lastVisit && Date.parse(lastVisit.at) <= seen)) {
+    return yet
+      ? { tone: 'caution', text: `The ${added} ${is} not on the card yet.`, yet }
+      : {
+          tone: 'caution',
+          text: `The last try did not go through. The ${added} ${is} not on the card.`,
+        };
+  }
+  if (lastVisit?.drinks !== tried.drinks) {
     return {
       tone: 'caution',
-      text: `The last try did not go through. The ${added} ${tried.drinks === 1 ? 'is' : 'are'} not on the card.`,
+      text: 'The card has changed since the last try. Check it before you add more.',
     };
   }
-  const { rewards, after } = cardPreview(
-    before.punches,
-    before.slots,
-    tried.drinks,
-    before.newSlots,
-  );
-  return card.punches === after && card.rewards.length === before.rewards.length + rewards
-    ? {
-        tone: 'pink',
-        text: `The last try went through: the ${added} ${tried.drinks === 1 ? 'is' : 'are'} on the card already.`,
-      }
-    : {
-        tone: 'caution',
-        text: 'The card has changed since the last try. Check it before you add more.',
-      };
+  const { card: before } = tried;
+  const moved = card.punches !== before.punches || card.rewards.length !== before.rewards.length;
+  return {
+    tone: 'pink',
+    // They may have given it to a friend since: then it is not on this card.
+    text: `The last try went through: the ${added} ${moved ? `${is} on the card` : `${was} added`} already.`,
+  };
 }
 
 /** The first try had gone through with another number of drinks than the second. */

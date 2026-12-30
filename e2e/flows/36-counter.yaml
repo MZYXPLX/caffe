@@ -35,7 +35,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: undo-confirm}
     timeout: 15000
-- assertVisible: "Ayesha's Grove card goes back to 4 of 6, and the reward is removed\\. You cannot redo this\\."
+- assertVisible: "Ayesha's Grove card goes back to 4 of 6, and the reward is removed\\. Punches they shared from this order go too\\. You cannot redo this\\."
 - tapOn: {id: undo-yes}
 - extendedWaitUntil:
     visible: {id: scanner-notice}

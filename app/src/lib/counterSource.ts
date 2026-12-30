@@ -42,6 +42,8 @@ export type RpcAnswer<T> = {
 export type CounterRpc = <N extends CounterFunction>(
   name: N,
   args: FunctionArgs<N>,
+  /** Stops the request: one the counter no longer waits for must not reach the server later. */
+  stop?: AbortSignal,
 ) => Promise<RpcAnswer<FunctionReturns<N>>>;
 
 /** What staff-add-customer is sent: the same request_id when a tap of "Send invite" is retried. */
@@ -106,9 +108,10 @@ async function functionError(error: unknown): Promise<RpcAnswer<never>['error']>
 
 /** The server: caffe-dev in dev and staging. Null when Supabase is not configured. */
 function serverCounterSource(client: TypedSupabaseClient | null): CounterSource {
-  const rpc: CounterRpc = async (name, args) => {
+  const rpc: CounterRpc = async (name, args, stop) => {
     if (!client) return { data: null, error: { code: 'unconfigured' } };
-    const { data, error } = await client.rpc(name, args);
+    const asked = client.rpc(name, args);
+    const { data, error } = await (stop ? asked.abortSignal(stop) : asked);
     return { data: data as FunctionReturns<typeof name> | null, error };
   };
   return {
