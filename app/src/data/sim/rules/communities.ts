@@ -435,6 +435,7 @@ function setRsvp(
         joinedAt: was.status === 'cancelled' || was.status === 'declined' ? at : was.joinedAt,
         queuedAt: status === 'waitlist' ? (queued ? at : (was.queuedAt ?? at)) : null,
         walkIn: false,
+        again: was.again || (was.status === 'cancelled' && status !== 'cancelled'),
       }
     : {
         eventId,

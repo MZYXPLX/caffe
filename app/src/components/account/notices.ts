@@ -62,7 +62,7 @@ export function noticeHref(target: NoticeTarget): string | null {
     case 'card':
       return cardHref(target.cafeId);
     case 'reward':
-      return rewardHref(target.cafeId);
+      return rewardHref(target.cafeId, target.rewardId);
     case 'reviews':
       return `/explore/reviews/${id(target.cafeId)}`;
     case 'cafe':

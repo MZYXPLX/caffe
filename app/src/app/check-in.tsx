@@ -2,7 +2,7 @@
 // recorded scan brings: 9.3, 9.4 once it fills the card, or the event it checked them in at. The path and the
 // test ids keep their old name, /check-in: links and notifications have it. Opened from the café sheet
 // or page (within 150 m) and from Home; Close and
-// Done go back to where the customer came from. Until the server takes over (M5), the pass and
+// Done go back to where the customer came from, and "Keep it for later" to Home, where it waits. Until the server takes over (M5), the pass and
 // the barista's scan run on the simulated world, through src/data (D51, D63).
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useContext, useEffect, useState } from 'react';
@@ -88,6 +88,11 @@ export default function CheckInScreen() {
 
   const askNotifications = useAskNotifications();
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
+  // The first punch, or a full card since: 18.3 asks once they are done here, never at launch.
+  const then = (go: () => void) => () => {
+    go();
+    askNotifications();
+  };
 
   if (moved && !visit) {
     return (
@@ -130,11 +135,8 @@ export default function CheckInScreen() {
     return (
       <SuccessView
         visit={visit}
-        onDone={() => {
-          leave();
-          // The first punch, or a full card since: 18.3 asks now, never at launch.
-          askNotifications();
-        }}
+        onDone={then(leave)}
+        onLater={then(() => router.dismissTo('/home' as Href))}
         onSeeReward={() => toReward(visit.cafe.id)}
         onShare={onShare}
       />

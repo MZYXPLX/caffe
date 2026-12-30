@@ -43,7 +43,9 @@ export type NoticeKind =
  * for a push. How to add a kind or a screen: docs/contracts/pushes.md.
  */
 export type NoticeTarget =
-  | { screen: 'card' | 'reward' | 'reviews' | 'cafe'; cafeId: string }
+  | { screen: 'card' | 'reviews' | 'cafe'; cafeId: string }
+  /** Which of the rewards there; left out in older notices: the one that ends first. */
+  | { screen: 'reward'; cafeId: string; rewardId?: string }
   | { screen: 'leaderboard' | 'challenges' }
   /** A finished season, "2026-11". */
   | { screen: 'season'; seasonId: string }
@@ -61,7 +63,8 @@ export type NoticeTarget =
   | { screen: 'eventPayments'; communityId: string; eventId: string }
   | { screen: 'ownerRequest'; cafeId: string; eventId: string }
   | { screen: 'ownerReviews'; cafeId: string }
-  | { screen: 'chat'; chatId: string }
+  /** `hangoutId`: the chat of a hangout that has ended. */
+  | { screen: 'chat'; chatId: string; hangoutId?: string }
   /** A hangout, or for its starter who asks to join. */
   | { screen: 'hangout' | 'hangoutRequests'; hangoutId: string };
 

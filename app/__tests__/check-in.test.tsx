@@ -529,8 +529,15 @@ describe('7b: success', () => {
     await scanned('full');
     await fireEvent.press(screen.getByText('Get my free drink'));
     expect(mockRouter.dismissTo).toHaveBeenCalledWith('/wallet/grove-coffee/reward?get=1');
-    await fireEvent.press(screen.getByTestId('success-done'));
-    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('leads "Keep it for later" to Home, where the reward waits, and Close back to where they were', async () => {
+    await scanned('full');
+    await fireEvent.press(screen.getByText('Keep it for later'));
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/home');
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('success-close'));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
   it('stops the countdown once scanned, so a background trip cannot expire it', async () => {

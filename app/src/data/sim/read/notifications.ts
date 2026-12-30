@@ -124,7 +124,16 @@ export function targetOf(link: string | null): NoticeTarget | null {
     .split('/')
     .filter(Boolean)
     .map(decodeURIComponent);
-  if (area === 'wallet' && first) return { screen: second ? 'reward' : 'card', cafeId: first };
+  if (area === 'wallet' && first) {
+    if (!second) return { screen: 'card', cafeId: first };
+    const [, rewardId] = (query ?? '').split('reward=');
+    return {
+      screen: 'reward',
+      cafeId: first,
+      ...(rewardId ? { rewardId: decodeURIComponent(rewardId) } : {}),
+    };
+  }
+  if (area === 'chats' && first) return { screen: 'chat', chatId: first };
   if (area === 'communities' && first === 'event' && second) {
     return { screen: 'event', eventId: second };
   }
