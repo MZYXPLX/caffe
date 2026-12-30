@@ -35,6 +35,9 @@ import {
   asideAmount,
   asideShift,
   clearOfBanner,
+  marksAt,
+  namedAmount,
+  passesButtons,
   columnAt,
   columnBetween,
   columns,
@@ -61,7 +64,7 @@ import {
   streetMap,
   streetWindow,
 } from '../src/lib/map/streets';
-import { besideAcross, besideShift } from '../src/components/map/ScrollMap';
+import { besideShift } from '../src/components/map/ScrollMap';
 import { colors, mixColor, STREET_INK } from '../src/theme';
 import { boardExplore } from '../testing/world';
 
@@ -158,17 +161,35 @@ describe('filters', () => {
 });
 
 describe('the line under the title', () => {
-  it('counts the cafés nearby, or says what else is on', () => {
-    expect(subLine(data, NO_FILTERS, 11)).toBe('Gulberg III · 11 cafés nearby');
-    expect(subLine(data, { ...NO_FILTERS, myCards: true }, 3)).toBe(
+  const some = (n: number) => data.cafes.slice(0, n);
+  const walks = (...minutes: number[]) =>
+    minutes.map((walkMinutes, i) => ({ ...data.cafes[i]!, walkMinutes }));
+
+  it('says "nearby" only while every café shown is within a 20 min walk', () => {
+    expect(subLine(data, NO_FILTERS, walks(4, 12, 20))).toBe('Gulberg III · 3 cafés nearby');
+    expect(subLine(data, NO_FILTERS, walks(4, 12, 21))).toBe('Gulberg III · 3 cafés');
+    expect(subLine(data, NO_FILTERS, data.cafes)).toBe('Gulberg III · 11 cafés');
+    expect(subLine(data, { ...NO_FILTERS, openNow: true }, walks(9))).toBe(
+      'Gulberg III · 1 café nearby',
+    );
+  });
+
+  it('leaves "this week" out where a larger text would cut it (5.6, 5.7)', () => {
+    expect(subLine(data, { ...NO_FILTERS, events: true }, some(2), true)).toBe(
+      'Gulberg III · 2 cafés with events',
+    );
+  });
+
+  it('says what else is on', () => {
+    expect(subLine(data, { ...NO_FILTERS, myCards: true }, some(3))).toBe(
       'Gulberg III · 3 cafés with your card',
     );
-    expect(subLine(off, NO_FILTERS, 11)).toBe('Gulberg III · location is off');
-    expect(subLine(night, { ...NO_FILTERS, openNow: true }, 0)).toBe('Gulberg III · 3:10 am');
-    expect(subLine(data, { ...NO_FILTERS, events: true }, 2)).toBe(
+    expect(subLine(off, NO_FILTERS, off.cafes)).toBe('Gulberg III · location is off');
+    expect(subLine(night, { ...NO_FILTERS, openNow: true }, [])).toBe('Gulberg III · 3:10 am');
+    expect(subLine(data, { ...NO_FILTERS, events: true }, some(2))).toBe(
       'Gulberg III · 2 cafés with events this week',
     );
-    expect(subLine(data, { ...NO_FILTERS, events: true }, 0)).toBe(
+    expect(subLine(data, { ...NO_FILTERS, events: true }, [])).toBe(
       'Gulberg III · no events this week',
     );
   });
@@ -611,11 +632,18 @@ describe('distances', () => {
 
 describe('marks beside the label', () => {
   it('clear the label end before they drop to its level, with a 14px gap', () => {
-    // Across by a quarter of the slide; by then they have dropped under the 12px stem.
-    expect(besideAcross(0)).toBe(0);
-    expect(besideAcross(0.25)).toBe(1);
-    expect(besideAcross(1)).toBe(1);
-    expect(0.25 * (12 + 32 + 13 - 16)).toBeLessThan(12);
+    // The map's top is 0 and they stand 148 over the ground. Down the stem first, then across, then down.
+    const at = (ground: number) => marksAt(ground, ground, 0);
+    expect(at(200)).toEqual({ down: 0, across: 0, drop: 0 });
+    expect(at(152)).toEqual({ down: 0, across: 0, drop: 0 });
+    expect(at(146)).toEqual({ down: 6, across: 0, drop: 0 });
+    expect(at(140)).toEqual({ down: 12, across: 0, drop: 0 });
+    expect(at(137)).toEqual({ down: 12, across: 0.5, drop: 0 });
+    expect(at(134)).toEqual({ down: 12, across: 1, drop: 0 });
+    expect(at(116)).toEqual({ down: 12, across: 1, drop: 1 });
+    expect(at(60)).toEqual({ down: 12, across: 1, drop: 1 });
+    // The same under "Location is off", 74 further down.
+    expect(marksAt(146 + 74, 146 + 74, 74)).toEqual({ down: 6, across: 0, drop: 0 });
     // The measured label width sets the place: the marks start 14px past its end.
     const row = { marks: [{}], more: 0 } as never;
     const { dx, dy } = besideShift(row, 200, 390, { width: 120, height: 26 });
@@ -623,6 +651,18 @@ describe('marks beside the label', () => {
     expect(left + dx).toBe(200 - 120 / 2 + 120 + 14);
     // Level with the label's middle.
     expect(dy).toBe(12 + 32 + 13 - 16);
+  });
+
+  it('never leave a stem with nothing on it, and keep their side while the sheet changes height (8.16)', () => {
+    // At every height of the café: gone from over the name means the whole stem is gone.
+    for (let ground = 60; ground < 220; ground += 1) {
+      const { down, across } = marksAt(ground, ground, 0);
+      if (across > 0) expect(down).toBe(12);
+    }
+    // The sheet came up with the café at 160, and grew by 28: still over the name, down the stem.
+    expect(marksAt(132, 160, 0)).toEqual({ down: 12, across: 0, drop: 0 });
+    // One that came up beside the name stays there as the sheet gets shorter.
+    expect(marksAt(160, 110, 0)).toEqual({ down: 12, across: 1, drop: 1 });
   });
 
   it('go just under the label when neither side has room (large text)', () => {
@@ -661,6 +701,22 @@ describe('names near the top of the map', () => {
     expect(asideShift(100, 100, 390, 16)).toBe(0);
     // Never past the map's own edge.
     expect(asideShift(60, 240, 360, 16)).toBe(-44);
+  });
+
+  it('bring their café with them where it passes behind the two buttons (5.1)', () => {
+    // The columns of a map 390 wide, and of one 360 wide: only the last passes behind them.
+    expect([51, 147, 243, 339].map((x) => passesButtons(x, 390))).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ]);
+    expect([84, 180, 276].map((x) => passesButtons(x, 360))).toEqual([false, false, true]);
+    // The name's top is 104 over the ground: off the map, no café; on it, the café too.
+    expect(namedAmount(46, 0)).toBe(0);
+    expect(namedAmount(98, 0)).toBeCloseTo(0.5);
+    expect(namedAmount(104, 0)).toBe(1);
+    expect(namedAmount(104, 74)).toBe(0);
   });
 
   it('do not show under "Location is off" (5.9)', () => {

@@ -97,6 +97,48 @@ export function labelStrength(ground: number, slot: number, pos: number, height:
   return passing * edge;
 }
 
+/** A name's top, the stem of the marks over it and a mark, above the ground of a café (canvas Explore). */
+export const LABEL_TOP = 104;
+export const STEM = 12;
+export const MARK = 32;
+/** The marks' top stands this far above the ground, over the name and their stem. */
+export const MARKS_ABOVE = LABEL_TOP + STEM + MARK;
+/** Marks closer than this to the top of the map give way, and go beside the name over this many px. */
+const MARKS_ROOM = 4;
+const BESIDE_OVER = 24;
+/** They are all the way across by this much of it, and only then drop to the name's level. */
+const ACROSS_BY = 0.25;
+
+/**
+ * Where a café's community marks stand near the top of the map, or the end of "Location is off". First
+ * they come `down` their stem, in px, until it is gone. With no room over the name even then they go
+ * `across`, 0 to 1, clear of its end, and `drop`, 0 to 1, to its level: so there is never a stem with
+ * nothing on it.
+ *
+ * `side` is where the café stood as the sheet came up, and `ground` where it stands now: a sheet that
+ * only gets taller or shorter does not send them to the other side (8.16).
+ */
+export function marksAt(
+  ground: number,
+  side: number,
+  banner: number,
+): { down: number; across: number; drop: number } {
+  'worklet';
+  const amount = Math.min(
+    1,
+    Math.max(0, (MARKS_ROOM - STEM - (side - MARKS_ABOVE - banner)) / BESIDE_OVER),
+  );
+  if (amount === 0) {
+    const short = MARKS_ROOM - (ground - MARKS_ABOVE - banner);
+    return { down: Math.min(STEM, Math.max(0, short)), across: 0, drop: 0 };
+  }
+  return {
+    down: STEM,
+    across: Math.min(1, amount / ACROSS_BY),
+    drop: Math.max(0, (amount - ACROSS_BY) / (1 - ACROSS_BY)),
+  };
+}
+
 /** A name fades out over this many px as it goes under "Location is off". */
 const UNDER_BANNER = 12;
 
@@ -115,6 +157,21 @@ export const BUTTONS_TALL = 48;
 /** A name stands this clear of them, and slides aside over this many px on its way past. */
 const BUTTONS_CLEAR = 12;
 const SLIDE_OVER = 24;
+
+/** From the middle of a café to the side of the widest building. */
+const CAFE_HALF = 40;
+
+/** Whether a café that stands `x` px across the map passes behind the two buttons. */
+export const passesButtons = (x: number, width: number) => x + CAFE_HALF > width - BUTTONS_WIDE;
+
+/**
+ * How much of a café that passes behind the buttons shows: nothing until its name does, so that no roof
+ * without a name stands behind them (5.1).
+ */
+export function namedAmount(ground: number, banner: number): number {
+  'worklet';
+  return clearOfBanner(ground - LABEL_TOP, banner);
+}
 
 /** How far a name has slid aside for the buttons, 0 to 1. `buttons`: their top, -1 for none. */
 export function asideAmount(top: number, tall: number, buttons: number): number {

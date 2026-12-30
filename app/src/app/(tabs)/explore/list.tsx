@@ -41,6 +41,7 @@ import { signInHref } from '../../../components/SignInGate';
 import { ReadFailed, SavedLine } from '../../../components/states';
 import { useSwipeStep } from '../../../components/SwipeBack';
 import { Body } from '../../../components/ui';
+import { useTightText } from '../../../components/ui/textScale';
 import {
   useCafeSearch,
   useExplore,
@@ -56,7 +57,7 @@ import { haptics } from '../../../lib/haptics';
 import { keeps, NO_FILTERS, type Filters } from '../../../lib/map/cafes';
 import { OnScreen } from '../../../lib/onScreen';
 import { previewOpenNow } from '../../../lib/preview';
-import { listLine, placesIn } from '../../../lib/rankedList';
+import { listLine, topOf } from '../../../lib/rankedList';
 import { foundNothing, nameMatches, searchWords } from '../../../lib/search';
 import { fadeTo } from '../../../lib/motion';
 import { colors, screenGutter, space } from '../../../theme';
@@ -136,6 +137,7 @@ function CafeList({ params }: { params: Params }) {
   const offline = useNoInternet();
   const verified = useVerified();
   const explore = loaded.status === 'ready' ? loaded.data : null;
+  const tight = useTightText();
   // Search says itself that there is no internet: no second line under the screen.
   const screen = useContext(OnScreen);
   useEffect(() => screen?.drawsLine(), [screen]);
@@ -182,7 +184,7 @@ function CafeList({ params }: { params: Params }) {
         home: one ?? (explore.position ? explore.area : null),
         top:
           order === 'topRated'
-            ? { placeOf: placesIn(cafes, within?.areas), of: within?.name ?? explore.city }
+            ? topOf(cafes, within?.areas, within?.name ?? explore.city)
             : undefined,
         onOpen: openCafe,
       };
@@ -323,7 +325,7 @@ function CafeList({ params }: { params: Params }) {
       <ListTop
         line={
           explore
-            ? listLine(explore, on, { order, place: place?.name ?? null, shown: shown.length })
+            ? listLine(explore, on, { order, place: place?.name ?? null, shown, tight })
             : null
         }
         gutter={gutter}
