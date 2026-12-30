@@ -349,7 +349,7 @@ export function recordVisit(
   drinks: number,
   late?: (result: RecordResult) => void,
 ): Promise<RecordResult> {
-  return call(
+  return call<RecordResult>(
     () =>
       source.rpc('staff_record_visit', {
         p_shift_token: shiftToken,
@@ -385,7 +385,7 @@ export function addCustomer(
   request: AddCustomerRequest,
   late?: (result: AddResult) => void,
 ): Promise<AddResult> {
-  return call(() => source.addCustomer(request), parseAdd, late);
+  return call<AddResult>(() => source.addCustomer(request), parseAdd, late);
 }
 
 export function undoVisit(

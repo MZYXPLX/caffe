@@ -1,6 +1,6 @@
 // The counter when an answer is lost, late or cut short (piece 6): it never adds twice, never says
 // that nothing was added when it may have been, and the next scan says what became of the try.
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import * as Camera from 'expo-camera';
 import * as SecureStore from 'expo-secure-store';
 
@@ -376,6 +376,76 @@ describe('the rest of the counter', () => {
     await scan();
     await fireEvent.press(await screen.findByTestId('scan-cancel'));
     expect(screen.getByTestId('scanner-camera').props.enableTorch).toBe(true);
+  });
+});
+
+describe('a busy counter', () => {
+  it('keeps the buttons out of what scrolls, so the largest text never hides them', async () => {
+    await onShift({ staff_record_visit: () => ({ data: recorded(5, 1) }) });
+    const apart = (page: string, ...buttons: string[]) => {
+      const scrolls = within(screen.getByTestId(page));
+      const actions = within(screen.getByTestId('staff-actions'));
+      for (const button of buttons) {
+        expect(scrolls.queryByTestId(button)).toBeNull();
+        expect(actions.getByTestId(button)).toBeOnTheScreen();
+      }
+    };
+    await scan();
+    await screen.findByTestId('scan-result');
+    apart('scan-result', 'scan-add', 'scan-cancel');
+    await press('scan-add');
+    await screen.findByTestId('punches-added');
+    apart('punches-added', 'added-undo', 'added-next');
+  });
+
+  it('drops a scan that is half done after 10 minutes without a touch, and adds nothing', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+    const fake = await onShift();
+    await scan();
+    await fireEvent.press(await screen.findByTestId('drinks-more'));
+    await act(async () => {
+      jest.advanceTimersByTime(10 * 60_000);
+    });
+    expect(await screen.findByText(counterCopy.idle)).toBeOnTheScreen();
+    expect(recordings(fake)).toHaveLength(0);
+    await unlock();
+    expect(screen.getByTestId('scanner-camera')).toBeOnTheScreen();
+    expect(screen.queryByTestId('scanner-notice')).toBeNull();
+  });
+
+  it('works on a phone whose clock is years off', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+    jest.setSystemTime(new Date('2031-05-01T03:00:00Z'));
+    await onShift({ staff_record_visit: () => ({ data: recorded(5, 1) }) });
+    await scan();
+    await fireEvent.press(await screen.findByTestId('scan-add'));
+    expect(await screen.findByText('Undo is available for 10 more minutes')).toBeOnTheScreen();
+    // The phone finds the right time while the visit shows: it is still the last one, for 10 minutes.
+    jest.setSystemTime(new Date('2026-12-31T12:00:00Z'));
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(screen.getByText('Undo is available for 10 more minutes')).toBeOnTheScreen();
+    expect(screen.getByTestId('added-undo')).toBeOnTheScreen();
+  });
+
+  it('ends a shift without a connection', async () => {
+    await onShift({ counter_lock: () => LOST });
+    await press('counter-end-shift');
+    expect(await screen.findByText(counterCopy.shiftEnded)).toBeOnTheScreen();
+  });
+
+  it('takes an order of more than ten drinks', async () => {
+    const fake = await onShift({ staff_record_visit: () => ({ data: recorded(0, 14) }) });
+    await scan();
+    await screen.findByTestId('scan-result');
+    for (let i = 1; i < 14; i++) await press('drinks-more');
+    expect(screen.getByTestId('scan-preview')).toHaveTextContent(
+      'Adds 14 punches. 3 free drinks will be ready.',
+    );
+    await press('scan-add');
+    await screen.findByTestId('punches-added');
+    expect(recordings(fake)).toEqual([expect.objectContaining({ p_drinks: 14 })]);
   });
 });
 

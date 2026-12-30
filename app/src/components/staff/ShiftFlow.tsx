@@ -545,7 +545,9 @@ export function ShiftFlow({
   async function play({
     scan,
     then,
-    again = false,
+    again,
+    leave: leaves,
+    next,
     drinks = 1,
     last,
     show,
@@ -566,15 +568,17 @@ export function ShiftFlow({
       const found = await look(scan);
       if (!found) return;
       const [reward] = found.scan.card.rewards;
-      const tap = () =>
+      const tap = (count: number) =>
         then === 'add'
-          ? add(found.scan, scan, drinks)
+          ? add(found.scan, scan, count)
           : then === 'redeem' && reward
             ? redeem(found.scan, scan, reward)
             : undefined;
-      let said = await tap();
-      if (said && again) said = await tap();
-      if (said || !then) setView({ name: 'result', payload: scan, ...found, said });
+      let said = await tap(drinks);
+      if (said && again) said = await tap(again);
+      if (said && next) await onScanned(next);
+      else if (said && leaves) leave(scan);
+      else if (said || !then) setView({ name: 'result', payload: scan, ...found, said });
     }
   }
   const playing = useRef(play);

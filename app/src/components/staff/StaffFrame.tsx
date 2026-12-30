@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { X } from 'lucide-react-native';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -114,7 +114,7 @@ export function StaffPage({
       : { opacity: 1 - away.value, transform: [{ translateY: 0 }] },
   );
 
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { needs, over, measure } = useOverflow();
   const saying = Boolean(said);
   useEffect(() => {

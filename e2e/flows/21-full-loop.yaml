@@ -22,7 +22,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: scan-result}
     timeout: 15000
-- assertVisible: {id: scan-card-line, text: 'Grove card 4 of 6 · 2 more for a reward'}
+- assertVisible: {id: scan-card-line, text: 'Grove card 4 of 6 · 2 more for a free drink'}
 - tapOn: {id: drinks-more}
 - assertVisible: 'Add 2 punches'
 - tapOn: {id: scan-add}
@@ -53,20 +53,16 @@ appId: app.thecommotion.staging
       - extendedWaitUntil:
           visible: {id: 'scan-result|punches-added'}
           timeout: 15000
-- assertVisible: {id: scan-card-line, text: 'Grove card full · 6 of 6'}
+- assertVisible: {id: scan-card-line, text: 'Grove card 0 of 6'}
 - assertVisible: {id: reward-bar}
-# The buttons end the page, below the fold now that the reward's bar is there.
-- scrollUntilVisible:
-    element: {id: scan-redeem}
-    centerElement: true
+# The buttons stay at the foot of the screen, whatever is above them.
+- assertVisible: {id: scan-redeem, text: 'Redeem free drink'}
 - tapOn: {id: scan-redeem}
 - extendedWaitUntil:
     visible: {id: reward-redeemed}
     timeout: 15000
 - assertVisible: 'Reward redeemed: .*'
-- assertVisible: {id: scan-card-line, text: 'Grove card 0 of 6 · 6 more for a reward'}
-- scrollUntilVisible:
-    element: {id: redeem-next}
+- assertVisible: {id: scan-card-line, text: 'Grove card 0 of 6 · 6 more for a free drink'}
 - tapOn: {id: redeem-next}
 - extendedWaitUntil:
     visible: {id: scanner}
