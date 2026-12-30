@@ -104,7 +104,10 @@ describe('a kept copy', () => {
     expect(tab.top).toMatchObject({ cafe: { name: 'Juniper' }, cafeHasCard: true });
     const kept = withoutPlaces(tab);
     const events = [kept.top!, ...kept.week];
-    expect(events).toHaveLength(tab.week.length + 1);
+    // One for women is in no copy.
+    const open = tab.week.filter((e) => e.audience !== 'women');
+    expect(open).toHaveLength(tab.week.length - 1);
+    expect(events.map((e) => e.id)).toEqual([tab.top!.id, ...open.map((e) => e.id)]);
     for (const event of events) {
       expect(event).toMatchObject({ dayOnly: true, cafe: { name: 'Lahore', area: 'Lahore' } });
       expect(event).not.toHaveProperty('cafeHasCard');

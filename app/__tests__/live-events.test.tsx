@@ -482,7 +482,10 @@ describe('the organiser', () => {
     const garden = { id: OTHER_CAFE, name: 'Fernhouse', area: 'Gulberg III', city: 'Lahore' };
     const [grove] = answers.explore_map!({}).data as Row[];
     answers.explore_map = () =>
-      ok([grove, { ...grove, ...garden, has_card: false, hours: null, hours_confirmed: false }]);
+      ok([
+        grove,
+        { ...grove, ...garden, has_card: false, slots: null, hours: null, hours_confirmed: false },
+      ]);
     const cafe = { ...garden, building: 'garden', paint: 'olive', has_card: false };
     const posted = { cafe_id: garden.id, cafe, asked: false, answer_by: null };
     const reason = 'The café objected.';
