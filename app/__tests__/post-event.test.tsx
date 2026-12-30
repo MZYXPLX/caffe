@@ -120,7 +120,7 @@ describe('the button changes with the café, and nothing else', () => {
     const on = within(screen.getByTestId('event-posted'));
     expect(on.getByText("It's on")).toBeOnTheScreen();
     expect(on.getByTestId('posted-when')).toHaveTextContent(/, at Fernhouse$/);
-    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
     await tap('posted-share');
     expect(share.mock.calls[0]![0]).toMatchObject({
       message: expect.stringMatching(/^An hour in the garden, Margin Notes\. /),
@@ -206,8 +206,7 @@ describe('any café', () => {
     const now = worldNow(world());
     const day = midnight(now) + 48 * HOUR;
     const early = { start: day + 9 * HOUR, end: day + 11 * HOUR };
-    const at = (id: string) =>
-      fitTimes(day, early.start, early.end, { ...cafe(id), walkMinutes: 5 }, now);
+    const at = (id: string) => fitTimes(day, early.start, early.end, cafe(id), now);
     expect(at('fernhouse')).toEqual(early);
     expect(at('nightjar').start).toBe(day + 16 * HOUR);
     expect(movedText(cafe('nightjar') as MapCafe, early, at('nightjar'))).toBe(
@@ -315,7 +314,7 @@ describe('when something goes wrong', () => {
 
   it('not verified: that comes first, and the form stays as it was', async () => {
     await openBoard(WITH_CARD);
-    await setMyVerification({ state: 'none', verified: false });
+    await setMyVerification({ state: 'not_started', verified: false });
     await render(<PostScreen />);
     await settle();
     const post = jest.spyOn(communitiesData(), 'post');
@@ -339,7 +338,7 @@ describe('when something goes wrong', () => {
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
     await tap('leave-keep');
     const [, pressed] = listen.mock.calls.filter(([name]) => name === 'hardwareBackPress').at(-1)!;
-    await act(async () => expect(pressed()).toBe(true));
+    await act(async () => expect((pressed as () => boolean)()).toBe(true));
     expect(screen.getByText('Leave without posting?')).toBeOnTheScreen();
   });
 });

@@ -11,6 +11,7 @@ import ChangeScreen from '../src/app/organiser/[communityId]/event/[eventId]/cha
 import ManageScreen from '../src/app/organiser/[communityId]/event/[eventId]/index';
 import RequestsScreen from '../src/app/organiser/[communityId]/event/[eventId]/requests';
 import { endChoices, firstTimes, midnight, startChoices } from '../src/components/organiser/when';
+import { changeText } from '../src/components/organiser/ChangeEventView';
 import { shareText } from '../src/components/organiser/shareEvent';
 import { CITY_CAFES } from '../src/data/invented';
 import { skipAhead } from '../src/data/sim/actions';
@@ -409,6 +410,18 @@ describe('13.8 Change an event', () => {
     await tap('change-cafe');
     await tap('cafe-juniper');
     expect(screen.queryByTestId('change-warning')).toBeNull();
+  });
+
+  it('one that waits for a café goes on as soon as it is at one without a card', () => {
+    const waits = { accepted: false, cafeChanged: true, going: 0, pushes: true };
+    expect(changeText('the café', { name: 'Fernhouse', asked: false }, waits)).toEqual({
+      bold: 'You changed the café.',
+      rest: ' It is on as soon as you save, and people can join.',
+    });
+    // Nothing stands yet, so nothing is said to stand.
+    expect(changeText('the café', { name: 'Grove', asked: true }, waits).rest).toBe(
+      ' Grove gets a new request and has 48 hours to accept.',
+    );
   });
 
   it('asks before what was changed is lost', async () => {

@@ -3,7 +3,7 @@
 // happen shows as soon as either is touched. Both are locked in the last 3 hours, when the event can still
 // be cancelled.
 import { Info, Lock, TriangleAlert } from 'lucide-react-native';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { ChangeInput, MapCafe, OrganiserEvent } from '../../data';
@@ -58,6 +58,10 @@ export function changeText(
   now: { accepted: boolean; cafeChanged: boolean; going: number; pushes: boolean },
 ): { bold: string; rest: string } {
   const bold = `You changed ${touched}.`;
+  if (!to.asked && !now.accepted) {
+    // It waited for a café; at this one there is nobody to wait for.
+    return { bold, rest: ' It is on as soon as you save, and people can join.' };
+  }
   if (!to.asked) {
     const told = now.going > 0 && now.pushes ? ', and everyone going gets a push' : '';
     return { bold, rest: ` It changes as soon as you save${told}.` };
@@ -146,8 +150,8 @@ export function ChangeEventView({
     },
   );
 
-  const shut = useCallback(() => setOpen(null), []);
-  const ask = useCallback(() => setLeaving(true), []);
+  const shut = () => setOpen(null);
+  const ask = () => setLeaving(true);
   const inStep = open === 'cafe';
   useStepBack(inStep ? null : changed ? ask : null);
   const close = () => (changed ? setLeaving(true) : onClose());

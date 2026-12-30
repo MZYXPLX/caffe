@@ -205,12 +205,7 @@ export function MissingSent({
       </ScrollView>
       <View style={[styles.foot, { paddingHorizontal: screenGutter(width) }]}>
         <View style={styles.button}>
-          <Button
-            testID="missing-map"
-            variant="secondary"
-            label={back}
-            onPress={onMap}
-          />
+          <Button testID="missing-map" variant="secondary" label={back} onPress={onMap} />
         </View>
       </View>
     </View>
