@@ -476,7 +476,7 @@ describe('the organiser', () => {
 
   it('has the organiser’s tools on the community page', async () => {
     await show(CommunityScreen, { id: ROOM });
-    for (const name of ['Propose an event', 'Edit page', 'Announce', 'Manage your events']) {
+    for (const name of ['Post an event', 'Edit page', 'Announce', 'Manage your events']) {
       expect(screen.getByRole('button', { name })).toBeOnTheScreen();
     }
   });

@@ -76,6 +76,6 @@ export function managedWords(
     const who = need.count === 1 ? '1 person' : `${need.count} people`;
     return { text: `${who} waiting for your answer`, waits };
   }
-  if (need) return { text: `${need.cafe} hasn't answered yet`, waits };
+  if (need) return { text: `${need.cafe} has not answered yet`, waits };
   return { text: nextWords(next, now, 'No event planned'), waits };
 }

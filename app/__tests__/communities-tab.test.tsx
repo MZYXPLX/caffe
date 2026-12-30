@@ -290,7 +290,7 @@ describe('what needs you stands right under the event', () => {
       { managed: [row(MARGIN, READ)] },
       { needs: { mn: { kind: 'cafe', cafe: 'Juniper' } } },
     );
-    expect(screen.getByText("Juniper hasn't answered yet")).toBeOnTheScreen();
+    expect(screen.getByText('Juniper has not answered yet')).toBeOnTheScreen();
   });
 
   it('a request that waits, in place of the +', async () => {

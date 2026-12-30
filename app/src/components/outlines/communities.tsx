@@ -28,19 +28,24 @@ const useGutter = () => ({ paddingHorizontal: screenGutter(useWindowDimensions()
 export function CommunitiesOutline() {
   const large = useLargeText();
   const { width } = useWindowDimensions();
-  const pad = useGutter();
+  const gutter = screenGutter(width);
+  const pad = { paddingHorizontal: gutter };
   const at = eventStreetAt(width, 'tab', true);
   return (
     <Outline name="communities">
-      <View style={[top.scene, tab.underTop, { minHeight: at.height }]}>
-        <EventStreet cafe={null} community={null} />
-        <View style={[top.event, top.words, top.end, pad, { paddingTop: at.words }]}>
-          <Line width={132} />
-          <Line variant="code" width="84%" large={2} />
-          <Line variant="small" width="68%" large={2} />
+      <View style={[tab.body, pad, tab.underTop]}>
+        <View style={{ marginHorizontal: -gutter }}>
+          <View style={[top.scene, { minHeight: at.height }]}>
+            <View style={top.event}>
+              <EventStreet cafe={null} community={null} />
+              <View style={[top.words, pad, { marginTop: at.words }, top.end]}>
+                <Line width={132} />
+                <Line variant="code" width="84%" large={2} />
+                <Line variant="small" width="68%" large={2} />
+              </View>
+            </View>
+          </View>
         </View>
-      </View>
-      <View style={[tab.body, pad]}>
         {[132, 158].map((title) => (
           <View key={title}>
             <Line variant="section" width={title} style={tab.title} />
@@ -53,7 +58,9 @@ export function CommunitiesOutline() {
                 <View style={tab.words}>
                   <Line width="62%" />
                   <Line variant="small" width="80%" />
+                  {large && title === 132 ? <Line variant="small" width={56} /> : null}
                 </View>
+                {!large && title === 132 ? <Line variant="small" width={56} /> : null}
               </View>
             ))}
           </View>
