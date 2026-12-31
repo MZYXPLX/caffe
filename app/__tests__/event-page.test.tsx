@@ -167,7 +167,10 @@ describe('a café without a card, elsewhere in the app', () => {
     await settle();
     expect(mine(NIGHT_SKETCH_EVENT)).toBe('going');
     // A place and a ticket at once.
-    expect(mockRouter.push).toHaveBeenCalledWith(`/communities/ticket/${NIGHT_SKETCH_EVENT}`);
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/communities/ticket/[id]',
+      params: { id: NIGHT_SKETCH_EVENT },
+    });
     expect(screen.getByRole('button', { name: /^Open my ticket/ })).toBeOnTheScreen();
   });
 
@@ -321,7 +324,7 @@ describe('no internet', () => {
 });
 
 describe('the ticket', () => {
-  const TICKET = `/communities/ticket/${MARGIN_NOTES_EVENT}`;
+  const TICKET = { pathname: '/communities/ticket/[id]', params: { id: MARGIN_NOTES_EVENT } };
   const perk = () => screen.queryByTestId('event-perk');
 
   it('is promised before you join, and there once you are going', async () => {
@@ -330,7 +333,7 @@ describe('the ticket', () => {
     expect(screen.queryByRole('button', { name: 'Open my ticket' })).toBeNull();
     await press('Going');
     expect(screen.getByText(/The hosts see the name on your.ticket\./)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Show my name' }));
+    await fireEvent.press(screen.getByTestId('name-show'));
     await settle();
     await press('Open my ticket');
     expect(mockRouter.push).toHaveBeenCalledWith(TICKET);

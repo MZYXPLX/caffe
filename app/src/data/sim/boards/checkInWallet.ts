@@ -68,23 +68,6 @@ async function atTheRead(time = minutes(21, 12)) {
   });
 }
 
-/** The simulated barista scans the pass with no drinks: being there is the visit. */
-const scanNoDrinks = () => setCounter({ scanDrinks: 0, scanAtEvent: true });
-
-/** Ayesha co-hosts Margin Notes, so its events pay her no event XP. */
-async function cohostMarginNotes() {
-  await loadWorld();
-  updateWorld(({ communities }) => ({
-    communities: {
-      ...communities,
-      roles: [
-        ...communities.roles,
-        { communityId: MARGIN_NOTES, userId: AYESHA.id, role: 'cohost' as const },
-      ],
-    },
-  }));
-}
-
 /** Ayesha's Lantern reward, earned before the world began. */
 function lanternReward(): string {
   return (
@@ -202,30 +185,13 @@ export const CHECK_IN_WALLET_SECTIONS: BoardSection[] = [
     ],
   },
   {
-    title: 'Check in at an event',
+    title: 'Your card at an event',
     note: 'Margin Notes at Juniper, 9 to 11 pm, with a double punch; Juniper closes at 10 pm. Ayesha is going and holds a Juniper card at 3 of 8. The barista scans the pass 2.5 seconds after it opens. After 10 pm the café shows closed and its page still offers Show my card.',
     boards: [
       board(
-        '12.6 Checked in at an event, one drink',
+        '9.3 Punch added while an event is on',
         async () => {
           await atTheRead();
-          await setCounter({ scanDrinks: 1 });
-        },
-        () => checkIn(undefined, JUNIPER),
-      ),
-      board(
-        '12.6 Checked in at an event, no drinks',
-        async () => {
-          await atTheRead();
-          await scanNoDrinks();
-        },
-        () => checkIn(undefined, JUNIPER),
-      ),
-      board(
-        '12.6 Checked in at an event, as its co-host',
-        async () => {
-          await atTheRead();
-          await cohostMarginNotes();
           await setCounter({ scanDrinks: 1 });
         },
         () => checkIn(undefined, JUNIPER),

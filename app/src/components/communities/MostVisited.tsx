@@ -59,7 +59,14 @@ function VisitedRow({
       style={[styles.row, large ? styles.rowLarge : null, rank > 1 ? styles.divided : null]}
       testID={`visited-${row.id}`}
     >
-      <Text variant="section" color="white" tabular style={styles.rank}>
+      <Text
+        variant="section"
+        // A number, not a heading.
+        accessibilityRole="text"
+        color="white"
+        tabular
+        style={styles.rank}
+      >
         {`#${rank}`}
       </Text>
       <CommunityMark id={row.id} name={row.name} size="list" />
