@@ -1,0 +1,119 @@
+# The host at the door (11.3 to 11.6): the reminder that tickets can be scanned opens the scanner, and each
+# ticket gets its answer without a tap in between. The emulator has no camera, so the simulated tickets stand in
+# for it (`common/door-ticket.yaml`). Zara hosts the October read at Juniper, 9 to 11 pm, at 9:40 with 9 of 14 here.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- openLink: caffe://preview?board=11.4%20The%20scanner
+- extendedWaitUntil:
+    visible: {id: door-count, text: '9 of 14.here'}
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: {id: sim-banner}
+    timeout: 60000
+# The event's page has the same number, and the way back in.
+- tapOn: {id: door-close}
+- extendedWaitUntil:
+    visible: {id: manage-here, text: '9 of 14.here'}
+    timeout: 15000
+- assertNotVisible: {id: manage-cancel}
+- tapOn: {id: manage-scan}
+- extendedWaitUntil:
+    visible: {id: door-scanner}
+    timeout: 15000
+# A good ticket: who it is, and one more is here.
+- runFlow:
+    file: common/door-ticket.yaml
+    env:
+      TICKET: 'Ayesha Rana'
+      ANSWER: 'Ayesha Rana is.in'
+      COUNT: '10 of 14.here'
+# The same one again, read by another phone: when it was used, and nobody is counted twice.
+- runFlow:
+    file: common/door-ticket.yaml
+    env:
+      TICKET: 'Same ticket again'
+      ANSWER: 'Already used.*[0-9].pm'
+      COUNT: '10 of 14.here'
+- runFlow:
+    file: common/door-ticket.yaml
+    env:
+      TICKET: 'Out of date'
+      ANSWER: 'This code is out.of.date\.'
+      COUNT: '10 of 14.here'
+- assertVisible: '(.*)?Ask them to open the ticket.again\.?'
+- runFlow:
+    file: common/door-ticket.yaml
+    env:
+      TICKET: 'A punch card'
+      ANSWER: "That's their punch.card\\."
+      COUNT: '10 of 14.here'
+- assertVisible: '(.*)?Ask for the event.ticket\.?'
+- runFlow:
+    file: common/door-ticket.yaml
+    env:
+      TICKET: 'For another event'
+      ANSWER: 'This ticket is for another.event'
+      COUNT: '10 of 14.here'
+# Somebody who blocked the host has a place all the same, and no name.
+- runFlow:
+    file: common/door-ticket.yaml
+    env:
+      TICKET: 'Somebody who blocked you'
+      ANSWER: 'Guest with a ticket is.in'
+      COUNT: '11 of 14.here'
+- assertNotVisible: {id: door-face}
+# A guest who gave up the place is let in while there is room: one more here, and one more with a place.
+- runFlow:
+    file: common/door-ticket.yaml
+    env:
+      TICKET: 'Gave up their place'
+      ANSWER: 'This guest gave up their.place'
+      COUNT: '11 of 14.here'
+- tapOn: {id: door-let-in}
+- extendedWaitUntil:
+    visible: {id: door-count, text: '12 of 15.here'}
+    timeout: 15000
+- assertVisible: {id: door-answer, text: '.* is.in'}
+# Not paid for sure: the guest is in, and the proof is one tap away. Back leads to the scanner.
+- runFlow:
+    file: common/door-ticket.yaml
+    env:
+      TICKET: 'Payment not confirmed'
+      ANSWER: '.* is.in'
+      COUNT: '13 of 15.here'
+- tapOn: {id: door-proof}
+- extendedWaitUntil:
+    visible: {id: event-payments}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: 'received-pay.*'}
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: door-count, text: '13 of 15.here'}
+    timeout: 15000
+# Without internet nothing is checked, and it goes on by itself when there is some.
+- openLink: caffe://preview?board=11.3%20The%20scanner%2C%20no%20internet
+- extendedWaitUntil:
+    visible: {id: door-offline}
+    timeout: 60000
+- assertNotVisible: {id: door-mark}
+# The reminder that tickets can be scanned leads to the scanner, and Close from there to the event.
+- openLink: caffe://preview?board=11.4%20The%20scanner
+- extendedWaitUntil:
+    visible: {id: door-count, text: '9 of 14.here'}
+    timeout: 60000
+- openLink: caffe://notifications
+- extendedWaitUntil:
+    visible: {id: notifications}
+    timeout: 15000
+- scrollUntilVisible:
+    element: '(.*, )?You can scan tickets.now(, .*)?'
+- tapOn: '(.*, )?You can scan tickets.now(, .*)?'
+- extendedWaitUntil:
+    visible: {id: door-scanner}
+    timeout: 15000
+- tapOn: {id: door-close}
+- extendedWaitUntil:
+    visible: {id: manage-event}
+    timeout: 15000

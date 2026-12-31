@@ -7,6 +7,7 @@ import { CAFE_SECTIONS } from './cafe';
 import { CHECK_IN_WALLET_SECTIONS } from './checkInWallet';
 import { COMMUNITIES_SECTIONS } from './communities';
 import { COUNTER_STAFF_SECTIONS } from './counterStaff';
+import { DOOR_SECTIONS } from './door';
 import { CHATS_SECTIONS } from './chats';
 import { EVENT_ACCESS_SECTIONS } from './eventAccess';
 import { EVENT_PAGE_SECTIONS } from './eventPage';
@@ -46,6 +47,7 @@ const SHEET_SECTIONS: BoardSection[] = [
   ...COMMUNITIES_SECTIONS,
   ...EVENT_PAGE_SECTIONS,
   ...ORGANISER_OWNER_SECTIONS,
+  ...DOOR_SECTIONS,
   ...OWNER_SECTIONS,
   ...COUNTER_STAFF_SECTIONS,
   ...STATES_SECTIONS,

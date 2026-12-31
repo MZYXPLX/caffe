@@ -1,7 +1,6 @@
 // The camera that reads a friend's code (7.44): QR codes only, and only while this screen shows. It
 // fills the screen, with a frame in the shape of the print the code is on. Before the phone asks for the
 // camera our own words say why; refused for good, the way on is its settings.
-import { CameraView, useCameraPermissions } from 'expo-camera';
 import {
   CameraOff,
   Flashlight,
@@ -9,10 +8,9 @@ import {
   QrCode as QrIcon,
   ScanLine,
 } from 'lucide-react-native';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
-  AppState,
   Linking,
   Platform,
   Pressable,
@@ -26,6 +24,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SimulatedFriendCode } from '../../data';
 import { getAppEnv } from '../../lib/appEnv';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { CodeCameraView } from '../camera/CodeCameraView';
+import { useCodeCamera } from '../camera/useCodeCamera';
 import { AskSheet } from '../communities/parts';
 import { useFootLine } from '../FootLine';
 import { Middle, PeopleTop, useLowScreen } from '../people/parts';
@@ -58,9 +58,7 @@ export function FriendCamera({
   const { measure, line } = useFootLine();
   const gutter = screenGutter(width);
   const [torch, setTorch] = useState(false);
-  const [permission, requestPermission, getPermission] = useCameraPermissions();
-  const [drawn, setDrawn] = useState(off);
-  const [failed, setFailed] = useState(false);
+  const { state, allow, fail, retry } = useCodeCamera(off);
 
   // The camera reports a code many times a second; only the first counts.
   const read = useRef(false);
@@ -73,47 +71,24 @@ export function FriendCamera({
     [onRead],
   );
 
-  // Back from the phone's settings: the permission may have changed there.
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void getPermission();
-    });
-    return () => subscription.remove();
-  }, [getPermission]);
-
-  const granted = permission?.granted === true && !drawn;
-  const running = granted && !failed;
-  const canAsk = drawn ? drawn === 'ask' : permission?.canAskAgain === true;
-
   let middle: ReactNode;
   let action: ReactNode = null;
-  if (permission === null && !drawn) {
+  if (state === 'starting') {
     middle = <ActivityIndicator color={colors.text} accessibilityLabel="Starting the camera" />;
-  } else if (granted) {
+  } else if (state === 'failed') {
     middle = (
       <Middle wordsFirst icon={CameraOff} title="The camera could not start">
         Close other apps that use the camera, then try again.
       </Middle>
     );
-    action = (
-      <Button label="Try again" onPress={() => setFailed(false)} testID="friend-camera-retry" />
-    );
-  } else if (canAsk) {
+    action = <Button label="Try again" onPress={retry} testID="friend-camera-retry" />;
+  } else if (state === 'ask') {
     middle = (
       <Middle wordsFirst icon={CameraOff} title="Commotion needs the camera to scan">
         {WHY}
       </Middle>
     );
-    action = (
-      <Button
-        label="Continue"
-        onPress={() => {
-          setDrawn(false);
-          void requestPermission();
-        }}
-        testID="friend-camera-allow"
-      />
-    );
+    action = <Button label="Continue" onPress={allow} testID="friend-camera-allow" />;
   } else {
     middle = (
       <Middle wordsFirst icon={CameraOff} title="The camera is off for Commotion">
@@ -132,21 +107,13 @@ export function FriendCamera({
 
   const simulated =
     getAppEnv() !== 'prod' && codes ? <Simulated codes={codes} onPick={handle} /> : null;
-  if (running) {
+  if (state === 'running') {
     // As wide as the board's, and smaller on a short phone, so that all of the frame shows.
     const frame = low ? 232 : 296;
     const shade = { paddingHorizontal: gutter, backgroundColor: colors.scrim };
     return (
       <View style={styles.screen} testID="friend-scan">
-        <CameraView
-          testID="friend-camera"
-          style={StyleSheet.absoluteFill}
-          facing="back"
-          enableTorch={torch}
-          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-          onBarcodeScanned={({ data }) => handle(data)}
-          onMountError={() => setFailed(true)}
-        />
+        <CodeCameraView testID="friend-camera" torch={torch} onRead={handle} onFail={fail} />
         <ScrollView contentContainerStyle={styles.over} bounces={false}>
           <View style={{ backgroundColor: colors.scrim, paddingTop: insets.top }}>
             <PeopleTop close onBack={onBack} />

@@ -2,6 +2,7 @@
 // every answer of the scan, marks by hand, the counts, the café's double punch, and "Most visited this month".
 import { recordAt, undoAt } from '../src/data/sim/counter';
 import { eventPageOf, mostVisitedView } from '../src/data/sim/read';
+import { targetOf } from '../src/data/sim/read/notifications';
 import { cancelRsvp, eventOf, rsvpOf } from '../src/data/sim/rules/communities';
 import {
   doorCountOf,
@@ -408,6 +409,7 @@ describe('the hosts’ two reminders', () => {
     const hosts = world0.communities.roles.filter((r) => r.communityId === event0.communityId);
     expect(pushes.map((p) => p.userId).sort()).toEqual(hosts.map((r) => r.userId).sort());
     expect(pushes[0]).toMatchObject({ kind: 'scan_now', title: 'You can scan tickets now' });
+    expect(targetOf(pushes[0]!.link)).toMatchObject({ screen: 'scanTickets', eventId: EVENT });
     const told = { ...world0, inbox: doorNotices(world0, at(21)) };
     expect(sent(told, at(21, 30))).toEqual(pushes);
   });
@@ -416,6 +418,7 @@ describe('the hosts’ two reminders', () => {
     const count = (world: World) =>
       sent(world, at(23)).filter((p) => p.kind === 'not_scanned' && p.userId === HOST);
     expect(count(scannedIn())[0]).toMatchObject({ title: "13 guests weren't scanned" });
+    expect(targetOf(count(scannedIn())[0]!.link)).toMatchObject({ screen: 'markGuests' });
     const all = changed(scannedIn(), { others: { ...event0.others, checkedIn: 13 } });
     expect(count(all)).toEqual([]);
     const oneLeft = changed(scannedIn(), { others: { ...event0.others, checkedIn: 12 } });

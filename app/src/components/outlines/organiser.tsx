@@ -52,7 +52,7 @@ const Places = () => (
 /** One of your events (13.7): who is going, then what you can do with it. */
 export function ManageEventOutline() {
   return (
-    <OrganiserFrame name="your event">
+    <OrganiserFrame name="your event" bottom={<ButtonPlace />}>
       <View style={manage.head}>
         <Line variant="headline" width="78%" large={2} />
         <Line variant="small" width="88%" large={2} />
