@@ -34,6 +34,8 @@ export type EarlierRequest = {
   note: string;
   decided_at: string;
   decided_by: string | null;
+  /** The answer was given by the person themselves, who was the only reviewer. */
+  own: boolean;
   views: VideoView[];
 };
 
@@ -61,6 +63,7 @@ export type VerificationChange = {
   by: string | null;
   approved_at: string | null;
   approved_by: string | null;
+  own: boolean;
 };
 
 export type VerifiedPerson = {
@@ -68,6 +71,7 @@ export type VerifiedPerson = {
   name: string;
   approved_at: string;
   approved_by: string | null;
+  own: boolean;
   woman: boolean;
   says_woman: boolean;
   picture: string | null;
@@ -108,13 +112,19 @@ export const EARLIER_STATES = {
 } as const;
 
 /** What was changed, by whom and why, for the team. */
+/** Who gave an answer. */
+export function answeredBy(name: string | null, own: boolean): string {
+  return `${name ?? 'a former reviewer'}${own ? ', on their own request' : ''}`;
+}
+
 export function changeLabel(change: VerificationChange): string {
   const what = {
     taken_back: 'Approval taken back',
     woman: 'Corrected to a woman',
     not_woman: 'Corrected to not a woman',
   }[change.change];
-  return `${what} by ${change.by ?? 'a former reviewer'}: ${change.note}`;
+  const own = change.own ? ' (they had approved their own request)' : '';
+  return `${what} by ${change.by ?? 'a former reviewer'}: ${change.note}${own}`;
 }
 
 export const TAKE_BACK_CONFIRM =

@@ -22,6 +22,7 @@ import {
 import { borderWidth, colors, radii, space, timerBar } from '../../theme';
 import { useCounterBack } from '../counter/useCounterBack';
 import { ErrorLine } from '../ErrorLine';
+import { useFootLine } from '../FootLine';
 import { Body, Button, Card, Heading, Icon, Text } from '../ui';
 import { FadeIn, NoteBox, StaffPage, type StaffScreen } from './StaffFrame';
 import { useUndoMinutes } from './useUndoMinutes';
@@ -208,6 +209,7 @@ function ConfirmUndo({
   onKeep: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const { measure, line } = useFootLine();
   return (
     <FadeIn
       moves={moves}
@@ -217,7 +219,7 @@ function ConfirmUndo({
       ]}
     >
       <View style={styles.dialog} accessibilityViewIsModal testID="undo-confirm">
-        <ScrollView contentContainerStyle={styles.dialogContent}>
+        <ScrollView {...measure} contentContainerStyle={styles.dialogContent}>
           <View style={styles.dialogTitle}>
             <Icon icon={CircleAlert} color="danger" />
             <Heading level="section" style={styles.flex}>
@@ -227,7 +229,8 @@ function ConfirmUndo({
           <Body color="textMuted">{undoBody(visit)}</Body>
         </ScrollView>
         {/* Always in reach: with large text only the words above them scroll. */}
-        <View style={styles.dialogActions}>
+        <View style={[styles.dialogActions, line ? styles.dialogApart : null]}>
+          {line}
           <Button
             testID="undo-yes"
             variant="destructive"
@@ -309,6 +312,9 @@ const styles = StyleSheet.create({
     gap: space[4],
     padding: space[5],
     paddingTop: 0,
+  },
+  dialogApart: {
+    paddingTop: space[3],
   },
   dialogTitle: {
     flexDirection: 'row',

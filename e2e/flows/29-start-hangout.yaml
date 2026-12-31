@@ -13,10 +13,11 @@ appId: app.thecommotion.staging
     visible: {id: allow-friends}
     timeout: 15000
 - tapOn: {id: allow-friends}
+# An iPhone reads the café with it.
 - extendedWaitUntil:
-    visible: 'Start a hangout'
+    visible: 'Start a hangout( at Grove Coffee)?'
     timeout: 15000
-- tapOn: 'Start a hangout'
+- tapOn: 'Start a hangout( at Grove Coffee)?'
 # The rules come before a first hangout (D117).
 - extendedWaitUntil:
     visible: {id: meeting-terms-accept}

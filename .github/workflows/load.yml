@@ -5,8 +5,8 @@ on:
   workflow_dispatch:
     inputs:
       scenes:
-        description: Which scenes, in this order
-        default: rush tonight races open chat jobs
+        description: Which scenes, in this order. A Friday twice or four times as busy is friday2 or friday4, one of them in a run
+        default: rush tonight races open chat friday jobs
       small:
         description: Give the database 2 processors and 1 GB, about what the smallest hosted project has
         type: boolean
@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: load-${{ github.ref }}
+  group: load-${{ github.ref }}-${{ inputs.scenes }}
   cancel-in-progress: true
 
 jobs:
@@ -43,14 +43,55 @@ jobs:
           sed -i "s|^SEND_SMS_HOOK_SECRET=.*|SEND_SMS_HOOK_SECRET=v1,whsec_$(openssl rand -base64 32)|" supabase/.env
       # Without the seed: the fill makes everybody.
       - run: sed -i '/^\[db.seed\]/,/^enabled/s/^enabled = true/enabled = false/' supabase/config.toml
+      - name: Room for connections
+        run: |
+          { sudo cat /etc/docker/daemon.json 2> /dev/null || echo '{}'; } \
+            | jq '. + {"default-ulimits": {"nofile": {"Name": "nofile", "Soft": 65536, "Hard": 65536}}}' > /tmp/daemon.json
+          sudo cp /tmp/daemon.json /etc/docker/daemon.json && sudo systemctl restart docker
       - run: supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,postgres-meta,supavisor
-      # Every statement is counted, inside functions too. The local Realtime lets fewer in than a paid project.
+      # The local gateway takes 512 connections, its own and those of the callers together: it turned 200 phones away before the
+      # server had anything to do. A hosted project has another gateway. Here it gets room, and 2,000 at once are tried.
+      - name: Room at the gateway
+        run: |
+          docker exec -u root supabase_kong_caffe sh -c '
+            f=$(find /usr/local/kong -name nginx.conf | head -1)
+            if grep -q worker_connections "$f"; then sed -i -E "s/worker_connections +[0-9]+;/worker_connections 60000;/" "$f"
+            else sed -i -E "s/^( *events *\{)/\1 worker_connections 60000;/" "$f"; fi
+            grep -n -A3 "events *{" "$f"
+            kill -HUP "$(cat /usr/local/kong/pids/nginx.pid)"'
+          sleep 5
+          python3 - <<'EOF'
+          import socket
+          lines = [socket.create_connection(('127.0.0.1', 54321), 10) for _ in range(2000)]
+          for line in lines:
+              line.settimeout(20)
+              line.sendall(b'GET /rest/v1/ HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n')
+          def answered(line):
+              try:
+                  return line.recv(12).startswith(b'HTTP/1.1')
+              except OSError:
+                  return False
+          n = sum(map(answered, lines))
+          print(n, 'of 2000 connections at once got an answer')
+          raise SystemExit(n < 2000)
+          EOF
+      # Every statement is counted, inside functions too. The local Realtime lets fewer in than a paid project, and 100
+      # signals a second, as the free plan: what is over that is thrown away. It reads its settings once, and writes
+      # them again when it starts, so a trigger puts in what Pro has (2,500 a second) and Realtime starts again.
       - name: Settings of this machine
         run: |
           $SQL -c "alter system set pg_stat_statements.track = 'all'" -c 'select pg_reload_conf()' \
             -c "select extname, extversion from pg_extension order by 1" \
-            -c 'select max_concurrent_users, max_events_per_second, max_joins_per_second, max_channels_per_client from _realtime.tenants' \
-            -c 'update _realtime.tenants set max_concurrent_users = 1000, max_events_per_second = 1000, max_joins_per_second = 500'
+            -c 'create function public.load_limits() returns trigger language plpgsql as $$ begin new.max_concurrent_users := 5000; new.max_events_per_second := 2500; new.max_joins_per_second := 500; return new; end $$' \
+            -c 'create trigger load_limits before insert or update on _realtime.tenants for each row execute function public.load_limits()' \
+            -c 'update _realtime.tenants set max_joins_per_second = 500'
+          docker restart supabase_realtime_caffe
+          for i in $(seq 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' supabase_realtime_caffe)" = healthy ] && break
+            sleep 2
+          done
+          docker inspect -f 'Realtime is {{.State.Health.Status}}' supabase_realtime_caffe
+          $SQL -c 'select max_concurrent_users, max_events_per_second, max_joins_per_second, max_channels_per_client from _realtime.tenants'
       - name: Fill
         run: $SQL -f supabase/load/fill.sql
       - name: The numbers agree

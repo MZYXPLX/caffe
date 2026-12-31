@@ -30,6 +30,7 @@ export function UpdateNeeded({ onPreview }: { onPreview?: () => void }) {
     <FormScreen
       testID="update-needed"
       street
+      fill
       footer={
         <>
           <Button

@@ -3,7 +3,7 @@
 // then, and an order is never used twice. Everything that can go wrong has words and a button.
 import { ArrowLeft, ArrowRight, Lightbulb } from 'lucide-react-native';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AppState, Linking, Platform, StyleSheet, View } from 'react-native';
 
 import {
   verificationData,
@@ -34,7 +34,8 @@ import { ErrorLine } from '../ErrorLine';
 import { Body, Button, Icon, Label, Text } from '../ui';
 import { SimulatedCamera } from './camera/SimulatedCamera';
 import type { FaceCameraRef } from './camera/types';
-import { Bar, say, useScreenReader, VerifyScreen } from './parts';
+import { useTightScreen } from '../people/parts';
+import { Bar, say, useScreenReader, useVideoHeight, VerifyScreen } from './parts';
 
 // Loaded only when a phone films: the package needs native code that the web and tests do not have.
 const PhoneCamera = lazy(() => import('./camera/PhoneCamera'));
@@ -87,7 +88,8 @@ export function VideoStep({
   /** The server gives no turns now: too many tries, a request that waits, or a suspension. */
   onBlocked: () => void;
 }) {
-  const { height } = useWindowDimensions();
+  const height = useVideoHeight();
+  const tight = useTightScreen();
   const reader = useScreenReader();
   const camera = useRef<FaceCameraRef>(null);
   const [phase, setPhase] = useState<VideoPhase>({ at: 'asking' });
@@ -309,6 +311,13 @@ export function VideoStep({
   }
 
   const Camera = phone ? PhoneCamera : SimulatedCamera;
+  // What is wrong now. On a low phone with large text it comes before the time, or it stands under the button.
+  const told = hintWords ? (
+    <View style={styles.hint} testID="verify-hint">
+      <Icon icon={Lightbulb} size="small" color="caution" />
+      <Text style={styles.flex}>{hintWords}</Text>
+    </View>
+  ) : null;
   const lasted = turn ? Math.max(0, time - now.since) : 0;
   const limit = timed ?? TURN_MS;
   const secondsLeft = Math.max(0, Math.ceil((limit - lasted) / 1000));
@@ -340,10 +349,7 @@ export function VideoStep({
         )
       }
     >
-      <View
-        style={[styles.frame, { height: Math.max(200, Math.round(height * 0.42)) }]}
-        testID="verify-frame"
-      >
+      <View style={[styles.frame, { height }]} testID="verify-frame">
         {phase.at === 'asking' ? null : (
           <Suspense fallback={null}>
             <Camera
@@ -379,6 +385,7 @@ export function VideoStep({
           </View>
         ) : null}
       </View>
+      {tight ? told : null}
       {turn && attempt ? (
         <View style={styles.time}>
           <Bar share={1 - lasted / limit} testID="verify-time" />
@@ -390,12 +397,8 @@ export function VideoStep({
           </View>
         </View>
       ) : null}
-      {hintWords ? (
-        <View style={styles.hint} testID="verify-hint">
-          <Icon icon={Lightbulb} size="small" color="caution" />
-          <Text style={styles.flex}>{hintWords}</Text>
-        </View>
-      ) : turn ? null : (
+      {tight ? null : told}
+      {hintWords || turn ? null : (
         <Body>
           {note ? `${note} ` : ''}We ask you to look straight, then to turn your head to each side.
           It takes about 10 seconds and has no sound.

@@ -21,6 +21,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
@@ -39,15 +40,35 @@ import { hasCard, hoursLine, hoursStatus } from '../../lib/cafe';
 import { isSeen, type AtCafe } from '../../lib/beingHere';
 import { haptics } from '../../lib/haptics';
 import { fadeTo, springConfig, stretch } from '../../lib/motion';
-import { colors, explore, radii, sheet, sheetShadow, space, tapTarget } from '../../theme';
+import {
+  borderWidth,
+  colors,
+  explore,
+  radii,
+  sheet,
+  sheetShadow,
+  space,
+  tapTarget,
+} from '../../theme';
 import { FLICK_SPEED, rubberBand, SHEET_GO_ON } from '../../theme/motion';
+import { ROOMY_HEIGHT } from '../counter/PinnedActions';
+import { useLittleRoom } from '../FootLine';
 import { Heading } from '../ui';
 import { useLargeText } from '../ui/textScale';
 import type { BeingHere } from '../checkIn/useBeingHere';
 import { sheetIsUp, stopStarting, useStarting } from '../../lib/startingHangout';
 import { useStartForm } from '../hangouts/now/useStartForm';
 import { AskAnswers, AskFriends, FriendsSeeYou, HereLine } from './BeingHere';
-import { AskForCard, CafeButtons, CafeChip, CardHere, DetailLine, RatingLine } from './parts';
+import {
+  AskForCard,
+  asksForLocation,
+  CafeButtons,
+  CafeChip,
+  CardHere,
+  DetailLine,
+  LocationLine,
+  RatingLine,
+} from './parts';
 import { cafePath } from './cafePath';
 import { useCafeActions } from './useCafeActions';
 
@@ -65,9 +86,10 @@ export type CafeSheetProps = {
   /** At normal text the sheet is this tall; larger text grows it up to `maxHeight`. */
   peekHeight: number;
   maxHeight: number;
-  /** The most it may take while a hangout is started on it (21.27, 21.45), and how tall that would be whole. */
-  startMaxHeight?: number;
-  onStartHeight?: (height: number) => void;
+  /** The most it may take where all of it has to be read: the start of a hangout, a question (9.5, 21.27). */
+  wholeMaxHeight?: number;
+  /** How tall it has to be for that, and 0 while the café's own sheet is up, except on a short phone. */
+  onWholeHeight?: (height: number) => void;
   /** The map's height: the full page is the sheet's top reaching the top of the map. */
   mapHeight: number;
   /** Rise to peek, or straight on to the full page (a swipe up on the card). */
@@ -107,8 +129,8 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
     justSaidYes = false,
     peekHeight,
     maxHeight,
-    startMaxHeight = maxHeight,
-    onStartHeight,
+    wholeMaxHeight = maxHeight,
+    onWholeHeight,
     mapHeight,
     rise = 'peek',
     reduceMotion,
@@ -246,16 +268,26 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
   const [sizes, setSizes] = useState({ view: 0, content: 0 });
   const scrolls = sizes.content > sizes.view + 1;
 
-  // The start of a hangout is as tall as what is in it, whatever room there is: the map makes that room.
-  const [startParts, setStartParts] = useState({ details: 0, foot: 0 });
-  const measureStart = (part: 'details' | 'foot') => (event: LayoutChangeEvent) => {
+  // The start of a hangout is as tall as what is in it, whatever room there is: the map makes that room. So,
+  // where there is little room, are the question whether friends may see them and what came of a check-in
+  // (9.5, 9.6, 9.11): their words are read before a button is tapped.
+  const little = useLittleRoom();
+  const said = asking || justSeen || here.problem?.cafeId === id;
+  const whole = starting || (little && said);
+  const [parts, setParts] = useState({ start: 0, foot: 0 });
+  const measurePart = (part: 'start' | 'foot') => (event: LayoutChangeEvent) => {
     const next = event.nativeEvent.layout.height;
-    setStartParts((was) => (was[part] === next ? was : { ...was, [part]: next }));
+    setParts((was) => (was[part] === next ? was : { ...was, [part]: next }));
   };
-  useEffect(() => {
-    const { details, foot } = startParts;
-    if (starting && details > 0 && foot > 0) onStartHeight?.(Math.ceil(AROUND + details + foot));
-  }, [starting, startParts, onStartHeight]);
+  // On a short phone the café's own sheet asks for that room too, or half of its lines are behind the buttons.
+  const short = useWindowDimensions().height < ROOMY_HEIGHT;
+  const details = starting ? parts.start : sizes.content;
+  const needs =
+    (whole || short) && details > 0 && parts.foot > 0
+      ? Math.ceil(AROUND + details + parts.foot)
+      : 0;
+  useEffect(() => onWholeHeight?.(needs), [needs, onWholeHeight]);
+  useEffect(() => () => onWholeHeight?.(0), [onWholeHeight]);
 
   // The drag's configs are made once (Gesture Handler re-sends a config whenever it changes), so
   // what they call on the JavaScript side goes through refs, and less motion through a shared value.
@@ -330,6 +362,8 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
   // With the largest text the sheet keeps to what fits without hiding the café: the name, the rating,
   // the card and one button. The rest is one tap away, on the page (8.27).
   const large = useLargeText();
+  // There, on a short phone, the line that turns location on is one of the details, not one more over the button.
+  const crowded = short && large;
   const status = hoursStatus(cafe, now);
   const openLabel = `Open the full page for ${cafe.name}`;
 
@@ -343,7 +377,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
             setHeight((before) => (Math.abs(before - measured) < 1 ? before : measured));
             onLayout?.(event);
           }}
-          style={[styles.sheet, { maxHeight: starting ? startMaxHeight : maxHeight }, move]}
+          style={[styles.sheet, { maxHeight: whole ? wholeMaxHeight : maxHeight }, move]}
         >
           <Animated.View
             pointerEvents="none"
@@ -369,6 +403,8 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
             scrollEnabled={scrolls}
             showsVerticalScrollIndicator={scrolls}
             bounces={false}
+            testID="cafe-sheet-details"
+            style={scrolls ? styles.more : null}
             contentContainerStyle={styles.details}
             onLayout={(e) => {
               const view = e.nativeEvent.layout.height;
@@ -395,11 +431,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
             )}
 
             {starting ? (
-              <View
-                style={styles.details}
-                onLayout={measureStart('details')}
-                testID="start-details"
-              >
+              <View style={styles.details} onLayout={measurePart('start')} testID="start-details">
                 {form.details}
               </View>
             ) : asking ? (
@@ -427,28 +459,33 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
                 ) : (
                   <AskForCard cafe={cafe} actions={actions} />
                 )}
+
+                {crowded && asksForLocation(position, at.mine !== null) ? (
+                  <LocationLine onTurnOn={onTurnOnLocation} />
+                ) : null}
               </>
             )}
           </ScrollView>
 
-          {starting ? (
-            <View onLayout={measureStart('foot')} testID="start-foot">
-              {form.foot}
-            </View>
-          ) : asking ? (
-            <AskAnswers cafe={cafe} here={here} onAllow={() => void allow()} />
-          ) : (
-            <CafeButtons
-              cafe={cafe}
-              position={position}
-              actions={actions}
-              here={here}
-              onCheckIn={() => void here.checkIn(cafe)}
-              onTurnOnLocation={onTurnOnLocation}
-              one={large}
-              only={justSeen ? 'start' : undefined}
-            />
-          )}
+          <View onLayout={measurePart('foot')} testID={starting ? 'start-foot' : 'cafe-sheet-foot'}>
+            {starting ? (
+              form.foot
+            ) : asking ? (
+              <AskAnswers cafe={cafe} here={here} onAllow={() => void allow()} />
+            ) : (
+              <CafeButtons
+                cafe={cafe}
+                position={position}
+                actions={actions}
+                here={here}
+                onCheckIn={() => void here.checkIn(cafe)}
+                onTurnOnLocation={onTurnOnLocation}
+                one={large}
+                asks={!crowded}
+                only={justSeen ? 'start' : undefined}
+              />
+            )}
+          </View>
         </Animated.View>
       </GestureDetector>
       {actions.sheets}
@@ -496,6 +533,11 @@ export const styles = StyleSheet.create({
     height: sheet.handleHeight,
     borderRadius: radii.barThin,
     backgroundColor: colors.line,
+  },
+  // There is more behind the buttons.
+  more: {
+    borderBottomWidth: borderWidth.hairline,
+    borderBottomColor: colors.line,
   },
   details: {
     gap: 10,

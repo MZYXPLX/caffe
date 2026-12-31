@@ -42,7 +42,7 @@ export type ScreenScrollProps = Omit<ScrollViewProps, 'style' | 'horizontal' | '
  * An iPhone's keyboard opens over the lower half of a page (AboveKeyboard.tsx makes the page end above
  * it): the field being written in comes back into view. Android does this by itself.
  */
-function useFieldInView(
+export function useFieldInView(
   scroll: RefObject<ComponentRef<typeof ScrollView> | null>,
   y: SharedValue<number>,
 ) {

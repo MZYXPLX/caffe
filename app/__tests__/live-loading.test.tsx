@@ -34,16 +34,14 @@ const HOME_LOAD = [
   'cafes',
   'cards',
   'rewards',
-  // The person's challenges and place on the leaderboard, sent at the same moment as the cards.
-  'rpc/my_challenges',
   // Their neighbourhood and next event, sent at the same moment as the cards.
   'rpc/my_home',
   'users',
   'visits',
 ];
-// The ratings and ranks, and the cafés that count toward a challenge, are reads of their own, sent
-// at the same moment as the cafés.
-const EXPLORE_LOAD = ['cafe_scores', 'rpc/explore_map', 'rpc/my_challenge_cafes'];
+// The ratings and ranks are a read of their own, sent at the same moment as the cafés. What challenges
+// there are, and which cafés count, is not asked while they are hidden: no screen would show it.
+const EXPLORE_LOAD = ['cafe_scores', 'rpc/explore_map'];
 /** The next tab's data, read once Explore has settled (data/early.ts). */
 const NEXT_TAB = [
   'communities',

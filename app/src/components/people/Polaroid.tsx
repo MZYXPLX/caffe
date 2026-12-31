@@ -22,6 +22,7 @@ import {
   typeScale,
 } from '../../theme';
 import { Icon, Picture, Text } from '../ui';
+import { SmoothEdges } from '../ui/SmoothEdges';
 import type { TextProps } from '../ui/Text';
 
 /** Somebody's photo as the frame needs it. `uri` null: an invented person's, a marked placeholder. */
@@ -29,6 +30,7 @@ type FramedPhoto = { id?: string; uri: string | null };
 
 export function Polaroid({
   width,
+  turned = false,
   dark = false,
   paper,
   foot,
@@ -36,6 +38,8 @@ export function Polaroid({
   children,
 }: {
   width: number;
+  /** It lies at an angle, or may while it moves: its edges are blended. */
+  turned?: boolean;
   /** Nothing in it yet: black instead of grey. */
   dark?: boolean;
   /** Laid over the white, under everything else: the grey of a print further back in a pile. */
@@ -46,12 +50,13 @@ export function Polaroid({
   children?: ReactNode;
 }) {
   const size = polaroid(width);
-  return (
+  const { height } = size;
+  const print = (
     <View
       style={[
-        styles.frame,
-        { width, height: size.height, padding: size.edge, paddingBottom: 0 },
-        style,
+        styles.paper,
+        { width, height, padding: size.edge, paddingBottom: 0 },
+        turned ? null : [styles.shadow, style],
       ]}
     >
       {paper}
@@ -67,6 +72,7 @@ export function Polaroid({
       {foot ? <View style={[styles.foot, { height: size.foot }]}>{foot}</View> : null}
     </View>
   );
+  return turned ? <SmoothEdges style={style}>{print}</SmoothEdges> : print;
 }
 
 /**
@@ -172,7 +178,8 @@ const heart = (x: number, y: number, r: number) =>
   ].join(' ');
 
 const styles = StyleSheet.create({
-  frame: { backgroundColor: colors.text, boxShadow: paperShadow },
+  paper: { backgroundColor: colors.text },
+  shadow: { boxShadow: paperShadow },
   photo: {
     alignItems: 'center',
     justifyContent: 'center',

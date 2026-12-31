@@ -8,7 +8,7 @@ import { colors, polaroid, screenGutter, space } from '../../theme';
 import { MOVE_PHOTOS, PICTURE, styles as edit } from '../people/EditPageView';
 import { styles as own } from '../people/OwnPageParts';
 import { RowsCard, styles as parts } from '../people/parts';
-import { bigPrint, PILES, styles as page, usePileRoom } from '../people/PersonPageView';
+import { PILES, styles as page, useBigPrint, usePileRoom } from '../people/PersonPageView';
 import { styles as report } from '../people/PersonReportView';
 import { styles as grid } from '../people/PhotoGrid';
 import { pileWidth } from '../people/PolaroidPile';
@@ -19,7 +19,7 @@ import { IconPlace, Line, Outline } from './parts';
 /** The big polaroid at the top, grey. */
 function BigPrintPlace() {
   const { width: screen } = useWindowDimensions();
-  const width = bigPrint(screen);
+  const width = useBigPrint();
   const { height } = polaroid(width);
   return (
     <View

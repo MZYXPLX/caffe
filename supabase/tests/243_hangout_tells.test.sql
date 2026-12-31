@@ -162,9 +162,9 @@ select is((select string_agg(distinct c.name || c.path, ', ') from pg_temp.chang
 -- ---------------------------------------------------------------------------
 do $$
 declare
-  v_body text := pg_get_functiondef('private.hangout_place(uuid, private.hangouts)'::regprocedure);
+  v_body text := pg_get_functiondef('private.hangout_place_of(private.hangout_viewer, text, private.hangouts)'::regprocedure);
 begin
-  if position('private.hangout_is_now(h)' in v_body) = 0 then raise exception 'look at private.hangout_place again'; end if;
+  if position('private.hangout_is_now(h)' in v_body) = 0 then raise exception 'look at private.hangout_place_of again'; end if;
   execute replace(v_body, 'private.hangout_is_now(h)', 'true');
 end $$;
 select pg_temp.look('it would show');

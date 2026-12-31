@@ -12,6 +12,7 @@ gh workflow run android-flows.yml --ref <branch>            # a branch as it is 
 gh workflow run android-flows.yml --ref <branch> -f flows="04 redeem"                       # some flows
 gh workflow run android-flows.yml --ref <branch> -f flows="09 14" -f times=5                 # those, on five machines each: are they steady?
 gh workflow run android-flows.yml --ref <branch> -f flows=none -f boards="8.5 9." -f font="1 2"   # small screens only
+gh workflow run android-flows.yml --ref <branch> -f flows=none -f motion=all                 # movements only, see "How things move"
 ```
 
 A branch made before the workflow was merged does not hold the file: merge `main` into it first, then start it. The label also needs that for a branch whose pull request cannot be joined with `main` (a conflict).
@@ -91,6 +92,7 @@ One Mac does all of it, one step after the other: it builds the app or fetches i
 - **Reading it:** the job's log has one line per flow (`PASS` or `FAIL`, the time and the failed step) and the last steps of a failure. The run's page has the same as a table. The artifact `failed-flows` holds the files below for every failed flow, with `app.log` in place of `logcat.txt`; the packages check is the folder `parts`, where each package has a line "<name>: ok", "<name>: waiting" or "<name>: failed, <error>".
 
 - **Pictures instead of flows:** fill in `pictures` with boards of the design sheet (`8.5 9.`, or `all`) and write `none` for the flows. The artifact `pictures` holds each board as an iPhone draws it. `native/looks.yaml` adds what only a tap brings up: the keyboard in a chat and on a form, the day and time choosers, the camera screens. For the same boards from Android, start **Android flows** with `flows` on `none` and the boards filled in.
+- **The phone takes a touch away.** On a busy Mac the simulator's touch screen can go for a moment with the finger still down. The app is told that the touch was cancelled, so the tap does nothing, as it should. The phone's log says so ("cancel -- digitizer did disappear"). Only when that line stands after the last touch of a failed flow does `run-ios.mjs` run the flow once more; the table then says **Unsteady**, and the first try is kept in `<flow>-touch-taken`. A button that does not work fails as before.
 - **Before the packages check** a line says whether Google can come back into the app: its client id and the address it returns to, read from the built app and compared with `app.config.ts`.
 
 On a Mac with Xcode: `node e2e/run-ios.mjs flows <the .app> 01`, or `pictures <the .app> 8.5`.
@@ -103,6 +105,12 @@ For a flow to work on both phones:
 - `hideKeyboard` fails on an iPhone's number keys. Use `common/hide-keyboard.yaml` where the next thing can be reached with the keyboard open, which it then proves, and `common/keyboard-away.yaml` for something that stands under the keyboard.
 - An iPhone says in words which of several choices is chosen: `text: 'radio button, checked'` instead of `checked: true`.
 - An iPhone keeps its keychain when an app's data is cleared, so a fresh start needs `clearKeychain: true` beside `clearState: true` (`common/start.yaml` has both).
+
+## How things move
+
+A picture of a screen at rest cannot show that something stands still under a finger, jumps when it is touched again, or ends in the wrong place. `node e2e/motion.mjs` plays such movements on an emulator left up with `--install-only`, by hand only (on GitHub: `-f motion=all`, or words from their names). It is evidence to look at, not a check that passes or fails.
+
+The finger is `device/Finger.java`, which the phone runs itself: `adb shell input swipe` takes a quarter of a second to start, so it cannot come back while something is still moving. In `e2e/.out/motion/` each movement has a film, with a cross under the finger, and a list with the time of every touch, the places read while the finger held still (points from the top left) and the places at the end. GitHub's emulator draws a few frames a second at worst: a film shows where things go, not how smooth it is, and what a hand feels needs a real phone. `--still` plays it with less motion asked for, and `--phone 1080x2400x420` on a phone of that size and density, for edges. A new movement is one line in `MOVES`: its board, what the finger starts on, and its path in points and milliseconds.
 
 ## Reading a failure
 

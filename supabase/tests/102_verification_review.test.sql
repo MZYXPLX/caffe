@@ -164,7 +164,7 @@ update r set id = pg_temp.request(2, true) where n = 2;
 select is(pg_temp.queue(8) -> 0 -> 'new_picture' || (pg_temp.queue(8) -> 0 -> 'earlier'), '[true, 1]', 'the queue says that it is a new picture');
 select is(pg_temp.see(8, (select id from r where n = 2))::jsonb ->> 'picture_in_use', (select picture_path from before), 'with the picture in use beside it');
 select is((pg_temp.see(8, (select id from r where n = 2))::jsonb -> 'earlier' -> 0) - 'id' - 'turns' - 'views' - 'sent_at' - 'decided_at',
-  '{"state": "approved", "says_woman": false, "woman": true, "reason": null, "note": "", "decided_by": "Example Reviewer"}', 'and what was decided before, by whom');
+  '{"state": "approved", "says_woman": false, "woman": true, "reason": null, "note": "", "decided_by": "Example Reviewer", "own": false}', 'and what was decided before, by whom');
 select is(pg_temp.decide(8, (select id from r where n = 2), true, true)::jsonb ->> 'state', 'approved', 'approved again');
 select is((select t.state from private.verification_tries t join before b on b.picture_path = t.picture_path), 'replaced', 'the new one takes its place');
 select ok(exists (select 1 from private.verification_deletions d join before b on b.picture_path = d.path), 'and the old picture goes');
