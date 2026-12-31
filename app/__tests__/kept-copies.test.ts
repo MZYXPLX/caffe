@@ -36,7 +36,7 @@ it('gives a copy only to the person it is of', async () => {
 });
 
 it('removes every copy at sign-out, also those of the person page', async () => {
-  const names = ['home', 'wallet', 'explore', 'communities', 'people', 'challenges'];
+  const names = ['home', 'wallet', 'explore', 'communities', 'people', 'challenges', 'board'];
   names.push('ownPage', 'myPage', 'punchShares', 'mostVisited', 'tickets');
   for (const name of names) await writeSaved(name, AYESHA, { name });
   await writeSaved('cafe:grove', AYESHA, { name: 'Grove' });

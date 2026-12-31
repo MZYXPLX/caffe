@@ -4,7 +4,6 @@
 import { daysBetween, monthName } from '../../lib/dates';
 import { lahore, lahoreMoment } from '../../lib/lahore';
 import { LEADERBOARD_SHOWN } from '../../lib/leaderboardShown';
-import { initials } from '../../lib/staffCopy';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import type {
   BoardPlace,

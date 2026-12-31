@@ -112,9 +112,9 @@ values (pg_temp.ev(1), 'a2700000-0000-4000-8000-000000000099', pg_temp.cafe(1), 
 update public.events set walk_ins = true;
 
 select ok(not has_function_privilege('anon',
-      'private.punch_card(uuid, public.brands, uuid, uuid, uuid, integer, timestamptz, text)', 'execute')
+      'private.punch_card(uuid, public.brands, uuid, uuid, uuid, integer, timestamptz, text, integer)', 'execute')
   and not has_function_privilege('authenticated',
-      'private.punch_card(uuid, public.brands, uuid, uuid, uuid, integer, timestamptz, text)', 'execute'),
+      'private.punch_card(uuid, public.brands, uuid, uuid, uuid, integer, timestamptz, text, integer)', 'execute'),
   'no client role can punch a card');
 
 -- Raised mid-card, on a chain's shared card ---------------------------------------
