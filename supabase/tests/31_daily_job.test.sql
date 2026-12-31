@@ -77,17 +77,17 @@ select results_eq('select * from pg_temp.schedules()', $$ values
   ('commotion-daily-old-notifications | 24 19 * * * | select private.daily_step(''old_notifications'') | t'),
   ('commotion-daily-season-ending | 30 19 * * * | select private.daily_step(''season_ending'') | t'),
   ('commotion-daily-find-flags | 33 19 * * * | select private.daily_step(''find_flags'') | t'),
+  ('commotion-daily-removed-page-parts | 34 19 * * * | select private.daily_step(''removed_page_parts'') | t'),
   ('commotion-daily-erase-accounts | 36 19 * * * | select private.daily_step(''erase_accounts'') | t'),
   ('commotion-daily-erase-files | 39 19 * * * | select private.daily_step(''erase_files'') | t'),
   ('commotion-daily-old-check-ins | 48 19 * * * | select private.daily_step(''old_check_ins'') | t'),
   ('commotion-daily-find-check-in-flags | 51 19 * * * | select private.daily_step(''find_check_in_flags'') | t'),
-  ('commotion-daily-removed-page-parts | 34 19 * * * | select private.daily_step(''removed_page_parts'') | t'),
   ('commotion-daily-old-reports | 54 19 * * * | select private.daily_step(''old_reports'') | t'),
   ('commotion-daily-former-staff | 57 19 * * * | select private.daily_step(''former_staff'') | t') $$,
   'each step in its own transaction, from 19:15 UTC, a quarter past midnight in Lahore, and the one that tells people something at noon');
 select lives_ok($$ select cron.schedule('commotion-daily-open-month', '18 19 * * *', 'select private.daily_step(''open_month'')') $$,
   'the migration can schedule a step again');
-select is((select count(*) from pg_temp.schedules()), 11::bigint, 'and there are still eleven');
+select is((select count(*) from pg_temp.schedules()), 14::bigint, 'and there are still fourteen');
 
 -- A run ---------------------------------------------------------------------------
 select pg_temp.stale();
