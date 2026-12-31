@@ -45,7 +45,8 @@ export const READERS = 'd0000000-0000-4000-8000-000000000001';
 export const SHORT_STORIES = 'd1000000-0000-4000-8000-000000000001';
 export const GROVE = 'c0000000-0000-4000-8000-000000000001';
 export const JUNIPER = 'c0000000-0000-4000-8000-000000000002';
-export const FERNHOUSE = 'c0000000-0000-4000-8000-000000000005';
+/** Without a punch card, so an event there is live at once. */
+export const WALNUT = 'c7000000-0000-4000-8000-000000000001';
 
 /** A plain picture with a word on it, as a jpeg. */
 export async function picture(browser, word, colour) {
@@ -200,11 +201,14 @@ export async function makeReports(browser) {
           '{"days": 5, "drinks": 9}'),
          ('check_in_burst', null, '${WHO.kiran}', null, '{"cafes": 4, "hours": 2}')`);
 
-  // Every week for a while at a café without a card, so it is live at once.
+  sql(`insert into public.cafes (id, has_card, name, location, area, city, address, hours, status, building, paint)
+       select '${WALNUT}', false, 'Walnut Corner', location, area, city, 'Example address', hours, 'live', 'kiosk', 'olive'
+         from public.cafes where id = '${GROVE}'`);
+  // Every week for a while.
   const run = JSON.parse(
     as(
       WHO.zara,
-      `select public.post_event(gen_random_uuid(), '${READERS}', '${FERNHOUSE}', 'Reading aloud',
+      `select public.post_event(gen_random_uuid(), '${READERS}', '${WALNUT}', 'Reading aloud',
          ${inDays(6)}, ${inDays(6, 2)}, 8, 'Bring a page.', 'open', false, false, 'weekly')`,
     ),
   ).event_ids;
@@ -228,7 +232,7 @@ export async function makePayment(browser) {
   const event = JSON.parse(
     as(
       WHO.zara,
-      `select public.post_event(gen_random_uuid(), '${READERS}', '${FERNHOUSE}', 'Paper making evening',
+      `select public.post_event(gen_random_uuid(), '${READERS}', '${WALNUT}', 'Paper making evening',
          ${inDays(8)}, ${inDays(8, 2)}, 8, 'Paper is included.')`,
     ),
   ).event_ids[0];
