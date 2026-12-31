@@ -423,8 +423,8 @@ function OneEvent({
   const when = `${event.community.kind} · ${eventDay(event, today)} ${eventHours(event)}`;
   const { going, capacity } = event;
   const place = yourPlace(event);
-  // With large text the café is in the title and the way there on the event's page, and who has a place
-  // reads that in place of the number, so that the button stays in view.
+  // With large text the café is in the title and the way there on the event's page. There, and on a
+  // short map, who has a place reads that in place of this line, so that the button stays in view.
   const large = useLargeText();
   // Whoever runs it takes no place at it: they manage it from its page.
   const tab = useCommunitiesTab();
@@ -448,12 +448,10 @@ function OneEvent({
           </Text>
         </View>
       </Pressable>
-      {large && place ? null : (
+      {(large || tight) && place ? null : (
         <View style={styles.spread}>
           {going === null ? (
             <NotYet width={110} height={20} />
-          ) : tight && place ? (
-            <EventLine state={place} />
           ) : (
             <Text variant="small" tabular>{`${going} of ${capacity} going`}</Text>
           )}
@@ -488,7 +486,7 @@ function OneEvent({
             </View>
           )}
           {/* Going, or Join the waitlist when it is full (12.7). */}
-          {place && !tight ? <EventLine state={place} /> : null}
+          {place ? <EventLine state={place} /> : null}
           {place || hosts ? (
             <Button
               variant="secondary"

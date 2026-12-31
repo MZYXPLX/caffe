@@ -498,6 +498,9 @@ describe('C1a to C1c Events on', () => {
     const box = boxes.find(({ node }) => node.props.testID === button)!;
     expect(box.height).toBeGreaterThanOrEqual(48);
     expect(box.y + box.height - boxes[0]!.y).toBeLessThanOrEqual(cardMaxHeight(349));
+    // A place of your own has the whole line: beside the walk its words had no room at all.
+    const mine = card().queryByText("You're going") !== null;
+    expect(card().queryByText(/min walk$/) === null).toBe(mine);
   });
 
   it('with the largest text your place stands in for the number, and the walk is left out', async () => {
