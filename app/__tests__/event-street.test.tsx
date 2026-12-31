@@ -29,10 +29,7 @@ describe('an event on the street', () => {
       const view = await render(<EventStreet cafe={null} community={community} {...at} />);
       expect(screen.queryByTestId('ground-light', drawn)).toBeNull();
       expect(screen.getByLabelText('Margin Notes', drawn)).toBeTruthy();
-      // How far the fade-in has got depends on the moment the picture is taken, not on the café.
-      trees.push(
-        JSON.stringify(view.toJSON(), (key, value) => (key === 'jestAnimatedStyle' ? null : value)),
-      );
+      trees.push(JSON.stringify(view.toJSON()));
       await view.unmount();
     }
     expect(trees[0]).toBe(trees[1]);
