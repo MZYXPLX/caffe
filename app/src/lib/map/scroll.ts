@@ -109,7 +109,7 @@ export const MARK = 32;
 /** The marks' top stands this far above the ground, over the name and their stem. */
 export const MARKS_ABOVE = LABEL_TOP + STEM + MARK;
 /** Marks closer than this to the top of the map give way, and go beside the name over this many px. */
-const MARKS_ROOM = 4;
+const MARKS_ROOM = 8;
 const BESIDE_OVER = 24;
 /** They are all the way across by this much of it, and only then drop to the name's level. */
 const ACROSS_BY = 0.25;
@@ -165,6 +165,18 @@ const SLIDE_OVER = 24;
 
 /** From the middle of a café to the side of the widest building. */
 const CAFE_HALF = 40;
+
+/** With `MARKS_ROOM` this leaves 4px between a mark and the buttons over it, and a stem where one fits. */
+const UNDER_BUTTONS = 4;
+
+/**
+ * How far down the map marks that reach `right` px across have to stay clear of: the end of "Location is
+ * off", or on a short phone, where a café in front stands that high, the end of the buttons over them (8.16).
+ */
+export const marksCeiling = (right: number, width: number, banner: number, buttons: number) =>
+  buttons >= 0 && right > width - BUTTONS_WIDE
+    ? Math.max(banner, buttons + BUTTONS_TALL - UNDER_BUTTONS)
+    : banner;
 
 /** Whether a café that stands `x` px across the map passes behind the two buttons. */
 export const passesButtons = (x: number, width: number) => x + CAFE_HALF > width - BUTTONS_WIDE;

@@ -21,6 +21,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
@@ -50,6 +51,7 @@ import {
   tapTarget,
 } from '../../theme';
 import { FLICK_SPEED, rubberBand, SHEET_GO_ON } from '../../theme/motion';
+import { ROOMY_HEIGHT } from '../counter/PinnedActions';
 import { useLittleRoom } from '../FootLine';
 import { Heading } from '../ui';
 import { useLargeText } from '../ui/textScale';
@@ -57,7 +59,16 @@ import type { BeingHere } from '../checkIn/useBeingHere';
 import { sheetIsUp, stopStarting, useStarting } from '../../lib/startingHangout';
 import { useStartForm } from '../hangouts/now/useStartForm';
 import { AskAnswers, AskFriends, FriendsSeeYou, HereLine } from './BeingHere';
-import { AskForCard, CafeButtons, CafeChip, CardHere, DetailLine, RatingLine } from './parts';
+import {
+  AskForCard,
+  asksForLocation,
+  CafeButtons,
+  CafeChip,
+  CardHere,
+  DetailLine,
+  LocationLine,
+  RatingLine,
+} from './parts';
 import { cafePath } from './cafePath';
 import { useCafeActions } from './useCafeActions';
 
@@ -77,7 +88,7 @@ export type CafeSheetProps = {
   maxHeight: number;
   /** The most it may take where all of it has to be read: the start of a hangout, a question (9.5, 21.27). */
   wholeMaxHeight?: number;
-  /** How tall it has to be for that, and 0 while the café's own sheet is up. */
+  /** How tall it has to be for that, and 0 while the café's own sheet is up, except on a short phone. */
   onWholeHeight?: (height: number) => void;
   /** The map's height: the full page is the sheet's top reaching the top of the map. */
   mapHeight: number;
@@ -268,9 +279,13 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
     const next = event.nativeEvent.layout.height;
     setParts((was) => (was[part] === next ? was : { ...was, [part]: next }));
   };
+  // On a short phone the café's own sheet asks for that room too, or half of its lines are behind the buttons.
+  const short = useWindowDimensions().height < ROOMY_HEIGHT;
   const details = starting ? parts.start : sizes.content;
   const needs =
-    whole && details > 0 && parts.foot > 0 ? Math.ceil(AROUND + details + parts.foot) : 0;
+    (whole || short) && details > 0 && parts.foot > 0
+      ? Math.ceil(AROUND + details + parts.foot)
+      : 0;
   useEffect(() => onWholeHeight?.(needs), [needs, onWholeHeight]);
   useEffect(() => () => onWholeHeight?.(0), [onWholeHeight]);
 
@@ -347,6 +362,8 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
   // With the largest text the sheet keeps to what fits without hiding the café: the name, the rating,
   // the card and one button. The rest is one tap away, on the page (8.27).
   const large = useLargeText();
+  // There, on a short phone, the line that turns location on is one of the details, not one more over the button.
+  const crowded = short && large;
   const status = hoursStatus(cafe, now);
   const openLabel = `Open the full page for ${cafe.name}`;
 
@@ -442,6 +459,10 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
                 ) : (
                   <AskForCard cafe={cafe} actions={actions} />
                 )}
+
+                {crowded && asksForLocation(position, at.mine !== null) ? (
+                  <LocationLine onTurnOn={onTurnOnLocation} />
+                ) : null}
               </>
             )}
           </ScrollView>
@@ -460,6 +481,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
                 onCheckIn={() => void here.checkIn(cafe)}
                 onTurnOnLocation={onTurnOnLocation}
                 one={large}
+                asks={!crowded}
                 only={justSeen ? 'start' : undefined}
               />
             )}
