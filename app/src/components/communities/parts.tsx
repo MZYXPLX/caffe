@@ -225,6 +225,7 @@ export function AskSheet({
   visible,
   title,
   untitled = false,
+  picks = false,
   onClose,
   children,
   testID,
@@ -233,6 +234,8 @@ export function AskSheet({
   title: string;
   /** A few rows and nothing over them (21.43): the title is spoken and not drawn. */
   untitled?: boolean;
+  /** One choice of a form (13.15): its title is smaller than that of a question. */
+  picks?: boolean;
   onClose: () => void;
   children: ReactNode;
   testID?: string;
@@ -268,7 +271,11 @@ export function AskSheet({
             bounces={false}
           >
             <View style={styles.handle} />
-            {untitled ? null : (
+            {untitled ? null : picks ? (
+              <Text variant="code" accessibilityRole="header">
+                {title}
+              </Text>
+            ) : (
               <Heading level="cafeName" accessibilityRole="header">
                 {title}
               </Heading>

@@ -1,7 +1,7 @@
 // What every state of an event's page shares (12.6, 12.12, 12.13, 12.25, 12.26): the bar with Close and
 // Share, the event under its community, the café on its street, and what stays at the bottom while the page
 // scrolls (3.7).
-import { CalendarDays, MapPin, Users } from 'lucide-react-native';
+import { Calendar, MapPin, Users } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -129,7 +129,7 @@ export function EventFacts({
         <EventStreet cafe={cafe} tone={tone} community={community} size="card" width={wide} />
       </View>
       <View style={styles.rows}>
-        <InfoRow icon={CalendarDays} text={when} />
+        <InfoRow icon={Calendar} text={when} />
         {onCafe ? (
           <PressableScale
             accessibilityRole="link"

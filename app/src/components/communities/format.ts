@@ -141,6 +141,10 @@ export function refusedText(reason: string): string {
   }
 }
 
+/** The host's first name (12.7), Commotion, or "The organisers" where no name is known. */
+const calledOffBy = (by: string) =>
+  by.startsWith('The ') ? by : (by.trim().split(/\s+/)[0] ?? by);
+
 /**
  * Where the person stands with the event (12.7), or null where there is nothing to say: for its hosts
  * before it, who take no place, and for somebody who sees it and may not come. Without `waitlist` a full
@@ -151,7 +155,7 @@ export function standsAt(page: EventPage, waitlist = true): EventButtonState | n
   if (page.cancelled) {
     return {
       kind: 'cancelled',
-      by: page.cancelled.by,
+      by: calledOffBy(page.cancelled.by),
       date: dayMonth(new Date(page.cancelled.at)),
     };
   }

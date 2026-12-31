@@ -211,7 +211,7 @@ describe('somebody not verified', () => {
   });
 
   it('reads the same late in the evening, while it is on and after', async () => {
-    await show('12.26 Event page: not verified');
+    await show('12.26 Event page: not verified, with a place');
     const before = words();
     await screen.unmount();
     await show('12.26 Event page: not verified, late the same evening');

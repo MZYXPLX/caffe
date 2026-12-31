@@ -175,14 +175,17 @@ export function Input({
   testID?: string;
 }) {
   const [focused, setFocused] = useState(false);
+  // With large text one line would show only the end of a title: it goes on in the next one.
+  const wraps = useLargeText() && lines === 1 && keyboard === undefined;
   const height = lines > 1 ? lines * typeScale.body.lineHeight + space[3] * 2 : undefined;
   return (
     <TextInput
       value={value}
-      onChangeText={onChange}
+      onChangeText={wraps ? (text) => onChange?.(text.replace(/\n/g, ' ')) : onChange}
       editable={editable}
       maxLength={max}
-      multiline={lines > 1}
+      multiline={lines > 1 || wraps}
+      submitBehavior={wraps ? 'blurAndSubmit' : undefined}
       accessibilityLabel={label}
       accessibilityState={{ disabled: !editable }}
       placeholder={placeholder}
@@ -630,6 +633,7 @@ export function WhenFields({
         </Text>
       ) : null}
       <AskSheet
+        picks
         visible={picking !== null}
         title={picking === 'day' ? 'Date' : picking === 'start' ? 'Starts' : 'Ends'}
         onClose={() => setPicking(null)}
