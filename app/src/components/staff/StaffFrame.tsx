@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fadeTo, springTo } from '../../lib/motion';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
-import { PinnedActions, useOverflow } from '../counter/PinnedActions';
+import { PinnedActions, useOverflow, useSaidInView } from '../counter/PinnedActions';
 import { useSpaceAbove } from '../SampleDataFrame';
 import { Icon, StaffBand, Text } from '../ui';
 import { focusRingStyle, useFocusRing } from '../ui/focus';
@@ -117,9 +117,7 @@ export function StaffPage({
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { room, needs, over, measure } = useOverflow();
   const saying = Boolean(said);
-  useEffect(() => {
-    if (saying) scroll.current?.scrollToEnd({ animated: false });
-  }, [saying, needs, room]);
+  useSaidInView(scroll, saying, { room, needs });
 
   return (
     <StaffFrame
