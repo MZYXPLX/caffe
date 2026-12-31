@@ -60,6 +60,19 @@ export type RpcAnswer = {
 };
 
 /** A stand-in for the Supabase client with just what the app's auth code calls. */
+/** A call as supabase-js gives one: it can be stopped, and is then answered as one that never got through. */
+const stoppable = <T extends { data: unknown }>(asked: Promise<T>) =>
+  Object.assign(asked, {
+    stop: undefined as AbortSignal | undefined,
+    abortSignal(signal: AbortSignal) {
+      this.stop = signal;
+      const stopped = new Promise<{ data: null; error: { code: string } }>((resolve) =>
+        signal.addEventListener('abort', () => resolve({ data: null, error: { code: '' } })),
+      );
+      return Promise.race([asked, stopped]);
+    },
+  });
+
 export function fakeSupabase(options: FakeOptions = {}) {
   let listener: Listener | null = null;
   let profile = options.profile ?? {
@@ -128,7 +141,7 @@ export function fakeSupabase(options: FakeOptions = {}) {
     }),
   };
 
-  const rpc = jest.fn(async (name: string, args: Record<string, unknown> = {}) => {
+  const answerTo = async (name: string, args: Record<string, unknown>) => {
     const answer = options.rpcs?.[name];
     if (answer) {
       const { data = null, error = null } = await answer(args);
@@ -149,7 +162,10 @@ export function fakeSupabase(options: FakeOptions = {}) {
       };
     }
     return { data: null, error: null };
-  });
+  };
+  const rpc = jest.fn((name: string, args: Record<string, unknown> = {}) =>
+    stoppable(answerTo(name, args)),
+  );
 
   const invoke = jest.fn(async (name: string, { body }: { body: Record<string, unknown> }) => {
     const { data = null, error = null } = (await options.functions?.[name]?.(body)) ?? {};

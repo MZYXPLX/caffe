@@ -193,11 +193,10 @@ appId: app.thecommotion.staging
 - scrollUntilVisible:
     element: 'Works for [0-9]+:[0-9]+'
 # (g) What customers see: Ayesha reads the café's reply, and the event.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Ayesha Rana'
+      PARTS: 'on-the-phone'
 - tapOn: 'Ayesha Rana'
 - openLink: caffe://
 - extendedWaitUntil:
@@ -217,11 +216,10 @@ appId: app.thecommotion.staging
     element: '.*Hira Javed.*'
 # A community's page has its next event only, and Second Draft meets once more before that Sunday: six
 # days on, that one is over.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: '.1 day'
+      PARTS: 'clock'
 - repeat:
     times: 6
     commands:

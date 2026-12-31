@@ -34,6 +34,7 @@ import {
 } from './rules/counter';
 import { markNewPushes } from './rules/inbox';
 import { LoyaltyError, staffScan, type Shift } from './rules/loyalty';
+import { staffScanDigits } from './rules/rewardDigits';
 import { simulatedCodes } from './scans';
 import { actOnWorld, currentWorld, loadWorld, updateWorld, watchWorld } from './store';
 import type { World } from './types';
@@ -99,6 +100,9 @@ const FUNCTIONS: Functions = {
     const result = staffScan(world.loyalty, peopleOf(world), shift, args.p_payload, now);
     return { patch: null, result };
   },
+
+  staff_scan_digits: (world, args, now) =>
+    staffScanDigits(world, args.p_shift_token, args.p_digits, now),
 
   staff_record_visit: (world, args, now) => {
     const shift = shiftOf(world, args.p_shift_token, now);
@@ -180,7 +184,9 @@ export const simCounterSource: CounterSource = counterWithConnection({
   },
   watchClock: (onChange) => watchWorld(['clock'], onChange),
 
-  loadSetUp: async () => setUpOf(await loadWorld()),
+  // As the world is once it has loaded, which may be a new one: the preview page starts it again as
+  // the app opens. Taken from the old one, the phone would be a counter with somebody signed in.
+  loadSetUp: () => loadWorld().then(() => setUpOf(currentWorld())),
   watchSetUp: (onChange) =>
     watchWorld(['settings', 'counter'], () => onChange(setUpOf(currentWorld()))),
 

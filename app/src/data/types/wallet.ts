@@ -120,6 +120,12 @@ export type WalletReward = {
   cafe: Cafe;
 };
 
+/** A reward that waits no more: used at the counter, or not used in its 90 days. */
+export type PastReward = Pick<WalletReward, 'id' | 'item' | 'expiresAt'> & {
+  /** When the barista gave it (ISO); null for one that ended. */
+  usedAt: string | null;
+};
+
 /** A visit that punched a card, as the card's history lists it. */
 export type CardVisit = {
   id: string;
@@ -157,6 +163,13 @@ export type WalletCard = {
   joinedAt: string;
   /** Rewards ready to use: not used and not expired. Null while only a copy is known. */
   rewards: WalletReward[] | null;
+  /**
+   * The rewards a kept copy had (../copies.ts): shown as saved, never as ready. Left out once the server has
+   * answered.
+   */
+  savedRewards?: WalletReward[];
+  /** For whoever opens one of them from an older notice. One whose punches were taken back is not among them. */
+  pastRewards?: PastReward[];
   /** Every visit that punched this card, newest first. */
   history: CardVisit[];
   /** The walk to the brand's nearest café; null with location off. */
@@ -184,3 +197,9 @@ export type RedeemPass = {
   /** The QR code's text for one 30-second code window (see lib/checkIn). */
   codeFor(window: number): string;
 };
+
+/** The 4 digits to read out when the camera does not work (10.5). In seconds from now, whatever the phone's clock says. */
+export type RewardDigits = { digits: string; goodFor: number; askAgainIn: number };
+
+/** What became of a reward that is not on the card any more. `takenBack`: it went with the order that filled the card. */
+export type RewardEnd = { how: 'used' | 'takenBack'; at: string };

@@ -260,7 +260,7 @@ Both answer as `report_person`. The reasons are the same; 21.19 shows all but th
 
 ### Notices
 
-Kind `hangout`, channel `events`, switch `hangouts`. Targets: `{"screen": "hangout", "hangoutId"}` and `{"screen": "hangoutRequests", "hangoutId"}`.
+Kind `hangout`, channel `events`, switch `hangouts`. Targets: `{"screen": "hangout", "hangoutId"}`, `{"screen": "hangoutRequests", "hangoutId"}` and, for who was in one that ended, `{"screen": "chat", "chatId", "hangoutId"}`.
 
 | When | Who | In the list | On a locked screen |
 |---|---|---|---|
@@ -268,14 +268,15 @@ Kind `hangout`, channel `events`, switch `hangouts`. Targets: `{"screen": "hango
 | Accepted | that person | "You are going to Board games", the time, "The place is in the app." | "You are going to a hangout" |
 | Declined, or removed | that person | "There is no place for you in this hangout" | the same, without the title |
 | Somebody left | starter | "Example left your hangout" | "Someone left your hangout" |
-| New time or place | who is going | "The time has changed", "The place has changed" or both, and the time | the same, without the title |
+| New time or place | who is going | "A hangout has changed"; its title and time, and "The time has changed", "The place has changed" or both | "A hangout has changed" |
 | Cancelled | who is going or waiting | "Board games is cancelled" | "A hangout is cancelled" |
-| One that was on now ended before its time | who is going or waiting | "Coffee and a chat is over", and for who is going until when the chat stays open, or that it is closed when the team ended it | "A hangout is over" |
+| One that was on now ended before its time | who was going | "The hangout has ended"; its title, and until when the chat stays open. It opens the chat. When the team ended it the chat is closed: the line says so, and it opens the hangout's page | "The hangout has ended" |
+| The same | who was waiting | "The hangout has ended"; its title, and "There are others in the app." It opens the hangout's page | the same |
 | The team ended it | starter | the reason | "A message from the Commotion team" |
 
 For one that is on now the line has "now" in the place of the day and the time.
 
-None of these says where a hangout is, and none names its neighbourhood. Nobody is told that a request lapsed.
+None of these says where a hangout is, and none names its neighbourhood. None says why one ended, and one that ended because the starter left, checked in elsewhere or signed out is the same notice in every part. Nobody is told that a request lapsed.
 
 **`friend_hangout`**, switch `friend_hangouts`: "Ayesha started a hangout", "Coffee and a chat, now at Fernhouse". The push says the same, café and all: that is the owner's rule for this one. Target `{"screen": "hangout", "hangoutId"}`.
 

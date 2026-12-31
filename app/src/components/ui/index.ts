@@ -88,7 +88,7 @@ export {
   type LeaderboardRowProps,
 } from './LeaderboardRow';
 export { ChallengeCard, type ChallengeCardProps } from './ChallengeCard';
-export { NotificationRow, type NotificationRowProps } from './NotificationRow';
+export { NOTICE_MARK, NotificationRow, type NotificationRowProps } from './NotificationRow';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export {
   LEADERBOARD_VIEWS,

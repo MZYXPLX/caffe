@@ -1,0 +1,95 @@
+# What the barista reads at the counter. (a) An order past the end of the card: three drinks for Ayesha, who
+# is at 4 of 6. (b) It is undone, and the reward goes with it. (c) A refused code says that nothing was added.
+# (d) No answer from the server: the phone never says that nothing was added, and the next scan tells.
+# (e) The 4 digits of a reward, typed: a wrong code uses nothing, the right one opens the reward to redeem.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- runFlow: common/counter-shift.yaml
+- assertVisible: "Scan the customer's code"
+- assertVisible: {id: scanner-torch}
+- tapOn: {id: scanner-simulate}
+- extendedWaitUntil:
+    visible: {id: simulated-scan}
+    timeout: 15000
+- tapOn: 'Ayesha.*'
+- extendedWaitUntil:
+    visible: {id: scan-result}
+    timeout: 15000
+# (a) It starts at one drink. The line under the number says what will be added.
+- assertVisible: {id: scan-card-line, text: 'Grove card 4 of 6 · 2 more for a drink'}
+- assertVisible: 'Adds 1 punch\. Card goes to 5 of 6\.'
+- tapOn: {id: drinks-more}
+- tapOn: {id: drinks-more}
+- assertVisible: 'Adds 3 punches\. 1 free drink will be ready, and 1 punch goes on a new card\.'
+- tapOn: {id: scan-add, text: 'Add 3 punches'}
+- extendedWaitUntil:
+    visible: {id: punches-added}
+    timeout: 15000
+- assertVisible: '3 punches added for Ayesha Rana'
+- assertVisible: 'Added.* 3 punches, 1 reward ready, new card at 1 of 6'
+- assertVisible: 'When.* by Bilal'
+- assertVisible: 'Undo is available for 10 more minutes'
+# (b) The question says what comes off.
+- tapOn: {id: added-undo}
+- extendedWaitUntil:
+    visible: {id: undo-confirm}
+    timeout: 15000
+- assertVisible: "Ayesha's Grove card goes back to 4 of 6, and the reward is removed\\. Punches they shared from this order go too\\. You cannot redo this\\."
+- tapOn: {id: undo-yes}
+- extendedWaitUntil:
+    visible: {id: scanner-notice}
+    timeout: 15000
+- assertVisible: "Undone\\. Ayesha's card is back to 4 of 6\\."
+- assertNotVisible: {id: scanner-undo}
+# (c) A screenshot of a code.
+- tapOn: {id: scanner-simulate}
+- extendedWaitUntil:
+    visible: {id: simulated-scan}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Out of date'
+    speed: 15
+- tapOn: 'Out of date'
+- extendedWaitUntil:
+    visible: {id: scan-problem}
+    timeout: 15000
+- assertVisible: 'That code is out of date'
+- assertVisible: 'Nothing was added\. Ask them to show the code on their screen now\. A screenshot does not work\.'
+- tapOn: {id: problem-scan-again}
+- extendedWaitUntil:
+    visible: {id: scanner}
+    timeout: 15000
+# (d) Her next code after an Add that got no answer.
+- openLink: caffe://preview?board=16.3%20The%20next%20scan%2C%20after%20an%20Add%20with%20no%20answer
+- extendedWaitUntil:
+    visible: {id: scan-earlier}
+    timeout: 30000
+- assertVisible: 'The last try went through: the 2 punches are on the card already\.'
+- assertNotVisible: 'Nothing was added.*'
+# (e) Her reward at Grove is ready and her phone shows 4821 under its code.
+- openLink: caffe://preview?board=16.4%20Code%20of%20a%20reward%2C%20to%20type
+- extendedWaitUntil:
+    visible: {id: digits-pad}
+    timeout: 30000
+- repeat:
+    times: 4
+    commands:
+      - tapOn: {id: digits-pad-1}
+- extendedWaitUntil:
+    visible: {id: digits-said}
+    timeout: 15000
+- assertVisible: 'Nothing was used\. No reward here has that code now\. .*'
+- tapOn: {id: digits-pad-4}
+- tapOn: {id: digits-pad-8}
+- tapOn: {id: digits-pad-2}
+- tapOn: {id: digits-pad-1}
+- extendedWaitUntil:
+    visible: {id: scan-result}
+    timeout: 15000
+- assertVisible: 'Reward ready: 1 free drink'
+- tapOn: {id: scan-redeem, text: 'Redeem free drink'}
+- extendedWaitUntil:
+    visible: {id: reward-redeemed}
+    timeout: 15000
+- assertVisible: 'Reward redeemed: .*'

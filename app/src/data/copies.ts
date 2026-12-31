@@ -229,6 +229,11 @@ function hidden<T>(copy: T, old: boolean): T {
     const hide = never.has(name) || (!old && withAge.has(name) && !saysNothing(value));
     out[name] = hide ? null : hidden(value, old);
   }
+  // A punch card's rewards stay as rows that say they are saved (WalletCard), for the wallet never says
+  // from a copy that one is ready.
+  if (Array.isArray(all.rewards) && Array.isArray(all.history) && 'brand' in all) {
+    out.savedRewards = hidden(all.rewards as unknown, old);
+  }
   // A full card is a reward that waits, said in cups (PunchCard). On the map null means no card at
   // all (MapCafe), so there it is the empty card behind the reward: the café keeps its pink ring.
   const { punches, slots } = all;

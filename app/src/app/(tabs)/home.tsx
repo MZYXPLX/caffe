@@ -176,7 +176,7 @@ function Sections({
             rewards={data.rewards ? rows.rewards : null}
             event={rows.event}
             now={now}
-            onReward={(reward) => links.reward(reward.cafe.id)}
+            onReward={(reward) => links.reward(reward.cafe.id, reward.id)}
             onEvent={links.event}
           />
           <YourCards
@@ -215,6 +215,7 @@ function SeasonSections({ data, now, links }: { data: Home; now: Date; links: Ho
 
 const styles = StyleSheet.create({
   content: {
+    flexGrow: 1,
     gap: space[6],
     paddingBottom: space[8],
   },

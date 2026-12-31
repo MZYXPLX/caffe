@@ -199,7 +199,7 @@ export function ReadFailed({
       testID={offline ? 'offline-full' : 'load-error'}
       style={[styles.failed, plain ? styles.plain : null]}
     >
-      <View style={[styles.words, plain ? styles.middle : null]} accessibilityLiveRegion="polite">
+      <View style={styles.words} accessibilityLiveRegion="polite">
         <View style={styles.tile}>
           <Icon icon={offline ? WifiOff : CircleAlert} size="tile" />
         </View>
@@ -254,16 +254,14 @@ const styles = StyleSheet.create({
     borderRadius: radii.inner,
     backgroundColor: colors.surfaceInner,
   },
+  // The words in the middle of what is left, the buttons at the foot, where every other one is.
   failed: {
     flexGrow: 1,
-    justifyContent: 'center',
     gap: space[8],
     paddingVertical: space[6],
   },
-  words: { alignItems: 'center', gap: space[3] },
-  // The button is at the foot of the screen, where every other one is (7.30).
+  words: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space[3] },
   plain: { paddingBottom: 0 },
-  middle: { flexGrow: 1, justifyContent: 'center' },
   tile: {
     width: 72,
     height: 72,

@@ -133,7 +133,7 @@ describe.each([1, 2])('360 wide, text at %s', (fontScale) => {
     ['7.12 Person page', 'page-photo'],
     ['8.6 Full café page', 'cafe-page'],
     ['9.1 Show my card', 'pass-adds'],
-    ['9.3 Share punches, choose friends', 'share-xp'],
+    ['10.8 Share punches', 'share-stays'],
     ['10.1 Wallet, all punch cards', 'wallet'],
     ['12.4 Community page: joined', 'community-page'],
     ['12.6 Event page', 'event-page'],
@@ -205,7 +205,7 @@ describe('the list of notifications', () => {
       .mockResolvedValue([
         notice('1', 'challenge', 'Challenge complete'),
         notice('2', 'season', 'October is done'),
-        notice('3', 'reward_ready', 'Reward ready at Grove Coffee'),
+        notice('3', 'reward_ready', 'Your reward is ready at Grove Coffee'),
       ]);
     await renderRouter(app, { initialUrl: '/notifications' });
     await settle(1000);

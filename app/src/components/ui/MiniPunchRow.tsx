@@ -18,6 +18,9 @@ export type MiniPunchRowProps = {
   testID?: string;
 };
 
+/** More cups than this on one line stand closer, so that "3 of 10" fits beside them in a row 360 wide. */
+const LONG = 8;
+
 /** Clamps slots to 6..12 and punches to 0..slots. */
 export function punchCounts(punches: number, slots: number) {
   const total = Math.min(PUNCH_SLOTS.max, Math.max(PUNCH_SLOTS.min, Math.round(slots)));
@@ -46,11 +49,15 @@ export function MiniPunchRow({ punches, slots, oneLine = false, testID }: MiniPu
       accessible
       accessibilityRole="image"
       accessibilityLabel={spokenCount(punches, slots)}
-      style={styles.row}
+      style={[styles.row, oneLine ? styles.oneLineRow : null]}
     >
       <View
         testID={testID ? `${testID}-cups` : undefined}
-        style={[styles.cups, oneLine ? styles.oneLine : null]}
+        style={[
+          styles.cups,
+          oneLine ? styles.oneLine : null,
+          oneLine && total > LONG ? styles.close : null,
+        ]}
       >
         {Array.from({ length: total }, (_, i) => (
           <View key={i} testID={testID ? `${testID}-cup-${i < have ? 'on' : 'off'}` : undefined}>
@@ -86,6 +93,12 @@ const styles = StyleSheet.create({
   },
   oneLine: {
     maxWidth: '100%',
+  },
+  oneLineRow: {
+    columnGap: space[2],
+  },
+  close: {
+    gap: punchCup.miniGap - 1,
   },
   label: {
     flexShrink: 1,

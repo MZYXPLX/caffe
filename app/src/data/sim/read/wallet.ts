@@ -86,6 +86,15 @@ function walletCardOf(view: View, brand: BrandTerms, card: SimCard): KnownCard |
     rewardNote: brand.rewardNote,
     joinedAt: card.joinedAt,
     rewards,
+    pastRewards: world.loyalty.rewards
+      .filter((r) => r.userId === card.userId && r.brandId === brand.id && !r.voidedAt)
+      .filter((r) => r.redeemedAt || Date.parse(r.expiresAt) <= now)
+      .map((r) => ({
+        id: r.id,
+        item: r.item,
+        expiresAt: r.expiresAt,
+        usedAt: r.redeemedAt ?? null,
+      })),
     history,
     walkMinutes: walk ?? null,
     place: { lat: nearest.lat, lon: nearest.lon },

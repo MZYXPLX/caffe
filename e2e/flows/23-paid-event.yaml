@@ -35,11 +35,10 @@ appId: app.thecommotion.staging
     element: 'The organisers are looking'
     direction: UP
 # They say it arrived: the place is kept.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'They say received'
+      PARTS: 'payments'
 - tapOn: 'They say received'
 - scrollUntilVisible:
     element: 'They said it arrived\.'
@@ -60,11 +59,10 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: 'The organisers are looking'
     timeout: 60000
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'They say not received'
+      PARTS: 'payments'
 - tapOn: 'They say not received'
 - scrollUntilVisible:
     element: 'They said it did not arrive\.'

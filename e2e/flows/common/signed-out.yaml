@@ -1,11 +1,10 @@
 # Signs whoever is on the phone out, from the preview page, and goes to Home as nobody sees it.
 appId: app.thecommotion.staging
 ---
-- runFlow: preview.yaml
 - runFlow:
-    file: preview-find.yaml
+    file: preview-part.yaml
     env:
-      TEXT: 'Signed out'
+      PARTS: 'on-the-phone'
 - tapOn: 'Signed out'
 - runFlow: back.yaml
 - extendedWaitUntil:

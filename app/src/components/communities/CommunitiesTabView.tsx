@@ -166,7 +166,14 @@ export function CommunitiesTabView({
       </Text>
 
       {loaded.status === 'loading' ? <CommunitiesOutline /> : null}
-      <View style={[styles.body, pad, top ? styles.underTop : null]}>
+      <View
+        style={[
+          styles.body,
+          pad,
+          top ? styles.underTop : null,
+          loaded.status === 'error' ? styles.fills : null,
+        ]}
+      >
         {loaded.status === 'error' ? (
           <ReadFailed />
         ) : (
@@ -444,6 +451,7 @@ function WeekRow({
 
 export const styles = StyleSheet.create({
   content: {
+    flexGrow: 1,
     paddingBottom: space[8],
   },
   topBar: {
@@ -472,6 +480,10 @@ export const styles = StyleSheet.create({
   },
   underTop: {
     marginTop: space[4],
+  },
+  // Nothing but the words that it did not load (18.6, 18.9).
+  fills: {
+    flexGrow: 1,
   },
   note: {
     gap: 14,

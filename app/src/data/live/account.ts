@@ -259,7 +259,8 @@ export function liveAccount({
     markAllNoticesRead: () => read((db) => db.rpc('mark_all_notifications_read')),
     noticeArrived(about) {
       noticesChanged();
-      if (about?.screen === 'hangout' || about?.screen === 'hangoutRequests') hangoutsChanged();
+      const hangout = about && ('hangoutId' in about ? about.hangoutId : null);
+      if (hangout) hangoutsChanged();
     },
 
     async settings() {

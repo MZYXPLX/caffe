@@ -1,4 +1,5 @@
-# The wallet lists the cards; the Grove card opens with its count and rules.
+# The wallet: the reward that waits stands on its street, the cards are rows; the Grove card opens with its count
+# and rules, and with Show my card, for she is there.
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
@@ -13,11 +14,16 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: wallet}
     timeout: 15000
-- tapOn: '.*Grove Coffee.*'
+- assertVisible: {id: wallet-first-reward}
+- assertVisible: '1 free drink at Lantern, Keep it until .*'
+- scrollUntilVisible:
+    element: 'Grove Coffee, 4 of 6 punches.*'
+- tapOn: 'Grove Coffee, 4 of 6 punches.*'
 - extendedWaitUntil:
     visible: {id: card-detail}
     timeout: 15000
 - assertVisible: 'Grove Coffee card'
 - assertVisible: 'Punch card, 4 of 6'
+- assertVisible: {id: card-check-in}
 - scrollUntilVisible:
     element: {id: card-rules}

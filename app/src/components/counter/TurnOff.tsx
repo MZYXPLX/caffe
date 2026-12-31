@@ -40,6 +40,7 @@ export function TurnOffOwners({
       title="Counter mode"
       onBack={onKeep}
       onActivity={onActivity}
+      pinned
       footer={
         <Button
           testID="counter-keep"
@@ -80,6 +81,7 @@ export function TurnedOff({ cafeName }: { cafeName: string }) {
     <CounterPage
       testID="counter-revoked"
       top={space[14]}
+      pinned
       footer={
         <Button
           testID="counter-revoked-continue"

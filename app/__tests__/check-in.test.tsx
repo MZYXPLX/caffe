@@ -201,6 +201,16 @@ describe('9.1: Show my card', () => {
     expect(screen.queryByText('4 of 6')).toBeNull();
   });
 
+  it('draws a smaller café on a short phone, so that the cups stay in view', async () => {
+    const room = () => screen.getByTestId('pass-ground', hidden);
+    await open();
+    expect(room()).toHaveStyle({ minHeight: 156 });
+    await screen.unmount();
+    mockWindow = { ...mockWindow, width: 360, height: 640 };
+    await open();
+    expect(room()).toHaveStyle({ minHeight: 156 * 0.55 });
+  });
+
   it('runs the pink bar down linearly on the UI thread, from where the window is', async () => {
     await open();
     await pass(16);
@@ -487,7 +497,7 @@ describe('7b: success', () => {
     expect(size()).toBeCloseTo(1, 2);
   });
 
-  it('offers to share the punches, and gives way to the card once that is done (D128)', async () => {
+  it('offers to share the punches, and has the card as it is once that is done (10.10)', async () => {
     await scanned('punch');
     await pass(landingMs(1));
     await fireEvent.press(screen.getByTestId('success-share'));
@@ -499,7 +509,18 @@ describe('7b: success', () => {
       await dataSource().friends.share(visitId, shares, [], 'one');
     });
     await pass(0);
-    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/wallet/grove-coffee');
+    // What was added stays true; the card is one lower, and it cannot be shared twice.
+    expect(screen.getByText('1 punch added')).toBeTruthy();
+    expect(screen.getByText(/^Added by Bilal, .* You shared it\.$/)).toBeTruthy();
+    expect(screen.getByTestId('share-own-count')).toHaveTextContent('4 of 6');
+    expect(screen.queryByTestId('success-share')).toBeNull();
+    // Also when the orders cannot be read any more.
+    await act(async () => void (await setConnection('offline')));
+    await pass(5_000);
+    expect(screen.getByTestId('share-own-count')).toHaveTextContent('4 of 6');
+    expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('success-done'));
+    expect(mockRouter.back).toHaveBeenCalled();
   });
 
   it('says how many drinks a large order made (9.4)', async () => {
@@ -529,8 +550,15 @@ describe('7b: success', () => {
     await scanned('full');
     await fireEvent.press(screen.getByText('Get my free drink'));
     expect(mockRouter.dismissTo).toHaveBeenCalledWith('/wallet/grove-coffee/reward?get=1');
-    await fireEvent.press(screen.getByTestId('success-done'));
-    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('leads "Keep it for later" to Home, where the reward waits, and Close back to where they were', async () => {
+    await scanned('full');
+    await fireEvent.press(screen.getByText('Keep it for later'));
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/home');
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('success-close'));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
   it('stops the countdown once scanned, so a background trip cannot expire it', async () => {

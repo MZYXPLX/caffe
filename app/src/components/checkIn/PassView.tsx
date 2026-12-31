@@ -19,6 +19,7 @@ import { useBrightScreen } from '../../lib/brightness';
 import { CODE_WINDOW_SECONDS, msLeftInWindow, windowFractionLeft } from '../../lib/checkIn';
 import { useNoInternet } from '../../lib/connection';
 import { easing, timeTo } from '../../lib/motion';
+import { codeNow } from '../../lib/serverClock';
 import { useSecondsLeft, type PassWindow } from '../../lib/usePassWindow';
 import { colors, screenGutter, space, tapTarget } from '../../theme';
 import { CafeOnGround } from '../cafe/CafeHero';
@@ -30,8 +31,8 @@ import { passFrame as frame } from './frame';
 import { useLargeText } from '../ui/textScale';
 import { ChangingCode } from './PassCode';
 
-/** The board draws its street 1.35 times the map's size, on a phone 390 wide; smaller under large text. */
-const STREET = { scale: 1.35 / 390, icon: 96, ground: 88 / 112, underLarge: 0.65 };
+/** The board draws its street 1.35 times the map's size, on a phone 390 wide; smaller under large text and on a short phone. */
+const STREET = { scale: 1.35 / 390, icon: 96, ground: 88 / 112, underLarge: 0.65, short: 0.55 };
 /** The words over the dimmed code have the tile's room; the line over the frame says it at full size. */
 const ON_CODE_MAX = 1.4;
 
@@ -99,10 +100,11 @@ export function PassView({
   onClose: () => void;
 }) {
   const { expired } = clock;
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const pad = { paddingHorizontal: screenGutter(width) };
-  /** With large text the café is smaller, so that the card under it stays in view. */
-  const size = useLargeText() ? STREET.underLarge : 1;
+  /** With large text or on a short phone the café is smaller, so that the card under it stays in view. */
+  const large = useLargeText();
+  const size = height < frame.room ? STREET.short : large ? STREET.underLarge : 1;
   // Brighter while a live code shows; back as it expires, closes or the app goes away.
   useBrightScreen(!expired);
   const { cafe, card } = pass;
@@ -116,16 +118,17 @@ export function PassView({
       under={<Under pass={pass} />}
       behind={
         streetTop === null ? null : (
-          <Street cafe={cafe} pink={card !== null} top={streetTop} width={width} size={size} />
+          <PassStreet cafe={cafe} pink={card !== null} top={streetTop} width={width} size={size} />
         )
       }
     >
       <PassTimer clock={clock} width={passFrameSize(width)} />
-      <PassFrame pass={pass} clock={clock} size={passFrameSize(width)} />
+      <PassFrame codeFor={pass.codeFor} clock={clock} size={passFrameSize(width)} />
       <View
         style={[styles.street, { minHeight: frame.street * size }]}
         onLayout={(event) => setStreetTop(event.nativeEvent.layout.y)}
         pointerEvents="none"
+        testID="pass-ground"
       />
       <View style={[styles.bottom, pad]}>
         {expired ? (
@@ -166,12 +169,13 @@ function Under({ pass: { cafe, card } }: { pass: CheckInPass }) {
 }
 
 /** The café on its street at night. Decorative: the words say everything. */
-function Street({
+export function PassStreet({
   cafe,
   pink,
   top,
   width,
   size,
+  rewardReady = false,
 }: {
   cafe: CheckInPass['cafe'];
   pink: boolean;
@@ -179,6 +183,8 @@ function Street({
   width: number;
   /** How large the café is against the board's. */
   size: number;
+  /** A reward waits here: its star (10.5). */
+  rewardReady?: boolean;
 }) {
   const [height, setHeight] = useState(0);
   const scale = width * STREET.scale * size;
@@ -209,6 +215,7 @@ function Street({
           tone={pink ? 'pink' : 'white'}
           closed={false}
           light
+          rewardReady={rewardReady}
           icon={{ width: icon, left: (width - icon) / 2, top: under }}
         />
       ) : null}
@@ -217,7 +224,24 @@ function Street({
 }
 
 /** The code on its white tile in the pink frame, whose point leads to the café under it. */
-function PassFrame({ pass, clock, size }: { pass: CheckInPass; clock: PassWindow; size: number }) {
+export function PassFrame({
+  codeFor,
+  clock,
+  size,
+  name = 'pass',
+  label = 'Your card code',
+  kept = 'Nothing was added to your card.',
+}: {
+  codeFor: CheckInPass['codeFor'];
+  clock: PassWindow;
+  size: number;
+  /** Starts the test ids: also a reward's code stands in this frame (10.5). */
+  name?: string;
+  /** What a screen reader says the code is. */
+  label?: string;
+  /** Said over a code that ran out. */
+  kept?: string;
+}) {
   const { window, expired } = clock;
   // The code itself, and the 16 of white that QrCode draws around it.
   const code = Math.round((size * frame.code) / frame.size) + 2 * space[4];
@@ -234,11 +258,11 @@ function PassFrame({ pass, clock, size }: { pass: CheckInPass; clock: PassWindow
             testID="expired-code"
           >
             <QrCode
-              value={pass.codeFor(window)}
+              value={codeFor(window)}
               size={code}
               expired
               accessibilityLabel="A code that ran out"
-              testID="pass-qr"
+              testID={`${name}-qr`}
             />
             <View style={styles.ranOutWords} accessibilityElementsHidden>
               <Text
@@ -255,12 +279,12 @@ function PassFrame({ pass, clock, size }: { pass: CheckInPass; clock: PassWindow
                 style={styles.centred}
                 maxFontSizeMultiplier={ON_CODE_MAX}
               >
-                Nothing was added to your card.
+                {kept}
               </Text>
             </View>
           </PressableScale>
         ) : (
-          <ChangingCode codeFor={pass.codeFor} window={window} size={code} label="Your card code" />
+          <ChangingCode codeFor={codeFor} window={window} size={code} name={name} label={label} />
         )}
       </View>
     </View>
@@ -268,13 +292,13 @@ function PassFrame({ pass, clock, size }: { pass: CheckInPass; clock: PassWindow
 }
 
 /** The countdown on its own: the code and the page around it stay as they are each second. */
-function PassTimer({ clock, width }: { clock: PassWindow; width: number }) {
+export function PassTimer({ clock, width }: { clock: PassWindow; width: number }) {
   const { window, expired, run } = clock;
   const counted = useSecondsLeft(clock);
   const left = expired ? 0 : Math.min(CODE_WINDOW_SECONDS, Math.max(0, counted));
   // The pink bar runs down with the clock: linear, on the UI thread. It is information, so it
   // runs even when the phone asks for less motion.
-  const [opened] = useState(() => windowFractionLeft(Date.now()));
+  const [opened] = useState(() => windowFractionLeft(codeNow()));
   const progress = useSharedValue(opened);
   useEffect(() => {
     if (expired) {
@@ -282,7 +306,7 @@ function PassTimer({ clock, width }: { clock: PassWindow; width: number }) {
       progress.set(0);
       return;
     }
-    const now = Date.now();
+    const now = codeNow();
     progress.set(windowFractionLeft(now));
     progress.set(timeTo(0, msLeftInWindow(now), easing.linear));
     return () => cancelAnimation(progress);

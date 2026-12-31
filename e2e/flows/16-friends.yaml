@@ -83,8 +83,9 @@ appId: app.thecommotion.staging
 - scrollUntilVisible:
     element: {id: success-done}
 - tapOn: {id: success-done}
+# "Keep it for later": Home, where it waits.
 - extendedWaitUntil:
-    visible: {id: card-detail}
+    visible: {id: 'home-first-.*'}
     timeout: 15000
 - openLink: caffe://wallet/grove-coffee
 - extendedWaitUntil:
@@ -95,41 +96,42 @@ appId: app.thecommotion.staging
     centerElement: true
 - tapOn: {id: share-offer}
 - extendedWaitUntil:
-    visible: {id: share-to-hira}
+    visible: {id: share-order}
     timeout: 15000
-- tapOn: {id: share-to-hira}
-- extendedWaitUntil:
-    visible: {id: share-count-hira-more}
-    timeout: 15000
-- tapOn: {id: share-count-hira-more}
 - scrollUntilVisible:
-    element: {id: share-loses}
+    element: {id: share-give-hira}
     centerElement: true
-- scrollUntilVisible:
-    element: {id: share-confirm}
-# It opens only once the app has asked what sharing does to the card.
+- tapOn: {id: share-give-hira}
 - extendedWaitUntil:
-    visible: {id: share-confirm, enabled: true}
+    visible: {id: share-less-hira}
+    timeout: 15000
+- tapOn: {id: share-give-hira}
+- extendedWaitUntil:
+    visible: {id: share-loses}
     timeout: 15000
 - assertVisible: 'Share 2 punches and lose the reward'
 - tapOn: {id: share-confirm}
 - extendedWaitUntil:
-    visible: '2 punches shared'
+    visible: 'Hira has your 2 punches'
     timeout: 15000
-- tapOn: {id: share-see-card}
+- scrollUntilVisible:
+    element: {id: share-done-back}
+- tapOn: {id: share-done-back}
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
 - scrollUntilVisible:
     element: {id: card-share-given}
 - assertVisible: 'Shared 2 punches with Hira.*'
 # What the friend sees: the notice, and the line on her card.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Hira Javed'
+      PARTS: 'on-the-phone'
 - tapOn: 'Hira Javed'
 - openLink: caffe://notifications
 - extendedWaitUntil:
-    visible: '.*Ayesha shared 2 punches with you.*'
+    visible: '.*Ayesha sent you 2 punches at .*'
     timeout: 15000
 - openLink: caffe://wallet/grove-coffee
 - extendedWaitUntil:

@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronLeft } from 'lucide-react-native';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { fadeTo } from '../../lib/motion';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { Icon, StaffBand, Text } from '../ui';
 import { focusRingStyle, useFocusRing } from '../ui/focus';
+import { PinnedActions, useOverflow } from './PinnedActions';
 
 export type CounterPageProps = {
   /** Shows the staff band with this café. Left out where the phone is not a counter (18, 20b). */
@@ -21,6 +22,10 @@ export type CounterPageProps = {
   children: ReactNode;
   /** Kept at the bottom of the screen, and scrolled to when there is no room. */
   footer?: ReactNode;
+  /** Keeps the footer in reach whatever the text size: only what is above it scrolls. */
+  pinned?: boolean;
+  /** Something was just said at the end of what scrolls: it is brought into view. */
+  saying?: boolean;
   /** Room above the content. */
   top?: number;
   testID?: string;
@@ -28,7 +33,7 @@ export type CounterPageProps = {
 
 /**
  * A counter phone screen (canvas 18 to 20): the band, a top bar, the content, and its actions at
- * the bottom. Everything scrolls, so the largest font never clips. A new screen fades in over
+ * the bottom. What does not fit scrolls, so the largest font never clips. A new screen fades in over
  * 120 ms and nothing moves: staff mode is plainer (D56), and a fade is also its reduced motion.
  */
 export function CounterPage({
@@ -38,6 +43,8 @@ export function CounterPage({
   onActivity,
   children,
   footer,
+  pinned = false,
+  saying = false,
   top = space[4],
   testID,
 }: CounterPageProps) {
@@ -48,6 +55,12 @@ export function CounterPage({
     shown.set(fadeTo(1));
   }, [shown]);
   const look = useAnimatedStyle(() => ({ opacity: shown.value }));
+
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { needs, over, measure } = useOverflow();
+  useEffect(() => {
+    if (saying) scroll.current?.scrollToEnd({ animated: false });
+  }, [saying, needs]);
 
   return (
     <View style={styles.screen} onTouchStart={onActivity} testID={testID}>
@@ -71,20 +84,31 @@ export function CounterPage({
           </View>
         ) : null}
         <ScrollView
+          ref={scroll}
           keyboardShouldPersistTaps="handled"
+          {...measure}
           contentContainerStyle={[
             styles.content,
             {
               paddingTop: top,
               paddingHorizontal: screenGutter(width),
-              paddingBottom: insets.bottom + space[6],
+              paddingBottom: pinned ? space[4] : insets.bottom + space[6],
             },
           ]}
         >
           {children}
-          <View style={styles.spacer} />
-          {footer ? <View style={styles.footer}>{footer}</View> : null}
+          {pinned ? null : (
+            <>
+              <View style={styles.spacer} />
+              {footer ? <View style={styles.footer}>{footer}</View> : null}
+            </>
+          )}
         </ScrollView>
+        {pinned && footer ? (
+          <PinnedActions testID="counter-actions" over={over} style={styles.footer}>
+            {footer}
+          </PinnedActions>
+        ) : null}
       </Animated.View>
     </View>
   );

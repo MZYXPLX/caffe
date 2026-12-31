@@ -1,4 +1,5 @@
-# The reward's code shows; then the barista redeems it and it is gone.
+# The reward's code shows and opening it uses nothing up; then the barista redeems it, the screen says so, and it
+# is gone.
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
@@ -15,25 +16,37 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: reward-ready}
     timeout: 15000
+- assertVisible: 'Get my free drink'
 - tapOn: {id: redeem}
 - extendedWaitUntil:
     visible: {id: redeem-card}
     timeout: 15000
-- assertVisible: {id: redeem-countdown}
-# Scanning is the only way (D101): no digits to read out. They sat on the countdown's row.
-- assertNotVisible: '.*[Rr]ead out.*'
-- assertNotVisible: {id: redeem-read-out}
+- assertVisible: {id: redeem-what, text: '1 free drink at Lantern'}
+- assertVisible: 'New code in .*'
+# The digits to read out (10.5). The counter types them in 36-counter.
+- scrollUntilVisible:
+    element: {id: redeem-read-out}
 - scrollUntilVisible:
     element: {id: keep-reward}
 - tapOn: {id: keep-reward}
+- extendedWaitUntil:
+    visible: {id: reward-ready}
+    timeout: 15000
 # Then the barista redeems it.
 - runFlow: common/preview-barista.yaml
 - tapOn: 'Redeem a reward code that shows'
 - runFlow: common/back.yaml
 - tapOn: {id: redeem}
 - extendedWaitUntil:
-    notVisible: {id: redeem-card}
+    visible: {id: reward-used}
     timeout: 30000
+- assertVisible: 'Used today, .*'
+- tapOn: {id: reward-used-done}
+# Nothing waits any more, so her card shows.
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- assertVisible: 'Punch card, 0 of 8'
 - openLink: caffe://
 - extendedWaitUntil:
     visible: {id: explore}

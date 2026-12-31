@@ -188,7 +188,7 @@ describe('7.1 Home, checked in', () => {
   it('keeps the reward as a row, and its way back leads here', async () => {
     await renderHome();
     await tap('home-reward');
-    expect(wentTo()).toBe('/wallet/lantern/reward?from=/home');
+    expect(wentTo()).toMatch(/^\/wallet\/lantern\/reward\?reward=[^&]+&from=\/home$/);
   });
 
   it('goes on to the next thing after "I\'ve left"', async () => {
@@ -381,7 +381,7 @@ describe('Home when nothing is on', () => {
     expect(screen.getByText('Reward ready')).toHaveStyle({ color: colors.pink });
     expect(screen.queryByTestId('home-reward')).toBeNull();
     await tap('home-first-reward');
-    expect(wentTo()).toBe('/wallet/lantern/reward?from=/home');
+    expect(wentTo()).toMatch(/^\/wallet\/lantern\/reward\?reward=[^&]+&from=\/home$/);
   });
 
   it('says what will show here when there is no row at all', async () => {

@@ -13,6 +13,7 @@ import {
   redeemedPush,
   sendMessage,
   undonePush,
+  undoneWords,
   visitPushes,
 } from './rules/inbox';
 import { attendWithVisit, eventScanOf, undoAttendance, type Attended } from './rules/communities';
@@ -246,9 +247,13 @@ export function undoAt(world: World, shift: Shift, visitId: string, now: number)
   const { loyalty, result } = staffUndoVisit(world.loyalty, people, shift, visitId, now);
   const visit =
     result.status === 'undone' ? loyalty.visits.find((v) => v.id === visitId) : undefined;
-  const inbox = visit
-    ? sharesUndonePushes(undonePush(world.inbox, visit, now), loyalty, visit.id, now)
-    : world.inbox;
+  const stood = new Set(world.loyalty.rewards.filter((r) => !r.voidedAt).map((r) => r.id));
+  const went = loyalty.rewards.filter((r) => r.voidedAt && stood.has(r.id));
+  let { inbox } = world;
+  if (visit) {
+    inbox = undonePush(inbox, { ...visit, took: undoneWords(visit.drinks) }, went, now);
+    inbox = sharesUndonePushes(inbox, loyalty, visit.id, went, now);
+  }
   // Being there goes with the visit; its event XP was reversed with the visit's.
   const communities = visit ? undoAttendance(world.communities, visit.id) : world.communities;
   return { patch: { loyalty, inbox, communities }, result };

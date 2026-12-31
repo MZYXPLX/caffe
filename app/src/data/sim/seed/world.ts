@@ -1,17 +1,15 @@
 // The world at its start: accounts, Ayesha's cards, the season's field, Hira at the counter.
 import { lahore, lahoreMoment } from '../../../lib/lahore';
-import {
-  AYESHA,
-  CITY_CAFES,
-  HINA,
-  HIRA,
-  HIRA_ADDED_MINUTES_AGO,
-  PAST_VISITS,
-  PEOPLE,
-} from '../../invented';
+import { AYESHA, HINA, HIRA, HIRA_ADDED_MINUTES_AGO, PAST_VISITS, PEOPLE } from '../../invented';
 import { registerDevice, signInAs } from '../rules/auth';
 import { startCounter } from '../rules/counter';
-import { cardInviteText, dueNotices, sendMessage, sendPush } from '../rules/inbox';
+import {
+  cardInviteText,
+  dueNotices,
+  rewardReadyWords,
+  sendMessage,
+  sendPush,
+} from '../rules/inbox';
 import {
   recordVisitCore,
   staffAddCustomer,
@@ -164,9 +162,7 @@ export function seedWorld(
       {
         userId: reward.userId,
         kind: 'reward',
-        title: `Reward ready at ${CITY_CAFES.find((c) => c.id === reward.cafeId)?.name ?? 'the café'}`,
-        body: `${reward.item} is waiting for you.`,
-        link: `/wallet/${reward.cafeId}/reward`,
+        ...rewardReadyWords(reward.cafeId, reward.item, reward.id),
         about: reward.id,
       },
       Date.parse(reward.earnedAt),
