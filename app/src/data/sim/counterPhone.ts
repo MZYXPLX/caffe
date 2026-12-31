@@ -73,6 +73,7 @@ function withEvent(world: World, shift: Shift, result: JsonObject, now: number):
         ? {
             id: double.eventId,
             title: double.title,
+            community_id: community.id,
             community_name: community.name,
             doubled_left: double.left,
           }
