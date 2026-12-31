@@ -496,13 +496,17 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     moving.current = false;
     surface.put(at);
   }, [at, surface]);
+  // What has been up stays laid out for the way back to it.
+  if (at !== BOX && subjectId) {
+    const up = at === PAGE ? { page: subjectId, asks: subjectId } : null;
+    const stays = readied(subjectId, { sheet: subjectId, ...up })(ready);
+    if (stays !== ready) setReady(stays);
+  }
   useEffect(() => {
     if (!subjectId || listUp) return;
     const later = (ms: number, more: Partial<Ready>) =>
       setTimeout(() => startTransition(() => setReady(readied(subjectId, more))), ms);
     const all = { sheet: subjectId, page: subjectId, asks: subjectId };
-    // What has been up stays laid out for the way back to it.
-    if (at !== BOX) setReady(readied(subjectId, at === PAGE ? all : { sheet: subjectId }));
     const timers =
       at === BOX
         ? [
