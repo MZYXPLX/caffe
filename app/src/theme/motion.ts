@@ -97,6 +97,55 @@ export const mapMotion = {
 /** The café sheet: past this share of the gap a slow release goes on to the next stop. */
 export const SHEET_GO_ON = 0.4;
 
+/**
+ * The box on the map, the café sheet and the full page as one surface (the owner's choice of 31 Dec 2026). In
+ * this one flow these numbers stand in for the sheet, page and camera springs. Shares are of the way between
+ * two stops, and a fade eases in and out over its share.
+ */
+export const cafeSurface = {
+  /** The surface itself. It lands on the full page without a bounce. */
+  spring: { response: 0.44, dampingRatio: 0.82 },
+  /** The lines come after it, one group after another. The first group is the lines that leave. */
+  lines: [
+    { response: 0.28, dampingRatio: 0.9 },
+    { response: 0.34, dampingRatio: 0.9 },
+    { response: 0.4, dampingRatio: 0.9 },
+    { response: 0.46, dampingRatio: 0.9 },
+    { response: 0.52, dampingRatio: 0.9 },
+  ],
+  /** The map runs ahead: 1 - (1 - share) to this power. */
+  mapLead: 2.4,
+  /** The map stands this much larger behind the full page, as its picture draws it. */
+  zoom: 1.4,
+  /** A line rises this far, in points, as it comes. */
+  lineRise: 12,
+  /** A finger moves this far, in points, before it pulls. */
+  slop: 6,
+  /** The speed of a pull is read over its last 60 ms; held still for 90 ms it has none. */
+  speedOver: 60,
+  heldFor: 90,
+  /** The most speed that is carried on, in points a second. */
+  topSpeed: 2000,
+  /** On a phone where the full page begins lower than the sheet, a pull to it is still this long. */
+  leastPull: 94,
+  toSheet: {
+    boxOut: [0, 0.45],
+    linesIn: [0.45, 0.95],
+  },
+  toPage: {
+    handleOut: [0, 0.35],
+    mapButtonsOut: [0, 0.3],
+    namesOut: [0.06, 0.3],
+    headerOut: [0.08, 0.35],
+    linesOut: [0.05, 0.5],
+    pictureIn: [0.3, 0.75],
+    toNight: [0.4, 1],
+    linesIn: [0.55, 1],
+    topBarIn: [0.65, 1],
+    footLineIn: [0.85, 1],
+  },
+} as const;
+
 /** The set moments (canvas Motion, "Punch moments" and "XP"). */
 export const moments = {
   /** A punch lands: each cup turns from coffee to empty pink. */
