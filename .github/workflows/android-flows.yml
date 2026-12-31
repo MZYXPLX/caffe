@@ -19,6 +19,9 @@ on:
       times:
         description: 'Run the flows above this many times, each on its own machine, to see whether they are steady (at most 15)'
         default: '1'
+      motion:
+        description: 'Movements to play and film, for example: pile opened (all plays all, empty skips it)'
+        default: ''
   pull_request:
     types: [labeled, synchronize, reopened]
 
@@ -67,6 +70,7 @@ jobs:
         env:
           FLOWS: ${{ inputs.flows }}
           BOARDS: ${{ inputs.boards }}
+          MOTION: ${{ inputs.motion }}
           TIMES: ${{ inputs.times }}
         # Unquoted on purpose: each word is one flow.
         run: |
@@ -217,6 +221,24 @@ jobs:
             node e2e/small-screens.mjs --font "$font" $BOARDS | tee "small-$font.txt"
             { echo "## Small screens, text size $font"; echo '```'; cat "small-$font.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           done
+      - name: Play the movements
+        if: matrix.motion
+        env:
+          MOTION: ${{ matrix.motion }}
+        # Unquoted on purpose: each word is a part of a movement's name.
+        run: |
+          node e2e/run.mjs --apk commotion-e2e.apk --install-only
+          node e2e/motion.mjs $MOTION | tee motion.txt
+          { echo '## Movements'; echo '```'; cat motion.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && matrix.motion }}
+        with:
+          name: movements
+          overwrite: true
+          path: e2e/.out/motion
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && matrix.flows }}
         with:
