@@ -247,7 +247,7 @@ export function ScanResult({
           color="pink"
           tabular
           testID="scan-card-line"
-          beside={2 * space[5]}
+          beside={2 * space[4]}
         >
           {cardLine(card)}
         </PartsText>
