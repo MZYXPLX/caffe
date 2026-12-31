@@ -101,7 +101,7 @@ Check-ins and notices go after 30 days, sent pushes and live messages after 3, v
 ## What this does not prove
 
 - **GitHub's machine is not Supabase's.** Database, gateway and callers share four processors there, without a phone network. The waits are good for comparing. How much a shared processor of Supabase gives for three hours on end is not on its pages.
-- The limits of the plans were read, not reached.
+- The limits of the plans were read, not reached, except the live messages of the free plan. The size of the pictures (220 KB) is a guess, and the traffic hangs on it.
 - The scene `tonight` still scans the guests of an event at the counter. It has to change with tickets (piece 5b).
 
 ## What would help next, in this order
