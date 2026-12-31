@@ -4,6 +4,7 @@
 import * as WebBrowser from 'expo-web-browser';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
+import { COMING_MS, openedOnce } from '../lib/overTheApp';
 import { space, tapTarget, typeScale } from '../theme';
 import { Text } from './ui';
 import { useLargeText, useTextScale } from './ui/textScale';
@@ -30,10 +31,15 @@ const WORDS = {
 const LEAD = 'agree to the';
 
 /** Over the app, so the person comes straight back; else in the phone's browser. */
-export const openLegal = (page: Page) =>
-  WebBrowser.openBrowserAsync(PAGES[page].url)
-    .catch(() => Linking.openURL(PAGES[page].url))
-    .catch(() => {});
+export const openLegal = openedOnce(
+  async (page: Page) => {
+    await WebBrowser.openBrowserAsync(PAGES[page].url)
+      .catch(() => Linking.openURL(PAGES[page].url))
+      .catch(() => {});
+  },
+  undefined,
+  COMING_MS,
+);
 
 export function LegalLine({ doing = 'continuing' }: { doing?: keyof typeof WORDS }) {
   // Under the sign-in buttons it is small text set as one paragraph (6.9): the links keep their

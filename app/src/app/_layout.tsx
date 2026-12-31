@@ -24,6 +24,7 @@ import { installCrashCatcher, setCrashRoute } from '../lib/crashLog';
 import { setReportScreen, startCrashReports } from '../lib/crashReports';
 import { AuthProvider } from '../lib/auth';
 import { clearOldPictures } from '../lib/oldPictures';
+import { openOnce } from '../lib/openOnce';
 import { CounterGate, CounterProvider } from '../lib/counterMode';
 import { colors } from '../theme/colors';
 import { fontAssets } from '../theme/fonts';
@@ -91,6 +92,7 @@ function App({ textScale }: { textScale: number }) {
               {/* Dev and staging: the way back from the counter phone to the preview page. */}
               <WithPreviewBar>
                 <Stack
+                  UNSTABLE_router={openOnce}
                   screenLayout={gateRootScreen}
                   screenOptions={{
                     headerShown: false,
