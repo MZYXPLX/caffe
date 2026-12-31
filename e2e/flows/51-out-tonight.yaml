@@ -87,7 +87,7 @@ appId: app.thecommotion.staging
     env:
       NAME: 'Hira Javed'
 - extendedWaitUntil:
-    visible: {id: near-line, text: '3 hangouts near you now\.'}
+    visible: {id: near-line, text: '4 hangouts near you now\.'}
     timeout: 15000
 - tapOn: {id: near-line}
 - extendedWaitUntil:
