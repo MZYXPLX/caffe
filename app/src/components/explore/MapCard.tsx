@@ -187,7 +187,9 @@ function MoreBelow({ style, children }: { style: StyleProp<ViewStyle>; children:
   const [{ room, top }, setPlace] = useState({ room: 0, top: 0 });
   const [words, setWords] = useState(0);
   const [offset, setOffset] = useState(0);
-  const more = room > 0 && words > room + 1;
+  // The empty room under the last line is nothing to scroll to.
+  const under = Number(StyleSheet.flatten(style)?.paddingBottom ?? 0);
+  const more = room > 0 && words - under > room + 1;
   return (
     <>
       <ScrollView

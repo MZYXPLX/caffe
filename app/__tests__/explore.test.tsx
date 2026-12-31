@@ -1014,7 +1014,8 @@ describe('a small phone, 360 by 640', () => {
     await renderExplore('5.6 Events on, one tonight', 360, 333);
     const box = () => card().getByTestId('map-card-scroll');
     await laid('map-card-scroll', 288, 180);
-    await fireEvent(box(), 'contentSizeChange', 288, 180);
+    // Its last button in view, and only the room under it not.
+    await fireEvent(box(), 'contentSizeChange', 288, 192);
     expect(card().queryByTestId('map-card-more')).toBeNull();
     await fireEvent(box(), 'contentSizeChange', 288, 240);
     expect(card().getByTestId('map-card-more')).toHaveStyle({ height: 135, top: 14 });
