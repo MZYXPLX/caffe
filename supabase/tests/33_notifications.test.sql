@@ -117,9 +117,8 @@ select pg_temp.rec(1, 2, -1);
 select is(pg_temp.news(1), 'punches | 2 punches at Notice Café 1 | 4 more for your reward. | card',
   'a scan is told, and its repeat is not');
 select pg_temp.keep('v2', pg_temp.rec(1, 5, 0));
-select is(pg_temp.news(1), 'punches | 5 punches at Notice Café 1 | Your card is full. A free drink is ready. | card'
-    || E'\nreward_ready | Your reward is ready at Notice Café 1 | 1 free drink. Get it at the counter. | reward',
-  'a full card and its reward');
+select is(pg_temp.news(1), 'reward_ready | Your reward is ready at Notice Café 1 | 5 punches filled your card. 1 free drink. Get it at the counter. | reward',
+  'a full card and its reward are one notice');
 select public.staff_redeem_reward('tok-33', pg_temp.pass(1, 1),
   (select r.id from public.rewards r where r.user_id = pg_temp.uid(1)));
 select is(pg_temp.news(1), 'reward_used | You used your reward at Notice Café 1 | 1 free drink. Your card is at 1 of 6. | card',

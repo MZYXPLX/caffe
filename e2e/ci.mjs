@@ -31,6 +31,7 @@ const SECONDS = {
   '52-a-shift': 270,
   '53-the-card': 158,
   '54-no-internet': 210,
+  '55-not-welcome': 226,
 };
 const USUAL = 150;
 /** Flow seconds one machine should have at most, while there are machines left to add. */

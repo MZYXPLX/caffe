@@ -94,15 +94,19 @@ export function counterNote(inbox: InboxPart, text: string, now: number): InboxP
 const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
 
 /** "A free drink" from "1 free drink". */
-const aReward = (item: string) => {
+export const aReward = (item: string) => {
   const name = rewardName(item);
   return `${/^[aeiou]/i.test(name) ? 'An' : 'A'} ${name}`;
 };
 
+const AT_COUNTER = 'Get it at the counter.';
+export const timesText = (n: number) => (n === 2 ? 'twice' : `${n} times`);
+export const rewardsEach = (item: string) => `${item} each. Get them at the counter.`;
+
 /** "Your reward is ready at Lantern", which opens it. */
 export const rewardReadyWords = (cafeId: string, item: string, rewardId: string) => ({
   title: `Your reward is ready at ${cafeName(cafeId)}`,
-  body: `${item}. Get it at the counter.`,
+  body: `${item}. ${AT_COUNTER}`,
   link: rewardHref(cafeId, rewardId),
 });
 
@@ -115,8 +119,8 @@ const withoutRewards = (inbox: InboxPart, rewardIds: readonly string[]): InboxPa
   ),
 });
 
-/** The pushes a recorded visit sends its customer (7.9): the punches, and one for each full card. */
-export function visitPushes(
+/** The one push of a recorded visit (7.9): the punches, or what is ready when they filled the card. */
+export function visitPush(
   inbox: InboxPart,
   visit: Pick<SimVisit, 'userId' | 'cafeId' | 'brandId' | 'drinks' | 'doubled' | 'rewardIds'>,
   punchesAfter: number,
@@ -125,35 +129,42 @@ export function visitPushes(
   const brand = brandById(visit.brandId);
   if (!brand) return inbox;
   const where = cafeName(visit.cafeId);
-  const full = visit.rewardIds.length > 0;
-  const left = brand.slots - punchesAfter;
-  const punches = punchesOf(visit);
-  let next = sendPush(
-    inbox,
-    {
-      userId: visit.userId,
-      kind: 'punch',
-      title: `${punches} ${punchWord(punches)} at ${where}`,
-      body: full
-        ? `Your card is full. ${aReward(brand.rewardItem)} is ready.`
-        : `${left} more for your reward.`,
-      link: cardHref(visit.cafeId),
-    },
-    now,
-  );
-  for (const rewardId of visit.rewardIds) {
-    next = sendPush(
-      next,
+  const count = visit.rewardIds.length;
+  const punches = `${punchesOf(visit)} ${punchWord(punchesOf(visit))}`;
+  if (!count) {
+    return sendPush(
+      inbox,
       {
         userId: visit.userId,
-        kind: 'reward',
-        ...rewardReadyWords(visit.cafeId, brand.rewardItem, rewardId),
-        about: rewardId,
+        kind: 'punch',
+        title: `${punches} at ${where}`,
+        body: `${brand.slots - punchesAfter} more for your reward.`,
+        link: cardHref(visit.cafeId),
       },
       now,
     );
   }
-  return next;
+  const filled = `${punches} filled your card`;
+  return sendPush(
+    inbox,
+    {
+      userId: visit.userId,
+      kind: 'reward',
+      ...(count === 1
+        ? {
+            title: `Your reward is ready at ${where}`,
+            body: `${filled}. ${brand.rewardItem}. ${AT_COUNTER}`,
+            link: rewardHref(visit.cafeId, visit.rewardIds[0]!),
+          }
+        : {
+            title: `Your ${count} rewards are ready at ${where}`,
+            body: `${filled} ${timesText(count)}. ${rewardsEach(brand.rewardItem)}`,
+            link: rewardHref(visit.cafeId),
+          }),
+      about: visit.rewardIds[0],
+    },
+    now,
+  );
 }
 
 /** The push when a barista uses a reward. */

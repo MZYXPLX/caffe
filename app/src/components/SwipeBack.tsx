@@ -23,6 +23,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { handOverSpring, springConfig } from '../lib/motion';
 import { useReduceMotion } from '../lib/useReduceMotion';
 import { FLICK_SPEED } from '../theme/motion';
+import { Afresh } from './Afresh';
 import { TrackScreen } from './states';
 
 /** How far from the edge a swipe may start. */
@@ -174,7 +175,9 @@ export function WithSwipeBack({ route, navigation, children }: LayoutProps): Rea
 /** The `screenLayout` of a stack inside a tab. */
 export const tabPage = ({ route, navigation, children }: LayoutProps) => (
   <WithSwipeBack route={route} navigation={navigation}>
-    <TrackScreen navigation={navigation}>{children}</TrackScreen>
+    <TrackScreen navigation={navigation}>
+      <Afresh>{children}</Afresh>
+    </TrackScreen>
   </WithSwipeBack>
 );
 
