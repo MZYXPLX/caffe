@@ -26,6 +26,8 @@ import type {
   Home,
   Place,
   RedeemPass,
+  RewardDigits,
+  RewardEnd,
   Wallet,
 } from '../types';
 import { liveAccount } from './account';
@@ -218,9 +220,16 @@ const once = <T extends { id: string }>(list: readonly T[]): T[] => [
   ...new Map(list.map((item) => [item.id, item])).values(),
 ];
 
-/** The person's cards and all that is on them: three requests side by side. */
-async function walletRows(db: TypedSupabaseClient, userId: string): Promise<WalletRows> {
-  const [cards, earned, visits] = await Promise.all([
+/**
+ * The person's cards and all that is on them: three requests side by side, and a fourth for who gave the punches
+ * where the history shows (10.3).
+ */
+async function walletRows(
+  db: TypedSupabaseClient,
+  userId: string,
+  { names = false } = {},
+): Promise<WalletRows> {
+  const [cards, earned, visits, baristas] = await Promise.all([
     db.from('cards').select(`${CARD_COLUMNS}, ${WITH_BRAND}`).eq('user_id', userId).then(rows),
     db
       .from('rewards')
@@ -237,6 +246,8 @@ async function walletRows(db: TypedSupabaseClient, userId: string): Promise<Wall
       .order('created_at', { ascending: false })
       .limit(HISTORY_LIMIT)
       .then(rows),
+    // Without the names a card is still whole: it does not fail for them.
+    names ? db.rpc('my_visit_baristas').then(({ data }) => data ?? []) : [],
   ]);
   const rewards = earned.filter((reward) => !reward.redeemed_at);
   // The person may not read a brand with no live café any more: its card is left out.
@@ -244,6 +255,8 @@ async function walletRows(db: TypedSupabaseClient, userId: string): Promise<Wall
   return {
     cards,
     rewards,
+    used: earned.filter((reward) => reward.redeemed_at),
+    baristas,
     brands,
     cafes: once(brands.flatMap((brand) => brand.cafes)),
     visits,
@@ -324,6 +337,15 @@ async function checkInVisit(
   visit: VisitRow,
   place: { cafe: CafeRow; brand: BrandRow },
 ): Promise<CheckInVisit> {
+  // The barista's name is asked for with the rest and taken if it is there by then: the punches
+  // land without waiting for it.
+  const barista = { name: null as string | null };
+  db.rpc('my_visit_baristas').then(
+    ({ data }) => {
+      barista.name = data?.find((b) => b.visit_id === visit.id)?.given_by ?? null;
+    },
+    () => {},
+  );
   const [card, ledger, xp, board] = await Promise.all([
     cardAt(db, userId, place.brand.id),
     db
@@ -357,6 +379,7 @@ async function checkInVisit(
     visit,
     ...place,
     card,
+    by: barista.name,
     ledger: rows(ledger),
     xp: xpRows,
     seasonTotal,
@@ -487,8 +510,13 @@ async function livePass(cafeId: string): Promise<CheckInPass | null> {
 }
 
 /** The person's card at a café's brand, with whether they hold one there at all. */
-async function cardAtCafe(db: TypedSupabaseClient, userId: string, cafeId: string) {
-  const held = await walletRows(db, userId);
+async function cardAtCafe(
+  db: TypedSupabaseClient,
+  userId: string,
+  cafeId: string,
+  also?: { names: boolean },
+) {
+  const held = await walletRows(db, userId, also);
   const brandId = held.cafes.find((cafe) => cafe.id === cafeId)?.brand_id;
   return brandId ? walletCardOf(brandId, held, new Date()) : null;
 }
@@ -506,6 +534,34 @@ async function liveRedeemPass(cafeId: string, rewardId: string): Promise<RedeemP
   if (!card || !reward || !device) return null;
   // The check-in pass's text: staff_redeem_reward verifies it the same way.
   return { card, reward, codeFor: (window) => passPayload(device.id, device.secret, window) };
+}
+
+/** The server's words for the digits of a reward (my_reward_digits). */
+/** A reward that was redeemed or taken back, with when. */
+async function rewardEnd(rewardId: string): Promise<RewardEnd | null> {
+  const db = client();
+  const userId = db && (await signedInUser(db));
+  if (!db || !userId || !UUID.test(rewardId)) return null;
+  const { data, error } = await db
+    .from('rewards')
+    .select('redeemed_at, voided_at')
+    .eq('id', rewardId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (data?.redeemed_at) return { how: 'used', at: data.redeemed_at };
+  return data?.voided_at ? { how: 'takenBack', at: data.voided_at } : null;
+}
+
+function rewardDigitsOf(data: unknown): RewardDigits | null {
+  const {
+    digits,
+    good_for: goodFor,
+    ask_again_in: askAgainIn,
+  } = (data ?? {}) as Record<string, unknown>;
+  return typeof digits === 'string' && typeof goodFor === 'number' && typeof askAgainIn === 'number'
+    ? { digits, goodFor, askAgainIn }
+    : null;
 }
 
 async function liveCardCheckIn(cafeId: string): Promise<Cafe | null> {
@@ -642,22 +698,28 @@ export const liveSource: DataSource = {
       },
     ),
 
+  async rewardDigits(rewardId) {
+    const db = client();
+    const userId = db && (await signedInUser(db));
+    const device = userId && UUID.test(rewardId) ? await thisDevice(db, userId) : null;
+    if (!db || !device) return null;
+    const { data, error } = await db.rpc('my_reward_digits', {
+      p_reward_id: rewardId,
+      p_device_id: device.id,
+    });
+    if (error) throw error;
+    return rewardDigitsOf(data);
+  },
+
+  rewardEnd,
+
   watchRedeem(_cafeId, rewardId) {
     let done = false;
     return every(async (stopped) => {
-      const db = client();
-      const userId = db && (await signedInUser(db));
-      if (done || !db || !userId || !UUID.test(rewardId)) return;
-      const reward = await db
-        .from('rewards')
-        .select('redeemed_at')
-        .eq('id', rewardId)
-        .eq('user_id', userId)
-        .maybeSingle();
-      if (reward.error) throw reward.error;
-      if (!reward.data?.redeemed_at || stopped()) return;
+      // Taken back counts too: the counter would refuse the code that shows.
+      if (done || !(await rewardEnd(rewardId)) || stopped()) return;
       done = true;
-      // The card reads again without it, and the screen goes back.
+      // The card reads again without it, and the screen says what became of it.
       changed();
     });
   },
@@ -666,7 +728,8 @@ export const liveSource: DataSource = {
     const db = client();
     const userId = db && (await signedInUser(db));
     if (!db || !userId) return null;
-    return walletOf(await walletRows(db, userId), new Date());
+    // The page of a card opens from this one's copy, with its history.
+    return walletOf(await walletRows(db, userId, { names: true }), new Date());
   },
 
   async home() {
@@ -714,7 +777,9 @@ export const liveSource: DataSource = {
   async walletCard(cafeId) {
     const db = client();
     const userId = db && (await signedInUser(db));
-    return db && userId && UUID.test(cafeId) ? cardAtCafe(db, userId, cafeId) : null;
+    return db && userId && UUID.test(cafeId)
+      ? cardAtCafe(db, userId, cafeId, { names: true })
+      : null;
   },
 
   watch(topics, onChange) {

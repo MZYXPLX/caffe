@@ -2,9 +2,11 @@
 import type { Explore, FriendAtCafe, HomeEvent, MapCafe } from '../../data';
 import { atCafe, atTheDoor, hangoutOf, isSeen, untilText } from '../../lib/beingHere';
 import { hoursLine, hoursStatus, rankText, walkText } from '../../lib/cafe';
+import { EVENT_TICKETS } from '../../lib/eventTickets';
 import { lastFirst, type HomeFirst } from '../../lib/homeFirst';
 import { hutTone, rewardReady } from '../../lib/map/cafes';
 import { daysBetween } from '../../lib/dates';
+import { lahore } from '../../lib/lahore';
 import { timeRange } from '../communities/format';
 import type { BeingHere } from '../checkIn/useBeingHere';
 import { FirstDay } from './FirstDay';
@@ -16,7 +18,7 @@ import type { HomeLinks } from './links';
 export function tonightWord(event: Pick<HomeEvent, 'startsAt'>, now: Date): string {
   const start = new Date(event.startsAt);
   if (start <= now || daysBetween(now, start) < 0) return 'on now';
-  return start.getHours() >= 17 ? 'tonight' : 'today';
+  return lahore(start).hour >= 17 ? 'tonight' : 'today';
 }
 
 export function First({
@@ -115,13 +117,21 @@ export function First({
           community={event.community}
           title={title}
           label={`${title}, ${event.community.name}, at ${event.cafe.name}, ${when}. ${
-            event.hosting ? 'Opens your event' : 'Opens your ticket'
+            event.hosting
+              ? 'Opens your event'
+              : EVENT_TICKETS
+                ? 'Opens your ticket'
+                : 'Opens the event'
           }`}
           onPress={() => links.event(event)}
           testID="home-first-event"
         >
           <SceneLine parts={[event.cafe.shortName, when]} />
-          <SceneAction words={event.hosting ? 'Open your event' : 'Open my ticket'} />
+          <SceneAction
+            words={
+              event.hosting ? 'Open your event' : EVENT_TICKETS ? 'Open my ticket' : 'See the event'
+            }
+          />
         </HomeScene>
       );
     }
@@ -138,7 +148,7 @@ export function First({
           rewardReady
           title={title}
           label={`${spoken(title, 'reward ready', walk)}. Opens the reward`}
-          onPress={() => links.reward(reward.cafe.id)}
+          onPress={() => links.reward(reward.cafe.id, reward.id)}
           testID="home-first-reward"
         >
           <SceneLine pink="Reward ready" parts={[walk]} />

@@ -163,7 +163,7 @@ export function HangoutsTabView({
           </ScrollView>
         ) : null}
 
-        <View style={[styles.body, gutter]}>
+        <View style={[styles.body, gutter, failed ? styles.fills : null]}>
           {/* Nothing of an empty copy shows, so no line says how old it is, here or under the screen. */}
           <SavedLine loaded={failed ? NOTHING_READ : loaded} what="hangouts" />
           {failed ? <ReadFailed needs={old ? 'Hangouts need' : undefined} plain={old} /> : null}
@@ -242,7 +242,7 @@ export function HangoutsTabView({
 
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingBottom: space[8] },
+  content: { flexGrow: 1, paddingBottom: space[8] },
   topBar: {
     minHeight: tapTarget.regular,
     flexDirection: 'row',
@@ -259,6 +259,8 @@ export const styles = StyleSheet.create({
   },
   chips: { gap: space[2], paddingTop: space[3] },
   body: { marginTop: 28, gap: 28 },
+  // Nothing but the words that it did not load (18.6, 18.9).
+  fills: { flexGrow: 1 },
   group: { gap: space[1] },
   note: {
     gap: 14,

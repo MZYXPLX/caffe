@@ -29,7 +29,7 @@ expected as (
       'counter_staff', 'counter_turn_off', 'counter_unlock', 'event_page', 'explore_cafes', 'explore_map',
       'is_admin', 'is_owner_at', 'is_staff_at', 'is_test_database', 'ranked_cafes', 'search_cafes', 'sign_in_options',
       'staff_cafe_ids', 'staff_record_visit', 'staff_record_visit', 'staff_redeem_reward',
-      'staff_scan', 'staff_undo_visit', 'use_counter_code'
+      'staff_scan', 'staff_scan_digits', 'staff_undo_visit', 'use_counter_code'
     ] as anon_calls,
     array[
       'commotion-chat-clean', 'commotion-community-pictures', 'commotion-daily-cafe-scores', 'commotion-daily-close-seasons',
@@ -37,7 +37,7 @@ expected as (
       'commotion-daily-find-flags',
       'commotion-daily-old-check-ins', 'commotion-daily-old-notifications', 'commotion-daily-open-month',
       'commotion-daily-rewards-ending', 'commotion-daily-season-ending', 'commotion-pushes',
-      'commotion-quarter-hour', 'commotion-share-flags', 'hangouts-cleanup', 'paid-events',
+      'commotion-quarter-hour', 'commotion-reward-digits', 'commotion-share-flags', 'hangouts-cleanup', 'paid-events',
       'paid-events-forget', 'verification-cleanup'
     ] as cron_jobs,
     array['chat-photos', 'community-pictures', 'payment-proofs', 'person-photos', 'verification-pictures',

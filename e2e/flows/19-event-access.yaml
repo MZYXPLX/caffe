@@ -22,11 +22,10 @@ appId: app.thecommotion.staging
     visible: {id: event-locked}
     timeout: 15000
 # Verified while it is open: the whole event shows.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'A verified woman'
+      PARTS: 'verification'
 - tapOn: 'A verified woman'
 - runFlow: common/back.yaml
 - extendedWaitUntil:
@@ -42,11 +41,13 @@ appId: app.thecommotion.staging
 # A place taken before: kept, and what it needs.
 - openLink: caffe://preview?board=A3
 - extendedWaitUntil:
-    visible: {id: locked-place}
+    visible: {id: locked-verify}
     timeout: 60000
-- assertVisible: 'You have a place.*'
+# Under the day and the area, so below the fold on a small phone.
 - scrollUntilVisible:
     element: {id: locked-cancel}
+- assertVisible: {id: locked-place}
+- assertVisible: 'You have a place.*'
 # A women-only event: its label for a woman, and nothing of it for anybody else.
 - openLink: caffe://preview?board=A8
 - extendedWaitUntil:
@@ -74,20 +75,18 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: event-page}
     timeout: 15000
-- scrollUntilVisible:
-    element: 'Give the place back'
-- tapOn: 'Give the place back'
+- tapOn: {id: event-give}
 - extendedWaitUntil:
     visible: 'Walk in'
     timeout: 15000
-# The organiser hears who is coming, and the notice opens the event.
+# The organiser hears who is coming, and the notice opens their own page of the event.
 - openLink: caffe://preview?board=A13
 - extendedWaitUntil:
     visible: '.*Hira is walking in.*'
     timeout: 60000
 - tapOn: '.*Hira is walking in.*'
 - extendedWaitUntil:
-    visible: {id: event-page}
+    visible: {id: manage-event}
     timeout: 15000
 # The counter while the event is on: somebody who is not verified is scanned as anybody is, with no word of
 # that or of the event.

@@ -2,6 +2,7 @@
 // the Events filter on the map, 5.6 to 5.8). Every community, person and event here is made up.
 // Days count from the world's today (0 is today); times are minutes after midnight.
 import { monthName } from '../../lib/dates';
+import { lahore, lahoreMidnight } from '../../lib/lahore';
 import type { MapEvent } from '../types';
 import { groveCoffee, juniper, lantern, oakline } from './cafes';
 import { at } from './places';
@@ -40,6 +41,8 @@ export const COMMUNITY_PEOPLE: Record<string, string> = {
   'p:noor': 'Noor Fatima',
   'p:danish': 'Danish Akhtar',
   'p:sadia': 'Sadia Anwar',
+  'p:haris': 'Haris Javed',
+  'p:mahnoor': 'Mahnoor Khan',
 };
 
 /** Events of Margin Notes the invented people came to before the world began (13.10). */
@@ -188,6 +191,8 @@ export type EventPlan = {
   /** Off for an event for women, unless it says otherwise. */
   walkIns?: boolean;
   perk?: 'none' | 'double_punch';
+  /** The events of one repeating run share it. */
+  run?: { id: string; repeat: 'weekly' | 'monthly' };
   /** Scanned in before the world began: past events (12.13, "22 attended"). */
   attended?: number;
   note?: string;
@@ -197,9 +202,9 @@ export type EventPlan = {
 export function planDay(day: EventPlan['day'], start: Date): number {
   if (typeof day === 'number') return day;
   for (let d = day.from; d <= (day.upTo ?? day.from + 62); d++) {
-    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + d);
-    if (date.getDay() !== day.weekday) continue;
-    if (day.firstOfMonth && date.getDate() > 7) continue;
+    const at = lahore(lahoreMidnight(start, d));
+    if (at.day !== day.weekday) continue;
+    if (day.firstOfMonth && at.date > 7) continue;
     return d;
   }
   return day.otherwise ?? day.from;
@@ -227,6 +232,15 @@ export const WOMENS_READING_EVENT = 'womens-reading';
 /** Margin Notes' request Juniper has not answered (13.6, 14.3, 17.1). */
 export const BOOK_SWAP_EVENT = 'book-swap';
 
+// Events at Fernhouse, which has no punch card: nobody was asked, so each was live as it was posted.
+const FERNHOUSE = 'fernhouse';
+/** Tonight at Fernhouse. Its title has the café's name in it: somebody not verified never reads it. */
+export const NIGHT_SKETCH_EVENT = 'night-sketch-tonight';
+/** Margin Notes' own at Fernhouse: "Posted" in its hosts' list (13.6). */
+export const GARDEN_EVENT = 'garden-hour';
+/** For women, at Fernhouse. */
+export const WOMENS_DRAWING_EVENT = 'womens-drawing';
+
 /** Margin Notes tonight: 14 of 20 going with the customer, double punch at Juniper. */
 const marginNotesTonight: EventPlan = {
   id: MARGIN_NOTES_EVENT,
@@ -236,7 +250,7 @@ const marginNotesTonight: EventPlan = {
   day: 0,
   starts: at(21),
   ends: at(23),
-  // With Ayesha, Zara, Omar, Fatima and Saad: 14.
+  // With Ayesha, Fatima, Saad, Haris and Mahnoor: 14. Zara and Omar run it, so they take no place.
   going: 9,
   capacity: 20,
   perk: 'double_punch',
@@ -338,6 +352,60 @@ export const WORLD_EVENTS: EventPlan[] = [
     capacity: 20,
     status: 'declined',
   },
+  {
+    id: NIGHT_SKETCH_EVENT,
+    cafeId: FERNHOUSE,
+    community: ref('night-sketch'),
+    title: 'Drawing the garden at Fernhouse',
+    // After Margin Notes, so that one stays the next to start tonight.
+    day: 0,
+    starts: at(21, 30),
+    ends: at(23),
+    going: 6,
+    capacity: 15,
+    description:
+      'Bring a sketchbook. We draw the garden by its lamps, and nobody has to show a page.',
+  },
+  {
+    id: WOMENS_DRAWING_EVENT,
+    cafeId: FERNHOUSE,
+    community: ref('night-sketch'),
+    title: "Women's drawing evening",
+    day: 5,
+    starts: at(17),
+    ends: at(19),
+    going: 7,
+    capacity: 14,
+    audience: 'women',
+    approval: false,
+    description: 'An evening of drawing for women. Paper and pencils are there.',
+  },
+  {
+    id: GARDEN_EVENT,
+    cafeId: FERNHOUSE,
+    community: ref(MARGIN_NOTES),
+    title: 'An hour in the garden',
+    day: 10,
+    starts: at(16),
+    ends: at(18),
+    going: 3,
+    capacity: 12,
+    description:
+      "Bring whatever you're reading. One quiet hour under the trees, then we talk about it.",
+  },
+  ...[1, 2, 3, 4].map((n): EventPlan => ({
+    id: `garden-writing-${n}`,
+    cafeId: FERNHOUSE,
+    community: ref('second-draft'),
+    title: 'Pages by hand',
+    day: 6 + (n - 1) * 7,
+    starts: at(13),
+    ends: at(14, 30),
+    going: n === 1 ? 4 : 0,
+    capacity: 12,
+    run: { id: 'garden-writing', repeat: 'weekly' },
+    description: 'An hour of writing by hand, then tea.',
+  })),
   // Past events: how many came, never who.
   {
     id: 'margin-notes-past-1',

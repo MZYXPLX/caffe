@@ -7,6 +7,7 @@ import { signInAs } from '../src/data/sim/rules/auth';
 import { forgetWorldForTests, resetWorld, updateWorld } from '../src/data/sim/store';
 import { DAY_MS, HOUR_MS } from '../src/data/sim/time';
 import type { CheckInResult } from '../src/data/types/checkIn';
+import { lahore } from '../src/lib/lahore';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
 
@@ -142,7 +143,7 @@ describe('a review at a café without a punch card', () => {
     const mine = (await simSource.reviews.cafeReviews(FERN, 'recent'))!.reviews[0]!;
     expect(mine).toMatchObject({ mine: true, checkedIn: true });
     // Only the day: noon, by the phone's clock.
-    expect(new Date(mine.visitedAt).getHours()).toBe(12);
+    expect(lahore(new Date(mine.visitedAt)).hour).toBe(12);
     later(31 * DAY_MS);
     expect(await access(FERN)).toMatchObject({ kind: 'noVisit', needs: 'checkIn' });
   });

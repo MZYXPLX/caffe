@@ -3,6 +3,7 @@
 // they depend on: when the world changes (a scan, the clock, where the customer stands), they
 // read again and the screen updates.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { dataSource } from './active';
 import { useNext } from './early';
@@ -19,6 +20,7 @@ import type {
   ListScope,
   RankedCafes,
   RedeemPass,
+  RewardEnd,
   Wallet,
   WalletCard,
 } from './types';
@@ -83,6 +85,7 @@ export type {
   PunchCard,
   ReadyReward,
   RedeemPass,
+  RewardEnd,
   Season,
   SeasonPeople,
   SeasonChallenges,
@@ -116,6 +119,8 @@ export * from './types/account';
 export * from './types/roleLinks';
 export * from './types/notifications';
 export * from './useAccount';
+export * from './useNoticeSubjects';
+export * from './useNoticeChats';
 export * from './types/people';
 export * from './usePeople';
 export * from './types/verification';
@@ -294,6 +299,69 @@ export function useRedeemPass(
     [cafeId, rewardId],
   );
   return useData(load, ['account', 'cards', 'clock']);
+}
+
+/** No digits came: ask again after this long, and at once when the internet is back. */
+const DIGITS_RETRY_MS = 15_000;
+
+/**
+ * The digits of a reward to read out while its code shows (10.5). They change before they end; null while
+ * there are none, as without internet.
+ */
+export function useRewardDigits(rewardId: string | undefined, watching: boolean): string | null {
+  const [digits, setDigits] = useState<string | null>(null);
+  useEffect(() => {
+    if (!rewardId || !watching) return;
+    let active = true;
+    let again: ReturnType<typeof setTimeout> | undefined;
+    let end: ReturnType<typeof setTimeout> | undefined;
+    const ask = async () => {
+      clearTimeout(again);
+      const got = await dataSource()
+        .rewardDigits(rewardId)
+        .catch(() => null);
+      if (!active) return;
+      if (got) {
+        setDigits(got.digits);
+        clearTimeout(end);
+        end = setTimeout(() => setDigits(null), got.goodFor * 1000);
+      }
+      clearTimeout(again);
+      // Digits that are known stay until they end, also when asking again fails.
+      // 0 is less than a second, in which the server still gives the same ones.
+      again = setTimeout(
+        () => void ask(),
+        got ? Math.max(got.askAgainIn, 1) * 1000 : DIGITS_RETRY_MS,
+      );
+    };
+    void ask();
+    const stopBack = onBackOnline(() => void ask());
+    // The phone was away: its timers stood still, and the digits did not.
+    const front = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void ask();
+    });
+    return () => {
+      active = false;
+      clearTimeout(again);
+      clearTimeout(end);
+      stopBack();
+      front.remove();
+      setDigits(null);
+    };
+  }, [rewardId, watching]);
+  return digits;
+}
+
+/**
+ * What became of a reward that has left the card. The server is asked now: a kept copy of the card, or one read
+ * before the counter did anything, cannot say.
+ */
+export function useRewardEnd(rewardId: string | undefined): Loaded<RewardEnd | null> {
+  const load = useCallback(
+    () => (rewardId ? dataSource().rewardEnd(rewardId) : Promise.resolve(null)),
+    [rewardId],
+  );
+  return useData(load, ['account', 'cards']);
 }
 
 /** While a reward's code shows: the counter may redeem it. */

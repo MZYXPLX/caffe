@@ -57,9 +57,10 @@ select results_eq($$ select jobname::text, schedule::text, active from cron.job 
     ('commotion-daily-find-check-in-flags', '51 19 * * *', true), ('commotion-daily-find-flags', '33 19 * * *', true),
     ('commotion-daily-old-check-ins', '48 19 * * *', true),
     ('commotion-daily-old-notifications', '24 19 * * *', true), ('commotion-daily-open-month', '18 19 * * *', true),
-    ('commotion-daily-rewards-ending', '27 19 * * *', true), ('commotion-daily-season-ending', '30 19 * * *', true),
+    ('commotion-daily-rewards-ending', '0 7 * * *', true), ('commotion-daily-season-ending', '30 19 * * *', true),
     ('commotion-pushes', '* * * * *', true),
-    ('commotion-quarter-hour', '*/15 * * * *', true), ('commotion-share-flags', '42 19 * * *', true) $$,
+    ('commotion-quarter-hour', '*/15 * * * *', true), ('commotion-reward-digits', '*/10 * * * *', true),
+    ('commotion-share-flags', '42 19 * * *', true) $$,
   'one schedule of each name');
 
 -- A reward that ends --------------------------------------------------------------------------
@@ -81,7 +82,7 @@ insert into public.notifications (user_id, kind, title, body, source_key, create
 
 select is(pg_temp.daily(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending, season_ending, find_flags, erase_accounts, erase_files, old_check_ins, find_check_in_flags',
   'every step of the daily job goes well');
-select is(pg_temp.news(1), 'reward_ending | Your reward at Job Café ends in 7 days | 1 free drink. Redeem at the counter. | reward',
+select is(pg_temp.news(1), 'reward_ending | Your reward at Job Café ends in 7 days | 1 free drink. Get it at the counter. | reward',
   'a reward that ends in 7 days');
 select is((select x.target ->> 'cafeId' from public.notifications x where x.user_id = pg_temp.uid(1)),
   pg_temp.id('c1', 1)::text, 'it opens the reward at its café');
@@ -169,7 +170,7 @@ delete from public.notifications;
 
 select is(pg_temp.quarter(), 'all well', 'the 15-minute job goes well');
 select is(pg_temp.news(1), 'event | Job Readers at Job Café, '
-    || split_part(private.when_text(now() + interval '3 hours'), ', ', 2) || ' | Show your code at the counter. | event',
+    || split_part(private.when_text(now() + interval '3 hours'), ', ', 2) || ' | You have a place at Job event 1. | event',
   'a reminder 3 hours before');
 select is((select x.target ->> 'eventId' from public.notifications x where x.user_id = pg_temp.uid(1)),
   pg_temp.id('e1', 1)::text, 'it opens the event');
@@ -184,7 +185,7 @@ select is(pg_temp.news(10), 'nothing', 'not for who got a place in the last 3 ho
 select is((select status::text from public.events where id = pg_temp.id('e1', 5)), 'lapsed', 'a request unanswered for 48 hours lapses');
 select is((select status from public.event_requests where event_id = pg_temp.id('e1', 5)), 'lapsed', 'so does its row');
 select is((select status::text from public.events where id = pg_temp.id('e1', 6)), 'requested', 'one still in time does not');
-select is(pg_temp.news(12), (select string_agg('community | The request for ' || t
+select is(pg_temp.news(12), (select string_agg('organiser | The request for ' || t
     || ' has lapsed | Job Café did not answer in time. Try another time or another café. | organiser', E'\n' order by t)
     from unnest(array['Job event 5', 'Job event 8', 'Job series']) t),
   'the organiser is told once per request, a repeating one once, and not of one that lapsed days ago');

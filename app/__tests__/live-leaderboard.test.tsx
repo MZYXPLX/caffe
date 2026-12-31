@@ -20,6 +20,7 @@ import {
   type CommunityBoardJson,
   type PastJson,
 } from '../src/data/live/leaderboard';
+import { lahoreMoment } from '../src/lib/lahore';
 
 // The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
 jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
@@ -235,7 +236,7 @@ describe('People (11.1)', () => {
     ]);
     expect(screen.getByText('November season')).toBeOnTheScreen();
     expect(screen.getByTestId('season-you')).toBeOnTheScreen();
-    expect(noSeasonYet(new Date(2026, 11, 22, 10), '2026-11')).toMatchObject({
+    expect(noSeasonYet(new Date(lahoreMoment(2026, 11, 22, 10)), '2026-11')).toMatchObject({
       id: '2026-11',
       month: 'November',
       daysLeft: 0,
@@ -288,7 +289,7 @@ describe('People (11.1)', () => {
     await show(<LeaderboardScreen />);
     expect(screen.getByText(NOBODY)).toBeOnTheScreen();
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(noSeasonYet(new Date(2026, 11, 22, 10))).toMatchObject({
+    expect(noSeasonYet(new Date(lahoreMoment(2026, 11, 22, 10)))).toMatchObject({
       id: '2026-12',
       month: 'December',
       daysLeft: 9,
@@ -461,7 +462,7 @@ describe('Home', () => {
   it('has the person’s place from the same board', async () => {
     expect((await dataSource().home())!.season).toEqual({
       city: 'Lahore',
-      endsAt: new Date(2026, 11, 31, 23, 59).toISOString(),
+      endsAt: new Date(lahoreMoment(2026, 11, 31, 23, 59)).toISOString(),
       checkedIn: false,
       standing: { rank: 47, xp: 530, ahead: { rank: 46, xp: 10 } },
     });

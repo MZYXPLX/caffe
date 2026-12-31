@@ -1,237 +1,239 @@
-// Wallet, all punch cards (canvas 8a): the cards in the board's order, each with its cups and what
-// it gives, and a line that points to the leaderboard for the XP the same visits earned.
+// All punch cards (10.1, 10.6; without internet 18.4). One thing stands on the street in warm light: the reward
+// that comes first, or with none the card closest to one. Under it the other rewards, then a row for each card.
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { Loaded, Wallet, WalletCard } from '../../data';
-import { brandAreas, cardFace, cardRule, expiryNotice, walletSummary } from '../../lib/wallet';
-import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import type { Loaded, MapCafe, Wallet } from '../../data';
+import {
+  brandAreas,
+  cardRule,
+  rewardTitle,
+  type PlacedCard,
+  type WaitingReward,
+} from '../../lib/wallet';
+import { screenGutter, space } from '../../theme';
+import { rewardLine } from '../checkIn/CardCount';
+import { HomeScene } from '../home/HomeScene';
 import { BlockTop } from '../map/BlockTop';
-import { WalletOutline, WalletSummaryOutline } from '../outlines/wallet';
+import { WalletOutline } from '../outlines/wallet';
 import { ScreenScroll } from '../ScreenScroll';
 import { MyCodeButton, ReadFailed, SavedLine, useOffline } from '../states';
-import { CafeIcon } from '../ui/CafeIcon';
-import {
-  Arrive,
-  Body,
-  Heading,
-  Label,
-  MiniPunchRow,
-  PressableScale,
-  spokenCount,
-  Text,
-  TopBar,
-} from '../ui';
-import { ExpiryLine } from './parts';
+import { Arrive, Body, Heading, MiniPunchRow, spokenCount, Text } from '../ui';
+import { SignInForCards, useSignedOut } from './NoCard';
+import { BackArrow } from './parts';
+import { CardRow, RewardRow, rewardState, whereText } from './rows';
 import { WalletEmpty } from './WalletEmpty';
-
-/** Above the cards, under the count: the board's own words. */
-/** The café on each card, as board 10.1 draws it. */
-export const CARD_HUT = 56;
 
 export const PUNCHES_STAY = 'Punches stay with the café that gave them.';
 
 export function WalletList({
   loaded,
+  rewards,
   cards,
+  nearest,
+  settled,
+  clock,
   now,
-  onOpen,
-  onLeaderboard,
+  onReward,
+  onCard,
+  onCafe,
   onFindCafe,
   onBack,
 }: {
   loaded: Loaded<Wallet | null>;
-  /** The cards in Wallet's order, with only their ready rewards. */
-  cards: WalletCard[];
+  /** In order (lib/wallet `waitingRewards`). */
+  rewards: readonly WaitingReward[];
+  /** In order (lib/wallet `sortCards`). */
+  cards: readonly PlacedCard[];
+  /** With no card yet (10.2): the nearest café with one, or the best ranked; null while none is known. */
+  nearest: MapCafe | null;
+  /** What stands first will not change by itself any more. */
+  settled: boolean;
+  /** Minutes after midnight, for that café's hours. */
+  clock: number;
   now: Date;
-  onOpen: (card: WalletCard) => void;
-  onLeaderboard?: () => void;
-  /** No cards yet (board 10.2): to the map, nearest café in focus. */
-  onFindCafe?: () => void;
-  /** It opens as a page from the ticket (10.1). */
+  onReward: (one: WaitingReward) => void;
+  onCard: (card: PlacedCard) => void;
+  onCafe: (cafe: MapCafe) => void;
+  /** With no café to name: to the map. */
+  onFindCafe: () => void;
   onBack: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const offline = useOffline();
+  const signedOut = useSignedOut();
+  const ready = loaded.status === 'ready';
+  const savedAt = ready ? (loaded.asOf ?? loaded.savedAt ?? null) : null;
+  const [first, ...others] = rewards;
+  // What stands on the street is not said twice, as on Home; a reward is another thing than its card.
+  const onStreet = first ? null : (cards[0] ?? null);
+  const rows = onStreet ? cards.slice(1) : cards;
+  const waits = loaded.status === 'loading' || (ready && !settled);
 
   return (
     <ScreenScroll
       testID="wallet"
       contentContainerStyle={[
         styles.content,
-        { paddingTop: insets.top + space[2], paddingHorizontal: screenGutter(width) },
+        {
+          paddingTop: insets.top,
+          paddingBottom: space[6],
+          paddingHorizontal: screenGutter(width),
+        },
       ]}
     >
       <BlockTop />
-      <TopBar title="Wallet" kind="pushed" onBack={onBack} />
+      <BackArrow onPress={onBack} />
 
       <SavedLine loaded={loaded} what="your cards" />
 
       <View style={styles.intro}>
         <Heading>Your punch cards</Heading>
-        {loaded.status === 'ready' ? (
-          <Body small color={cards.length ? 'text' : 'textMuted'} testID="wallet-summary">
-            {cards.length
-              ? `${walletSummary(cards)} ${PUNCHES_STAY}`
-              : 'Each café keeps its own card for you.'}
-          </Body>
-        ) : loaded.status === 'loading' ? (
-          <WalletSummaryOutline />
-        ) : null}
+        <Body small color="textMuted">
+          {PUNCHES_STAY}
+        </Body>
       </View>
 
-      {loaded.status === 'loading' ? (
-        <WalletOutline />
-      ) : loaded.status === 'error' ? (
+      {loaded.status === 'error' ? (
         <ReadFailed needs="Your cards need" />
-      ) : cards.length === 0 ? (
-        <WalletEmpty onFindCafe={onFindCafe} />
-      ) : (
-        <View style={styles.cards}>
-          {cards.map((card, i) => (
-            <Arrive key={card.brand.id} order={i} testID={`arrive-${i}`}>
-              <CardRow card={card} now={now} onPress={() => onOpen(card)} />
-            </Arrive>
-          ))}
+      ) : waits ? (
+        <WalletOutline />
+      ) : first ? (
+        <View style={styles.street}>
+          <FirstReward one={first} now={now} savedAt={savedAt} onPress={() => onReward(first)} />
         </View>
+      ) : onStreet ? (
+        <View style={styles.street}>
+          <FirstCard card={onStreet} onPress={() => onCard(onStreet)} />
+        </View>
+      ) : signedOut ? (
+        <SignInForCards />
+      ) : (
+        <WalletEmpty cafe={nearest} clock={clock} onCafe={onCafe} onFindCafe={onFindCafe} />
       )}
 
-      {cards.length && onLeaderboard ? <XpLine onPress={onLeaderboard} /> : null}
-      {offline && loaded.status === 'ready' && cards.length ? <MyCodeButton primary /> : null}
+      {ready && !waits && others.length + rows.length > 0 ? (
+        // One list: the other rewards, then the cards.
+        <View>
+          {others.length ? (
+            <View testID="wallet-rewards">
+              {others.map((one, i) => (
+                <Arrive key={one.reward.id} order={i} testID={`arrive-${i}`}>
+                  <RewardRow
+                    one={one}
+                    first={i === 0}
+                    now={now}
+                    savedAt={savedAt}
+                    onOpen={() => onReward(one)}
+                  />
+                </Arrive>
+              ))}
+            </View>
+          ) : null}
+          {rows.length ? (
+            <View testID="wallet-cards">
+              {rows.map((card, i) => {
+                const place = others.length + i;
+                return (
+                  <Arrive key={card.brand.id} order={place} testID={`arrive-${place}`}>
+                    <CardRow card={card} first={place === 0} onOpen={() => onCard(card)} />
+                  </Arrive>
+                );
+              })}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {offline && ready && cards.length ? <MyCodeButton primary /> : null}
     </ScreenScroll>
   );
 }
 
-/** One card: its name and area, a pink hut, the cups and what it gives (canvas 8a). */
-function CardRow({ card, now, onPress }: { card: WalletCard; now: Date; onPress: () => void }) {
-  const { brand, slots, rewards } = card;
-  const face = cardFace(card);
-  const ready = Boolean(rewards?.length);
-  const area = brandAreas(brand);
-  const rule = cardRule(card);
-  const first = rewards?.[0];
-  const notice = first ? expiryNotice(new Date(first.expiresAt), now, 'Reward expires') : null;
-  const count = face.punches === null ? null : spokenCount(face.punches, slots);
-  const label = [brand.name, area, count, ready && !face.full ? 'reward ready' : null, rule, notice]
-    .filter(Boolean)
-    .join(', ');
+const sentence = (...parts: (string | null)[]) => parts.filter(Boolean).join(', ');
 
+function FirstReward({
+  one,
+  now,
+  savedAt,
+  onPress,
+}: {
+  one: WaitingReward;
+  now: Date;
+  savedAt: number | null;
+  onPress: () => void;
+}) {
+  const { card, reward, saved } = one;
+  const state = rewardState(one, now, savedAt);
+  const where = whereText(card);
+  const title = rewardTitle(reward, card.brand);
   return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={label}
+    <HomeScene
+      key={reward.id}
+      size="wallet"
+      cafe={card.brand.cafes[0] ?? card.brand}
+      tone="pink"
+      closed={card.open === false}
+      rewardReady={!saved}
+      title={title}
+      label={sentence(title, state.text, where)}
       onPress={onPress}
-      style={[styles.card, ready ? styles.cardReady : null]}
-      testID="wallet-card"
+      testID="wallet-first-reward"
     >
-      <View
-        style={styles.hut}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        <CafeIcon cafe={brand.cafes[0] ?? brand} tone="pink" width={CARD_HUT} rewardReady={ready} />
-      </View>
-      <View style={styles.name}>
-        <Heading level="section" accessibilityRole="none">
-          {brand.name}
-        </Heading>
-        <Label color="textMuted">{area}</Label>
-      </View>
-      <View style={styles.bottom}>
-        <MiniPunchRow punches={face.punches} slots={slots} />
-        <Text variant="small" style={styles.rule}>
-          {rule}
+      <Text variant="small" tabular style={styles.centred}>
+        <Text variant="small" weight="semibold" color={state.color} testID="wallet-first-state">
+          {state.text}
         </Text>
-      </View>
-      {notice ? <ExpiryLine text={notice} testID="wallet-card-expiry" /> : null}
-    </PressableScale>
-  );
-}
-
-/** XP is the leaderboard's, never the card's: a cyan mark and the way there. */
-function XpLine({ onPress }: { onPress: () => void }) {
-  return (
-    <PressableScale
-      accessibilityRole="link"
-      accessibilityLabel="XP from these visits is on the leaderboard"
-      onPress={onPress}
-      style={styles.xp}
-      testID="wallet-leaderboard"
-    >
-      <View style={styles.diamond} />
-      <Text variant="small" color="textMuted" style={styles.xpText}>
-        {'XP from these visits is on the '}
-        <Text variant="small" style={styles.link}>
-          leaderboard
-        </Text>
-        .
+        {where ? ` · ${where}` : ''}
       </Text>
-    </PressableScale>
+    </HomeScene>
   );
 }
 
-export const styles = StyleSheet.create({
+function FirstCard({ card, onPress }: { card: PlacedCard; onPress: () => void }) {
+  const { brand, punches, slots } = card;
+  const where = whereText(card);
+  const area = brandAreas(brand);
+  return (
+    <HomeScene
+      key={brand.id}
+      size="wallet"
+      cafe={brand.cafes[0] ?? brand}
+      tone="pink"
+      closed={card.open === false}
+      title={brand.name}
+      label={sentence(brand.name, spokenCount(punches, slots), where, cardRule(card), area)}
+      onPress={onPress}
+      testID="wallet-first-card"
+    >
+      <Text variant="small" tabular style={styles.centred}>
+        <Text variant="small" weight="semibold" color="pink">
+          {rewardLine(punches, slots)}
+        </Text>
+        {where ? ` · ${where}` : ''}
+      </Text>
+      <MiniPunchRow punches={punches} slots={slots} />
+      <Text variant="small" color="textMuted" tabular style={styles.centred}>
+        {[cardRule(card), area].filter(Boolean).join(' · ')}
+      </Text>
+    </HomeScene>
+  );
+}
+
+const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
-    gap: space[4],
-    paddingBottom: space[8],
+    gap: space[5],
   },
   intro: {
     gap: 6,
   },
-  cards: {
-    gap: 10,
+  // Home's scene stands closer to the line over it than this one.
+  street: {
+    marginTop: space[3],
   },
-  card: {
-    padding: space[4],
-    gap: space[3],
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-  },
-  cardReady: {
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.pink,
-    // The border sits inside the same size as a card without one.
-    padding: space[4] - borderWidth.hairline,
-  },
-  hut: {
-    position: 'absolute',
-    top: space[2],
-    right: space[2],
-  },
-  name: {
-    paddingRight: CARD_HUT + space[2],
-  },
-  bottom: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    columnGap: space[3],
-    rowGap: space[2],
-  },
-  rule: {
-    flexShrink: 1,
-    textAlign: 'right',
-    marginLeft: 'auto',
-  },
-  xp: {
-    minHeight: tapTarget.regular,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  diamond: {
-    width: space[2],
-    height: space[2],
-    backgroundColor: colors.cyan,
-    transform: [{ rotate: '45deg' }],
-  },
-  xpText: {
-    flex: 1,
-  },
-  link: {
-    textDecorationLine: 'underline',
+  centred: {
+    textAlign: 'center',
   },
 });

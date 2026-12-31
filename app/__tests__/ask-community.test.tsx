@@ -44,7 +44,7 @@ const app = {
   'communities/request': RequestScreen,
   'communities/event/[id]': () => <Text>Event</Text>,
   'organiser/[communityId]/edit': EditPageScreen,
-  'organiser/[communityId]/propose': () => <Text>Propose</Text>,
+  'organiser/[communityId]/post': () => <Text>Post</Text>,
 };
 
 // The router's test library runs on fake timers.
@@ -77,10 +77,9 @@ beforeEach(async () => {
 });
 
 describe('the way in', () => {
-  it('has the + and the line for someone who organises none (12.1, 12.2)', async () => {
+  it('has the + for someone who organises none (12.1, 12.2)', async () => {
     await show('12.2 Communities tab: nothing joined');
-    expect(screen.getByRole('button', { name: 'Submit your community' })).toBeOnTheScreen();
-    await press('Run a community? Submit it');
+    await press('Submit your community');
     expect(screen.getByTestId('submit-community-form')).toBeOnTheScreen();
   });
 
@@ -98,7 +97,7 @@ describe('the way in', () => {
     const rows = within(screen.getByTestId('managed')).getAllByRole('button');
     expect(rows.map((r) => r.props.accessibilityLabel)).toEqual([
       'Margin Notes, 3 people waiting for your answer',
-      expect.stringMatching(/^Open Verse, (Next event: |No event planned)/),
+      expect.stringMatching(/^Open Verse, (Next: |No event planned)/),
     ]);
     await tap('managed-open-verse');
     expect(screen.getByTestId('community-page')).toBeOnTheScreen();
@@ -146,7 +145,7 @@ describe('asking for a community', () => {
 
     await tap('sent-done');
     expect(screen.queryByTestId('submit-community')).toBeNull();
-    await press('Your request: Gulberg Chess Nights. We are looking at it.');
+    await press("Gulberg Chess Nights, We're looking at it");
     await tap('withdraw');
     expect(screen.getByText('Withdraw your request?')).toBeOnTheScreen();
     await tap('withdraw-confirm');

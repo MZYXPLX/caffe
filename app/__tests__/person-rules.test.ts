@@ -23,6 +23,7 @@ import {
 } from '../src/data/sim/rules/pages';
 import { seedWorld } from '../src/data/sim/seed/world';
 import type { PagesPart, World } from '../src/data/sim/types';
+import { lahoreMoment } from '../src/lib/lahore';
 import { CENTRED, coverSize, cropOf, keepFilled, largeEnough } from '../src/lib/photoCrop';
 
 const ME = AYESHA.id;
@@ -103,7 +104,7 @@ describe('the person page rules', () => {
   });
 
   it('counts for others up to the end of Sunday, from Monday at six', () => {
-    const at = new Date(2026, 11, 22, 15);
+    const at = new Date(lahoreMoment(2026, 11, 22, 15));
     const visit = { userId: ME, cafeId: 'juniper', until: '', leftAt: null, share: false };
     const out: World = {
       ...world,
@@ -112,7 +113,7 @@ describe('the person page rules', () => {
       },
     };
     const page = (w: World, day: number, hour: number) =>
-      personPageOf(w, OMAR_PAGE, ME, new Date(2026, 11, day, hour).getTime(), none);
+      personPageOf(w, OMAR_PAGE, ME, lahoreMoment(2026, 11, day, hour), none);
     // Out on Tuesday: nothing to see on Wednesday or on Sunday, nor on Monday before six.
     for (const [day, hour] of [
       [23, 9],

@@ -28,7 +28,9 @@ import {
   type StartNow,
 } from '../../types/hangouts';
 import { areaGroup } from '../../../lib/areas';
+import { chatPath } from '../../../lib/chats';
 import { clock, shortDay } from '../../../lib/dates';
+import { lahoreMidnight } from '../../../lib/lahore';
 import { CITY, CITY_CAFES, MET_PEOPLE } from '../../invented';
 import { nearEventsOf } from '../read/communities';
 import { cafeById } from '../read/view';
@@ -351,7 +353,16 @@ const gone = (chat: SimChat, id: string): Partial<SimChat> => ({
 });
 
 const link = (id: string, path = '') => `/hangouts/${encodeURIComponent(id)}${path}`;
-type Told = { title: string; body?: string; path?: string; from?: string; list?: string };
+type Told = {
+  title: string;
+  body?: string;
+  /** Under the hangout's page. */
+  path?: string;
+  /** Another screen. */
+  link?: string;
+  from?: string;
+  list?: string;
+};
 /** One line in their list. Never the place, and never the area. */
 export const tell = (inbox: InboxPart, h: SimHangout, to: string[], told: Told, now: number) =>
   to.reduce(
@@ -363,7 +374,7 @@ export const tell = (inbox: InboxPart, h: SimHangout, to: string[], told: Told, 
           kind: 'hangout',
           title: told.title,
           body: told.body ?? h.title,
-          link: link(h.id, told.path),
+          link: told.link ?? link(h.id, told.path),
           about: h.id,
           ...(told.from && told.list
             ? { list: { from: told.from, title: told.list, body: told.body ?? h.title } }
@@ -388,14 +399,7 @@ function titleRefusal(title: string, place: PlaceDraft | null): HangoutRefusal |
 }
 
 /** The whole of the 14th day. */
-const latest = (now: number) => {
-  const d = new Date(now);
-  return new Date(
-    d.getFullYear(),
-    d.getMonth(),
-    d.getDate() + HANGOUT_LIMITS.daysAhead + 1,
-  ).getTime();
-};
+const latest = (now: number) => lahoreMidnight(now, HANGOUT_LIMITS.daysAhead + 1);
 const timeFits = (startsAt: string, now: number) =>
   Date.parse(startsAt) > now && Date.parse(startsAt) < latest(now);
 const peopleFit = (n: number) => n >= HANGOUT_LIMITS.least && n <= HANGOUT_LIMITS.most;
@@ -525,7 +529,10 @@ export function startNow(
   return done(world, patch, me, h.id, now);
 }
 
-/** The starter left the café: it is over at once, and who was in it or waited is told, but not where. */
+/**
+ * The starter left the café: it is over at once, and who was in it or waited is told, but neither where it was
+ * nor why it ended. Who was in it has the chat for the rest of its day.
+ */
 export function endOwnNow(world: World, me: string, now: number): Partial<Patch> {
   const h = ownNowOf(world, me, now);
   if (!h?.now) return {};
@@ -539,14 +546,15 @@ export function endOwnNow(world: World, me: string, now: number): Partial<Patch>
         h,
         h.guests,
         {
-          title: `${h.title} is over`,
-          body: `The chat stays open until ${shortDay(closes)}, ${clock(closes)}.`,
+          title: 'The hangout has ended',
+          body: `${h.title}. The chat stays open until ${shortDay(closes)}, ${clock(closes)}.`,
+          link: chatPath(h.chatId),
         },
         now,
       ),
       h,
       h.waiting,
-      { title: `${h.title} is over`, body: 'There are others in the app.' },
+      { title: 'The hangout has ended', body: `${h.title}. There are others in the app.` },
       now,
     ),
   };
@@ -631,15 +639,28 @@ export function changeHangout(
   if (next.womenOnly && !isWoman(world, me)) return refuse('women');
   const newTime = next.startsAt !== h.startsAt;
   const newPlace = JSON.stringify(place) !== JSON.stringify(h.place);
-  const title = newTime
+  const changed = newTime
     ? newPlace
       ? 'The time and the place have changed'
       : 'The time has changed'
     : 'The place has changed';
+  const at = new Date(next.startsAt);
   const patch = {
     hangouts: withHangout(world, next),
     chats: withChat(world, h, () => ({ title: next.title, closesAt: iso(endOf(next)) })),
-    inbox: newTime || newPlace ? tell(world.inbox, next, h.guests, { title }, now) : world.inbox,
+    inbox:
+      newTime || newPlace
+        ? tell(
+            world.inbox,
+            next,
+            h.guests,
+            {
+              title: 'A hangout has changed',
+              body: `${next.title}, ${shortDay(at)}, ${clock(at)}. ${changed}. You keep your place, and you can leave if it does not suit you.`,
+            },
+            now,
+          )
+        : world.inbox,
   };
   return done(world, patch, me, id, now);
 }

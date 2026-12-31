@@ -9,7 +9,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptics } from '../../lib/haptics';
 import {
   addedLine,
-  formatTime,
   punchCount,
   punchWord,
   repeatNotice,
@@ -17,6 +16,7 @@ import {
   undoBody,
   undoRefusalCopy,
   undoTitle,
+  whenLine,
   type LastVisit,
 } from '../../lib/staffCopy';
 import { borderWidth, colors, radii, space, timerBar } from '../../theme';
@@ -26,13 +26,18 @@ import { Body, Button, Card, Heading, Icon, Text } from '../ui';
 import { FadeIn, NoteBox, StaffPage, type StaffScreen } from './StaffFrame';
 import { useUndoMinutes } from './useUndoMinutes';
 
-/** Why an undo did not happen; `final` when trying again cannot help. */
-export type UndoOutcome = { message: string; final: boolean };
+/**
+ * Why an undo did not happen; `final` when trying again cannot help. `unsure`: it got no answer, so
+ * it may have happened, and only trying again can say.
+ */
+export type UndoOutcome = { message: string; final: boolean; unsure?: boolean };
 
 export type PunchesAddedProps = StaffScreen & {
   visit: LastVisit;
   /** The scan was of a code already recorded: this is that first result. */
   repeat?: boolean;
+  /** Something about an earlier try that got no answer. */
+  note?: string;
   /** Opens with the question already asked, or answered, for a board of the preview page. */
   startConfirm?: boolean;
   startOutcome?: UndoOutcome;
@@ -44,6 +49,7 @@ export type PunchesAddedProps = StaffScreen & {
 export function PunchesAdded({
   visit,
   repeat = false,
+  note,
   startConfirm = false,
   startOutcome,
   onUndo,
@@ -54,10 +60,12 @@ export function PunchesAdded({
   const [confirming, setConfirming] = useState(startConfirm);
   const [undoing, setUndoing] = useState(false);
   const [outcome, setOutcome] = useState(startOutcome ?? null);
+  // An undo that got no answer may have happened: it stays on offer until the server has said.
+  const [unsure, setUnsure] = useState(startOutcome?.unsure ?? false);
   // The server's reason, or this phone's own clock once the 10 minutes are over.
   const why = outcome?.final
     ? outcome.message
-    : minutesLeft > 0 || undoing
+    : minutesLeft > 0 || undoing || unsure
       ? null
       : undoRefusalCopy.too_late;
 
@@ -78,13 +86,16 @@ export function PunchesAdded({
     const result = await onUndo();
     setUndoing(false);
     setConfirming(false);
-    if (result) setOutcome(result);
+    if (!result) return;
+    setOutcome(result);
+    if (result.unsure) setUnsure(true);
   }
 
   return (
     <StaffPage
       {...screen}
       top={space[5]}
+      pinned
       testID="punches-added"
       close={{ onPress: onDone, testID: 'added-close' }}
       overlay={
@@ -96,6 +107,15 @@ export function PunchesAdded({
             onConfirm={undo}
             onKeep={() => setConfirming(false)}
           />
+        ) : null
+      }
+      said={
+        why ? (
+          <FadeIn moves={screen.moves && !startOutcome}>
+            <NoteBox icon={Info} tone="textMuted" text={why} testID="undo-refused" />
+          </FadeIn>
+        ) : outcome ? (
+          <ErrorLine text={outcome.message} testID="undo-error" />
         ) : null
       }
       footer={
@@ -129,15 +149,16 @@ export function PunchesAdded({
           {repeatNotice}
         </Body>
       ) : null}
+      {note ? <NoteBox icon={Info} tone="caution" text={note} testID="added-note" /> : null}
 
       <Card bordered padding="compact" style={styles.card}>
         <Heading level="section">Last punch</Heading>
         <View style={styles.rows}>
           <Row label="Customer" value={visit.customerName} />
           <Row label="Added" value={addedLine(visit)} pink />
-          <Row label="When" value={`${formatTime(visit.recordedAt)} by ${firstName(visit.by)}`} />
+          <Row label="When" value={whenLine(visit)} />
         </View>
-        {why ? null : (
+        {why || minutesLeft === 0 ? null : (
           <View style={styles.timer}>
             <View
               style={styles.track}
@@ -156,19 +177,9 @@ export function PunchesAdded({
           </View>
         )}
       </Card>
-
-      {why ? (
-        <FadeIn moves={screen.moves && !startOutcome}>
-          <NoteBox icon={Info} tone="textMuted" text={why} testID="undo-refused" />
-        </FadeIn>
-      ) : outcome ? (
-        <ErrorLine text={outcome.message} testID="undo-error" />
-      ) : null}
     </StaffPage>
   );
 }
-
-const firstName = (name: string) => name.split(' ')[0];
 
 function Row({ label, value, pink = false }: { label: string; value: string; pink?: boolean }) {
   return (
@@ -214,6 +225,9 @@ function ConfirmUndo({
             </Heading>
           </View>
           <Body color="textMuted">{undoBody(visit)}</Body>
+        </ScrollView>
+        {/* Always in reach: with large text only the words above them scroll. */}
+        <View style={styles.dialogActions}>
           <Button
             testID="undo-yes"
             variant="destructive"
@@ -231,7 +245,7 @@ function ConfirmUndo({
             disabled={undoing}
             onPress={onKeep}
           />
-        </ScrollView>
+        </View>
       </View>
     </FadeIn>
   );
@@ -290,6 +304,11 @@ const styles = StyleSheet.create({
   dialogContent: {
     gap: space[4],
     padding: space[5],
+  },
+  dialogActions: {
+    gap: space[4],
+    padding: space[5],
+    paddingTop: 0,
   },
   dialogTitle: {
     flexDirection: 'row',

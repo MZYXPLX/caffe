@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
+import { EVENT_TICKETS } from '../../lib/eventTickets';
 import { screenGutter, space } from '../../theme';
 import { sceneAt, StreetOf, styles as scene } from '../home/HomeScene';
 import { styles as rows } from '../home/rows';
@@ -16,14 +17,14 @@ export function SceneOutline() {
   );
 }
 
-function Scene() {
+export function Scene({ size = 'out' }: { size?: 'out' | 'wallet' }) {
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
-  const at = sceneAt(width, 'out');
+  const at = sceneAt(width, size);
   return (
     <View style={[scene.scene, { minHeight: at.height, marginHorizontal: -gutter }]}>
       <View style={[scene.picture, scene.clipped]}>
-        <StreetOf width={width} size="out" />
+        <StreetOf width={width} size={size} />
         <BuildingAt at={at.icon} />
       </View>
       <View style={[scene.words, { marginTop: at.words, marginHorizontal: gutter }]}>
@@ -35,7 +36,7 @@ function Scene() {
 }
 
 /** One row, with the arrow at its end or "Ticket" beside it, under it with large text. */
-function RowPlace({
+export function RowPlace({
   first,
   picture,
   ticket = false,
@@ -75,7 +76,7 @@ export function HomeOutline() {
             key={String(event)}
             first={!event}
             picture={event ? <Mark size="card" /> : <Building width={60} />}
-            ticket={event}
+            ticket={EVENT_TICKETS && event}
           >
             <Line width="84%" large={2} />
             <Line variant="small" width="64%" />

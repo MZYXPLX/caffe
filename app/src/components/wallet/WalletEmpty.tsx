@@ -1,59 +1,97 @@
-// Wallet with no cards yet (board 10.2): what a card is, six empty cups, three steps to the
-// first punch and the way to the map. No sample card and no sample café. It goes for good once
-// the first punch lands, because from then on Wallet has a card to show.
-import { StyleSheet, View } from 'react-native';
+// No cards yet (10.2): a real café with a punch card on its street, one line on how a card works, and the way
+// there. No sample card. It goes for good after the first punch, because from then on there is a card.
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { borderWidth, colors, radii, space } from '../../theme';
-import { Body, Button, Cup, Heading, Text } from '../ui';
+import type { MapCafe } from '../../data';
+import { hoursLine, hoursStatus, walkText } from '../../lib/cafe';
+import { hutTone } from '../../lib/map/cafes';
+import { aReward, itemOf } from '../../lib/wallet';
+import { space } from '../../theme';
+import { PunchPin } from '../checkIn/PunchPin';
+import { HomeScene, SceneLine, ScenePicture } from '../home/HomeScene';
+import { Body, Button, PunchCups, Text } from '../ui';
 
-const STEPS = [
-  'Find a café on the map.',
-  'Order, then show your code at the counter.',
-  'Watch your card fill up here.',
-];
+/** The first punch, faint at the café's door until it is there. On the board, 390 wide. */
+const PIN = { width: 390, left: 232, top: 78, wide: 46.8 };
+const STARTS_HERE = 'Your first card starts here';
+
+/** How a card works, with what this café gives: "a free drink", or in its own words. */
+export const howItWorks = (cafe: MapCafe | null): string =>
+  `Show your card at the counter. Every drink is a punch, and a full card is ${aReward(
+    itemOf(cafe?.rewardText) || '1 free drink',
+  )}.`;
 
 export function WalletEmpty({
+  cafe,
+  clock,
+  onCafe,
   onFindCafe,
 }: {
-  /** To the map. Left out, its step goes too. */
-  onFindCafe?: () => void;
+  /** Null: no café with a punch card is known, as before the map ever loaded. */
+  cafe: MapCafe | null;
+  /** Minutes after midnight. */
+  clock: number;
+  onCafe: (cafe: MapCafe) => void;
+  onFindCafe: () => void;
 }) {
-  const steps = onFindCafe ? STEPS : STEPS.slice(1);
+  const slots = cafe?.slots ?? 6;
+  const scale = useWindowDimensions().width / PIN.width;
   return (
     <View style={styles.page} testID="wallet-empty">
-      <View style={styles.card}>
-        <View
-          style={styles.cups}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {Array.from({ length: 6 }, (_, i) => (
-            <Cup key={i} size={28} color={colors.textMuted} full={false} steam />
-          ))}
+      {cafe ? (
+        <View style={styles.street}>
+          <HomeScene
+            size="wallet"
+            cafe={cafe}
+            tone={hutTone(cafe)}
+            closed={hoursStatus(cafe, clock) === 'closed'}
+            pin={
+              <View
+                style={[styles.pin, { left: PIN.left * scale, top: PIN.top * scale }]}
+                testID="wallet-empty-pin"
+              >
+                <PunchPin kind="cup" wide={PIN.wide * scale} />
+              </View>
+            }
+            title={STARTS_HERE}
+            label={[
+              `${STARTS_HERE}, at ${cafe.name}`,
+              walkText(cafe.walkMinutes),
+              hoursLine(cafe, clock),
+            ]
+              .filter(Boolean)
+              .join(', ')}
+            onPress={() => onCafe(cafe)}
+            testID="wallet-empty-cafe"
+          >
+            <SceneLine parts={[walkText(cafe.walkMinutes), hoursLine(cafe, clock)]} />
+          </HomeScene>
         </View>
-        <Heading level="section">Your first card starts with your first drink</Heading>
-        <Body small color="textMuted">
-          Show your card at a café with a punch card, and the barista adds a punch for every drink.
-          Fill the card and your reward is ready.
-        </Body>
+      ) : (
+        <View style={styles.none}>
+          <ScenePicture size="wallet" cafe={null} tone="white" />
+          <Text variant="code" style={styles.centred}>
+            {STARTS_HERE}
+          </Text>
+        </View>
+      )}
+      <View style={styles.how}>
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <PunchCups have={0} total={slots} cols={6} tile={48} />
+        </View>
+        <Body>{howItWorks(cafe)}</Body>
       </View>
-      <View style={styles.steps} accessibilityRole="list">
-        {steps.map((step, i) => (
-          <View key={step} style={styles.step} accessibilityLabel={`Step ${i + 1}. ${step}`}>
-            <View style={styles.number}>
-              <Text variant="small" weight="semibold" tabular>
-                {String(i + 1)}
-              </Text>
-            </View>
-            <Body style={styles.stepText}>{step}</Body>
-          </View>
-        ))}
-      </View>
-      {onFindCafe ? (
-        <View style={styles.footer}>
+      <View style={styles.footer}>
+        {cafe ? (
+          <Button
+            label={`See ${cafe.name}`}
+            onPress={() => onCafe(cafe)}
+            testID="wallet-see-cafe"
+          />
+        ) : (
           <Button label="Find a café" onPress={onFindCafe} testID="wallet-find-cafe" />
-        </View>
-      ) : null}
+        )}
+      </View>
     </View>
   );
 }
@@ -63,41 +101,25 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     gap: space[5],
   },
-  card: {
-    padding: space[5],
-    gap: 14,
-    backgroundColor: colors.surface,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    borderStyle: 'dashed',
-    borderRadius: radii.card,
+  street: {
+    marginTop: space[3],
   },
-  cups: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: space[2],
+  pin: {
+    position: 'absolute',
+    opacity: 0.75,
   },
-  steps: {
+  none: {
+    height: 240,
+    justifyContent: 'flex-end',
+  },
+  centred: {
+    textAlign: 'center',
+  },
+  how: {
     gap: space[3],
-  },
-  step: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-  },
-  number: {
-    width: 32,
-    height: 32,
-    borderRadius: radii.chip,
-    backgroundColor: colors.surfaceInner,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepText: {
-    flex: 1,
   },
   footer: {
     marginTop: 'auto',
-    paddingTop: space[6],
+    paddingTop: space[4],
   },
 });

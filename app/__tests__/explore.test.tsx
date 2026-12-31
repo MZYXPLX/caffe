@@ -20,6 +20,7 @@ import { getAppEnv } from '../src/lib/appEnv';
 import { cafeList } from '../src/lib/cafeList';
 import { frontRow } from '../src/lib/map/scroll';
 import { colors } from '../src/theme';
+import { find, layOut as boxesOf, type Json } from '../testing/layout';
 import { colourUses } from '../testing/screenJson';
 import { boardExplore, openBoard } from '../testing/world';
 
@@ -78,10 +79,10 @@ beforeEach(() => {
 });
 
 /** Explore as a board opens it, or with no params on the board's world. */
-async function renderExplore(board?: string, width = 390) {
+async function renderExplore(board?: string, width = 390, height = 560) {
   const { params } = await openBoard(board ?? '5.1 Explore, the map');
   mockParams = board && params ? params : {};
-  await renderMap(width);
+  await renderMap(width, height);
 }
 
 /** Explore on the phone's own location. */
@@ -91,11 +92,11 @@ async function renderOnThePhonesLocation() {
   await renderMap(390);
 }
 
-async function renderMap(width: number) {
+async function renderMap(width: number, height = 560) {
   await render(<ExploreScreen />);
   await act(async () => {});
   await fireEvent(screen.getByTestId('map-area'), 'layout', {
-    nativeEvent: { layout: { width, height: 560 } },
+    nativeEvent: { layout: { width, height } },
   });
   await act(async () => {});
 }
@@ -127,7 +128,7 @@ const GROVE = 'Grove Coffee, your card, 4 min walk, open until 6\u00a0pm';
 const FERNHOUSE = 'Fernhouse, 5 min walk, open until 12\u00a0am, not confirmed';
 // Juniper counts toward Ayesha's new cafés challenge (the map's cyan follows the real challenges).
 const JUNIPER =
-  'Juniper, counts toward your challenge, Try 3 partner cafés you have not visited, 7 min walk, open until 10\u00a0pm';
+  'Juniper, counts toward your challenge, Try 3 new cafés with a punch card, 7 min walk, open until 10\u00a0pm';
 /** Route as a screen reader hears it (canvas 4a): it opens Google Maps. */
 const ROUTE = 'Route to Grove Coffee, 4 min walk. Opens Google Maps';
 /** Google Maps walking directions to a café: its name together with its position. */
@@ -293,7 +294,7 @@ describe('3a Explore, the scroll-up map', () => {
     await drag(400);
     expect(focused()).toHaveAccessibleName(/^Juniper/);
     expect(card().getByText('7 min walk · Open until 10 pm · 3 of 11')).toBeOnTheScreen();
-    expect(card().getByText('Challenge: Try 3 partner cafés you have not visited')).toHaveStyle({
+    expect(card().getByText('Challenge: Try 3 new cafés with a punch card')).toHaveStyle({
       color: colors.cyan,
     });
     await drag(-20);
@@ -451,16 +452,72 @@ describe('C1a to C1c Events on', () => {
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/explore/list');
   });
 
-  it('shows the one event at the café in focus, with Going', async () => {
+  it('shows the one event at the café in focus, and your place at it', async () => {
     await renderExplore('5.6 Events on, one tonight');
     expect(card().getByText('Margin Notes at Juniper')).toBeOnTheScreen();
     expect(card().getByText('14 of 20 going')).toBeOnTheScreen();
     expect(card().getByText('Juniper · 7 min walk')).toHaveStyle({ color: colors.white });
+    expect(card().getByText("You're going")).toBeOnTheScreen();
+    expect(card().queryByRole('button', { name: 'Going' })).toBeNull();
+    await fireEvent.press(card().getByRole('button', { name: 'See the event' }));
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/communities/event/[id]',
+      params: { id: 'margin-notes' },
+    });
+  });
+
+  it('has Going for somebody with no place yet, and it opens the event', async () => {
+    await renderExplore('5.6 Events on, no place yet');
+    expect(card().getByText('13 of 20 going')).toBeOnTheScreen();
     await fireEvent.press(card().getByRole('button', { name: 'Going' }));
     expect(mockRouter.push).toHaveBeenLastCalledWith({
       pathname: '/communities/event/[id]',
-      params: { id: expect.any(String) },
+      params: { id: 'margin-notes' },
     });
+  });
+
+  it('is the same at a café without a card', async () => {
+    await renderExplore('5.6 Events on, at a café without a card');
+    expect(focused()).toHaveAccessibleName(/^Fernhouse/);
+    expect(card().getByText('Night Sketch at Fernhouse')).toBeOnTheScreen();
+    expect(card().getByRole('button', { name: 'Going' })).toBeOnTheScreen();
+    expect(card().queryByText(/card|partner/i)).toBeNull();
+  });
+
+  it.each([
+    ['5.6 Events on, no place yet', 'event-button'],
+    ['5.6 Events on, at a café without a card', 'event-button'],
+    ['5.6 Events on, one tonight', 'map-card-see-event'],
+    ['5.6 Events on, you run it', 'map-card-see-event'],
+  ])('%s: the whole button shows on the map of a small phone', async (board, button) => {
+    mockWindow = { ...mockWindow, width: 360, height: 640 };
+    await renderExplore(board, 360, 349);
+    await act(async () => new Promise((done) => setTimeout(done, 50)));
+    const tree = find(screen.toJSON() as unknown as Json, 'map-card')!;
+    const boxes = boxesOf(tree, { width: 360, height: 349, fontScale: 1 });
+    const box = boxes.find(({ node }) => node.props.testID === button)!;
+    expect(box.height).toBeGreaterThanOrEqual(48);
+    expect(box.y + box.height - boxes[0]!.y).toBeLessThanOrEqual(cardMaxHeight(349));
+    // A place of your own has the whole line: beside the walk its words had no room at all.
+    const mine = card().queryByText("You're going") !== null;
+    expect(card().queryByText(/min walk$/) === null).toBe(mine);
+  });
+
+  it('with the largest text your place stands in for the number, and the walk is left out', async () => {
+    mockWindow = { ...mockWindow, fontScale: 2 };
+    await renderExplore('5.6 Events on, one tonight');
+    expect(card().getByText("You're going")).toBeOnTheScreen();
+    expect(card().getByRole('button', { name: 'See the event' })).toBeOnTheScreen();
+    expect(card().queryByText('14 of 20 going')).toBeNull();
+    expect(card().queryByText('Juniper · 7 min walk')).toBeNull();
+  });
+
+  it('has no Going for whoever runs it', async () => {
+    await renderExplore('5.6 Events on, you run it');
+    await act(async () => new Promise((done) => setTimeout(done, 50)));
+    expect(card().getByText('Margin Notes at Juniper')).toBeOnTheScreen();
+    expect(card().queryByRole('button', { name: 'Going' })).toBeNull();
+    expect(card().getByRole('button', { name: 'See the event' })).toBeOnTheScreen();
   });
 
   it('draws two marks, then a +N square, when a café has more events', async () => {
@@ -501,10 +558,14 @@ describe('C1a to C1c Events on', () => {
     expect(
       screen.getByRole('button', { name: 'Margin Notes at Juniper, tonight' }),
     ).toBeOnTheScreen();
+    // Tonight's other one, at a café without a card.
+    expect(
+      screen.getByRole('button', { name: 'Night Sketch at Fernhouse, tonight' }),
+    ).toBeOnTheScreen();
     // Later this week waits for Events on.
-    expect(screen.getAllByTestId(/^mark-/)).toHaveLength(1);
+    expect(screen.getAllByTestId(/^mark-/)).toHaveLength(2);
     await press('Events');
-    expect(screen.getAllByTestId(/^mark-/).length).toBeGreaterThan(1);
+    expect(screen.getAllByTestId(/^mark-/).length).toBeGreaterThan(2);
   });
 });
 

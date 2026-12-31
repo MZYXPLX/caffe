@@ -19,6 +19,9 @@ import WalletLayout from '../src/app/(tabs)/wallet/_layout';
 import Wallet from '../src/app/(tabs)/wallet/index';
 import Redeem from '../src/app/redeem';
 import { currentWorld, setLocation } from '../src/data/sim';
+import { updateWorld } from '../src/data/sim/store';
+import { DAY_MS } from '../src/data/sim/time';
+import type { SimReward } from '../src/data/sim/types';
 
 // A dev build, so the wallet and Explore have their invented cards and cafés.
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
@@ -48,7 +51,7 @@ describe('Wallet in the app', () => {
   it('opens a card over the list, with no tab bar, and goes back to it', async () => {
     const view = await renderRouter(app, { initialUrl: '/wallet' });
     await settle();
-    await fireEvent.press(screen.getByRole('button', { name: /^Grove Coffee, Gulberg III,/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Grove Coffee, 4 of 6/ }));
     await settle();
     expect(view.getPathname()).toBe('/wallet/grove-coffee');
     expect(screen.getByText('Grove Coffee card')).toBeOnTheScreen();
@@ -63,17 +66,17 @@ describe('Wallet in the app', () => {
   it('opens a reward, then its code, and keeps the reward from "Not now"', async () => {
     const view = await renderRouter(app, { initialUrl: '/wallet' });
     await settle();
-    await fireEvent.press(screen.getByRole('button', { name: /^Lantern, Gulberg III and/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /^1 free drink at Lantern, / }));
     await settle();
     expect(view.getPathname()).toBe('/wallet/lantern/reward');
-    expect(screen.getByText('1 reward ready')).toBeOnTheScreen();
+    expect(screen.getByText('Reward ready')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Redeem free drink' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Get my free drink' }));
     await settle();
     expect(view.getPathname()).toBe('/redeem');
     const reward = currentWorld()!.loyalty.rewards.find((r) => r.brandId === 'lantern')!.id;
     expect(view.getSearchParams()).toMatchObject({ cafe: 'lantern', reward });
-    expect(screen.getByText('Redeem at any Lantern café')).toBeOnTheScreen();
+    expect(screen.getByText('1 free drink at Lantern')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByTestId('keep-reward'));
     await settle();
@@ -121,5 +124,53 @@ describe('Wallet in the app', () => {
     expect(openURL).toHaveBeenCalledWith(expect.stringContaining('travelmode=walking'));
     expect(view.getPathname()).toBe('/wallet/grove-coffee');
     noTabs();
+  });
+});
+
+describe('A reward that was tapped, by its id', () => {
+  const at = (days: number) =>
+    new Date(Date.now() + (currentWorld()?.clock.offsetMs ?? 0) + days * DAY_MS).toISOString();
+  /** Ayesha's reward at Lantern as it is, with a second one beside it. */
+  const second = (some: Partial<SimReward>) => {
+    updateWorld(({ loyalty }) => {
+      const first = loyalty.rewards.find((r) => r.brandId === 'lantern' && r.id !== 'second')!;
+      const others = loyalty.rewards.filter((r) => r.id !== 'second');
+      return {
+        loyalty: { ...loyalty, rewards: [...others, { ...first, id: 'second', ...some }] },
+      };
+    });
+  };
+  const open = async (reward?: string) => {
+    const view = await renderRouter(app, {
+      initialUrl: `/wallet/lantern/reward${reward ? `?reward=${reward}` : ''}`,
+    });
+    await settle();
+    return view;
+  };
+
+  it('shows the one that was tapped, and the one that ends first where none is named', async () => {
+    await (await open()).unmount();
+    second({ item: '1 slice of cake', expiresAt: at(80) });
+    const view = await open('second');
+    expect(screen.getByText('1 slice of cake\nat Lantern')).toBeOnTheScreen();
+    await view.unmount();
+    // A notice from before they said which.
+    await open();
+    expect(screen.getByText('1 free drink\nat Lantern')).toBeOnTheScreen();
+  });
+
+  it.each([
+    ['was used', { redeemedAt: at(-3) }, /^Used \d+ [A-Z][a-z]{2}, \d/],
+    ['has ended', { expiresAt: at(-1) }, 'Its 90 days are over'],
+    ['was taken back', { voidedAt: at(-1) }, 'It is not on your card any more'],
+  ])('says plainly that it %s, and shows no other in its place', async (_, some, words) => {
+    await (await open()).unmount();
+    second({ item: '1 slice of cake', ...some });
+    const view = await open('second');
+    expect(screen.getByTestId('reward-gone')).toHaveTextContent(words);
+    expect(screen.queryByTestId('redeem')).toBeNull();
+    await fireEvent.press(screen.getByTestId('reward-used-done'));
+    await settle();
+    expect(view.getPathname()).not.toContain('/reward');
   });
 });

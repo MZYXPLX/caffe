@@ -12,7 +12,7 @@ import { AboveKeyboard } from '../AboveKeyboard';
 import { PageModal } from '../PageModal';
 import { SampleDataBandInModal, useSpaceAbove } from '../SampleDataFrame';
 import { ReadFailed } from '../states';
-import { Body, Button, Heading, Icon, Picture, PressableScale, Text } from '../ui';
+import { Body, Button, Heading, Icon, PartsText, Picture, PressableScale, Text } from '../ui';
 
 /** Back or Close on the left, a title, and Share on the right. */
 export function ScreenTop({
@@ -118,9 +118,9 @@ export function InfoRow({
   return (
     <View style={[styles.infoRow, divider ? styles.divider : null]}>
       <Icon icon={icon} size="small" />
-      <Text tabular style={styles.flex}>
+      <PartsText beside={70} tabular style={styles.flex}>
         {text}
-      </Text>
+      </PartsText>
     </View>
   );
 }
@@ -225,6 +225,7 @@ export function AskSheet({
   visible,
   title,
   untitled = false,
+  picks = false,
   onClose,
   children,
   testID,
@@ -233,6 +234,8 @@ export function AskSheet({
   title: string;
   /** A few rows and nothing over them (21.43): the title is spoken and not drawn. */
   untitled?: boolean;
+  /** One choice of a form (13.15): its title is smaller than that of a question. */
+  picks?: boolean;
   onClose: () => void;
   children: ReactNode;
   testID?: string;
@@ -268,7 +271,11 @@ export function AskSheet({
             bounces={false}
           >
             <View style={styles.handle} />
-            {untitled ? null : (
+            {untitled ? null : picks ? (
+              <Text variant="code" accessibilityRole="header">
+                {title}
+              </Text>
+            ) : (
               <Heading level="cafeName" accessibilityRole="header">
                 {title}
               </Heading>

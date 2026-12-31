@@ -21,7 +21,7 @@ import type { CheckIn, FriendAtCafe } from './types/checkIn';
 import type { PunchShare } from './types/friends';
 import type { HangoutPage, HangoutsTab, NearHangouts } from './types/hangouts';
 import type { MyPage, PersonPage } from './types/people';
-import { dayOnlyCafe, dayOf, endOfDay, namesPlace } from './eventDay';
+import { dayOnlyCafe, dayOf, endOfDay, eventBy, namesPlace } from './eventDay';
 
 /** Every read with a copy. The last three have one for each id: `cafe:<id>`. */
 export type Kept = {
@@ -109,12 +109,15 @@ function eventInCopy(all: Record<string, unknown>): Record<string, unknown> | nu
   const mine = status === 'held' ? { mine: { status: 'none' } } : {};
   // Read by a person who was told no more than this.
   if (all.dayOnly === true) return { ...all, ...mine };
+  // Whether its café has a card says something of where it is.
+  const { cafeHasCard: _, ...rest } = all;
   const { name, shortName, city } = cafe as Record<'name' | 'shortName' | 'city', string>;
   const by = typeof community === 'string' ? community : (community as { name?: string })?.name;
+  const names = [name, shortName];
   return {
-    ...all,
+    ...rest,
     ...mine,
-    title: namesPlace(title, [name, shortName]) ? (by ?? '') : title,
+    title: namesPlace(title, names) ? (by ? eventBy(by) : '') : title,
     cafe: dayOnlyCafe(city),
     ...('place' in all ? { place: null } : {}),
     startsAt: dayOf(startsAt),
@@ -225,6 +228,11 @@ function hidden<T>(copy: T, old: boolean): T {
   for (const [name, value] of Object.entries(all)) {
     const hide = never.has(name) || (!old && withAge.has(name) && !saysNothing(value));
     out[name] = hide ? null : hidden(value, old);
+  }
+  // A punch card's rewards stay as rows that say they are saved (WalletCard), for the wallet never says
+  // from a copy that one is ready.
+  if (Array.isArray(all.rewards) && Array.isArray(all.history) && 'brand' in all) {
+    out.savedRewards = hidden(all.rewards as unknown, old);
   }
   // A full card is a reward that waits, said in cups (PunchCard). On the map null means no card at
   // all (MapCafe), so there it is the empty card behind the reward: the café keeps its pink ring.

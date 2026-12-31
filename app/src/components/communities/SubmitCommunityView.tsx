@@ -221,5 +221,5 @@ export function Choices({
 
 const styles = StyleSheet.create({
   choices: { gap: space[1] },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[2] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
 });

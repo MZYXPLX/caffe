@@ -293,7 +293,8 @@ textarea {
   width: 100%;
 }
 
-input[type='checkbox'] {
+input[type='checkbox'],
+input[type='radio'] {
   width: 20px;
   min-height: 20px;
   accent-color: var(--action);

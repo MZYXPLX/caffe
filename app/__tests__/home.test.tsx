@@ -2,7 +2,7 @@
 // first, what stays under it, where each part leads, and the dates it writes. What comes before what is
 // tested on its own (home-first.test.ts).
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import HomeScreen from '../src/app/(tabs)/home';
 import { dataSource } from '../src/data';
@@ -12,6 +12,7 @@ import { setConnection } from '../src/data/sim/connection';
 import { updateWorld } from '../src/data/sim/store';
 import { getAppEnv } from '../src/lib/appEnv';
 import { clock, daysLeftText, greeting, longDay, startsText } from '../src/lib/dates';
+import { lahoreMoment } from '../src/lib/lahore';
 import { checkServer } from '../src/lib/supabase';
 import { useAskedCafe } from '../src/lib/openCafeOnMap';
 import { colors } from '../src/theme';
@@ -44,7 +45,7 @@ const mockGetAppEnv = jest.mocked(getAppEnv);
 const hidden = { includeHiddenElements: true };
 
 /** The day the canvas draws: Thursday 29 October, in the evening. */
-const BOARD_NOW = new Date(2026, 9, 29, 20, 0);
+const BOARD_NOW = new Date(lahoreMoment(2026, 9, 29, 20, 0));
 
 beforeEach(() => {
   jest.useFakeTimers({ now: BOARD_NOW });
@@ -79,8 +80,6 @@ async function renderHome(board: string | null = HERE) {
   await settle();
 }
 
-const styleOf = (element: { props: { style?: unknown } }) =>
-  StyleSheet.flatten(element.props.style as never) as Record<string, unknown>;
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 const tap = (id: string) => fireEvent.press(screen.getByTestId(id));
 const wentTo = () => mockRouter.navigate.mock.calls.at(-1)?.[0];
@@ -189,7 +188,7 @@ describe('7.1 Home, checked in', () => {
   it('keeps the reward as a row, and its way back leads here', async () => {
     await renderHome();
     await tap('home-reward');
-    expect(wentTo()).toBe('/wallet/lantern/reward?from=/home');
+    expect(wentTo()).toMatch(/^\/wallet\/lantern\/reward\?reward=[^&]+&from=\/home$/);
   });
 
   it('goes on to the next thing after "I\'ve left"', async () => {
@@ -292,11 +291,13 @@ describe('7.35 Home, a friend is out', () => {
 });
 
 describe('7.36 Home, an event tonight', () => {
-  it("puts the community's mark over the café, and opens the event, where the ticket is", async () => {
+  it("puts the community's mark over the café, and opens the event", async () => {
     await renderHome(TONIGHT);
     expect(scenes()).toEqual(['home-first-event']);
     expect(screen.getByText(/, tonight$/)).toBeOnTheScreen();
-    expect(screen.getByText('Open my ticket')).toBeOnTheScreen();
+    expect(screen.getByText('See the event')).toBeOnTheScreen();
+    // Nothing about a ticket until hosts can scan one (piece 5b).
+    expect(screen.queryByText(/ticket/i)).toBeNull();
     expect(within(screen.getByTestId('home-street', hidden)).getByText('MN', hidden)).toBeTruthy();
     // It stands above, so it is no row.
     expect(screen.queryByTestId('home-event')).toBeNull();
@@ -380,7 +381,7 @@ describe('Home when nothing is on', () => {
     expect(screen.getByText('Reward ready')).toHaveStyle({ color: colors.pink });
     expect(screen.queryByTestId('home-reward')).toBeNull();
     await tap('home-first-reward');
-    expect(wentTo()).toBe('/wallet/lantern/reward?from=/home');
+    expect(wentTo()).toMatch(/^\/wallet\/lantern\/reward\?reward=[^&]+&from=\/home$/);
   });
 
   it('says what will show here when there is no row at all', async () => {
@@ -422,13 +423,14 @@ describe('an event before it is known where', () => {
 
 describe('large text', () => {
   it.each([360, 390])(
-    'keeps every part and puts the ticket under its row, %i wide',
+    'keeps every part, and the event has its whole row, %i wide',
     async (width) => {
       mockWindow = { ...mockWindow, width, fontScale: 2 };
       await renderHome();
       expect(screen.getByRole('header', { name: 'Afternoon, Ayesha' })).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Show my card' })).toBeOnTheScreen();
-      expect(styleOf(screen.getByTestId('home-event-ticket')).width).toBe('100%');
+      expect(screen.getByTestId('home-event')).toBeOnTheScreen();
+      expect(screen.queryByTestId('home-event-ticket')).toBeNull();
     },
   );
 });
@@ -481,7 +483,8 @@ describe('Dev and staging way into the preview page', () => {
 });
 
 describe('dates', () => {
-  const at = (hour: number, day = 29, minute = 0) => new Date(2026, 9, day, hour, minute);
+  const at = (hour: number, day = 29, minute = 0) =>
+    new Date(lahoreMoment(2026, 9, day, hour, minute));
 
   it('greets morning, afternoon and evening', () => {
     expect([4, 5, 11, 12, 16, 17, 23].map((hour) => greeting(at(hour)))).toEqual([

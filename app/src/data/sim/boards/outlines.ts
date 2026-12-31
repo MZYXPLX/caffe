@@ -69,11 +69,11 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   'organiser/[communityId]/announce': [
     pair('Write an announcement', 'your announcement', '13.3 Write an announcement'),
   ],
-  'organiser/[communityId]/propose': [
-    pair('Propose an event', 'your new event', '13.5 Propose an event'),
+  'organiser/[communityId]/post': [
+    pair('Post an event', 'your new event', '13.5 Post an event, at a café with a card'),
   ],
   'organiser/[communityId]/event/[eventId]/index': [
-    pair('Manage one event', 'your event', '13.7 Manage one event'),
+    pair('Manage one event', 'your event', '13.18 Manage one event'),
   ],
   'organiser/[communityId]/event/[eventId]/change': [
     pair('Change an event', 'the event details', '13.8 Change an event'),
@@ -145,9 +145,7 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   'chats/index': [pair('Messages', 'your messages', '7.46 Messages')],
   'chats/[id]': [pair('Chat', 'the chat', '7.47 Chat with a friend')],
   'f/[code]': [pair("A friend's code opened", 'your friend', '7.3 A code opened: it asks')],
-  'share-punches/[visit]': [
-    pair('Share punches', 'your order', '9.3 Share punches, choose friends'),
-  ],
+  'share-punches/[visit]': [pair('Share punches', 'your order', '10.8 Share punches')],
   'write-review/[id]': [pair('Write a review', 'your review', '8.11 Write a review')],
   'report-review/[id]': [pair('Report a review', 'the review to report', '8.12 Report a review')],
   'l/[code]': [pair('One-time link', 'your link', '6.8 One-time link, what it does')],

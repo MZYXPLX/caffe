@@ -141,15 +141,16 @@ export const PART_VERSIONS: Record<PartName, number> = {
   // 2: who accepted the review terms. 3: which are from a check-in.
   reviews: 3,
   // 2: approval and walk-ins on every event. 3: a community's photos one by one, and one answer about
-  // showing your name.
-  communities: 3,
+  // showing your name. 4: whether a café was asked, events at a café without a card, and no host with a
+  // place.
+  communities: 4,
   season: 1,
   owner: 1,
   person: 1,
   // 2: requests to join are in the hangouts part. 3: more people to meet.
   pages: 3,
-  // 2: the communities' people are verified.
-  verification: 2,
+  // 2: the communities' people are verified. 3: two more of them.
+  verification: 3,
   friends: 1,
   chats: 1,
   // 2: hangouts that are on now.

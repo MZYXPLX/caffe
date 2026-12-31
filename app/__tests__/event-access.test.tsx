@@ -46,6 +46,8 @@ async function show(label: string, Screen: () => React.ReactElement | null) {
 }
 
 const TONIGHT = 'margin-notes';
+/** The hosts' own page of it. */
+const MANAGE = `/organiser/margin-notes/event/${TONIGHT}`;
 const NOT_AVAILABLE = "This event isn't available to you.";
 const pushes = () => currentWorld()!.inbox.pushes;
 
@@ -126,12 +128,13 @@ describe('walking in', () => {
     await fireEvent.press(screen.getByTestId(`walk-in-button-${TONIGHT}`));
     await settle();
     expect(screen.getByText('See the event')).toBeOnTheScreen();
-    expect(pushes().filter((p) => p.title === 'Ayesha is walking in')).toHaveLength(2);
+    const told = pushes().filter((p) => p.title === 'Ayesha is walking in');
+    expect(told.map((p) => p.link)).toEqual([MANAGE, MANAGE]);
   });
 
-  it('can be given back until the scan', async () => {
+  it('can be given back', async () => {
     await show('A12 Event page, walked in', EventScreen);
-    await fireEvent.press(screen.getByRole('button', { name: 'Give the place back' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Cancel my place/ }));
     await settle();
     expect(screen.getByRole('button', { name: 'Walk in' })).toBeOnTheScreen();
   });
@@ -145,7 +148,7 @@ describe('an organiser', () => {
   });
 
   it('is told when the words name the café, and by which of them', async () => {
-    await openBoard('13.7 Manage one event');
+    await openBoard('13.18 Manage one event');
     const about = { cafeId: 'juniper' };
     const warned = (text: string) => simCommunities.textWarnings(TONIGHT, text, about);
     expect(await warned("Upstairs at Juniper's")).toEqual(['cafe']);

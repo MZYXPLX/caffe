@@ -9,6 +9,7 @@ export {
 } from './Chip';
 export { Icon, type IconProps } from './Icon';
 export { Picture, type PictureProps } from './Picture';
+export { PartsText, useWholeParts } from './PartsText';
 export { Body, Heading, Label, Text, type TextProps } from './Text';
 export {
   formatPkMobile,
@@ -87,7 +88,7 @@ export {
   type LeaderboardRowProps,
 } from './LeaderboardRow';
 export { ChallengeCard, type ChallengeCardProps } from './ChallengeCard';
-export { NotificationRow, type NotificationRowProps } from './NotificationRow';
+export { NOTICE_MARK, NotificationRow, type NotificationRowProps } from './NotificationRow';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export {
   LEADERBOARD_VIEWS,
@@ -101,6 +102,5 @@ export {
   StatusBox,
   StatusCard,
   type EventButtonKind,
-  type EventButtonProps,
   type EventButtonState,
 } from './EventButton';

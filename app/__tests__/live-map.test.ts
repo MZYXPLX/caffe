@@ -228,6 +228,9 @@ describe('the wallet from the server rows', () => {
         cafe: expect.objectContaining({ id: 'c-2' }),
       },
     ]);
+    expect(card!.pastRewards).toEqual([
+      { id: 'r-old', item: '1 free drink', expiresAt: '2026-11-30T09:00:00Z', usedAt: null },
+    ]);
   });
 
   it('lists the brand visits newest first, the counter join and undone ones marked', () => {
@@ -236,6 +239,21 @@ describe('the wallet from the server rows', () => {
       ['v-3', 1, false, null, { reason: 'Taken back by the barista' }],
       ['v-2', 7, false, null, undefined],
       ['v-1', 1, true, null, undefined],
+    ]);
+  });
+
+  it('says who gave the punches and who took them back, where the server names them (10.3)', () => {
+    const baristas = [
+      { visit_id: 'v-3', given_by: 'Bilal', undone_by: 'Usman' },
+      { visit_id: 'v-2', given_by: 'Bilal', undone_by: null },
+      // Somebody whose account is gone.
+      { visit_id: 'v-1', given_by: null, undone_by: null },
+    ];
+    const [card] = walletOf({ ...rows(), baristas }, NOW).cards;
+    expect(card!.history.map((v) => [v.id, v.by, v.undone])).toEqual([
+      ['v-3', 'Bilal', { reason: 'Taken back by Usman' }],
+      ['v-2', 'Bilal', undefined],
+      ['v-1', null, undefined],
     ]);
   });
 

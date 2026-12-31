@@ -2,9 +2,9 @@
 // Manage café. Nobody signs in here. Whoever was signed in on the phone is signed out, and it opens
 // in counter mode from then on: they are asked first, before the code is sent, so going back leaves
 // it good for another phone.
-import { useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { Smartphone } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, StyleSheet, View } from 'react-native';
 
 import { AboveKeyboard } from '../components/AboveKeyboard';
@@ -14,6 +14,7 @@ import { Body, Button, Heading, TextField } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { COUNTER_CODE_LENGTH, setUpProblemText } from '../lib/counter';
 import { useCounter } from '../lib/counterMode';
+import { previewSetUpCode } from '../lib/preview';
 import { cleanShortCode, groupShortCode } from '../lib/shortCode';
 import { colors, space } from '../theme';
 
@@ -21,7 +22,9 @@ export default function CounterSetupScreen() {
   const router = useRouter();
   const { status } = useAuth();
   const { setUp } = useCounter();
-  const [code, setCode] = useState('');
+  // A board of the preview page types it and sends it. A production build has none.
+  const typed = previewSetUpCode(useLocalSearchParams<{ code?: string }>().code);
+  const [code, setCode] = useState(typed ?? '');
   const [working, setWorking] = useState(false);
   const [warning, setWarning] = useState(false);
   const [error, setError] = useState<string | undefined>();
@@ -52,6 +55,15 @@ export default function CounterSetupScreen() {
     }
   }
 
+  const submitting = useRef(submit);
+  useEffect(() => {
+    submitting.current = submit;
+  });
+  const signedInKnown = status !== 'loading';
+  useEffect(() => {
+    if (typed && signedInKnown) submitting.current();
+  }, [typed, signedInKnown]);
+
   if (working) {
     return (
       <CounterPage testID="counter-setup" title="Counter phone">
@@ -73,6 +85,7 @@ export default function CounterSetupScreen() {
         testID="counter-setup"
         title="Counter phone"
         onBack={back}
+        pinned
         footer={
           <Button
             testID="counter-setup-button"
@@ -107,6 +120,7 @@ export default function CounterSetupScreen() {
           returnKeyType="done"
           onSubmitEditing={submit}
         />
+        <View style={styles.spacer} />
         {status === 'signedIn' ? (
           <Body small color="textMuted" testID="counter-setup-signed-in">
             You are signed in here. Setting this up signs you out on this phone, and it opens at the
@@ -133,6 +147,7 @@ function Warning({ onYes, onBack }: { onYes: () => void; onBack: () => void }) {
       testID="counter-setup-warning"
       title="Counter phone"
       onBack={onBack}
+      pinned
       footer={
         <>
           <Button testID="counter-setup-yes" label="Make it the counter" onPress={onYes} />
@@ -155,6 +170,9 @@ function Warning({ onYes, onBack }: { onYes: () => void; onBack: () => void }) {
 
 const styles = StyleSheet.create({
   screen: {
+    flex: 1,
+  },
+  spacer: {
     flex: 1,
   },
   loading: {

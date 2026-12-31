@@ -7,7 +7,9 @@ import { StyleSheet, View } from 'react-native';
 import type { HomeEvent, PunchCard } from '../../data';
 import { walkText } from '../../lib/cafe';
 import { clock, daysBetween, shortDay } from '../../lib/dates';
+import { EVENT_TICKETS } from '../../lib/eventTickets';
 import type { HomeReward } from '../../lib/homeFirst';
+import { lahore } from '../../lib/lahore';
 import { borderWidth, colors, space, tapTarget } from '../../theme';
 import { shortWhen } from '../communities/format';
 import {
@@ -26,7 +28,7 @@ import {
 /** A café in a row: the boards crop its drawing to 60 wide. */
 const PICTURE = 60;
 
-function Row({
+export function Row({
   first,
   picture,
   label,
@@ -78,7 +80,7 @@ export function whenText(event: HomeEvent, now: Date): string {
   const days = daysBetween(now, start);
   const day =
     days === 0
-      ? start.getHours() >= 17
+      ? lahore(start).hour >= 17
         ? 'Tonight'
         : 'Today'
       : days === 1
@@ -134,7 +136,7 @@ function EventRow({
   const when = whenText(event, now);
   const where = event.verification ? 'Verify to see where' : event.cafe.shortName;
   const part = event.hosting ? "You're hosting" : "You're going";
-  const ticket = !event.hosting && !event.verification;
+  const ticket = EVENT_TICKETS && !event.hosting && !event.verification;
   return (
     <Row
       first={first}

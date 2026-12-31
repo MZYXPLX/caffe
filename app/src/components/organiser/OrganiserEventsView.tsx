@@ -1,34 +1,65 @@
-// Your events (13.6): every event the community runs, soonest first, with its state. Amber is
-// waiting on the café, red is declined. Events that are not happening go to the end.
+// Your events (13.6): every event the community runs, soonest first, with where it stands. "Posted" is
+// live without the café having been asked, "Accepted" is its yes, amber waits on the café and red is a no.
+// What is over or cancelled goes under the rest.
 import { ChevronRight } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { OrganiserEvent, OrganiserView, PaymentsWaiting } from '../../data';
-import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
+import { borderWidth, colors, space, tapTarget } from '../../theme';
 import { waitingText } from '../payments/copy';
-import { Body, Button, Heading, Icon, PressableScale, Text } from '../ui';
-import { eventMeta, eventStatus } from './copy';
+import {
+  Body,
+  Button,
+  CafeIcon,
+  Heading,
+  Icon,
+  PartsText,
+  PressableScale,
+  Text,
+  useWholeParts,
+} from '../ui';
+import { eventMeta, eventStatus, stateAt } from './copy';
 import { OrganiserScreen } from './parts';
 
-const ENDED = ['declined', 'lapsed', 'cancelled'];
+const isOver = (event: OrganiserEvent, now: number) =>
+  event.state === 'done' || event.state === 'cancelled' || Date.parse(event.endsAt) <= now;
 
-/** Soonest first; declined, lapsed and cancelled after the rest. */
-export function eventsInOrder(events: OrganiserEvent[]): OrganiserEvent[] {
-  const live = events.filter((e) => !ENDED.includes(e.state));
-  const ended = events.filter((e) => ENDED.includes(e.state));
-  return [...live, ...ended];
+/** What is still to come, soonest first; then what is over or cancelled, the latest first. */
+export function eventsInOrder(
+  events: readonly OrganiserEvent[],
+  now: number,
+): { coming: OrganiserEvent[]; over: OrganiserEvent[] } {
+  const start = (e: OrganiserEvent) => Date.parse(e.startsAt);
+  return {
+    coming: events.filter((e) => !isOver(e, now)).sort((a, b) => start(a) - start(b)),
+    over: events.filter((e) => isOver(e, now)).sort((a, b) => start(b) - start(a)),
+  };
 }
 
 /** Where tapping an event goes (13.6). */
 export type EventTap = 'manage' | 'requests' | 'again' | 'page' | 'payments';
 
 export function tapFor(event: OrganiserEvent, payments = false): EventTap {
+  const ended = event.state === 'cancelled' || event.state === 'done';
   // Over or cancelled, the money that is still open comes first (D127).
-  if (payments && (event.state === 'cancelled' || event.state === 'done')) return 'payments';
-  if (event.state === 'declined' || event.state === 'lapsed') return 'again';
-  if (event.state === 'cancelled' || event.state === 'done') return 'page';
-  if (event.state === 'confirmed' && event.pending > 0) return 'requests';
+  if (ended) return payments ? 'payments' : 'page';
   return 'manage';
+}
+
+/** The café said no or did not answer, and the hosts have not asked another one for it yet. */
+export function needsCafe(
+  event: OrganiserEvent,
+  events: readonly OrganiserEvent[],
+  now: number,
+): boolean {
+  if (!['declined', 'lapsed'].includes(stateAt(event, now))) return false;
+  return !events.some(
+    (e) =>
+      e.id !== event.id &&
+      e.title === event.title &&
+      ['requested', 'confirmed'].includes(stateAt(e, now)) &&
+      Date.parse(e.endsAt) > now,
+  );
 }
 
 export function OrganiserEventsView({
@@ -37,7 +68,7 @@ export function OrganiserEventsView({
   waiting = [],
   onBack,
   onEvent,
-  onPropose,
+  onPost,
 }: {
   view: OrganiserView;
   now: number;
@@ -45,91 +76,226 @@ export function OrganiserEventsView({
   waiting?: PaymentsWaiting[];
   onBack: () => void;
   onEvent: (event: OrganiserEvent, tap: EventTap) => void;
-  onPropose: () => void;
+  onPost: () => void;
 }) {
-  const events = eventsInOrder(view.events);
+  const { coming, over } = eventsInOrder(view.events, now);
+  const rows = (events: OrganiserEvent[]) =>
+    events.map((event, i) => {
+      const open = waiting.find((w) => w.eventId === event.id);
+      return (
+        <EventRow
+          key={event.id}
+          event={event}
+          now={now}
+          first={i === 0}
+          money={open ? waitingText(open.waiting, open.refundsOwed) : null}
+          again={!isOver(event, now) && needsCafe(event, view.events, now)}
+          onTap={(tap) => onEvent(event, tap)}
+        />
+      );
+    });
   return (
     <OrganiserScreen
       testID="organiser-events"
       top={{ onBack, title: view.community.name }}
-      bottom={<Button label="Propose an event" onPress={onPropose} testID="events-propose" />}
+      bottom={<Button label="Post an event" onPress={onPost} testID="events-post" />}
     >
       <View style={styles.head}>
         <Heading accessibilityRole="header">Your events</Heading>
         <Text variant="small" color="textMuted">
-          {`${view.community.name} · you are an organiser`}
+          {view.community.name}
         </Text>
       </View>
-      {events.length === 0 ? (
+      {coming.length === 0 ? (
         <Body color="textMuted">
-          No events yet. Propose one, and it shows here while the café decides.
+          {over.length === 0
+            ? 'No events yet. Post one, and it shows here.'
+            : 'No event is planned. Post the next one, and it shows here.'}
         </Body>
       ) : (
-        <View style={styles.list}>
-          {events.map((event, i) => {
-            const status = eventStatus(event);
-            const meta = eventMeta(event, now);
-            const open = waiting.find((w) => w.eventId === event.id);
-            const money = open ? waitingText(open.waiting, open.refundsOwed) : null;
-            return (
-              <PressableScale
-                key={event.id}
-                accessibilityRole="button"
-                accessibilityLabel={[event.title, meta, status.text, money]
-                  .filter(Boolean)
-                  .join(', ')}
-                onPress={() => onEvent(event, tapFor(event, money !== null))}
-                style={[styles.row, i > 0 ? styles.divider : null]}
-                testID={`organiser-event-${event.id}`}
-              >
-                <View style={styles.flex}>
-                  <Text weight="semibold">{event.title}</Text>
-                  <Text variant="small" color="textMuted">
-                    {meta}
-                  </Text>
-                  <Text variant="small" weight="semibold" color={status.tone}>
-                    {status.text}
-                  </Text>
-                  {money ? (
-                    <Text variant="small" weight="semibold" color="caution">
-                      {money}
-                    </Text>
-                  ) : null}
-                </View>
-                <Icon icon={ChevronRight} size="inline" color="textMuted" />
-              </PressableScale>
-            );
-          })}
+        <View>{rows(coming)}</View>
+      )}
+      {over.length > 0 ? (
+        <View>
+          <Heading level="section">Over and cancelled</Heading>
+          {rows(over)}
+        </View>
+      ) : null}
+    </OrganiserScreen>
+  );
+}
+
+function EventRow({
+  event,
+  now,
+  first,
+  money,
+  again,
+  onTap,
+}: {
+  event: OrganiserEvent;
+  now: number;
+  first: boolean;
+  money: string | null;
+  /** It needs another café. */
+  again: boolean;
+  onTap: (tap: EventTap) => void;
+}) {
+  const status = eventStatus(event, now);
+  const meta = eventMeta(event, now);
+  const state = stateAt(event, now);
+  const faint = state === 'cancelled' || state === 'done';
+  return (
+    <View style={[styles.row, first ? null : styles.divider]}>
+      {/* Not verified, a host knows the area only: no café to draw. */}
+      {event.verification ? null : (
+        <View style={faint ? styles.faint : null}>
+          <CafeIcon cafe={event.cafe} tone="white" width={60} />
         </View>
       )}
-    </OrganiserScreen>
+      <View style={styles.words}>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={[event.title, meta, status.text, status.change, money]
+            .filter(Boolean)
+            .join(', ')}
+          onPress={() => onTap(tapFor(event, money !== null))}
+          style={status.people ? styles.eventShort : styles.event}
+          testID={`organiser-event-${event.id}`}
+        >
+          <Text weight="semibold">{event.title}</Text>
+          <PartsText beside={74} variant="small" color="textMuted" tabular>
+            {meta}
+          </PartsText>
+          {/* With people waiting it stands in the line that leads to them. */}
+          {status.people ? null : (
+            <PartsText beside={74} variant="small" weight="semibold" color={status.tone} tabular>
+              {status.text}
+            </PartsText>
+          )}
+          {status.change ? (
+            <Text variant="small" weight="semibold" color="caution" tabular>
+              {status.change}
+            </Text>
+          ) : null}
+          {money ? (
+            <Text variant="small" weight="semibold" color="caution" tabular>
+              {money}
+            </Text>
+          ) : null}
+        </PressableScale>
+        {status.people ? (
+          <RowLink
+            before={`${status.text} · `}
+            words={status.people}
+            spoken={`${status.people}, ${event.title}`}
+            onPress={() => onTap('requests')}
+            testID={`organiser-people-${event.id}`}
+          />
+        ) : null}
+        {again ? (
+          <RowLink
+            words="Pick another café"
+            spoken={`Pick another café for ${event.title}`}
+            onPress={() => onTap('again')}
+            testID={`organiser-again-${event.id}`}
+          />
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/** What can be done about an event, under it. */
+function RowLink({
+  before,
+  words,
+  spoken,
+  onPress,
+  testID,
+}: {
+  /** Where the event stands, in the same line: then the words are somebody waiting for the host. */
+  before?: string;
+  words: string;
+  spoken: string;
+  onPress: () => void;
+  testID: string;
+}) {
+  const whole = useWholeParts('small', 98);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={spoken}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.link,
+        before ? styles.linkUp : null,
+        pressed ? styles.pressed : null,
+      ]}
+      testID={testID}
+    >
+      <Text variant="small" weight="semibold" tabular style={styles.linkWords}>
+        {before}
+        <Text variant="small" weight="semibold" color={before ? 'caution' : 'text'} tabular>
+          {whole(words)}
+        </Text>
+      </Text>
+      <Icon icon={ChevronRight} size="small" color={before ? 'caution' : 'text'} />
+    </Pressable>
   );
 }
 
 export const styles = StyleSheet.create({
   head: {
-    gap: space[1],
-  },
-  list: {
-    paddingHorizontal: space[4],
-    borderRadius: radii.card,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
+    gap: 6,
   },
   row: {
-    minHeight: tapTarget.regular,
     paddingVertical: space[3],
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
+    gap: 14,
   },
   divider: {
     borderTopWidth: borderWidth.hairline,
     borderTopColor: colors.line,
   },
-  flex: {
+  words: {
     flex: 1,
     minWidth: 0,
+  },
+  event: {
+    minHeight: 64,
+    // The scale is about its middle: as wide as the row.
+    alignSelf: 'stretch',
+  },
+  /** The line with the people follows straight under it, however many lines either has. */
+  eventShort: {
+    marginTop: -space[1],
+    paddingTop: space[1],
+    alignSelf: 'stretch',
+  },
+  /** Closer to the words over it than its tap area. */
+  link: {
+    alignSelf: 'flex-start',
+    minHeight: tapTarget.regular,
+    marginTop: -space[1],
+    marginBottom: -10,
+    paddingRight: space[4],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[1],
+  },
+  /** In the line right under the café: its tap area reaches over that one. */
+  linkUp: {
+    marginTop: -14,
+    paddingVertical: 14,
+  },
+  linkWords: {
+    flexShrink: 1,
+  },
+  pressed: {
+    opacity: 0.88,
+  },
+  faint: {
+    opacity: 0.5,
   },
 });

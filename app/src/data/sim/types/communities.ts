@@ -90,6 +90,10 @@ export type SimCommunityEvent = {
   seriesId: string | null;
   status: SimEventStatus;
   proposedBy: string;
+  /** False: the café has no card, so nobody was asked. Absent means it was asked. */
+  asked?: boolean;
+  /** When it was posted here; absent for the events the world began with. */
+  postedAt?: string;
   /** To the café. */
   note: string;
   requestedAt: string;
@@ -102,7 +106,7 @@ export type SimCommunityEvent = {
   perk: EventPerk;
   change: EventChange | null;
   cancelledAt: string | null;
-  /** The organiser who cancelled it. */
+  /** The organiser who cancelled it, or the team (`TEAM`). */
   cancelledBy: string | null;
   cancelReason: string | null;
   /** Invented people who are not accounts: going, and scanned in from the list or walking in. */
@@ -123,6 +127,8 @@ export type SimRsvp = {
   changedAt: string;
   /** Going by walking in: it can be given back while the event is on, until the scan. */
   walkIn?: boolean;
+  /** They had cancelled before: not their first Going (18.3). */
+  again?: boolean;
 };
 
 /** Being there, from a barista's scan: unique on (eventId, userId), written with the visit. */

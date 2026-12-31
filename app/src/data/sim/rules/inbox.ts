@@ -3,8 +3,9 @@
 // before a reward expires), and notes from the simulated barista, who has no screens of their own.
 // Pure: each takes the inbox and returns it with the new item.
 import { CITY_CAFES } from '../../invented';
+import { daysBetween } from '../../../lib/dates';
 import { LEADERBOARD_SHOWN } from '../../../lib/firstVersion';
-import { expiryNotice, EXPIRY_NOTICE_DAYS, rewardName } from '../../../lib/wallet';
+import { cardHref, EXPIRY_NOTICE_DAYS, rewardHref, rewardName } from '../../../lib/wallet';
 import { DAY_MS } from '../time';
 import type {
   CounterNote,
@@ -14,6 +15,7 @@ import type {
   Side,
   SimMessage,
   SimPush,
+  SimReward,
 } from '../types';
 import { brandById } from './loyalty';
 
@@ -88,8 +90,6 @@ export function counterNote(inbox: InboxPart, text: string, now: number): InboxP
 }
 
 const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
-const cardLink = (cafeId: string) => `/wallet/${encodeURIComponent(cafeId)}`;
-const rewardLink = (cafeId: string) => `${cardLink(cafeId)}/reward`;
 
 /** "A free drink" from "1 free drink". */
 const aReward = (item: string) => {
@@ -97,10 +97,23 @@ const aReward = (item: string) => {
   return `${/^[aeiou]/i.test(name) ? 'An' : 'A'} ${name}`;
 };
 
-/**
- * The pushes a recorded visit sends its customer (canvas Notifications): the punches, and a
- * "Reward ready" for each full card.
- */
+/** "Your reward is ready at Lantern", which opens it. */
+export const rewardReadyWords = (cafeId: string, item: string, rewardId: string) => ({
+  title: `Your reward is ready at ${cafeName(cafeId)}`,
+  body: `${item}. Get it at the counter.`,
+  link: rewardHref(cafeId, rewardId),
+});
+
+/** Without what was said of rewards that an undo took back: "Your reward is ready" is not true any more. */
+const withoutRewards = (inbox: InboxPart, rewardIds: readonly string[]): InboxPart => ({
+  ...inbox,
+  pushes: inbox.pushes.filter(
+    (p) =>
+      !((p.kind === 'reward' || p.kind === 'expiring') && p.about && rewardIds.includes(p.about)),
+  ),
+});
+
+/** The pushes a recorded visit sends its customer (7.9): the punches, and one for each full card. */
 export function visitPushes(
   inbox: InboxPart,
   visit: { userId: string; cafeId: string; brandId: string; drinks: number; rewardIds: string[] },
@@ -117,11 +130,11 @@ export function visitPushes(
     {
       userId: visit.userId,
       kind: 'punch',
-      title: `${visit.drinks} ${punchWord(visit.drinks)} added at ${where}`,
+      title: `${visit.drinks} ${punchWord(visit.drinks)} at ${where}`,
       body: full
         ? `Your card is full. ${aReward(brand.rewardItem)} is ready.`
         : `${left} more for your reward.`,
-      link: full ? rewardLink(visit.cafeId) : cardLink(visit.cafeId),
+      link: cardHref(visit.cafeId),
     },
     now,
   );
@@ -131,9 +144,7 @@ export function visitPushes(
       {
         userId: visit.userId,
         kind: 'reward',
-        title: `Reward ready at ${where}`,
-        body: `${brand.rewardItem}. Redeem at the counter.`,
-        link: rewardLink(visit.cafeId),
+        ...rewardReadyWords(visit.cafeId, brand.rewardItem, rewardId),
         about: rewardId,
       },
       now,
@@ -155,36 +166,43 @@ export function redeemedPush(
     {
       userId: reward.userId,
       kind: 'redeemed',
-      title: `Reward used at ${cafeName(reward.cafeId)}`,
+      title: `You used your reward at ${cafeName(reward.cafeId)}`,
       body: `${reward.item}. Your card is at ${punches} of ${slots}.`,
-      link: cardLink(reward.cafeId),
+      link: cardHref(reward.cafeId),
     },
     now,
   );
 }
 
 /** What an undo took, in the server's words (private.undone_words). */
-const undoneWords = (drinks: number) => {
+export const undoneWords = (drinks: number) => {
   const punches = `${drinks} ${punchWord(drinks)}`;
   if (LEADERBOARD_SHOWN) return `${punches} and the XP from that visit were taken off.`;
   if (drinks === 0) return 'No punches came with that visit, so none were taken off.';
   return `${punches} from that visit ${drinks === 1 ? 'was' : 'were'} taken off.`;
 };
 
-/** The push when a barista undoes a visit. */
+/**
+ * The push when a barista undoes a visit, to the customer and to a friend whose punches went back. `took` is what went off
+ * their card and `went` the rewards that the undo took back, of anybody: those of this person leave their list, and the
+ * push says that they went.
+ */
 export function undonePush(
   inbox: InboxPart,
-  visit: { userId: string; cafeId: string; drinks: number },
+  { userId, cafeId, took }: { userId: string; cafeId: string; took: string },
+  went: readonly SimReward[],
   now: number,
 ): InboxPart {
+  const ids = went.filter((r) => r.userId === userId).map((r) => r.id);
+  const reward = ids.length ? ` Your ${ids.length === 1 ? 'reward' : 'rewards'} went with it.` : '';
   return sendPush(
-    inbox,
+    withoutRewards(inbox, ids),
     {
-      userId: visit.userId,
+      userId,
       kind: 'undone',
-      title: `Visit undone at ${cafeName(visit.cafeId)}`,
-      body: undoneWords(visit.drinks),
-      link: cardLink(visit.cafeId),
+      title: `A visit was undone at ${cafeName(cafeId)}`,
+      body: `${took}${reward}`,
+      link: cardHref(cafeId),
     },
     now,
   );
@@ -210,15 +228,16 @@ export function dueNotices(
     const due = expires - EXPIRY_NOTICE_DAYS * DAY_MS;
     if (now < due || now >= expires) continue;
     const brand = brandById(reward.brandId);
-    const when = expiryNotice(new Date(expires), new Date(now), 'It expires');
+    const days = daysBetween(new Date(now), new Date(expires));
+    const when = days < 1 ? 'today' : days === 1 ? 'in 1 day' : `in ${days} days`;
     next = sendPush(
       next,
       {
         userId: reward.userId,
         kind: 'expiring',
-        title: `Your reward at ${brand?.name ?? cafeName(reward.cafeId)} expires soon`,
-        body: `${reward.item}. ${when ?? 'It expires soon'}.`,
-        link: rewardLink(reward.cafeId),
+        title: `Your reward at ${brand?.name ?? cafeName(reward.cafeId)} ends ${when}`,
+        body: `${reward.item}. Get it at the counter.`,
+        link: rewardHref(reward.cafeId, reward.id),
         about: reward.id,
       },
       Math.min(now, Math.max(due, 0)),

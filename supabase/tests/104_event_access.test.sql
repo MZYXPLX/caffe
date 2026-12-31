@@ -61,9 +61,13 @@ insert into public.cafes (has_card, id, brand_id, name, short_name, location, ar
    extensions.st_point(74.3417, 31.5133, 4326)::extensions.geography, 'Gulberg III', '12-B, Copperfield Road, Gulberg III', 'live'),
   (true, pg_temp.id('c', 2), pg_temp.id('b', 2), 'Quince Café', null,
    extensions.st_point(74.40, 31.47, 4326)::extensions.geography, 'DHA Phase 5', '4 Willow Lane, DHA Phase 5', 'live'),
-  -- A second café in each neighbourhood, so that naming it tells nobody which one.
+  -- Two more cafés in each neighbourhood, so that naming it tells nobody which one.
   (true, pg_temp.id('c', 8), pg_temp.id('b', 2), 'Bramble Rooms', null,
    extensions.st_point(74.35, 31.52, 4326)::extensions.geography, 'Gulberg III', '9 Larch Road, Gulberg III', 'live'),
+  (true, pg_temp.id('c', 10), pg_temp.id('b', 2), 'Tansy Yard', null,
+   extensions.st_point(74.36, 31.52, 4326)::extensions.geography, 'Gulberg III', '3 Larch Road, Gulberg III', 'live'),
+  (true, pg_temp.id('c', 11), pg_temp.id('b', 2), 'Marrow Yard', null,
+   extensions.st_point(74.42, 31.48, 4326)::extensions.geography, 'DHA Phase 5', '6 Alder Lane, DHA Phase 5', 'live'),
   (true, pg_temp.id('c', 9), pg_temp.id('b', 2), 'Thimble Corner', null,
    extensions.st_point(74.41, 31.48, 4326)::extensions.geography, 'DHA Phase 5', '2 Alder Lane, DHA Phase 5', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role, user_id) values
@@ -144,7 +148,7 @@ select is(pg_temp.keys(1, 4), 'area,button,community,day,id,mine,status,title,ve
 select is((pg_temp.as_person(1, $$select public.event_page(pg_temp.id('e', 1))$$)::jsonb) - 'id' - 'community' - 'day',
   '{"title": "December read", "area": "Gulberg III", "verify": true, "status": "confirmed", "button": {"kind": "verify"},
     "mine": {"status": "going", "walk_in": false}}'::jsonb, 'a place from before the rule is kept, and does not say where');
-select is(pg_temp.as_person(1, $$select public.event_page(pg_temp.id('e', 3)) ->> 'title'$$), 'Page Turners', 'a title that names the café gives way to the community''s name');
+select is(pg_temp.as_person(1, $$select public.event_page(pg_temp.id('e', 3)) ->> 'title'$$), 'An event by Page Turners', 'a title that names the café gives way to "An event by" and the community''s name');
 select is(pg_temp.as_person(2, $$select public.event_page(pg_temp.id('e', 3)) ->> 'title'$$), 'Poems at LANTERN', 'not for a verified person');
 select is(pg_temp.as_person(1, $$select count(*) from jsonb_array_elements(public.community_events()) x where x -> 'community' ->> 'id' like 'a04%'$$), '2', 'not verified: two open events on the tab');
 select is(pg_temp.as_person(2, $$select count(*) from jsonb_array_elements(public.community_events()) x where x -> 'community' ->> 'id' like 'a04%'$$), '2', 'a verified man: the same two');
@@ -207,7 +211,7 @@ select is(private.names_place(w.said, pg_temp.id('c', 1)), w.got::text[], 'names
                ('Off Copperfield Road, second gate', '{street}'), ('Lantern, Copperfield Rd', '{cafe,street}'), ('December read', '{}'), ('', '{}')) w(said, got);
 select is(private.names_place('Quince Cafe it is', pg_temp.id('c', 2)), '{cafe}'::text[], 'an accent makes no difference');
 
--- A neighbourhood with one active café is as good as its name ----------------------------------------------------
+-- A neighbourhood with fewer than three active cafés, in a group that has no more, says too much --------------------
 insert into public.cafes (has_card, id, brand_id, name, short_name, location, area, address, status) values
   (true, pg_temp.id('c', 3), pg_temp.id('b', 2), 'Juniper Room', null,
    extensions.st_point(74.30, 31.55, 4326)::extensions.geography, 'Copse End', '7 Rowan Lane, Copse End', 'live');
@@ -236,7 +240,7 @@ create function pg_temp.texts() returns text language sql as $$
       || pg_temp.as_person(1, 'select count(*) from jsonb_array_elements(public.community_announcements(pg_temp.id(''a'', 1))) x where x ->> ''text'' ~ ''Copse End''')
 $$;
 select is(pg_temp.areas(), 'Lahore', 'one café: the city, in every function');
-select is(pg_temp.texts(), 'Page Turners / 0', 'one café: nor by the title or an announcement');
+select is(pg_temp.texts(), 'An event by Page Turners / 0', 'one café: nor by the title or an announcement');
 select is(coalesce(pg_temp.as_person(w.n, k.q), '') ~* 'copse', false, 'one café: ' || w.n || ' does not read the neighbourhood: ' || k.way)
   from (values (0), (1), (5), (7)) w(n)
   cross join (select way, q from ways union all values ('its page', 'select public.event_page(pg_temp.id(''e'', 11))::text'), ('my data', 'select public.my_data()::text')) k;
@@ -251,10 +255,14 @@ select is(pg_temp.areas(), 'Lahore', 'nor one that is on hold');
 update public.cafes set status = 'live', city = 'Multan' where id = pg_temp.id('c', 4);
 select is(pg_temp.areas(), 'Lahore', 'nor one in a neighbourhood of that name in another city');
 update public.cafes set city = 'Lahore' where id = pg_temp.id('c', 4);
-select is(pg_temp.areas(), 'Copse End', 'two cafés: the neighbourhood, at once and in every function');
+select is(pg_temp.areas() || ' ' || pg_temp.texts(), 'Lahore An event by Page Turners / 0', 'two cafés: still the city');
+insert into public.cafes (has_card, id, brand_id, name, short_name, location, area, address, status) values
+  (false, pg_temp.id('c', 5), null, 'Fern Yard', null,
+   extensions.st_point(74.32, 31.55, 4326)::extensions.geography, 'Copse End', '11 Rowan Lane, Copse End', 'live');
+select is(pg_temp.areas(), 'Copse End', 'three, with a card or without: the neighbourhood, at once and in every function');
 select is(pg_temp.texts(), 'A walk in Copse End / 1', 'and the title and the announcement as written');
 update public.cafes set status = 'paused' where id = pg_temp.id('c', 4);
-select is(pg_temp.areas() || ' ' || pg_temp.texts(), 'Lahore Page Turners / 0', 'one leaves: the city again');
+select is(pg_temp.areas() || ' ' || pg_temp.texts(), 'Lahore An event by Page Turners / 0', 'one leaves: the city again');
 update public.cafes set status = case id when pg_temp.id('c', 3) then 'paused' else 'live' end::public.cafe_status where id in (pg_temp.id('c', 3), pg_temp.id('c', 4));
 select is(pg_temp.areas(), 'Lahore', 'also when the one on hold is the café it is at');
 select is(private.names_place('A walk in Copse End', pg_temp.id('c', 3)), '{}'::text[], 'the organisers'' warnings stay for the café and its street');

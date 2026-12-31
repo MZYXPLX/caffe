@@ -33,7 +33,11 @@ export function SceneFrame({
   foot,
   testID,
 }: {
-  scene: Omit<HangoutSceneProps, 'ground'>;
+  /**
+   * A hangout's picture, or another one (an event's, 13.16): what draws it with its café that far down, and
+   * how far under the café the words begin.
+   */
+  scene: Omit<HangoutSceneProps, 'ground'> | { draw: (ground: number) => ReactNode; under: number };
   top: ReactNode;
   /** Under the top row: that this may be old. */
   note?: ReactNode;
@@ -49,7 +53,7 @@ export function SceneFrame({
   // Null until it is measured: a screen with nothing to tap has a foot of no height.
   const [feet, setFeet] = useState<number | null>(null);
   const [noted, setNoted] = useState(0);
-  const apart = scene.cafe ? HANGOUT_SCENE.words : STREET_WORDS;
+  const apart = 'draw' in scene ? scene.under : scene.cafe ? HANGOUT_SCENE.words : STREET_WORDS;
   const under = Math.round((apart * width) / 390);
   const small = 1 + apart / FULL_SIZE;
   const end = Math.max(insets.bottom + space[4], space[8]);
@@ -65,7 +69,11 @@ export function SceneFrame({
   return (
     <View style={styles.screen} testID={testID}>
       <ScreenScroll contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
-        {measured || roomy ? <HangoutScene {...scene} ground={ground} /> : null}
+        {!(measured || roomy) ? null : 'draw' in scene ? (
+          scene.draw(ground)
+        ) : (
+          <HangoutScene {...scene} ground={ground} />
+        )}
         {top}
         {note ? (
           <View

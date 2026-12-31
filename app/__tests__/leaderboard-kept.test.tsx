@@ -77,12 +77,6 @@ it('has its tab, its screens and its boards', async () => {
   expect(boards.filter((board) => /^11\./.test(board.number)).length).toBeGreaterThan(5);
 });
 
-it('the wallet points to it for the XP, and the cards do not', async () => {
-  const view = await open('10.1 Wallet, all punch cards');
-  await fireEvent.press(await screen.findByTestId('wallet-leaderboard'));
-  expect(view.getPathname()).toBe('/leaderboard');
-});
-
 it('an event that is over says what being there paid', async () => {
   await open('12.13 Event page: over');
   expect(await screen.findByText('+30 XP')).toBeOnTheScreen();
@@ -98,8 +92,10 @@ it('Profile can hide a person from it', async () => {
 });
 
 it('sharing punches says the XP stays', async () => {
-  await open('9.3 Share punches, choose friends');
-  expect(await screen.findByTestId('share-xp')).toHaveTextContent(/XP from this order stays with/);
+  await open('10.8 Share punches');
+  expect(await screen.findByTestId('share-stays')).toHaveTextContent(
+    /XP from this order stays with/,
+  );
 });
 
 it('deleting an account names the XP and the rank', () => {

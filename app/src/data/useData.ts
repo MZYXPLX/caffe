@@ -15,8 +15,17 @@ export type Loaded<T> =
    * (copies.ts). Else it is current.
    *
    * `at` is when the answer was read, for who asked for it with `timed`.
+   *
+   * `savedAt`: how old what shows is while it is `updating`, for a line that says it is saved.
    */
-  | { status: 'ready'; data: T; asOf?: number; updating?: true; at?: number };
+  | {
+      status: 'ready';
+      data: T;
+      asOf?: number;
+      updating?: true;
+      at?: number;
+      savedAt?: number;
+    };
 
 /** With nothing on screen and no answer by now, the screen says it did not load (18.7, 18.9). */
 export const SLOW_MS = 10_000;
@@ -157,7 +166,12 @@ export function useData<T>(
         if (!kept || !active || shown !== 0 || failed || !isOnline()) return;
         if (now() - kept.at > COPY_FIRST_MS) return;
         updating = true;
-        show({ status: 'ready', data: fromCopy(kept.data as T, false), updating: true });
+        show({
+          status: 'ready',
+          data: fromCopy(kept.data as T, false),
+          updating: true,
+          savedAt: kept.at,
+        });
       });
     }
     const stops = [

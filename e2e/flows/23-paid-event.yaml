@@ -13,11 +13,8 @@ appId: app.thecommotion.staging
 - scrollUntilVisible:
     element: 'Full refund if you cancel at least 24 hours before the start.'
 - assertNotVisible: '.*03000000000.*'
-- scrollUntilVisible:
-    element: 'Going'
-    centerElement: true
-# Take a place: it is held, and the account to pay to shows.
-- tapOn: 'Going'
+# Take a place: the button says what it costs. It is held, and the account to pay to shows.
+- tapOn: {id: event-button, text: 'Going, Rs 500'}
 - extendedWaitUntil:
     visible: 'Your place is held'
     timeout: 15000
@@ -38,11 +35,10 @@ appId: app.thecommotion.staging
     element: 'The organisers are looking'
     direction: UP
 # They say it arrived: the place is kept.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'They say received'
+      PARTS: 'payments'
 - tapOn: 'They say received'
 - scrollUntilVisible:
     element: 'They said it arrived\.'
@@ -57,18 +53,16 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: event-page}
     timeout: 15000
-- scrollUntilVisible:
-    element: 'You are going'
+- assertVisible: "You're going"
 # Not received: why, and one more picture can be sent.
 - openLink: caffe://preview?board=P4
 - extendedWaitUntil:
     visible: 'The organisers are looking'
     timeout: 60000
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'They say not received'
+      PARTS: 'payments'
 - tapOn: 'They say not received'
 - scrollUntilVisible:
     element: 'They said it did not arrive\.'

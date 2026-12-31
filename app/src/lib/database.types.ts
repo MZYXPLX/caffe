@@ -903,6 +903,7 @@ export type Database = {
       }
       event_rsvps: {
         Row: {
+          again: boolean
           created_at: string
           event_id: string
           queued_at: string | null
@@ -912,6 +913,7 @@ export type Database = {
           walk_in_at: string | null
         }
         Insert: {
+          again?: boolean
           created_at?: string
           event_id: string
           queued_at?: string | null
@@ -921,6 +923,7 @@ export type Database = {
           walk_in_at?: string | null
         }
         Update: {
+          again?: boolean
           created_at?: string
           event_id?: string
           queued_at?: string | null
@@ -949,6 +952,7 @@ export type Database = {
       events: {
         Row: {
           approval: boolean
+          asked: boolean
           audience: string
           cafe_id: string
           cancel_reason: string | null
@@ -960,6 +964,7 @@ export type Database = {
           description: string
           ends_at: string
           id: string
+          moved_at: string | null
           repeats: string
           series_id: string | null
           starts_at: string
@@ -973,6 +978,7 @@ export type Database = {
         }
         Insert: {
           approval?: boolean
+          asked?: boolean
           audience?: string
           cafe_id: string
           cancel_reason?: string | null
@@ -984,6 +990,7 @@ export type Database = {
           description?: string
           ends_at: string
           id?: string
+          moved_at?: string | null
           repeats?: string
           series_id?: string | null
           starts_at: string
@@ -994,6 +1001,7 @@ export type Database = {
         }
         Update: {
           approval?: boolean
+          asked?: boolean
           audience?: string
           cafe_id?: string
           cancel_reason?: string | null
@@ -1005,6 +1013,7 @@ export type Database = {
           description?: string
           ends_at?: string
           id?: string
+          moved_at?: string | null
           repeats?: string
           series_id?: string | null
           starts_at?: string
@@ -2274,6 +2283,10 @@ export type Database = {
       my_payment: { Args: { p_event_id: string }; Returns: Json }
       my_payments: { Args: never; Returns: Json }
       my_punch_shares: { Args: { p_brand_id?: string }; Returns: Json }
+      my_reward_digits: {
+        Args: { p_device_id: string; p_reward_id: string }
+        Returns: Json
+      }
       my_rsvps: {
         Args: never
         Returns: {
@@ -2286,6 +2299,14 @@ export type Database = {
       my_shareable_orders: { Args: never; Returns: Json }
       my_sign_up: { Args: never; Returns: Json }
       my_verification: { Args: never; Returns: Json }
+      my_visit_baristas: {
+        Args: never
+        Returns: {
+          given_by: string
+          undone_by: string
+          visit_id: string
+        }[]
+      }
       notice_ask_due: { Args: never; Returns: boolean }
       open_verification_video: { Args: { p_try_id: string }; Returns: Json }
       order_page_photos: { Args: { p_photo_ids: string[] }; Returns: Json }
@@ -2354,6 +2375,25 @@ export type Database = {
       }
       post_announcement: {
         Args: { p_community_id: string; p_event_id?: string; p_text: string }
+        Returns: Json
+      }
+      post_event: {
+        Args: {
+          p_approval?: boolean
+          p_audience?: string
+          p_cafe_id: string
+          p_capacity: number
+          p_community_id: string
+          p_description?: string
+          p_ends_at: string
+          p_id: string
+          p_note?: string
+          p_price?: Json
+          p_repeat?: string
+          p_starts_at: string
+          p_title: string
+          p_walk_ins?: boolean
+        }
         Returns: Json
       }
       post_review: {
@@ -2633,6 +2673,10 @@ export type Database = {
         Args: { p_payload: string; p_shift_token: string }
         Returns: Json
       }
+      staff_scan_digits: {
+        Args: { p_digits: string; p_shift_token: string }
+        Returns: Json
+      }
       staff_undo_visit: {
         Args: { p_shift_token: string; p_visit_id: string }
         Returns: Json
@@ -2740,6 +2784,10 @@ export type Database = {
         }
         Returns: Json
       }
+      team_cancel_event: {
+        Args: { p_event_id: string; p_reason: string; p_whole_run?: boolean }
+        Returns: Json
+      }
       team_card_asks: {
         Args: { p_cafe_ids?: string[]; p_limit?: number; p_offset?: number }
         Returns: Json
@@ -2783,6 +2831,11 @@ export type Database = {
           p_report_ids?: string[]
         }
         Returns: undefined
+      }
+      team_event: { Args: { p_event_id: string }; Returns: Json }
+      team_events: {
+        Args: { p_offset?: number; p_query?: string; p_without_card?: boolean }
+        Returns: Json
       }
       team_flags: { Args: never; Returns: Json }
       team_general_hours: { Args: never; Returns: Json }

@@ -35,7 +35,7 @@ export type NoticeKind =
   | 'owner'
   /** Something waits for the Commotion team. */
   | 'team'
-  /** A chat message. Only ever a push: it has no row in the list. */
+  /** A chat message. Only ever a push: its row in the list is the app's own (useNoticeChats). */
   | 'message';
 
 /**
@@ -43,7 +43,9 @@ export type NoticeKind =
  * for a push. How to add a kind or a screen: docs/contracts/pushes.md.
  */
 export type NoticeTarget =
-  | { screen: 'card' | 'reward' | 'reviews' | 'cafe'; cafeId: string }
+  | { screen: 'card' | 'reviews' | 'cafe'; cafeId: string }
+  /** Which of the rewards there; left out in older notices: the one that ends first. */
+  | { screen: 'reward'; cafeId: string; rewardId?: string }
   | { screen: 'leaderboard' | 'challenges' }
   /** A finished season, "2026-11". */
   | { screen: 'season'; seasonId: string }
@@ -53,15 +55,17 @@ export type NoticeTarget =
   | { screen: 'communityRequest' }
   /** The team's answer to the person's picture and video. */
   | { screen: 'verification' }
-  /** The organiser's own events, or who is asking to join one of them. */
+  /** The organiser's own events, one of them, or who is asking to join it. */
   | { screen: 'organiser'; communityId: string }
+  | { screen: 'organiserEvent'; communityId: string; eventId: string; picture?: string | null }
   | { screen: 'joinRequests'; communityId: string; eventId: string }
   /** The person's own payment at an event, and the organisers' list of them. */
   | { screen: 'payment'; eventId: string }
   | { screen: 'eventPayments'; communityId: string; eventId: string }
   | { screen: 'ownerRequest'; cafeId: string; eventId: string }
   | { screen: 'ownerReviews'; cafeId: string }
-  | { screen: 'chat'; chatId: string }
+  /** `hangoutId`: the chat of a hangout that has ended. */
+  | { screen: 'chat'; chatId: string; hangoutId?: string }
   /** A hangout, or for its starter who asks to join. */
   | { screen: 'hangout' | 'hangoutRequests'; hangoutId: string };
 

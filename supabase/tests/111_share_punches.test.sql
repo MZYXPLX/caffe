@@ -111,7 +111,7 @@ create temp table before as select (select sum(xp) from public.season_totals whe
   (select count(*) from public.xp_ledger) as xp_rows, (select count(*) from public.visits) as visits;
 select is(pg_temp.can_share(1, pg_temp.v('a')), 4, 'and can share all 4');
 select is(pg_temp.preview(1, pg_temp.v('a'), '2:1 3:2')::jsonb,
-  '{"punches": 3, "can_share_after": 1, "card": {"slots": 6, "punches": 1}, "loses": []}'::jsonb, 'the preview says what is left, and that no reward goes');
+  '{"punches": 3, "can_share_after": 0, "card": {"slots": 6, "punches": 1}, "loses": []}'::jsonb, 'the preview says what the card is then, and that no reward goes');
 select is(pg_temp.card(1) || ' ' || pg_temp.card(2), '4/6 0/6', 'and writes nothing');
 create temp table answer as select pg_temp.share(1, pg_temp.v('a'), '2:1 3:2', pg_temp.uid(900))::jsonb as a;
 select is(a - 'shares' - 'card', '{"punches": 3, "repeat": false, "loses": []}'::jsonb, 'shared') from answer;
@@ -127,9 +127,9 @@ select results_eq(format('select reason, delta, visit_id is not null, share_id i
 select is((select string_agg(concat_ws(' ', right(from_user::text, 1), right(to_user::text, 1), punches, visit_id = pg_temp.v('a'), created_at = now()), ', ' order by to_user)
              from private.punch_shares), '1 2 1 t t, 1 3 2 t t', 'and every share is recorded: who, to whom, which order, when');
 select is((select title || ' | ' || body || ' | ' || (target ->> 'screen') from public.notifications where user_id = pg_temp.uid(3)),
-  'P01 shared 2 punches with you | At Share Café 1. 4 more for your reward. | card', 'the list says who shared them');
+  'P01 sent you 2 punches at Share Café 1 | 4 more for your reward. | card', 'the list says who shared them');
 select is((select string_agg(title || ' | ' || body, ', ') from private.push_outbox where user_id = pg_temp.uid(3)),
-  '2 punches from a friend at Share Café 1 | 4 more for your reward.', 'and the push, on a locked screen, names nobody');
+  'P01 sent you 2 punches at Share Café 1 | 4 more for your reward.', 'and so does the push');
 
 -- The same request again shares nothing again ----------------------------------------------------------------
 select is((pg_temp.act(1, format('select public.share_punches(%L, %L, %L, %L)', pg_temp.v('a'), pg_temp.to_people('2:1 3:2'), '{}', pg_temp.uid(900)))::jsonb) - 'repeat',
@@ -137,23 +137,24 @@ select is((pg_temp.act(1, format('select public.share_punches(%L, %L, %L, %L)', 
 select is(pg_temp.card(1) || ' ' || pg_temp.card(2) || ' ' || pg_temp.card(3), '1/6 1/6 2/6', 'and moves nothing');
 
 -- Once only --------------------------------------------------------------------------------------------------
-select is(pg_temp.can_share(1, pg_temp.v('a')), 1, '1 punch is left to share');
-select is(pg_temp.share(1, pg_temp.v('a'), '4:2'), 'CF112 not_enough', 'not 2');
+select is(pg_temp.can_share(1, pg_temp.v('a')), 0, 'the order is shared, also the punch that is left in it');
+select is(pg_temp.share(1, pg_temp.v('a'), '4:1'), 'CF240 already_shared', 'which stays with the payer');
 select is(pg_temp.act(3, 'select public.my_shareable_orders()'), '[]', 'the friend has nothing to share');
 select is(pg_temp.act(3, format('select public.share_options(%L)', pg_temp.v('a'))), 'P0002 not_found', 'and does not see the order');
 insert into v values ('c', pg_temp.visit(3, 1, 1));
 select pg_temp.befriend(3, 5);
 select is(pg_temp.can_share(3, pg_temp.v('c')), 1, 'with a drink of their own they can share that one');
 select is(pg_temp.share(3, pg_temp.v('c'), '5:2'), 'CF112 not_enough', 'and never the punches they got');
-select is((pg_temp.share(1, pg_temp.v('a'), '4:1')::jsonb) ->> 'punches', '1', 'the last one');
-select is(pg_temp.card(1), '0/6', 'leaves the payer an empty card');
-select is(pg_temp.share(1, pg_temp.v('a'), '4:1'), 'CF112 not_enough', 'and nothing more');
+insert into v values ('a2', pg_temp.visit(1, 2, 1));
+select is((pg_temp.share(1, pg_temp.v('a2'), '4:2')), 'CF112 not_enough', 'of an order of 1 drink not 2');
+select is((pg_temp.share(1, pg_temp.v('a2'), '4:1')::jsonb) ->> 'punches', '1', 'another order can be shared');
+select is(pg_temp.card(1), '1/6', 'and leaves the payer the one of the first');
 
 -- What is refused --------------------------------------------------------------------------------------------
 insert into v values ('d', pg_temp.visit(1, 1, 3));
 select is(pg_temp.share(1, pg_temp.v('d'), '5:1'), 'CF113 not_friends', 'not with a stranger');
-select is(pg_temp.share(1, pg_temp.v('d'), '2:1 9:1'), 'CF114 cannot_receive', 'not with staff of any café of the brand');
-select is(pg_temp.card(1) || ' ' || pg_temp.card(2), '3/6 1/6', 'and then nobody gets any');
+select is(pg_temp.share(1, pg_temp.v('d'), '2:1 9:1'), 'CF113 not_friends', 'staff of any café of the brand are refused as somebody who is no friend');
+select is(pg_temp.card(1) || ' ' || pg_temp.card(2), '4/6 1/6', 'and then nobody gets any');
 select is(pg_temp.share(1, pg_temp.v('d'), '1:1'), '22023 yourself', 'not with yourself');
 select is(pg_temp.share(1, pg_temp.v('d'), '2:1 2:1'), '22023 shares', 'nobody twice');
 select is(pg_temp.act(1, format('select public.share_preview(%L, %L)', pg_temp.v('d'), s)), '22023 shares', 'not ' || s)
@@ -166,7 +167,7 @@ select is(pg_temp.share(2, pg_temp.v('d'), '1:1'), 'P0002 not_found', 'not someb
 select is(pg_temp.share(1, gen_random_uuid(), '2:1'), 'P0002 not_found', 'nor one that is none');
 select is((select string_agg((f ->> 'name') || case (f ->> 'can_receive')::boolean when true then '' else '!' end, ' ' order by o)
              from jsonb_array_elements(pg_temp.act(1, format('select public.share_options(%L)', pg_temp.v('d')))::jsonb -> 'friends') with ordinality x(f, o)),
-  'P02 P03 P04 P09!', 'the options say who cannot get any, and not why');
+  'P02 P03 P04', 'the options leave out who cannot get any, and do not say so');
 insert into v values ('e', pg_temp.visit(1, 3, 1));
 select is((pg_temp.share(1, pg_temp.v('e'), '9:1')::jsonb) ->> 'punches', '1', 'somebody who works elsewhere can');
 
@@ -182,7 +183,7 @@ select pg_temp.befriend(10, n) from generate_series(11, 13) n;
 insert into v values ('f1', pg_temp.visit(10, 1, 3)), ('f2', pg_temp.visit(10, 2, 5));
 select is(pg_temp.card(10), '2/6 +1', '3 and then 5 drinks: a reward and 2 on the new card');
 select is(pg_temp.preview(10, pg_temp.v('f2'), '11:2')::jsonb -> 'loses', '[]'::jsonb, 'sharing 2 costs no reward');
-select is(pg_temp.preview(10, pg_temp.v('f2'), '11:3')::jsonb - 'loses', '{"punches": 3, "can_share_after": 2, "card": {"slots": 6, "punches": 5}}'::jsonb, 'sharing 3 opens the full card');
+select is(pg_temp.preview(10, pg_temp.v('f2'), '11:3')::jsonb - 'loses', '{"punches": 3, "can_share_after": 0, "card": {"slots": 6, "punches": 5}}'::jsonb, 'sharing 3 opens the full card');
 select is((select string_agg((x ->> 'id') || (x ->> 'reward_text'), ' ') from jsonb_array_elements(pg_temp.preview(10, pg_temp.v('f2'), '11:3')::jsonb -> 'loses') x),
   (select id || reward_text from public.rewards where user_id = pg_temp.uid(10)), 'and the preview says which reward goes away');
 select is(pg_temp.act(10, format('select public.share_punches(%L, %L, %L, gen_random_uuid())', pg_temp.v('f2'), pg_temp.to_people('11:3'), '{}')), '55000 changed', 'it cannot be shared without having said so');
@@ -195,7 +196,7 @@ select is((select string_agg(reason || delta, ' ' order by id) from public.punch
   'visit3 visit5 card_full-6 share_out-1 card_open6 share_out-2', 'the ledger opens the card with a row of its own');
 insert into v values ('f3', pg_temp.visit(10, 1, 1));
 select is(pg_temp.card(10), '0/6 +1', 'one more drink fills it again');
-select is(pg_temp.can_share(10, pg_temp.v('f1')) || ' ' || pg_temp.can_share(10, pg_temp.v('f2')) || ' ' || pg_temp.can_share(10, pg_temp.v('f3')), '3 2 1', 'all in it can still be shared');
+select is(pg_temp.can_share(10, pg_temp.v('f1')) || ' ' || pg_temp.can_share(10, pg_temp.v('f2')) || ' ' || pg_temp.can_share(10, pg_temp.v('f3')), '3 0 1', 'those in it of orders that were not shared can still be');
 select pg_temp.redeem(10);
 select is(pg_temp.can_share(10, pg_temp.v('f1')) || ' ' || pg_temp.can_share(10, pg_temp.v('f2')) || ' ' || pg_temp.can_share(10, pg_temp.v('f3')), '0 0 0', 'until the reward is collected');
 select is(pg_temp.share(10, pg_temp.v('f3'), '11:1'), 'CF112 not_enough', 'then it is over');
@@ -217,11 +218,12 @@ select is(pg_temp.card(17), '1/6 +2', 'two rewards and 1 punch');
 select is((select string_agg(concat_ws(' ', visit_id is null, reward_text, expires_at = now() + interval '90 days', cafe_id = pg_temp.uid(202)), ', ') from public.rewards where user_id = pg_temp.uid(17)),
   't 6 punches = 1 free drink t t, t 6 punches = 1 free drink t t', 'like any reward, with no visit of theirs');
 select is((select title || ' | ' || body || ' | ' || (target ->> 'screen') from public.notifications where user_id = pg_temp.uid(17) and source_key like 'share:%'),
-  'P16 shared 8 punches with you | At Share Café 2. Your card is full. A free drink is ready. | reward', 'and they are told');
+  'P16 sent you 8 punches at Share Café 2 | Your card is full. A free drink is ready. | card', 'and they are told');
 select is((select count(*)::int from public.notifications where user_id = pg_temp.uid(17) and kind = 'reward_ready'), 2, 'and they are told of both');
 -- A card started when the brand had 6 slots keeps them; the next one has 8.
 update public.brands set card_slots = 8 where id = pg_temp.uid(101);
-select is((pg_temp.share(16, pg_temp.v('j'), '17:2')::jsonb) ->> 'punches', '2', 'after the café changed its cards');
+insert into v values ('j2', pg_temp.visit(16, 1, 2));
+select is((pg_temp.share(16, pg_temp.v('j2'), '17:2')::jsonb) ->> 'punches', '2', 'after the café changed its cards');
 select is(pg_temp.card(17), '3/6 +2', 'a started card keeps its slots');
 insert into v values ('k', pg_temp.visit(16, 1, 7));
 select pg_temp.share(16, pg_temp.v('k'), '17:7');
@@ -250,15 +252,15 @@ select is((select string_agg(concat_ws(' ', s ->> 'way', s -> 'person' ->> 'name
              from jsonb_array_elements(pg_temp.act(1, format('select public.my_punch_shares(%L)', pg_temp.uid(101)))::jsonb) s),
   'given P02 1 0 t, given P04 1 0 t, given P03 2 0 t', 'what 1 gave at the brand');
 select is((select s - 'id' - 'at' - 'person' from jsonb_array_elements(pg_temp.act(4, 'select public.my_punch_shares()')::jsonb) s),
-  jsonb_build_object('way', 'received', 'punches', 1, 'taken_back', 0, 'brand_id', pg_temp.uid(101), 'cafe', jsonb_build_object('id', pg_temp.uid(201), 'name', 'Share Café 1')),
+  jsonb_build_object('way', 'received', 'punches', 1, 'taken_back', 0, 'brand_id', pg_temp.uid(101), 'cafe', jsonb_build_object('id', pg_temp.uid(202), 'name', 'Share Café 2')),
   'what 4 got, without the order it came from');
 select is((select string_agg(concat_ws(' ', o -> 'cafe' ->> 'name', o ->> 'drinks', o ->> 'shared', o ->> 'can_share'), ', ' order by o -> 'cafe' ->> 'name')
              from jsonb_array_elements(pg_temp.act(1, 'select public.my_shareable_orders()')::jsonb) o),
-  'Share Café 1 4 4 0, Share Café 3 1 1 0', 'the orders of the last 24 hours');
+  'Share Café 1 4 3 0, Share Café 2 1 1 0, Share Café 3 1 1 0', 'the orders of the last 24 hours');
 select is(pg_temp.act(5, 'select public.my_punch_shares()'), '[]', 'a stranger reads nothing');
 select is(pg_temp.act(2, 'select count(*) from public.punch_ledger where share_id is not null'), '1', 'and everybody only their own ledger');
 
--- Removing the friend, or a block, changes nothing that was shared --------------------------------------------
+-- Removing the friend, or a block, takes the name out and leaves what was shared --------------------------------------------
 select pg_temp.act(1, format('select public.remove_friend(%L)', pg_temp.uid(3)));
 select is(pg_temp.card(3), '3/6', 'the punches stay');
 insert into v values ('m', pg_temp.visit(1, 1, 1));
@@ -266,28 +268,29 @@ select is(pg_temp.share(1, pg_temp.v('m'), '3:1'), 'CF113 not_friends', 'and the
 
 select pg_temp.act(4, format('select public.block_person(%L)', pg_temp.uid(1)));
 select is((select string_agg(coalesce(s -> 'person' ->> 'name', '-'), ' ' order by s ->> 'punches', s -> 'person' ->> 'name') from jsonb_array_elements(pg_temp.act(1, format('select public.my_punch_shares(%L)', pg_temp.uid(101)))::jsonb) s),
-  'P02 - P03', 'after a block the share stays in the list without the name');
+  'P02 - -', 'after a removal and after a block the share stays in the list without the name');
 create function pg_temp.titles(n integer) returns text language sql as $$
   select string_agg(title, ', ' order by id) from public.notifications where user_id = pg_temp.uid(n) and source_key like 'share:%'
 $$;
-select is(pg_temp.titles(4), 'A friend shared 1 punch with you', 'and so does the notice');
-select is(pg_temp.titles(3), 'P01 shared 2 punches with you', 'removing a friend changes no notice');
+select is(pg_temp.titles(4), 'A friend sent you 1 punch at Share Café 2', 'and so does the notice');
+select is(pg_temp.titles(3), 'A friend sent you 2 punches at Share Café 1', 'and so does the notice of the friend who was removed');
 
 -- The payer hid by the friend, without a name, and gone --------------------------------------------------------
 select pg_temp.befriend(20, n) from generate_series(21, 22) n;
 insert into v values ('n', pg_temp.visit(20, 1, 5));
 select pg_temp.act(21, format('select public.hide_person(%L)', pg_temp.uid(20)));
 select pg_temp.share(20, pg_temp.v('n'), '21:1 22:1');
-select is(pg_temp.titles(21) || ' | ' || pg_temp.titles(22), 'A friend shared 1 punch with you | P20 shared 1 punch with you', 'somebody the friend hid is not named');
+select is(pg_temp.titles(21) || ' | ' || pg_temp.titles(22), 'A friend sent you 1 punch at Share Café 1 | P20 sent you 1 punch at Share Café 1', 'somebody the friend hid is not named');
 select set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.uid(20), 'role', 'authenticated', 'amr',
   jsonb_build_array(jsonb_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 select lives_ok('select public.delete_my_account()', 'the payer leaves');
-select is(pg_temp.titles(22), 'A friend shared 1 punch with you', 'and their name goes from the notice');
+select is(pg_temp.titles(22), 'A friend sent you 1 punch at Share Café 1', 'and their name goes from the notice');
 select is(private.restore_account(a.id), '[]'::jsonb, 'the account comes back') from private.archived_accounts a where a.user_id = pg_temp.uid(20);
-select is(pg_temp.titles(22), 'P20 shared 1 punch with you', 'and with it the name');
+select is(pg_temp.titles(22), 'P20 sent you 1 punch at Share Café 1', 'and with it the name');
 update public.users set display_name = null where id = pg_temp.uid(20);
-select pg_temp.share(20, pg_temp.v('n'), '22:1');
-select is(pg_temp.titles(22), 'P20 shared 1 punch with you, A friend shared 1 punch with you', 'somebody without a name is a friend');
+insert into v values ('n2', pg_temp.visit(20, 2, 1));
+select pg_temp.share(20, pg_temp.v('n2'), '22:1');
+select is(pg_temp.titles(22), 'P20 sent you 1 punch at Share Café 1, A friend sent you 1 punch at Share Café 2', 'somebody without a name is a friend');
 
 -- Who can call and read what ----------------------------------------------------------------------------------
 select is(pg_temp.act(0, q), '42501', 'signed out: ' || q)

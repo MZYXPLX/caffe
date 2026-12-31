@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { JoinRequest, OrganiserEvent } from '../../data';
 import { borderWidth, circle, colors, radii, space } from '../../theme';
-import { Button, Heading, Text, useLargeText } from '../ui';
+import { Button, Heading, PartsText, Text, useLargeText } from '../ui';
 import { shortDay } from './copy';
 import { Notice, OrganiserScreen, PlacesTaken } from './parts';
 
@@ -54,9 +54,9 @@ export function ApproveView({
     >
       <View style={styles.head}>
         <Heading accessibilityRole="header">Who wants to join</Heading>
-        <Text variant="small" color="textMuted">
+        <PartsText variant="small" color="textMuted">
           {`${event.title} · ${shortDay(event.startsAt)} · ${event.cafe.name}`}
-        </Text>
+        </PartsText>
       </View>
       <PlacesTaken going={event.going} capacity={event.capacity} />
 
@@ -70,7 +70,7 @@ export function ApproveView({
       ) : null}
 
       {none ? (
-        <View style={styles.card} testID="approve-none">
+        <View style={[styles.card, styles.edged]} testID="approve-none">
           <Heading level="section">Nobody is waiting</Heading>
           <Text variant="small" color="textMuted">
             {pushes
@@ -162,9 +162,11 @@ export const styles = StyleSheet.create({
     padding: space[4],
     gap: space[3],
     borderRadius: radii.card,
+    backgroundColor: colors.surface,
+  },
+  edged: {
     borderWidth: borderWidth.hairline,
     borderColor: colors.line,
-    backgroundColor: colors.surface,
   },
   cardHead: {
     flexDirection: 'row',

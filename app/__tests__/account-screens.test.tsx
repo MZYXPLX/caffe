@@ -13,13 +13,15 @@ import DeleteDone from '../src/app/profile/delete/done';
 import DeleteAccount from '../src/app/profile/delete/index';
 import Help from '../src/app/profile/help';
 import SignIns from '../src/app/profile/sign-ins';
-import { groupNotices, noticeHref } from '../src/components/account/notices';
+import { groupNotices, noticeHref, noticeTime } from '../src/components/account/notices';
 import { TextScalePreviewContext } from '../src/components/ui/textScale';
 import { dataSource, type Notice } from '../src/data';
 import { HIRA } from '../src/data/invented';
 import { currentWorld, playAsCustomer, playSignedOut, simSignInWith } from '../src/data/sim';
 import { targetOf } from '../src/data/sim/read/notifications';
+import { askDue } from '../src/data/sim/rules/person';
 import { AuthProvider } from '../src/lib/auth';
+import { lahoreMoment } from '../src/lib/lahore';
 import { openBoard } from '../testing/world';
 
 let mockEnv = 'dev';
@@ -303,7 +305,10 @@ describe('Delete account (7.5 to 7.7)', () => {
 describe('Notifications (7.8)', () => {
   it('opens the screen a row is about, and marks it as read', async () => {
     const view = await open('7.8 Notifications', '/notifications');
-    const unread = screen.getAllByLabelText(/^Unread, /).length;
+    // Without the rows of the chats, which are not on the server's list.
+    const unread = screen
+      .getAllByLabelText(/^Unread, /)
+      .filter((row) => !String(row.props.testID).startsWith('notice-chat-')).length;
     await fireEvent.press(screen.getAllByLabelText(/^Unread, .*Lantern/)[0]!);
     await settle();
     expect(view.getPathname()).toBe('/wallet/lantern/reward');
@@ -374,8 +379,8 @@ describe('Notifications (7.8)', () => {
   });
 
   it('groups by day and names a route for every target', () => {
-    const now = new Date(2026, 11, 23, 17, 0);
-    const at = (day: number) => new Date(2026, 11, day, 9, 0).toISOString();
+    const now = new Date(lahoreMoment(2026, 11, 23, 17, 0));
+    const at = (day: number) => new Date(lahoreMoment(2026, 11, day, 9, 0)).toISOString();
     const notice = (day: number): Notice => ({
       id: String(day),
       kind: 'event',
@@ -386,17 +391,25 @@ describe('Notifications (7.8)', () => {
       target: null,
     });
     expect(
-      groupNotices([23, 22, 17, 16].map(notice), now).map((g) => [g.label, g.items.length]),
+      groupNotices([23, 22, 21, 17, 16].map(notice), now).map((g) => [g.label, g.items.length]),
     ).toEqual([
       ['Today', 1],
+      ['Yesterday', 1],
       ['This week', 2],
       ['Earlier', 1],
+    ]);
+    expect([23, 22, 21].map((day) => noticeTime(at(day), now))).toEqual([
+      '9\u00a0am',
+      '9\u00a0am',
+      '21 Dec',
     ]);
     for (const link of [
       '/wallet/grove-coffee',
       '/wallet/grove-coffee/reward',
       '/communities/event/e1',
       '/communities/margin-notes',
+      '/organiser/margin-notes/event/e1',
+      '/organiser/margin-notes/event/e1/payments',
       '/explore/reviews/lantern',
       '/explore/cafe/lantern',
       '/leaderboard',
@@ -431,6 +444,14 @@ describe('Help (7.10)', () => {
 });
 
 describe('Ask for notifications (18.3)', () => {
+  it('shows a push for an event as it is sent to somebody who goes: who, where and when', async () => {
+    await openBoard('7.3 Settings');
+    await renderRouter(app, { initialUrl: '/ask-notifications' });
+    const hidden = { includeHiddenElements: true };
+    expect(screen.getByText('Margin Notes at Juniper, 9\u00a0pm', hidden)).toBeTruthy();
+    expect(screen.getByText('You have a place at October read.', hidden)).toBeTruthy();
+  });
+
   it('keeps both buttons below the part that scrolls, so a small phone never cuts them', async () => {
     await openBoard('7.3 Settings');
     await renderRouter(app, { initialUrl: '/ask-notifications' });
@@ -457,6 +478,40 @@ describe('Ask for notifications (18.3)', () => {
     expect(await dataSource().account.askDue()).toBe(false);
     await press('ask-turn-on');
     expect((await dataSource().account.settings())?.phoneAllows).toBe(true);
+  });
+
+  it('is due after a first Going, and not once more for the same one after cancelling it', async () => {
+    await openBoard('7.3 Settings');
+    const world = currentWorld()!;
+    const [event] = world.communities.events;
+    const going = (status: 'going' | 'cancelled', again = false) =>
+      askDue(
+        {
+          ...world,
+          loyalty: { ...world.loyalty, visits: [] },
+          person: { ...world.person, people: {} },
+          communities: {
+            ...world.communities,
+            rsvps: [
+              {
+                eventId: event!.id,
+                userId: 'new-one',
+                status,
+                joinedAt: event!.startsAt,
+                queuedAt: null,
+                changedAt: event!.startsAt,
+                again,
+              },
+            ],
+          },
+        },
+        'new-one',
+      );
+    expect([going('going'), going('cancelled'), going('going', true)]).toEqual([
+      true,
+      false,
+      false,
+    ]);
   });
 });
 

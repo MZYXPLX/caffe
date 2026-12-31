@@ -9,6 +9,7 @@ import EditPageScreen from '../src/app/organiser/[communityId]/edit';
 import ManageEventScreen from '../src/app/organiser/[communityId]/event/[eventId]';
 import PostedScreen from '../src/app/organiser/[communityId]/posted';
 import { communitiesData, dataSource } from '../src/data';
+import { lahoreMidnight } from '../src/lib/lahore';
 import { selected, type InnerFilter } from '../testing/embeds';
 
 const id = (n: number) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
@@ -21,10 +22,7 @@ const NEWS = id(8);
 type Row = Record<string, unknown>;
 type Answer = { data: unknown; error: unknown };
 const hours = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString();
-const midnight = () => {
-  const d = new Date();
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).toISOString();
-};
+const midnight = () => new Date(lahoreMidnight(new Date(), 1)).toISOString();
 const ok = (data: unknown): Answer => ({ data, error: null });
 const no = (code: string, details: string | null = null): Answer => ({
   data: null,

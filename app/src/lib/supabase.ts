@@ -7,6 +7,7 @@ import { phoneConnected } from './connection';
 import type { Database } from './database.types';
 import { onReviewServer, reviewConfig } from './reviewServer';
 import { secureSessionStorage } from './secureStorage';
+import { hearServerTime } from './serverClock';
 
 // Generated from the database schema. Regenerate with `npm run db:types` after a migration.
 export type { Database } from './database.types';
@@ -77,7 +78,9 @@ async function lookForBan(answer: Response): Promise<void> {
 
 /** Fails at once with no connection, and in the end when nothing answers. */
 async function request(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const sent = Date.now();
   const answer = await ask(input, init);
+  hearServerTime(answer.headers?.get('date'), sent, Date.now());
   if (!answer.ok && bannedListeners.size > 0) void lookForBan(answer.clone());
   return answer;
 }

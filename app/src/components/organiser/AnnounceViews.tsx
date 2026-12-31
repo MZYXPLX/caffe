@@ -9,11 +9,12 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { OrganiserEvent, OrganiserView } from '../../data';
-import { clock } from '../../lib/dates';
+import { clock, daysBetween } from '../../lib/dates';
+import { lahoreMidnight } from '../../lib/lahore';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { AskSheet, ScreenTop } from '../communities/parts';
 import { BlockTop } from '../map/BlockTop';
-import { Button, CommunityMark, Heading, Icon, Text } from '../ui';
+import { Button, CommunityMark, Heading, Icon, PartsText, Text } from '../ui';
 import { hostName, shortDay } from './copy';
 import { Field, Input, LeaveSheet, Notice, OrganiserScreen, Radio } from './parts';
 import { useWhereWarning } from './WhereWarning';
@@ -31,11 +32,8 @@ export function reachText(reach: OrganiserView['reach'], pushes = true): string 
 /** When the next announcement may go out: "tomorrow", or a day. */
 export function againText(at: string, now: number): string {
   const next = new Date(at);
-  const tomorrow = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const sameDay = next.toDateString() === tomorrow.toDateString();
-  const isMidnight = next.getHours() === 0 && next.getMinutes() === 0;
-  return sameDay
+  const isMidnight = next.getTime() === lahoreMidnight(next);
+  return daysBetween(new Date(now), next) === 1
     ? `You can post again tomorrow${isMidnight ? '' : ` from ${clock(next)}`}`
     : `You can post again on ${shortDay(at)}`;
 }
@@ -174,9 +172,9 @@ export function WriteAnnouncementView({
           >
             <View style={styles.flex}>
               <Text>{e.title}</Text>
-              <Text variant="label" color="textMuted">
+              <PartsText beside={80} variant="label" color="textMuted">
                 {`${shortDay(e.startsAt)} · ${hostName(e)}${e.state === 'cancelled' ? ' · Cancelled' : ''}`}
-              </Text>
+              </PartsText>
             </View>
             <Radio on={e.id === linked} />
           </Pressable>

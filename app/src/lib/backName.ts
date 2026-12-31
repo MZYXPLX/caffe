@@ -26,10 +26,16 @@ const NAMES: Record<string, string> = {
  * screen without a name of its own, such as one café: the arrow then stands alone.
  */
 export function useBackName(otherwise: string): string | undefined {
+  const under = usePageUnder();
+  return under ? NAMES[under.pathname] : otherwise;
+}
+
+/** The screen under this one, where Back leads; nothing when it is the first, as after a link. */
+export function usePageUnder(): ReturnType<typeof pageOf> | undefined {
   const { key } = useRoute();
   // By its own place: pages put back together (goWayBack) are all there before the first one draws.
   const under = useNavigationState(
     ({ routes }) => routes[routes.findIndex((route) => route.key === key) - 1],
   );
-  return under ? NAMES[pageOf(under).pathname] : otherwise;
+  return under && pageOf(under);
 }

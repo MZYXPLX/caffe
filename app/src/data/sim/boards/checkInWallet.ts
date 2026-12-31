@@ -243,17 +243,40 @@ export const CHECK_IN_WALLET_SECTIONS: BoardSection[] = [
   },
   {
     title: 'Wallet and rewards',
-    note: 'Ayesha holds four cards. Lantern is a chain of two cafés, so its reward works at either; that reward expires in 5 days. Ferrow was started at the counter, with nothing since. In the 10.5 boards nobody scans the code; with the counter redeeming, the barista redeems it after 2.5 seconds.',
+    note: 'Ayesha holds four cards and is at Grove. Lantern is a chain of two cafés, so its reward works at either; that reward ends in 5 days. Ferrow was started at the counter, with nothing since. In the 10.5 boards nobody scans the code; with the counter redeeming, the barista redeems it after 2.5 seconds. For 18.4, open 10.1, then turn the connection off.',
     boards: [
       board('10.1 Wallet, all punch cards', none, () => wallet('/wallet')),
       board(
-        '10.2 Wallet, the first day',
+        '10.1 Wallet, location off',
+        () => setLocation({ kind: 'off' }),
+        () => wallet('/wallet'),
+      ),
+      board(
+        '10.1 Wallet, no reward: the card closest to one',
         () => playAsCustomer(HIRA.id),
+        () => wallet('/wallet'),
+      ),
+      board(
+        '10.6 Wallet, a card just filled',
+        () => scanAtGrove(2),
+        () => wallet('/wallet'),
+      ),
+      board(
+        '10.6 Wallet, two rewards from one order',
+        () => scanAtGrove(9),
         () => wallet('/wallet'),
       ),
       board(
         '10.2 Wallet, no cards yet',
         () => playAsCustomer(HINA.id),
+        () => wallet('/wallet'),
+      ),
+      board(
+        '10.2 Wallet, no cards yet, location off',
+        async () => {
+          await playAsCustomer(HINA.id);
+          await setLocation({ kind: 'off' });
+        },
         () => wallet('/wallet'),
       ),
       // Route while they are on their way; at the café it is Show my card.
@@ -266,6 +289,11 @@ export const CHECK_IN_WALLET_SECTIONS: BoardSection[] = [
       board('10.3 Card, a chain with a reward (Lantern)', none, () => wallet('/wallet/lantern')),
       board('10.3 Card, joined at the counter (Ferrow)', none, () => wallet('/wallet/ferrow')),
       board(
+        '10.7 Card, just started again',
+        () => scanAtGrove(2),
+        () => wallet('/wallet/grove-coffee'),
+      ),
+      board(
         '10.4 Reward ready, card full today',
         () => scanAtGrove(2),
         () => wallet('/wallet/grove-coffee/reward'),
@@ -276,6 +304,11 @@ export const CHECK_IN_WALLET_SECTIONS: BoardSection[] = [
         () => wallet('/wallet/grove-coffee/reward'),
       ),
       board('10.4 Reward ready at a chain, expiring', none, () => wallet('/wallet/lantern/reward')),
+      board(
+        '10.4 Reward ready, the café closed',
+        () => setTimeOfDay(minutes(23, 45)),
+        () => wallet('/wallet/lantern/reward'),
+      ),
       (() => {
         let reward: string | null = null;
         return board(

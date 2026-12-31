@@ -37,11 +37,12 @@ import {
   simVerifyCode,
   skipAhead,
 } from '../src/data/sim';
-import { counterScanPass } from '../src/data/sim/counter';
+import { COUNTER_DELAY_MS, counterScanPass } from '../src/data/sim/counter';
 import { forgetWorldForTests } from '../src/data/sim/store';
 import { liveSource } from '../src/data/live/source';
 import { getAppEnv } from '../src/lib/appEnv';
 import { AuthProvider, useAuth } from '../src/lib/auth';
+import { lahore, lahoreMidnight } from '../src/lib/lahore';
 import { punchesOf } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
@@ -117,8 +118,8 @@ describe('the store', () => {
     expect(world.place.location).toEqual({ kind: 'cafe', cafeId: 'grove-coffee' });
     const now = new Date(Date.now() + world.clock.offsetMs);
     const real = new Date();
-    expect(now.getHours()).toBe(17);
-    expect(now.toDateString()).toBe(real.toDateString());
+    expect(lahore(now).hour).toBe(17);
+    expect(lahoreMidnight(now)).toBe(lahoreMidnight(real));
     // The pass's 30-second beat stays the phone's.
     expect(Math.abs(world.clock.offsetMs % 30_000)).toBe(0);
   });
@@ -186,6 +187,35 @@ describe('what happens in the world', () => {
       expect(onScan.mock.calls[0][0]).toMatchObject({
         cafe: { id: 'lantern-model-town' },
         punches: 1,
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('scans the code with no café named, and it lands whichever café scanned it', async () => {
+    jest.useFakeTimers();
+    try {
+      await loadWorld();
+      await setCounter({ scanDrinks: 1 });
+      const onScan = jest.fn();
+      let stop = dataSource().watchCheckIns('', onScan);
+      // On screen, as somebody who opened "Show my card" with no café in mind has it.
+      await dataSource().checkInPass('');
+      await jest.advanceTimersByTimeAsync(COUNTER_DELAY_MS);
+      stop();
+      expect(onScan).toHaveBeenCalledTimes(1);
+      expect(onScan.mock.calls[0][0]).toMatchObject({ cafe: { id: 'grove-coffee' }, punches: 1 });
+
+      await setCounter({ scanDrinks: 0 });
+      stop = dataSource().watchCheckIns('', onScan);
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(await counterScanPass('lantern-model-town', 2)).not.toBeNull();
+      await jest.advanceTimersByTimeAsync(0);
+      stop();
+      expect(onScan.mock.calls[1][0]).toMatchObject({
+        cafe: { id: 'lantern-model-town' },
+        punches: 2,
       });
     } finally {
       jest.useRealTimers();
@@ -321,7 +351,9 @@ describe('what happens in the world', () => {
     // Lantern's has gone by then; Grove's, earned today, is in its last week.
     const all = notices();
     expect(all).toHaveLength(2);
-    expect(all.at(-1)).toMatchObject({ title: 'Your reward at Grove Coffee expires soon' });
+    expect(all.at(-1)).toMatchObject({
+      title: expect.stringMatching(/^Your reward at Grove Coffee ends in \d days$/),
+    });
     await skipAhead(60_000);
     expect(notices()).toHaveLength(2);
   });
@@ -465,6 +497,33 @@ describe('the preview page', () => {
     mockSearch = { board: '5.99' };
     await render(<PreviewScreen />);
     expect(await screen.findByRole('alert', { name: 'There is no board 5.99.' })).toBeOnTheScreen();
+  });
+
+  it('shows only the parts its URL names, and they work', async () => {
+    mockSearch = { part: 'location,simulated-barista' };
+    await render(<PreviewScreen />);
+    expect(await screen.findByText('Simulated barista')).toBeOnTheScreen();
+    expect(screen.getByTestId('preview-location,simulated-barista')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Away from cafés' }));
+    await waitFor(() => expect(currentWorld()!.place.location).toEqual({ kind: 'away' }));
+    for (const other of ['On the phone', 'Counter phone', 'Version', 'Boards', 'Reset the world']) {
+      expect(screen.queryByText(other)).toBeNull();
+    }
+  });
+
+  it.each([
+    ['on-the-phone', 'Signed out'],
+    ['counter-phone', 'Counter at Juniper'],
+    ['connection', 'No internet'],
+    ['version', 'First version'],
+    ['verification', 'A verified woman'],
+    ['payments', 'They say received'],
+    ['reset', 'Reset the world'],
+  ])('has %s for the flows, with "%s"', async (part, label) => {
+    await (part === 'verification' ? playAsCustomer('hira') : loadWorld());
+    mockSearch = { part };
+    await render(<PreviewScreen />);
+    expect(await screen.findByText(label)).toBeOnTheScreen();
   });
 
   it('controls the world, and says that opening a board resets it', async () => {

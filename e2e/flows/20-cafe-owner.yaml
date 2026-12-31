@@ -1,7 +1,7 @@
 # The café owner's own phone (boards 14.1 to 14.9): Hina owns Grove, and two communities ask for an event
 # there. The week's numbers, a reply and a report, one request accepted with a perk and the other
 # declined, a new look that is then locked for 30 days, and the counter code. Then Ayesha sees the reply
-# and the event with its perk. The counter phone's own side is flows 04, 07, 15 and 21.
+# and the event. The counter phone's own side is flows 04, 07, 15 and 21.
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
@@ -192,12 +192,11 @@ appId: app.thecommotion.staging
 - assertNotVisible: {id: counter-my-pin-missing}
 - scrollUntilVisible:
     element: 'Works for [0-9]+:[0-9]+'
-# (g) What customers see: Ayesha reads the café's reply, and the event with its perk.
-- runFlow: common/preview.yaml
+# (g) What customers see: Ayesha reads the café's reply, and the event.
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Ayesha Rana'
+      PARTS: 'on-the-phone'
 - tapOn: 'Ayesha Rana'
 - openLink: caffe://
 - extendedWaitUntil:
@@ -215,6 +214,16 @@ appId: app.thecommotion.staging
 # The review Grove reported is still up for everyone.
 - scrollUntilVisible:
     element: '.*Hira Javed.*'
+# A community's page has its next event only, and Second Draft meets once more before that Sunday: six
+# days on, that one is over.
+- runFlow:
+    file: common/preview-part.yaml
+    env:
+      PARTS: 'clock'
+- repeat:
+    times: 6
+    commands:
+      - tapOn: '.1 day'
 - openLink: caffe://communities/second-draft
 - extendedWaitUntil:
     visible: {id: community-page}
@@ -222,6 +231,6 @@ appId: app.thecommotion.staging
 - scrollUntilVisible:
     element: 'Sunday writing hours'
     centerElement: true
-- scrollUntilVisible:
-    element: 'Double punch'
-    centerElement: true
+- assertVisible: 'Grove.*'
+# Nothing of the double punch: it needs the ticket at the door, which is not built yet.
+- assertNotVisible: '.*ouble punch.*'

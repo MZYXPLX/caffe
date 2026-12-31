@@ -381,7 +381,7 @@ All four are called by the counter phone as `anon` with the shift token from `co
 
 | status | Also returns |
 |---|---|
-| `ok` | `customer.display_name` (or "Commotion member"), `card` (`brand_id`, `brand_name`, `slots`, `reward_text`, `punches`, `rewards_ready`, `rewards` [`id`, `reward_text`, `expires_at`]), `is_staff_here`, `already_recorded`, `max_drinks`, and for the result screen (migration `20261213170000_staff_scan_preview.sql`): `phone_masked` ("+92 300 ••• 4567", or null), `member_since` (when the card was made, or null), `xp_drinks_left` (drinks that still earn XP today at this café), `first_visit` (no live visit at this café yet), `new_card_slots` (of the card after this one), `events` (see Attendance below) |
+| `ok` | `customer.display_name` (or "Commotion member"), `card` (`brand_id`, `brand_name`, `slots`, `reward_text`, `punches`, `rewards_ready`, `rewards` [`id`, `reward_text`, `expires_at`]), `is_staff_here`, `already_recorded`, `max_drinks`, and for the result screen (migration `20261213170000_staff_scan_preview.sql`): `phone_masked` ("+92 300 ••• 4567", or null), `member_since` (when the card was made, or null), `xp_drinks_left` (drinks that still earn XP today at this café), `first_visit` (no live visit at this café yet), `new_card_slots` (of the card after this one), `last_visit` (`at` and `drinks` of the newest visit at this café in the last hour that was not undone, or null) and `redeemed_rewards` (ids of their rewards redeemed at this café in the last hour), by which a counter phone says what became of a try with no answer (migration `20270128160000_scan_last_visit.sql`), `events` (see Attendance below) |
 | `invalid_pass` | `reason`: `format` (not a Commotion pass), `device` (unknown or revoked phone: ask them to sign in again), `code` (old code or screenshot: ask for a fresh one) |
 | `code_used` | This code was already recorded at another café. |
 | `undone` | This code was a visit here that was undone: ask for the next code. |
@@ -409,6 +409,22 @@ All four are called by the counter phone as `anon` with the shift token from `co
 | `other_brand` | The reward is from another brand. |
 | `already_redeemed` | `redeemed_at`, `cafe_id` and `cafe_name` of the redemption. |
 | `expired` | `expires_at`. |
+
+**The 4 digits of a reward** (board 10.5, migration `20270128120000_reward_digits.sql`) are for a code that cannot be scanned. They redeem nothing: they lead to the same screen as a scan, and only the barista's tap redeems.
+
+`my_reward_digits(reward_id, device_id)`, for the signed-in customer's phone, gives the digits of one ready reward of their own: `{status: 'ok', digits, good_for, ask_again_in}`, both in seconds from now. They are good for 2 minutes. Asked again in their last 30 seconds it gives new ones, and the old ones work until they end. No other live code of the brand has the same digits, nor one that ended in the last 10 minutes. `{status: 'none'}` where the reward is not ready or not theirs, or where another phone has their code now.
+
+`staff_scan_digits(shift_token, digits)`, for the counter phone:
+
+| Answer | Meaning |
+|---|---|
+| as `staff_scan`, with `payload` and `reward_id` | `payload` is that customer's pass, made by the server: the counter hands it to `staff_redeem_reward` or `staff_record_visit` like a scanned one, so the same locks and limits hold. It works for 30 to 60 seconds, or up to 90 straight after an order. |
+| `wrong_digits` | One answer for digits that never were, that ran out, of another brand, and of a reward that is used, ended or undone. |
+| `wait` | 10 wrong ones on this counter phone in 15 minutes. `try_again_in`, in seconds. Scanning still works. |
+
+The rows are in `private.reward_digits` and `private.digit_tries`, which no client reads. The job `commotion-reward-digits` clears them every 10 minutes.
+
+**Who gave the punches** (board 10.3, migration `20270128130000_card_history_names.sql`, test 273). `my_visit_baristas()` gives the signed-in customer, for their own newest 200 visits, `visit_id`, `given_by` and `undone_by`: the first word of the name on the barista's badge, and null once their account is gone. The app reads the visits themselves from the table; `cafe_staff` stays closed to customers.
 
 `staff_undo_visit(shift_token, visit_id)` takes back a visit, in one transaction.
 
@@ -523,7 +539,7 @@ Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` a
 | `commotion-daily-open-month` | 19:18 (00:18) | `private.daily_step('open_month')`: this month's season in every city with a live café, and on the last day of a month the next month's too, so the first scans of a month find it there. |
 | `commotion-daily-cafe-scores` | 19:21 (00:21) | `private.daily_step('cafe_scores')`: `private.refresh_cafe_scores()`, because a review weighs less as it ages. |
 | `commotion-daily-old-notifications` | 19:24 (00:24) | `private.daily_step('old_notifications')`: `delete_old_notifications()`, what is older than 30 days. |
-| `commotion-daily-rewards-ending` | 19:27 (00:27) | `private.daily_step('rewards_ending')`: tells each person whose unused reward ends in 7 days, once per reward. |
+| `commotion-daily-rewards-ending` | 7:00 (12:00) | `private.daily_step('rewards_ending')`: tells each person whose unused reward ends in 7 days, once per reward. At noon, because its push goes at once. |
 | `commotion-daily-season-ending` | 19:30 (00:30) | `private.daily_step('season_ending')`: tells each person with XP that the season ends in 2 days, once per season. |
 | `commotion-daily-find-flags` | 19:33 (00:33) | `private.daily_step('find_flags')`: `private.find_flags()`, the patterns looked for once a night for the team's queue (`team_flags()`): one barista and one customer on 5 of the last 7 days, late check-ins at an event, an organiser's colleagues at an event. |
 | `commotion-chat-clean` | 19:38 (00:38) | `private.clean_chats_job()`: `private.clean_chats()`, what of the chats is past its time. In the log as `clean_chats`. |
@@ -608,7 +624,7 @@ To answer, update both columns. Changing `show_name` alone also counts as an ans
 
 Migrations `20261230100000` to `20261230150000`. The whole of it is in `docs/contracts/events-access.md`; read it before you write a function that touches events.
 
-- **Never say where an event is to somebody who is not verified.** Ask `private.event_access(user, event)`: `full`, `locked` (title, community, day and `private.shown_area(event, access)`: the neighbourhood, or the city when fewer than two active cafés are in it) or `none` (as if there were no such event). Ask `private.may_attend(user, event)` before you give anybody a place.
+- **Never say where an event is to somebody who is not verified.** Ask `private.event_access(user, event)`: `full`, `locked` (title, community, day and `private.shown_area(event, access)`: the neighbourhood where it can mean three active cafés or more, else its group, else the city) or `none` (as if there were no such event). Ask `private.may_attend(user, event)` before you give anybody a place.
 - Read events with `community_events`, `event_page` and `my_events`. Take a walk-in place with `walk_in`.
 - An event is `open` or for `women`. `approval` and `walk_ins` are apart from that.
 
@@ -619,13 +635,13 @@ Migration `20261223100000_event_life.sql`. Its comments give each function's rul
 | Who | Functions |
 |---|---|
 | Anyone signed in | `rsvp_going`, `rsvp_cancel`, `event_button(event_id)`, `my_rsvps()` |
-| Organisers and co-hosts | `organiser_events(community_id)`, `propose_event(...)`, `change_event(event_id, ...)`, `cancel_event(event_id, reason, scope)`, `event_join_requests(event_id)`, `answer_join_request(event_id, user_id, answer)` |
+| Organisers and co-hosts | `organiser_events(community_id)`, `post_event(...)`, `propose_event(...)` for older builds, `change_event(event_id, ...)`, `cancel_event(event_id, reason, scope)`, `event_join_requests(event_id)`, `answer_join_request(event_id, user_id, answer)` |
 | The café's owner, own phone | `owner_event_requests(cafe_id)`, `owner_event_request(event_id)`, `owner_answer_event(event_id, accept, reason)` |
 | An owner's shift on the counter phone | `counter_event_requests(shift_token)`, `counter_event_request(shift_token, event_id)`, `counter_answer_event(shift_token, event_id, accept, reason, perk)`: `perk` is `none` or `double_punch`, saved with an acceptance on every event it accepts; left out, the perk stays as it is |
 | Service role | `lapse_event_requests()` |
 
 - **Refusals** raise with the app's own word for the reason in `DETAIL` (`error.details` in supabase-js), for example `locked` or `not_owner`. The migration lists them by SQLSTATE.
-- **Requests to a café** are rows of `event_requests`, which only admins read. A new time or café for a confirmed event is a request too, and the event stands as it was until the café says yes.
+- **Requests to a café** are rows of `event_requests`, which only admins read. A new time or café for a confirmed event is a request too, and the event stands as it was until the café says yes. Only a café with a punch card is asked: at one without, an event is posted and moved at once and has no row there (`docs/contracts/posting-events.md`).
 - **Lapsing** does not wait for a job: a request past `answer_by` reads as lapsed and cannot be answered. `lapse_event_requests()` only writes it down, every 15 minutes. An event with status `requested` and no open request counts as lapsed.
 - **Every write holds the event's row**, so two taps are counted one after another. The waitlist order is `queued_at`.
 
@@ -737,16 +753,16 @@ select public.create_challenge('Lahore', 'early', '{"goal": 4, "before_minutes":
 Migration `20270119100000_cafe_card.sql`, tests 191 and 192. Every café in the city can be on the map; only some have a punch card. Two columns of `cafes` say so:
 
 - **`status = 'live'`: people can see it.** Map, lists, search, its page, reviews, ranks and popularity, somebody's home neighbourhood, and the place of a hangout.
-- **`has_card`: it has a punch card.** Punches, rewards, staff and owners, counter phones, challenges, seasons and events ask for it as well. `card_since` is the day it got the card: "New" on the map is the first 30 days from then.
+- **`has_card`: it has a punch card.** Punches, rewards, staff and owners, counter phones, challenges and seasons ask for it as well. An event can be at any active café: one with a card is asked, at one without the event is live at once (`docs/contracts/posting-events.md`). `card_since` is the day it got the card: "New" on the map is the first 30 days from then.
 
 `brand_id` may be null without a card; with one the check `cafes_card_needs_brand` asks for it. `card_since` is stamped when the card is given, or when a café with a card goes live for the first time. Give it yourself in the same statement for another date. **A café is added without a card unless `has_card` is true in the insert.**
 
 Without a card:
 
-- A barista, an owner, a counter phone or a role link is refused with `55000 no_card`. An event there is `22023 not_partner`.
+- A barista, an owner, a counter phone or a role link is refused with `55000 no_card`.
 - When a card is taken away, nothing is deleted. The counter phone answers `CF001` and an open shift `CF003`, the owner's area is closed to its owner, and an unused role link reads as withdrawn. All of it works again when the card is back. Cards people hold stay in their wallets, and events that were confirmed stay: cancel those first.
 - `private.names_place` and the check on a hangout's title know the café by its name, its short name and its street. **Join `brands` with a left join wherever a café may have no card:** an inner join gives no row, and then a title that names the café would reach people who may not know the place.
-- `private.area_tells` counts cafés with a card only: events are at those, so any others in the neighbourhood hide nothing.
+- `private.area_tells` counts every café on the map, with a card or without, by the rule of hangouts: events are at all of them.
 
 ## Check in, and friends at a café
 
@@ -828,7 +844,7 @@ select set_config('request.jwt.claims', '{"role": "service_role"}', true);
 select public.team_set_area_group('Cavalry Ground', 'Cantt');
 ```
 
-**Before the launch, and whenever cafés are added or closed: look for a city that stands alone for one or two cafés.** Somebody who may not know where a hangout is reads the city alone when fewer than three cafés stand behind the neighbourhood and its group (`private.hangout_shown_area`). Everybody can work out from the list of cafés which ones those are. With fewer than three of them in a city, "Lahore" says which café it is. This has to find nothing:
+**Before the launch, and whenever cafés are added or closed: look for a city that stands alone for one or two cafés.** Somebody who may not know where a hangout or an event is reads the city alone when fewer than three cafés stand behind the neighbourhood and its group (`private.hangout_shown_area`). Everybody can work out from the list of cafés which ones those are. With fewer than three of them in a city, "Lahore" says which café it is. This has to find nothing:
 
 ```
 select c.city, count(*) from public.cafes c
@@ -1095,7 +1111,7 @@ Migrations `20261223190000_notifications.sql` and `20261223200000_delete_account
 
 | Who | Functions |
 |---|---|
-| Signed-in person | `mark_notification_read`, `mark_all_notifications_read`, `my_settings`, `set_home_area`, `set_notice_switch`, `notice_ask_due`, `mark_notice_asked`, `set_push_token`, `my_badge_count`, `account_losses`, `my_data`, `delete_my_account` |
+| Signed-in person | `mark_notification_read`, `mark_all_notifications_read`, `my_visit_baristas`, `my_settings`, `set_home_area`, `set_notice_switch`, `notice_ask_due`, `mark_notice_asked`, `set_push_token`, `my_badge_count`, `account_losses`, `my_data`, `delete_my_account` |
 | Service role | `delete_old_notifications`, `claim_pushes`, `report_pushes`, `pushes_to_check`, `check_pushes` |
 
 **Deleting an account.** `delete_my_account()` works only on a session opened with Google or Apple in the last 5 minutes (the `amr` claim of the token; `private.require_fresh_sign_in()` has the exceptions), and refuses the only owner of a café or the only organiser of a community. Everything of the person goes. Their visits, punches, rewards and attendance stay as figures of the café and the community, on a new account with no name, number or way to sign in (`raw_app_meta_data` has `stands_in`). A staff row of theirs stays as "Former staff".
@@ -1191,10 +1207,11 @@ Whole words match, whatever the capitals and punctuation. "cat" does not refuse 
 
 ## Friends and shared punches
 
-Migrations `20261231100000_friends.sql` to `20261231140000_share_flags.sql`, tests 110 to 114. Every function with its answers and refusals is in `docs/contracts/friends.md`.
+Migrations `20261231100000_friends.sql` to `20261231140000_share_flags.sql` and `20270128100000_share_once.sql`, tests 110 to 114 and 270. Every function with its answers and refusals is in `docs/contracts/friends.md`.
 
 - **Friends:** `private.friends` has one row for a pair. Codes (`private.friend_codes`) work for 5 minutes. A person has 10 wrong tries in 15 minutes and 20 new friends in 24 hours (`private.friend_tries`).
 - **The ledger:** a share is `share_out` on the payer's card and `share_in` on the friend's, both with its `share_id`. When the running card has too few punches, the newest full card opens again: a `card_open` row reverses its `card_full` row and its reward is voided. `cards.punches` stays the sum of the ledger.
+- **Once for each order:** `private.plan_share` refuses an order that has a row in `private.punch_shares`. It asks under the lock of the visit's shares, so two at the same moment are one. An order from before that rule can have rows of several shares.
 - **Which punch is where:** `private.punch_sources` puts punches into cards in the order they came. Punches in a card whose reward was collected cannot be shared, and an undo does not take them back.
 - **Locks:** a share and an undo take the lock of the visit's shares first (`private.lock_shares`), then the locks of everybody in it, always in the same order (`private.lock_punches`). Anything new that moves the punches of more than one person must do the same. Test 114 runs pairs of them at once in two sessions.
 - **Who shared what:** `select * from private.punch_shares where from_user = '<id>' or to_user = '<id>' order by created_at;` in the SQL editor.
@@ -1219,7 +1236,7 @@ Migrations `20270101100000_chat_tables.sql` to `20270101150000_chat_keeping.sql`
 
 ## Hangouts
 
-Migrations `20270102100000_hangout_tables.sql` to `20270102130000_hangout_safety.sql`, and `20270125100000_hangouts_now.sql` to `20270125130000_hangout_notices.sql` for one that starts now, tests 125 to 129 and 240 to 244. The contract is `docs/contracts/hangouts.md`. Nothing to set up on a hosted project beyond the migrations.
+Migrations `20270102100000_hangout_tables.sql` to `20270102130000_hangout_safety.sql`, and `20270125100000_hangouts_now.sql` to `20270125130000_hangout_notices.sql` for one that starts now, `20270128140000_hangout_notice_words.sql` for the words of two notices, tests 125 to 129 and 240 to 244. The contract is `docs/contracts/hangouts.md`. Nothing to set up on a hosted project beyond the migrations.
 
 **Where a hangout is** is in `private.hangout_places` and nowhere else, and `private.hangout_place(hangout, person)` is the only function that gives it to somebody. A new function, notice, export or page asks that one, and never the table. Tests 125, 126 and 243 look for the place in everything a person who is not going can call.
 

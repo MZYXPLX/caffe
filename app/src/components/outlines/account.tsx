@@ -2,7 +2,6 @@ import { Ban, RectangleEllipsis, Smartphone } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { styles as notices } from '../../app/notifications';
 import { styles as profile } from '../../app/profile';
 import { styles as blocked } from '../../app/profile/blocked';
 import { styles as goes } from '../../app/profile/delete';
@@ -55,14 +54,20 @@ export const TogglePlace = ({
 export const NotificationsOutline = () => (
   <Outline name="your notifications" style={{ gap: form.body.gap }}>
     {[3, 2].map((count, group) => (
-      <View key={group} style={notices.group}>
+      <View key={group}>
         <Line variant="label" width={group ? 72 : 38} />
         {Array.from({ length: count }, (_, i) => (
-          <View key={i} style={notice.row}>
-            <View style={notice.tile} />
+          <View key={i} style={[notice.row, i ? notice.divider : null]}>
+            <View style={notice.mark}>
+              <Block
+                width={notice.tile.width}
+                height={notice.tile.height}
+                radius={notice.tile.borderRadius}
+              />
+            </View>
             <View style={notice.words}>
+              <Line width="92%" large={2} />
               <Line variant="small" width="58%" />
-              <Line variant="small" width="92%" lines={2} large={3} />
               <Line variant="label" width={64} />
             </View>
             {group + i ? null : (

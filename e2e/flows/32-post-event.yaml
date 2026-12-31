@@ -1,0 +1,125 @@
+# Post an event (13.5, 13.14 to 13.17). Zara posts one at a café without a punch card: it is on at once, and
+# its page is there. She sends one to a café with a card, which has 48 hours. Both stand in Your events, and
+# she cancels the first.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- openLink: caffe://preview?board=13.6
+- extendedWaitUntil:
+    visible: {id: organiser-events}
+    timeout: 60000
+- tapOn: {id: events-post}
+- extendedWaitUntil:
+    visible: {id: post-title}
+    timeout: 15000
+- tapOn: {id: post-title}
+- inputText: 'A page in the shade'
+- runFlow: common/hide-keyboard.yaml
+# Any café, found by its name.
+- scrollUntilVisible:
+    element: {id: post-cafe}
+    centerElement: true
+- tapOn: {id: post-cafe}
+- extendedWaitUntil:
+    visible: {id: cafe-picker}
+    timeout: 15000
+- tapOn: {id: search-field}
+- inputText: fern
+- runFlow: common/hide-keyboard.yaml
+- extendedWaitUntil:
+    visible: {id: cafe-fernhouse}
+    timeout: 15000
+- tapOn: {id: cafe-fernhouse}
+- extendedWaitUntil:
+    notVisible: {id: cafe-picker}
+    timeout: 15000
+# Who can come, in a sheet of its own.
+- scrollUntilVisible:
+    element: {id: post-who}
+    centerElement: true
+- tapOn: {id: post-who}
+- extendedWaitUntil:
+    visible: {id: who-approve}
+    timeout: 15000
+- tapOn: {id: who-approve}
+- tapOn: {id: who-done}
+- extendedWaitUntil:
+    notVisible: {id: who-can-come}
+    timeout: 15000
+- assertVisible: {id: post-who-value, text: 'You approve each person'}
+# Nobody is asked there: no note, and it goes out at once.
+- scrollUntilVisible:
+    element: {id: post-line}
+- assertVisible: {id: post-line, text: 'People can join as soon as you post it.'}
+- assertNotVisible: {id: post-note}
+- tapOn: {id: post-send}
+- extendedWaitUntil:
+    visible: {id: event-posted}
+    timeout: 15000
+- assertVisible: "It's on"
+- assertVisible: '.*, at Fernhouse'
+- tapOn: {id: posted-page}
+- extendedWaitUntil:
+    visible: {id: event-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'A page in the shade'
+    direction: UP
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: event-posted}
+    timeout: 15000
+- tapOn: {id: top-back}
+- extendedWaitUntil:
+    visible: {id: organiser-events}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Posted · 0 of 20 going'
+# A café with a punch card is asked. They have met at Juniper, so it is there already.
+- tapOn: {id: events-post}
+- extendedWaitUntil:
+    visible: {id: post-title}
+    timeout: 15000
+- tapOn: {id: post-title}
+- inputText: 'A quiet page'
+- runFlow: common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: {id: post-line}
+- assertVisible: 'Send to Juniper'
+- assertVisible: {id: post-line, text: 'Juniper answers within 48 hours.'}
+- tapOn: {id: post-send}
+- extendedWaitUntil:
+    visible: {id: event-sent}
+    timeout: 15000
+- assertVisible: 'Sent to Juniper'
+- assertVisible: 'Juniper has until .* to answer\.'
+- tapOn: {id: posted-events}
+- extendedWaitUntil:
+    visible: {id: organiser-events}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'A quiet page'
+    direction: UP
+- assertVisible: 'Waiting for Juniper, until .*'
+# Cancel the first one: it asks before, and it stays in the list as cancelled.
+- scrollUntilVisible:
+    element: 'A page in the shade'
+- tapOn: 'A page in the shade'
+- extendedWaitUntil:
+    visible: {id: manage-going}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: manage-cancel}
+- tapOn: {id: manage-cancel}
+- extendedWaitUntil:
+    visible: {id: cancel-confirm}
+    timeout: 15000
+- tapOn: {id: cancel-confirm}
+- extendedWaitUntil:
+    visible: {id: organiser-events}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Over and cancelled'
+- scrollUntilVisible:
+    element: 'A page in the shade'
+- assertVisible: 'Cancelled'
