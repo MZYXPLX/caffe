@@ -34,10 +34,14 @@ const what = args
   .join(' ')
   .trim();
 
+// Thrown, not ended on the spot, so that the folder it works in is always cleared away.
 function fail(message) {
-  console.error(`\n${message}`);
-  process.exit(1);
+  throw new Error(message);
 }
+process.on('uncaughtException', (error) => {
+  console.error(`\n${error.message}`);
+  process.exit(1);
+});
 
 const git = (...gitArgs) => execFileSync('git', gitArgs, { cwd: appDir, encoding: 'utf8' }).trim();
 

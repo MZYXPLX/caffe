@@ -2,33 +2,39 @@
 // docs/PREVIEWS.md, "On an iPhone, with Expo Go", says what this is for.
 //   node e2e/run-expo-go.mjs             from this checkout, served as `expo start --go` serves it
 //   EXPO_GO_LINK=exp://... node e2e/run-expo-go.mjs     a published update; its link is never printed
-import { execFileSync, spawn } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { execFileSync, spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const E2E = path.dirname(fileURLToPath(import.meta.url));
-const APP = path.join(path.dirname(E2E), 'app');
-const OUT = path.join(E2E, '.out', 'expo-go');
-const FLOWS = path.join(E2E, 'expo-go');
-const EXPO_GO = 'host.exp.Exponent';
-const LOCAL = 'exp://127.0.0.1:8081';
-const DEVICE = process.env.E2E_IPHONE ?? 'iPhone 17';
-const MAESTRO = process.env.MAESTRO ?? 'maestro';
-const published = process.env.EXPO_GO_LINK ?? '';
+const APP = path.join(path.dirname(E2E), "app");
+const OUT = path.join(E2E, ".out", "expo-go");
+const FLOWS = path.join(E2E, "expo-go");
+const EXPO_GO = "host.exp.Exponent";
+const LOCAL = "exp://127.0.0.1:8081";
+const DEVICE = process.env.E2E_IPHONE ?? "iPhone 17";
+const MAESTRO = process.env.MAESTRO ?? "maestro";
+const published = process.env.EXPO_GO_LINK ?? "";
 
 const env = {
   ...process.env,
-  MAESTRO_CLI_NO_ANALYTICS: '1',
-  MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true',
-  MAESTRO_DRIVER_STARTUP_TIMEOUT: '420000',
+  MAESTRO_CLI_NO_ANALYTICS: "1",
+  MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true",
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: "420000",
 };
 delete env.EXPO_GO_LINK;
 /** The published link, and the name of its channel by itself, never reach a log. */
 const secrets = published
-  ? [published, new URL(published.replace(/^exp/, 'http')).searchParams.get('channel-name')]
+  ? [
+      published,
+      new URL(published.replace(/^exp/, "http")).searchParams.get(
+        "channel-name",
+      ),
+    ]
   : [];
-const hush = (text) => secrets.reduce((all, one) => all.replaceAll(one, '***'), text);
+const hush = (text) =>
+  secrets.reduce((all, one) => all.replaceAll(one, "***"), text);
 
 function fail(message) {
   console.error(hush(message));
@@ -36,9 +42,13 @@ function fail(message) {
 }
 const run = (file, args, options = {}) =>
   execFileSync(file, args, {
-    env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024, ...options,
+    env,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    maxBuffer: 256 * 1024 * 1024,
+    ...options,
   });
-const simctl = (...args) => run('xcrun', ['simctl', ...args]);
+const simctl = (...args) => run("xcrun", ["simctl", ...args]);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -46,38 +56,58 @@ fs.mkdirSync(OUT, { recursive: true });
 
 // Expo Go for this SDK, from the list and the file that Expo's own `expo start --ios` takes.
 const sdk = JSON.parse(
-  fs.readFileSync(path.join(APP, 'node_modules', 'expo', 'package.json'), 'utf8'),
-).version.split('.')[0];
-const list = await (await fetch('https://api.expo.dev/v2/versions/latest')).json();
-const { iosClientUrl, iosClientVersion } = (list.data ?? list).sdkVersions[`${sdk}.0.0`];
+  fs.readFileSync(
+    path.join(APP, "node_modules", "expo", "package.json"),
+    "utf8",
+  ),
+).version.split(".")[0];
+const list = await (
+  await fetch("https://api.expo.dev/v2/versions/latest")
+).json();
+const { iosClientUrl, iosClientVersion } = (list.data ?? list).sdkVersions[
+  `${sdk}.0.0`
+];
 console.log(`Expo Go ${iosClientVersion} for SDK ${sdk}`);
-const home = path.join(OUT, 'Expo-Go.app');
+const home = path.join(OUT, "Expo-Go.app");
 fs.mkdirSync(home);
-run('curl', ['-fsSL', '-o', path.join(OUT, 'go.tar.gz'), iosClientUrl]);
-run('tar', ['-xzf', path.join(OUT, 'go.tar.gz'), '-C', home]);
-fs.rmSync(path.join(OUT, 'go.tar.gz'));
+run("curl", ["-fsSL", "-o", path.join(OUT, "go.tar.gz"), iosClientUrl]);
+run("tar", ["-xzf", path.join(OUT, "go.tar.gz"), "-C", home]);
+fs.rmSync(path.join(OUT, "go.tar.gz"));
 
-const { runtimes } = JSON.parse(simctl('list', 'runtimes', '--json'));
+const { runtimes } = JSON.parse(simctl("list", "runtimes", "--json"));
 const newest = runtimes
-  .filter((runtime) => runtime.isAvailable && runtime.platform === 'iOS')
-  .sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }))[0];
-if (!newest) fail('No iPhone simulator runtime is installed.');
-const id = simctl('create', 'commotion-expo-go', DEVICE, newest.identifier).trim();
+  .filter((runtime) => runtime.isAvailable && runtime.platform === "iOS")
+  .sort((a, b) =>
+    b.version.localeCompare(a.version, "en", { numeric: true }),
+  )[0];
+if (!newest) fail("No iPhone simulator runtime is installed.");
+const id = simctl(
+  "create",
+  "commotion-expo-go",
+  DEVICE,
+  newest.identifier,
+).trim();
 console.log(`${DEVICE}, iOS ${newest.version}`);
-simctl('boot', id);
-simctl('bootstatus', id, '-b');
+simctl("boot", id);
+simctl("bootstatus", id, "-b");
 // What a person answers once: "Open in Expo Go?", the keyboard's page about sliding, and Expo Go's own
 // page about its developer menu, which only a project served from a computer has.
-const write = (domain, key, ...value) => simctl('spawn', id, 'defaults', 'write', domain, key, ...value);
+const write = (domain, key, ...value) =>
+  simctl("spawn", id, "defaults", "write", domain, key, ...value);
 write(
-  'com.apple.launchservices.schemeapproval',
-  'com.apple.CoreSimulator.CoreSimulatorBridge-->exp', '-string', EXPO_GO,
+  "com.apple.launchservices.schemeapproval",
+  "com.apple.CoreSimulator.CoreSimulatorBridge-->exp",
+  "-string",
+  EXPO_GO,
 );
-for (const domain of ['com.apple.keyboard.preferences', 'com.apple.Preferences']) {
-  write(domain, 'DidShowContinuousPathIntroduction', '-bool', 'true');
+for (const domain of [
+  "com.apple.keyboard.preferences",
+  "com.apple.Preferences",
+]) {
+  write(domain, "DidShowContinuousPathIntroduction", "-bool", "true");
 }
-simctl('install', id, home);
-write(EXPO_GO, 'EXDevMenuIsOnboardingFinished', '-bool', 'true');
+simctl("install", id, home);
+write(EXPO_GO, "EXDevMenuIsOnboardingFinished", "-bool", "true");
 
 let metro = null;
 if (!published) {
@@ -85,26 +115,41 @@ if (!published) {
   // public, the key is none: nothing of it can be read, and Google's page still opens.
   metro = spawn(
     process.execPath,
-    [path.join('node_modules', 'expo', 'bin', 'cli'), 'start', '--go', '--no-dev', '--minify', '--port', '8081'],
+    [
+      path.join("node_modules", "expo", "bin", "cli"),
+      "start",
+      "--go",
+      "--no-dev",
+      "--minify",
+      "--port",
+      "8081",
+    ],
     {
       cwd: APP,
       env: {
         ...env,
-        CI: '1',
-        APP_ENV: 'staging',
-        EXPO_NO_DOTENV: '1',
-        EXPO_NO_TELEMETRY: '1',
-        EXPO_PUBLIC_SUPABASE_URL: 'https://vfnsrvfjghouoldjxmpr.supabase.co',
-        EXPO_PUBLIC_SUPABASE_ANON_KEY: 'e2e-not-a-key',
-        EXPO_PUBLIC_UPDATE_MESSAGE: '',
+        CI: "1",
+        APP_ENV: "staging",
+        EXPO_NO_DOTENV: "1",
+        EXPO_NO_TELEMETRY: "1",
+        EXPO_PUBLIC_SUPABASE_URL: "https://vfnsrvfjghouoldjxmpr.supabase.co",
+        EXPO_PUBLIC_SUPABASE_ANON_KEY: "e2e-not-a-key",
+        EXPO_PUBLIC_UPDATE_MESSAGE: "",
       },
-      stdio: ['ignore', fs.openSync(path.join(OUT, 'metro.log'), 'w'), 'inherit'],
+      stdio: [
+        "ignore",
+        fs.openSync(path.join(OUT, "metro.log"), "w"),
+        "inherit",
+      ],
     },
   );
   for (let left = 60; ; left -= 1) {
-    const up = await fetch('http://127.0.0.1:8081/status').then((r) => r.ok, () => false);
+    const up = await fetch("http://127.0.0.1:8081/status").then(
+      (r) => r.ok,
+      () => false,
+    );
     if (up) break;
-    if (!left) fail('The project is not served.');
+    if (!left) fail("The project is not served.");
     await sleep(2000);
   }
 }
@@ -112,21 +157,45 @@ if (!published) {
 /** One flow with Maestro, its output without the link. */
 async function flow(name) {
   const scratch = path.join(OUT, name);
-  const args = ['--device', id, 'test', '--test-output-dir', scratch, '--debug-output', scratch];
-  const child = spawn(MAESTRO, [...args, '-e', `BASE=${LOCAL}`, path.join(FLOWS, `${name}.yaml`)], { env, cwd: OUT });
-  let text = '';
-  child.stdout.on('data', (chunk) => (text += chunk));
-  child.stderr.on('data', (chunk) => (text += chunk));
-  const limit = setTimeout(() => child.kill('SIGKILL'), 20 * 60_000);
-  const code = await new Promise((resolve) => child.on('close', resolve));
+  const args = [
+    "--device",
+    id,
+    "test",
+    "--test-output-dir",
+    scratch,
+    "--debug-output",
+    scratch,
+  ];
+  const child = spawn(
+    MAESTRO,
+    [...args, "-e", `BASE=${LOCAL}`, path.join(FLOWS, `${name}.yaml`)],
+    { env, cwd: OUT },
+  );
+  let text = "";
+  child.stdout.on("data", (chunk) => (text += chunk));
+  child.stderr.on("data", (chunk) => (text += chunk));
+  const limit = setTimeout(() => child.kill("SIGKILL"), 20 * 60_000);
+  const code = await new Promise((resolve) => child.on("close", resolve));
   clearTimeout(limit);
-  console.log(`${code === 0 ? 'PASS' : 'FAIL'}  ${name}`);
+  console.log(`${code === 0 ? "PASS" : "FAIL"}  ${name}`);
   if (code !== 0) {
-    console.log(hush(text.split('\n').slice(-25).join('\n')));
-    if (!published) simctl('io', id, 'screenshot', path.join(OUT, `go-failed-${name}.png`));
-    const tree = run(MAESTRO, ['--device', id, 'hierarchy', '--compact'], { timeout: 120_000 });
-    const words = [...tree.matchAll(/(?:resource-id|text|accessibilityText)=([^;"]+)/g)];
-    console.log(hush(`On screen: ${words.map((match) => match[1]).join(' | ').slice(0, 3000)}`));
+    console.log(hush(text.split("\n").slice(-25).join("\n")));
+    if (!published)
+      simctl("io", id, "screenshot", path.join(OUT, `go-failed-${name}.png`));
+    const tree = run(MAESTRO, ["--device", id, "hierarchy", "--compact"], {
+      timeout: 120_000,
+    });
+    const words = [
+      ...tree.matchAll(/(?:resource-id|text|accessibilityText)=([^;"]+)/g),
+    ];
+    console.log(
+      hush(
+        `On screen: ${words
+          .map((match) => match[1])
+          .join(" | ")
+          .slice(0, 3000)}`,
+      ),
+    );
   }
   return code === 0;
 }
@@ -134,13 +203,13 @@ async function flow(name) {
 let passed = false;
 try {
   try {
-    simctl('openurl', id, published || LOCAL);
+    simctl("openurl", id, published || LOCAL);
   } catch {
     // A busy Mac is sometimes late with the first one.
     await sleep(10_000);
-    simctl('openurl', id, published || LOCAL);
+    simctl("openurl", id, published || LOCAL);
   }
-  const wanted = published ? ['tour'] : ['tour', 'video', 'sign-in'];
+  const wanted = published ? ["tour"] : ["tour", "video", "sign-in"];
   const results = [];
   for (const name of wanted) results.push(await flow(name));
   passed = results.every(Boolean);
@@ -148,7 +217,7 @@ try {
   console.error(hush(String(error?.message ?? error)));
 } finally {
   // The pictures lie beside Maestro's own files or where it was started.
-  const pictures = path.join(OUT, 'pictures');
+  const pictures = path.join(OUT, "pictures");
   fs.mkdirSync(pictures, { recursive: true });
   for (const file of fs.readdirSync(OUT, { recursive: true })) {
     const from = path.join(OUT, file);
@@ -157,11 +226,19 @@ try {
     }
   }
   const log = simctl(
-    'spawn', id, 'log', 'show', '--last', '40m', '--style', 'compact',
-    '--predicate', 'subsystem == "com.facebook.react.log"',
+    "spawn",
+    id,
+    "log",
+    "show",
+    "--last",
+    "40m",
+    "--style",
+    "compact",
+    "--predicate",
+    'subsystem == "com.facebook.react.log"',
   );
-  fs.writeFileSync(path.join(OUT, 'app.log'), hush(log).slice(-300_000));
+  fs.writeFileSync(path.join(OUT, "app.log"), hush(log).slice(-300_000));
   metro?.kill();
-  simctl('delete', id);
+  simctl("delete", id);
 }
 process.exit(passed ? 0 : 1);

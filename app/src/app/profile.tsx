@@ -57,7 +57,7 @@ import {
 } from '../data';
 import { useAuth } from '../lib/auth';
 import { useBackName } from '../lib/backName';
-import { inExpoGo, NO_PUSHES_IN_EXPO_GO } from '../lib/expoGo';
+import { inExpoGo } from '../lib/expoGo';
 import { LEADERBOARD_SHOWN, PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
 import { forgetPageChanges } from '../lib/pageChanges';
 import { WORDS_REFUSED } from '../lib/pageRefusal';
@@ -334,7 +334,7 @@ const shownSwitches = () =>
 const NoPushesHere = () => (
   <Group title="Notifications" testID="notices-expo-go">
     <Body color="textMuted" style={styles.unready}>
-      {NO_PUSHES_IN_EXPO_GO}
+      Notifications need the real app. None come to this phone from Expo Go.
     </Body>
   </Group>
 );

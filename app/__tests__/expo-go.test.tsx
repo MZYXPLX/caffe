@@ -11,7 +11,7 @@ import Profile from '../src/app/profile';
 import VerifyScreen from '../src/app/verify';
 import { currentWorld } from '../src/data/sim';
 import { AuthProvider } from '../src/lib/auth';
-import { inExpoGo, NO_PUSHES_IN_EXPO_GO, NO_VIDEO_IN_EXPO_GO } from '../src/lib/expoGo';
+import { inExpoGo } from '../src/lib/expoGo';
 import { EXPO_GO_RETURN_LINK, linkProvider, signInWithProvider } from '../src/lib/providerSignIn';
 import { reasonOf } from '../src/lib/signInProblem';
 import { cameraAllowed } from '../src/lib/verify/cameraAllowed';
@@ -27,10 +27,7 @@ jest.mock('react-native-nitro-google-signin', () => {
     statusCodes: {},
   };
 });
-jest.mock('../src/lib/expoGo', () => ({
-  ...jest.requireActual('../src/lib/expoGo'),
-  inExpoGo: jest.fn(() => true),
-}));
+jest.mock('../src/lib/expoGo', () => ({ inExpoGo: jest.fn(() => true) }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'staging' }));
 jest.mock('../src/lib/useReduceMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('../src/lib/counterMode', () => ({ useCounterMode: () => 'off' }));
@@ -140,7 +137,7 @@ describe('on the screens', () => {
     async (on) => {
       expoGo.mockReturnValue(on);
       await show('V5 The video, ready');
-      expect(screen.queryAllByText(NO_VIDEO_IN_EXPO_GO)).toHaveLength(on ? 1 : 0);
+      expect(screen.queryAllByText(/^The video needs the real app\./)).toHaveLength(on ? 1 : 0);
       expect(cameraAllowed).toHaveBeenCalledTimes(on ? 0 : 1);
       expect(screen.queryByTestId('verify-record')).toBeNull();
     },
@@ -149,6 +146,6 @@ describe('on the screens', () => {
   it.each([true, false])('has a line for notifications, in Expo Go only (%s)', async (on) => {
     expoGo.mockReturnValue(on);
     await show('7.3 Settings');
-    expect(screen.queryAllByText(NO_PUSHES_IN_EXPO_GO)).toHaveLength(on ? 1 : 0);
+    expect(screen.queryAllByText(/^Notifications need the real app\./)).toHaveLength(on ? 1 : 0);
   });
 });

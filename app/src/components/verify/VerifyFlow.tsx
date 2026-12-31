@@ -13,7 +13,7 @@ import {
   type Recording,
   type VerificationTry,
 } from '../../data';
-import { inExpoGo, NO_VIDEO_IN_EXPO_GO } from '../../lib/expoGo';
+import { inExpoGo } from '../../lib/expoGo';
 import { haptics } from '../../lib/haptics';
 import { afterVerify } from '../../lib/verify/gate';
 import { deleteRecording } from '../../lib/verify/recordings';
@@ -221,7 +221,10 @@ export function VerifyFlow({
         if (scene === 'phone' && inExpoGo()) {
           return (
             <VerifyScreen testID="verify-expo-go" title="Record your video" onBack={back} close>
-              <Body>{NO_VIDEO_IN_EXPO_GO}</Body>
+              <Body>
+                The video needs the real app. It cannot be recorded in Expo Go, so nothing is sent
+                from here.
+              </Body>
             </VerifyScreen>
           );
         }

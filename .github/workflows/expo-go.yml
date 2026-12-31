@@ -2,7 +2,8 @@ name: Expo Go on an iPhone
 
 # Opens the app in Expo Go on an iPhone simulator, as somebody without a build of ours does
 # (docs/PREVIEWS.md, "On an iPhone, with Expo Go"), and goes through it: e2e/run-expo-go.mjs.
-# By hand (Actions, "Run workflow"), or on a pull request with the label "expo-go"; never on every push.
+# By hand (Actions, "Run workflow"), or on a pull request with the label "expo-go", which opens that branch,
+# or "expo-go-published", which opens the update that was published last. Never on every push.
 on:
   workflow_dispatch:
     inputs:
@@ -28,10 +29,13 @@ jobs:
     name: Expo Go
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (contains(github.event.pull_request.labels.*.name, 'expo-go') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'expo-go'))
+      (github.event.action == 'labeled' && startsWith(github.event.label.name, 'expo-go')) ||
+      (github.event.action != 'labeled' && (contains(github.event.pull_request.labels.*.name, 'expo-go') ||
+      contains(github.event.pull_request.labels.*.name, 'expo-go-published')))
     runs-on: macos-26
     timeout-minutes: 90
+    env:
+      PUBLISHED: ${{ inputs.published || contains(github.event.pull_request.labels.*.name, 'expo-go-published') }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -50,11 +54,11 @@ jobs:
           echo "MAESTRO=$RUNNER_TEMP/maestro/bin/maestro" >> "$GITHUB_ENV"
           echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
       - name: This branch, in Expo Go
-        if: ${{ !inputs.published }}
+        if: ${{ env.PUBLISHED != 'true' }}
         run: node e2e/run-expo-go.mjs
       # Its link holds the channel's private name: only in the secret, and never in a log or a picture.
       - name: The published update, in Expo Go
-        if: ${{ inputs.published }}
+        if: ${{ env.PUBLISHED == 'true' }}
         env:
           EXPO_GO_LINK: ${{ secrets.EXPO_GO_LINK }}
         run: |

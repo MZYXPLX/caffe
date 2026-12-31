@@ -60,6 +60,30 @@ npx -y eas-cli update:list --branch preview          # what has been published
 npx -y eas-cli update:insights <update group id>     # launches and crashes
 ```
 
+## On an iPhone, with Expo Go
+
+Until there is a paid Apple account, no iPhone build of ours exists. Expo Go is Expo's free app from the App Store; it opens Commotion's own code. It is for testing only.
+
+1. Install **Expo Go** from the App Store.
+2. Open it, tap the round picture at the top right and log in with the Expo account that owns this project. Without that it says that the project "is not viewable in Expo Go".
+3. Open the link you were sent: point the iPhone's camera at its square code, or paste the link in Safari's address bar and go. Tap **Open**.
+4. Wait for the first opening, up to a minute. Commotion starts with invented people.
+5. For real places and your own account: **Home**, the small **Preview** at the very bottom, **Real data**. "Sample data" then shows at the top.
+6. Tap **Sign in**, **Continue with Google**, and **Continue** when the iPhone asks about supabase.co. Next time Commotion is in Expo Go's own list; opening it there takes the newest version.
+
+What differs from the real app:
+
+- **Icon and name:** the phone shows Expo Go's, and so do its questions about the camera or your place.
+- **Links:** an invitation or a friend's link does not open the app here.
+- **Notifications:** none come. Settings says so.
+- **The verification video:** cannot be recorded. The step says so.
+- **Signing in with Google:** a web page instead of the phone's own sheet. Apple's button says that it is not set up.
+- **Speed:** the first opening is slower, and so may be the rest. Judge smoothness in a real build.
+
+**To send it a new version** (PM): commit, then `node scripts/publish-expo-go.mjs "what is new"` from `app/`. It has a channel of its own, so nothing reaches the installed preview build or production. `--link` prints the link. The link stays the same, and it is private: the test server holds real café names, so never put it in this repository, a pull request or a log. The label `expo-go` on a pull request goes through that branch in Expo Go on GitHub's simulated iPhone; `expo-go-published` opens the published version there, with the link from the secret `EXPO_GO_LINK`.
+
+**One setting on the test project, once,** in Supabase: **Authentication**, **URL Configuration**, **Redirect URLs**, **Add URL**, paste `exp://sign-in/return`, save. Never on production. Remove it when there is an iPhone build.
+
 ## When a new build is needed
 
 An update carries only JavaScript and assets. Each build has a **runtime version**, a fingerprint of everything native (`runtimeVersion: { policy: 'fingerprint' }` in `app.config.ts`), and only receives updates with the same one. So an update can never land on a build with different native code; it is simply not delivered. Android and iPhone have different fingerprints, so each platform's build is checked on its own.
