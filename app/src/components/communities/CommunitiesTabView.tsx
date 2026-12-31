@@ -27,6 +27,7 @@ import {
   Heading,
   Icon,
   NotYet,
+  PartsText,
   PressableScale,
   Text,
 } from '../ui';
@@ -391,14 +392,15 @@ function TabRow({
       <View style={styles.words}>
         <Text weight="semibold">{mark.name}</Text>
         {line === null ? null : (
-          <Text
+          <PartsText
+            beside={large ? 62 : 130}
             variant="small"
             weight={waits ? 'semibold' : undefined}
             color={waits ? 'caution' : 'textMuted'}
             tabular
           >
             {line}
-          </Text>
+          </PartsText>
         )}
         {large ? end : null}
       </View>

@@ -14,7 +14,17 @@ import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
 import { CafeIcon } from '../ui/CafeIcon';
 import { useLargeText } from '../ui/textScale';
-import { Body, Button, CommunityMark, Heading, Icon, NotYet, PressableScale, Text } from '../ui';
+import {
+  Body,
+  Button,
+  CommunityMark,
+  Heading,
+  Icon,
+  NotYet,
+  PartsText,
+  PressableScale,
+  Text,
+} from '../ui';
 import { whenLine } from './format';
 import { LinkLine, PhotoStrip, ScreenTop, SectionTitle } from './parts';
 
@@ -102,9 +112,9 @@ export function CommunityPageView({
             <View style={styles.names}>
               <Heading accessibilityRole="header">{community.name}</Heading>
               <View style={styles.kindRow}>
-                <Text variant="small" color="textMuted">
+                <PartsText variant="small" color="textMuted">
                   {`${community.kind} · ${community.area}`}
-                </Text>
+                </PartsText>
                 {me.organiser ? (
                   <View style={styles.organiserChip} testID="organiser-chip">
                     <Text variant="label" weight="semibold">
@@ -152,9 +162,9 @@ export function CommunityPageView({
             </View>
           ) : null}
 
-          <Text variant="small" color="textMuted">
+          <PartsText variant="small" color="textMuted">
             {hosted}
-          </Text>
+          </PartsText>
         </View>
 
         <View>
@@ -202,9 +212,9 @@ export function CommunityPageView({
                     />
                     <View style={styles.flex}>
                       <Text weight="semibold">{cafe.name}</Text>
-                      <Text variant="small" color="textMuted" tabular>
+                      <PartsText beside={80} variant="small" color="textMuted" tabular>
                         {where}
-                      </Text>
+                      </PartsText>
                     </View>
                     {rating ? (
                       <Text weight="semibold" color="white" tabular>
@@ -264,9 +274,9 @@ export function CommunityPageView({
             <View style={styles.announcements}>
               {page.announcements.map((a) => (
                 <View key={a.id} style={styles.card} testID="announcement">
-                  <Text variant="label" color="textMuted">
+                  <PartsText beside={32} variant="label" color="textMuted">
                     {`${authorOf(a)} · ${dayMonth(new Date(a.at))}`}
-                  </Text>
+                  </PartsText>
                   {a.needsVerification ? (
                     <Text color="textMuted">
                       It says where or when an event is. Verify to read it.
