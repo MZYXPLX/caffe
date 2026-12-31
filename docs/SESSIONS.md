@@ -2,6 +2,19 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 31 Dec 2026, PM 17 (piece 5a: posting events at any café, the Communities tab)
+
+- **Merged:** [#336](https://github.com/MZYXPLX/caffe/pull/336): the server (nine migrations), posting and managing an event, the Communities tab, the event's page for who may and who may not know where, and one event cancelled in the admin. All 34 flows passed on the last commit, with the app, database and admin checks; 24 and 32 at the second try, because one emulator stopped drawing while the app opened. Repairs from the pictures: [#342](https://github.com/MZYXPLX/caffe/pull/342) and [#343](https://github.com/MZYXPLX/caffe/pull/343).
+- **The second look paid off again:** a helper who had not built the server found nine ways to learn where an event is without being verified, among them a title that names the café, an area with one café in it, a date that moved, and the hour in a notice. All are closed.
+- **A test that waited for itself:** the database check stood at "in progress" for 40 minutes and looked slow. `alter table` in a test file keeps the table locked until the file ends, and a second connection in the same file waited for it. It is a file of its own now, and gives up after 20 seconds.
+- **What the flows found in the app:** the Communities tab came back empty on Android when it had become shorter behind another page.
+- **What the pictures found:** "20" broken in two and titles cut with the largest text, the map's event card without its button on a small phone, and a street darker than drawn. Brainstorm, beside the boards: lines joined by dots broke inside a part ("86 / members"); they break between the parts now.
+- **Lost time:** GitHub started no checks for about two and a half hours on 30 Dec, and the internet dropped three times.
+- **Test database:** `20270126100000` to `20270126172000`; the same cafés, visits, punches, people, events and reviews before and after. Three hosts gave up their places at events to come, and 21 old notices about events went away from people who may not know them, both as decided; posting at both kinds of café, finding, joining, moving and cancelling tried with invented people in 53 steps, rolled back.
+- **Preview:** @@PREVIEW
+- **Cost:** about 3,040,000 helper tokens (posting 154,000, who reads what 297,000, the app's data 255,000, the tab 230,000, hosts 324,000, the event's page 258,000, the admin 190,000, leak review 139,000, its repairs 284,000, the script for the test server 127,000, joining and flows 121,000 counted, pictures of the tab 336,000, of the hosts 328,000), as the tool counted them.
+- **Next:** piece 5b, tickets and the door (PM 19). See `STATUS.md`, "Current task", and `pm-17-handover.md` in the shared notes.
+
 ## 31 Dec 2026, PM 16 (piece 4: hangouts)
 
 - **Merged:** [#334](https://github.com/MZYXPLX/caffe/pull/334), with the server [#331](https://github.com/MZYXPLX/caffe/pull/331), the app's data [#329](https://github.com/MZYXPLX/caffe/pull/329), starting one [#332](https://github.com/MZYXPLX/caffe/pull/332), the page and the chat [#330](https://github.com/MZYXPLX/caffe/pull/330), the tab and the form [#333](https://github.com/MZYXPLX/caffe/pull/333), the line above the map and Settings [#335](https://github.com/MZYXPLX/caffe/pull/335). All 31 flows passed at the first try on the last commit, with the app, database and admin checks. Repairs from the pictures: [#337](https://github.com/MZYXPLX/caffe/pull/337), [#338](https://github.com/MZYXPLX/caffe/pull/338) and [#340](https://github.com/MZYXPLX/caffe/pull/340) (four points Brainstorm found beside the boards).

@@ -27,7 +27,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 | 3a, check in and friends at a café (D161, `contracts/check-in.md`) | [#308](https://github.com/MZYXPLX/caffe/pull/308) (server), [#313](https://github.com/MZYXPLX/caffe/pull/313) (screens), [#312](https://github.com/MZYXPLX/caffe/pull/312) (steady tap-through), [#314](https://github.com/MZYXPLX/caffe/pull/314), [#316](https://github.com/MZYXPLX/caffe/pull/316) |
 | 3b, the server: two piles of photos, the numbers on a page, what Home asks, who sees a picture (D162, `contracts/people.md`, `contracts/home.md`, `PRIVACY-CHECK-IN.md` as a draft) | [#320](https://github.com/MZYXPLX/caffe/pull/320) |
 | 3b, the screens: Home, Your page and other people's pages, Settings | [#324](https://github.com/MZYXPLX/caffe/pull/324), which holds [#318](https://github.com/MZYXPLX/caffe/pull/318), [#321](https://github.com/MZYXPLX/caffe/pull/321), [#322](https://github.com/MZYXPLX/caffe/pull/322), [#323](https://github.com/MZYXPLX/caffe/pull/323), [#325](https://github.com/MZYXPLX/caffe/pull/325), [#326](https://github.com/MZYXPLX/caffe/pull/326) and [#327](https://github.com/MZYXPLX/caffe/pull/327) |
-| 5a, events: posting at any café, the Communities tab, who reads what of an event, cancelling one in the admin (D170 to D174, `contracts/posting-events.md`, `contracts/events-access.md`) | [#336](https://github.com/MZYXPLX/caffe/pull/336); repairs from the pictures @@LOOKS |
+| 5a, events: posting at any café, the Communities tab, who reads what of an event, cancelling one in the admin (D170 to D174, `contracts/posting-events.md`, `contracts/events-access.md`) | [#336](https://github.com/MZYXPLX/caffe/pull/336); repairs from the pictures [#342](https://github.com/MZYXPLX/caffe/pull/342) and [#343](https://github.com/MZYXPLX/caffe/pull/343) |
 | A check of the app's very first start, once in each full run | [#319](https://github.com/MZYXPLX/caffe/pull/319) |
 | 4, hangouts: start one now, plan one, ask and answer, the chat, the Hangouts tab, the line above the map (D163, `contracts/hangouts.md`) | [#334](https://github.com/MZYXPLX/caffe/pull/334), which holds the server [#331](https://github.com/MZYXPLX/caffe/pull/331) and the app [#329](https://github.com/MZYXPLX/caffe/pull/329), [#330](https://github.com/MZYXPLX/caffe/pull/330), [#332](https://github.com/MZYXPLX/caffe/pull/332), [#333](https://github.com/MZYXPLX/caffe/pull/333) and [#335](https://github.com/MZYXPLX/caffe/pull/335); repairs from the pictures [#337](https://github.com/MZYXPLX/caffe/pull/337), [#338](https://github.com/MZYXPLX/caffe/pull/338), [#340](https://github.com/MZYXPLX/caffe/pull/340) |
 
@@ -52,7 +52,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 | 3a, done | Check in, friends at a café, reviews and visits at a café without a card | 3 |
 | 3b, done | Home, Your page, Settings | 5 |
 | 4, done | Hangouts now and planned, the line above the map | 4.5 to `main` |
-| 5a, done | Posting events at any café, the Communities tab | @@HOURS |
+| 5a, done | Posting events at any café, the Communities tab | 6 to `main` |
 | 5b | Tickets, the door, by hand, double punch, the ranking | 4 to 5 |
 | 6, under way | Punch card screens, notifications and staff in the new look | 2 to 3 |
 | 7 | Everything together, Android and iPhone, the store build | 3 to 4 |
