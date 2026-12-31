@@ -123,7 +123,12 @@ export type PersonReportReason =
 export const PAGE_LIMITS = { photos: 6, pile: 3, prompts: 3, answer: 80, reportNote: 300 } as const;
 
 /** A photo cut to the frame (7.26). `bytes` are what is sent; null for the preview's placeholder. */
-export type ReadyPhoto = { uri: string | null; bytes: Uint8Array | null };
+export type ReadyPhoto = {
+  uri: string | null;
+  bytes: Uint8Array | null;
+  /** The same, small, for the circles. Only a profile picture has one. */
+  small?: Uint8Array | null;
+};
 
 /**
  * Why a change was refused: terms, suspended, six_photos, pile_full, three_prompts, words, contact,

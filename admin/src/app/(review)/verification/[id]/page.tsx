@@ -125,7 +125,9 @@ export default async function VerifyPersonPage({ params }: { params: Promise<{ i
     );
   }
 
-  const paths = [request.picture.path, request.picture_in_use].filter((path) => path !== null);
+  const paths = [request.picture.path, request.picture.small, request.picture_in_use].filter(
+    (path) => path != null,
+  );
   const [video, pictures] = await Promise.all([
     request.video.there ? videoLink(supabase, id) : null,
     supabase.storage.from(PICTURE_BUCKET).createSignedUrls(paths, PICTURE_LINK_SECONDS),
@@ -157,6 +159,16 @@ export default async function VerifyPersonPage({ params }: { params: Promise<{ i
           <figure>
             <Picture url={urlOf(request.picture.path)} alt={`Picture ${name} sent`} />
             <figcaption>The picture</figcaption>
+            {/* Their phone makes this copy, so it is looked at too: it has to be the same picture. */}
+            {request.picture.small ? (
+              <div className="small-copy">
+                <Picture
+                  url={urlOf(request.picture.small)}
+                  alt={`Small copy of the picture ${name} sent`}
+                />
+                <span>How others see it in lists. It has to be the same picture.</span>
+              </div>
+            ) : null}
           </figure>
           <figure>
             {request.video.there ? (

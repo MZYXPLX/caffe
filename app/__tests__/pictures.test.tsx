@@ -110,6 +110,72 @@ it('starts afresh once memory was emptied', async () => {
   expect(source().uri).toBe(link('d/1.jpg', 2));
 });
 
+describe('the small copy of a profile picture', () => {
+  const PEOPLE = 'verification-pictures';
+  const drawn = () => {
+    const found: string[] = [];
+    JSON.stringify(screen.toJSON(), (key, value) => {
+      if (key === 'source') found.push(value.uri);
+      return value;
+    });
+    return found;
+  };
+  const answer = (token: number) =>
+    mockLinks.mockImplementation(async (bucket: string, paths: string[]) => ({
+      data: paths.map((path) => ({ path, signedUrl: link(path, token, bucket) })),
+    }));
+
+  it('is all that a circle loads', async () => {
+    await render(<PersonCircle person={{ initials: 'AB', photo: link('p/1/small', 1, PEOPLE) }} />);
+    await settle();
+    expect(drawn()).toEqual([link('p/1/small', 1, PEOPLE)]);
+    expect(mockLinks).not.toHaveBeenCalled();
+  });
+
+  it('is there at once where the picture is large, and the full one comes over it', async () => {
+    answer(7);
+    const gone = jest.fn();
+    const large = (token: number) => (
+      <Picture uri={link('p/2/small', token, PEOPLE)} onGone={gone} testID="one" />
+    );
+    const view = await render(large(1));
+    expect(drawn()).toEqual([link('p/2/small', 1, PEOPLE)]);
+    await settle();
+    expect(mockLinks).toHaveBeenCalledWith(PEOPLE, ['p/2/picture'], 60);
+    const both = [link('p/2/small', 1, PEOPLE), link('p/2/picture', 7, PEOPLE)];
+    expect(drawn()).toEqual(both);
+    // A new link to the small one, a minute later, and the page opened again: both are in memory.
+    await view.rerender(large(2));
+    await settle();
+    expect(drawn()).toEqual(both);
+    await view.unmount();
+    await render(large(3));
+    expect(drawn()).toEqual(both);
+    expect(mockLinks).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays when the full one cannot be had', async () => {
+    const gone = jest.fn();
+    await render(<Picture uri={link('p/3/small', 1, PEOPLE)} onGone={gone} testID="one" />);
+    await settle();
+    expect(drawn()).toEqual([link('p/3/small', 1, PEOPLE)]);
+    expect(gone).not.toHaveBeenCalled();
+  });
+
+  it('is not looked for where there is none: a picture from before shows as it did', async () => {
+    const old = link('p/4/picture', 1, PEOPLE);
+    await render(
+      <View>
+        <PersonCircle person={{ initials: 'AB', photo: old }} />
+        <Picture uri={old} testID="one" />
+      </View>,
+    );
+    await settle();
+    expect(drawn()).toEqual([old, old]);
+    expect(mockLinks).not.toHaveBeenCalled();
+  });
+});
+
 describe('what older versions left on the phone', () => {
   const was = Platform.OS;
   const on = (os: typeof Platform.OS) => (Platform.OS = os);
