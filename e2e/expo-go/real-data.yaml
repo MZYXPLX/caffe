@@ -1,0 +1,69 @@
+# "Real data" switched on: the "Sample data" mark is there at once, and stands over every screen that shows real
+# cafés (D105), for somebody without an account. Only with a published update, which can read the test server.
+# One picture, of the sign-in screen, which names no café. Nothing else that is on the screen is written down.
+appId: host.exp.Exponent
+---
+- runFlow: opened.yaml
+- openLink: ${LINK_PREVIEW}
+- extendedWaitUntil:
+    visible: 'Real data'
+    timeout: 90000
+- waitForAnimationToEnd: {timeout: 5000}
+# At the top of the page: no scrolling, which can still glide when the tap comes.
+- tapOn: 'Real data'
+# The app starts again, which takes minutes on a busy Mac.
+- repeat:
+    times: 5
+    while: {notVisible: {id: sample-data-band}}
+    commands:
+      - extendedWaitUntil:
+          visible: {id: sample-data-band}
+          timeout: 75000
+          optional: true
+      - tapOn: {text: 'Try again', optional: true}
+- assertVisible: {id: sample-data-band}
+# Expo Go may open the page again that it was on.
+- runFlow:
+    when: {visible: {id: preview}}
+    commands:
+      - tapOn: 'Back'
+- extendedWaitUntil:
+    visible: {id: tab-bar}
+    timeout: 60000
+- tapOn: 'Explore'
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 60000
+- assertVisible: {id: sample-data-band}
+- tapOn: {id: map-card}
+- waitForAnimationToEnd: {timeout: 5000}
+- assertVisible: {id: sample-data-band}
+- swipe: {start: '50%, 70%', end: '50%, 15%', duration: 300}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 90000
+- assertVisible: {id: sample-data-band}
+- runFlow: back.yaml
+- runFlow:
+    when: {notVisible: {id: tab-bar}}
+    commands:
+      - runFlow: back.yaml
+- tapOn: 'Communities'
+- extendedWaitUntil:
+    visible: {id: communities}
+    timeout: 90000
+- assertVisible: {id: sample-data-band}
+- tapOn: 'Hangouts'
+- waitForAnimationToEnd: {timeout: 5000}
+- assertVisible: {id: sample-data-band}
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible: {id: home-sign-in}
+    timeout: 90000
+- assertVisible: {id: sample-data-band}
+- tapOn: {id: home-sign-in}
+- extendedWaitUntil:
+    visible: {id: continue-google}
+    timeout: 90000
+- assertVisible: {id: sample-data-band}
+- takeScreenshot: go-13-sign-in-with-the-mark
