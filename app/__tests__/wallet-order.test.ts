@@ -1,5 +1,6 @@
 // The order of the wallet and its words (flow 19; 10.1, 10.6, 10.7): which reward comes first, which card,
 // what is at the café, and that a full card is a reward and a new card at 0.
+import { lahoreMoment } from '../src/lib/lahore';
 import type { Brand, Cafe, CardVisit, KnownCard, MapCafe, WalletReward } from '../src/data/types';
 import {
   aReward,
@@ -19,7 +20,7 @@ import {
   type Whereabouts,
 } from '../src/lib/wallet';
 
-const NOW = new Date(2026, 9, 29, 14, 48);
+const NOW = new Date(lahoreMoment(2026, 9, 29, 14, 48));
 const at = (days: number) => new Date(NOW.getTime() + days * 86_400_000).toISOString();
 
 const cafe = (id: string): Cafe => ({ id, name: id, shortName: id }) as Cafe;
@@ -208,7 +209,7 @@ describe('The words', () => {
   });
 
   it('says until when a reward is kept, by the hour at the end', () => {
-    const end = (days: number, hour = 18) => new Date(2026, 9, 29 + days, hour, 10);
+    const end = (days: number, hour = 18) => new Date(lahoreMoment(2026, 9, 29 + days, hour, 10));
     expect(keepText(end(90), NOW)).toBe('Keep it until 27 January');
     expect(keepText(end(3), NOW)).toBe('Keep it until 1 November');
     expect(keepText(end(1), NOW)).toBe('Keep it until tomorrow, 6:10\u00a0pm');

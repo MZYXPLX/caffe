@@ -519,8 +519,12 @@ describe('the words', () => {
   });
 
   it('says the day of an order and of its end', () => {
-    const order = { canShare: 2, at: '2026-12-30T22:40:00', until: '2026-12-31T22:40:00' };
-    const now = new Date('2026-12-31T08:00:00');
+    const order = {
+      canShare: 2,
+      at: '2026-12-30T22:40:00+05:00',
+      until: '2026-12-31T22:40:00+05:00',
+    };
+    const now = new Date('2026-12-31T08:00:00+05:00');
     expect(orderLines(order as never, now).replace(/\u00a0/g, ' ')).toBe(
       '2 punches from yesterday, 10:40 pm.\nShare them until today, 10:40 pm.',
     );

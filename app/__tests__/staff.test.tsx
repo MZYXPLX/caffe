@@ -381,8 +381,8 @@ describe('status copy', () => {
   });
 
   it('says when a reward that was used just now was used', () => {
-    const now = new Date(2026, 11, 13, 20, 15);
-    const at = new Date(2026, 11, 13, 20, 14).toISOString();
+    const now = new Date(lahoreMoment(2026, 11, 13, 20, 15));
+    const at = new Date(lahoreMoment(2026, 11, 13, 20, 14)).toISOString();
     expect(
       redeemProblem({ status: 'already_redeemed', redeemedAt: at, cafeName: 'Larkspur' }, now)
         .title,
