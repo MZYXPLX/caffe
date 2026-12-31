@@ -89,7 +89,9 @@ export function PhotoViewer({
 
   const opened = useSharedValue(reduced ? 1 : 0);
   const pull = useSharedValue(0);
-  const across = useSharedValue<0 | 1 | -1>(0);
+  // 1: this swipe goes to the side. -1: up or down.
+  const across = useSharedValue<1 | -1>(1);
+  const touched = useSharedValue({ x: 0, y: 0 });
   useEffect(() => {
     if (!reduced) opened.set(timeTo(1, duration.standard));
     // It opens once.
@@ -114,18 +116,22 @@ export function PhotoViewer({
     () => ({
       testID: 'viewer-pan',
       minDistance: 8,
-      onBegin: () => {
+      onBegin: (event: { absoluteX: number; absoluteY: number }) => {
         'worklet';
         finish();
-        across.set(0);
+        touched.set({ x: event.absoluteX, y: event.absoluteY });
+      },
+      // Which way it goes, for the whole swipe: from where the finger came down. The translation starts
+      // again from 0 here, so it does not say yet.
+      onActivate: (event: { absoluteX: number; absoluteY: number }) => {
+        'worklet';
+        const { x, y } = touched.get();
+        across.set(Math.abs(event.absoluteX - x) >= Math.abs(event.absoluteY - y) ? 1 : -1);
       },
       onUpdate: (event: { translationX: number; translationY: number }) => {
         'worklet';
-        const { translationX: dx, translationY: dy } = event;
-        // Its first points say which way the finger goes, and it stays that way.
-        if (across.get() === 0) across.set(Math.abs(dx) >= Math.abs(dy) ? 1 : -1);
-        if (across.get() === 1) drag.set(dx);
-        else pull.set(Math.max(0, dy));
+        if (across.get() === 1) drag.set(event.translationX);
+        else pull.set(Math.max(0, event.translationY));
       },
       onDeactivate: (event: {
         translationX: number;
@@ -143,7 +149,7 @@ export function PhotoViewer({
         settle();
       },
     }),
-    [across, close, drag, finish, letGo, pull, reduced, settle],
+    [across, close, drag, finish, letGo, pull, reduced, settle, touched],
   );
   const pan = usePanGesture(config);
 
@@ -195,6 +201,7 @@ export function PhotoViewer({
                 { left: middle.x - width / 2, top: middle.y - height / 2, width, height },
                 grow,
               ]}
+              testID="viewer-print"
             >
               <Pressable
                 accessibilityRole={front ? 'image' : 'button'}
