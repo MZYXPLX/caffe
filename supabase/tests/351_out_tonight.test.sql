@@ -1,5 +1,4 @@
--- A whole evening out through the server's functions, as five phones see it after each step (e2e/flows/51-out-tonight.yaml
--- plays two of them): somebody starts a hangout where she is, one friend and one stranger are let in, one is not, one
+-- A whole evening out through the server's functions, as five phones see it after each step: somebody starts a hangout where she is, one friend and one stranger are let in, one is not, one
 -- cannot make it after all, and she leaves. Names are invented.
 begin;
 create extension if not exists pgtap with schema extensions;
