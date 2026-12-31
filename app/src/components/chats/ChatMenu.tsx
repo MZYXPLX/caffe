@@ -249,7 +249,7 @@ export function ChatMenu({
         testID="chat-block"
       >
         <Body small>
-          {`This chat goes out of sight for both of you, and you see nothing of each other anywhere. ${title} is not told. If something was wrong, report it first: after a block you cannot open the messages. You can undo a block in Profile, under People you blocked.`}
+          {`This chat goes out of sight for both of you, and you see nothing of each other anywhere. ${title} is not told. If something was wrong, report it first: after a block you cannot open the messages. You can undo a block in Settings, under People you blocked.`}
         </Body>
         <Body small>{blockAndHangouts(title)}</Body>
         {wrong}

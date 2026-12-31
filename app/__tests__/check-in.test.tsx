@@ -2,14 +2,21 @@
 // shows, the barista's scan landing on the card (a full card turning into a reward and the rest
 // going on a new card), and the reduced-motion version.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { useEffect } from 'react';
 import { AccessibilityInfo, AppState } from 'react-native';
+import { cancelAnimation } from 'react-native-reanimated';
 
 import CheckInScreen from '../src/app/check-in';
 import { dataSource } from '../src/data';
 import { HIRA } from '../src/data/invented';
 import { currentWorld, setCounter } from '../src/data/sim';
 import { setConnection } from '../src/data/sim/connection';
-import { getRewardLabel, rewardsText, xpLimitLine } from '../src/components/checkIn/SuccessView';
+import {
+  getRewardLabel,
+  rewardsText,
+  useSuccessMotion,
+  xpLimitLine,
+} from '../src/components/checkIn/SuccessView';
 import { COUNTER_DELAY_MS } from '../src/data/sim/counter';
 import { getAppEnv } from '../src/lib/appEnv';
 import {
@@ -464,6 +471,52 @@ describe('7b: success', () => {
     expect(xpLimitLine(2, 0)).toMatch(/added no drink XP/);
   });
 
+  it('says that the card is full, and offers the drink, only once the last cup has landed', async () => {
+    await scanned('full');
+    const at = (testID: string) => screen.getByTestId(testID, hidden);
+    const seen = () =>
+      ['full-headline', 'success-pin-star', 'full-reward', 'full-buttons'].map(
+        (testID) => drawnStyle(at(testID)).opacity as number,
+      );
+    await pass(landingMs(2) - 20);
+    expect(seen()).toEqual([0, 0, 0, 0]);
+    // Not there for a finger or a screen reader either.
+    expect(at('full-buttons').props.pointerEvents).toBe('none');
+    expect(screen.queryByTestId('see-reward')).toBeNull();
+    // The headline and the star first, then the drink and its buttons.
+    await pass(20 + 16);
+    await pass(120);
+    const [headline, star, reward, buttons] = seen();
+    expect(headline).toBeGreaterThan(0);
+    expect(star).toBeCloseTo(headline!);
+    expect([reward, buttons]).toEqual([0, 0]);
+    await pass(500);
+    expect(seen()).toEqual([1, 1, 1, 1]);
+    expect(screen.getByTestId('see-reward')).toBeTruthy();
+  });
+
+  it('offers the drink also when the phone cuts the landing short', async () => {
+    const success = jest.spyOn(haptics, 'success');
+    let motion: ReturnType<typeof useSuccessMotion> | undefined;
+    const Probe = () => {
+      const now = useSuccessMotion(2, 1);
+      useEffect(() => {
+        motion = now;
+      });
+      return null;
+    };
+    await render(<Probe />);
+    await pass(300);
+    motion!.cups.forEach((cup) => cancelAnimation(cup));
+    await pass(400);
+    expect(motion!.landed).toBe(false);
+    await pass(2000);
+    expect(motion!.landed).toBe(true);
+    await pass(600);
+    expect(motion!.offer.value).toBe(1);
+    expect(success).toHaveBeenCalledTimes(1);
+  });
+
   it('shows how close the reward is when the card is not full', async () => {
     await scanned('punch');
     await pass(landingMs(1));
@@ -548,12 +601,16 @@ describe('7b: success', () => {
 
   it('leads "Get my free drink" to its code in Wallet, closing the pass', async () => {
     await scanned('full');
+    // The buttons are there once the cups have landed.
+    await pass(landingMs(2) + 16);
     await fireEvent.press(screen.getByText('Get my free drink'));
     expect(mockRouter.dismissTo).toHaveBeenCalledWith('/wallet/grove-coffee/reward?get=1');
   });
 
   it('leads "Keep it for later" to Home, where the reward waits, and Close back to where they were', async () => {
     await scanned('full');
+    // The buttons are there once the cups have landed.
+    await pass(landingMs(2) + 16);
     await fireEvent.press(screen.getByText('Keep it for later'));
     expect(mockRouter.dismissTo).toHaveBeenCalledWith('/home');
     expect(mockRouter.back).not.toHaveBeenCalled();

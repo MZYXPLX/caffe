@@ -55,6 +55,8 @@ import type { Tone } from '../../lib/map/cafes';
 import {
   asideAmount,
   asideShift,
+  keptInside,
+  nameLeft,
   besideButtons,
   CAFE_HALF,
   BUTTONS_TALL,
@@ -81,6 +83,7 @@ import {
   namedAmount,
   passesButtons,
   STEM,
+  stretchFrom,
   swipeTo,
 } from '../../lib/map/scroll';
 import { easing, fadeTo, springConfig, timeTo } from '../../lib/motion';
@@ -211,6 +214,8 @@ const ROWS_IN_VIEW = 6;
  */
 const STEP = 4;
 const WHOLE = 16;
+/** This near its place, in rows, a café counts as at the front. */
+const THERE = 0.02;
 /**
  * A move further than this goes straight to near where it ends, and arrives from LAND cafés away: on
  * the way to the 500th there is nothing to see, and every café and street would have to be drawn.
@@ -382,7 +387,9 @@ export const ScrollMap = memo(
     /** The rows are closing up after a filter: the café in focus is known, whatever passes the front. */
     const closing = useSharedValue(false);
     // A swipe's mode: 0 not yet moved the map, 1 moved it one café, 2 stretching past an end.
-    const drag = useSharedValue({ start: 0, from: 0, mode: 0, down: false });
+    // `began` is where the finger came down, and `lead` how far it had gone when it became a swipe: the phone
+    // counts from there, and the 12 points of a swipe count from the touch.
+    const drag = useSharedValue({ start: 0, from: 0, mode: 0, down: false, began: 0, lead: 0 });
     const hintOn = useSharedValue(0);
     const reduced = useSharedValue(reduceMotion);
     const [hint, setHint] = useState(false);
@@ -415,7 +422,8 @@ export const ScrollMap = memo(
       return Math.min(last.value, Math.max(0, at));
     });
 
-    // The screen hears of it once the map is at rest: no finger down and no settling.
+    // The screen hears of it once the map is there: no finger down, and less than a point or two to go.
+    // The last of those takes the spring a quarter of a second more, with the card on the wrong café.
     const told = useSharedValue(focusPlace);
     const lineAt = useSharedValue(version);
     const arrived = useCallback((place: number, of: number) => {
@@ -426,7 +434,7 @@ export const ScrollMap = memo(
     }, []);
     useAnimatedReaction(
       () => {
-        if (drag.value.down || Math.abs(pos.value - target.value) > 0.001) return MOVING;
+        if (drag.value.down || Math.abs(pos.value - target.value) > THERE) return MOVING;
         return last.value < 0 ? NONE : target.value;
       },
       (place) => {
@@ -576,18 +584,24 @@ export const ScrollMap = memo(
       () => ({
         testID: 'scroll-map-pan',
         activeOffsetY: [-8, 8] as [number, number],
-        onBegin: () => {
+        onBegin: (event: { absoluteY: number }) => {
           'worklet';
           // A swipe while the map still moves goes one café on from where it is heading.
-          drag.set({ start: pos.value, from: target.value, mode: 0, down: true });
+          const began = event.absoluteY;
+          drag.set({ start: 0, from: target.value, mode: 0, down: true, began, lead: 0 });
           scheduleOnRN(setOpened, true);
+        },
+        onActivate: (event: { absoluteY: number; translationY: number }) => {
+          'worklet';
+          const d = drag.value;
+          drag.set({ ...d, lead: event.absoluteY - d.began - event.translationY });
         },
         onUpdate: (event: { translationY: number }) => {
           'worklet';
           const d = drag.value;
           // One café per swipe, however long or fast: the rest of the swipe is ignored.
           if (d.mode === 1) return;
-          const dy = event.translationY;
+          const dy = event.translationY + d.lead;
           const end = Math.max(0, last.value);
           const to = swipeTo(d.from, dy, end);
           if (to !== d.from) {
@@ -597,15 +611,19 @@ export const ScrollMap = memo(
           }
           // The wrong way at an end, the map stretches with the finger to show the list ends.
           if (d.mode === 2 || pastEnd(d.from, dy, end)) {
+            const push = end === 0 ? dy : d.from <= 0 ? Math.min(0, dy) : Math.max(0, dy);
+            let { start } = d;
             if (d.mode !== 2) {
               cancelAnimation(pos);
-              drag.set({ ...d, mode: 2 });
+              // At rest at its end it stretches from there; still on its way, from where it is.
+              const rests = Math.abs(pos.value - d.from) < 0.001;
+              start = rests ? d.from : stretchFrom(pos.value, push, end);
+              drag.set({ ...d, start, mode: 2 });
             }
-            const push = end === 0 ? dy : d.from <= 0 ? Math.min(0, dy) : Math.max(0, dy);
-            pos.set(dragTo(d.start, push, end, reduced.value));
+            pos.set(dragTo(start, push, end, reduced.value));
             // Swiping up at the nearest café: the map also says which way to go, if there is
             // a café that way.
-            if (hintOn.value === 0 && end > 0 && isWrongWay(d.start, dy)) {
+            if (hintOn.value === 0 && end > 0 && isWrongWay(start, dy)) {
               hintOn.set(1);
               scheduleOnRN(setHint, true);
             }
@@ -875,10 +893,14 @@ const Row = memo(function Row({
   // Where the row stands in the world layer, from its foot, which does not move as more cafés come:
   // it changes only as a filter closes the rows up, when a row slides from its old column to its new
   // one. The world layer does the moving.
-  const stands = { width, bottom: height + GROUND - BOX_HEIGHT };
+  // What is in the row stands by its new column at once. `left` takes that back in the same drawing, and the
+  // style counts from the column it had first: with the new one in the style, which can be there some frames
+  // before the new drawing is, the café jumped aside as a filter went on.
+  const [anchor] = useState(x);
+  const stands = { width, left: anchor - x, bottom: height + GROUND - BOX_HEIGHT };
   const placed = useAnimatedStyle(() => ({
     transform: [
-      { translateX: columnBetween(slot.value, cols) - x },
+      { translateX: columnBetween(slot.value, cols) - anchor },
       { translateY: -slot.value * ROW },
     ],
   }));
@@ -931,12 +953,15 @@ const Row = memo(function Row({
   );
   const hasButtons = buttons >= 0;
   const { fontScale } = useWindowDimensions();
-  const aside = nameShift(row, x, width, label.width, short);
+  const wide = label.width;
+  const aside = nameShift(row, x, width, wide, short);
   const beside = useMemo(
     () => besideShift(row, x, width, label, hasButtons, short),
     [row, x, width, label, hasButtons, short],
   );
   const asOne = short && row.marks.length > 0;
+  const { rowWidth: marksWide } = marksPlace(row, x, width);
+  const onName = asOne ? marksWide : 0;
   // In focus the name is shorter, and there the marks touch that.
   const [focusWidth, setFocusWidth] = useState<number | null>(null);
   const focusSized = useCallback((size: LabelSize) => setFocusWidth(size.width), []);
@@ -951,9 +976,14 @@ const Row = memo(function Row({
   const tall = label.height + blockTop - LABEL_TOP;
   const room = short ? MARKS_ROOM_SHORT : undefined;
   const labelAside = useAnimatedStyle(() => {
-    if (aside === 0) return { transform: STILL_X };
+    // From where its café stands, also on its way to another column.
+    const here = columnBetween(slot.value, cols);
+    const kept = keptInside(here, x, wide, width, EDGE);
+    const goes = blockShift(here, width, wide, onName);
+    if (kept === 0 && goes === 0) return { transform: STILL_X };
     const ground = rowGround(front.value, slot.value, pos.value);
-    return { transform: [{ translateX: aside * asideAmount(ground - blockTop, tall, buttons) }] };
+    const amount = asideAmount(ground - blockTop, tall, buttons);
+    return { transform: [{ translateX: kept + goes * amount }] };
   });
   const { people } = row;
   const bubbles = useMemo(() => {
@@ -987,10 +1017,19 @@ const Row = memo(function Row({
     const level = beside.dy + (besideFocus.dy - beside.dy) * lit.value;
     const { across, fall } = marksMove(ground, side, banner, level, room, marksBeside.value);
     const dx = beside.dx + (besideFocus.dx - beside.dx) * lit.value;
-    const slid = asOne ? aside * asideAmount(ground - blockTop, tall, buttons) : 0;
+    // While the café is on its way to another column, they stay on its name, or beside it.
+    const here = columnBetween(slot.value, cols);
+    const goes = blockShift(here, width, wide, onName);
+    const slid =
+      keptInside(here, x, marksWide, width, space[2]) +
+      (onName > 0 ? goes * asideAmount(ground - blockTop, tall, buttons) : 0);
+    const behind = keptInside(here, x, wide, width, EDGE) + (hasButtons ? goes - aside : 0);
     if (fall === 0 && slid === 0) return { transform: STILL };
     return {
-      transform: [{ translateX: across * dx + (1 - across) * slid }, { translateY: fall }],
+      transform: [
+        { translateX: across * (dx + behind) + (1 - across) * slid },
+        { translateY: fall },
+      ],
     };
   });
   // The stem is as long as what is left between the marks and the label.
@@ -1192,8 +1231,7 @@ const labelGuess = (row: MapRow) => row.label.length * 7.4 + 22 + (row.diamond ?
 const focusGuess = (row: MapRow) => row.focusLabel.length * 7.4 + 22 + (row.diamond ? 15 : 0);
 
 /** Where a label begins across the map: over its café, and inside the map's edges. */
-const labelLeft = (x: number, wide: number, width: number) =>
-  Math.min(Math.max(x - wide / 2, EDGE), width - EDGE - wide);
+const labelLeft = (x: number, wide: number, width: number) => nameLeft(x, wide, width, EDGE);
 
 /**
  * How far across the name of a row and its marks reach, wherever the name slides for the buttons: the
@@ -1223,8 +1261,7 @@ function nameSpan(
 function marksPlace(row: MapRow, x: number, width: number) {
   const count = row.marks.length + (row.more > 0 ? 1 : 0);
   const rowWidth = count * MARK + (count - 1) * MARK_GAP;
-  const left = Math.min(Math.max(x - rowWidth / 2, space[2]), width - space[2] - rowWidth);
-  return { left, rowWidth };
+  return { left: nameLeft(x, rowWidth, width, space[2]), rowWidth };
 }
 
 /**
@@ -1232,11 +1269,18 @@ function marksPlace(row: MapRow, x: number, width: number) {
  * part of it, and together they stand clear.
  */
 function nameShift(row: MapRow, x: number, width: number, wide: number, short: boolean): number {
-  const left = labelLeft(x, wide, width);
-  if (!short || row.marks.length === 0) return asideShift(left, wide, width, EDGE);
-  const marks = marksPlace(row, x, width);
-  const from = Math.min(left, marks.left);
-  return asideShift(from, Math.max(left + wide, marks.left + marks.rowWidth) - from, width, EDGE);
+  const marks = short && row.marks.length > 0 ? marksPlace(row, x, width).rowWidth : 0;
+  return blockShift(x, width, wide, marks);
+}
+
+/** The same for a café that stands at `x`; `marks`: how wide the marks on its name are, 0 for none. */
+function blockShift(x: number, width: number, wide: number, marks: number): number {
+  'worklet';
+  const left = nameLeft(x, wide, width, EDGE);
+  if (marks === 0) return asideShift(left, wide, width, EDGE);
+  const over = nameLeft(x, marks, width, space[2]);
+  const from = Math.min(left, over);
+  return asideShift(from, Math.max(left + wide, over + marks) - from, width, EDGE);
 }
 
 /**

@@ -49,6 +49,20 @@ const stops = (...points) => {
 
 const PILE = { board: '7.12 Person page', on: 'pile-Coffee', reads: /^pile-card-photo-/ };
 const OPENED = { ...PILE, first: tap(0), then: 'viewer-photo' };
+const MAP = { board: '5.1 Explore, every café of the city', on: 'map', fixed: true, reads: /^(map-card|explore-filters)$/ };
+const SHEET = { ...MAP, on: 'map-card-cafe', first: tap(0), then: 'cafe-sheet-name', reads: /^cafe-sheet-name$/ };
+const NEAR = { board: '5.18 The list behind the line', on: 'near-list-handle', reads: /^near-list-(handle|title)$/ };
+/** The simulated barista takes the last order back: a banner says so. `next`: a page opened after the board. */
+const BANNER = {
+  board: '10.3 Card, punches to share',
+  next: '/preview?part=simulated-barista',
+  on: 'Undo the last visit',
+  fixed: true,
+  reads: /none/,
+};
+/** `link`: a board opened while the film runs, for what moves by itself as a screen opens. The tap marks the start. */
+const OPENS = { board: '7.3 Settings', on: 'What others see', reads: /none/, finger: tap(0) };
+const flick = (at, from, to) => stroke(at, 64, [0, from], [0, to]);
 /** `reads`: whose places are read while the finger holds still. `first`, then `then` has to be there. */
 const MOVES = {
   'pile held': { ...PILE, finger: stops([40, 0], [0, 0], [-60, 0], [10, 0]), holds: true },
@@ -63,6 +77,36 @@ const MOVES = {
   'pile rests': { ...PILE, finger: [], shots: 1 },
   'pile moves': { ...PILE, finger: [0, 1, 2, 3, 4, 5].flatMap((i) => stroke(i * 700, 500, [70, 0], [-70, 3])), shots: 5 },
   'opened swiped down': { ...OPENED, finger: stroke(0, 500, [0, -20], [6, 170]) },
+  'map slow swipe': { ...MAP, finger: stroke(0, 900, [0, -60], [0, 80]) },
+  'map three quick swipes': { ...MAP, finger: [0, 180, 360].flatMap((at) => flick(at, -50, 50)) },
+  'map turned back': { ...MAP, finger: [...flick(0, -50, 50), ...flick(160, 50, -50)] },
+  'map stretches': { ...MAP, finger: [...line(0, 400, [0, -10], [0, -140]), ...line(900, 200, [0, -140], [0, -70], false), [1110, 'up', 0, -70]] },
+  'map stretch caught': { ...MAP, finger: [...stroke(0, 300, [0, -10], [0, -140]), ...line(400, 500, [0, -10], [0, -70]), [1000, 'up', 0, -70]] },
+  'card swiped up': { ...MAP, on: 'map-card-cafe', finger: flick(0, 10, -70) },
+  'card swiped up slowly': { ...MAP, on: 'map-card-cafe', finger: stroke(0, 700, [0, 10], [0, -60]) },
+  'sheet opens': { ...MAP, on: 'map-card-cafe', finger: tap(0) },
+  'sheet held': { ...SHEET, finger: stops([0, 0], [0, -60], [0, -160], [0, 50]), holds: true },
+  'sheet flicked up': { ...SHEET, finger: flick(0, 0, -80) },
+  'sheet flicked down': { ...SHEET, finger: flick(0, 0, 80) },
+  'sheet caught': { ...SHEET, finger: [...flick(0, 0, -80), ...line(170, 500, [0, -100], [0, 20]), [900, 'up', 0, 20]] },
+  'list held': { ...NEAR, finger: stops([0, 0], [0, -60], [0, -200], [0, 50]), holds: true },
+  'list flicked up': { ...NEAR, finger: flick(0, 0, -80) },
+  'list flicked down': { ...NEAR, finger: flick(0, 0, 80) },
+  'list caught': { ...NEAR, finger: [...flick(0, 0, -80), ...line(170, 500, [0, -100], [0, 20]), [900, 'up', 0, 20]] },
+  // Until it has left by itself, and the app after it.
+  'banner comes and goes': { ...BANNER, finger: tap(0), waits: 10_000 },
+  'banner pushed up': { ...BANNER, first: tap(0), then: 'sim-banner', finger: stroke(0, 200, [0, 0], [0, -50]) },
+  'banner held': { ...BANNER, first: tap(0), then: 'sim-banner', reads: /^sim-banner$/, finger: stops([0, 0], [0, 12], [0, -10]), holds: true },
+  // From a café further up: it comes to stand in another column.
+  'filter twice': { ...MAP, on: 'Open now', first: [0, 700, 1400, 2100, 2800, 3500].flatMap((at) => stroke(at, 80, [120, 118], [120, 200])), then: 'Open now', finger: [...tap(0), ...tap(260)] },
+  'tabs quickly': { ...MAP, on: 'Explore', finger: [...tap(0, [90, 0]), ...tap(140, [180, 0]), ...tap(280, [-90, 0]), ...tap(420)] },
+  'toggle twice': { board: '7.3 Settings', on: 'toggle-show-name', reads: /none/, finger: [...tap(0), ...tap(700), ...tap(820)] },
+  'press held': { board: '7.12 Person page', on: 'Message', fixed: true, reads: /none/, finger: [[0, 'down', 0, 0], [400, 'move', 0, 0], [500, 'move', 0, -4], [600, 'move', 0, -14], [900, 'up', 0, -14]] },
+  'page tapped twice': { ...OPENS, on: 'People you blocked', finger: [...tap(0), ...tap(150)] },
+  'cups land': { ...OPENS, link: '9.4 The card is full, two rewards (9 drinks)' },
+  'cup lands': { ...OPENS, link: '9.3 Punch added, one drink' },
+  'bubble comes': { ...OPENS, link: '9.6 Friends can see you' },
+  'stepper quickly': { board: '21.3 Plan a hangout, filled in', next: '/hangouts/start?board=filled', on: 'form-people-more', reads: /none/, finger: [0, 130, 260].flatMap((at) => tap(at)) },
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -89,7 +133,7 @@ function read() {
 }
 async function find(id, tries = 25) {
   for (let i = 0; i < tries; i += 1) {
-    const node = read().find((one) => one.id === id && one.width > 0 && one.height > 0);
+    const node = read().find((one) => (one.id === id || one.words === id) && one.width > 0 && one.height > 0);
     if (node) return node;
     await sleep(800);
   }
@@ -128,6 +172,10 @@ async function one(label, move, { width, height, dp, app }) {
   shell(`am force-stop ${app}`);
   shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${boardLink(move.board)}" ${app}`);
   await sleep(6000);
+  if (move.next) {
+    shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${move.next}" ${app}`);
+    await sleep(5000);
+  }
   // The phone lists only what is on screen: further down the page it has to be scrolled to.
   let centre = null;
   for (let i = 0; i < 14 && !centre; i += 1) {
@@ -137,7 +185,7 @@ async function one(label, move, { width, height, dp, app }) {
   }
   if (!centre) throw new Error(`${move.on} is not on screen. There is: ${read().map(({ id, words }) => id || words).filter(Boolean).join(', ')}`);
   // Into the middle of the screen, where there is room for a finger on every side.
-  for (let i = 0; i < 6; i += 1) {
+  for (let i = 0; i < 6 && !move.fixed; i += 1) {
     centre = await find(move.on);
     const off = centre.y - height * 0.52;
     if (Math.abs(off) < height * 0.12) break;
@@ -157,6 +205,7 @@ async function one(label, move, { width, height, dp, app }) {
   shell(`dumpsys gfxinfo ${app} reset`);
   let over = false;
   const touched = play(name, move.finger, centre, dp).then((all) => ((over = true), all));
+  if (move.link) shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${boardLink(move.link)}" ${app}`);
   if (move.shots) for (let i = 0; i < move.shots; i += 1) fs.writeFileSync(path.join(OUT, `${name}-shot-${i}.png`), adb('exec-out', 'screencap', '-p'));
   if (move.holds) {
     while (!over) {
@@ -169,7 +218,7 @@ async function one(label, move, { width, height, dp, app }) {
     }
   }
   const touches = await touched;
-  await sleep(1500);
+  await sleep(move.waits ?? (move.link ? 14000 : 1500));
   const drawn = shell(`dumpsys gfxinfo ${app}`);
   const frames = ['Total frames rendered', '50th percentile', '90th percentile', '50th gpu percentile'].map((key) => `${key.toLowerCase()} ${drawn.match(new RegExp(`${key}: ([^\\n\\r]*)`))?.[1] ?? '?'}`).join(', ');
   const after = read().filter(({ id }) => move.reads.test(id)).map(({ id, x, y }) => ({ id, x: x / dp, y: y / dp }));
