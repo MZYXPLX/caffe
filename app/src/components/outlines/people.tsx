@@ -8,7 +8,8 @@ import { colors, polaroid, screenGutter, space } from '../../theme';
 import { MOVE_PHOTOS, PICTURE, styles as edit } from '../people/EditPageView';
 import { styles as own } from '../people/OwnPageParts';
 import { RowsCard, styles as parts } from '../people/parts';
-import { PILES, styles as page, useBigPrint, usePileRoom } from '../people/PersonPageView';
+import { styles as print, useBigPrint } from '../people/BigPrint';
+import { PILES, styles as page, usePileRoom } from '../people/PersonPageView';
 import { styles as report } from '../people/PersonReportView';
 import { styles as grid } from '../people/PhotoGrid';
 import { pileWidth } from '../people/PolaroidPile';
@@ -16,19 +17,21 @@ import { FilterChip, Heading, Text } from '../ui';
 import { InputPlace, RadioPlace } from './forms';
 import { IconPlace, Line, Outline } from './parts';
 
-/** The big polaroid at the top, grey. */
-function BigPrintPlace() {
-  const { width: screen } = useWindowDimensions();
-  const width = useBigPrint();
-  const { height } = polaroid(width);
+/** The big polaroid at the top, grey: as high as with a name on one line, or on two with large text. */
+function BigPrintPlace({ stays }: { stays?: number }) {
+  const { width, paper, tilt } = useBigPrint(null, false, stays);
   return (
     <View
-      style={[page.big, { height: height + space[5], marginHorizontal: -screenGutter(screen) }]}
-    >
-      <View style={[page.tilted, { left: Math.round(screen / 15) }]}>
-        <View style={{ width, height, backgroundColor: colors.surface }} />
-      </View>
-    </View>
+      style={[
+        print.print,
+        {
+          width,
+          height: paper,
+          backgroundColor: colors.surface,
+          transform: [{ rotate: `${-tilt}deg` }],
+        },
+      ]}
+    />
   );
 }
 
@@ -77,31 +80,32 @@ function CoffeePlace() {
   );
 }
 
-/** A person's page (7.29): the polaroid, the name and where they are from, and the first pile. */
+/** A person's page (7.29): the polaroid, what they say first, and the first pile. */
 export const PersonOutline = ({
   name = 'the page',
+  stays,
   children,
 }: {
   name?: string;
+  /** As on the page: how high what stays at the bottom will be. */
+  stays?: number;
   children?: ReactNode;
 }) => (
   <Outline name={name} style={page.page}>
-    <BigPrintPlace />
+    <BigPrintPlace stays={stays} />
     <View style={page.first}>
-      <View style={page.who}>
-        <Line variant="pageName" width="77%" />
-        <View style={page.place}>
-          <Line width={220} />
-        </View>
-      </View>
       {children}
+      <View style={page.prompt}>
+        <Line variant="small" width={120} />
+        <Line variant="pageAnswer" width="86%" />
+      </View>
     </View>
     <View style={page.rule} />
     <CoffeePlace />
   </Outline>
 );
 
-/** Your own page: the same, with your friends under your name. */
+/** Your own page: the same, with your friends first. */
 export const YourPageOutline = () => (
   <PersonOutline name="your page">
     <View style={own.friends}>

@@ -8,15 +8,31 @@ import { useTextScale } from '../ui/textScale';
 
 /** How wide the letters of Lora are, in shares of its size, from the font's own file. */
 const LETTERS: readonly (readonly [letters: string, width: number])[] = [
-  ["ijl'’.,", 0.3],
-  ['fIJt', 0.4],
-  ['rs-?', 0.48],
-  ['acegvxyzF', 0.55],
-  ['ABKRTVXYC', 0.67],
-  ['DGHNOQUw', 0.79],
-  ['mMW', 0.95],
+  ["'’", 0.2],
+  ['.,', 0.25],
+  ['ijl', 0.285],
+  ['fI', 0.35],
+  ['tJ', 0.4],
+  ['r', 0.45],
+  ['s-?', 0.48],
+  ['avz', 0.518],
+  ['cexy', 0.536],
+  ['gkF', 0.555],
+  ['boqS', 0.579],
+  ['dpL', 0.594],
+  ['hnuPZ', 0.61],
+  ['ABERTY', 0.638],
+  ['VX', 0.67],
+  ['CK', 0.694],
+  ['DGU', 0.755],
+  ['HNOQw', 0.787],
+  ['m', 0.903],
+  ['M', 0.936],
+  ['W', 1.002],
 ];
 const LETTER = 0.61;
+/** The space between two words. */
+export const SPACE = 0.263;
 const widthOf = (word: string) =>
   [...word].reduce(
     (sum, letter) => sum + (LETTERS.find(([letters]) => letters.includes(letter))?.[1] ?? LETTER),
@@ -37,6 +53,28 @@ export function fitWords(words: string, room: number, size: number, most: number
   const fits = room / longest;
   const fontSize = Math.min(size, Math.floor(fits));
   return { fontSize, most: Math.min(most, Math.max(1, fits / fontSize)) };
+}
+
+/**
+ * How many lines words in Lora take at this size: on each as many as fit. `after` is what stands behind the
+ * last word, and goes under it when there is no room.
+ */
+export function linesOf(words: string, room: number, size: number, after = 0): number {
+  const all = words.trim().split(/\s+/);
+  let lines = 1;
+  let at = 0;
+  all.forEach((word, i) => {
+    word.split(BREAK).forEach((part, j) => {
+      const wide = widthOf(part) * size;
+      const gap = at > 0 && j === 0 ? SPACE * size : 0;
+      if (at > 0 && at + gap + wide > room) {
+        lines += 1;
+        at = wide;
+      } else at += gap + wide;
+    });
+    if (i === all.length - 1 && after > 0 && at + after > room) lines += 1;
+  });
+  return lines;
 }
 
 /** A screen's title that names somebody: its words, and how large they are. */
