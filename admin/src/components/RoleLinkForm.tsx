@@ -72,7 +72,8 @@ function MadeLinkBox({ link }: { link: MadeLink }) {
     <div className="made-link stack" role="status">
       <p>
         <strong>
-          {link.name}, {LINK_ROLE_LABELS[link.role].toLowerCase()}.
+          {link.name},{' '}
+          {LINK_ROLE_LABELS[link.role].replace(/^(?!Commotion)./, (c) => c.toLowerCase())}.
         </strong>{' '}
         Copy it now: it is shown this once. It works for one person, until{' '}
         {formatDateTime(link.expires_at)}.
