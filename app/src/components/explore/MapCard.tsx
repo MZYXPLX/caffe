@@ -1,6 +1,6 @@
 // The box over the bottom of the map (5.1 to 5.15): the café in focus, or what
-// to do when nothing is open, or with Events on the events at the café in focus. Tapping the
-// café's card raises its sheet to peek; swiping the card up goes straight to the full page.
+// to do when nothing is open, or with Events on the events at the café in focus. A tap on the café's box
+// grows it into its sheet, and a finger pulls it up to its full page (cafe/surface).
 import {
   CalendarDays,
   ChevronRight,
@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useRouter, type Href } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { forwardRef, useCallback, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -22,8 +22,6 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import { scheduleOnRN } from 'react-native-worklets';
 
 import { useCommunitiesTab, type MapCafe, type MapEvent } from '../../data';
 import { hangoutOf, type AtCafe } from '../../lib/beingHere';
@@ -62,8 +60,8 @@ import {
   space,
   tapTarget,
 } from '../../theme';
-import { FLICK_SPEED } from '../../theme/motion';
 import { HereNote, spokenHere } from '../cafe/BeingHere';
+import { Ground, Part, useFirst, useStage } from '../cafe/surface/Part';
 import { HANGOUT_FROM_MAP } from '../../lib/startingHangout';
 import {
   Button,
@@ -80,9 +78,6 @@ import { EventAction, EventLine, type EventButtonState } from '../ui/EventButton
 import { useLargeText } from '../ui/textScale';
 import { MoreBar } from './MoreBar';
 
-/** A swipe up this far on the café's card opens its full page. */
-const SWIPE_OPEN = 40;
-
 export type CardContent =
   | { kind: 'cafe'; cafe: MapCafe; now: number; place: number; count: number; at: AtCafe }
   | { kind: 'nothingOpen'; body: string }
@@ -97,9 +92,11 @@ export type MapCardProps = {
   content: CardContent;
   maxHeight: number;
   onLayout: (event: LayoutChangeEvent) => void;
-  /** Tap on the café in focus: its sheet rises to peek. */
+  /** Tap on the café in focus: its box becomes its sheet. */
   onCafe: () => void;
-  /** Swipe up on the café's card: its full page. */
+  /** A finger comes down on it: a tap or a pull may follow. */
+  onTouch?: () => void;
+  /** Its full page, for a screen reader: a finger pulls the box up to it. */
   onCafePage: () => void;
   /** The next café (1) or the one before (-1), for a screen reader. */
   onStep: (by: 1 | -1) => void;
@@ -116,44 +113,50 @@ const TONE: Record<Tone, 'pink' | 'cyan' | 'white'> = {
   white: 'white',
 };
 
-export function MapCard(props: MapCardProps) {
-  const { content, maxHeight, onLayout } = props;
-  const large = useLargeText();
-  const { tall, measure } = useHeights();
-  // A box that may be this tall holds a café's lines at their most, so there they are not measured.
-  const roomy = maxHeight >= (large ? CAFE_CARD_LARGE : CAFE_CARD);
-  const fit =
-    content.kind === 'cafe' && !roomy
-      ? fitBox(cafeParts(content, large, tall), maxHeight - ABOVE)
-      : WHOLE;
-  const events =
-    content.kind === 'event' || content.kind === 'events' || content.kind === 'noEvents';
-  const label = content.kind === 'cafe' ? 'Café in focus' : events ? 'Events' : 'Nothing to show';
-  // With large text the card scrolls instead (5.11).
-  const tight = !large && content.kind === 'event' && maxHeight < EVENT_CARD;
-  return (
-    <View
-      testID="map-card"
-      accessibilityLabel={label}
-      style={[styles.card, { maxHeight }]}
-      onLayout={onLayout}
-    >
+export const MapCard = forwardRef<ComponentRef<typeof View>, MapCardProps>(
+  function MapCard(props, ref) {
+    const { content, maxHeight, onLayout } = props;
+    const staged = useStage() !== null;
+    const large = useLargeText();
+    const { tall, measure } = useHeights();
+    // A box that may be this tall holds a café's lines at their most, so there they are not measured.
+    const roomy = maxHeight >= (large ? CAFE_CARD_LARGE : CAFE_CARD);
+    const fit =
+      content.kind === 'cafe' && !roomy
+        ? fitBox(cafeParts(content, large, tall), maxHeight - ABOVE)
+        : WHOLE;
+    const events =
+      content.kind === 'event' || content.kind === 'events' || content.kind === 'noEvents';
+    const label = content.kind === 'cafe' ? 'Café in focus' : events ? 'Events' : 'Nothing to show';
+    // With large text the card scrolls instead (5.11).
+    const tight = !large && content.kind === 'event' && maxHeight < EVENT_CARD;
+    return (
       <View
-        style={[styles.handle, events ? null : fit.close ? styles.handleClose : styles.handleGap]}
-      />
-      <MoreBelow
-        style={[
-          styles.content,
-          events ? styles.eventsGap : null,
-          tight ? styles.tight : null,
-          fit.close ? styles.contentClose : null,
-        ]}
+        ref={ref}
+        testID="map-card"
+        accessibilityLabel={label}
+        style={[styles.card, staged ? null : styles.ground, { maxHeight }]}
+        onLayout={onLayout}
       >
-        <Body {...props} tight={tight} fit={fit} measure={roomy ? null : measure} />
-      </MoreBelow>
-    </View>
-  );
-}
+        <Ground end="box" style={styles.ground} />
+        <Part
+          name="handle"
+          style={[styles.handle, events ? null : fit.close ? styles.handleClose : styles.handleGap]}
+        />
+        <MoreBelow
+          style={[
+            styles.content,
+            events ? styles.eventsGap : null,
+            tight ? styles.tight : null,
+            fit.close ? styles.contentClose : null,
+          ]}
+        >
+          <Body {...props} tight={tight} fit={fit} measure={roomy ? null : measure} />
+        </MoreBelow>
+      </View>
+    );
+  },
+);
 
 /** How tall each line of the café's box is, by its words, as the phone draws them. */
 type Heights = Readonly<Record<string, number>>;
@@ -199,6 +202,8 @@ function MoreBelow({ style, children }: { style: StyleProp<ViewStyle>; children:
         onContentSizeChange={(_, height) => setWords(height)}
         onScroll={(event) => setOffset(event.nativeEvent.contentOffset.y)}
         scrollEventThrottle={16}
+        // Its lines go up with the box as it grows; only lines that scroll are cut.
+        style={more ? null : styles.free}
         contentContainerStyle={style}
         testID="map-card-scroll"
       >
@@ -214,6 +219,7 @@ function MoreBelow({ style, children }: { style: StyleProp<ViewStyle>; children:
 function Body({
   content,
   onCafe,
+  onTouch,
   onCafePage,
   onStep,
   onShowClosed,
@@ -232,6 +238,7 @@ function Body({
           fit={fit}
           measure={measure}
           onCafe={onCafe}
+          onTouch={onTouch}
           onCafePage={onCafePage}
           onStep={onStep}
         />
@@ -279,9 +286,17 @@ function Body({
         />
       );
     case 'event':
-      return <OneEvent {...content} tight={tight} onEvent={onEvent} />;
+      return (
+        <Part style={{ gap: tight ? styles.tight.gap : styles.eventsGap.gap }}>
+          <OneEvent {...content} tight={tight} onEvent={onEvent} />
+        </Part>
+      );
     case 'events':
-      return <SeveralEvents {...content} onEvent={onEvent} />;
+      return (
+        <Part style={{ gap: styles.eventsGap.gap }}>
+          <SeveralEvents {...content} onEvent={onEvent} />
+        </Part>
+      );
   }
 }
 
@@ -346,6 +361,7 @@ function CafeInFocus({
   fit,
   measure,
   onCafe: onSheet,
+  onTouch,
   onCafePage,
   onStep,
 }: {
@@ -359,10 +375,12 @@ function CafeInFocus({
   fit: BoxFit;
   measure: Measure | null;
   onCafe: () => void;
+  onTouch?: () => void;
   onCafePage: () => void;
   onStep: (by: 1 | -1) => void;
 }) {
   const router = useRouter();
+  const first = useFirst();
   const large = useLargeText();
   const here = at.mine !== null;
   // With their own hangout on, the box is the way to it (21.29); the café itself still raises its sheet.
@@ -382,94 +400,84 @@ function CafeInFocus({
     .join(', ');
   const shows = (key: string) => !fit.out.has(key);
   const cups = note && hasCups(cafe) && shows(cupsKey(note.text)) ? cafe : null;
-  // The config is made once: Gesture Handler re-sends it to the phone whenever it changes, and
-  // the card re-renders with each café that comes into focus.
-  const page = useRef(onCafePage);
-  useEffect(() => {
-    page.current = onCafePage;
-  });
-  const swipeConfig = useMemo(() => {
-    const open = () => page.current();
-    return {
-      testID: 'map-card-pan',
-      activeOffsetY: [-8, 8] as [number, number],
-      onDeactivate: (event: { translationY: number; velocityY: number }) => {
-        'worklet';
-        if (event.translationY < -SWIPE_OPEN || event.velocityY < -FLICK_SPEED) {
-          scheduleOnRN(open);
-        }
-      },
-    };
-  }, []);
-  const swipe = usePanGesture(swipeConfig);
+  const gap = [styles.cafe, fit.close ? styles.cafeClose : null];
+  /** What leaves as the box grows: all but the name and who is there. */
+  const lines = meta.some(shows) || (note && shows(note.text)) || (offer && !large && shows(offer));
   return (
-    <GestureDetector gesture={swipe}>
-      <Pressable
-        testID="map-card-cafe"
-        accessibilityRole="button"
-        accessibilityLabel={spoken}
-        accessibilityHint={`${hangout ? 'Opens your hangout' : 'Shows the café'}. Swipe up for its full page.`}
-        accessibilityActions={STEP_ACTIONS}
-        onAccessibilityAction={({ nativeEvent: { actionName } }) => {
-          if (actionName === 'openPage') onCafePage();
-          else if (actionName === 'next') onStep(1);
-          else if (actionName === 'previous') onStep(-1);
-          else onCafe();
-        }}
-        onPress={onCafe}
-        style={[styles.cafe, fit.close ? styles.cafeClose : null]}
-      >
-        <View style={styles.nameRow} onLayout={measure?.(nameKey(cafe))} testID="map-card-name">
-          <Heading level="cafeName" style={styles.shrink} numberOfLines={2}>
+    <Pressable
+      ref={first}
+      testID="map-card-cafe"
+      accessibilityRole="button"
+      accessibilityLabel={spoken}
+      accessibilityHint={`${hangout ? 'Opens your hangout' : 'Shows the café'}. Swipe up for its full page.`}
+      accessibilityActions={STEP_ACTIONS}
+      onAccessibilityAction={({ nativeEvent: { actionName } }) => {
+        if (actionName === 'openPage') onCafePage();
+        else if (actionName === 'next') onStep(1);
+        else if (actionName === 'previous') onStep(-1);
+        else onCafe();
+      }}
+      onPressIn={onTouch}
+      onPress={onCafe}
+      style={gap}
+    >
+      <View style={styles.nameRow} onLayout={measure?.(nameKey(cafe))} testID="map-card-name">
+        <Part name="name" style={styles.shrink}>
+          <Heading level="cafeName" numberOfLines={2}>
             {cafe.name}
           </Heading>
-          {large ? null : <Icon icon={ChevronUp} />}
-        </View>
-        {(at.mine || at.friends.length > 0) && shows(hereKey(at)) ? (
-          <View
-            style={[styles.cafe, fit.close ? styles.cafeClose : null]}
-            onLayout={measure?.(hereKey(at))}
-          >
-            <HereNote at={at} />
-          </View>
-        ) : null}
-        {meta.filter(shows).map((words) => (
-          <Text key={words} variant="small" color="textMuted" tabular onLayout={measure?.(words)}>
-            {words}
-          </Text>
-        ))}
-        {note && shows(note.text) ? (
-          <View
-            style={styles.noteRow}
-            onLayout={cups ? measure?.(rowKey(note.text)) : undefined}
-            testID="map-card-note"
-          >
-            {cups ? <Cups punches={cups.punches} slots={cups.slots} /> : null}
-            {/* Where they are, the line that says so is the strong one (9.10, 21.29). */}
-            {at.mine && note.tone === 'white' ? (
-              <Text variant="small" color="textMuted" tabular onLayout={measure?.(note.text)}>
-                {note.text}
-              </Text>
-            ) : (
-              <Text
-                variant="label"
-                weight="semibold"
-                color={TONE[note.tone]}
-                tabular
-                onLayout={measure?.(note.text)}
-              >
-                {note.text}
-              </Text>
-            )}
-          </View>
-        ) : null}
-        {offer && !large && shows(offer) ? (
-          <Text variant="small" onLayout={measure?.(offer)}>
-            {offer}
-          </Text>
-        ) : null}
-      </Pressable>
-    </GestureDetector>
+        </Part>
+        {large ? null : (
+          <Part>
+            <Icon icon={ChevronUp} />
+          </Part>
+        )}
+      </View>
+      {(at.mine || at.friends.length > 0) && shows(hereKey(at)) ? (
+        <Part name="here" style={gap} onLayout={measure?.(hereKey(at))}>
+          <HereNote at={at} />
+        </Part>
+      ) : null}
+      {lines ? (
+        <Part style={gap}>
+          {meta.filter(shows).map((words) => (
+            <Text key={words} variant="small" color="textMuted" tabular onLayout={measure?.(words)}>
+              {words}
+            </Text>
+          ))}
+          {note && shows(note.text) ? (
+            <View
+              style={styles.noteRow}
+              onLayout={cups ? measure?.(rowKey(note.text)) : undefined}
+              testID="map-card-note"
+            >
+              {cups ? <Cups punches={cups.punches} slots={cups.slots} /> : null}
+              {/* Where they are, the line that says so is the strong one (9.10, 21.29). */}
+              {at.mine && note.tone === 'white' ? (
+                <Text variant="small" color="textMuted" tabular onLayout={measure?.(note.text)}>
+                  {note.text}
+                </Text>
+              ) : (
+                <Text
+                  variant="label"
+                  weight="semibold"
+                  color={TONE[note.tone]}
+                  tabular
+                  onLayout={measure?.(note.text)}
+                >
+                  {note.text}
+                </Text>
+              )}
+            </View>
+          ) : null}
+          {offer && !large && shows(offer) ? (
+            <Text variant="small" onLayout={measure?.(offer)}>
+              {offer}
+            </Text>
+          ) : null}
+        </Part>
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -765,6 +773,8 @@ export const styles = StyleSheet.create({
     bottom: explore.cardGap,
     paddingTop: 10,
     paddingHorizontal: space[5],
+  },
+  ground: {
     borderRadius: radii.card,
     backgroundColor: colors.surface,
     boxShadow: sheetShadow,
@@ -781,6 +791,9 @@ export const styles = StyleSheet.create({
   },
   handleClose: {
     marginBottom: BOX_CLOSE.top,
+  },
+  free: {
+    overflow: 'visible',
   },
   // The room under the words scrolls with them: a box at its tallest cuts nothing that would fit.
   content: {

@@ -1,20 +1,44 @@
 // Explore: the isometric night map that scrolls up (D57, 5.1 to 5.17), with every café of the city on
-// it. The café in focus has its box over the bottom of the map; tapping it, or the café, raises its
-// sheet to peek (8.1 to 8.5), and swiping up opens the full café page (8.6). "Route" opens Google
-// Maps with the walk: the app's own map never draws a route.
-import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+// it. The café in focus has its box over the bottom of the map. The box, the café's sheet (8.1 to 8.5)
+// and its full page (8.6) are one surface on this one screen: a tap or a finger takes it from one to the
+// next, and the map goes along (components/cafe/surface). "Route" opens Google Maps with the walk: the
+// app's own map never draws a route.
+import {
+  useFocusEffect,
+  useLocalSearchParams,
+  useNavigation,
+  useRouter,
+  type Href,
+} from 'expo-router';
+import {
+  forwardRef,
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+} from 'react';
 import {
   BackHandler,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CafeSheet, type CafeSheetHandle } from '../../../components/cafe/CafeSheet';
+import { heroAt } from '../../../components/cafe/CafeHero';
+import { CafeSheet } from '../../../components/cafe/CafeSheet';
+import { CafeStage } from '../../../components/cafe/surface/CafeStage';
+import { PageOnMap } from '../../../components/cafe/surface/PageOnMap';
+import { SIDE } from '../../../components/cafe/surface/Part';
+import { useCafeSurface } from '../../../components/cafe/surface/useCafeSurface';
 import { NOT_CHECKED_IN, useBeingHere } from '../../../components/checkIn/useBeingHere';
 import { ExploreTop, MapButtons, mapButtonsTop } from '../../../components/explore/ExploreTop';
 import { LocationOffBanner, USUAL_BANNER_END } from '../../../components/explore/LocationOffBanner';
@@ -41,6 +65,7 @@ import { cafeLook } from '../../../lib/cafeIcon';
 import {
   ScrollMap,
   type MapPlace,
+  type MapSurface,
   type MapRow,
   type ScrollMapHandle,
 } from '../../../components/map/ScrollMap';
@@ -65,7 +90,9 @@ import { atCafe, atTheDoor, type AtCafe, type DoorPeople } from '../../../lib/be
 import { distanceMetres, isRanked } from '../../../lib/cafe';
 import { cafeList } from '../../../lib/cafeList';
 import { hangoutPath, START_PATH } from '../../../lib/hangouts';
-import { openHangoutPath, startAt } from '../../../lib/startingHangout';
+import { BOX, comes, PAGE, SHEET, type Gaps, type Stop } from '../../../lib/cafeSurface/move';
+import { cameraAt, type Camera, type Grounds } from '../../../lib/cafeSurface/parts';
+import { openHangoutPath, startAt, useStarting } from '../../../lib/startingHangout';
 import { haptics } from '../../../lib/haptics';
 import { goWayBack, takeAskedCafe, useAskedCafe, useWayBack } from '../../../lib/openCafeOnMap';
 import { setRewardReady } from '../../../lib/rewardDot';
@@ -94,6 +121,8 @@ import {
 import { cafeAdditions } from '../../../lib/map/additions';
 import {
   BUTTONS_TALL,
+  columnAt,
+  columns,
   FRONT_HIGHEST_LARGE,
   FRONT_OVER_SHEET,
   frontRow,
@@ -103,7 +132,8 @@ import { nearText } from '../../../lib/nearWords';
 import { previewExplore, type ExplorePreview } from '../../../lib/preview';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { VERIFY } from '../../../lib/verify/gate';
-import { colors, explore as size, screenGutter, sheet } from '../../../theme';
+import { colors, explore as size, radii, screenGutter, sheet, tapTarget } from '../../../theme';
+import { cafeSurface } from '../../../theme/motion';
 
 /** The café the preview page opens the sheet on, unless it names another. */
 const PREVIEW_CAFE = 'grove-coffee';
@@ -148,8 +178,9 @@ function startOf(state: ExplorePreview, asked: string | null): Start {
     case 'openNow':
       // 3d: at 3:10 am with Open now on, every café nearby has left the map.
       return { ...plain, filters: { ...NO_FILTERS, openNow: true } };
-    case 'selected':
     case 'page':
+      return { ...plain, selection: { id: asked ?? PREVIEW_CAFE, show: 'page' } };
+    case 'selected':
     case 'seen':
     case 'starting':
     case 'notIn':
@@ -250,21 +281,22 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const [reached, setReached] = useState<string | null>(null);
   const largeText = useLargeText();
   const tightText = useTightText();
-  const [view, setView] = useState<{ width: number; height: number } | null>(null);
-  // How tall the map is under what stands over it, and how tall a sheet that is all in view is (9.5, 21.27).
-  const [usualHeight, setUsualHeight] = useState<number | null>(null);
+  // The map's place under the header; `top` is how far down the screen it begins.
+  const [view, setView] = useState<{ width: number; height: number; top: number } | null>(null);
+  // How tall a sheet that is all in view is (9.5, 21.27).
   const [wholeHeight, setWholeHeight] = useState(0);
   // The card's height for each kind of card, kept at the tallest seen: cafés' cards differ by a
   // line, and the front row standing on a changing height would jump during a flick.
   // How tall a café's card usually is, until it is measured: the map does not move as it comes.
   const usualCard = useMapCardHeight();
   const [cardSize, setCardSize] = useState({ kind: 'cafe', height: usualCard });
+  // How tall the box is now, for the surface that grows out of it.
+  const [boxHeight, setBoxHeight] = useState(usualCard);
   const [sheetHeight, setSheetHeight] = useState<number | null>(null);
   // How tall the sheet was as it came up. It may get taller, when the person asks for a card (8.16).
   const [rose, setRose] = useState<{ id: string; height: number } | null>(null);
   const [bannerEnd, setBannerEnd] = useState(0);
   const map = useRef<ScrollMapHandle>(null);
-  const sheetRef = useRef<CafeSheetHandle>(null);
   // Today as the data has it, for the events' days.
   const today = useMemo(() => (data ? dataNow() : new Date()), [data]);
 
@@ -284,6 +316,11 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const picked = (data && selection && data.cafes.find((c) => c.id === selection.id)) || null;
   const sheetUp = picked !== null;
   if (rose && rose.id !== picked?.id) setRose(null);
+  if (picked && !rose && sheetHeight !== null) setRose({ id: picked.id, height: sheetHeight });
+  /** Where the café's surface rests: the box on the map, the sheet, or the full page. */
+  const at: Stop = !picked ? BOX : selection?.show === 'page' ? PAGE : SHEET;
+  /** The café whose box, sheet and page these are. */
+  const subject = picked ?? (listUp ? null : focus);
 
   const places = useMemo(() => {
     const kept = new Set(shownList);
@@ -308,21 +345,24 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     [data, plainRow, doors, hereId],
   );
 
-  // The sheet is about 40% of the screen; large text grows it, up to most of the map.
-  const sheetMax = view ? Math.round(view.height * size.sheetMaxShare) : window.height;
-  const sheetPeek = Math.min(Math.round(window.height * sheet.peekFraction), sheetMax);
   // Everything on the start of a hangout is in view (21.27, 21.45), and the question of a check-in on a low phone
   // (9.5). Where that would cover the café, what stands over the map makes room for it, and on a short phone so it
-  // does for the café's own sheet, which would show half of its lines (8.26, 8.27).
+  // does for the café's own sheet, which would show half of its lines (8.26, 8.27). The header then leaves as the
+  // map moves up under it, and the map itself keeps its size.
+  const alone = view !== null && wholeHeight > clearHeight(view.height);
+  const roof = alone ? view.top - insets.top : 0;
+  const tall = view ? view.height + roof : 0;
+  // The sheet is about 40% of the screen; large text grows it, up to most of the map.
+  const sheetMax = view ? Math.round(tall * size.sheetMaxShare) : window.height;
+  const sheetPeek = Math.min(Math.round(window.height * sheet.peekFraction), sheetMax);
+  const wholeMax = view ? tall - size.sheetGap - sheet.fullTopGap : window.height;
   // Preview only: open once the sheet it stands on is up.
   const isUp = view !== null && data !== null;
   useEffect(() => {
     if (state === 'starting' && isUp) startAt(asked ?? PREVIEW_CAFE);
   }, [state, isUp, asked]);
-  const alone = sheetUp && usualHeight !== null && wholeHeight > clearHeight(usualHeight);
-  const wholeMax = view ? view.height - size.sheetGap - sheet.fullTopGap : window.height;
   const card =
-    data && !sheetUp && !listUp
+    data && !listUp
       ? cardFor(data, filters, shownList, focus, today, follow, (id) => atCafe(id, mine, friends))
       : null;
   // 5.9: the banner over the top of the map, which the card never reaches. On a short map with the line over
@@ -331,23 +371,62 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const noBanner =
     nearLine && view && !bannerFits(view.height, bannerEnd, cardSize.height, largeText);
   const isOff = data !== null && !data.position;
-  const bannerUp = isOff && !sheetUp && !listUp && !noBanner;
-  const buttonsTop = mapButtonsTop(bannerUp ? bannerEnd : 0);
+  const bannerUp = isOff && !listUp && !noBanner;
+  // The sheet takes the banner's place, and the two buttons go up with the map.
+  const buttonsAtBox = mapButtonsTop(bannerUp ? bannerEnd : 0);
+  const buttonsAtSheet = mapButtonsTop(0);
+  const buttonsTop = sheetUp ? buttonsAtSheet : buttonsAtBox;
   const cardMax = view ? cardMaxHeight(view.height, largeText, bannerUp ? bannerEnd : 0) : 0;
   // Never more than it may be now: the banner may have come since the tallest was seen.
   const cardHeight = card && cardSize.kind === card.kind ? Math.min(cardSize.height, cardMax) : 0;
-  const covered = sheetUp
-    ? (sheetHeight ?? sheetPeek) + size.sheetGap
-    : listUp
-      ? (listPeek ?? (view ? nearListMost(view.height).peek : 0)) + size.sheetGap
-      : cardHeight > 0
-        ? cardHeight + size.cardGap
-        : 0;
-  const front = view ? frontRow(view.height, covered, sheetUp || listUp, largeText || listUp) : 0;
-  const marksFront =
-    view && sheetUp && rose
-      ? frontRow(view.height, rose.height + size.sheetGap, true, largeText)
-      : front;
+  const sheetTall = sheetHeight ?? sheetPeek;
+  const listTall = listPeek ?? (view ? nearListMost(view.height).peek : 0);
+  const covered = listUp
+    ? listTall + size.sheetGap
+    : cardHeight > 0
+      ? cardHeight + size.cardGap
+      : 0;
+  const front = view ? frontRow(view.height, covered, listUp, largeText || listUp) : 0;
+  const overSheet = (height: number) => frontRow(tall, height + size.sheetGap, true, largeText);
+  const sheetFront = view ? overSheet(sheetTall) : 0;
+  const marksFront = view && rose ? overSheet(rose.height) : sheetFront;
+  // A sheet so tall that the two buttons would lie on it goes over them.
+  const buttonsCovered = alone && tall - sheetTall - size.sheetGap < buttonsAtSheet + BUTTONS_TALL;
+
+  const screenBottom = view ? view.top + view.height : window.height;
+  const hero = heroAt(width);
+  const sheetTop = screenBottom - size.sheetGap - sheetTall;
+  const boxTop = screenBottom - size.cardGap - boxHeight;
+  const grounds = useMemo<Grounds>(
+    () => ({
+      box: { top: boxTop, bottom: screenBottom - size.cardGap },
+      sheet: { top: sheetTop, bottom: screenBottom - size.sheetGap },
+      page: { top: hero.height, bottom: screenBottom },
+      side: SIDE,
+      width,
+      radius: radii.card,
+    }),
+    [boxTop, sheetTop, screenBottom, hero.height, width],
+  );
+  const starting = useStarting(subject?.id ?? '') !== null && !(mine?.hangout ?? false);
+  const gaps = useMemo<Gaps>(
+    () => ({
+      toSheet: Math.max(cafeSurface.leastPull, boxTop - sheetTop),
+      toPage: Math.max(cafeSurface.leastPull, sheetTop - hero.height),
+      noPage: starting,
+    }),
+    [boxTop, sheetTop, hero.height, starting],
+  );
+  const place = subject ? shownList.indexOf(subject) : -1;
+  const column = columnAt(Math.max(0, place), columns(width));
+  const camera = useMemo<Camera>(
+    () => ({
+      from: { x: column, y: (view?.top ?? 0) + sheetFront - roof },
+      to: { x: hero.ground.x, y: hero.ground.y },
+      zoom: hero.zoom,
+    }),
+    [column, view?.top, sheetFront, roof, hero.ground.x, hero.ground.y, hero.zoom],
+  );
 
   /** Where the nearest café will stand, so its outline is there from the start. */
   const loadingFront = view
@@ -374,20 +453,113 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     setFilters(next);
   }
 
-  const openPage = useCallback(() => {
-    if (!picked) return;
-    const params = { id: picked.id };
-    // Cast: typed routes are generated by the dev server and are absent in CI.
-    router.push({ pathname: '/explore/cafe/[id]', params } as unknown as Href);
-  }, [picked, router]);
-
-  // The preview page's 4e: Grove's full page, opened over its sheet as a swipe up would.
-  const pageOpened = useRef(false);
+  // The café's surface. It moves by itself on the phone's own thread, and says so here once it rests. What it
+  // goes to is laid out before it goes: the sheet once the map rests at a café or a finger comes down on it, the
+  // page once the sheet is there.
+  const [ready, setReady] = useState<Ready>(NOT_READY);
+  const laid = useRef<Ready>(NOT_READY);
+  const [going, setGoing] = useState<Stop | null>(null);
+  const moving = useRef(false);
+  const rested = useRef(at);
+  const [toRating, setToRating] = useState(false);
+  const [sheetScrolls, setSheetScrolls] = useState(false);
+  const pageScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const subjectId = subject?.id ?? null;
+  const surface = useCafeSurface({
+    start: at,
+    gaps,
+    width,
+    holds: {
+      box: card?.kind === 'cafe',
+      sheetScrollsBelow: sheetScrolls
+        ? sheetTop + sheet.handleAreaHeight + tapTarget.regular / 2
+        : null,
+    },
+    reduceMotion,
+    onHeld: () => {
+      moving.current = true;
+      setReady({ sheet: subjectId, page: subjectId });
+    },
+    onRest: (stop) => {
+      moving.current = false;
+      rested.current = stop;
+      if (stop === SHEET) haptics.light();
+      if (stop !== PAGE) setToRating(false);
+      if (stop === BOX || !subjectId) select(null);
+      else select({ id: subjectId, show: stop === PAGE ? 'page' : 'sheet' });
+    },
+  });
+  // Picked from outside, or put away: it is there at once.
   useEffect(() => {
-    if (state !== 'page' || pageOpened.current || !picked) return;
-    pageOpened.current = true;
-    openPage();
-  }, [state, picked, openPage]);
+    if (rested.current === at) return;
+    rested.current = at;
+    moving.current = false;
+    surface.put(at);
+  }, [at, surface]);
+  useEffect(() => {
+    if (at === PAGE || !subjectId || listUp) return;
+    const next =
+      at === BOX ? { sheet: subjectId, page: null } : { sheet: subjectId, page: subjectId };
+    const soon = setTimeout(
+      () => startTransition(() => setReady((was) => (sameReady(was, next) ? was : next))),
+      GET_READY,
+    );
+    return () => clearTimeout(soon);
+  }, [at, subjectId, listUp]);
+  const hasSheet = subject !== null && (sheetUp || ready.sheet === subject.id);
+  const hasPage = subject !== null && (at === PAGE || ready.page === subject.id);
+  const go = useCallback(
+    (stop: Stop) => {
+      if (!subjectId) return;
+      moving.current = true;
+      const there = stop === BOX || laid.current[stop === PAGE ? 'page' : 'sheet'] === subjectId;
+      if (there) return surface.go(stop);
+      setReady({ sheet: subjectId, page: stop === PAGE ? subjectId : null });
+      setGoing(stop);
+    },
+    [subjectId, surface],
+  );
+  // What it goes to was not there yet: it goes as soon as that is laid out.
+  const laidOut = useCallback(
+    (what: 'sheet' | 'page', id: string) => {
+      laid.current = { ...laid.current, [what]: id };
+      if (going === (what === 'page' ? PAGE : SHEET)) {
+        setGoing(null);
+        surface.go(going);
+      }
+    },
+    [going, surface],
+  );
+  useEffect(() => {
+    if (going === null) return;
+    const anyway = setTimeout(() => {
+      setGoing(null);
+      surface.go(going);
+    }, LAY_OUT);
+    return () => clearTimeout(anyway);
+  }, [going, surface]);
+  /** One stop back, from the top of the page. */
+  const stepBack = useCallback(() => {
+    moving.current = true;
+    pageScroll.current?.scrollTo({ y: 0, animated: false });
+    surface.back();
+  }, [surface]);
+  const closeSheet = useCallback(() => go(BOX), [go]);
+  const openPage = useCallback(
+    (part?: 'rating') => {
+      setToRating(part === 'rating');
+      go(PAGE);
+    },
+    [go],
+  );
+  // The tab of the map, tapped while a café's page is over it, leads back to its sheet.
+  const navigation = useNavigation();
+  useEffect(() => {
+    if (at !== PAGE) return;
+    return navigation.getParent()?.addListener('tabPress' as never, () => {
+      if (navigation.isFocused()) stepBack();
+    });
+  }, [at, navigation, stepBack]);
 
   // 12.6, the event page: N7's route (docs/BUILD-BRIEFS.md, Routes).
   const openEvent = useCallback(
@@ -399,7 +571,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     [router],
   );
   // Stable, so the memoised map does not re-render when only the card changes.
-  const openCafe = useCallback((id: string) => select({ id, show: 'sheet' }), [select]);
+  const openCafe = useCallback(() => go(SHEET), [go]);
   const openMark = useCallback(
     (eventId: string) => {
       const event = data?.events.find((e) => e.id === eventId);
@@ -453,34 +625,78 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
         : null,
     [wayBack, selection, select, router],
   );
-  useSwipeStep(leave);
+  useSwipeStep(at === PAGE ? null : leave);
 
-  // Android back puts the sheet away before it leaves Explore.
+  // Android back goes from the page to the sheet and from there to the box, before it leaves Explore; on the way
+  // between two of them it turns round.
   useFocusEffect(
     useCallback(() => {
-      if (!selection && !leave && !listUp) return;
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         if (listUp && listRef.current) listRef.current.dismiss();
+        else if (moving.current || at === PAGE) stepBack();
         else if (leave) leave();
-        else if (sheetRef.current) sheetRef.current.dismiss();
-        else select(null);
+        else if (at === SHEET && data) stepBack();
+        else if (selection) select(null);
+        else return false;
         return true;
       });
       return () => sub.remove();
-    }, [selection, select, leave, listUp]),
+    }, [selection, select, leave, listUp, at, data, stepBack]),
   );
+
+  // What of the map's own things goes along with the surface: the header where a short phone needs its room, the
+  // two buttons and the banner.
+  const { place: placeAt, map: mapAt } = surface;
+  const lift = roof + buttonsAtBox - buttonsAtSheet;
+  const headerLook = useAnimatedStyle(() => {
+    const up = Math.min(1, mapAt.value);
+    const goes = roof > 0 ? comes(up, HEADER_GOES) : 0;
+    return {
+      opacity: (1 - goes) * (1 - comes(mapAt.value - 1, cafeSurface.toPage.headerOut)),
+      transform: [{ translateY: -roof * up }],
+    };
+  });
+  const clockLook = useAnimatedStyle(() => ({
+    opacity: 1 - comes(mapAt.value - 1, cafeSurface.toPage.headerOut),
+  }));
+  const buttonsLook = useAnimatedStyle(() => {
+    const under = buttonsCovered ? comes(placeAt.value, HEADER_GOES) : 0;
+    return {
+      opacity: (1 - under) * (1 - comes(placeAt.value - 1, cafeSurface.toPage.mapButtonsOut)),
+      transform: [{ translateY: -lift * Math.min(1, mapAt.value) }],
+    };
+  });
+  const bannerLook = useAnimatedStyle(() => ({
+    opacity: 1 - comes(placeAt.value, cafeSurface.toSheet.boxOut),
+  }));
+  const cameraLook = useAnimatedStyle(() => {
+    const { x, y, scale } = cameraAt(mapAt.value, camera, view?.top ?? 0);
+    return { transform: [{ translateX: x }, { translateY: y }, { scale }] };
+  });
+  const bubble = useSharedValue<{ x: number; y: number } | null>(null);
+  const mapSurface = useMemo<MapSurface>(
+    () => ({ map: mapAt, place: placeAt, front: sheetFront, marksFront, roof, bubble }),
+    [mapAt, placeAt, sheetFront, marksFront, roof, bubble],
+  );
+  const headerGone = at === PAGE || (alone && at === SHEET);
 
   return (
     <View
       testID="explore"
-      style={[
-        styles.screen,
-        { paddingTop: insets.top },
-        state === 'narrow' ? { width, alignSelf: 'center' } : null,
-      ]}
+      style={[styles.screen, state === 'narrow' ? { width, alignSelf: 'center' } : null]}
     >
       {loaded.status === 'error' ? <BlockTop width={width} /> : null}
-      <View style={{ display: alone ? 'none' : 'flex' }} testID="explore-top">
+      {/* Over the map, which goes up under it. */}
+      <Animated.View
+        testID="explore-top"
+        style={[
+          styles.header,
+          loaded.status === 'error' ? null : styles.night,
+          { paddingTop: insets.top },
+          headerLook,
+        ]}
+        {...(headerGone ? AWAY : null)}
+      >
         <ExploreTop
           bare={loaded.status === 'error'}
           sub={data ? subLine(data, filters, shownList, tightText) : loading ? FINDING : null}
@@ -508,16 +724,23 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
         <View style={{ paddingHorizontal: screenGutter(width) }}>
           <SavedLine loaded={loaded} what="the map" />
         </View>
-      </View>
+      </Animated.View>
+      {/* The map never comes behind the phone's clock, also where the header has made room for it. */}
+      {roof > 0 ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.clock, { height: insets.top }, clockLook]}
+        />
+      ) : null}
       <View
         testID="map-area"
         style={styles.map}
         onLayout={(event) => {
-          const { width: w, height } = event.nativeEvent.layout;
+          const { width: w, height, y } = event.nativeEvent.layout;
           if (w <= 0 || height <= 0) return;
-          setView({ width: w, height });
-          if (!alone) setUsualHeight(height);
+          setView({ width: w, height, top: y });
         }}
+        {...(at === PAGE ? AWAY : null)}
       >
         {loaded.status === 'error' ? (
           <ScrollView
@@ -547,77 +770,69 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
           </>
         ) : null}
         {data && view ? (
-          <ScrollMap
-            key={standing?.n}
-            ref={map}
-            cafes={places}
-            rowOf={rowOf}
-            width={view.width}
-            height={view.height}
-            front={front}
-            marksFront={marksFront}
-            startId={reached ?? start.focus}
-            reduceMotion={reduceMotion}
-            arriving={waited}
-            banner={bannerUp ? bannerEnd : 0}
-            buttons={buttonsTop}
-            // Behind a sheet nobody could read which way to swipe.
-            hints={!sheetUp && !listUp}
-            onFocus={focused}
-            onOpen={openCafe}
-            onMark={openMark}
-            onMore={openMore}
-          />
+          <Animated.View
+            style={[StyleSheet.absoluteFill, styles.fromCorner, cameraLook]}
+            pointerEvents="box-none"
+          >
+            <ScrollMap
+              key={standing?.n}
+              ref={map}
+              cafes={places}
+              rowOf={rowOf}
+              width={view.width}
+              height={view.height}
+              front={front}
+              surface={mapSurface}
+              startId={reached ?? start.focus}
+              reduceMotion={reduceMotion}
+              arriving={waited}
+              banner={bannerUp ? bannerEnd : 0}
+              buttons={buttonsTop}
+              // Behind a sheet nobody could read which way to swipe.
+              hints={!sheetUp && !listUp}
+              onFocus={focused}
+              onOpen={openCafe}
+              onMark={openMark}
+              onMore={openMore}
+            />
+          </Animated.View>
         ) : null}
 
         {bannerUp ? (
-          <LocationOffBanner
-            ranked={data.cafes.some(isRanked)}
-            onTurnOn={turnOn}
-            onEnd={setBannerEnd}
-          />
+          <Animated.View
+            style={[StyleSheet.absoluteFill, bannerLook]}
+            {...(at === BOX ? OVER : AWAY)}
+          >
+            <LocationOffBanner
+              ranked={data.cafes.some(isRanked)}
+              onTurnOn={turnOn}
+              onEnd={setBannerEnd}
+            />
+          </Animated.View>
         ) : null}
 
         {/* The map above the sheet, or above the list: a tap steps back to the map. */}
-        {data && (picked || listUp) && view ? (
+        {data && (at === SHEET || listUp) && view ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Back to the map"
-            onPress={() => (listUp ? listRef : sheetRef).current?.dismiss()}
-            style={[styles.above, { height: Math.max(0, view.height - covered) }]}
+            onPress={() => (listUp ? listRef.current?.dismiss() : closeSheet())}
+            style={[
+              styles.above,
+              listUp
+                ? { top: 0, height: Math.max(0, view.height - covered) }
+                : { top: -roof, height: Math.max(0, sheetTop - view.top + roof) },
+            ]}
           />
         ) : null}
 
-        {/* Over the map and under the card, whose words it never covers. */}
-        {alone && view && view.height - covered < buttonsTop + BUTTONS_TALL ? null : (
-          <MapButtons top={buttonsTop} onSearch={openSearch} onList={openList} />
-        )}
-
-        {card && view ? (
-          <MapCard
-            content={card}
-            maxHeight={cardMax}
-            onLayout={(event) => {
-              const { kind } = card;
-              const height = Math.round(event.nativeEvent.layout.height);
-              setCardSize((before) =>
-                before.kind === kind && before.height >= height ? before : { kind, height },
-              );
-            }}
-            onCafe={() => focus && select({ id: focus.id, show: 'sheet' })}
-            onCafePage={() => focus && select({ id: focus.id, show: 'sheet', rise: 'full' })}
-            onStep={(by) => map.current?.step(by)}
-            onShowClosed={() => changeFilters({ ...filters, openNow: false })}
-            onEvent={openEvent}
-            onCommunities={() => router.navigate('/communities' as Href)}
-            onNoCards={() =>
-              router.navigate({
-                pathname: '/wallet',
-                params: { from: '/explore' },
-              } as unknown as Href)
-            }
-          />
-        ) : null}
+        {/* Over the map and under the box and the sheet, whose words they never cover. */}
+        <Animated.View
+          style={[StyleSheet.absoluteFill, buttonsLook]}
+          {...(at === PAGE || (buttonsCovered && at === SHEET) ? AWAY : OVER)}
+        >
+          <MapButtons top={buttonsAtBox} onSearch={openSearch} onList={openList} />
+        </Animated.View>
 
         {listUp && view ? (
           <NearHere
@@ -633,43 +848,109 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             onPeek={setListPeek}
           />
         ) : null}
-
-        {data && picked && view ? (
-          <CafeSheet
-            // A new café rises in afresh.
-            key={picked.id}
-            ref={sheetRef}
-            cafe={picked}
-            now={data.clock}
-            position={data.position}
-            at={atCafe(picked.id, mine, friends)}
-            here={
-              state === 'notIn' && !here.problem
-                ? {
-                    ...here,
-                    problem: { cafeId: picked.id, text: NOT_CHECKED_IN, offline: true },
-                  }
-                : here
-            }
-            justSaidYes={state === 'seen'}
-            peekHeight={sheetPeek}
-            maxHeight={sheetMax}
-            wholeMaxHeight={wholeMax}
-            onWholeHeight={setWholeHeight}
-            mapHeight={view.height}
-            rise={selection?.rise ?? 'peek'}
-            reduceMotion={reduceMotion}
-            onOpen={openPage}
-            onClose={() => select(null)}
-            onTurnOnLocation={turnOn}
-            onLayout={({ nativeEvent }) => {
-              const { height } = nativeEvent.layout;
-              setSheetHeight(height);
-              setRose((was) => was ?? { id: picked.id, height });
-            }}
-          />
-        ) : null}
       </View>
+      {view && data ? (
+        <CafeStage
+          surface={surface}
+          at={at}
+          grounds={grounds}
+          camera={camera}
+          bubble={bubble}
+          pairs={card?.kind === 'cafe' && card.cafe.id === subject?.id}
+          box={
+            card ? (
+              <MapCard
+                content={card}
+                maxHeight={cardMax}
+                onLayout={(event) => {
+                  const { kind } = card;
+                  const now = event.nativeEvent.layout.height;
+                  const height = Math.round(now);
+                  setBoxHeight(now);
+                  setCardSize((before) =>
+                    before.kind === kind && before.height >= height ? before : { kind, height },
+                  );
+                }}
+                onCafe={() => go(SHEET)}
+                onTouch={() => setReady({ sheet: subjectId, page: null })}
+                onCafePage={() => go(PAGE)}
+                onStep={(by) => map.current?.step(by)}
+                onShowClosed={() => changeFilters({ ...filters, openNow: false })}
+                onEvent={openEvent}
+                onCommunities={() => router.navigate('/communities' as Href)}
+                onNoCards={() =>
+                  router.navigate({
+                    pathname: '/wallet',
+                    params: { from: '/explore' },
+                  } as unknown as Href)
+                }
+              />
+            ) : null
+          }
+          sheet={
+            hasSheet ? (
+              <CafeSheet
+                // Another café's sheet is another one.
+                key={subject.id}
+                cafe={subject}
+                now={data.clock}
+                position={data.position}
+                at={atCafe(subject.id, mine, friends)}
+                here={
+                  state === 'notIn' && !here.problem
+                    ? {
+                        ...here,
+                        problem: { cafeId: subject.id, text: NOT_CHECKED_IN, offline: true },
+                      }
+                    : here
+                }
+                justSaidYes={state === 'seen'}
+                up={at === SHEET}
+                maxHeight={sheetMax}
+                wholeMaxHeight={wholeMax}
+                onWholeHeight={setWholeHeight}
+                onPage={openPage}
+                onClose={closeSheet}
+                onScrolls={setSheetScrolls}
+                onTurnOnLocation={turnOn}
+                onLayout={({ nativeEvent }) => {
+                  setSheetHeight(nativeEvent.layout.height);
+                  laidOut('sheet', subject.id);
+                }}
+              />
+            ) : null
+          }
+          page={
+            hasPage ? (
+              <View
+                key={subject.id}
+                style={StyleSheet.absoluteFill}
+                onLayout={() => laidOut('page', subject.id)}
+              >
+                <PageOnMap
+                  cafe={subject}
+                  clock={data.clock}
+                  position={data.position}
+                  at={toRating && at === PAGE ? 'rating' : undefined}
+                  scroller={pageScroll}
+                  onBack={stepBack}
+                  onAsked={stepBack}
+                />
+                {Platform.OS === 'ios' ? (
+                  <GestureDetector gesture={surface.edge}>
+                    <View style={styles.edge} />
+                  </GestureDetector>
+                ) : null}
+              </View>
+            ) : null
+          }
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** The list behind the line      </View>
     </View>
   );
 }
@@ -703,6 +984,25 @@ const NearHere = forwardRef<
     </>
   );
 });
+
+/** What is still there but not for a finger or a screen reader, and what is over the map. */
+const AWAY = {
+  pointerEvents: 'none',
+  accessibilityElementsHidden: true,
+  importantForAccessibility: 'no-hide-descendants',
+} as const;
+const OVER = { pointerEvents: 'box-none' } as const;
+
+/** The café whose sheet and page are laid out. */
+type Ready = { sheet: string | null; page: string | null };
+const NOT_READY: Ready = { sheet: null, page: null };
+const sameReady = (a: Ready, b: Ready) => a.sheet === b.sheet && a.page === b.page;
+/** Once the map or the sheet has rested this long, what may come next is laid out, unseen. */
+const GET_READY = 250;
+/** A tap before that waits for it, and no longer than this. */
+const LAY_OUT = 150;
+/** The header leaves in the first part of the map's way up under it. */
+const HEADER_GOES = [0, 0.6] as const;
 
 /** The tallest a sheet may be with the café in front clear over it. The café has some room to spare. */
 const clearHeight = (height: number) =>
@@ -865,11 +1165,36 @@ function cardFor(
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    overflow: 'hidden',
     backgroundColor: colors.bg,
   },
+  header: {
+    zIndex: 1,
+  },
+  night: {
+    backgroundColor: colors.bg,
+  },
+  clock: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 1,
+    backgroundColor: colors.bg,
+  },
+  // The screen cuts it: with a sheet over it the map goes up under the header.
   map: {
     flex: 1,
-    overflow: 'hidden',
+  },
+  fromCorner: {
+    transformOrigin: 'top left',
+  },
+  edge: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 24,
   },
   failed: {
     flexGrow: 1,
@@ -878,6 +1203,5 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    top: 0,
   },
 });

@@ -48,15 +48,16 @@ import {
 } from '../ui';
 import type { BeingHere } from '../checkIn/useBeingHere';
 import { HereProblemLine } from './BeingHere';
+import { Part } from './surface/Part';
 import type { CafeActions } from './useCafeActions';
 
 /** Open, Closing soon or Closed; nothing on hours that nobody confirmed. */
 export function CafeChip({ cafe, now }: { cafe: MapCafe; now: number }) {
   const status = statusChip(cafe, now);
   return status ? (
-    <View style={styles.chip}>
+    <Part name="chip" style={styles.chip}>
       <StatusChip status={status} testID={`chip-${status}`} />
-    </View>
+    </Part>
   ) : null;
 }
 
@@ -124,21 +125,23 @@ export function RatingLine({
   );
   const came = visits ? visitsText(cafe) : null;
   const cameLine = came ? (
-    <Text variant="small" color="textMuted" tabular testID="cafe-visits">
-      {came}
-    </Text>
+    <Part>
+      <Text variant="small" color="textMuted" tabular testID="cafe-visits">
+        {came}
+      </Text>
+    </Part>
   ) : null;
   if (!isRanked(cafe) || cafe.rating === null) {
     return (
       <View style={styles.ratingNew} accessible testID="cafe-rating-line">
-        <View style={styles.ratingRow}>
+        <Part name="rating" style={styles.ratingRow}>
           <Icon icon={Star} size="inline" color="white" />
           <Text weight="semibold">New</Text>
           <Dot />
           <Text variant="small" color="textMuted">
             not ranked yet
           </Text>
-        </View>
+        </Part>
         {cameLine}
       </View>
     );
@@ -155,7 +158,7 @@ export function RatingLine({
       style={[styles.rating, came ? null : styles.ratingAlone]}
       testID="cafe-rating-line"
     >
-      <View style={[styles.ratingRow, close]}>
+      <Part name="rating" style={[styles.ratingRow, close]}>
         <View style={[styles.ratingPart, close]} onLayout={starting('rating')}>
           <Icon icon={Star} size="inline" color="white" fill="white" />
           <Text variant="rating" weight="semibold" color="white" tabular>
@@ -179,7 +182,7 @@ export function RatingLine({
             <Icon icon={ChevronDown} size="small" color="textMuted" />
           </View>
         )}
-      </View>
+      </Part>
       {cameLine}
     </PressableScale>
   );
@@ -281,24 +284,28 @@ export function CafeButtons({
         onPress: actions.onOpenHangout,
       },
     }[button];
+    // The one with an icon needs more of the row at 360 (8.26).
+    const share = large ? null : narrow && icon ? styles.wider : styles.half;
     return (
-      <Button
+      <Part
         key={button}
-        variant={
-          i === 0 && button !== 'start' && button !== 'openHangout' ? 'primary' : 'secondary'
-        }
-        label={label}
-        accessibilityLabel={spoken}
-        icon={icon}
-        onPress={onPress}
-        testID={i === 0 ? 'cafe-main-action' : 'cafe-second-action'}
-        style={[
-          styles.button,
-          large ? null : styles.half,
-          // The one with an icon needs more of the row (8.26).
-          narrow && !large ? (icon ? styles.wider : styles.narrow) : null,
-        ]}
-      />
+        name={rest ? undefined : i === 0 ? 'main' : 'second'}
+        group={5}
+        wider
+        style={share}
+      >
+        <Button
+          variant={
+            i === 0 && button !== 'start' && button !== 'openHangout' ? 'primary' : 'secondary'
+          }
+          label={label}
+          accessibilityLabel={spoken}
+          icon={icon}
+          onPress={onPress}
+          testID={i === 0 ? 'cafe-main-action' : 'cafe-second-action'}
+          style={[styles.button, narrow && !large ? styles.narrow : null]}
+        />
+      </Part>
     );
   };
   if (rest) return buttons[1] ? draw(buttons[1], 1) : null;
@@ -306,7 +313,9 @@ export function CafeButtons({
   return (
     <View style={styles.buttons}>
       {asks && asksForLocation(position, checkedIn) ? (
-        <LocationLine onTurnOn={onTurnOnLocation} />
+        <Part name="location" group={5}>
+          <LocationLine onTurnOn={onTurnOnLocation} />
+        </Part>
       ) : null}
       <HereProblemLine problem={here.problem} cafeId={cafe.id} />
       {error ? (
@@ -553,6 +562,7 @@ export const styles = StyleSheet.create({
   },
   // Little side padding, so that both keep to one line at 360 (8.26).
   button: {
+    flexGrow: 1,
     paddingHorizontal: space[1],
   },
   half: {
@@ -560,7 +570,6 @@ export const styles = StyleSheet.create({
   },
   wider: {
     flex: 1.25,
-    paddingHorizontal: 0,
   },
   narrow: {
     paddingHorizontal: 0,

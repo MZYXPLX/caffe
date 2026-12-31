@@ -84,7 +84,7 @@ export function useMapCardHeight(): number {
 export function MapCardOutline() {
   const large = useLargeText();
   return (
-    <Outline name={MAP} over style={card.card}>
+    <Outline name={MAP} over style={[card.card, card.ground]}>
       <View style={[card.handle, card.handleGap]} />
       <View style={card.content}>
         <View style={card.cafe}>

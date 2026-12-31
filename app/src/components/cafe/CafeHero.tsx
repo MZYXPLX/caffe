@@ -9,12 +9,14 @@ import { hoursStatus } from '../../lib/cafe';
 import { cafeIconHeight } from '../../lib/cafeIcon';
 import { hutTone } from '../../lib/map/cafes';
 import { colors } from '../../theme';
+import { cafeSurface } from '../../theme/motion';
 import { DoorBubbles } from '../map/Bubbles';
 import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
 import { fadedAtTop } from '../map/streets/fade';
 import { sheetMap } from '../map/streets/sheetMap';
 import type { StreetScene } from '../map/streets/types';
 import { CafeIcon } from '../ui';
+import { HeroPeople, HeroPicture } from './surface/Hero';
 
 /** Board 8.6 draws the street 390 by 320, the café standing at the middle, low down. */
 const BOARD = { width: 390, height: 320, ground: 250 };
@@ -22,7 +24,7 @@ const BOARD = { width: 390, height: 320, ground: 250 };
 const SCENE = { width: 390, height: 576, ground: { x: 147, y: 242 } };
 const ICON = 96;
 /** The board draws the street and the café 1.4 times the map's size, so they fill the width. */
-const ZOOM = 1.4;
+const ZOOM = cafeSurface.zoom;
 
 /** How tall the picture is on a screen this wide. */
 export const cafeHeroHeight = (width: number) => (BOARD.height * width) / BOARD.width;
@@ -34,6 +36,9 @@ export function heroAt(width: number) {
   const icon = ICON * scale * ZOOM;
   return {
     height: cafeHeroHeight(width),
+    /** Where the café stands in it, and how much larger than on the map. */
+    ground: { x: width / 2, y: BOARD.ground * scale },
+    zoom: scale * ZOOM,
     icon: {
       width: icon,
       left: width / 2 - (56 / 112) * icon,
@@ -150,29 +155,27 @@ export function CafeHero({
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.hero, { height }]}
+      style={{ height }}
       testID="cafe-hero"
     >
-      <View style={{ position: 'absolute', top: 0, left: width / 2 - SCENE.ground.x * scale }}>
-        <StreetCanvasLoader scene={heroStreet()} width={SCENE.width * scale} height={height} />
-      </View>
-      <CafeOnGround
-        cafe={cafe}
-        tone={hutTone(cafe)}
-        closed={hoursStatus(cafe, now) === 'closed'}
-        icon={icon}
-      />
+      <HeroPicture style={styles.hero} height={height}>
+        <View style={{ position: 'absolute', top: 0, left: width / 2 - SCENE.ground.x * scale }}>
+          <StreetCanvasLoader scene={heroStreet()} width={SCENE.width * scale} height={height} />
+        </View>
+        <CafeOnGround
+          cafe={cafe}
+          tone={hutTone(cafe)}
+          closed={hoursStatus(cafe, now) === 'closed'}
+          icon={icon}
+        />
+      </HeroPicture>
       {people ? (
-        <View
-          style={{
-            position: 'absolute',
-            left: width / 2 + (DOOR.side * width) / BOARD.width,
-            top: ((BOARD.ground + DOOR.top) * width) / BOARD.width,
-          }}
-          testID="cafe-hero-people"
+        <HeroPeople
+          left={width / 2 + (DOOR.side * width) / BOARD.width}
+          top={((BOARD.ground + DOOR.top) * width) / BOARD.width}
         >
           <DoorBubbles people={people} />
-        </View>
+        </HeroPeople>
       ) : null}
     </View>
   );

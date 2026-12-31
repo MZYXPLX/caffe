@@ -34,6 +34,10 @@ export type ScreenScrollProps = Omit<ScrollViewProps, 'style' | 'horizontal' | '
    * clock. The picture is never cut: the strip comes up only behind what follows it.
    */
   headerHeight?: number;
+  /** Told how far it has scrolled, on the phone's own thread. */
+  offset?: SharedValue<number>;
+  /** It stands on what is behind it, not on bg: the full page of a café as it comes. */
+  clear?: boolean;
 };
 
 /**
@@ -67,7 +71,7 @@ function useNotPastTheEnd(
  * by the top inset. A list under a bar that stays put does not need it.
  */
 export const ScreenScroll = forwardRef<ComponentRef<typeof ScrollView>, ScreenScrollProps>(
-  function ScreenScroll({ headerHeight = 0, children, ...rest }, ref) {
+  function ScreenScroll({ headerHeight = 0, offset, clear = false, children, ...rest }, ref) {
     const y = useSharedValue(0);
     const scroll = useRef<ComponentRef<typeof ScrollView> | null>(null);
     const hold = useCallback((page: ComponentRef<typeof ScrollView> | null) => {
@@ -78,9 +82,10 @@ export const ScreenScroll = forwardRef<ComponentRef<typeof ScrollView>, ScreenSc
     const kept = useNotPastTheEnd(scroll, y, rest, inView);
     const onScroll = useAnimatedScrollHandler((event) => {
       y.set(event.contentOffset.y);
+      offset?.set(event.contentOffset.y);
     });
     return (
-      <View style={styles.screen}>
+      <View style={[styles.screen, clear ? styles.clear : null]}>
         <Animated.ScrollView
           ref={hold}
           {...rest}
@@ -120,6 +125,9 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,
+  },
+  clear: {
+    backgroundColor: 'transparent',
   },
   clock: {
     position: 'absolute',

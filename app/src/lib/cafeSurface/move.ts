@@ -12,7 +12,12 @@ export const PAGE = 2;
 export type Stop = typeof BOX | typeof SHEET | typeof PAGE;
 
 /** How far a finger goes from the box to the sheet, and from there to the full page, in points. */
-export type Gaps = { toSheet: number; toPage: number };
+export type Gaps = {
+  toSheet: number;
+  toPage: number;
+  /** The start of a hangout stands on the sheet: there is no page of it to go on to. */
+  noPage?: boolean;
+};
 
 /** What moves: `x` is how far up it is in points, from the box; `v` its speed in points a second. */
 export type Surface = {
@@ -180,7 +185,7 @@ export function sendTo(surface: Surface, stop: Stop, gaps: Gaps, v = surface.v):
 export function pulled(surface: Surface, from: number, by: number, gaps: Gaps): Surface {
   'worklet';
   const to = from + by;
-  const most = whole(gaps);
+  const most = gaps.noPage ? gaps.toSheet : whole(gaps);
   const x = to < 0 ? to * rubberBand.sheet : to > most ? most + (to - most) * rubberBand.sheet : to;
   return { ...surface, x, v: 0, target: null, held: true, busy: true };
 }
@@ -203,12 +208,7 @@ export function speedOf(trace: Trace, now: number): number {
   return last.t > first.t ? (first.y - last.y) / ((last.t - first.t) / 1000) : 0;
 }
 
-/**
- * Where it goes as the finger lets go. A flick goes one stop on; slower, it goes on once it is past 40% of the
- * gap. From the box a pull is meant for the full page, so it ends there or at the box again, never at the sheet.
- * `from` is the stop the finger took it from, or null where it was caught on its way.
- */
-export function releaseTo(surface: Surface, from: Stop | null, v: number, gaps: Gaps): Stop {
+function wayOn(surface: Surface, from: Stop | null, v: number, gaps: Gaps): Stop {
   'worklet';
   const place = placeOf(surface.x, gaps);
   if (from === BOX) {
@@ -225,4 +225,22 @@ export function releaseTo(surface: Surface, from: Stop | null, v: number, gaps: 
   const share = place - under;
   const goesOn = surface.rest <= under ? share >= SHEET_GO_ON : 1 - share < SHEET_GO_ON;
   return (goesOn ? under + 1 : under) as Stop;
+}
+
+/**
+ * Where it goes as the finger lets go. A flick goes one stop on; slower, it goes on once it is past 40% of the
+ * gap. From the box a pull is meant for the full page, so it ends there or at the box again, never at the sheet.
+ * `from` is the stop the finger took it from, or null where it was caught on its way.
+ */
+export function releaseTo(surface: Surface, from: Stop | null, v: number, gaps: Gaps): Stop {
+  'worklet';
+  const to = wayOn(surface, from, v, gaps);
+  return gaps.noPage && to === PAGE ? SHEET : to;
+}
+
+/** The same place on a phone whose gaps have changed: the box, the sheet or the text got another size. */
+export function regapped(surface: Surface, was: Gaps, now: Gaps): Surface {
+  'worklet';
+  const again = (x: number) => pointsOf(placeOf(x, was), now);
+  return { ...surface, x: again(surface.x), lines: surface.lines.map(again) };
 }

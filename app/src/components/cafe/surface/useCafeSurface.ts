@@ -1,0 +1,332 @@
+// The café's surface on the phone's own thread: its place, a finger that takes hold of it at any moment, and
+// the frames in between. React hears of it only as the surface comes to rest, so nothing it draws can hold up
+// a movement. The rules are in lib/cafeSurface/move.ts.
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  GestureStateManager,
+  usePanGesture,
+  type GestureTouchEvent,
+} from 'react-native-gesture-handler';
+import { useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
+
+import {
+  BOX,
+  mapPlace,
+  PAGE,
+  pastEnds,
+  placeOf,
+  pulled,
+  regapped,
+  releaseTo,
+  sendTo,
+  SHEET,
+  speedOf,
+  stepSurface,
+  surfaceAt,
+  type Gaps,
+  type Stop,
+  type Surface,
+  type Trace,
+} from '../../../lib/cafeSurface/move';
+import { fadeTo } from '../../../lib/motion';
+import { cafeSurface as motion, FLICK_SPEED } from '../../../theme/motion';
+
+/** A frame that took longer than this counts as this long, so a phone that stood still does not jump. */
+const LONGEST = 0.1;
+
+/** What a finger may do where the surface rests, and where the parts that scroll by themselves are. */
+export type Holds = {
+  /** The box is a café's: an event's or a message's stays where it is. */
+  box: boolean;
+  /** With large text the sheet's lines scroll: above this line, on the screen, the sheet still moves. */
+  sheetScrollsBelow: number | null;
+};
+
+export type CafeSurface = {
+  /** 0 the box, 1 the sheet, 2 the full page. */
+  place: SharedValue<number>;
+  /** How far it is pulled past either end, in points, up above 0. */
+  past: SharedValue<number>;
+  /** The map's place, ahead of it, and those of the groups of lines, behind it. */
+  map: SharedValue<number>;
+  lines: readonly SharedValue<number>[];
+  /** With reduced motion what comes fades in, once it is in its place. */
+  veil: SharedValue<number>;
+  /** How far the full page has scrolled: at its top a pull down takes the surface along. */
+  scrolled: SharedValue<number>;
+  /** Sends it to a stop. While it moves this does nothing, unless `always`: the phone's Back. */
+  go: (stop: Stop, always?: boolean) => void;
+  /** One stop back from where it is going. */
+  back: () => void;
+  /** At a stop at once. */
+  put: (stop: Stop) => void;
+  pan: ReturnType<typeof usePanGesture>;
+  /** An iPhone's swipe from the left edge, on the full page: it goes back to the sheet under the finger. */
+  edge: ReturnType<typeof usePanGesture>;
+};
+
+/** A swipe from the edge has taken the page back to the sheet by this share of the screen's width. */
+const ACROSS = 0.6;
+/** Let go slower than a flick, it goes back from this share on. */
+const FAR_ENOUGH = 1 / 3;
+
+type Finger = { x: number; y: number; decided: boolean; from: number; rest: Stop | null };
+const NO_FINGER: Finger = { x: 0, y: 0, decided: true, from: 0, rest: null };
+
+export function useCafeSurface({
+  start,
+  gaps,
+  width,
+  holds,
+  reduceMotion,
+  onHeld,
+  onRest,
+}: {
+  start: Stop;
+  gaps: Gaps;
+  /** The screen's, for the swipe from the edge. */
+  width: number;
+  holds: Holds;
+  reduceMotion: boolean;
+  /** A finger has taken it from the box: what comes next is needed. */
+  onHeld: () => void;
+  /** It came to rest at a stop: by a finger, a tap or `put`. */
+  onRest: (stop: Stop) => void;
+}): CafeSurface {
+  const surface = useSharedValue<Surface>(surfaceAt(start, gaps));
+  const gapsAt = useSharedValue(gaps);
+  const place = useSharedValue<number>(start);
+  const past = useSharedValue(0);
+  const map = useSharedValue<number>(start);
+  const first = useSharedValue<number>(start);
+  const second = useSharedValue<number>(start);
+  const third = useSharedValue<number>(start);
+  const fourth = useSharedValue<number>(start);
+  const fifth = useSharedValue<number>(start);
+  const lines = useMemo(
+    () => [first, second, third, fourth, fifth] as const,
+    [first, second, third, fourth, fifth],
+  );
+  const scrolled = useSharedValue(0);
+  const veil = useSharedValue(1);
+  const running = useSharedValue(false);
+  const finger = useSharedValue<Finger>(NO_FINGER);
+  const trace = useSharedValue<Trace>([]);
+  const holdsAt = useSharedValue(holds);
+  const reduced = useSharedValue(reduceMotion);
+
+  const told = useRef({ onHeld, onRest });
+  useEffect(() => {
+    told.current = { onHeld, onRest };
+    holdsAt.set(holds);
+    reduced.set(reduceMotion);
+  });
+  const held = useCallback(() => told.current.onHeld(), []);
+  const rests = useCallback((stop: Stop) => told.current.onRest(stop), []);
+
+  const work = useMemo(() => {
+    const show = (now: Surface) => {
+      'worklet';
+      const at = gapsAt.value;
+      surface.set(now);
+      place.set(placeOf(now.x, at));
+      past.set(pastEnds(now.x, at));
+      map.set(mapPlace(now, at));
+      lines.forEach((line, i) => line.set(placeOf(now.lines[i]!, at)));
+    };
+    const run = () => {
+      'worklet';
+      if (running.value) return;
+      running.set(true);
+      let last: number | null = null;
+      const frame = (time: number) => {
+        // The first frame after a tap already moves.
+        const passed = last === null ? 1 / 60 : Math.min(LONGEST, (time - last) / 1000);
+        last = time;
+        const before = surface.value;
+        const now = stepSurface(before, gapsAt.value, Math.max(0, passed));
+        show(now);
+        if (before.target !== null && now.target === null) scheduleOnRN(rests, now.rest);
+        if (now.busy || now.held) requestAnimationFrame(frame);
+        else running.set(false);
+      };
+      requestAnimationFrame(frame);
+    };
+    const cut = (stop: Stop) => {
+      'worklet';
+      show(surfaceAt(stop, gapsAt.value));
+      veil.set(0);
+      veil.set(fadeTo(1));
+      scheduleOnRN(rests, stop);
+    };
+    const send = (stop: Stop, always: boolean) => {
+      'worklet';
+      const now = surface.value;
+      if (now.held || (now.target !== null && !always)) return;
+      if (now.target === null && now.rest === stop) return;
+      if (reduced.value) return cut(stop);
+      surface.set(sendTo(now, stop, gapsAt.value));
+      run();
+    };
+    const back = () => {
+      'worklet';
+      const now = surface.value;
+      const at = now.target ?? now.rest;
+      if (at !== BOX) send((at - 1) as Stop, true);
+    };
+    const put = (stop: Stop) => {
+      'worklet';
+      show(surfaceAt(stop, gapsAt.value));
+    };
+    const resize = (next: Gaps) => {
+      'worklet';
+      const was = gapsAt.value;
+      gapsAt.set(next);
+      show(regapped(surface.value, was, next));
+    };
+    const leave = (stop: Stop, v: number) => {
+      'worklet';
+      const now = surface.value;
+      if (!now.held) return;
+      if (reduced.value) return cut(stop);
+      surface.set(sendTo(now, stop, gapsAt.value, v));
+      run();
+    };
+    const letGo = (v: number) => {
+      'worklet';
+      leave(releaseTo(surface.value, finger.value.rest, v, gapsAt.value), v);
+    };
+    return { run, send, back, put, resize, leave, letGo };
+  }, [surface, gapsAt, place, past, map, lines, veil, running, reduced, finger, rests]);
+
+  const { toSheet, toPage, noPage = false } = gaps;
+  const sized = useRef(gaps);
+  useEffect(() => {
+    const was = sized.current;
+    if (was.toSheet === toSheet && was.toPage === toPage && (was.noPage ?? false) === noPage)
+      return;
+    sized.current = { toSheet, toPage, noPage };
+    scheduleOnUI(work.resize, sized.current);
+  }, [work, toSheet, toPage, noPage]);
+
+  // Made once: Gesture Handler re-sends a config whenever it changes.
+  const config = useMemo(() => {
+    /** Whether a finger that goes this way takes the surface along, or something in it scrolls. */
+    const takes = (up: boolean, y: number) => {
+      'worklet';
+      const { rest } = surface.value;
+      if (rest === BOX) return holdsAt.value.box;
+      if (rest === PAGE) return !up && scrolled.value <= 0;
+      const below = holdsAt.value.sheetScrollsBelow;
+      return below === null || y < below;
+    };
+    return {
+      testID: 'cafe-surface-pan',
+      manualActivation: true,
+      onTouchesDown: (event: GestureTouchEvent) => {
+        'worklet';
+        const touch = event.allTouches[0];
+        if (!touch || event.numberOfTouches > 1) return;
+        const { x, y } = touch;
+        const moves = surface.value.target !== null;
+        finger.set({ ...NO_FINGER, x, y, decided: moves });
+        // A finger on it while it moves stops it at once.
+        if (moves) GestureStateManager.activate(event.handlerTag);
+      },
+      onTouchesMove: (event: GestureTouchEvent) => {
+        'worklet';
+        const touch = event.allTouches[0];
+        const began = finger.value;
+        if (!touch || began.decided) return;
+        const across = touch.x - began.x;
+        const down = touch.y - began.y;
+        if (Math.abs(across) < motion.slop && Math.abs(down) < motion.slop) return;
+        finger.set({ ...began, decided: true });
+        const along = Math.abs(down) > Math.abs(across);
+        if (along && takes(down < 0, began.y)) GestureStateManager.activate(event.handlerTag);
+        else GestureStateManager.fail(event.handlerTag);
+      },
+      onTouchesUp: (event: GestureTouchEvent) => {
+        'worklet';
+        if (!finger.value.decided) GestureStateManager.fail(event.handlerTag);
+      },
+      onActivate: () => {
+        'worklet';
+        const now = surface.value;
+        const rest = now.target === null ? now.rest : null;
+        const from = now.x - pastEnds(now.x, gapsAt.value);
+        finger.set({ ...finger.value, decided: true, from, rest });
+        trace.set([]);
+        if (rest === BOX) scheduleOnRN(held);
+        surface.set(pulled(now, from, 0, gapsAt.value));
+        if (!reduced.value) work.run();
+      },
+      onUpdate: (event: { translationY: number }) => {
+        'worklet';
+        const y = event.translationY;
+        trace.set([...trace.value.slice(-7), { t: performance.now(), y }]);
+        surface.set(pulled(surface.value, finger.value.from, -y, gapsAt.value));
+      },
+      onDeactivate: () => {
+        'worklet';
+        work.letGo(speedOf(trace.value, performance.now()));
+      },
+      // The phone took the touch away: it goes to the nearest stop.
+      onFinalize: () => {
+        'worklet';
+        work.letGo(0);
+      },
+    };
+  }, [surface, gapsAt, holdsAt, scrolled, finger, trace, reduced, held, work]);
+  const pan = usePanGesture(config);
+
+  const edgeConfig = useMemo(
+    () => ({
+      testID: 'cafe-surface-edge-pan',
+      activeOffsetX: [-1000, motion.slop] as [number, number],
+      failOffsetY: [-12, 12] as [number, number],
+      onActivate: () => {
+        'worklet';
+        const now = surface.value;
+        if (now.rest !== PAGE || now.target !== null) return;
+        finger.set({ ...NO_FINGER, from: now.x, rest: PAGE });
+        surface.set(pulled(now, now.x, 0, gapsAt.value));
+        if (!reduced.value) work.run();
+      },
+      onUpdate: (event: { translationX: number }) => {
+        'worklet';
+        if (!surface.value.held) return;
+        const share = Math.min(1, Math.max(0, event.translationX / (width * ACROSS)));
+        const by = -share * gapsAt.value.toPage;
+        surface.set(pulled(surface.value, finger.value.from, by, gapsAt.value));
+      },
+      onDeactivate: (event: { translationX: number; velocityX: number }) => {
+        'worklet';
+        const { translationX: x, velocityX: v } = event;
+        const back = Math.abs(v) > FLICK_SPEED ? v > 0 : x > width * FAR_ENOUGH;
+        work.leave(back ? SHEET : PAGE, 0);
+      },
+      onFinalize: () => {
+        'worklet';
+        work.leave(PAGE, 0);
+      },
+    }),
+    [surface, gapsAt, finger, reduced, width, work],
+  );
+  const edge = usePanGesture(edgeConfig);
+
+  const go = useCallback(
+    (stop: Stop, always = false) => scheduleOnUI(work.send, stop, always),
+    [work],
+  );
+  const back = useCallback(() => scheduleOnUI(work.back), [work]);
+  const put = useCallback((stop: Stop) => scheduleOnUI(work.put, stop), [work]);
+
+  return useMemo(
+    () => ({ place, past, map, lines, veil, scrolled, go, back, put, pan, edge }),
+    [place, past, map, lines, veil, scrolled, go, back, put, pan, edge],
+  );
+}
+
+export { BOX, PAGE, SHEET, type Stop };
