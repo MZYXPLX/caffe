@@ -29,10 +29,9 @@ export default function MyFriendCodeScreen() {
         title="Sign in to show your friend code"
         next={MY_FRIEND_CODE_PATH}
         outline={
-          <>
-            <CodeWords />
+          <CodeWords>
             <FriendCodeOutline />
-          </>
+          </CodeWords>
         }
       >
         {null}
