@@ -5,6 +5,7 @@ import { Stack } from 'expo-router';
 
 import { tabPage } from '../../../components/SwipeBack';
 
+import { openOnce } from '../../../lib/openOnce';
 import { colors } from '../../../theme';
 
 // A link straight to a community still has the list under it.
@@ -13,6 +14,7 @@ export const unstable_settings = { initialRouteName: 'index' };
 export default function CommunitiesLayout() {
   return (
     <Stack
+      UNSTABLE_router={openOnce}
       screenLayout={tabPage}
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
     >

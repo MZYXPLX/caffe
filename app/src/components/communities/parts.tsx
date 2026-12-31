@@ -2,13 +2,14 @@
 // photo placeholders, the Report link and the sheet that asks one thing (12.10, 12.14).
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronLeft, Flag, Image as ImageIcon, Share as ShareIcon, X } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CommunityPhoto } from '../../data';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { AboveKeyboard } from '../AboveKeyboard';
+import { useFieldInView, useKeyboardOnShow } from '../fieldInView';
 import { PageModal } from '../PageModal';
 import { SampleDataBandInModal, useSpaceAbove } from '../SampleDataFrame';
 import { ReadFailed } from '../states';
@@ -241,11 +242,25 @@ export function AskSheet({
   testID?: string;
 }) {
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
   const spaceAbove = useSpaceAbove();
+  const { height } = useWindowDimensions();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const inView = useFieldInView(scroll);
+  const onShow = useKeyboardOnShow(scroll);
   return (
-    <PageModal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <AboveKeyboard inModal style={styles.dim}>
+    <PageModal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+      onShow={onShow}
+    >
+      {/* Clear of the island above a keyboard too. */}
+      <AboveKeyboard
+        inModal
+        foot
+        style={[styles.dim, { paddingTop: spaceAbove + insets.top + space[4] }]}
+      >
         <Pressable
           accessibilityLabel="Close"
           onPress={onClose}
@@ -266,8 +281,10 @@ export function AskSheet({
         >
           {/* Scrolls when large text makes it taller than the screen. */}
           <ScrollView
+            ref={scroll}
             contentContainerStyle={styles.sheetContent}
             keyboardShouldPersistTaps="handled"
+            onLayout={inView}
             bounces={false}
           >
             <View style={styles.handle} />

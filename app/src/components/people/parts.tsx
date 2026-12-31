@@ -122,6 +122,7 @@ export function PeopleScreen({
   const { measure, line } = useFootLine();
   return (
     <AboveKeyboard
+      foot={Boolean(bottom)}
       style={styles.screen}
       testID={testID}
       onStartShouldSetResponderCapture={() => {

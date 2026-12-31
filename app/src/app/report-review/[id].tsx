@@ -2,7 +2,7 @@
 // report. Your own review has Edit in place of Report, so it never opens here; a signed-out phone
 // is asked to sign in first.
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ReportSentView, ReportView } from '../../components/cafe/ReportViews';
@@ -23,6 +23,7 @@ export default function ReportReviewScreen() {
   const auth = useAuth();
   const [step, setStep] = useState<'form' | 'sent' | 'hidden'>(sent === '1' ? 'sent' : 'form');
   const [busy, setBusy] = useState(false);
+  const hiding = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   const review = loaded.status === 'ready' ? loaded.data : null;
@@ -65,8 +66,13 @@ export default function ReportReviewScreen() {
   }
 
   async function hide() {
-    const { ok } = await reviewsData().hideAuthorOf(id);
-    if (ok) setStep('hidden');
+    if (hiding.current) return;
+    hiding.current = true;
+    const done = await reviewsData()
+      .hideAuthorOf(id)
+      .catch(() => null);
+    hiding.current = false;
+    if (done?.ok) setStep('hidden');
   }
 
   if (step !== 'form') {

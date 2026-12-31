@@ -34,7 +34,10 @@ const NAME_LONG: readonly { fontSize: number; lineHeight: number }[] = [
   { fontSize: 36, lineHeight: 42 },
   { fontSize: 33, lineHeight: 39 },
   { fontSize: 30, lineHeight: 36 },
+  { fontSize: 27, lineHeight: 33 },
 ];
+/** A name of three lines, whatever its size. */
+const NAME_LONGEST = { fontSize: 30, lineHeight: 36 };
 /** Large letters need less between their lines: 76/84 on the board. */
 const LARGE_LINE = 1.105;
 /** Every word is laid out a little wider than its letters, in whole pixels. */
@@ -62,6 +65,8 @@ const UNDER_FRAME = 1;
 export const UNDER_THE_PRINT = 30;
 /** The photo on a low phone, where the name has to show over what stays at the bottom. */
 const LEAST_PHOTO = 120;
+/** So much of its width shows a head down to the chin. Large text grows only as far as the photo keeps it. */
+const HEAD = 0.62;
 /** Between the name and what stays at the bottom there, at least. */
 const CLEAR = space[2];
 /** How far the tail of a letter such as q comes under its line, in shares of the size. */
@@ -75,7 +80,7 @@ export function nameSize(name: string, room: number, narrow: boolean, tick = 0) 
   const { fontSize, lineHeight } =
     lines(usual.fontSize) === 1
       ? usual
-      : (NAME_LONG.find((size) => lines(size.fontSize) <= 2) ?? NAME_LONG.at(-1)!);
+      : (NAME_LONG.find((size) => lines(size.fontSize) <= 2) ?? NAME_LONGEST);
   const fits = Math.min(fontSize, Math.floor(room / widestOf(words)));
   return { fontSize: fits, lineHeight: Math.ceil((fits * lineHeight) / fontSize) };
 }
@@ -120,7 +125,7 @@ export function fitBigPrint(name: string | null, tick: boolean, around: Around) 
     widestOf(last) * size + mark <= written &&
     // Only large text takes more lines than the name has as drawn.
     (large || lines(size) <= lines(usual.fontSize)) &&
-    photoOver(size) >= LEAST_PHOTO;
+    photoOver(size) >= print.inside * HEAD;
   let size = Math.floor(usual.fontSize * Math.min(scale, NAME_MOST));
   while (size > usual.fontSize && !fits(size)) size -= 1;
 
@@ -310,7 +315,7 @@ export function BigPrint({
         ]}
       >
         {picture ? (
-          <FramePhoto photo={picture} words="Profile picture" />
+          <FramePhoto keepTop photo={picture} words="Profile picture" />
         ) : (
           // A drawing in place of a photo: it does not grow with the text setting.
           <Text
