@@ -19,7 +19,7 @@ const SERIAL = 'emulator-5580';
 const SCHEME = 'caffe';
 const WIDTH_DP = 360;
 /** Boards that are drawn with the camera on: it is allowed for them, and for no other. */
-const WITH_CAMERA = /^16\.1 /;
+const WITH_CAMERA = /^(16\.1 |11\.5 A good scan|11\.(4|6|11|12) The scanner(?!, a phone without))/;
 /** Pages of one screen. A long list (all of Lahore) says nothing new after these. */
 const MAX_PAGES = 7;
 

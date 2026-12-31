@@ -30,6 +30,9 @@ export const DOOR_SECTIONS: BoardSection[] = [
     note: 'Tuesday at 9:40 pm, Zara Iqbal at the door of the October read. For 11.12 and 11.11 use a phone 360 wide, and set the text to its largest.',
     boards: [
       board('11.4 The scanner', door, () => route('/scan')),
+      board('11.4 The scanner, a phone without a camera', door, () =>
+        route('/scan', { camera: 'drawn' }),
+      ),
       board('11.5 A good scan', door, () =>
         route('/scan', { read: doorCodes(MARGIN_NOTES_EVENT)[0]!.label }),
       ),

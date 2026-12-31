@@ -4,7 +4,6 @@ import { failedText } from '../../lib/connection';
 import type { EventCard, EventPage, ManagedNeed } from '../../data';
 import { clock, dayMonth, daysBetween, longDay, shortDay } from '../../lib/dates';
 import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
-import { EVENT_TICKETS } from '../../lib/eventTickets';
 import { lahore } from '../../lib/lahore';
 import { rupees } from '../../lib/rupees';
 import type { EventButtonState } from '../ui/EventButton';
@@ -141,7 +140,7 @@ export function refusedText(reason: string): string {
 }
 
 /** The host's first name (12.7), Commotion, or "The organisers" where no name is known. */
-const calledOffBy = (by: string) =>
+export const calledOffBy = (by: string) =>
   by.startsWith('The ') ? by : (by.trim().split(/\s+/)[0] ?? by);
 
 /**
@@ -165,18 +164,13 @@ export function standsAt(page: EventPage, waitlist = true): EventButtonState | n
       kind: 'over',
       community: community.name,
       next: page.next !== null,
-      there: !EVENT_TICKETS
-        ? undefined
-        : page.wasThere
-          ? 'yes'
-          : page.missed
-            ? 'missed'
-            : undefined,
+      there: page.wasThere ? 'yes' : page.missed ? 'missed' : undefined,
     };
   }
   const until = clock(new Date(page.endsAt));
   const on = page.phase === 'now';
   if (page.organiser) return on ? { kind: 'on', until } : null;
+  if (on && page.checkedIn) return { kind: 'in', until };
   const price = page.price ? rupees(page.price.rs) : undefined;
   // Nobody can pay now, so nobody can take a place: the price above says so (D127).
   const paused = page.price?.taking === false;
@@ -190,7 +184,7 @@ export function standsAt(page: EventPage, waitlist = true): EventButtonState | n
     case 'pay':
       return { kind: 'pay', deadline: button.deadline };
     case 'paymentSent':
-      return { kind: 'paymentSent' };
+      return { kind: 'paymentSent', ticket: page.ticket };
     case 'going':
       return paused ? null : { kind: 'open', price };
     case 'youAreGoing':
@@ -207,7 +201,7 @@ export function standsAt(page: EventPage, waitlist = true): EventButtonState | n
       return { kind: 'cancelled' };
     default:
       if (!on) return null;
-      if (page.checkedIn || mine.status === 'going') return { kind: 'here', until };
+      if (mine.status === 'going') return { kind: 'here', until };
       return {
         kind: 'on',
         until,

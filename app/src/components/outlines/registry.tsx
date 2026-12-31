@@ -13,7 +13,7 @@ import {
 } from './account';
 import { CafePageOutline, CafeSheetOutline, ReviewsOutline } from './cafe';
 import { ChatOutline, ChatsOutline } from './chats';
-import { CommunitiesOutline, CommunityOutline } from './communities';
+import { CommunitiesOutline, CommunityOutline, MostVisitedOutline } from './communities';
 import { EventOutline } from './event';
 import {
   CommunityRequestOutline,
@@ -71,6 +71,7 @@ import {
   SeasonResultOutline,
 } from './season';
 import { RoleLinkOutline } from './signIn';
+import { TicketOutline } from './ticket';
 import { VerifyOutline } from './verify';
 import { CardOutline, RewardOutline, WalletOutline } from './wallet';
 
@@ -93,6 +94,9 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   '(tabs)/wallet/[cafe]/reward': { 'your reward': () => <RewardOutline onBack={back} /> },
   '(tabs)/communities/index': { communities: () => <CommunitiesOutline /> },
   '(tabs)/communities/[id]/index': { 'the community': () => <CommunityOutline /> },
+  '(tabs)/communities/most-visited': {
+    'the most visited communities': () => <MostVisitedOutline />,
+  },
   '(tabs)/hangouts': { hangouts: () => <HangoutsOutline /> },
   '(tabs)/leaderboard/index': {
     'the leaderboard': () => <PeopleOutline />,
@@ -104,6 +108,7 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   'check-in': { 'your code': () => <PassOutline onClose={back} /> },
   redeem: { 'your reward': () => <RedeemOutline onClose={back} /> },
   'communities/event/[id]': { 'the event': () => <EventOutline /> },
+  'communities/ticket/[id]': { 'your ticket': () => <TicketOutline onClose={() => {}} /> },
   'communities/pay/[id]': { 'your payment': () => <PayOutline /> },
   'communities/[id]/settings': {
     'your settings': () => <CommunitySettingsOutline pushes />,

@@ -1,0 +1,122 @@
+# Your ticket (11.1 to 11.3, 12.13, 7.36): Going gives one, the host's scan turns it into "You're in" by itself,
+# and afterwards you were there. The invented world stands in for the host (/preview, "Your ticket"): the camera
+# is not tested here. Then what stands there without a ticket, and Home on the night.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+# The ticket is promised before you join.
+- openLink: caffe://preview?board=12.6%20Event%20page%3A%20Going%2C%20and%20the%20question%20about%20the%20name
+- extendedWaitUntil:
+    visible: {id: event-button, text: 'Going'}
+    timeout: 60000
+- scrollUntilVisible:
+    element: 'You get a ticket for the.door\.'
+- tapOn: {id: event-button, text: 'Going'}
+- extendedWaitUntil:
+    visible: {id: name-ask}
+    timeout: 15000
+- tapOn: {id: name-hide}
+- extendedWaitUntil:
+    notVisible: {id: name-ask}
+    timeout: 15000
+# The ticket: the code, how long it is new for, and whose it is.
+- extendedWaitUntil:
+    visible: {id: event-button, text: 'Open my ticket'}
+    timeout: 15000
+- tapOn: {id: event-button, text: 'Open my ticket'}
+- extendedWaitUntil:
+    visible: {id: ticket}
+    timeout: 15000
+- extendedWaitUntil:
+    visible: {id: ticket-qr}
+    timeout: 15000
+- assertVisible: 'Ayesha Rana'
+- assertVisible: 'Show this to the.host\.'
+- assertVisible: 'Tonight, 9 to 11.pm, at.Juniper'
+- assertVisible: 'New code in .*'
+- assertNotVisible: {id: ticket-saved}
+# At the door, and the host scans it. It says so by itself.
+- runFlow:
+    file: common/preview-part.yaml
+    env:
+      PARTS: 'your-ticket'
+- tapOn: '9:10 pm'
+- extendedWaitUntil:
+    visible: 'It is 9:10.pm\.'
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: ticket-qr}
+    timeout: 15000
+- runFlow:
+    file: common/preview-part.yaml
+    env:
+      PARTS: 'your-ticket'
+- tapOn: 'The host scans your ticket'
+- extendedWaitUntil:
+    visible: 'The host scanned.it\.'
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: ticket-in}
+    timeout: 15000
+- assertVisible: "You're in"
+- assertVisible: 'Margin Notes at.Juniper'
+- assertNotVisible: {id: ticket-qr}
+# On to the event's page: in, with nothing left to tap or to give back.
+- tapOn: {id: top-back}
+- extendedWaitUntil:
+    visible: {id: event-page}
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "You're in"
+    timeout: 15000
+- assertNotVisible: {id: event-button}
+- assertNotVisible: {id: event-give}
+# Over: you were there.
+- runFlow:
+    file: common/preview-part.yaml
+    env:
+      PARTS: 'your-ticket'
+- tapOn: '11:30 pm'
+- extendedWaitUntil:
+    visible: 'It is 11:30.pm\.'
+    timeout: 15000
+- runFlow: common/back.yaml
+# Where you stood is the last line of the page.
+- scrollUntilVisible:
+    element: 'You were there'
+- assertNotVisible: '.*[Tt]icket.*'
+# Somebody the host did not see is told what to do.
+- openLink: caffe://preview?board=12.13%20Event%20page%3A%20over%2C%20not%20scanned
+- extendedWaitUntil:
+    visible: {id: event-page}
+    timeout: 60000
+- scrollUntilVisible:
+    element: "We didn't see you.there"
+- assertVisible: 'If you came, ask the host to mark.you\.'
+# No ticket: the event is cancelled, and the one way on is its page.
+- openLink: caffe://preview?board=11.1%20Your%20ticket%3A%20the%20event%20is%20cancelled
+- extendedWaitUntil:
+    visible: {id: no-ticket-title, text: 'This event is.cancelled'}
+    timeout: 60000
+- assertNotVisible: {id: ticket-qr}
+- tapOn: {id: no-ticket-button}
+- extendedWaitUntil:
+    visible: {id: event-page}
+    timeout: 15000
+# A place that is not paid for has no ticket yet: the payment.
+- openLink: caffe://preview?board=11.1%20Your%20ticket%3A%20not%20paid%20yet
+- extendedWaitUntil:
+    visible: {id: no-ticket-title, text: 'Your place is.held'}
+    timeout: 60000
+- assertNotVisible: {id: ticket-qr}
+# Home once you are in: that, and the way to the event (28-home.yaml has the ticket from Home).
+- openLink: caffe://preview?board=7.36%20Home%2C%20you%20are%20in
+- extendedWaitUntil:
+    visible: {id: home-first-event, text: ".*You're in.*"}
+    timeout: 60000
+- tapOn: {id: home-first-event}
+- extendedWaitUntil:
+    visible: {id: event-page}
+    timeout: 15000

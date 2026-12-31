@@ -21,6 +21,7 @@ import { EnvStatus } from '../components/EnvStatus';
 import { FormScreen } from '../components/FormScreen';
 import { Body, Button, FilterChip, Heading, PhoneField, Text, ToggleRow } from '../components/ui';
 import { PaymentControls } from '../components/payments/PaymentControls';
+import { DoorControls } from '../components/tickets/DoorControls';
 import {
   LiveVerificationControls,
   VerificationControls,
@@ -658,6 +659,10 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
 
       <InPart title="Payments">
         <PaymentControls />
+      </InPart>
+
+      <InPart title="Your ticket">
+        <DoorControls />
       </InPart>
 
       <Part title="Messages and notifications">

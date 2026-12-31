@@ -82,8 +82,8 @@ export function DoorScanner({
   now: number;
   /** How many are here, of how many. Null until it is known. */
   count: DoorCount | null;
-  /** Boards: the camera not allowed yet, or refused for good. */
-  camera?: false | 'ask' | 'refused';
+  /** Boards: the camera not allowed yet, refused for good, or the frame drawn on a phone that has none. */
+  camera?: false | 'ask' | 'refused' | 'drawn';
   /** The tickets to scan without a second phone. On the simulated world only. */
   codes?: TicketCodes;
   /** Boards: one of `codes` by its label, as if the camera had read it. */
@@ -101,7 +101,7 @@ export function DoorScanner({
   const { answer, busy, turn } = reading;
   const online = useOnline();
   const inFront = useInFront();
-  const phone = useCodeCamera(camera);
+  const phone = useCodeCamera(camera === 'drawn' ? false : camera);
   const [torch, setTorch] = useState(false);
   const { measure, line } = useFootLine();
   const { frame, over } = useFrame();
@@ -178,7 +178,8 @@ export function DoorScanner({
 
   const running = phone.state === 'running' && inFront;
   // A picked ticket stands in for the camera, so what it leads to is drawn as with one.
-  const framed = phone.state === 'running' || (codes !== undefined && turn > 0);
+  const standsIn = codes !== undefined && (turn > 0 || camera === 'drawn');
+  const framed = phone.state === 'running' || standsIn;
   /** Over the camera's picture, so that words can be read in any light. */
   const shade = running ? styles.shade : null;
   const simulate = codes ? (
@@ -196,7 +197,7 @@ export function DoorScanner({
     );
   } else if (busy) {
     under = <Checking />;
-  } else if (phone.state === 'running') {
+  } else if (framed) {
     under = (
       <View style={styles.words}>
         <Text variant="code" style={styles.centred} maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE}>

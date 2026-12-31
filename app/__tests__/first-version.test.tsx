@@ -80,6 +80,7 @@ const realApp = {
 const OPEN = [
   '(tabs)/communities/[id]/index',
   '(tabs)/communities/index',
+  '(tabs)/communities/most-visited',
   '(tabs)/explore/cafe/[id]',
   '(tabs)/explore/index',
   '(tabs)/explore/list',
@@ -102,6 +103,7 @@ const OPEN = [
   'communities/request',
   'communities/submit',
   'communities/submitted',
+  'communities/ticket/[id]',
   'counter',
   'counter-setup',
   'f/[code]',

@@ -16,6 +16,7 @@ import { skipAhead } from '../src/data/sim/actions';
 import { setConnection } from '../src/data/sim/connection';
 import { doorCodes } from '../src/data/sim/scans';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
+import { OUT_OF_SIGHT_MS } from '../src/lib/codeForm';
 import { haptics } from '../src/lib/haptics';
 import { lahoreMoment } from '../src/lib/lahore';
 import { find, layOut, type Json } from '../testing/layout';
@@ -44,6 +45,10 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
+
+const { __setPermission: setPermission } = jest.requireMock('expo-camera') as {
+  __setPermission: (next?: { granted: boolean; canAskAgain: boolean }) => void;
+};
 
 const EVENT = 'margin-notes';
 const HOUR = 3_600_000;
@@ -88,6 +93,20 @@ const ticket = async (label: string) => {
   });
   return payload;
 };
+/** The scanner measures how long a code was out of sight: by this clock, not by how busy the machine is. */
+const phoneNow = performance.now;
+const holdClock = () => {
+  let at = 1_000_000;
+  performance.now = () => at;
+  return (ms: number) => {
+    at += ms;
+  };
+};
+afterEach(() => {
+  performance.now = phoneNow;
+  setPermission();
+});
+
 const see = async (payload: string) => {
   await fireEvent(screen.getByTestId('door-camera'), 'barcodeScanned', { data: payload });
   await wait();
@@ -105,6 +124,7 @@ const changeEvent = (edit: object) =>
 
 describe('the scanner (11.4 to 11.6)', () => {
   it('lets one guest in after the other without a tap, and reads each code once', async () => {
+    const pass = holdClock();
     await show('11.4 The scanner', ScanScreen);
     expect(screen.getByTestId('door-count')).toHaveTextContent('9 of 14 here');
     expect(screen.getByText('Point at their ticket')).toBeOnTheScreen();
@@ -119,7 +139,9 @@ describe('the scanner (11.4 to 11.6)', () => {
     expect(said()).toEqual([`${first} is in. 10 of 14 here`]);
 
     // Still held up to the camera.
+    pass(60);
     await see(one);
+    pass(60);
     await see(one);
     expect(haptics.success).toHaveBeenCalledTimes(1);
     expect(haptics.warning).not.toHaveBeenCalled();
@@ -128,6 +150,20 @@ describe('the scanner (11.4 to 11.6)', () => {
     expect(answer()).toHaveTextContent(`${second} is in`);
     expect(screen.getByTestId('door-count')).toHaveTextContent('11 of 14 here');
     expect(haptics.success).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    [OUT_OF_SIGHT_MS - 1, 'the same showing', 0],
+    [OUT_OF_SIGHT_MS, 'shown again', 1],
+  ])('a ticket out of sight for %s ms is %s', async (gap, _, warnings) => {
+    const pass = holdClock();
+    await show('11.4 The scanner', ScanScreen);
+    const one = await ticket('Ayesha Rana');
+    await see(one);
+    pass(gap);
+    await see(one);
+    expect(haptics.success).toHaveBeenCalledTimes(1);
+    expect(haptics.warning).toHaveBeenCalledTimes(warnings);
   });
 
   it.each([
@@ -209,6 +245,25 @@ describe('what stands in the way of scanning (11.3)', () => {
     expect(screen.queryByTestId('door-camera')).toBeNull();
     await tap('door-allow');
     expect(screen.getByTestId('door-camera')).toBeOnTheScreen();
+  });
+
+  it('a phone without a camera: the frame is drawn for its board only, and a picked ticket is read', async () => {
+    setPermission({ granted: false, canAskAgain: true });
+    await show('11.4 The scanner', ScanScreen);
+    expect(screen.getByTestId('door-allow')).toBeOnTheScreen();
+    expect(screen.queryByText('Point at their ticket')).toBeNull();
+    await screen.unmount();
+
+    await show('11.4 The scanner, a phone without a camera', ScanScreen);
+    expect(screen.getByTestId('door-frame', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('Point at their ticket')).toBeOnTheScreen();
+    expect(screen.queryByTestId('door-no-camera')).toBeNull();
+    expect(screen.queryByTestId('door-camera')).toBeNull();
+    await screen.unmount();
+
+    await show('11.5 A good scan', ScanScreen);
+    expect(answer()).toHaveTextContent(/ is in$/);
+    expect(screen.queryByTestId('door-no-camera')).toBeNull();
   });
 
   it('refused for good: to the settings of the phone', async () => {
@@ -431,6 +486,7 @@ describe('until when, in Lahore’s own days', () => {
 describe('on a phone of 360 by 640, also with the largest text', () => {
   const SCANNER = [
     '11.4 The scanner',
+    '11.4 The scanner, a phone without a camera',
     '11.5 A good scan',
     '11.6 The scanner, already used',
     '11.6 The scanner, payment not confirmed',

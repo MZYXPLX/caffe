@@ -214,6 +214,7 @@ describe('the screens there are', () => {
         onWriteReview={none}
         onTurnOnLocation={none}
         onEvent={none}
+        onTicket={none}
         onIsYours={onIsYours}
       />,
     );

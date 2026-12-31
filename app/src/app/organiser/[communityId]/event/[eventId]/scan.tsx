@@ -20,8 +20,8 @@ const HAS_DOOR = ['confirmed', 'cancelled', 'done'];
 export default function ScanTicketsScreen() {
   const { view, loaded, now, params, go, eventPage } = useOrganiserRoute<{
     eventId: string;
-    /** Boards: the camera not allowed yet, or refused for good. */
-    camera?: 'ask' | 'refused';
+    /** Boards: the camera not allowed yet, refused for good, or the frame drawn on a phone that has none. */
+    camera?: 'ask' | 'refused' | 'drawn';
     /** Boards: a ticket by its label, as if the camera had read it. */
     read?: string;
   }>();
