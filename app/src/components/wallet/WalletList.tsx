@@ -18,7 +18,16 @@ import { BlockTop } from '../map/BlockTop';
 import { WalletOutline } from '../outlines/wallet';
 import { ScreenScroll } from '../ScreenScroll';
 import { MyCodeButton, ReadFailed, SavedLine, useOffline } from '../states';
-import { Arrive, Body, Heading, MiniPunchRow, spokenCount, Text } from '../ui';
+import {
+  Arrive,
+  Body,
+  Heading,
+  MiniPunchRow,
+  PartsText,
+  spokenCount,
+  Text,
+  useWholeParts,
+} from '../ui';
 import { SignInForCards, useSignedOut } from './NoCard';
 import { ActionBar, BackArrow } from './parts';
 import { CardRow, RewardRow, rewardState, whereText } from './rows';
@@ -178,6 +187,7 @@ function FirstReward({
   const state = rewardState(one, now, savedAt);
   const where = whereText(card);
   const title = rewardTitle(reward, card.brand);
+  const whole = useWholeParts('small');
   return (
     <HomeScene
       key={reward.id}
@@ -193,9 +203,9 @@ function FirstReward({
     >
       <Text variant="small" tabular style={styles.centred}>
         <Text variant="small" weight="semibold" color={state.color} testID="wallet-first-state">
-          {state.text}
+          {whole(state.text)}
         </Text>
-        {where ? ` · ${where}` : ''}
+        {where ? ` · ${whole(where)}` : ''}
       </Text>
     </HomeScene>
   );
@@ -205,6 +215,7 @@ function FirstCard({ card, onPress }: { card: PlacedCard; onPress: () => void })
   const { brand, punches, slots } = card;
   const where = whereText(card);
   const area = brandAreas(brand);
+  const whole = useWholeParts('small');
   return (
     <HomeScene
       key={brand.id}
@@ -219,14 +230,14 @@ function FirstCard({ card, onPress }: { card: PlacedCard; onPress: () => void })
     >
       <Text variant="small" tabular style={styles.centred}>
         <Text variant="small" weight="semibold" color="pink">
-          {rewardLine(punches, slots)}
+          {whole(rewardLine(punches, slots))}
         </Text>
-        {where ? ` · ${where}` : ''}
+        {where ? ` · ${whole(where)}` : ''}
       </Text>
       <MiniPunchRow punches={punches} slots={slots} />
-      <Text variant="small" color="textMuted" tabular style={styles.centred}>
+      <PartsText variant="small" color="textMuted" tabular style={styles.centred}>
         {[cardRule(card), area].filter(Boolean).join(' · ')}
-      </Text>
+      </PartsText>
     </HomeScene>
   );
 }

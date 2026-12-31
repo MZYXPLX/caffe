@@ -444,6 +444,16 @@ describe('All punch cards (10.1, 10.2, 10.6)', () => {
     expect(mockRouter.push).toHaveBeenLastCalledWith('/wallet/grove-coffee');
   });
 
+  it('breaks a line of parts between them, never inside "6 min walk"', async () => {
+    await show(WalletScreen, {}, '10.1 Wallet, all punch cards');
+    const as = { normalizer: (text: string) => text };
+    const first = within(screen.getByTestId('wallet-first-reward'));
+    expect(first.getByText(/ · \d+\u00a0min\u00a0walk$/, as)).toBeTruthy();
+    expect(
+      screen.getAllByText(/^6\u00a0=\u00a01\u00a0free\u00a0drink · Gulberg\u00a0III$/, as),
+    ).toBeTruthy();
+  });
+
   it('with no reward, stands the card closest to one on the street, and does not say it twice', async () => {
     await show(WalletScreen, {}, '10.1 Wallet, no reward: the card closest to one');
     expect(screen.queryByTestId('wallet-first-reward')).toBeNull();

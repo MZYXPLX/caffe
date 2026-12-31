@@ -15,7 +15,7 @@ import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
 import { fadedAtTop } from '../map/streets/fade';
 import { sheetMap } from '../map/streets/sheetMap';
 import type { StreetScene } from '../map/streets/types';
-import { CommunityMark, Icon, PressableScale, Text } from '../ui';
+import { CommunityMark, Icon, PressableScale, Text, useWholeParts } from '../ui';
 
 /** The street of board 3.11, where the café in focus stands. */
 const STREET = { width: 390, ground: { x: 147, y: 242 } };
@@ -276,7 +276,8 @@ export function HomeScene({
 
 /** The small line under a scene's title; `pink` is said first, in the colour of rewards. */
 export function SceneLine({ parts, pink }: { parts: (string | null)[]; pink?: string }) {
-  const rest = parts.filter(Boolean).join(' · ');
+  const whole = useWholeParts('small');
+  const rest = whole(parts.filter(Boolean).join(' · '));
   return (
     <Text variant="small" tabular style={styles.centre} testID="home-scene-line">
       {pink ? (
