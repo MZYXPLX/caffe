@@ -4,7 +4,7 @@ Piece 5a (`docs/LAUNCH-FLOWS.md`, flow 15). Migrations `20270126100000_post_even
 
 **May hold an event:** every active café (`status = 'live'`). **Is asked:** a café with a punch card (`has_card`). It has 48 hours, or until the start if that is sooner. At a café without a card nobody is asked: the event is confirmed in the same transaction and has no row in `event_requests`.
 
-**Hours** stop an event only when they are the café's own. "Not confirmed" (`hours_confirmed` false in `explore_cafes`: no time on any day) stops nothing.
+**Hours** stop an event only when they are the café's own. "Not confirmed" (`hours_confirmed` false in `explore_cafes`: no time on any day) stops nothing. Hours that touch are one stretch, so at a café open day and night, or until midnight and again from midnight, an event can run past midnight.
 
 ## For the app
 

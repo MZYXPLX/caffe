@@ -43,7 +43,7 @@ Each is listed again in the pull request under "Choices the owner can change".
 - **Two "Not received" answers stop a person** from holding places at paid events (`CF193`), whether both are at one event or at two. An answer that the host later changed to "Received" does not count. The team can lift it, and sees who gave each answer and how often that host says it.
 - **A host can change "Not received" to "Received"**, at any time, because a transfer can arrive late. If the place is gone and there is room before the start, the person gets it back; otherwise a refund is owed. "Received" cannot be changed.
 - **Organisers take no place at their own events**, so there is nothing to pay: `CF225 host` (`events-access.md`, "Hosts"). Who becomes a host gives up the places they hold there and is owed what they paid, whatever the rule says, and a proof that is answered with "Received" later gives them no place but a refund.
-- **Walking in from home is paid in the app.** On an event with a price `walk_in` answers `"status": "held"` with `payment`. Once the proof is sent the person is going, `walk_in` is true and the organisers are told who walks in. They can give the place back until the scan. Somebody who just comes to the door is scanned in if walk-ins are on and there is room, and pays the host there, with no payment in the app: also somebody stopped by two "Not received" answers, because at the door the host sees the money. The barista never handles or sees any of it. Attendance, XP and punches do not change with a price.
+- **Walking in from home is paid in the app.** On an event with a price `walk_in` answers `"status": "held"` with `payment`. Once the proof is sent the person is going, `walk_in` is true and the organisers are told who walks in. They can give the place back until the scan. Somebody who just comes to the door does the same on their phone: there is no other way in, because only a ticket is scanned (`door.md`). When the host has not answered about a payment by then, the guest is in and the scan says so. The barista never handles or sees any of it. Attendance, XP and punches do not change with a price.
 - **A proof is deleted 90 days after the event ends**, and with the account when it is erased. The host's payment details, the host's notes and the record of who read the details go at the same time. While a report on a payment is open, they wait. The amounts, the answers and the refunds stay.
 
 ## Refund rules
@@ -209,7 +209,7 @@ Answer: `200 {"id", "state": "sent"}`, `400` with the database's refusal (`code`
 - `terms` is what a new place gets now, or null for a free event. Somebody who left the community reads only the payments with a proof made to them: `terms` is null and `walk_ins` empty. `payments` has every payment that ever had a proof and every place held now, those waiting for an answer first, then the newest. **A payment with a proof never leaves this list**, whatever happens to the person, the event or the organiser.
 - `person` is null when the person deleted their account: write "Deleted account". `proof` and `old_proof` are then null too, at once, and `proof_at` stays: do not offer the picture. The place, the amount, the answers, the refund and the counts stay. The team still opens the picture once somebody reported the payment. When the account is put back, name and picture are back. After 30 days the picture and the host's notes are deleted for good.
 - `terms.name` and `terms.number` are null when whoever set the details deleted their account. `taking` is false then.
-- `walk_ins`: who was scanned in without a proof, the organisers left out. They pay the host at the door. Somebody who walked in from home and sent a proof is in `payments`, `hold` `walk_in`.
+- `walk_ins`: who came without a proof, the organisers left out: they had a place from before the event got its price. They pay the host at the door. Of somebody the host blocked, or who blocked them, the name is "Guest with a ticket", and `checked_in` is false on a payment (`door.md`). Somebody who walked in from home and sent a proof is in `payments`, `hold` `walk_in`.
 - An organiser reads a proof with a signed link, for payments of their own events only.
 
 ## What happens when something changes
@@ -288,7 +288,8 @@ select a.id, a.phone, a.data -> 'auth.users' -> 0 ->> 'email' as email, a.data -
 
 - The app cannot know whether money moved. Every state is what one side said.
 - A host who answers nothing lets people in from 1 hour before the start with a proof nobody checked. The host sees who that is on the list and at the door.
-- Somebody who holds a place without a proof and comes to the door of a full event is not scanned in: their hold is no place yet. They send the proof, and from 1 hour before the start it is a place at once.
+- Somebody who holds a place without a proof has no ticket: their hold is no place yet. They send the proof, and from 1 hour before the start it is a place at once.
+- "Not received" about somebody a host blocked is only written down once they were scanned, and before that it takes the place: from that answer the host can tell that they are here. The name is on the payment anyway.
 - A stop goes with the account. Somebody who deletes theirs and signs up again starts without one.
 - The rules are all or nothing. A part refund is the host's own text and is not worked out by the app.
 - The method and the number are fixed for a person when their place is held. If the host's account closes in those minutes, the host has to answer by hand.
