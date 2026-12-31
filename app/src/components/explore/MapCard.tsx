@@ -87,16 +87,13 @@ const TONE: Record<Tone, 'pink' | 'cyan' | 'white'> = {
   white: 'white',
 };
 
-/** How tall the card of one event is (5.6), with nothing left out. */
-const EVENT_CARD = 208;
-
 export function MapCard(props: MapCardProps) {
   const { content, maxHeight, onLayout } = props;
   const events =
     content.kind === 'event' || content.kind === 'events' || content.kind === 'noEvents';
-  const large = useLargeText();
-  const tight = events && !large && maxHeight < EVENT_CARD;
   const label = content.kind === 'cafe' ? 'Café in focus' : events ? 'Events' : 'Nothing to show';
+  // With large text the card scrolls instead (5.11).
+  const tight = !useLargeText() && content.kind === 'event' && maxHeight < EVENT_CARD;
   return (
     <View
       testID="map-card"
@@ -110,7 +107,7 @@ export function MapCard(props: MapCardProps) {
         contentContainerStyle={[
           styles.content,
           events ? styles.eventsGap : null,
-          tight ? styles.eventsTight : null,
+          tight ? styles.tight : null,
         ]}
       >
         <Body {...props} tight={tight} />
@@ -418,7 +415,7 @@ function OneEvent({
   cafe: MapCafe;
   event: MapEvent;
   today: Date;
-  /** On a short map: less in it, so that the button stays in view. */
+  /** On a short map: closer, without the bar, and your place where the count stands. */
   tight: boolean;
   onEvent: (event: MapEvent) => void;
 }) {
@@ -426,10 +423,9 @@ function OneEvent({
   const when = `${event.community.kind} · ${eventDay(event, today)} ${eventHours(event)}`;
   const { going, capacity } = event;
   const place = yourPlace(event);
-  // With large text the café is in the title and the way there on the event's page. There, and on a
-  // short map, who has a place reads that in place of the number: the button stays in view.
+  // With large text the café is in the title and the way there on the event's page, and who has a place
+  // reads that in place of the number, so that the button stays in view.
   const large = useLargeText();
-  const less = large || tight;
   // Whoever runs it takes no place at it: they manage it from its page.
   const tab = useCommunitiesTab();
   const hosts =
@@ -451,10 +447,12 @@ function OneEvent({
           </Text>
         </View>
       </Pressable>
-      {less && place ? null : (
+      {large && place ? null : (
         <View style={styles.spread}>
           {going === null ? (
             <NotYet width={110} height={20} />
+          ) : tight && place ? (
+            <EventLine state={place} />
           ) : (
             <Text variant="small" tabular>{`${going} of ${capacity} going`}</Text>
           )}
@@ -489,7 +487,7 @@ function OneEvent({
             </View>
           )}
           {/* Going, or Join the waitlist when it is full (12.7). */}
-          {place ? <EventLine state={place} /> : null}
+          {place && !tight ? <EventLine state={place} /> : null}
           {place || hosts ? (
             <Button
               variant="secondary"
@@ -501,7 +499,7 @@ function OneEvent({
           ) : (
             <EventAction
               state={mapButton(event, going)}
-              compact={tight}
+              size={tight ? 'compact' : 'regular'}
               onPress={() => onEvent(event)}
             />
           )}
@@ -615,9 +613,9 @@ export const styles = StyleSheet.create({
     gap: space[3],
     paddingTop: space[3],
   },
-  eventsTight: {
-    gap: space[2],
-    paddingTop: space[2],
+  tight: {
+    gap: 6,
+    paddingTop: 2,
     paddingBottom: 14,
   },
   cafe: {
@@ -703,6 +701,9 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.text,
   },
 });
+
+/** What an event's card needs as board 5.6 draws it, with a title of two lines or a place of your own. */
+const EVENT_CARD = 236;
 
 /**
  * With large text the card may take up to this much of the map: shorten the map, never the text
