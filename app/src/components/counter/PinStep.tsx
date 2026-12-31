@@ -138,6 +138,9 @@ export function PinStep({
   // Where there is little room, what stands above the pad is whose PIN it is, the dots and what was
   // said: the picture goes, and the owner's other way comes after them.
   const tight = large || !roomy;
+  // With the largest text on a low phone the pad of somebody who is blocked goes, or the reason would
+  // stand under it.
+  const padGoes = noPin || (blocked && large && !roomy);
   const otherWay =
     turnsOff && !stuck ? (
       <Body small color="textMuted" style={styles.hint}>
@@ -158,7 +161,7 @@ export function PinStep({
         // The pad stands at the foot of the screen, in reach of the thumb (15.9), also with the
         // largest text: then the words are above it, and they scroll.
         <>
-          {noPin ? null : (
+          {padGoes ? null : (
             <PinPad
               testID="pin-pad"
               value={pin}
