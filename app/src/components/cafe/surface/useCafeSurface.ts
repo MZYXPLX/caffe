@@ -71,6 +71,9 @@ const ACROSS = 0.6;
 /** Let go slower than a flick, it goes back from this share on. */
 const FAR_ENOUGH = 1 / 3;
 
+/** What a finger wants is decided this much, in points, before the phone gives it the surface. */
+const BEFORE = 1;
+
 type Finger = { x: number; y: number; decided: boolean; from: number; rest: Stop | null };
 const NO_FINGER: Finger = { x: 0, y: 0, decided: true, from: 0, rest: null };
 
@@ -89,7 +92,7 @@ export function useCafeSurface({
   width: number;
   holds: Holds;
   reduceMotion: boolean;
-  /** A finger has taken it from the box: what comes next is needed. */
+  /** A finger has taken hold of it: what may come next is needed. */
   onHeld: () => void;
   /** It came to rest at a stop: by a finger, a tap or `put`. */
   onRest: (stop: Stop) => void;
@@ -224,19 +227,32 @@ export function useCafeSurface({
       const below = holdsAt.value.sheetScrollsBelow;
       return below === null || y < below;
     };
+    /** Under the finger from here on. `rest`: the stop it is taken from; null for one it was stopped on its way to. */
+    const hold = (rest: Stop | null) => {
+      'worklet';
+      const now = surface.value;
+      const from = now.x - pastEnds(now.x, gapsAt.value);
+      finger.set({ ...finger.value, decided: true, from, rest });
+      trace.set([]);
+      scheduleOnRN(held);
+      surface.set(pulled(now, from, 0, gapsAt.value));
+      if (!reduced.value) work.run();
+    };
     return {
       testID: 'cafe-surface-pan',
-      manualActivation: true,
+      activeOffsetY: [-motion.slop, motion.slop] as [number, number],
       onTouchesDown: (event: GestureTouchEvent) => {
         'worklet';
         const touch = event.allTouches[0];
         if (!touch || event.numberOfTouches > 1) return;
         const { x, y } = touch;
-        const moves = surface.value.target !== null;
-        finger.set({ ...NO_FINGER, x, y, decided: moves });
-        // A finger on it while it moves stops it at once.
-        if (moves) GestureStateManager.activate(event.handlerTag);
+        finger.set({ ...NO_FINGER, x, y, decided: false });
+        // A finger on it while it moves stops it at once, before it has gone anywhere.
+        if (surface.value.target !== null) hold(null);
       },
+      // The phone tells of a touch before it decides on it, so what is not for the surface is let go in time: a
+      // page that scrolls, a map that is swiped. (Deciding all of it here, `manualActivation`, took every tap on
+      // the surface away from an iPhone.)
       onTouchesMove: (event: GestureTouchEvent) => {
         'worklet';
         const touch = event.allTouches[0];
@@ -244,26 +260,15 @@ export function useCafeSurface({
         if (!touch || began.decided) return;
         const across = touch.x - began.x;
         const down = touch.y - began.y;
-        if (Math.abs(across) < motion.slop && Math.abs(down) < motion.slop) return;
+        if (Math.max(Math.abs(across), Math.abs(down)) < motion.slop - BEFORE) return;
         finger.set({ ...began, decided: true });
         const along = Math.abs(down) > Math.abs(across);
-        if (along && takes(down < 0, began.y)) GestureStateManager.activate(event.handlerTag);
-        else GestureStateManager.fail(event.handlerTag);
-      },
-      onTouchesUp: (event: GestureTouchEvent) => {
-        'worklet';
-        if (!finger.value.decided) GestureStateManager.fail(event.handlerTag);
+        if (!along || !takes(down < 0, began.y)) GestureStateManager.fail(event.handlerTag);
       },
       onActivate: () => {
         'worklet';
         const now = surface.value;
-        const rest = now.target === null ? now.rest : null;
-        const from = now.x - pastEnds(now.x, gapsAt.value);
-        finger.set({ ...finger.value, decided: true, from, rest });
-        trace.set([]);
-        if (rest === BOX) scheduleOnRN(held);
-        surface.set(pulled(now, from, 0, gapsAt.value));
-        if (!reduced.value) work.run();
+        if (!now.held) hold(now.target === null ? now.rest : null);
       },
       onUpdate: (event: { translationY: number }) => {
         'worklet';

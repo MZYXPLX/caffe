@@ -535,7 +535,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
       if (there || reduceMotion) return surface.go(stop);
       setGoing(stop);
     },
-    [subjectId, surface, reduceMotion],
+    [subjectId, surface, reduceMotion, setReady, setGoing],
   );
   // What it goes to was not there yet: it goes as soon as that is laid out.
   const laidOut = useCallback(
@@ -546,7 +546,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
         surface.go(going);
       }
     },
-    [going, surface],
+    [going, surface, setGoing],
   );
   useEffect(() => {
     if (going === null) return;
@@ -568,7 +568,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
       setToRating(part === 'rating');
       go(PAGE);
     },
-    [go],
+    [go, setToRating],
   );
   // The tab of the map, tapped while a café's page is over it, leads back to its sheet.
   const navigation = useNavigation();
