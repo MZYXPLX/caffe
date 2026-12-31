@@ -34,6 +34,8 @@ import { toGround } from '../src/lib/map/geo';
 import {
   asideAmount,
   asideShift,
+  nameLeft,
+  nameOnTheWay,
   clearOfBanner,
   marksAt,
   namedAmount,
@@ -723,6 +725,26 @@ describe('names near the top of the map', () => {
     expect(asideShift(100, 100, 390, 16)).toBe(0);
     // Never past the map's own edge.
     expect(asideShift(60, 240, 360, 16)).toBe(-44);
+  });
+
+  it('keeps a name with its café while a filter moves it to another column', () => {
+    const [wide, width, edge] = [70, 360, 16];
+    const [from, x] = [66, 294];
+    for (let here = from; here <= x; here += 6) {
+      const { kept, aside } = nameOnTheWay(here, x, wide, width, edge);
+      // Where it shows: drawn over the new column, and the row still stands at the old one.
+      const left = nameLeft(x, wide, width, edge) - x + here + kept + aside;
+      expect(left).toBeGreaterThanOrEqual(edge);
+      expect(left + wide).toBeLessThanOrEqual(width - edge);
+      expect(Math.abs(left + wide / 2 - here)).toBeLessThanOrEqual(
+        Math.abs(asideShift(nameLeft(here, wide, width, edge), wide, width, edge)) + 1,
+      );
+    }
+    // Arrived, nothing is added.
+    expect(nameOnTheWay(x, x, wide, width, edge)).toEqual({
+      kept: 0,
+      aside: asideShift(nameLeft(x, wide, width, edge), wide, width, edge),
+    });
   });
 
   it('bring their café with them where it passes behind the two buttons (5.1)', () => {

@@ -199,12 +199,42 @@ export function asideAmount(top: number, tall: number, buttons: number): number 
 }
 
 /** Where the room for a name ends beside the buttons. */
-export const besideButtons = (width: number) => width - BUTTONS_WIDE - BUTTONS_CLEAR;
+export const besideButtons = (width: number) => {
+  'worklet';
+  return width - BUTTONS_WIDE - BUTTONS_CLEAR;
+};
 
 /** How far left a name goes to stand clear of the buttons, never past the map's own edge. */
 export function asideShift(left: number, wide: number, width: number, edge: number): number {
+  'worklet';
   const over = left + wide - besideButtons(width);
   return over <= 0 ? 0 : -Math.max(0, Math.min(over, left - edge));
+}
+
+/** Where a name begins across the map: over its café, and inside the map's edges. */
+export function nameLeft(x: number, wide: number, width: number, edge: number): number {
+  'worklet';
+  return Math.min(Math.max(x - wide / 2, edge), width - edge - wide);
+}
+
+/**
+ * How far a name stands from where it was drawn, while its café slides from `here` to its new column `x`:
+ * `kept` holds it inside the map's edges on the way, `aside` is how far it goes for the buttons from there.
+ * With the new column's numbers from the start, the name jumped away from its café as a filter went on.
+ */
+export function nameOnTheWay(
+  here: number,
+  x: number,
+  wide: number,
+  width: number,
+  edge: number,
+): { kept: number; aside: number } {
+  'worklet';
+  const left = nameLeft(here, wide, width, edge);
+  return {
+    kept: left - here - (nameLeft(x, wide, width, edge) - x),
+    aside: asideShift(left, wide, width, edge),
+  };
 }
 
 /**

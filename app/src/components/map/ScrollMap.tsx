@@ -55,6 +55,8 @@ import type { Tone } from '../../lib/map/cafes';
 import {
   asideAmount,
   asideShift,
+  nameLeft,
+  nameOnTheWay,
   besideButtons,
   BUTTONS_TALL,
   BUTTONS_WIDE,
@@ -935,16 +937,19 @@ const Row = memo(function Row({
   const { left: marksLeft, rowWidth: marksWide } = marksPlace(row, x, width);
   const ceiling =
     phone < ROOMY_HEIGHT ? marksCeiling(marksLeft + marksWide, width, banner, buttons) : banner;
-  const aside = asideShift(labelLeft(x, label.width, width), label.width, width, EDGE);
+  const wide = label.width;
+  const aside = asideShift(labelLeft(x, wide, width), wide, width, EDGE);
   const beside = useMemo(
     () => besideShift(row, x, width, label, hasButtons),
     [row, x, width, label, hasButtons],
   );
   const tall = label.height;
   const labelAside = useAnimatedStyle(() => {
-    if (aside === 0) return { transform: STILL_X };
+    const now = nameOnTheWay(columnBetween(slot.value, cols), x, wide, width, EDGE);
+    if (now.kept === 0 && now.aside === 0) return { transform: STILL_X };
     const ground = rowGround(front.value, slot.value, pos.value);
-    return { transform: [{ translateX: aside * asideAmount(ground - LABEL_TOP, tall, buttons) }] };
+    const amount = asideAmount(ground - LABEL_TOP, tall, buttons);
+    return { transform: [{ translateX: now.kept + now.aside * amount }] };
   });
   const { people } = row;
   const bubbles = useMemo(() => {
@@ -977,7 +982,10 @@ const Row = memo(function Row({
     const side = rowGround(marksFront.value, slot.value, pos.value);
     const { across, fall } = marksMove(ground, side, ceiling, level);
     if (fall === 0) return { transform: STILL };
-    return { transform: [{ translateX: across * beside.dx }, { translateY: fall }] };
+    // Beside a name that is still on its way to a new column, they go with it.
+    const now = nameOnTheWay(columnBetween(slot.value, cols), x, wide, width, EDGE);
+    const behind = now.kept + (hasButtons ? now.aside - aside : 0);
+    return { transform: [{ translateX: across * (beside.dx + behind) }, { translateY: fall }] };
   });
   // The stem is as long as what is left between the marks and the label.
   const stem = useAnimatedStyle(() => {
@@ -1169,8 +1177,7 @@ const LABEL_GUESS_HEIGHT = 26;
 const labelGuess = (row: MapRow) => row.label.length * 7.4 + 22 + (row.diamond ? 15 : 0);
 
 /** Where a label begins across the map: over its café, and inside the map's edges. */
-const labelLeft = (x: number, wide: number, width: number) =>
-  Math.min(Math.max(x - wide / 2, EDGE), width - EDGE - wide);
+const labelLeft = (x: number, wide: number, width: number) => nameLeft(x, wide, width, EDGE);
 
 /**
  * How far across the name of a row and its marks reach, wherever the name slides for the buttons: the
