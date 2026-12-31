@@ -1,4 +1,4 @@
--- What organisers write (13.2 to 13.4), the community board (11.2), and both in the sample world.
+-- What organisers write (13.2 to 13.4), and in the sample world that with the events of this month and the last.
 -- Every name is invented.
 -- One snapshot for the whole test, as in test 24: the scheduled jobs run in this database too.
 begin isolation level repeatable read;
@@ -56,15 +56,6 @@ $$;
 create function pg_temp.page(n integer, community integer) returns jsonb language sql as $$
   select pg_temp.act(n, format('select public.community_announcements(%L)', pg_temp.id('a1', community)))::jsonb
 $$;
-create function pg_temp.board(n integer, city text, month text default null) returns jsonb language sql as $$
-  select pg_temp.act(n, format('select public.community_board(%L, %L)', city, month))::jsonb
-$$;
--- "1 Name 3/1 Café" for each row: attended / events, and the cafés.
-create function pg_temp.standing(b jsonb) returns text language sql as $$
-  select string_agg(format('%s %s %s/%s %s', r ->> 'rank', r #>> '{community,name}', r ->> 'attended', r ->> 'events',
-           (select string_agg(c, '+') from jsonb_array_elements_text(r -> 'cafes') c)), ', ' order by o)
-    from jsonb_array_elements(b -> 'rows') with ordinality t(r, o)
-$$;
 
 -- Fixtures: 10 and 11 run community 1, 12 runs community 2, 13 is a member of 1, 14 of nothing.
 insert into auth.users (id, phone) select pg_temp.uid(n), '9230028000' || lpad(n::text, 2, '0') from generate_series(1, 29) n;
@@ -87,13 +78,11 @@ insert into public.community_roles (community_id, user_id, role, display_name) v
 insert into public.community_members (community_id, user_id)
 select pg_temp.id('a1', 1), pg_temp.uid(n) from generate_series(10, 11) n union all select pg_temp.id('a1', 1), pg_temp.uid(13)
 union all select pg_temp.id('a1', 2), pg_temp.uid(n) from generate_series(20, 29) n;
--- 1 to 8 are for the board, 6 is on now. 20 is cancelled, 21 has moved, 22 waits for the café, 23 is as it was.
+-- 20 is cancelled, 21 has moved, 22 waits for the café, 23 is as it was.
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status)
 select pg_temp.id('e1', n), pg_temp.id('a1', m), pg_temp.id('c1', c), 'Evening ' || n, now() + d * interval '1 day' - interval '10 minutes',
        now() + d * interval '1 day' + interval '2 hours', 20, status::public.event_status
-  from (values (1, 1, 1, 1, 'confirmed'), (2, 2, 1, 1, 'confirmed'), (3, 3, 1, 1, 'confirmed'), (4, 3, 2, 1, 'confirmed'), (5, 3, 3, 1, 'confirmed'),
-    (6, 4, 1, 0, 'confirmed'), (7, 2, 1, 1, 'confirmed'), (8, 3, 1, 1, 'confirmed'),
-    (20, 1, 1, 2, 'cancelled'), (21, 1, 1, 3, 'confirmed'), (22, 1, 1, 4, 'requested'), (23, 1, 1, 5, 'confirmed')) t(n, m, c, d, status);
+  from (values (20, 1, 1, 2, 'cancelled'), (21, 1, 1, 3, 'confirmed'), (22, 1, 1, 4, 'requested'), (23, 1, 1, 5, 'confirmed')) t(n, m, c, d, status);
 update public.events set walk_ins = true;
 update public.events set cancelled_at = now() - interval '1 minute' where id = pg_temp.id('e1', 20);
 insert into public.event_requests (event_id, kind, cafe_id, starts_at, ends_at, answer_by, status, answered_at)
@@ -103,7 +92,7 @@ select e.id, 'change', e.cafe_id, e.starts_at, e.ends_at, now() + interval '1 da
 -- Who may --------------------------------------------------------------------------
 select is_empty($$
   select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-   where n.nspname = 'public' and p.proname in ('edit_community_page', 'announcement_reach', 'post_announcement', 'delete_announcement', 'community_announcements', 'community_board')
+   where n.nspname = 'public' and p.proname in ('edit_community_page', 'announcement_reach', 'post_announcement', 'delete_announcement', 'community_announcements')
      and (has_function_privilege('anon', p.oid, 'execute') or not has_function_privilege('authenticated', p.oid, 'execute'))
 $$, 'only signed-in people can call any of it');
 select is(pg_temp.post(0, 1, 'Hello'), '42501 signed_out', 'nobody posts signed out');
@@ -189,84 +178,7 @@ select is(pg_temp.due(10, 1), '21 changed', 'an event that moves again has a mes
 update public.events set starts_at = now() - interval '3 hours', ends_at = now() - interval '1 hour' where id = pg_temp.id('e1', 21);
 select is(pg_temp.due(10, 1), null, 'and none once it would have ended');
 
--- The board (11.2) -----------------------------------------------------------------------
-create function pg_temp.came(event integer, person integer, at timestamptz) returns void language sql as $$
-  with v as (
-    insert into public.visits (user_id, cafe_id, staff_id, drinks, method, code_window, event_id, created_at)
-    select pg_temp.uid(person), e.cafe_id, pg_temp.id('f1', 1), 0, 'pass', private.code_window(at), e.id, at
-      from public.events e where e.id = pg_temp.id('e1', event)
-    returning id, user_id, event_id, created_at
-  )
-  insert into public.event_attendance (visit_id, user_id, event_id, created_at) select * from v
-$$;
-select is(pg_temp.act(0, 'select public.community_board(''Boardton'')'), '42501', 'nobody reads the board signed out');
-select is(pg_temp.act(14, 'select public.community_board(''Boardton'', ''December'')'), '22023', 'a month is written YYYY-MM');
-select is(pg_temp.board(14, 'Boardton') - 'starts_at' - 'ends_at',
-  jsonb_build_object('season', pg_temp.month(0), 'city', 'Boardton', 'closed', false, 'rows', '[]'::jsonb), 'a month nobody was scanned in has an empty board');
-select is(pg_temp.board(14, 'Boardton', pg_temp.month(1)), null, 'a month before that has none');
-select is(pg_temp.board(14, 'Nowhere'), null, 'nor has a city without cafés');
-
--- This month 1 and 2 reach three people, 1 first; 3 reaches two over two events, and one in another city.
-select pg_temp.came(e, p, pg_temp.starts(0) + m * interval '1 minute')
-  from (values (1, 1, 0), (1, 2, 1), (1, 3, 30), (2, 4, 5), (2, 5, 6), (2, 6, 40), (3, 8, 10), (4, 9, 50), (5, 14, 20)) t(e, p, m);
--- Last month, to its last second.
-select pg_temp.came(e, p, at) from (values (7, 4, pg_temp.starts(1)), (7, 5, pg_temp.starts(1) + interval '1 day'),
-  (8, 8, pg_temp.starts(0) - interval '1 second')) t(e, p, at);
-
-select is(pg_temp.standing(pg_temp.board(13, 'Boardton')),
-  '1 Alpha Readers 3/1 Host One, 2 Bravo Runners 3/1 Host One, 3 Carom Games 2/2 Host One+Host Two',
-  'most people scanned first, never most members; a tie goes to who got there first');
-select is(pg_temp.standing(pg_temp.board(13, 'Elseton')), '1 Carom Games 1/1 Else One', 'city by city');
-select is((select jsonb_agg(r - 'cafes' - 'events' - 'attended' order by o) from jsonb_array_elements(pg_temp.board(13, 'Boardton') -> 'rows') with ordinality t(r, o) where o < 3),
-  jsonb_build_array(
-    jsonb_build_object('rank', 1, 'community', jsonb_build_object('id', pg_temp.id('a1', 1), 'name', 'Alpha Readers', 'kind', 'Reading circle'), 'yours', true),
-    jsonb_build_object('rank', 2, 'community', jsonb_build_object('id', pg_temp.id('a1', 2), 'name', 'Bravo Runners', 'kind', 'Test circle'), 'yours', false)),
-  'a row has what the list needs, and says which is yours');
-
--- A scan and its undo, at the counter.
-insert into public.devices (id, user_id, platform) values (pg_temp.id('d1', 7), pg_temp.uid(7), 'android');
-insert into private.device_secrets (device_id, totp_secret) values (pg_temp.id('d1', 7), extensions.gen_random_bytes(20));
-insert into public.counter_devices (id, cafe_id) values (pg_temp.id('d2', 1), pg_temp.id('c1', 1));
-insert into private.staff_shifts (token_hash, counter_device_id, cafe_id, cafe_staff_id, started_at, expires_at)
-values (private.secret_digest('tok-28'), pg_temp.id('d2', 1), pg_temp.id('c1', 1), pg_temp.id('f1', 1), now(), now() + interval '12 hours');
-create function pg_temp.scan(step integer) returns jsonb language sql as $$
-  select public.staff_record_visit('tok-28', 'caffe1:' || s.device_id || ':' || private.totp_code(s.totp_secret, private.code_window(now()) + step), 0, pg_temp.id('e1', 6))
-    from private.device_secrets s where s.device_id = pg_temp.id('d1', 7)
-$$;
-create temp table scanned as select pg_temp.scan(0) as r;
-select is(pg_temp.board(7, 'Boardton') #>> '{rows,3,community,name}', 'Delta Drafts', 'a scan puts its community on the board');
-select pg_temp.scan(0);
-select is(pg_temp.board(7, 'Boardton') #>> '{rows,3,attended}', '1', 'the same scan again counts once');
-select is((select public.staff_undo_visit('tok-28', (r ->> 'visit_id')::uuid) ->> 'status' from scanned), 'undone', 'the barista takes it back');
-select is(jsonb_array_length(pg_temp.board(7, 'Boardton') -> 'rows'), 3, 'and it is off the board');
-delete from public.event_attendance where event_id = pg_temp.id('e1', 1) and user_id = pg_temp.uid(3);
-select is(pg_temp.standing(pg_temp.board(13, 'Boardton')),
-  '1 Bravo Runners 3/1 Host One, 2 Alpha Readers 2/1 Host One, 3 Carom Games 2/2 Host One+Host Two', 'without its last one, 1 dates from the one before');
-
--- Closing the month.
-select isnt(private.season_for('Boardton', pg_temp.starts(1)), null, 'last month has a season');
-create temp table running as select pg_temp.board(13, 'Boardton', pg_temp.month(1)) as b;
-select is(pg_temp.standing(b), '1 Bravo Runners 2/1 Host One, 2 Carom Games 1/1 Host One', 'last month''s board, to its last second') from running;
-select is((select count(*) from public.community_season_results r join public.seasons s on s.id = r.season_id where s.city = 'Boardton'), 0::bigint, 'nothing is frozen while it is open');
-select private.close_seasons(pg_temp.starts(0) + interval '1 hour');
-select is(pg_temp.board(13, 'Boardton', pg_temp.month(1)), b || '{"closed": true}', 'closing freezes it as it was') from running;
-select is_empty($$
-  select s.id from public.seasons s
-   where s.closed_at is not null and (select coalesce(sum(r.attended), 0) from public.community_season_results r where r.season_id = s.id) <>
-     (select count(*) from public.event_attendance a join public.visits v on v.id = a.visit_id join public.cafes c on c.id = v.cafe_id
-       where c.city = s.city and a.created_at >= s.starts_at and a.created_at < s.ends_at)
-$$, 'the totals are the attendances');
-delete from public.event_attendance where event_id = pg_temp.id('e1', 7) and user_id = pg_temp.uid(4);
-select private.close_seasons(pg_temp.starts(0) + interval '2 hours');
-select is(pg_temp.board(13, 'Boardton', pg_temp.month(1)), b || '{"closed": true}', 'and nothing moves it after that') from running;
-select is(pg_temp.act(14, 'select count(*) from public.community_season_results'), '0', 'the table itself shows nothing');
-update public.seasons set closed_at = null, people = null, top_xp = null where city = 'Boardton' and starts_at = pg_temp.starts(1);
-select is(pg_temp.standing(pg_temp.board(13, 'Boardton', pg_temp.month(1))), '1 Bravo Runners 1/1 Host One, 2 Carom Games 1/1 Host One', 'opened again it is counted again');
-
 -- The sample world --------------------------------------------------------------------------
--- The seed's months were closed above too; the loader closes them itself.
-delete from public.season_results;
-update public.seasons set closed_at = null, people = null, top_xp = null where closed_at is not null;
 create function pg_temp.snap() returns table (tbl text, line jsonb) language plpgsql as $$
 declare
   t record;
@@ -289,10 +201,10 @@ create temp view wrong_totals as
    where t.user_id is null or l.user_id is null;
 
 select throws_ok(f, '42501', 'this database is not marked as a test database', f || ' refuses without the mark')
-  from unnest(array['select private.sample_announcements()', 'select private.sample_community_board()']) f;
+  from unnest(array['select private.sample_announcements()', 'select private.sample_month_events()']) f;
 insert into private.test_database default values;
 select throws_ok(f, '55000', 'the sample world is not loaded', f || ' refuses before the world is loaded')
-  from unnest(array['select private.sample_announcements()', 'select private.sample_community_board()']) f;
+  from unnest(array['select private.sample_announcements()', 'select private.sample_month_events()']) f;
 
 select private.refresh_cafe_scores();
 create temp table before as select * from pg_temp.snap();
@@ -301,8 +213,8 @@ create temp table loaded as select private.sample_load((
       'area', case when n <= 7 then 'Gulberg' else 'DHA' end)) from generate_series(1, 14) n),
   '[{"name": "Dog Ear Readers", "kind": "book club"}, {"name": "Slow Mile Crew", "kind": "run club"}, {"name": "Table Eight", "kind": "social meetup"},
     {"name": "Second Draft", "kind": "writing group"}, {"name": "Rook and Pawn", "kind": "board games"}]') as made;
-create temp table made as select private.sample_announcements() as posts, private.sample_community_board() as board;
-select diag('posts: ' || posts || ', board: ' || board::text) from made;
+create temp table made as select private.sample_announcements() as posts, private.sample_month_events() as events;
+select diag('posts: ' || posts || ', events: ' || events::text) from made;
 create temp table after as select * from pg_temp.snap();
 
 create temp view posts as select a.* from public.announcements a where a.community_id in (select pg_temp.sample('community'));
@@ -314,22 +226,19 @@ select is_empty($$ select p.id from posts p left join public.community_roles r o
 select ok((select count(*) > 0 from posts p join public.events e on e.id = p.event_id and e.community_id = p.community_id and e.starts_at > now()), 'some about the next event');
 
 select set_config('request.jwt.claims', json_build_object('sub', pg_temp.uid(14), 'role', 'authenticated')::text, true);
-select ok((select jsonb_array_length(public.community_board('Lahore', pg_temp.month(1)) -> 'rows') >= 4), 'last month''s board has communities on it');
-select ok((select jsonb_array_length(public.community_board('Lahore') -> 'rows') >= 4), 'and so has this month''s')
+select ok((select count(*) >= 4 from private.month_guests('Lahore', date_trunc('month', now() at time zone 'Asia/Karachi') at time zone 'Asia/Karachi' - interval '1 minute')), 'last month several communities had guests');
+select ok((select jsonb_array_length(public.most_visited('Lahore') -> 'communities') >= 3), 'and so has this month')
  where extract(day from now() at time zone 'Asia/Karachi') >= 10;
-select is(public.community_board('Lahore', pg_temp.month(1)) -> 'closed', 'true', 'last month is closed');
 select is_empty($$
-  select s.id from public.seasons s
-   where s.city = 'Lahore' and s.closed_at is not null and (select coalesce(sum(r.attended), 0) from public.community_season_results r where r.season_id = s.id) <>
-     (select count(*) from public.event_attendance a join public.visits v on v.id = a.visit_id join public.cafes c on c.id = v.cafe_id
-       where c.city = s.city and a.created_at >= s.starts_at and a.created_at < s.ends_at)
-$$, 'its totals are the attendances');
-select is_empty($$
-  select a.visit_id from public.event_attendance a join public.visits v on v.id = a.visit_id join public.events e on e.id = a.event_id
+  select a.event_id, a.user_id from public.event_attendance a join public.events e on e.id = a.event_id
     left join public.event_rsvps r on r.event_id = a.event_id and r.user_id = a.user_id and r.status = 'going'
-   where a.user_id in (select pg_temp.sample('user')) and (r.user_id is null or r.created_at >= e.starts_at or v.cafe_id <> e.cafe_id or v.event_id <> e.id
-      or v.created_at > now() or v.created_at not between e.starts_at - interval '30 minutes' and e.ends_at)
-$$, 'each attendance is a visit by someone going, at the host café, inside the event''s window');
+    left join public.community_roles h on h.community_id = e.community_id and h.user_id = a.set_by
+   where a.user_id in (select pg_temp.sample('user')) and (r.user_id is null or r.created_at >= e.starts_at or h.user_id is null or a.how <> 'scan'
+      or a.created_at > now() or a.created_at not between e.starts_at - interval '30 minutes' and e.ends_at)
+$$, 'each guest had a place and was scanned by a host, from half an hour before the start to the end');
+select is_empty($$
+  select v.id from public.visits v where v.user_id in (select pg_temp.sample('user')) and (v.drinks = 0 or v.event_id is not null)
+$$, 'a visit is an order, with nothing of an event');
 select is_empty('select e.id from public.events e where public.going_count(e) > e.capacity', 'nobody is over capacity');
 select is_empty('select * from wrong_totals', 'every XP total still equals its ledger, and dates from its last XP');
 select is_empty($$
@@ -340,7 +249,7 @@ select is_empty($$
 $$, 'and the people''s results of closed months follow');
 
 select is(private.sample_announcements(), 0, 'a second call adds no announcement');
-select is(private.sample_community_board(), '{"events": 0, "attended": 0}', 'and no event');
+select is(private.sample_month_events(), '{"events": 0, "attended": 0}', 'and no event');
 select is_empty('(select * from after except all select * from pg_temp.snap()) union all (select * from pg_temp.snap() except all select * from after)', 'and changes nothing');
 select is(private.sample_unload(), '{"kept": {}}', 'unload keeps nothing');
 select is_empty('(select * from before except all select * from pg_temp.snap()) union all (select * from pg_temp.snap() except all select * from before)',

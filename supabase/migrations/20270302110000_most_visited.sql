@@ -16,39 +16,48 @@ as $$
     from (select (p_at at time zone 'Asia/Karachi') - interval '6 hours' as d) t
 $$;
 
--- This month, the community with the most guests first. The month of a guest is the month of the morning they count
--- from. A tie: who got there first. Empty until three communities have guests this month.
-create function public.most_visited(p_city text default 'Lahore')
-returns jsonb
+-- The communities of a city by their guests in the month of p_at, the most first. The month of a guest is the month of
+-- the morning they count from. A tie: who got there first. No community the team has hidden, no cancelled event, no host.
+create function private.month_guests(p_city text, p_at timestamptz)
+returns table (community_id uuid, guests integer, events integer, place integer)
 language sql
 stable
-security definer
 set search_path = ''
 as $$
   with month as (
-    select t.m, t.m at time zone 'Asia/Karachi' as starts
-      from (select date_trunc('month', now() at time zone 'Asia/Karachi') as m) t
-  ), guests as (
+    select date_trunc('month', p_at at time zone 'Asia/Karachi') at time zone 'Asia/Karachi' as starts
+  ), seen as (
     select e.community_id, e.id as event_id, x.counts,
            -- A guest for women only got there on the Monday, so that a tie tells no day either.
            case when e.audience = 'women' then x.counts else greatest(e.ends_at, a.created_at) end as got_there
       from month o
-      join public.events e on e.ends_at > o.starts - interval '9 days' and e.ends_at <= now()
+      -- Marking by hand closes a day after the end, and a Monday is at most a week later.
+      join public.events e on e.ends_at > o.starts - interval '9 days' and e.ends_at <= p_at
       join public.communities m on m.id = e.community_id and m.hidden_at is null
-      join public.cafes c on c.id = e.cafe_id and c.city = coalesce(p_city, 'Lahore')
+      join public.cafes c on c.id = e.cafe_id and c.city = p_city
       join public.event_attendance a on a.event_id = e.id
       cross join lateral (select private.guest_counts_from(greatest(e.ends_at, a.created_at), e.audience = 'women') as counts) x
      where e.status = 'confirmed' and not e.withdrawn
-       and x.counts >= o.starts and x.counts <= now()
+       and x.counts >= o.starts and x.counts <= p_at
        and not exists (select 1 from public.community_roles h
                         where h.community_id = e.community_id and h.user_id = a.user_id and h.created_at <= e.ends_at)
-  ), places as (
-    select g.community_id, count(*)::integer as guests, count(distinct g.event_id)::integer as events,
-           row_number() over (order by count(*) desc, max(g.counts), max(g.got_there), g.community_id) as place
-      from guests g group by g.community_id
   )
+  select s.community_id, count(*)::integer, count(distinct s.event_id)::integer,
+         (row_number() over (order by count(*) desc, max(s.counts), max(s.got_there), s.community_id))::integer
+    from seen s
+   group by s.community_id
+$$;
+
+-- The list of a month so far, all of it: the tab shows the first three. Empty until three communities have guests.
+create function private.most_visited(p_city text, p_at timestamptz)
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+  with places as materialized (select g.* from private.month_guests(p_city, p_at) g)
   select jsonb_build_object(
-    'month', to_char(o.m, 'YYYY-MM'),
+    'month', private.season_month(p_at),
     'communities', case when (select count(*) from places) >= 3 then (
       select jsonb_agg(jsonb_build_object(
                'id', m.id, 'name', m.name, 'kind', m.kind, 'mark', m.mark,
@@ -57,10 +66,20 @@ as $$
                                  where x.community_id = m.id and x.user_id = (select auth.uid()))) order by p.place)
         from places p join public.communities m on m.id = p.community_id
     ) else '[]'::jsonb end)
-    from month o
 $$;
 
-revoke all on function private.guest_counts_from(timestamptz, boolean) from public, anon, authenticated;
+create function public.most_visited(p_city text default 'Lahore')
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select private.most_visited(coalesce(p_city, 'Lahore'), now())
+$$;
+
+revoke all on function private.guest_counts_from(timestamptz, boolean), private.month_guests(text, timestamptz),
+  private.most_visited(text, timestamptz) from public, anon, authenticated;
 revoke all on function public.most_visited(text) from public, anon, authenticated;
 grant execute on function public.most_visited(text) to authenticated, service_role;
 
