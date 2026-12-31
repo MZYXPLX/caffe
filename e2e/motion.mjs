@@ -1,0 +1,210 @@
+// How things move under a finger: `node e2e/motion.mjs [word ...]`, with the emulator up and the app on it
+// (`node e2e/run.mjs --apk <apk> --install-only`). Pictures of a screen at rest cannot show that something
+// stands still under a finger, jumps when it is touched again or ends in the wrong place. Each movement
+// below is played with a finger that keeps its time (device/Finger.java), filmed, and where a finger holds
+// still the places are read from the screen. e2e/.out/motion/ has a film and a list of touches and places of
+// each. README.md, "How things move", says how to read them.
+import { execFileSync, spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { boardLink } from './boards.mjs';
+
+const E2E = path.dirname(fileURLToPath(import.meta.url));
+const OUT = path.join(E2E, '.out', 'motion');
+const WINDOWS = process.platform === 'win32';
+const HOME = process.env.E2E_ANDROID ?? 'C:\\Android';
+const SDK = WINDOWS ? path.join(HOME, 'Sdk') : (process.env.ANDROID_HOME ?? '');
+const JAVA = path.join(WINDOWS ? path.join(HOME, 'jdk-17') : (process.env.JAVA_HOME ?? ''), 'bin');
+const ADB = path.join(SDK, 'platform-tools', WINDOWS ? 'adb.exe' : 'adb');
+const D8 = path.join(SDK, 'build-tools', '35.0.0', 'lib', 'd8.jar');
+const SERIAL = 'emulator-5580';
+const SCHEME = 'caffe';
+const PHONE = '/data/local/tmp';
+
+/** How long a finger holds still where the places are read: one look at the screen takes a second or two. */
+const HOLD = 6000;
+/** One touch every so many milliseconds, about as often as a phone tells of them. */
+const EVERY = 8;
+
+/** [ms, down|move|up, x, y], in points from the middle of the thing. */
+const line = (at, ms, [x1, y1], [x2, y2], down = true) => {
+  const n = Math.max(1, Math.round(ms / EVERY));
+  return Array.from({ length: n + 1 }, (_, i) => [at + (ms * i) / n, down && i === 0 ? 'down' : 'move', x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n]);
+};
+const stroke = (at, ms, from, to) => [...line(at, ms, from, to), [at + ms + EVERY, 'up', ...to]];
+const tap = (at, where = [0, 0]) => [[at, 'down', ...where], [at + 60, 'up', ...where]];
+/** A finger that goes from stop to stop and holds still at each, and only then lets go. */
+const stops = (...points) => {
+  const path = line(0, 300, points[0], points[1]);
+  let at = 300;
+  points.slice(1).forEach((point, i) => {
+    if (i) path.push(...line(at, 300, points[i], point, false));
+    if (i) at += 300;
+    at += HOLD;
+  });
+  return [...path, [at, 'up', ...points.at(-1)]];
+};
+
+const PILE = { board: '7.12 Person page', on: 'pile-Coffee', reads: /^pile-card-photo-/ };
+const OPENED = { ...PILE, first: tap(0), then: 'viewer-photo' };
+/** `reads`: whose places are read while the finger holds still. `first`, then `then` has to be there. */
+const MOVES = {
+  'pile held': { ...PILE, finger: stops([40, 0], [0, 0], [-60, 0], [10, 0]), holds: true },
+  'pile slow swipe': { ...PILE, finger: stroke(0, 900, [60, 0], [-70, 4]) },
+  'pile flick': { ...PILE, finger: stroke(0, 64, [30, 0], [-50, 2]) },
+  'pile three quick swipes': { ...PILE, finger: [...stroke(0, 72, [50, 0], [-50, 0]), ...stroke(200, 72, [50, 0], [-50, 0]), ...stroke(400, 72, [50, 0], [-50, 0])] },
+  'pile short swipe': { ...PILE, finger: [...line(0, 300, [20, 0], [-16, 0]), [420, 'up', -16, 0]] },
+  'pile opens': { ...PILE, finger: tap(0) },
+  'opened held': { ...OPENED, finger: stops([60, 0], [20, 0], [-60, 0]), holds: true },
+  'opened two quick swipes': { ...OPENED, finger: [...stroke(0, 72, [70, 0], [-70, 0]), ...stroke(200, 72, [70, 0], [-70, 0])] },
+  'opened held down': { ...OPENED, reads: /^(pile-card-photo-|viewer-print)/, finger: stops([0, -40], [2, 0], [4, 70]), holds: true },
+  'opened swiped down': { ...OPENED, finger: stroke(0, 500, [0, -20], [6, 170]) },
+};
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const adb = (...rest) =>
+  execFileSync(ADB, ['-s', SERIAL, ...rest], { env: { ...process.env, MSYS_NO_PATHCONV: '1' }, maxBuffer: 64 * 1024 * 1024, timeout: 90_000, stdio: ['ignore', 'pipe', 'pipe'] });
+const shell = (command) => adb('shell', command).toString().trim();
+/** Milliseconds since the phone started: what its touches are timed by too. */
+const uptime = () => Math.round(Number(shell('cat /proc/uptime').split(' ')[0]) * 1000);
+
+/** What is on screen: its id or its words, and its box. */
+function read() {
+  let xml = '';
+  try {
+    shell(`uiautomator dump ${PHONE}/ui.xml`);
+    xml = shell(`cat ${PHONE}/ui.xml`);
+  } catch {
+    return [];
+  }
+  return [...xml.matchAll(/<node [^>]*>/g)].map(([node]) => {
+    const at = (key) => node.match(new RegExp(` ${key}="([^"]*)"`))?.[1] ?? '';
+    const [x1, y1, x2, y2] = at('bounds').match(/-?\d+/g).map(Number);
+    return { id: at('resource-id'), words: at('text') || at('content-desc'), x: (x1 + x2) / 2, y: (y1 + y2) / 2, width: x2 - x1, height: y2 - y1 };
+  });
+}
+async function find(id, tries = 25) {
+  for (let i = 0; i < tries; i += 1) {
+    const node = read().find((one) => one.id === id && one.width > 0 && one.height > 0);
+    if (node) return node;
+    await sleep(800);
+  }
+  throw new Error(`${id} is not on screen`);
+}
+
+function makeFinger() {
+  const dir = path.join(OUT, 'finger');
+  fs.mkdirSync(dir, { recursive: true });
+  const java = (name, ...rest) => execFileSync(path.join(JAVA, WINDOWS ? `${name}.exe` : name), rest, { stdio: 'inherit' });
+  java('javac', '--release', '11', '-d', dir, path.join(E2E, 'device', 'Finger.java'));
+  java('java', '-cp', D8, 'com.android.tools.r8.D8', '--min-api', '28', '--output', path.join(dir, 'finger.jar'), path.join(dir, 'Finger.class'));
+  adb('push', path.join(dir, 'finger.jar'), `${PHONE}/finger.jar`);
+}
+
+/** Runs a finger's path and answers with what it did, each touch with its time. */
+function play(name, finger, centre, dp) {
+  const file = path.join(OUT, `${name}.path`);
+  fs.writeFileSync(file, finger.map(([ms, kind, x, y]) => `${ms.toFixed(1)} ${kind} ${(centre.x + x * dp).toFixed(1)} ${(centre.y + y * dp).toFixed(1)}`).join('\n'));
+  adb('push', file, `${PHONE}/finger.txt`);
+  const child = spawn(ADB, ['-s', SERIAL, 'shell', `CLASSPATH=${PHONE}/finger.jar app_process / Finger ${PHONE}/finger.txt`], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let said = '';
+  child.stdout.on('data', (chunk) => (said += chunk));
+  child.stderr.on('data', (chunk) => (said += chunk));
+  return new Promise((done) =>
+    child.on('close', () => {
+      const touches = said.split('\n').map((one) => one.trim().split(' ')).filter((one) => /^\d+$/.test(one[0]) && one.length === 4);
+      if (touches.length < finger.length) console.log(`   ${touches.length} of ${finger.length} touches: ${said.slice(-400)}`);
+      done(touches.map(([t, kind, x, y]) => ({ t: Number(t), kind, x: Number(x), y: Number(y) })));
+    }),
+  );
+}
+
+async function one(label, move, { width, height, dp, app }) {
+  const name = label.replace(/\W+/g, '-');
+  shell(`am force-stop ${app}`);
+  shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${boardLink(move.board)}" ${app}`);
+  let centre = await find(move.on, 40);
+  await sleep(2500);
+  // Into the middle of the screen, where there is room for a finger on every side.
+  for (let i = 0; i < 6; i += 1) {
+    centre = await find(move.on);
+    const off = centre.y - height * 0.52;
+    if (Math.abs(off) < height * 0.12) break;
+    const by = Math.sign(off) * Math.min(Math.abs(off), height * 0.4);
+    shell(`input swipe 12 ${Math.round(height / 2 + by / 2)} 12 ${Math.round(height / 2 - by / 2)} 900`);
+    await sleep(700);
+  }
+  if (move.first) {
+    await play(`${name}-first`, move.first, centre, dp);
+    centre = await find(move.then);
+    await sleep(700);
+  }
+  const film = `${PHONE}/film.mp4`;
+  const camera = spawn(ADB, ['-s', SERIAL, 'shell', `screenrecord --bugreport --size ${width / 2}x${height / 2} --bit-rate 4000000 --time-limit 60 ${film}`], { stdio: 'ignore' });
+  await sleep(1500);
+  const places = [];
+  let over = false;
+  const touched = play(name, move.finger, centre, dp).then((all) => ((over = true), all));
+  if (move.holds) {
+    while (!over) {
+      const from = uptime();
+      const seen = read().filter(({ id }) => move.reads.test(id));
+      places.push({ from, to: uptime(), seen: seen.map(({ id, x, y, width: w, height: h }) => ({ id, x: x / dp, y: y / dp, width: w / dp, height: h / dp })) });
+      await sleep(50);
+    }
+  }
+  const touches = await touched;
+  await sleep(1500);
+  const after = read().filter(({ id }) => move.reads.test(id)).map(({ id, x, y }) => ({ id, x: x / dp, y: y / dp }));
+  shell('pkill -INT screenrecord || true');
+  await new Promise((done) => camera.on('close', done));
+  adb('pull', film, path.join(OUT, `${name}.mp4`));
+  const start = touches[0]?.t ?? 0;
+  const result = {
+    label,
+    middle: [centre.x / dp, centre.y / dp],
+    touches: touches.map(({ t, kind, x, y }) => [t - start, kind, x / dp, y / dp]),
+    // A look that began and ended while the finger held still.
+    places: places
+      .map(({ from, to, seen }) => {
+        const before = touches.filter(({ t }) => t <= from).at(-1);
+        const next = touches.find(({ t }) => t > from);
+        const still = before && before.kind !== 'up' && next && next.t >= to && from - before.t > 150;
+        return { ms: from - start, finger: still ? [(before.x - touches[0].x) / dp, (before.y - touches[0].y) / dp] : null, seen };
+      })
+      .filter(({ finger }) => finger),
+    after,
+  };
+  fs.writeFileSync(path.join(OUT, `${name}.json`), JSON.stringify(result, null, 1));
+  console.log(`${label}: ${touches.length} touches in ${(touches.at(-1)?.t ?? 0) - start} ms`);
+  for (const { ms, finger, seen } of result.places)
+    console.log(`   ${ms} ms, finger ${finger.map(Math.round).join(', ')}: ${seen.map(({ id, x, y }) => `${id} ${x.toFixed(1)}, ${y.toFixed(1)}`).join('; ')}`);
+  console.log(`   at rest: ${after.map(({ id, x, y }) => `${id} ${x.toFixed(1)}, ${y.toFixed(1)}`).join('; ') || 'gone'}`);
+}
+
+const wanted = process.argv.slice(2).filter((word) => word !== 'all');
+const chosen = Object.entries(MOVES).filter(([label]) => !wanted.length || wanted.some((word) => label.includes(word)));
+if (!chosen.length) throw new Error(`No movement matches ${wanted.join(', ')}. There are: ${Object.keys(MOVES).join(', ')}`);
+fs.mkdirSync(OUT, { recursive: true });
+makeFinger();
+const [width, height] = shell('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).map(Number);
+const dp = Number(shell('wm density').match(/(\d+)\s*$/)[1]) / 160;
+const app = shell(`cat ${PHONE}/e2e-app-id`);
+// A cross under the finger, in the film.
+shell('settings put system pointer_location 1');
+let failed = 0;
+try {
+  for (const [label, move] of chosen) {
+    try {
+      await one(label, move, { width, height, dp, app });
+    } catch (error) {
+      failed += 1;
+      console.log(`${label}: NOT PLAYED ${String(error.message).slice(0, 500)}`);
+    }
+  }
+} finally {
+  shell('settings put system pointer_location 0');
+}
+process.exitCode = failed ? 1 : 0;
