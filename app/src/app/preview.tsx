@@ -621,6 +621,11 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
           value={counter.redeem}
           onValueChange={(redeem) => void setCounter({ redeem })}
         />
+        <ToggleRow
+          label="A host scans a ticket that shows"
+          value={counter.scanTicket ?? false}
+          onValueChange={(scanTicket) => void setCounter({ scanTicket })}
+        />
         <Button
           variant="secondary"
           size="compact"

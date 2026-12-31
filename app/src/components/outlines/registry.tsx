@@ -65,7 +65,6 @@ import { ReportReviewOutline, WriteReviewOutline } from './reviewForms';
 import {
   ChallengeOutline,
   ChallengesOutline,
-  CommunityBoardOutline,
   PastSeasonsOutline,
   PeopleOutline,
   SeasonResultOutline,
@@ -96,7 +95,6 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   '(tabs)/hangouts': { hangouts: () => <HangoutsOutline /> },
   '(tabs)/leaderboard/index': {
     'the leaderboard': () => <PeopleOutline />,
-    'the community board': () => <CommunityBoardOutline />,
     'your challenges': () => <ChallengesOutline />,
   },
   '(tabs)/leaderboard/challenge/[id]': { 'the challenge': () => <ChallengeOutline /> },

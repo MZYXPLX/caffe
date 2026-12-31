@@ -128,9 +128,10 @@ function numbersOf(world: World, id: string, now: number, own: boolean) {
     eventsOf: (communityId: string) =>
       (before.communities[communityId] ?? 0) +
       events.filter((e) => e.communityId === communityId && beenTo.has(e.id)).length,
-    /** The tick, once the first scan counts. */
+    /** The tick, once the first scan counts: at a counter or at the door of an event. */
     scanned:
       before.coffee.visits > 0 ||
+      went.length > 0 ||
       world.loyalty.visits.some(
         (v) => v.userId === id && v.method === 'pass' && !v.undoneAt && past(v.at),
       ),

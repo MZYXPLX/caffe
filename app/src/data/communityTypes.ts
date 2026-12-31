@@ -3,7 +3,6 @@
 // { ok: false, reason } when a rule refuses, with the rule's reason.
 import type {
   CommunitiesTab,
-  CommunityBoard,
   CommunityMark,
   CommunityPage,
   CommunityPhoto,
@@ -11,7 +10,6 @@ import type {
   CommunityRequestInput,
   CommunitySettings,
   EventAudience,
-  EventCheckIn,
   EventPage,
   EventPerk,
   LockedEvent,
@@ -119,10 +117,6 @@ export type CommunitiesSource = {
   marks(): Promise<Record<string, CommunityPhoto> | null>;
   /** The community an invite link opens (6.8, 12.5); null for an unknown code. */
   invite(code: string): Promise<CommunityMark | null>;
-  /** The community board (11.2) of a season, "2026-11", or of the running one. */
-  board(season?: SeasonId): Promise<CommunityBoard | null>;
-  /** What a visit's scan at an event gave (9.4); null when it did not check in. */
-  eventCheckIn(visitId: string): Promise<EventCheckIn | null>;
   join(communityId: string): Promise<CommunityResult>;
   /** To hear of its events without being a member. A member is never a follower as well. */
   follow(communityId: string): Promise<CommunityResult>;
@@ -235,8 +229,6 @@ export const emptyCommunities: CommunitiesSource = {
   reportTarget: no,
   marks: async () => ({}),
   invite: no,
-  board: no,
-  eventCheckIn: no,
   join: refused,
   follow: refused,
   leave: refused,

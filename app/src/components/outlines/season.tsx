@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, space } from '../../theme';
 import { styles as list } from '../season/ChallengeList';
 import { styles as challenge } from '../season/ChallengeView';
-import { COMMUNITIES_LINE, styles as clubs } from '../season/CommunitiesBoard';
 import { styles as parts } from '../season/parts';
 import { boardLayout, styles as people } from '../season/PeopleBoard';
 import { styles as past } from '../season/PastSeasonsView';
@@ -84,59 +83,6 @@ export function PeopleOutline() {
           </View>
         ))}
       </Page>
-    </Outline>
-  );
-}
-
-/** The community board (9.4): the month, then a card for each community. */
-export function CommunityBoardOutline() {
-  const large = useLargeText();
-  const rank = <Line variant="small" width={20} style={clubs.rank} />;
-  const names = (
-    <View style={clubs.names}>
-      <Line variant="small" width="66%" />
-      <Line variant="label" width="84%" />
-    </View>
-  );
-  const count = (
-    <View style={clubs.count}>
-      <Line width={20} />
-      <Line variant="tab" width={46} />
-    </View>
-  );
-  return (
-    <Outline name="the community board" style={{ gap: space[4] }}>
-      <View style={parts.title}>
-        <Line variant="headline" width="74%" large={2} />
-        <Text variant="small" color="textMuted">
-          {COMMUNITIES_LINE}
-        </Text>
-      </View>
-      <View style={clubs.rows}>
-        {[0, 1, 2, 3, 4].map((i) =>
-          large ? (
-            <View key={i} style={[clubs.row, clubs.rowStacked]}>
-              <View style={clubs.top}>
-                {rank}
-                <Mark size="list" />
-                <View style={clubs.fill} />
-                {count}
-              </View>
-              <View>
-                <Line variant="small" width="66%" />
-                <Line variant="label" width="84%" />
-              </View>
-            </View>
-          ) : (
-            <View key={i} style={clubs.row}>
-              {rank}
-              <Mark size="list" />
-              {names}
-              {count}
-            </View>
-          ),
-        )}
-      </View>
     </Outline>
   );
 }

@@ -213,7 +213,6 @@ beforeEach(() => {
     my_events: () => ok([]),
     my_home: () => ok({ area: null, event: null, first_day: true }),
     // One answer, or null. mockRpc gives a list for the rest.
-    event_check_in: () => ok(null),
     my_verification: () => ok({ state: 'approved', verified: true }),
     organiser_events: () => ok([item(), item({ id: WAITING, state: 'requested', pending: 0 })]),
     explore_map: () =>
@@ -357,26 +356,6 @@ describe('the café’s perk', () => {
     await show(ManageEventScreen, { communityId: ROOM, eventId: EVENT });
     expect(screen.getByTestId('manage-event')).toBeOnTheScreen();
     expect(screen.queryByText(/double punch/i)).toBeNull();
-  });
-
-  it('is in what a scan at the event gave', async () => {
-    const event = eventItem(tables, { ...tables.events![0]!, perk: 'double_punch' });
-    const gave = { event, xp: 30, organiser: true, walk_in: false, bonus_punches: 2 };
-    answers.event_check_in = ({ p_visit_id }) => ok(p_visit_id === 'v-1' ? gave : null);
-    expect(await data().eventCheckIn('v-1')).toMatchObject({
-      event: { id: EVENT, community: { name: 'Reading Room' }, cafe: { id: CAFE } },
-      xp: 30,
-      noXp: null,
-      walkIn: false,
-      bonusPunches: 2,
-      perk: 'double_punch',
-    });
-    Object.assign(gave, { xp: 0, bonus_punches: 0 });
-    expect(await data().eventCheckIn('v-1')).toMatchObject({ noXp: 'organiser', bonusPunches: 0 });
-    Object.assign(gave, { organiser: false, walk_in: true });
-    expect(await data().eventCheckIn('v-1')).toMatchObject({ noXp: 'daily_limit', walkIn: true });
-    // An ordinary visit has no attendance.
-    expect(await data().eventCheckIn('v-2')).toBeNull();
   });
 });
 

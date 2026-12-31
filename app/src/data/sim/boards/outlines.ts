@@ -15,7 +15,6 @@ const pair = (name: string, says: string, of: string): OutlinePair => ({ name, s
 const LEADERBOARD_PAIRS: Record<string, OutlinePair[]> = {
   '(tabs)/leaderboard/index': [
     pair('Leaderboard, people', 'the leaderboard', '11.1 Leaderboard, people'),
-    pair('Leaderboard, communities', 'the community board', '11.2 Leaderboard, communities'),
     pair('Challenges', 'your challenges', '11.3 Challenges'),
   ],
   '(tabs)/leaderboard/challenge/[id]': [

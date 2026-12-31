@@ -106,6 +106,14 @@ export type StaffEvent = {
   doubledLeft: number;
 };
 
+/** `tryId` is made for each reading: the same one again gets the first answer again. */
+export type TicketReading = {
+  code: string;
+  tryId: string;
+  /** The guest gave up the place, and the host lets them in. */
+  letIn: boolean;
+};
+
 export type DoorSource = {
   /** Whose tickets the phone keeps: who is signed in, told without internet. */
   me(): Promise<string | null>;
@@ -118,12 +126,9 @@ export type DoorSource = {
   /** Null for somebody who does not run it. */
   door(eventId: string): Promise<Door | null>;
   doorCount(eventId: string): Promise<DoorCount | null>;
-  /**
-   * One reading of the camera. `letIn`: the guest gave up the place and the host lets them in. An
-   * answer that got lost is asked for again by itself.
-   */
-  scan(eventId: string, payload: string, options?: { letIn?: boolean }): Promise<ScanAnswer>;
-  /** Marks somebody with a place, or takes the mark back. */
+  /** One reading of a ticket. Rejects when no answer came: the same reading can then be sent again. */
+  scan(eventId: string, reading: TicketReading): Promise<ScanAnswer>;
+  /** Marks somebody with a place, or takes the mark back. Twice is as once. Rejects as `scan`. */
   mark(eventId: string, key: string, came: boolean): Promise<MarkAnswer>;
   mostVisited(): Promise<MostVisited | null>;
   /** What the host's scanner offers in place of a camera. Only the invented world has any. */

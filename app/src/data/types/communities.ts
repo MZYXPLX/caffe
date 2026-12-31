@@ -308,32 +308,6 @@ export type ReportTarget = {
   community: string;
 };
 
-/** The community board (11.2): by verified attendances this season, never by members. */
-export type CommunityBoard = {
-  /** "December". */
-  season: string;
-  rows: {
-    rank: number;
-    community: CommunityMark;
-    events: number;
-    cafes: string[];
-    attended: number;
-    yours: boolean;
-  }[];
-};
-
-/** What being scanned at an event gave (9.4). */
-export type EventCheckIn = {
-  event: EventCard;
-  /** Event XP: 30, or 0 with why. */
-  xp: number;
-  noXp: 'organiser' | 'staff' | 'daily_limit' | null;
-  walkIn: boolean;
-  /** Extra punches from the café's perk. */
-  bonusPunches: number;
-  perk: EventPerk;
-};
-
 /** An event request the café answers (14.3, 17.1). */
 export type EventRequest = {
   eventId: string;

@@ -149,7 +149,7 @@ function oneCommunity(
     invites: part.invites.filter((i) => i.communityId === MARGIN_NOTES),
     welcome: {},
     reports: [],
-    seasonBefore: {},
+    guestsBefore: {},
   };
 }
 

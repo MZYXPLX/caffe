@@ -4,12 +4,14 @@
 import { useCallback, useContext, useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
+import { codeForm } from '../lib/codeForm';
 import { isOnline } from '../lib/connection';
+import { newRequestId } from '../lib/friends';
 import { OnScreen } from '../lib/onScreen';
 import { clearPictures } from '../lib/pictures';
 import { dataSource } from './active';
 import type { Topic } from './source';
-import type { Door, DoorCount, DoorSource, MostVisited } from './types/door';
+import type { Door, DoorCount, DoorSource, MostVisited, ScanAnswer } from './types/door';
 import { refresh, useData, type Loaded } from './useData';
 
 export const COUNT_MS = 5000;
@@ -34,17 +36,59 @@ const watchCounts = (call: () => void) => {
   return () => void listeners.delete(call);
 };
 
+/** How long to wait before asking again, when no answer came. */
+export const AGAIN_MS = [600, 1500];
+
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/** Asks up to three times. Null when no answer came at all. */
+async function asked<T>(ask: () => Promise<T>): Promise<T | null> {
+  for (const pause of [0, ...AGAIN_MS]) {
+    if (pause) await wait(pause);
+    try {
+      return await ask();
+    } catch {
+      if (!isOnline()) return null;
+    }
+  }
+  return null;
+}
+
+/** Readings whose answer never came: the same code is asked for with the same id when it is read again. */
+const lost = new Map<string, string>();
+
 /** The scanner and the list by hand. What they answer about the count shows wherever it stands. */
-export const doorData = (): Pick<DoorSource, 'scan' | 'mark' | 'simulatedCodes'> => {
+export type DoorData = {
+  /**
+   * One reading of the camera, a ticket or not: a punch card is told from its form and never sent, and
+   * what cannot be a ticket is out of date without asking. `letIn`: the guest gave up the place, and the
+   * host lets them in.
+   */
+  scan(eventId: string, payload: string, options?: { letIn?: boolean }): Promise<ScanAnswer>;
+  mark: DoorSource['mark'];
+  /** What the scanner offers in place of a camera. Only the invented world has any. */
+  simulatedCodes?: DoorSource['simulatedCodes'];
+};
+
+export const doorData = (): DoorData => {
   const { door } = dataSource();
   return {
-    async scan(eventId, payload, options) {
-      const answer = await door.scan(eventId, payload, options);
+    async scan(eventId, payload, { letIn = false } = {}) {
+      const form = codeForm(payload);
+      if (form === 'punchCard') return { kind: 'punchCard' };
+      if (form === 'other') return { kind: 'outOfDate' };
+      const reading = `${eventId} ${payload} ${letIn}`;
+      const tryId = lost.get(reading) ?? newRequestId();
+      lost.set(reading, tryId);
+      const answer = await asked(() => door.scan(eventId, { code: payload, tryId, letIn }));
+      if (!answer) return { kind: 'offline' };
+      lost.delete(reading);
       if (answer.kind === 'in' || answer.kind === 'used') say(eventId, answer);
       return answer;
     },
     async mark(eventId, key, came) {
-      const answer = await door.mark(eventId, key, came);
+      const answer = await asked(() => door.mark(eventId, key, came));
+      if (!answer) return { ok: false, why: 'offline' };
       if (answer.ok) say(eventId, answer);
       return answer;
     },
