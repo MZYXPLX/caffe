@@ -34,7 +34,10 @@ const NAME_LONG: readonly { fontSize: number; lineHeight: number }[] = [
   { fontSize: 36, lineHeight: 42 },
   { fontSize: 33, lineHeight: 39 },
   { fontSize: 30, lineHeight: 36 },
+  { fontSize: 27, lineHeight: 33 },
 ];
+/** A name of three lines, whatever its size. */
+const NAME_LONGEST = { fontSize: 30, lineHeight: 36 };
 /** Large letters need less between their lines: 76/84 on the board. */
 const LARGE_LINE = 1.105;
 /** Every word is laid out a little wider than its letters, in whole pixels. */
@@ -75,7 +78,7 @@ export function nameSize(name: string, room: number, narrow: boolean, tick = 0) 
   const { fontSize, lineHeight } =
     lines(usual.fontSize) === 1
       ? usual
-      : (NAME_LONG.find((size) => lines(size.fontSize) <= 2) ?? NAME_LONG.at(-1)!);
+      : (NAME_LONG.find((size) => lines(size.fontSize) <= 2) ?? NAME_LONGEST);
   const fits = Math.min(fontSize, Math.floor(room / widestOf(words)));
   return { fontSize: fits, lineHeight: Math.ceil((fits * lineHeight) / fontSize) };
 }
@@ -310,7 +313,7 @@ export function BigPrint({
         ]}
       >
         {picture ? (
-          <FramePhoto photo={picture} words="Profile picture" />
+          <FramePhoto keepTop photo={picture} words="Profile picture" />
         ) : (
           // A drawing in place of a photo: it does not grow with the text setting.
           <Text

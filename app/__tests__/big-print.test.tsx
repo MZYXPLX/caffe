@@ -19,13 +19,25 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 }));
 beforeEach(() => Object.assign(mockPhone, USUAL));
 
-type Somebody = { name: string; area?: string | null; tick?: boolean; private?: boolean };
-function Print({ name, area = 'Gulberg', tick = true, private: closed = false }: Somebody) {
+type Somebody = {
+  name: string;
+  area?: string | null;
+  tick?: boolean;
+  private?: boolean;
+  photo?: string | null;
+};
+function Print({
+  name,
+  area = 'Gulberg',
+  tick = true,
+  private: closed = false,
+  photo = null,
+}: Somebody) {
   return (
     <View testID="around">
       <BigPrint
         fit={useBigPrint(name, tick)}
-        picture={{ uri: null }}
+        picture={{ uri: photo }}
         initials="OF"
         name={name}
         tick={tick ? () => {} : undefined}
@@ -138,6 +150,36 @@ describe('what is written on it', () => {
     expect(at('page-picture').height).toBe(340);
   });
 
+  it.each([
+    ['a usual phone', { width: 390, height: 844 }, 30],
+    ['a small phone', { width: 360, height: 640 }, 27],
+  ])(
+    'has a long double name with a long place whole, on two lines, on %s',
+    async (_, phone, size) => {
+      const { at, said } = await lay(
+        { name: 'Muhammad-Abdullah Chaudhry', area: 'DHA Phase 5' },
+        phone,
+      );
+      const [first, last] = [said('Muhammad-\u200bAbdullah'), said('Chaudhry')];
+      expect(sizeOf(last)).toBe(size);
+      // Each word is on a line of its own, the double name not broken at its hyphen, and the tick beside the last.
+      expect(first.height).toBe(size + 6);
+      expect(last.y).toBe(foot(first));
+      expect(end(first)).toBeLessThanOrEqual(end(at('page-picture')));
+      expect(at('page-tick').x).toBeLessThan(end(last));
+      expect(at('page-tick').y).toBeLessThan(foot(last));
+      // What was reckoned before it was laid out is what it is.
+      const fit = fitBigPrint('Muhammad-Abdullah Chaudhry', true, {
+        ...phone,
+        scale: 1,
+        top: 0,
+        bottom: 0,
+      });
+      const under = said('Since Jun 2026').y > said('DHA Phase 5, Lahore').y;
+      expect(at('page-photo').height).toBe(fit.paper + (under ? 24 : 0));
+    },
+  );
+
   it('puts the date under the words of a place that is too long for both', async () => {
     const area = 'Model Town Extension';
     const { at, said } = await lay({ name: 'Omar Farooq', area });
@@ -205,6 +247,16 @@ describe('how it is drawn', () => {
       height: hole.height + 2,
     });
   });
+});
+
+it('keeps the top of a photo that is higher than the frame, so that a head stays whole', async () => {
+  await lay({ name: 'Omar Farooq', photo: 'https://example.test/upright.jpg' });
+  const { contentFit, contentPosition } = screen.getByTestId('photo-picture', {
+    includeHiddenElements: true,
+  }).props;
+  // Across, and in a frame of the photo's own shape, nothing moves.
+  expect(contentFit).toBe('cover');
+  expect(contentPosition).toBe('top center');
 });
 
 describe('its colours', () => {

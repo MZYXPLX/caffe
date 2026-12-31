@@ -33,6 +33,8 @@ export type PictureProps = {
   /** The width of a small round one. Left out: it fills the box it is in. */
   face?: number;
   fit?: 'cover' | 'contain';
+  /** Where the box is lower than the picture, cut it from the bottom: a head at the top stays whole. */
+  keepTop?: boolean;
   /** It cannot be had: show what stands in its place. */
   onGone?: () => void;
   style?: StyleProp<ImageStyle>;
@@ -44,6 +46,7 @@ export function Picture({
   uri,
   face,
   fit = 'cover',
+  keepTop = false,
   onGone,
   style,
   accessibilityLabel,
@@ -74,6 +77,8 @@ export function Picture({
       : { uri: now.address },
     cachePolicy: staysOnPhone(file) ? 'memory-disk' : 'memory',
     contentFit: fit,
+    // Only what does not fit moves: in a box as high as the picture this changes nothing.
+    contentPosition: keepTop ? 'top center' : 'center',
     recyclingKey: key,
     onError: () => void failed(),
     accessibilityIgnoresInvertColors: true,
