@@ -14,7 +14,8 @@ appId: app.thecommotion.staging
 - assertNotVisible: '.*Margin Notes.*'
 - assertNotVisible: '.*[Cc]heck(ed)? in .*'
 - copyTextFrom: {id: scan-card-line}
-- evalScript: ${output.line = maestro.copiedText}
+# The parts of the line are held together with spaces that do not break; a person reads the same words.
+- evalScript: ${output.line = maestro.copiedText.replace(/\u00a0/g, ' ')}
 - evalScript: ${output.card = output.line.match(/Juniper card ([0-9]+) of ([0-9]+)/)}
 - evalScript: ${output.before = Number(output.card[1])}
 - evalScript: ${output.slots = output.card[2]}

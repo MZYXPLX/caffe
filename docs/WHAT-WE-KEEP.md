@@ -47,6 +47,7 @@ No face template is made. On an Android phone Google's ML Kit finds the face, on
 | Each scan: café, time, drinks, barista | `visits`, `visit_results` | Punches, rewards, visits of the café, the right to review | The person; the barista who scans (name, card, rewards, the last order within an hour); team. A café's owner: totals only | Until deletion; then it stays under an account without a name (point 8) | `staff_scan`, `private.archive_account` |
 | Punches, cards, rewards | `punch_ledger`, `cards`, `rewards` | The punch card | The same | The same | the same |
 | A score from visits, with monthly totals | `xp_ledger`, `season_totals`, `season_results`, `challenge_progress` | Nothing at launch: it is hidden (point 2) | The person, in their copy; team | Until the erase | `private.record_visit_core`, `my_data` |
+| How many visits a café had on a day | `cafe_day_visits` | "Visits in 30 days" and "popular" on the map | Everybody, from 10 visits in 30 days on. It has no person in it | 40 days | `private.delete_old_check_ins` (nightly) |
 | Asked for a punch card at a café | `card_asks` | To tell them when it comes | The person. Café and team: the number | Until deletion | `ask_for_card` |
 | Named a missing café | `missing_cafe_asks` | To add it | Team: the name, and how many asked | Until deletion | `tell_missing_cafe`, `team_missing_cafes` |
 | Words typed in search | Nowhere | | Nobody | Not kept: sent in the body of the call, which no function writes down | `search_cafes`, `app/src/data/live/explore.ts` |

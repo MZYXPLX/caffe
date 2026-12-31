@@ -4,6 +4,7 @@
 import { neededCafes, neededFor, type City } from '../../lib/challengeCafes';
 import type { Database } from '../../lib/database.types';
 import { clock, dayMonth, longDay, monthName } from '../../lib/dates';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { lahoreMoment } from '../../lib/lahore';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import type { DataSource } from '../source';
@@ -204,11 +205,15 @@ type CafeReads = Pick<DataSource, 'explore' | 'rankedCafes' | 'searchCafes' | 'c
  *
  * "Nearest" is of the whole city, so a read of some cafés uses the city as last read, and reads it
  * beside its own only when nothing has yet.
+ *
+ * While challenges are hidden, nothing of this is asked: every map would ask for marks no screen shows,
+ * and a café page opened from a link would read the whole city for them (docs/LOAD.md).
  */
 export function withChallenges<T extends CafeReads>(
   source: T,
   counting: () => Promise<Counting>,
 ): T {
+  if (!LEADERBOARD_SHOWN) return source;
   let lastCity: City | null = null;
   async function wholeCity(): Promise<City> {
     lastCity ??= await source.explore().catch(() => null);
@@ -338,7 +343,9 @@ export function liveChallenges({ client, signedInUser, rows, city }: ChallengeTo
 
     // One section of Home: a failed read leaves it out, and the cards and check-in still show.
     // Just opened, Explore may have asked already for the kinds: one request for both.
-    forHome: (db) => ((kinds.size === 0 && reading) || mine(db)).catch(() => null),
+    // While challenges are hidden, no screen shows them: every Home would ask for nothing.
+    forHome: async (db) =>
+      LEADERBOARD_SHOWN ? ((kinds.size === 0 && reading) || mine(db)).catch(() => null) : null,
 
     async counting() {
       const db = await signedIn();

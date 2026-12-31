@@ -52,9 +52,9 @@ create function pg_temp.agree(n integer) returns text language sql as $$
 $$;
 -- Hangouts, until there are any: who has what to do with whom.
 create table private.test_ties (a uuid, b uuid, tie text, primary key (a, b));
-create or replace function private.hangout_tie(p_viewer uuid, p_person uuid) returns text
+create or replace function private.hangout_tie_of(v private.hangout_viewer, p_person uuid) returns text
   language sql stable security definer set search_path = '' as $$
-  select t.tie from private.test_ties t where t.a = p_viewer and t.b = p_person
+  select t.tie from private.test_ties t where t.a = (v).id and t.b = p_person
 $$;
 
 -- 1 has a full page, 2 and 3 meet 1, 4 does not, 9 is on the team.
