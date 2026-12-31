@@ -162,6 +162,24 @@ describe('the small copy of a profile picture', () => {
     expect(gone).not.toHaveBeenCalled();
   });
 
+  it('is cut where the full one is, so that a head at the top stays whole in both', async () => {
+    answer(7);
+    const placed = () => {
+      const found: string[] = [];
+      JSON.stringify(screen.toJSON(), (key, value) => {
+        if (key === 'contentPosition') found.push(value);
+        return value;
+      });
+      return found;
+    };
+    const view = await render(<Picture keepTop uri={link('p/6/small', 1, PEOPLE)} testID="one" />);
+    await settle();
+    expect(drawn()).toHaveLength(2);
+    expect(placed()).toEqual(['top center', 'top center']);
+    await view.rerender(<Picture uri={link('p/6/small', 1, PEOPLE)} testID="one" />);
+    expect(placed()).toEqual(['center', 'center']);
+  });
+
   it('is drawn as soon as one of the two is, whichever comes', async () => {
     answer(7);
     const seen = jest.fn();
