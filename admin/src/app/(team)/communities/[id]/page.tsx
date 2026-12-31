@@ -216,9 +216,9 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
         ) : (
           <>
             <p className="muted small">
-              It leaves every list, the leaderboard and the map, and its page is no longer
-              available. Its coming events are cancelled, and everybody going is told. Its members
-              and history are kept, and you can show it again.
+              It leaves every list, the ranking and the map, and its page is no longer available.
+              Its coming events are cancelled, and everybody going is told. Its members and history
+              are kept, and you can show it again.
             </p>
             <RowAction
               action={hideCommunity.bind(null, community.id)}

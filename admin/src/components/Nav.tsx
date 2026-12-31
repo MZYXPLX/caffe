@@ -23,6 +23,7 @@ const LINKS = [
   { href: '/reports', label: 'Review reports' },
   { href: '/flags', label: 'Flags' },
   ...(CHALLENGES_SHOWN ? [{ href: '/challenges', label: 'Challenges' }] : []),
+  { href: '/deleted-accounts', label: 'Deleted accounts' },
   { href: '/team', label: 'Team' },
 ];
 
