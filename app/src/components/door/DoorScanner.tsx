@@ -223,7 +223,9 @@ export function DoorScanner({
         ) : (
           <NoCamera phone={phone} />
         )}
-        <View style={[styles.under, shade, { paddingBottom: apart }]}>{under}</View>
+        {under ? (
+          <View style={[styles.under, shade, { paddingBottom: apart }]}>{under}</View>
+        ) : null}
       </ScrollView>
       <View style={[styles.ways, shade, { paddingBottom: insets.bottom + space[4] }]}>
         {line}
@@ -573,8 +575,9 @@ export const styles = StyleSheet.create({
   },
   byHand: { flexShrink: 1, minHeight: SQUARE },
   noCamera: { flexGrow: 1, justifyContent: 'center', gap: space[5] },
-  aboveCamera: { flexGrow: 146 },
-  belowCamera: { flexGrow: 370 },
+  // Where the board has them, with the gaps next to them taken off.
+  aboveCamera: { flexGrow: 126 },
+  belowCamera: { flexGrow: 342 },
   notice: { alignItems: 'center', gap: space[5] },
   tile: {
     width: 72,

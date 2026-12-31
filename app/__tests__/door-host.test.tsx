@@ -524,6 +524,19 @@ describe('as the boards draw it, on a phone of 390 by 844', () => {
     expect(844 - (card.y + card.height)).toBe(96);
   });
 
+  it('the words under the frame and the question for the camera stand where the board has them', async () => {
+    // The board's phone less its status bar (48) and the room under the buttons that is the phone's own (16).
+    Object.assign(mockPhone, { height: 780 });
+    await show('11.4 The scanner', ScanScreen);
+    const words = layOut(find(screen.toJSON() as unknown as Json, 'door-scanner')!, mockPhone).find(
+      (box) => box.node.children?.[0] === 'Point at their ticket',
+    )!;
+    expect(Math.round(words.y) + 48).toBe(556);
+    await screen.unmount();
+    await show('11.3 The scanner, no camera allowed', ScanScreen);
+    expect(Math.round(at('door-allow').y) + 48).toBe(250 + 60 + 20);
+  });
+
   it('a scan has a quiet tick, a mark by hand a white circle', async () => {
     await show('11.7 Marking by hand', MarkScreen);
     const hidden = { includeHiddenElements: true };

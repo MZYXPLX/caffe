@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
     columnGap: space[3],
     backgroundColor: colors.caution,
   },
-  // So that both fit on one line of a phone 360 wide.
+  // In line with the picture above it, as on the board.
   paymentClose: { paddingLeft: space[4], paddingRight: space[4] },
   paymentWords: { flexGrow: 1 },
   proof: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
