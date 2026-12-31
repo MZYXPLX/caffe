@@ -195,7 +195,8 @@ async function runFlow(id, file) {
       to,
       simctl(
         'spawn', id, 'log', 'show', '--last', '5m', '--style', 'compact',
-        '--predicate', `subsystem == "com.facebook.react.log" OR eventMessage CONTAINS "${BUNDLE_ID}"`,
+        '--predicate',
+        `subsystem == "com.facebook.react.log" OR eventMessage CONTAINS "${BUNDLE_ID}" OR eventMessage CONTAINS "digitizer did disappear"`,
       ).slice(-200_000),
     ),
   );
@@ -206,15 +207,43 @@ async function runFlow(id, file) {
   return { name, seconds, passed: false, step };
 }
 
+/**
+ * The simulator's own line when its touch screen goes away for a moment with the finger still down. The
+ * app is told that the touch was cancelled, so a tap does nothing. No real phone does this to a finger.
+ */
+const TOUCH_TAKEN = /^\S+ (\S+) .*TouchEvents\] cancel -- digitizer did disappear/gm;
+
+/** Whether that happened to the last touch of a failed flow: only then is the phone at fault. */
+function touchTaken(dir) {
+  const read = (name) => fs.readFileSync(path.join(dir, name), 'utf8');
+  try {
+    const touches = read('maestro.log').matchAll(/^(\S+) .*: (?:Tap on|Swipe from) .* RUNNING$/gm);
+    const last = [...touches].at(-1)?.[1];
+    return Boolean(last) && [...read('app.log').matchAll(TOUCH_TAKEN)].some(([, at]) => at >= last);
+  } catch {
+    return false;
+  }
+}
+
 async function flows(app, files, before = true) {
   const id = boot(app);
   const results = [];
   for (const file of files) {
-    const result = await runFlow(id, file);
+    let result = await runFlow(id, file);
+    const kept = path.join(FAIL, result.name);
+    if (!result.passed && touchTaken(kept)) {
+      console.log(`      ${result.name}: the phone took the last touch away from the app, running it once more.`);
+      const first = `${kept}-touch-taken`;
+      fs.rmSync(first, { recursive: true, force: true });
+      fs.renameSync(kept, first);
+      const why = `Second try, after the phone took a touch away from the app before: ${result.step}`;
+      result = { ...(await runFlow(id, file)), why };
+    }
     results.push(result);
     console.log(
       `${result.passed ? 'PASS' : 'FAIL'}  ${result.name}  ${result.seconds} s` +
-        (result.passed ? '' : `  at: ${result.step}`),
+        (result.passed ? '' : `  at: ${result.step}`) +
+        (result.why ? `  UNSTEADY: ${result.why}` : ''),
     );
   }
   simctl('delete', id);
@@ -222,8 +251,8 @@ async function flows(app, files, before = true) {
   console.log(`${passed} of ${results.length} passed on the iPhone simulator.`);
   if (process.env.GITHUB_STEP_SUMMARY) {
     const rows = results.map(
-      ({ name, seconds, passed: ok, step = '' }) =>
-        `| ${ok ? 'Pass' : 'Fail'} | ${name} | ${seconds} s | ${step.replaceAll('|', '/')} |`,
+      ({ name, seconds, passed: ok, step = '', why = '' }) =>
+        `| ${ok ? (why ? '**Unsteady**' : 'Pass') : 'Fail'} | ${name} | ${seconds} s | ${`${step} ${why}`.trim().replaceAll('|', '/')} |`,
     );
     fs.appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
