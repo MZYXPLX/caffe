@@ -33,6 +33,8 @@ export const PHOTO_PRINT = { width: 172, height: 212 } as const;
 /** On a low phone, so that the button under it shows. The longest name still has the room it had. */
 export const LOW_PRINT = { width: 164, height: 196 } as const;
 const EDGE = space[3];
+/** The strip under the picture keeps its height: Android writes a name tiny where its line does not fit. */
+const STRIP = PHOTO_PRINT.height - PHOTO_PRINT.width;
 /** A long name is written smaller, down to the size of small text. */
 const LEAST = typeScale.small.fontSize / typeScale.section.fontSize;
 
@@ -66,7 +68,10 @@ export function PhotoPrint({
           </Text>
         )}
       </View>
-      <View style={[styles.name, { marginLeft: -wider, marginRight: covered - wider }]}>
+      <View
+        testID="print-strip"
+        style={[styles.name, { marginLeft: -wider, marginRight: covered - wider }]}
+      >
         <Text
           variant="section"
           color="bg"
@@ -86,12 +91,12 @@ export function PhotoPrint({
 
 const styles = StyleSheet.create({
   paper: { backgroundColor: colors.text, boxShadow: paperShadow },
-  photoPrint: { padding: EDGE },
+  photoPrint: { padding: EDGE, paddingBottom: 0 },
   photo: {
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
     backgroundColor: colors.surfaceInner,
   },
-  name: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  name: { height: STRIP, alignItems: 'center', justifyContent: 'center' },
 });
