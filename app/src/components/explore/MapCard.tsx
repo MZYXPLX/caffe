@@ -437,6 +437,7 @@ function OneEvent({
         accessibilityRole="button"
         accessibilityLabel={`${title}, ${when}`}
         onPress={() => onEvent(event)}
+        hitSlop={space[1]}
         style={styles.eventHead}
       >
         <CommunityMark id={event.community.id} name={event.community.name} size="list" />
@@ -652,7 +653,6 @@ export const styles = StyleSheet.create({
     marginTop: space[1],
   },
   eventHead: {
-    minHeight: tapTarget.regular,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
