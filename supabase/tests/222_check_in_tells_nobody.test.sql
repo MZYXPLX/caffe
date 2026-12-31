@@ -44,7 +44,7 @@ select pg_temp.act_as(null);
 select pg_temp.look('not now');
 select is(pg_temp.told('before', 'not now'), null, 'nobody can tell');
 select is((select string_agg(n.key, ', ' order by n.key) from was w, jsonb_each(pg_temp.tables()) n where n.value is distinct from w.tables -> n.key),
-  'private.cafe_visit_months, private.check_ins', 'it is written down in two tables that nobody reads: no notice, no push and no live message');
+  'private.cafe_day_visits, private.cafe_visit_months, private.check_ins', 'it is written down in three tables that nobody reads: no notice, no push and no live message');
 select matches((select a.answer from answers a where a.at = 'not now' and a.who = 'a friend' and a.name = 'person_page' and a.variant = 11), '"visits": \d+', 'her page was among them, with its numbers');
 select pg_temp.act_as(pg_temp.her());
 select is(public.leave_cafe(), null, 'she leaves');

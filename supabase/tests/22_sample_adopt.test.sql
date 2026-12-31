@@ -7,7 +7,7 @@ create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
 -- As in test 20, without the seasons: a season made for a visit stays until unload. The check-ins per
--- café and month change with every visit, so they are compared with the visits instead.
+-- café and month and the visits per day change with every visit, so they are compared with the visits instead.
 create function pg_temp.snap() returns table (tbl text, line jsonb) language plpgsql as $$
 declare
   t record;
@@ -15,7 +15,7 @@ begin
   for t in
     select n.nspname, c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
      where c.relkind = 'r' and (n.nspname in ('public', 'private') or (n.nspname, c.relname) = ('auth', 'users'))
-       and c.relname not in ('seasons', 'cafe_month_check_ins')
+       and c.relname not in ('seasons', 'cafe_month_check_ins', 'cafe_day_visits')
   loop
     return query execute format('select %L::text, to_jsonb(x) - %L::text from %I.%I x where to_jsonb(x) ->> ''kind'' is distinct from ''season''',
       t.nspname || '.' || t.relname, case when t.relname in ('punch_ledger', 'xp_ledger') then 'id' else '' end,
@@ -23,13 +23,18 @@ begin
   end loop;
 end $$;
 
--- Every café and month whose count is not that of its visits.
+-- Every café and month, and every café and day of the last 30, whose count is not that of its visits.
 create function pg_temp.miscounted() returns bigint language sql as $$
-  select count(*)
+  select (select count(*)
     from (select v.cafe_id, date_trunc('month', v.created_at at time zone 'Asia/Karachi')::date as month, count(*) as n
             from public.visits v where v.undone_at is null group by 1, 2) a
     full join (select k.cafe_id, k.month, sum(k.check_ins) as n from private.cafe_month_check_ins k group by 1, 2) b using (cafe_id, month)
-   where coalesce(a.n, 0) <> coalesce(b.n, 0)
+   where coalesce(a.n, 0) <> coalesce(b.n, 0))
+  + (select count(*)
+    from (select v.cafe_id, private.lahore_date(v.created_at) as day, count(*) as n
+            from public.visits v where v.undone_at is null and v.drinks > 0 group by 1, 2) a
+    full join (select k.cafe_id, k.day, sum(k.visits) as n from private.cafe_day_visits k where k.scanned group by 1, 2) b using (cafe_id, day)
+   where day >= private.lahore_date(now()) - 30 and coalesce(a.n, 0) <> coalesce(b.n, 0))
 $$;
 
 create function pg_temp.load(p_cafes integer default 9) returns jsonb language sql as $$

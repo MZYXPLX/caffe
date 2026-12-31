@@ -47,11 +47,13 @@ declare
 begin
   for t in select n.nspname as s, c.relname as r from pg_class c join pg_namespace n on n.oid = c.relnamespace
             where n.nspname in ('public', 'private', 'auth') and c.relkind = 'r'
-              and c.relname not in ('archived_accounts', 'cafe_month_check_ins') and has_table_privilege(c.oid, 'select') order by 1, 2 loop
+              and c.relname not in ('archived_accounts', 'cafe_month_check_ins', 'cafe_day_visits') and has_table_privilege(c.oid, 'select') order by 1, 2 loop
     return query execute format('select %L::text, to_jsonb(x) from %I.%I x', t.s || '.' || t.r, t.s, t.r);
   end loop;
   return query select 'private.cafe_month_check_ins'::text, jsonb_build_object('cafe', k.cafe_id, 'month', k.month, 'n', sum(k.check_ins))
     from private.cafe_month_check_ins k group by k.cafe_id, k.month having sum(k.check_ins) <> 0;
+  return query select 'private.cafe_day_visits'::text, jsonb_build_object('cafe', k.cafe_id, 'day', k.day, 'scanned', k.scanned, 'n', sum(k.visits))
+    from private.cafe_day_visits k group by k.cafe_id, k.day, k.scanned having sum(k.visits) <> 0;
 end $$;
 -- The tables where a row of one is not in the other, with how many.
 create function pg_temp.missing(p_from text, p_in text) returns text language plpgsql as $$

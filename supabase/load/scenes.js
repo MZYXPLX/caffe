@@ -1,4 +1,4 @@
-// The scenes of the load test. One run plays one: SCENE=rush|tonight|races|open|chat (run.sh).
+// The scenes of the load test. One run plays one: SCENE=rush|tonight|races|open|chat|friday (run.sh).
 import { sleep } from 'k6';
 import { SharedArray } from 'k6/data';
 import exec from 'k6/execution';
@@ -14,6 +14,14 @@ const chats = world('chats');
 const tonight = world('tonight');
 const lastPlaces = world('last_places');
 const requests = world('requests');
+const crowd = world('crowd');
+const cafes = world('cafes');
+const hangoutIds = world('hangouts');
+const chatIds = world('group_chats');
+
+/** Friday evening once is 300 phones and 20 counters. TIMES=2 is twice as many of everything: phones, hangouts, counters. */
+const TIMES = Number(__ENV.TIMES || 1);
+const PHONES = 300 * TIMES;
 
 const guests = 58;
 const once = (run, vus) => ({ executor: 'per-vu-iterations', vus, iterations: 1, maxDuration: '10m', exec: run });
@@ -29,15 +37,24 @@ export const options = {
     races: { races: once('races', 1) },
     open: { open: { executor: 'constant-arrival-rate', rate: 300, timeUnit: '1m', duration: '1m', preAllocatedVUs: 200, exec: 'openTheApp' } },
     chat: { chat: once('chat', 200) },
+    friday: {
+      phones: { executor: 'constant-vus', vus: PHONES, duration: `${MINUTES}m`, gracefulStop: '30s', exec: 'phone' },
+      counters: { executor: 'constant-vus', vus: Math.min(60, 20 * TIMES), duration: `${MINUTES}m`, gracefulStop: '30s', exec: 'fridayCounter' },
+      pushes: { executor: 'constant-vus', vus: 1, duration: `${MINUTES}m`, gracefulStop: '10s', exec: 'pushSender' },
+    },
   }[SCENE],
 };
 
+/** Which one of its scenario this caller is, from 0: the first turn of each says so. */
+let slot = null;
+const place = () => (slot ??= exec.scenario.iterationInTest);
 const at = (seconds) => sleep(Math.max(0, seconds - exec.instance.currentTestRunDuration / 1000));
 
 /** 60 counters, each a scan every 20 seconds, and the phones of the people they scan. */
-export function rush() {
-  const { token, people: queue } = counters[(__VU - 1) % counters.length];
-  if (__ITER === 0) sleep(Math.random() * 20);
+export const rush = () => scanOne(20);
+function scanOne(seconds) {
+  const { token, people: queue } = counters[place() % counters.length];
+  if (__ITER === 0) sleep(Math.random() * seconds);
   const from = Date.now();
   const person = queue[(__ITER + Number(__ENV.FROM || 0)) % queue.length];
   calls.openPass(person);
@@ -53,7 +70,7 @@ export function rush() {
     // One in thirty was a mistake.
     if ((__VU + __ITER) % 30 === 0) calls.ask(calls.rpc('staff_undo_visit', { p_shift_token: token, p_visit_id: visit }));
   }
-  sleep(Math.max(0, 20 - (Date.now() - from) / 1000));
+  sleep(Math.max(0, seconds - (Date.now() - from) / 1000));
 }
 
 /**
@@ -129,7 +146,7 @@ export function races() {
 export function openTheApp() {
   const [id] = people[exec.scenario.iterationInTest % people.length];
   calls.start(id);
-  for (const screen of ['home', 'map', 'wallet', 'communities', 'hangouts', 'leaderboard']) {
+  for (const screen of ['map', 'home', 'wallet', 'communities', 'hangouts']) {
     calls[screen](id);
     sleep(1);
   }
@@ -196,4 +213,157 @@ export function chat() {
     }
     socket.setTimeout(() => socket.close(), 145000);
   });
+}
+
+// Friday evening, 8 to 11 pm (friday.sql puts everybody in place; docs/LOAD.md has every number and why).
+
+/**
+ * The app's own line, open as long as the app is: signals about this person's chats come over it. `steps` are what they do,
+ * as [seconds since the app opened, what]. While one runs the line waits, as short as a request takes.
+ */
+function appOpen(me, seconds, steps, hear) {
+  const topic = `realtime:chat:${me}`;
+  ws.connect(`${API_URL.replace('http', 'ws')}/realtime/v1/websocket?apikey=${ANON_KEY}&vsn=1.0.0`, { tags: { name: 'line' } }, (socket) => {
+    const say = (to, event, payload, ref) => socket.send(JSON.stringify({ topic: to, event, payload, ref, join_ref: ref }));
+    const from = Date.now();
+    let listSoon = false;
+    socket.on('open', () => {
+      say(topic, 'phx_join', { config: { private: true, broadcast: { self: false }, presence: { key: '' }, postgres_changes: [] }, access_token: calls.tokenOf(me) }, '1');
+      socket.setInterval(() => say('phoenix', 'heartbeat', {}, null), 25000);
+    });
+    socket.on('error', (e) => calls.wrong.add(1, { name: `line: ${e.error()}` }));
+    socket.on('message', (text) => {
+      const { event, payload, ref } = JSON.parse(text);
+      if (event === 'phx_reply' && ref === '1') {
+        if (payload.status !== 'ok') calls.wrong.add(1, { name: `own line: ${JSON.stringify(payload.response)}` });
+        else calls.whole.add(Date.now() - from, { name: 'line opens' });
+      }
+      if (event !== 'broadcast') return;
+      calls.counted.add(1, { name: 'signals heard' });
+      const { what } = payload.payload;
+      if (hear) return hear(payload.payload);
+      // A chat they are not looking at: the list of chats is read again, once for all that came together.
+      if ((what === 'messages' || what === 'chat') && !listSoon) {
+        listSoon = true;
+        socket.setTimeout(() => {
+          listSoon = false;
+          calls.ask(calls.rpc('my_chats', {}, me));
+        }, 250);
+      }
+    });
+    const every = (at, seconds_, run) => socket.setTimeout(() => (run(), socket.setInterval(run, seconds_ * 1000)), at * 1000);
+    for (const [at, run, again] of steps) again ? every(at, again, run) : socket.setTimeout(run, Math.max(1, at * 1000));
+    socket.setTimeout(() => socket.close(), seconds * 1000);
+  });
+}
+
+const END = Number(MINUTES) * 60;
+const left = () => END - exec.instance.currentTestRunDuration / 1000;
+/** Each thousand people know each other: 40 hangouts of five are their first 200, the other 800 come after. */
+export function phone() {
+  const [part, own] = [place() % TIMES, Math.floor(place() / TIMES)];
+  const mine = crowd[part];
+  // Everybody opens the app within the first 45 seconds.
+  if (__ITER === 0) sleep((place() / PHONES) * 45);
+  if (left() < 20) return sleep(left());
+  if (own < 120) return inTheChat(mine[(own % 40) * 5 + Math.floor(own / 40)], part * 40 + (own % 40), own < 40);
+  // Two of each five have the app open and not the chat. When they close it, others open it.
+  const k = own - 120 + 180 * __ITER;
+  const person = k < 80 ? mine[(k % 40) * 5 + 3 + Math.floor(k / 40)] : mine[200 + ((k - 80) % 800)];
+  return lookAround(person, k);
+}
+
+/** Three of the five write in the hangout's chat, each a message every 24 seconds. The starter also answers who asks. */
+function inTheChat([id], group, starter) {
+  const [hangout, chat] = [hangoutIds[group], chatIds[group]];
+  let rev = 0;
+  let [typed, listSoon] = [false, false];
+  const change = () => {
+    // The chat is not on screen yet: it is read when it opens.
+    if (!rev) return;
+    const [{ said }] = calls.ask(calls.rpc('chat_changes', { p_chat_id: chat, p_since: rev }, id));
+    if (!said) return;
+    rev = said.chat.rev;
+    const theirs = said.messages.filter((m) => !m.mine);
+    for (const message of theirs) {
+      calls.counted.add(1, { name: 'messages heard' });
+      calls.whole.add(Date.now() - Date.parse(message.at), { name: 'message to screen' });
+    }
+    if (theirs.length) calls.ask(calls.rpc('mark_chat_read', { p_chat_id: chat, p_seq: Math.max(...theirs.map((m) => m.seq)) }, id));
+  };
+  const write = () => {
+    if (typed) {
+      const body = { p_chat_id: chat, p_client_id: globalThis.crypto.randomUUID(), p_text: 'The table by the window, come over' };
+      if (calls.ask(calls.rpc('send_chat_message', body, id))[0].said) calls.counted.add(1, { name: 'messages sent' });
+    } else calls.ask(calls.rpc('chat_typing', { p_chat_id: chat }, id));
+    typed = !typed;
+  };
+  const steps = [
+    [0, () => calls.start(id)],
+    [0.1, () => calls.map(id)],
+    [4, () => {
+      const [{ said }] = calls.ask(calls.rpc('chat_page', { p_chat_id: chat, p_before: null, p_limit: 50 }, id));
+      rev = said ? said.chat.rev : 0;
+    }],
+    [4.2, () => calls.ask(calls.rpc('set_chat_open', { p_chat_id: chat, p_open: true }, id)), 30],
+    [6 + Math.random() * 12, write, 12],
+  ];
+  if (starter) steps.push([10 + Math.random() * 10, () => calls.answerFirst(id, hangout), 20]);
+  appOpen(id, left(), steps, ({ what, chat_id: about }) => {
+    if (about === chat) return what === 'messages' && change();
+    // Another of their chats: the list of chats is read again, as in lookAround.
+    if (!listSoon) calls.ask(calls.rpc('my_chats', {}, id));
+    listSoon = true;
+    return undefined;
+  });
+}
+/** Somebody opens the app for two to four minutes. What they came for goes by turns of ten. */
+function lookAround([id, , , verified], k) {
+  const cafe = () => cafes[Math.floor(Math.random() * cafes.length)];
+  const seconds = Math.min(left() - 3, 120 + Math.random() * 120);
+  let [at, around, hangout] = [null, null, null];
+  const steps = [
+    [0, () => calls.start(id)],
+    [0.1, () => (around = calls.map(id))],
+    // What the next tab shows is read early.
+    [2.5, () => calls.communities(id)],
+    [60, () => calls.near(id), 60],
+  ];
+  const go = (...more) => steps.push(...more);
+  const turn = (k * 7) % 10;
+  if (turn < 3) {
+    // Three in ten say that they are at a café. Of those, the first starts a hangout there if they are verified. Half leave.
+    go([12, () => calls.cafePage(id, cafe())], [18, () => (at = calls.checkIn(id, cafe(), turn < 2))]);
+    if (turn === 0 && verified) {
+      go([28, () => (hangout = at && calls.startHangout(id, at))], [40, () => hangout && calls.answerFirst(id, hangout), 20]);
+    }
+    go([50, () => calls.home(id)]);
+    if (k % 2) go([seconds - 5, () => at && calls.leave(id, at)]);
+  } else if (turn < 5) {
+    // Two in ten look for company, and ask to join the first that is on now and has a place.
+    go([12, () => calls.hangouts(id)]);
+    go([20, () => {
+      const open = ((around && around.hangouts) || []).filter((h) => h.now && h.button && h.button.kind === 'ask');
+      if (open.length) hangout = open[k % open.length].id;
+      if (hangout) calls.askToJoin(id, hangout);
+    }]);
+    go([40, () => hangout && calls.hangoutPage(id, hangout), 20]);
+  } else if (turn < 7) go([10, () => calls.home(id)], [25, () => calls.wallet(id)], [45, () => calls.communities(id)], [70, () => calls.map(id)]);
+  else if (turn < 8) go([10, () => calls.home(id)], [20, () => calls.friends(id)], [40, () => calls.notices(id)]);
+  else if (turn < 9) go([10, () => calls.cafePage(id, cafe())], [30, () => calls.cafePage(id, cafe())], [50, () => calls.cafePage(id, cafe())]);
+  else go([10, () => calls.search(id, 'hon')], [12, () => calls.search(id, 'honey')], [20, () => calls.cafePage(id, cafe())], [40, () => calls.home(id)]);
+  appOpen(id, seconds, steps.filter(([when]) => when < seconds - 1));
+}
+
+/** Twenty counters, each somebody every 30 seconds. */
+export const fridayCounter = () => scanOne(30);
+
+/** The edge function that hands the pushes to Expo, in one row: Expo answers here after a third of a second. */
+export function pushSender() {
+  const [{ said }] = calls.ask(calls.asServer('claim_pushes', { p_limit: 100 }));
+  if (!said || said.pushes.length === 0) return sleep(1);
+  sleep(0.35);
+  calls.ask(calls.asServer('report_pushes', { p_run: said.run, p_results: said.pushes.map(({ id }) => ({ id, result: 'sent', ticket: `load-${id}` })) }));
+  for (const push of said.pushes) calls.counted.add(1, { name: `push: ${push.data.kind}` });
+  return undefined;
 }
