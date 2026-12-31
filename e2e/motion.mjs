@@ -49,6 +49,10 @@ const stops = (...points) => {
 
 const PILE = { board: '7.12 Person page', on: 'pile-Coffee', reads: /^pile-card-photo-/ };
 const OPENED = { ...PILE, first: tap(0), then: 'viewer-photo' };
+const MAP = { board: '5.1 Explore, every café of the city', on: 'map', reads: /^(map-card|explore-filters)$/ };
+const SHEET = { ...MAP, on: 'map-card-cafe', first: tap(0), then: 'cafe-sheet-name', reads: /^cafe-sheet-name$/ };
+const NEAR = { board: '5.18 The list behind the line', on: 'near-list-handle', reads: /^near-list-(handle|title)$/ };
+const flick = (at, from, to) => stroke(at, 64, [0, from], [0, to]);
 /** `reads`: whose places are read while the finger holds still. `first`, then `then` has to be there. */
 const MOVES = {
   'pile held': { ...PILE, finger: stops([40, 0], [0, 0], [-60, 0], [10, 0]), holds: true },
@@ -63,6 +67,21 @@ const MOVES = {
   'pile rests': { ...PILE, finger: [], shots: 1 },
   'pile moves': { ...PILE, finger: [0, 1, 2, 3, 4, 5].flatMap((i) => stroke(i * 700, 500, [70, 0], [-70, 3])), shots: 5 },
   'opened swiped down': { ...OPENED, finger: stroke(0, 500, [0, -20], [6, 170]) },
+  'map slow swipe': { ...MAP, finger: stroke(0, 900, [0, -60], [0, 80]) },
+  'map three quick swipes': { ...MAP, finger: [0, 180, 360].flatMap((at) => flick(at, -50, 50)) },
+  'map turned back': { ...MAP, finger: [...flick(0, -50, 50), ...flick(160, 50, -50)] },
+  'map stretches': { ...MAP, finger: [...line(0, 400, [0, 80], [0, -90]), ...line(900, 200, [0, -90], [0, -20], false), [1110, 'up', 0, -20]] },
+  'map stretch caught': { ...MAP, finger: [...stroke(0, 300, [0, 80], [0, -90]), ...line(400, 500, [0, 80], [0, 20]), [1000, 'up', 0, 20]] },
+  'card swiped up': { ...MAP, on: 'map-card-cafe', finger: flick(0, 10, -70) },
+  'card swiped up slowly': { ...MAP, on: 'map-card-cafe', finger: stroke(0, 700, [0, 10], [0, -60]) },
+  'sheet held': { ...SHEET, finger: stops([0, 0], [0, -60], [0, -160], [0, 50]), holds: true },
+  'sheet flicked up': { ...SHEET, finger: flick(0, 0, -80) },
+  'sheet flicked down': { ...SHEET, finger: flick(0, 0, 80) },
+  'sheet caught': { ...SHEET, finger: [...flick(0, 0, -80), ...line(170, 500, [0, -100], [0, 20]), [900, 'up', 0, 20]] },
+  'list held': { ...NEAR, finger: stops([0, 0], [0, -60], [0, -200], [0, 50]), holds: true },
+  'list flicked up': { ...NEAR, finger: flick(0, 0, -80) },
+  'list flicked down': { ...NEAR, finger: flick(0, 0, 80) },
+  'list caught': { ...NEAR, finger: [...flick(0, 0, -80), ...line(170, 500, [0, -100], [0, 20]), [900, 'up', 0, 20]] },
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
