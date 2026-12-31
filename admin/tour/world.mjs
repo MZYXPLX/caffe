@@ -202,7 +202,7 @@ export async function makeReports(browser) {
          ('large_order', '${GROVE}', '${WHO.danyal}', 'f0000000-0000-4000-8000-000000000002', '{"drinks": 12}'),
          ('same_customer', '${GROVE}', '${WHO.faris}', 'f0000000-0000-4000-8000-000000000003',
           '{"days": 5, "drinks": 9}'),
-         ('check_in_burst', null, '${WHO.kiran}', null, '{"cafes": 4, "hours": 2}')`);
+         ('check_in_burst', null, '${WHO.kiran}', null, '{"cafes": 5, "hours": 2, "days": 1}')`);
 
   sql(`insert into public.cafes (id, has_card, name, location, area, city, address, hours, status, building, paint)
        select '${WALNUT}', false, 'Walnut Corner', location, area, city, 'Example address', hours, 'live', 'kiosk', 'olive'

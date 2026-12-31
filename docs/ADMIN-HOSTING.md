@@ -31,7 +31,7 @@ Ask the PM: "Start the admin on my computer". It opens at `http://localhost:3000
    | `SUPABASE_URL` | `https://<project>.supabase.co` | Supabase, the project, Project Settings, Data API |
    | `SUPABASE_ANON_KEY` | the **publishable** key, `sb_publishable_...` | Supabase, Project Settings, API Keys |
 
-   Nothing else is needed. These two also decide which database the admin works on: take them from the production project. Never use a **secret** key: the admin refuses to start with one.
+   Nothing else is needed. These two also decide which database the admin works on: take them from the production project. Never use a **secret** key: the admin refuses to work with one.
 4. **Deploy.** After two or three minutes the site has an address that ends in `vercel.app`.
 5. **Your own address.** Settings, Domains, add `admin.thecommotion.app`. Vercel shows one line to add where the domain was bought.
 6. **No public previews.** Settings, Deployment Protection: **Vercel Authentication** on, with **Standard Protection**. Then only your Vercel account can open any address but the real one. The repository also tells Vercel to build only what is finished (`admin/vercel.json`), so test versions never get an address.
