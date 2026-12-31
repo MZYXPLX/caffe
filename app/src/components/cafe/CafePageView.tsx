@@ -90,7 +90,7 @@ export function CafePageView({
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const large = useLargeText();
-  // All that stands still at the foot would leave a strip of the page: only the two buttons stay there.
+  // All that stands still at the foot would leave a strip of the page: only the main button stays there.
   const crowded = large && height < ROOMY_HEIGHT;
   const gutter = screenGutter(width);
   const { cafe, clock, position, details } = page;
@@ -99,6 +99,14 @@ export function CafePageView({
     .filter(Boolean)
     .join(' · ');
   const pad = { paddingHorizontal: gutter };
+  const buttons = {
+    cafe,
+    position,
+    actions: cafeActions,
+    here,
+    onCheckIn,
+    onTurnOnLocation: actions.onTurnOnLocation,
+  };
   const still = useReduceMotion() !== false;
 
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -153,6 +161,8 @@ export function CafePageView({
             ) : null}
             <DetailLine icon={Clock} text={todayText(cafe)} testID="cafe-today" />
           </View>
+          {/* As on the sheet, only the main button stays at the foot there: the words need the room. */}
+          {crowded ? <CafeButtons {...buttons} rest /> : null}
           {actions.onCall ? (
             <Button
               variant="secondary"
@@ -255,15 +265,7 @@ export function CafePageView({
       </ScreenScroll>
 
       <View style={[styles.action, pad]}>
-        <CafeButtons
-          cafe={cafe}
-          position={position}
-          actions={cafeActions}
-          here={here}
-          onCheckIn={onCheckIn}
-          onTurnOnLocation={actions.onTurnOnLocation}
-          asks={!crowded}
-        />
+        <CafeButtons {...buttons} one={crowded} asks={!crowded} />
       </View>
       {here.sheets}
     </View>

@@ -173,11 +173,8 @@ describe('Plan a hangout', () => {
 });
 
 describe('on the smallest phone, with the largest text (8.24, 8.25)', () => {
-  const PHONES: [string, Phone, 'row' | 'column'][] = [
-    ['360 wide', { width: 360, height: 640, fontScale: 1 }, 'row'],
-    ['360 wide at 200%', { width: 360, height: 640, fontScale: 2 }, 'column'],
-  ];
-  it.each(PHONES)('keeps both buttons in view: %s', async (_, phone, direction) => {
+  it('keeps both buttons in view: 360 wide', async () => {
+    const phone = { width: 360, height: 640, fontScale: 1 };
     mockPhone = { ...phone, scale: 2 };
     await show('grove-coffee', PAGE);
     const boxes = layOut(screen.toJSON() as unknown as Json, phone);
@@ -190,8 +187,23 @@ describe('on the smallest phone, with the largest text (8.24, 8.25)', () => {
       expect(button.x + button.width).toBeLessThanOrEqual(phone.width);
       expect(button.y + button.height).toBeLessThanOrEqual(phone.height);
     }
-    if (direction === 'row') expect(second.y).toBeCloseTo(main.y);
-    else expect(second.y).toBeGreaterThanOrEqual(main.y + main.height);
+    expect(second.y).toBeCloseTo(main.y);
+    // The one with an icon has more of the row, so that "Show my card" stays on one line (8.26).
+    expect(main.width / second.width).toBeCloseTo(1.25, 1);
+  });
+
+  it('keeps only the main one at the foot at 360 wide with the largest text; the other scrolls (8.6)', async () => {
+    const phone = { width: 360, height: 640, fontScale: 2 };
+    mockPhone = { ...phone, scale: 2 };
+    await show('grove-coffee', PAGE);
+    const boxes = layOut(screen.toJSON() as unknown as Json, phone);
+    const main = boxes.find((one) => one.node.props.testID === 'cafe-main-action')!;
+    expect(main.y + main.height).toBeLessThanOrEqual(phone.height);
+    expect(main.width).toBeGreaterThan(300);
+    expect(screen.getAllByTestId('cafe-second-action')).toHaveLength(1);
+    const page = screen.getByTestId('cafe-page-scroll');
+    expect(within(page).getByTestId('cafe-second-action')).toHaveTextContent('Plan a hangout');
+    expect(within(page).queryByTestId('cafe-main-action')).toBeNull();
   });
 
   it.each<[string, Phone, boolean]>([

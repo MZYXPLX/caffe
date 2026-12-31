@@ -10,7 +10,8 @@ import {
   ScanLine,
   Star,
 } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import type { MapCafe, Place } from '../../data';
 import {
@@ -32,7 +33,7 @@ import {
   routeSpokenLabel,
   useWalkingDirections,
 } from '../../lib/directions';
-import { colors, radii, space, tapTarget, type ColorToken } from '../../theme';
+import { colors, gutter, radii, space, tapTarget, type ColorToken } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import {
   Button,
@@ -89,6 +90,9 @@ const Dot = () => (
   </Text>
 );
 
+/** A phone of 360 px or less (8.26). */
+const useNarrow = () => useWindowDimensions().width <= gutter.narrowMaxWidth;
+
 /**
  * The rating as one line under the name: "4.6 · #2 in Gulberg · 128 reviews". A tap goes to Rating and
  * rank. Under 5 reviews "New · not ranked yet", never a score. `visits` adds the line with how many
@@ -105,6 +109,19 @@ export function RatingLine({
   short?: boolean;
   onPress: () => void;
 }) {
+  const close = useNarrow() ? styles.close : null;
+  // Where a part starts across the line: one that starts no further than the part before it is on the next
+  // line, and then no dot stands loose at the end of this one.
+  const [starts, setStarts] = useState<Record<string, number>>({});
+  const starting = (part: string) => (event: LayoutChangeEvent) => {
+    const { x } = event.nativeEvent.layout;
+    setStarts((was) => (was[part] === x ? was : { ...was, [part]: x }));
+  };
+  const dot = (part: string, next: string) => (
+    <View style={starts[next]! <= starts[part]! ? styles.gone : null} testID={`dot-${part}`}>
+      <Dot />
+    </View>
+  );
   const came = visits ? visitsText(cafe) : null;
   const cameLine = came ? (
     <Text variant="small" color="textMuted" tabular testID="cafe-visits">
@@ -138,24 +155,24 @@ export function RatingLine({
       style={[styles.rating, came ? null : styles.ratingAlone]}
       testID="cafe-rating-line"
     >
-      <View style={styles.ratingRow}>
-        <View style={styles.ratingPart}>
+      <View style={[styles.ratingRow, close]}>
+        <View style={[styles.ratingPart, close]} onLayout={starting('rating')}>
           <Icon icon={Star} size="inline" color="white" fill="white" />
           <Text variant="rating" weight="semibold" color="white" tabular>
             {cafe.rating.toFixed(1)}
           </Text>
-          {rank || !short ? <Dot /> : null}
+          {rank || !short ? dot('rating', rank ? 'rank' : 'reviews') : null}
         </View>
         {rank ? (
-          <View style={styles.ratingPart}>
+          <View style={[styles.ratingPart, close]} onLayout={starting('rank')}>
             <Text weight="semibold" tabular style={styles.words}>
               {rank}
             </Text>
-            {short ? null : <Dot />}
+            {short ? null : dot('rank', 'reviews')}
           </View>
         ) : null}
         {short ? null : (
-          <View style={styles.ratingPart}>
+          <View style={[styles.ratingPart, close]} onLayout={starting('reviews')}>
             <Text variant="small" color="textMuted" tabular>
               {reviewsText(cafe.reviews)}
             </Text>
@@ -202,6 +219,7 @@ export function CafeButtons({
   onCheckIn,
   onTurnOnLocation,
   one = false,
+  rest = false,
   only,
   asks = true,
 }: {
@@ -212,12 +230,15 @@ export function CafeButtons({
   onCheckIn: () => void;
   onTurnOnLocation: () => void;
   one?: boolean;
+  /** The second one alone, where the main one stands apart from it at the foot. */
+  rest?: boolean;
   only?: CafeButton;
   /** Whether the line that turns location on stands over them, or elsewhere on the page. */
   asks?: boolean;
 }) {
   const directions = useWalkingDirections();
   const large = useLargeText();
+  const narrow = useNarrow();
   const checkedIn = here.mine?.cafe.id === cafe.id;
   const hangoutOn = checkedIn && !!here.mine?.hangout;
   const buttons = only ? [only] : cafeButtons(position, cafe, checkedIn, hangoutOn);
@@ -271,10 +292,16 @@ export function CafeButtons({
         icon={icon}
         onPress={onPress}
         testID={i === 0 ? 'cafe-main-action' : 'cafe-second-action'}
-        style={[styles.button, large ? null : styles.half]}
+        style={[
+          styles.button,
+          large ? null : styles.half,
+          // The one with an icon needs more of the row (8.26).
+          narrow && !large ? (icon ? styles.wider : styles.narrow) : null,
+        ]}
       />
     );
   };
+  if (rest) return buttons[1] ? draw(buttons[1], 1) : null;
   const error = directions.failed ? DIRECTIONS_ERROR : actions.planError;
   return (
     <View style={styles.buttons}>
@@ -501,6 +528,13 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
+  // Closer together at 360, so that all of it is on one line (8.26).
+  close: {
+    columnGap: 4,
+  },
+  gone: {
+    opacity: 0,
+  },
   location: {
     minHeight: tapTarget.regular,
     flexDirection: 'row',
@@ -523,6 +557,13 @@ export const styles = StyleSheet.create({
   },
   half: {
     flex: 1,
+  },
+  wider: {
+    flex: 1.25,
+    paddingHorizontal: 0,
+  },
+  narrow: {
+    paddingHorizontal: 0,
   },
   cardSheet: {
     gap: space[2],

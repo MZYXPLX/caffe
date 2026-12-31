@@ -318,6 +318,22 @@ describe('8.6 the full café page', () => {
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/wallet/grove-coffee');
   });
 
+  it('leaves out the dot where that line breaks, so that none stands loose at its end (8.2)', async () => {
+    await renderPage('grove-coffee');
+    const line = within(page().getByTestId('cafe-rating-line'));
+    const starts = async (words: string, x: number) =>
+      fireEvent(line.getByText(words).parent!, 'layout', {
+        nativeEvent: { layout: { x, y: 0, width: 80, height: 26 } },
+      });
+    await starts('4.6', 0);
+    await starts('#2 in Gulberg', 90);
+    await starts('128 reviews', 220);
+    expect(line.getByTestId('dot-rank')).not.toHaveStyle({ opacity: 0 });
+    await starts('128 reviews', 0);
+    expect(line.getByTestId('dot-rank')).toHaveStyle({ opacity: 0 });
+    expect(line.getByTestId('dot-rating')).not.toHaveStyle({ opacity: 0 });
+  });
+
   it('has the rating and who came as one line under the name, which goes to Rating and rank', async () => {
     await renderPage('grove-coffee');
     const line = page().getByTestId('cafe-rating-line');

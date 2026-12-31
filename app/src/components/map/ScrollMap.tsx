@@ -56,6 +56,7 @@ import {
   asideAmount,
   asideShift,
   besideButtons,
+  CAFE_HALF,
   BUTTONS_TALL,
   BUTTONS_WIDE,
   clearOfBanner,
@@ -74,7 +75,8 @@ import {
   MARK,
   MARKS_ABOVE,
   marksAt,
-  marksCeiling,
+  marksFit,
+  MARKS_ROOM_SHORT,
   markStrength,
   namedAmount,
   passesButtons,
@@ -370,6 +372,11 @@ export const ScrollMap = memo(
     const pos = useSharedValue(startPlace);
     const frontAt = useSharedValue(front);
     const marksFrontAt = useSharedValue(marksFront);
+    // On a short phone a mark touches the name of its own café: right on it, or right beside it where the
+    // front row stands too high for that.
+    const short = useWindowDimensions().height < ROOMY_HEIGHT;
+    const beside = short && !marksFit(marksFront, banner) ? 1 : 0;
+    const besideAt = useSharedValue(beside);
     const last = useSharedValue(line.length - 1);
     const target = useSharedValue(startPlace);
     /** The rows are closing up after a filter: the café in focus is known, whatever passes the front. */
@@ -397,6 +404,9 @@ export const ScrollMap = memo(
     useEffect(() => {
       marksFrontAt.set(reduceMotion ? marksFront : withSpring(marksFront, springConfig('camera')));
     }, [marksFront, reduceMotion, marksFrontAt]);
+    useEffect(() => {
+      besideAt.set(reduceMotion ? beside : withSpring(beside, springConfig('camera')));
+    }, [beside, reduceMotion, besideAt]);
 
     // The place in focus is the one nearest the front row. A row lights up when it stands there.
     const focusAt = useDerivedValue(() => {
@@ -703,6 +713,8 @@ export const ScrollMap = memo(
                   pos={pos}
                   front={frontAt}
                   marksFront={marksFrontAt}
+                  marksBeside={besideAt}
+                  short={short}
                   focusAt={focusAt}
                   focus={id === focus}
                   reachable={
@@ -761,6 +773,10 @@ type RowProps = {
   pos: SharedValue<number>;
   front: SharedValue<number>;
   marksFront: SharedValue<number>;
+  /** 1 while the marks of the front row stand beside its name, on a short phone. */
+  marksBeside: SharedValue<number>;
+  /** A short phone: the marks touch the name. */
+  short: boolean;
   /** The place in focus. */
   focusAt: SharedValue<number>;
   focus: boolean;
@@ -796,6 +812,8 @@ const Row = memo(function Row({
   pos,
   front,
   marksFront,
+  marksBeside,
+  short,
   focusAt,
   focus,
   reachable,
@@ -904,37 +922,38 @@ const Row = memo(function Row({
   });
   // With no room above the label, near the top of the map, the marks come down their stem and then slide
   // beside the label (5.7), a clear gap from it as drawn. A name that would sit under the search or list button
-  // moves to the left (5.1), and its marks go with it.
+  // moves to the left (5.1), and its marks go with it. On a short phone, where a café in front stands that high,
+  // the name and the marks on it slide as one, and beside it they touch it: they would look like another café's.
   const [measured, setLabelSize] = useState<LabelSize | null>(null);
   const label = useMemo(
     () => measured ?? { width: labelGuess(row), height: LABEL_GUESS_HEIGHT },
     [measured, row],
   );
   const hasButtons = buttons >= 0;
-  const { fontScale, height: phone } = useWindowDimensions();
-  const { left: marksLeft, rowWidth: marksWide } = marksPlace(row, x, width);
-  const ceiling =
-    phone < ROOMY_HEIGHT ? marksCeiling(marksLeft + marksWide, width, banner, buttons) : banner;
-  const aside = asideShift(labelLeft(x, label.width, width), label.width, width, EDGE);
+  const { fontScale } = useWindowDimensions();
+  const aside = nameShift(row, x, width, label.width, short);
   const beside = useMemo(
-    () => besideShift(row, x, width, label, hasButtons),
-    [row, x, width, label, hasButtons],
+    () => besideShift(row, x, width, label, hasButtons, short),
+    [row, x, width, label, hasButtons, short],
   );
-  const tall = label.height;
+  const asOne = short && row.marks.length > 0;
+  const blockTop = asOne ? MARKS_ABOVE : LABEL_TOP;
+  const tall = label.height + blockTop - LABEL_TOP;
+  const room = short ? MARKS_ROOM_SHORT : undefined;
   const labelAside = useAnimatedStyle(() => {
     if (aside === 0) return { transform: STILL_X };
     const ground = rowGround(front.value, slot.value, pos.value);
-    return { transform: [{ translateX: aside * asideAmount(ground - LABEL_TOP, tall, buttons) }] };
+    return { transform: [{ translateX: aside * asideAmount(ground - blockTop, tall, buttons) }] };
   });
   const { people } = row;
   const bubbles = useMemo(() => {
     if (!people) return null;
     const nearer = inFront
-      ? nameSpan(inFront, columnAt(Math.max(0, at - 1), cols), width, fontScale, hasButtons)
+      ? nameSpan(inFront, columnAt(Math.max(0, at - 1), cols), width, fontScale, hasButtons, short)
       : null;
     // Behind the buttons the whole café waits for its name, bubbles too.
     return bubblePlace(x, width, bubbleCount(people), nearer, hasButtons && !passes);
-  }, [people, inFront, at, cols, width, fontScale, hasButtons, x, passes]);
+  }, [people, inFront, at, cols, width, fontScale, hasButtons, short, x, passes]);
   // A tap on a bubble is a tap on its café.
   const hitLeft = Math.min(x - HIT.width / 2, bubbles?.left ?? x);
   const hitRight = Math.max(x + HIT.width / 2, bubbles ? bubbles.left + bubbles.wide : x);
@@ -942,7 +961,7 @@ const Row = memo(function Row({
   const markLayer = useAnimatedStyle(() => {
     const ground = rowGround(front.value, slot.value, pos.value);
     const side = rowGround(marksFront.value, slot.value, pos.value);
-    const { fall } = marksMove(ground, side, ceiling, level);
+    const { fall } = marksMove(ground, side, banner, level, room, marksBeside.value);
     return {
       opacity:
         markStrength(ground, slot.value, pos.value, height, tonight) *
@@ -955,19 +974,23 @@ const Row = memo(function Row({
   const markRow = useAnimatedStyle(() => {
     const ground = rowGround(front.value, slot.value, pos.value);
     const side = rowGround(marksFront.value, slot.value, pos.value);
-    const { across, fall } = marksMove(ground, side, ceiling, level);
-    if (fall === 0) return { transform: STILL };
-    return { transform: [{ translateX: across * beside.dx }, { translateY: fall }] };
+    const { across, fall } = marksMove(ground, side, banner, level, room, marksBeside.value);
+    const slid = asOne ? aside * asideAmount(ground - blockTop, tall, buttons) : 0;
+    if (fall === 0 && slid === 0) return { transform: STILL };
+    return {
+      transform: [{ translateX: across * beside.dx + (1 - across) * slid }, { translateY: fall }],
+    };
   });
   // The stem is as long as what is left between the marks and the label.
   const stem = useAnimatedStyle(() => {
     const ground = rowGround(front.value, slot.value, pos.value);
     const side = rowGround(marksFront.value, slot.value, pos.value);
-    const { down } = marksMove(ground, side, ceiling, level);
-    if (down === 0) return { opacity: 1, transform: STEM_WHOLE };
+    const { down } = marksMove(ground, side, banner, level, room, marksBeside.value);
+    const slid = asOne ? aside * asideAmount(ground - blockTop, tall, buttons) : 0;
+    if (down === 0 && slid === 0) return { opacity: 1, transform: STEM_WHOLE };
     return {
       opacity: down < STEM ? 1 : 0,
-      transform: [{ translateY: down / 2 }, { scaleY: 1 - down / STEM }],
+      transform: [{ translateX: slid }, { translateY: down / 2 }, { scaleY: 1 - down / STEM }],
     };
   });
   // The star of a waiting reward at a café that passes under the two buttons goes from over the sign to
@@ -1162,14 +1185,16 @@ function nameSpan(
   width: number,
   fontScale: number,
   buttons: boolean,
+  short: boolean,
 ): Span {
   const wide = labelGuess(row) * Math.min(Math.max(fontScale, 1), explore.maxLabelScale);
   const left = labelLeft(x, wide, width);
-  const from = buttons ? left + asideShift(left, wide, width, EDGE) : left;
+  const shift = buttons ? nameShift(row, x, width, wide, short) : 0;
+  const from = left + shift;
   if (row.marks.length === 0) return { from, to: left + wide };
   const marks = marksPlace(row, x, width);
   return {
-    from: Math.min(from, marks.left),
+    from: Math.min(from, marks.left + (short ? shift : 0)),
     to: Math.max(left + wide, marks.left + marks.rowWidth),
   };
 }
@@ -1183,27 +1208,47 @@ function marksPlace(row: MapRow, x: number, width: number) {
 }
 
 /**
+ * How far a name goes to the left to stand clear of the two buttons. On a short phone the marks on it are
+ * part of it, and together they stand clear.
+ */
+function nameShift(row: MapRow, x: number, width: number, wide: number, short: boolean): number {
+  const left = labelLeft(x, wide, width);
+  if (!short || row.marks.length === 0) return asideShift(left, wide, width, EDGE);
+  const marks = marksPlace(row, x, width);
+  const from = Math.min(left, marks.left);
+  return asideShift(from, Math.max(left + wide, marks.left + marks.rowWidth) - from, width, EDGE);
+}
+
+/**
  * How far the marks have moved: `down` their stem, `across`, and how far they stand lower in all, `fall`.
  * `level` is how far they fall to stand beside the label. The shared values are read in the styles
  * themselves: Reanimated does not see one that is read inside a function a style calls.
  */
-function marksMove(ground: number, side: number, banner: number, level: number) {
+function marksMove(
+  ground: number,
+  side: number,
+  banner: number,
+  level: number,
+  room?: number,
+  beside = 0,
+) {
   'worklet';
-  const { down, across, drop } = marksAt(ground, side, banner);
+  const { down, across, drop } = marksAt(ground, side, banner, room, beside);
   return { down, across, fall: down + drop * (level - STEM) };
 }
 
 /** The marks' transform while they stay above the label: one object, so it is never resent. */
 const STILL = [{ translateX: 0 }, { translateY: 0 }];
 const STILL_X = [{ translateX: 0 }];
-const STEM_WHOLE = [{ translateY: 0 }, { scaleY: 1 }];
+const STEM_WHOLE = [{ translateX: 0 }, { translateY: 0 }, { scaleY: 1 }];
 
 /** The clear gap between a label and marks beside it (5.1, 5.7). */
 const BESIDE_GAP = 14;
 
 /**
  * How far the marks move to sit beside the label: to its right, or its left if no room. With the
- * buttons on the map, the room ends at them, and the label has slid clear of them too.
+ * buttons on the map, the room ends at them, and the label has slid clear of them too. On a `short` phone
+ * there is no gap: they touch it.
  */
 export function besideShift(
   row: MapRow,
@@ -1211,21 +1256,31 @@ export function besideShift(
   width: number,
   label: LabelSize,
   buttons = false,
+  short = false,
 ) {
   const { left, rowWidth } = marksPlace(row, x, width);
   const wide = label.width;
   const own = labelLeft(x, wide, width);
-  const from = buttons ? own + asideShift(own, wide, width, EDGE) : own;
+  const from = own + (buttons ? nameShift(row, x, width, wide, short) : 0);
   const end = buttons ? besideButtons(width) : width - EDGE;
-  const rightRoom = end - (from + wide + BESIDE_GAP);
-  const leftRoom = from - BESIDE_GAP - EDGE;
+  const gap = short ? 0 : BESIDE_GAP;
+  const under = STEM + MARK + label.height + (short ? 0 : UNDER_GAP);
+  // A label that has slid off its café has only the street under it, and the café further away beside it:
+  // there the marks hang on it, clear of their own café.
+  const free = x - CAFE_HALF - MARK_GAP;
+  if (short && from < own && free - from >= MARK) {
+    const to = Math.min(from + (wide - rowWidth) / 2, free - rowWidth);
+    return { dx: Math.max(EDGE, to) - left, dy: under };
+  }
+  const rightRoom = end - (from + wide + gap);
+  const leftRoom = from - gap - EDGE;
   // Level with the label: its middle on the label's middle.
   const level = STEM + MARK + label.height / 2 - MARK / 2;
-  if (rightRoom >= rowWidth) return { dx: from + wide + BESIDE_GAP - left, dy: level };
-  if (leftRoom >= rowWidth) return { dx: from - BESIDE_GAP - rowWidth - left, dy: level };
+  if (rightRoom >= rowWidth) return { dx: from + wide + gap - left, dy: level };
+  if (leftRoom >= rowWidth) return { dx: from - gap - rowWidth - left, dy: level };
   // No room either side (large text): just under the label, against the roomier edge.
   const to = rightRoom >= leftRoom ? width - EDGE - rowWidth : EDGE;
-  return { dx: to - left, dy: STEM + MARK + label.height + UNDER_GAP };
+  return { dx: to - left, dy: under };
 }
 
 /** The gap between a label and marks under it. */

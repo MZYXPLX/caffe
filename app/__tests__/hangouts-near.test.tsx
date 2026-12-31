@@ -235,6 +235,46 @@ describe('5.18 the list behind the line', () => {
     mapHeight = 528;
   });
 
+  it('ends under a whole line with the largest text, with a bar that says it goes on (5.18)', async () => {
+    mockWindow = { width: 360, height: 640, scale: 3, fontScale: 2 };
+    mapHeight = 333;
+    await show('5.18 The list behind the line');
+    const most = nearListMost(333).peek;
+    const [row] = within(screen.getByTestId('near-list-rows')).getAllByTestId(
+      /^near-(hangout|event)-/,
+    );
+    const head = StyleSheet.flatten(screen.getByTestId('near-list').props.style)
+      .paddingTop as number;
+    await measure(640);
+    // Two lines of 36 in its title, the second of which would be cut through its middle.
+    await fireEvent(row!, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 60, width: 288, height: 150 } },
+    });
+    const title = within(row!).getAllByText(/./)[0]!;
+    await fireEvent(title, 'textLayout', {
+      nativeEvent: { lines: [0, 36].map((y) => ({ y, height: 36, text: 'words' })) },
+    });
+    const bar = () => StyleSheet.flatten(screen.getByTestId('near-list-more').props.style);
+    const { top, height } = bar() as { top: number; height: number };
+    const end = top + 60 + 6 + 36 + 6;
+    expect(top).toBeGreaterThan(head);
+    expect(end).toBeLessThanOrEqual(most);
+    expect(end + 36).toBeGreaterThan(most);
+    // As much of the bar's way as there is of the list in view.
+    expect(height).toBeCloseTo((end - top) ** 2 / 640, 0);
+    // Whole, it goes down with the rows; what stands at its foot on a taller phone needs none.
+    await press(screen.getByRole('button', { name: 'Show the whole list' }));
+    await fireEvent.scroll(screen.getByTestId('near-list-rows'), {
+      nativeEvent: { contentOffset: { x: 0, y: 100 } },
+    });
+    expect(bar().top).toBeGreaterThan(top);
+    await screen.unmount();
+    mapHeight = 528;
+    await show('5.18 The list behind the line');
+    await measure(900);
+    expect(screen.queryByTestId('near-list-more')).toBeNull();
+  });
+
   it('is as tall as what is in it, and never hides the café in front', async () => {
     await show('5.18 The list behind the line');
     await measure(308);
@@ -468,11 +508,16 @@ describe('location off', () => {
     expect(
       screen.getByRole('button', { name: 'Location is off. Turn on location' }),
     ).toBeOnTheScreen();
+    // The line of the area says it instead, with the way to turn it on.
+    const top = within(screen.getByTestId('explore-top'));
+    expect(top.getByText('Location is off.')).toBeOnTheScreen();
+    expect(top.getByRole('button', { name: 'Turn on location' })).toHaveTextContent('Turn on');
     await screen.unmount();
     // Where there is room for both, and where there is no line, it stays.
     mapHeight = 528;
     await show('5.18 The line, location off');
     expect(screen.getByTestId('location-off')).toBeOnTheScreen();
+    expect(screen.queryByTestId('location-off-turn-on')).toBeNull();
     await screen.unmount();
     mapHeight = 390;
     await show('5.21 No line with nothing on', () => setLocation({ kind: 'off' }));
