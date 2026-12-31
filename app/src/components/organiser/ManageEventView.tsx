@@ -23,7 +23,7 @@ import { lahore } from '../../lib/lahore';
 import { borderWidth, circle, colors, space, tapTarget } from '../../theme';
 import { AskSheet } from '../communities/parts';
 import { timeRange } from '../communities/format';
-import { Button, Heading, Icon, PressableScale, QrCode, Text } from '../ui';
+import { Button, Heading, Icon, PartsText, PressableScale, QrCode, Text } from '../ui';
 import { eventStatus, hostName, shortDay, stateAt, untilText, whenText } from './copy';
 import { Input, Notice, OrganiserScreen, Segments } from './parts';
 
@@ -275,9 +275,9 @@ export function ManageEventView({
     >
       <View style={styles.head}>
         <Heading accessibilityRole="header">{event.title}</Heading>
-        <Text variant="small" color="textMuted" tabular>
+        <PartsText variant="small" color="textMuted" tabular>
           {eventLine(event)}
-        </Text>
+        </PartsText>
       </View>
 
       <View style={styles.stands} accessibilityLiveRegion="polite">
