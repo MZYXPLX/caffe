@@ -88,6 +88,8 @@ select pg_temp.uid(20000 + n), case when n <= 100 then pg_temp.uid(10000 + n) en
   from generate_series(1, 3000) n;
 insert into public.cafe_staff (id, cafe_id, display_name) values (pg_temp.uid(3), pg_temp.uid(20001), 'Barista');
 alter table public.visits disable trigger user;
+-- The days are counted all the same (20270219110000).
+alter table public.visits enable trigger visits_count_day;
 insert into public.visits (user_id, cafe_id, staff_id, drinks, code_window, created_at)
 select pg_temp.uid(1), pg_temp.uid(20001 + n % 100), pg_temp.uid(3), 1, n,
        -- Up to yesterday: today's count from tomorrow on.
