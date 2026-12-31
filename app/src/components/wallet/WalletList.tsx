@@ -11,18 +11,27 @@ import {
   type PlacedCard,
   type WaitingReward,
 } from '../../lib/wallet';
-import { screenGutter, space } from '../../theme';
+import { colors, screenGutter, space } from '../../theme';
 import { rewardLine } from '../checkIn/CardCount';
 import { HomeScene } from '../home/HomeScene';
 import { BlockTop } from '../map/BlockTop';
 import { WalletOutline } from '../outlines/wallet';
 import { ScreenScroll } from '../ScreenScroll';
 import { MyCodeButton, ReadFailed, SavedLine, useOffline } from '../states';
-import { Arrive, Body, Heading, MiniPunchRow, spokenCount, Text } from '../ui';
+import {
+  Arrive,
+  Body,
+  Heading,
+  MiniPunchRow,
+  PartsText,
+  spokenCount,
+  Text,
+  useWholeParts,
+} from '../ui';
 import { SignInForCards, useSignedOut } from './NoCard';
-import { BackArrow } from './parts';
+import { ActionBar, BackArrow } from './parts';
 import { CardRow, RewardRow, rewardState, whereText } from './rows';
-import { WalletEmpty } from './WalletEmpty';
+import { WalletEmpty, WalletEmptyAction } from './WalletEmpty';
 
 export const PUNCHES_STAY = 'Punches stay with the café that gave them.';
 
@@ -61,6 +70,7 @@ export function WalletList({
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const gutter = screenGutter(width);
   const offline = useOffline();
   const signedOut = useSignedOut();
   const ready = loaded.status === 'ready';
@@ -70,84 +80,93 @@ export function WalletList({
   const onStreet = first ? null : (cards[0] ?? null);
   const rows = onStreet ? cards.slice(1) : cards;
   const waits = loaded.status === 'loading' || (ready && !settled);
+  const empty = ready && !waits && !first && !onStreet && !signedOut;
 
   return (
-    <ScreenScroll
-      testID="wallet"
-      contentContainerStyle={[
-        styles.content,
-        {
-          paddingTop: insets.top,
-          paddingBottom: space[6],
-          paddingHorizontal: screenGutter(width),
-        },
-      ]}
-    >
-      <BlockTop />
-      <BackArrow onPress={onBack} />
+    <View style={styles.screen}>
+      <ScreenScroll
+        testID="wallet"
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: insets.top,
+            // Over the bar with the button (10.2), or down to the phone's bottom edge.
+            paddingBottom: space[6] + (empty ? 0 : insets.bottom),
+            paddingHorizontal: gutter,
+          },
+        ]}
+      >
+        <BlockTop />
+        <BackArrow onPress={onBack} />
 
-      <SavedLine loaded={loaded} what="your cards" />
+        <SavedLine loaded={loaded} what="your cards" />
 
-      <View style={styles.intro}>
-        <Heading>Your punch cards</Heading>
-        <Body small color="textMuted">
-          {PUNCHES_STAY}
-        </Body>
-      </View>
-
-      {loaded.status === 'error' ? (
-        <ReadFailed needs="Your cards need" />
-      ) : waits ? (
-        <WalletOutline />
-      ) : first ? (
-        <View style={styles.street}>
-          <FirstReward one={first} now={now} savedAt={savedAt} onPress={() => onReward(first)} />
+        <View style={styles.intro}>
+          <Heading>Your punch cards</Heading>
+          <Body small color="textMuted">
+            {PUNCHES_STAY}
+          </Body>
         </View>
-      ) : onStreet ? (
-        <View style={styles.street}>
-          <FirstCard card={onStreet} onPress={() => onCard(onStreet)} />
-        </View>
-      ) : signedOut ? (
-        <SignInForCards />
-      ) : (
-        <WalletEmpty cafe={nearest} clock={clock} onCafe={onCafe} onFindCafe={onFindCafe} />
-      )}
 
-      {ready && !waits && others.length + rows.length > 0 ? (
-        // One list: the other rewards, then the cards.
-        <View>
-          {others.length ? (
-            <View testID="wallet-rewards">
-              {others.map((one, i) => (
-                <Arrive key={one.reward.id} order={i} testID={`arrive-${i}`}>
-                  <RewardRow
-                    one={one}
-                    first={i === 0}
-                    now={now}
-                    savedAt={savedAt}
-                    onOpen={() => onReward(one)}
-                  />
-                </Arrive>
-              ))}
-            </View>
-          ) : null}
-          {rows.length ? (
-            <View testID="wallet-cards">
-              {rows.map((card, i) => {
-                const place = others.length + i;
-                return (
-                  <Arrive key={card.brand.id} order={place} testID={`arrive-${place}`}>
-                    <CardRow card={card} first={place === 0} onOpen={() => onCard(card)} />
+        {loaded.status === 'error' ? (
+          <ReadFailed needs="Your cards need" />
+        ) : waits ? (
+          <WalletOutline />
+        ) : first ? (
+          <View style={styles.street}>
+            <FirstReward one={first} now={now} savedAt={savedAt} onPress={() => onReward(first)} />
+          </View>
+        ) : onStreet ? (
+          <View style={styles.street}>
+            <FirstCard card={onStreet} onPress={() => onCard(onStreet)} />
+          </View>
+        ) : signedOut ? (
+          <SignInForCards />
+        ) : (
+          <WalletEmpty cafe={nearest} clock={clock} onCafe={onCafe} />
+        )}
+
+        {ready && !waits && others.length + rows.length > 0 ? (
+          // One list: the other rewards, then the cards.
+          <View>
+            {others.length ? (
+              <View testID="wallet-rewards">
+                {others.map((one, i) => (
+                  <Arrive key={one.reward.id} order={i} testID={`arrive-${i}`}>
+                    <RewardRow
+                      one={one}
+                      first={i === 0}
+                      now={now}
+                      savedAt={savedAt}
+                      onOpen={() => onReward(one)}
+                    />
                   </Arrive>
-                );
-              })}
-            </View>
-          ) : null}
-        </View>
-      ) : null}
+                ))}
+              </View>
+            ) : null}
+            {rows.length ? (
+              <View testID="wallet-cards">
+                {rows.map((card, i) => {
+                  const place = others.length + i;
+                  return (
+                    <Arrive key={card.brand.id} order={place} testID={`arrive-${place}`}>
+                      <CardRow card={card} first={place === 0} onOpen={() => onCard(card)} />
+                    </Arrive>
+                  );
+                })}
+              </View>
+            ) : null}
+          </View>
+        ) : null}
 
-      {offline && ready && cards.length ? <MyCodeButton primary /> : null}
-    </ScreenScroll>
+        {offline && ready && cards.length ? <MyCodeButton primary /> : null}
+      </ScreenScroll>
+      {empty ? (
+        <ActionBar gutter={gutter}>
+          <WalletEmptyAction cafe={nearest} onCafe={onCafe} onFindCafe={onFindCafe} />
+        </ActionBar>
+      ) : null}
+    </View>
   );
 }
 
@@ -168,6 +187,7 @@ function FirstReward({
   const state = rewardState(one, now, savedAt);
   const where = whereText(card);
   const title = rewardTitle(reward, card.brand);
+  const whole = useWholeParts('small');
   return (
     <HomeScene
       key={reward.id}
@@ -183,9 +203,9 @@ function FirstReward({
     >
       <Text variant="small" tabular style={styles.centred}>
         <Text variant="small" weight="semibold" color={state.color} testID="wallet-first-state">
-          {state.text}
+          {whole(state.text)}
         </Text>
-        {where ? ` · ${where}` : ''}
+        {where ? ` · ${whole(where)}` : ''}
       </Text>
     </HomeScene>
   );
@@ -195,6 +215,7 @@ function FirstCard({ card, onPress }: { card: PlacedCard; onPress: () => void })
   const { brand, punches, slots } = card;
   const where = whereText(card);
   const area = brandAreas(brand);
+  const whole = useWholeParts('small');
   return (
     <HomeScene
       key={brand.id}
@@ -209,19 +230,23 @@ function FirstCard({ card, onPress }: { card: PlacedCard; onPress: () => void })
     >
       <Text variant="small" tabular style={styles.centred}>
         <Text variant="small" weight="semibold" color="pink">
-          {rewardLine(punches, slots)}
+          {whole(rewardLine(punches, slots))}
         </Text>
-        {where ? ` · ${where}` : ''}
+        {where ? ` · ${whole(where)}` : ''}
       </Text>
       <MiniPunchRow punches={punches} slots={slots} />
-      <Text variant="small" color="textMuted" tabular style={styles.centred}>
+      <PartsText variant="small" color="textMuted" tabular style={styles.centred}>
         {[cardRule(card), area].filter(Boolean).join(' · ')}
-      </Text>
+      </PartsText>
     </HomeScene>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
   content: {
     flexGrow: 1,
     gap: space[5],
