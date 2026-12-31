@@ -19,7 +19,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Current task
 
-**PM 16, 31 Dec 2026: piece 4, hangouts, is done:** on `main`, on the test database and in a preview. **Under way beside it, since 30 Dec:** piece 5a, posting events (PM 17), and piece 6, punch cards and counter (PM 18). The owner asked for pieces side by side, with up to 8 helpers in all.
+**PM 18, 31 Dec 2026: piece 6, punch cards, sharing, the counter and notifications, is done:** on `main`, on the test database and in a preview. Pieces 4 (PM 16) and 5a, posting events (PM 17), are on `main` too; the records of 5a come from PM 17. Next: piece 5b (tickets and the door), and the first part of piece 7 beside it. The owner asked for pieces side by side, with up to 8 helpers in all.
 
 | Piece | Pull requests |
 |---|---|
@@ -29,12 +29,13 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 | 3b, the screens: Home, Your page and other people's pages, Settings | [#324](https://github.com/MZYXPLX/caffe/pull/324), which holds [#318](https://github.com/MZYXPLX/caffe/pull/318), [#321](https://github.com/MZYXPLX/caffe/pull/321), [#322](https://github.com/MZYXPLX/caffe/pull/322), [#323](https://github.com/MZYXPLX/caffe/pull/323), [#325](https://github.com/MZYXPLX/caffe/pull/325), [#326](https://github.com/MZYXPLX/caffe/pull/326) and [#327](https://github.com/MZYXPLX/caffe/pull/327) |
 | A check of the app's very first start, once in each full run | [#319](https://github.com/MZYXPLX/caffe/pull/319) |
 | 4, hangouts: start one now, plan one, ask and answer, the chat, the Hangouts tab, the line above the map (D163, `contracts/hangouts.md`) | [#334](https://github.com/MZYXPLX/caffe/pull/334), which holds the server [#331](https://github.com/MZYXPLX/caffe/pull/331) and the app [#329](https://github.com/MZYXPLX/caffe/pull/329), [#330](https://github.com/MZYXPLX/caffe/pull/330), [#332](https://github.com/MZYXPLX/caffe/pull/332), [#333](https://github.com/MZYXPLX/caffe/pull/333) and [#335](https://github.com/MZYXPLX/caffe/pull/335); repairs from the pictures [#337](https://github.com/MZYXPLX/caffe/pull/337), [#338](https://github.com/MZYXPLX/caffe/pull/338), [#340](https://github.com/MZYXPLX/caffe/pull/340) |
+| 6, punch cards, sharing the punches of an order, the counter, every notification, no internet and loading (D180 to D183, `contracts/pushes.md`) | [#339](https://github.com/MZYXPLX/caffe/pull/339) |
 
 **Not there yet, on purpose:** "Verify to join" (5a), the ticket and the event screen's own look (5b; until then "Ticket" opens the event's page), help on WhatsApp and "Is this your café?" (hidden until there is a number).
 
 **How fast it starts:** after [PR #316](https://github.com/MZYXPLX/caffe/pull/316) the longest standstill at the first start is 550 ms on an emulator. Not measured on a real phone.
 
-**A small job for later:** flow `26-find-a-cafe` is unsteady on the simulated iPhone. It failed at three different places, also on `main` before PR #316 ([run 52699812375](https://github.com/MZYXPLX/caffe/actions/runs/52699812375)), and passed one time in three on that branch. Settle it before piece 7, which checks everything on both phones.
+**A small job for piece 7:** flow `26-find-a-cafe` is unsteady on the simulated iPhone. It failed at three different places, also on `main` before PR #316 ([run 52699812375](https://github.com/MZYXPLX/caffe/actions/runs/52699812375)), and passed one time in three on that branch. It failed again after piece 4, see "iPhone, piece 4" below.
 
 **A new PM starts here.** Besides this page, the note `pm-16-handover.md` in Brainstorm's shared notes folder says how the work ran, and `pm-tools/side-by-side.md` there says who owns which numbers and files.
 
@@ -53,7 +54,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 | 4, done | Hangouts now and planned, the line above the map | 4.5 to `main` |
 | 5a, under way | Posting events at any café, the Communities tab | 3 |
 | 5b | Tickets, the door, by hand, double punch, the ranking | 4 to 5 |
-| 6, under way | Punch card screens, notifications and staff in the new look | 2 to 3 |
+| 6, done | Punch card screens, notifications and staff in the new look | 2 to 3 |
 | 7 | Everything together, Android and iPhone, the store build | 3 to 4 |
 
 ### For the owner's final review
@@ -68,7 +69,7 @@ Choices made while building, which they can change:
 - "Top rated" and "Popular" need 10 cafés in the area, with a card or without. "Popular" counts the last 30 days, like the visits on the café's page.
 - Search shows at most 50 cafés by name, best first. An area always shows every café.
 - A person can name 20 missing cafés a day.
-- The notification "Juniper now has a punch card" sits under the "Reward ready" switch.
+- The notification "Juniper now has a punch card" has no switch: it comes once, to somebody who asked for the card.
 - An event's area shows only where two or more cafés have a punch card, until events can be at any café (5a).
 - Ranks stay per exact neighbourhood (Gulberg III); the groups (Gulberg) are for search and "near you".
 - "Top rated" in the list ranks the whole city, as `LAUNCH-FLOWS.md` says; board 8.21 ranks one area. A searched area has a ranking of its own.
@@ -94,6 +95,9 @@ Choices made while building, which they can change:
 - "Only people in your hangouts" for your page still lets your friends open it, and the screen says so.
 - With location off a punch card offers "Show my card", because the code works without location; the café's sheet offers Route.
 - The people's leaderboard no longer answers the app. XP and seasons go on counting, and it can be opened again. The communities' ranking is not touched.
+- Punch cards and sharing (D180): an order is shared once; a friend who cannot get punches from the café is not in the list, without a reason.
+- The counter (D181): the 4 digits of a reward when the camera cannot read it (no board shows them); the owner's PIN turns counter mode off on the counter phone too, though board 15.2 says only on their own phone; the hours in the app never stop a reward.
+- The wallet's pages have no tab bar, though board 10.3 draws one. Without internet a card says "Saved, 5:14 pm" and not "Reward ready" (D183).
 - **Double punch at an event:** the first 3 drinks of each guest (piece 5b).
 - Hangouts, who reads what (D163):
   - An area is named only with at least 3 cafés, else its group, else the city.
@@ -124,8 +128,15 @@ Any of these sooner stops preview updates from reaching the installed app, so th
 Everything of piece 1 is merged and on the owner's phone ([PR #275](https://github.com/MZYXPLX/caffe/pull/275), [PR #287](https://github.com/MZYXPLX/caffe/pull/287), [PR #288](https://github.com/MZYXPLX/caffe/pull/288), [PR #290](https://github.com/MZYXPLX/caffe/pull/290)); only the owner's test is left.
 
 - **The owner has no PIN on the test database,** so they should not make their own phone the counter yet: it could only be turned off in Manage café on another phone, or by the PM. A PIN is set with `set_staff_pin` (`supabase/README.md`); the owner types it themselves, never in chat.
-- A first "Going" that asks "Show your name?" skips the notifications question, which then comes at the next Going, though board 12.14 says it waits for the next punch (piece 6).
+- A first "Going" that asks "Show your name?" skips the notifications question; it waits for the next punch or the next Going.
 - No flow uses the real camera, so nothing would catch a new fault in it; a lasting check needs the saved test phone made again with a front camera (piece 7).
+
+### Known and left from piece 6
+
+- A phone with a wrong date (not only a wrong hour) can hide a reward that is ready. Clock put right while the phone sleeps without internet: its codes are wrong until it is online again.
+- Nobody tells the team about somebody who guesses a reward's digits; a counter phone has 10 wrong tries in 15 minutes. The same digits typed twice within 30 seconds can open the customer's last visit in place of the reward.
+- Somebody who gives a reward away by sharing keeps its "ready" notice in the list.
+- "Show your ticket at the door" and the host's two reminders come with piece 5b.
 
 **Until later pieces:** until tickets exist (5b) nobody can be marked as attending an event, the double punch does not apply, and the community ranking is not shown.
 
@@ -157,9 +168,9 @@ Everything of piece 1 is merged and on the owner's phone ([PR #275](https://gith
 - **iPhone** ([PR #258](https://github.com/MZYXPLX/caffe/pull/258), [PR #267](https://github.com/MZYXPLX/caffe/pull/267)): it builds, starts and goes back by a swipe on a simulated iPhone, and the keyboard, sheets and lists of times stay clear of the island and the home bar. All 25 flows have passed there since 24 Dec, see below. Apple's review rules are compared with the app in `STORE-LISTINGS.md`.
 - **Chat stays at the newest message** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): closing the keyboard could leave the list one keyboard too high. The cause is proved by tests that run the library's own code, and flow 17 passed 3 of 3. Not tried on an iPhone.
 
-**The test database, `caffe-dev`,** has every migration up to `20270125130000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. Four of its 43 cafés have no punch card since 30 Dec, so that asking for one can be tried; a card is given back in the admin, on the café's page. The two Vault secrets and the owner's word list are in since 25 Dec.
+**The test database, `caffe-dev`,** has every migration up to `20270128160000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. Four of its 43 cafés have no punch card since 30 Dec, so that asking for one can be tried; a card is given back in the admin, on the café's page. The two Vault secrets and the owner's word list are in since 25 Dec.
 
-**The owner's phone** can take update group `217dc8b0` from `main` (31 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
+**The owner's phone** can take update group `adaf3552` from `main` (31 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
 
 **Open work**
 
@@ -168,7 +179,15 @@ Everything of piece 1 is merged and on the owner's phone ([PR #275](https://gith
 | The phone's own first picture (6.17) | design | [PR #279](https://github.com/MZYXPLX/caffe/pull/279), draft; changes the native part, so it goes in with the next build (**piece 7**, unless one is needed sooner) |
 | Website drafts, printed QR card and counter sign | 9 | [PR #213](https://github.com/MZYXPLX/caffe/pull/213), clashes with `main`; not live, not printed. The owner reads them, then a lawyer. **Piece 7:** take out one-time cards and XP, and say what check in shares |
 
-**iPhone, piece 4:** the simulator had been skipped since piece 3a. It runs on `9049baec` now, [run 52839645206](https://github.com/MZYXPLX/caffe/actions/runs/52839645206); which flows fail there and why is added here when it ends.
+**iPhone, piece 4:** the simulator had been skipped since piece 3a. It ran on `9049baec`: 27 of 31 flows passed ([run 52839645206](https://github.com/MZYXPLX/caffe/actions/runs/52839645206)). The four that failed ran again with repairs on the branch `p4-iphone`, on top of `a88dc715`, with the whole of piece 4 ([run 52869919502](https://github.com/MZYXPLX/caffe/actions/runs/52869919502)):
+
+| Flow | Why it failed | Second run |
+|---|---|---|
+| `27-check-in`, `29-start-hangout` | Only the flows were wrong: on an iPhone a button is read by its spoken label | Passed |
+| `21-full-loop` | The simulator itself cancelled the tap on Write a review, its own log says so | Passed, flow unchanged |
+| `26-find-a-cafe` | In the app: with the keyboard open, Send in the form for a missing café lies under it | Failed earlier, at the swipe back from a café; cause not proved |
+
+The repairs are not on `main`. The one for the keyboard is proved by unit tests only. Piece 7 took over the branch on 31 Dec with what is proved and what is open. Nothing of pieces 5a and 6 had run on an iPhone by then, and piece 6 changed flows 21 and 27.
 
 **iPhone, before that:** all 25 flows had passed on a simulated iPhone on the app of `24d02e98` (14 with the corrected script of [PR #272](https://github.com/MZYXPLX/caffe/pull/272)). On Android all 25 passed on that version, none at a second try.
 
