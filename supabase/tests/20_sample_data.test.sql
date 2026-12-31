@@ -48,7 +48,8 @@ create function pg_temp.sample(p_kind text) returns setof uuid language sql as $
 $$;
 
 -- The parity check: the same three guests' evenings as the counter and as the sample write them, each at an event whose
--- host has scanned the ticket: no drink, so no visit; 2 drinks, and the event has a double punch; and 13 at a third.
+-- host has scanned the ticket: no drink, so no visit; 2 drinks; and 13 at a third. No event of the sample
+-- has a double punch, so neither have these (test 305 has it).
 -- This runs first and leaves the test numbers with a history of their own at a seeded café.
 insert into auth.users (id, phone)
 select ('93000000-0000-4000-8000-00000000000' || n)::uuid, '92300000000' || n from generate_series(1, 3) n;
@@ -70,8 +71,6 @@ insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at,
 select ('a9300000-0000-4000-8000-00000000000' || n)::uuid, m.id, 'c0000000-0000-4000-8000-000000000001',
        'Parity evening ' || n, now(), now() + interval '2 hours', 10, 'confirmed'
   from (select id from public.communities order by id limit 1) m, generate_series(1, 3) n;
-insert into private.event_perks (event_id, cafe_id, perk) values
-  ('a9300000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000001', 'double_punch');
 insert into public.event_attendance (event_id, user_id)
 select ('a9300000-0000-4000-8000-00000000000' || n)::uuid, '93000000-0000-4000-8000-000000000001' from generate_series(1, 3) n;
 
@@ -312,11 +311,16 @@ create temp table theirs as select * from pg_temp.snap() where line ->> 'user_id
 
 select ok(count(*) >= 9, 'the real account has rows in the sample world') from theirs;
 select is(private.sample_unload() #>> '{kept,community}', '1', 'unload keeps the community the real account joined');
-select is_empty('select * from theirs except select * from pg_temp.snap()', 'and every row the real account has');
+-- The host who recorded them at a sample event was a sample account and goes, so that row names nobody any more.
+create function pg_temp.kept(tbl text, line jsonb) returns jsonb language sql as $$
+  select case tbl when 'public.event_attendance' then line - 'set_by' else line end
+$$;
+select is_empty('select tbl, pg_temp.kept(tbl, line) from theirs except select tbl, pg_temp.kept(tbl, line) from pg_temp.snap()', 'and every row the real account has');
+select is((select count(*) from public.event_attendance a where a.user_id = '93000000-0000-4000-8000-000000000003' and a.set_by is null), 1::bigint, 'that they came, too, without the host');
 select is_empty('select * from before except select * from pg_temp.snap()', 'and everything from before');
 select is((select count(*) from public.users where phone like '+92399%'), 0::bigint, 'and none of the sample people');
 select is(pg_temp.load() -> 'cafe', '6', 'the next load takes the kept rows up again');
-select is_empty('select * from theirs except select * from pg_temp.snap()', 'the real account still has every row');
+select is_empty('select tbl, pg_temp.kept(tbl, line) from theirs except select tbl, pg_temp.kept(tbl, line) from pg_temp.snap()', 'the real account still has every row');
 select is((select s.role::text from public.cafe_staff s join target t on t.staff_id = s.id), 'owner', 'the kept café has its owner back');
 select is((select public.places_left(e) from public.events e join target t on t.event_id = e.id), 0, 'the full event counts the real person');
 select is_empty('select e.id from public.events e where public.going_count(e) > e.capacity', 'and nobody is over capacity');
