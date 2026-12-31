@@ -42,7 +42,7 @@ const app = {
   '(tabs)/explore/index': Explore,
   '(tabs)/explore/list': CafeList,
   '(tabs)/communities/_layout': Pages,
-  '(tabs)/communities/index': () => <Text>Communities</Text>,
+  '(tabs)/communities/index': () => <Text>All communities</Text>,
   '(tabs)/communities/[id]': () => <Text>One community</Text>,
   verify: () => <Text>Verify</Text>,
   deleted: Kept,
@@ -74,6 +74,10 @@ test('the sheet, the filter, the search and the pages of the other tabs go with 
   await start();
   await go(() => router.navigate('/communities' as Href));
   await go(() => router.push('/communities/night-shift' as Href));
+  await go(() => router.navigate('/explore' as Href));
+  await map();
+  await fireEvent.press(screen.getByRole('button', { name: /^My cards/ }));
+  expect(screen.getByRole('button', { name: /^My cards/, selected: true })).toBeTruthy();
   await go(() => openCafeOnMap(router, 'lantern'));
   await map();
   expect(screen.getByTestId('cafe-sheet')).toBeTruthy();
@@ -84,6 +88,14 @@ test('the sheet, the filter, the search and the pages of the other tabs go with 
   expect(screen.queryByTestId('cafe-sheet')).toBeNull();
   expect(screen.getByTestId('explore')).toBeTruthy();
   expect(open()).not.toContain('[id]');
+  expect(screen.queryByRole('button', { name: /^My cards/, selected: true })).toBeNull();
+  // The app goes on as ever, from there and from a link.
+  await go(() => router.navigate('/communities' as Href));
+  expect(screen.getByText('All communities')).toBeTruthy();
+  expect(screen.queryByText('One community')).toBeNull();
+  await go(() => router.navigate('/deleted' as Href));
+  await go(() => router.navigate('/explore' as Href));
+  expect(screen.getByTestId('explore')).toBeTruthy();
 });
 
 test('somebody else at once, as when the phone plays another person, too', async () => {

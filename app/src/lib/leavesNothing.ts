@@ -3,11 +3,12 @@
 // engine; this is the rest: an open sheet, a search, a filter, the pages open in the other tabs, and what a few
 // modules remember between two screens.
 import { useNavigation } from 'expo-router';
-import { CommonActions } from 'expo-router/react-navigation';
+import { StackActions } from 'expo-router/react-navigation';
 import { useEffect, useRef } from 'react';
 
 import { forgetAllCommunities } from './allCommunities';
 import { useAuthIfAny } from './auth';
+import { somebodyLeft } from './departures';
 import { forgetWayBack, takeAskedCafe } from './openCafeOnMap';
 import { forgetPageChanges } from './pageChanges';
 import { keepPicked } from './pickPhoto';
@@ -28,7 +29,15 @@ function forgetBetweenScreens(): void {
   setRewardReady(false);
 }
 
-/** For the tabs, which are under every page: once the person is gone they start again, on Explore. */
+type Stack = {
+  type: string;
+  key: string;
+  index: number;
+  routes: { key: string; name: string; state?: unknown }[];
+};
+type State = Pick<Stack, 'routes'>;
+
+/** For the tabs, which are under every page: once the person is gone they start again. */
 export function useLeavesNothing(): void {
   const auth = useAuthIfAny();
   const navigation = useNavigation();
@@ -42,17 +51,16 @@ export function useLeavesNothing(): void {
     last.current = person;
     if (!before || before === person) return;
     forgetBetweenScreens();
-    // A page over the tabs stays, such as "Your account is deleted": it says for itself who may see it.
-    // Expo Router takes a whole state only, and gives a route without a key a new one: that starts the tabs afresh.
-    const state = navigation.getState();
-    if (!state) return;
-    navigation.dispatch(
-      CommonActions.reset({
-        ...state,
-        routes: state.routes.map((route) =>
-          route.name === '(tabs)' ? { name: route.name } : route,
-        ),
-      } as Parameters<typeof CommonActions.reset>[0]),
-    );
+    somebodyLeft();
+    // The pages they opened in the tabs. One over the tabs stays, such as "Your account is deleted": it says for
+    // itself who may see it.
+    const pages = navigation.getState() as State | undefined;
+    const tabs = pages?.routes.find((route) => route.name === '(tabs)')?.state as State | undefined;
+    for (const { state } of tabs?.routes ?? []) {
+      const stack = state as Stack | undefined;
+      if (stack?.type !== 'stack' || !stack.index) continue;
+      const source = stack.routes[stack.index]!.key;
+      navigation.dispatch({ ...StackActions.popToTop(), source, target: stack.key });
+    }
   }, [known, person, navigation]);
 }

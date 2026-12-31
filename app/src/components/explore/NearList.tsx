@@ -12,7 +12,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -187,7 +187,7 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
   const hasMore = !footStays && parts.body !== undefined && (isWhole ? scrolls : travel > 0);
 
   // It keeps its place when rows go or when it goes back to its peek, and would then show a cut row over nothing.
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   const scrolled = useRef(0);
   const furthest = scrolls ? Math.ceil(natural) - most.whole : 0;
   useEffect(() => {
