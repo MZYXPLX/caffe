@@ -37,7 +37,7 @@ type MyPaymentJson = SharedJson & {
   event?: { id: string; title: string; day: string };
 };
 type HostPaymentJson = SharedJson & {
-  person: { id: string; name: string | null; picture: string | null } | null;
+  person: { id: string | null; name: string | null; picture: string | null } | null;
   hold: HostPayment['hold'];
   old_proof: string | null;
   checked_in: boolean;

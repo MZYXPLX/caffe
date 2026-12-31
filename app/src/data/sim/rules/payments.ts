@@ -166,6 +166,9 @@ export function myPaymentOf(
   };
 }
 
+/** A host and a guest who blocked each other: the payment says who it is no more than the door does. */
+const NOT_NAMED = { id: null, name: 'Guest with a ticket', picture: null };
+
 /** Those waiting for an answer first, then the newest. */
 export function eventPaymentsOf(
   world: World,
@@ -186,11 +189,13 @@ export function eventPaymentsOf(
       person:
         p.userId === null
           ? null
-          : {
-              id: p.userId,
-              name: personName(world, p.userId).split(' ')[0]!,
-              picture: null,
-            },
+          : apart(world, userId, p.userId)
+            ? NOT_NAMED
+            : {
+                id: p.userId,
+                name: personName(world, p.userId).split(' ')[0]!,
+                picture: null,
+              },
       state: p.state,
       place: placeOf(world, p),
       rs: p.rs,
@@ -242,7 +247,7 @@ export function eventPaymentsOf(
       .filter((a) => !isOrganiser(world.communities, event.communityId, a.userId))
       .map((a) => {
         const hidden = apart(world, userId, a.userId);
-        const name = hidden ? 'Guest with a ticket' : personName(world, a.userId).split(' ')[0]!;
+        const name = hidden ? NOT_NAMED.name : personName(world, a.userId).split(' ')[0]!;
         return { name, at: a.at, checkedIn: !hidden };
       }),
   };
@@ -874,8 +879,13 @@ export function answerPayment(
       result: { ok: true },
     };
   }
-  if (p.ended || started) {
-    // Only written down: it takes no place.
+  // From 30 minutes before the start, when the first ticket can be scanned, and on an event that became
+  // free, it is only written down, about everybody: it takes no place.
+  const early =
+    event.status === 'confirmed' &&
+    priceRow(world.payments, event.id) !== undefined &&
+    now < msOf(event.startsAt) - SCAN_FROM_MS;
+  if (p.ended || !early) {
     const payments = withPayment(world.payments, { ...p, state: 'not_received', answers });
     return { patch: { ...parts(world), payments }, result: { ok: true } };
   }

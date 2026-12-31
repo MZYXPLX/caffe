@@ -123,8 +123,11 @@ export type HoldKind = 'tap' | 'walk_in' | 'early' | 'waitlist';
 /** One line of the organisers' list. */
 export type HostPayment = HoldTime & {
   id: string;
-  /** Null once the person deleted their account; the name alone can be missing too. */
-  person: { id: string; name: string | null; picture: string | null } | null;
+  /**
+   * Null once the person deleted their account; the name alone can be missing too. `id` null: the host and
+   * they blocked each other, either way, and the name is "Guest with a ticket", as at the door.
+   */
+  person: { id: string | null; name: string | null; picture: string | null } | null;
   state: PaymentState;
   place: PaymentPlace;
   rs: number;
