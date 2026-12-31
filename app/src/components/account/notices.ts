@@ -62,7 +62,7 @@ export function noticeHref(target: NoticeTarget): string | null {
     case 'card':
       return cardHref(target.cafeId);
     case 'reward':
-      return rewardHref(target.cafeId);
+      return rewardHref(target.cafeId, target.rewardId);
     case 'reviews':
       return `/explore/reviews/${id(target.cafeId)}`;
     case 'cafe':
@@ -106,24 +106,28 @@ export function noticeHref(target: NoticeTarget): string | null {
   }
 }
 
-export type NoticeGroup = { label: 'Today' | 'This week' | 'Earlier'; items: Notice[] };
+export type NoticeGroup = {
+  label: 'Today' | 'Yesterday' | 'This week' | 'Earlier';
+  items: Notice[];
+};
 
-/** Today, This week, then the rest of the 30 days. Empty groups are left out. */
-export function groupNotices(notices: Notice[], now: Date): NoticeGroup[] {
+/** Today, Yesterday, This week, then the rest of the 30 days. Empty groups are left out. */
+export function groupNotices(notices: readonly Notice[], now: Date): NoticeGroup[] {
   const groups: NoticeGroup[] = [
     { label: 'Today', items: [] },
+    { label: 'Yesterday', items: [] },
     { label: 'This week', items: [] },
     { label: 'Earlier', items: [] },
   ];
   for (const notice of notices) {
     const days = daysBetween(new Date(notice.at), now);
-    groups[days <= 0 ? 0 : days < 7 ? 1 : 2]!.items.push(notice);
+    groups[days <= 0 ? 0 : days === 1 ? 1 : days < 7 ? 2 : 3]!.items.push(notice);
   }
   return groups.filter((group) => group.items.length > 0);
 }
 
-/** "5:14 pm" today, "24 Oct" before. */
+/** "5:14 pm" today and yesterday, which the title over it says; "24 Oct" before. */
 export function noticeTime(at: string, now: Date): string {
   const date = new Date(at);
-  return daysBetween(date, now) <= 0 ? clock(date) : dayMonth(date);
+  return daysBetween(date, now) <= 1 ? clock(date) : dayMonth(date);
 }

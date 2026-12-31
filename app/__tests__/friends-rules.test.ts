@@ -25,6 +25,7 @@ import {
   readFriendText,
   shareWords,
   wishesOf,
+  refusedText,
 } from '../src/lib/friends';
 import { lahoreMoment } from '../src/lib/lahore';
 import type { TypedSupabaseClient } from '../src/lib/supabase';
@@ -173,7 +174,7 @@ describe('sharing punches', () => {
     const visit = await order(3);
     expect([card(AYESHA.id), ready(AYESHA.id)]).toEqual([1, 1]);
     const plan = await simFriends.preview(visit, [{ personId: HIRA.id, punches: 1 }]);
-    expect(plan).toMatchObject({ ok: true, data: { loses: [], canShareAfter: 2 } });
+    expect(plan).toMatchObject({ ok: true, data: { loses: [], canShareAfter: 0 } });
     const before = xp();
     await give(visit, { [HIRA.id]: 1 });
     expect([card(AYESHA.id), ready(AYESHA.id)]).toEqual([0, 1]);
@@ -199,7 +200,34 @@ describe('sharing punches', () => {
     expect([card(AYESHA.id), ready(AYESHA.id), card(HIRA.id)]).toEqual([5, 0, 3]);
   });
 
-  it('shares once for one request, and each punch once', async () => {
+  it('says what sharing each number of punches leaves, before anything is asked', async () => {
+    const visit = await order(3);
+    const [reward] = readyRewardsOf(world().loyalty, AYESHA.id, 'grove', worldNow(world()));
+    const loses = [{ id: reward!.id, rewardText: '1 free drink' }];
+    const options = (await simFriends.options(visit))!;
+    expect(options.after).toEqual([
+      { punches: 1, card: { slots: 6, punches: 0 }, loses: [] },
+      { punches: 2, card: { slots: 6, punches: 5 }, loses },
+      { punches: 3, card: { slots: 6, punches: 4 }, loses },
+    ]);
+    // It is what sharing then does, and its rewards are the yes that sharing asks for.
+    for (const { punches, card: after, loses: gone } of options.after) {
+      const plan = await simFriends.preview(visit, [{ personId: HIRA.id, punches }]);
+      expect(plan).toMatchObject({
+        ok: true,
+        data: { card: after, loses: gone.map(({ id }) => ({ id })) },
+      });
+    }
+    const ids = options.after[1]!.loses.map((r) => r.id);
+    expect(
+      await simFriends.share(visit, [{ personId: HIRA.id, punches: 2 }], ids, 'one'),
+    ).toMatchObject({
+      ok: true,
+      data: { card: options.after[1]!.card },
+    });
+  });
+
+  it('shares once for one request, and once for an order', async () => {
     const visit = await order(3);
     const [first, again] = [
       await give(visit, { [HIRA.id]: 1 }),
@@ -207,16 +235,29 @@ describe('sharing punches', () => {
     ];
     expect(again).toEqual(first);
     expect(card(HIRA.id)).toBe(2);
-    expect(await give(visit, { [HIRA.id]: 3 }, 'two')).toEqual({ ok: false, reason: 'not_enough' });
+    // Two punches are left in the order, and they stay with the payer.
+    expect(await give(visit, { [HIRA.id]: 1 }, 'two')).toEqual({
+      ok: false,
+      reason: 'already_shared',
+    });
+    expect(card(HIRA.id)).toBe(2);
+    expect(await simFriends.options(visit)).toMatchObject({ shared: 1, canShare: 0, after: [] });
+    expect(await simFriends.orders()).toMatchObject([{ visitId: visit, shared: 1, canShare: 0 }]);
   });
 
-  it('refuses staff, strangers, an old order and an undone one', async () => {
+  it('shares no more than the order has', async () => {
     const visit = await order(3);
-    expect(await give(visit, { [HINA.id]: 1 })).toEqual({ ok: false, reason: 'cannot_receive' });
+    expect(await give(visit, { [HIRA.id]: 4 })).toEqual({ ok: false, reason: 'not_enough' });
+  });
+
+  it('refuses staff as it refuses strangers, and an old order', async () => {
+    const visit = await order(3);
+    // Hina is a friend and works there: nothing says so.
     expect(await give(visit, { [MAHAM_PAGE]: 1 })).toEqual({ ok: false, reason: 'not_friends' });
+    expect(await give(visit, { [HINA.id]: 1 })).toEqual({ ok: false, reason: 'not_friends' });
+    expect(await give(visit, { [HINA.id]: 9 })).toEqual({ ok: false, reason: 'not_friends' });
     const options = await simFriends.options(visit);
     expect(options!.friends.map((f) => [f.name, f.canReceive])).toEqual([
-      ['Hina', false],
       ['Hira', true],
       ['Omar', true],
     ]);
@@ -235,23 +276,71 @@ describe('sharing punches', () => {
 
   it('gives the friend a card of their own, a notice, and a line in the history', async () => {
     const visit = await order(3);
-    await give(visit, { [OMAR_PAGE]: 1 });
+    await give(visit, { [OMAR_PAGE]: 1, [HIRA.id]: 1 });
     expect(card(OMAR_PAGE)).toBe(1);
-    await give(visit, { [HIRA.id]: 1 }, 'two');
     await playAsCustomer(HIRA.id);
     const notices = await simSource.account.notices();
     expect(notices?.[0]).toMatchObject({
       kind: 'punches',
-      title: 'Ayesha shared 1 punch with you',
-      body: 'At Grove Coffee. 4 more for your reward.',
+      title: 'Ayesha sent you 1 punch at Grove Coffee',
+      body: '4 more for your reward.',
       target: { screen: 'card', cafeId: GROVE },
     });
-    // The push, which anybody can read on a locked screen, names nobody.
-    expect(world().inbox.pushes.at(-1)!.title).toBe('1 punch from a friend at Grove Coffee');
+    // A locked screen says the same.
+    expect(world().inbox.pushes.at(-1)).toMatchObject({
+      title: 'Ayesha sent you 1 punch at Grove Coffee',
+      body: '4 more for your reward.',
+    });
     expect(await simFriends.history()).toMatchObject([
       { way: 'received', person: { name: 'Ayesha' }, punches: 1 },
     ]);
   });
+});
+
+/** Who the notice, the push and the history of this person say that the punch came from. */
+async function saidFrom(userId: string) {
+  await playAsCustomer(userId);
+  const notices = await simSource.account.notices();
+  const pushes = world().inbox.pushes.filter((p) => p.userId === userId && p.kind === 'punch');
+  const [share] = (await simFriends.history())!;
+  await playAsCustomer(AYESHA.id);
+  return [
+    notices!.find((n) => n.kind === 'punches')!.title.split(' sent ')[0],
+    pushes.at(-1)!.title.split(' sent ')[0],
+    share!.person?.name ?? 'A friend',
+  ];
+}
+
+it('lets nobody see that the payer hid them', async () => {
+  await simPeople.hide(HIRA.id);
+  await give(await order(3), { [HIRA.id]: 1 });
+  expect(await saidFrom(HIRA.id)).toEqual(['Ayesha', 'Ayesha', 'Ayesha']);
+  // Who hid the other reads no name.
+  expect((await simFriends.history())![0]!.person).toBeNull();
+});
+
+it.each([
+  ['removed', () => simFriends.remove(HIRA.id)],
+  ['blocked', () => simPeople.block(HIRA.id)],
+])('takes the name out of the notice and the history of a friend who is %s', async (_how, act) => {
+  await give(await order(3), { [HIRA.id]: 1 });
+  expect(await saidFrom(HIRA.id)).toEqual(['Ayesha', 'Ayesha', 'Ayesha']);
+  await act();
+  // What a locked screen said was said.
+  expect(await saidFrom(HIRA.id)).toEqual(['A friend', 'Ayesha', 'A friend']);
+});
+
+it('names nobody to a friend who hid the payer', async () => {
+  const visit = await order(3);
+  await playAsCustomer(HIRA.id);
+  await simPeople.hide(AYESHA.id);
+  await playAsCustomer(AYESHA.id);
+  await give(visit, { [HIRA.id]: 1 });
+  expect(world().inbox.pushes.at(-1)!.title).toBe('A friend sent you 1 punch at Grove Coffee');
+  await playAsCustomer(HIRA.id);
+  expect((await simSource.account.notices())?.[0]!.title).toBe(
+    'A friend sent you 1 punch at Grove Coffee',
+  );
 });
 
 describe('the barista undoes a shared order', () => {
@@ -274,15 +363,52 @@ describe('the barista undoes a shared order', () => {
     expect([card(AYESHA.id), ready(AYESHA.id)]).toEqual([4, 0]);
   });
 
-  it('leaves the friend a reward they used', async () => {
+  it('tells the payer and the friend', async () => {
+    const visit = await order(3);
+    await give(visit, { [HIRA.id]: 2 });
+    await counterUndoLast();
+    const told = world().inbox.pushes.filter((p) => p.kind === 'undone');
+    expect(told.map((p) => [p.userId, p.title]).sort()).toEqual(
+      [AYESHA.id, HIRA.id].sort().map((id) => [id, 'A visit was undone at Grove Coffee']),
+    );
+  });
+
+  const hiraHas = (punches: number) =>
     updateWorld((w) => ({
       loyalty: {
         ...w.loyalty,
         cards: w.loyalty.cards.map((c) =>
-          c.userId === HIRA.id && c.brandId === 'grove' ? { ...c, punches: 5 } : c,
+          c.userId === HIRA.id && c.brandId === 'grove' ? { ...c, punches } : c,
         ),
       },
     }));
+
+  it('tells the friend that a reward went with it, and not any more that it is ready', async () => {
+    hiraHas(5);
+    const hers = () => world().inbox.pushes.filter((p) => p.userId === HIRA.id);
+    await give(await order(3), { [HIRA.id]: 2 });
+    expect(hers().at(-1)).toMatchObject({ title: 'Your reward is ready at Grove Coffee' });
+    await counterUndoLast();
+    expect(hers().filter((p) => p.kind === 'reward')).toEqual([]);
+    expect(hers().at(-1)!.body).toBe(
+      '2 punches from a friend went off your card, because the order was undone at the counter. Your reward went with it.',
+    );
+  });
+
+  it('tells the payer the same of a reward of their own', async () => {
+    // Ayesha has 4 of 6: three more fill it.
+    const hers = () => world().inbox.pushes.filter((p) => p.userId === AYESHA.id);
+    const rewards = () => hers().flatMap((p) => (p.kind === 'reward' ? [p.about] : []));
+    const others = rewards();
+    await order(3);
+    expect(rewards()).toHaveLength(others.length + 1);
+    await counterUndoLast();
+    expect(rewards()).toEqual(others);
+    expect(hers().at(-1)!.body).toMatch(/taken off\. Your reward went with it\.$/);
+  });
+
+  it('leaves the friend a reward they used', async () => {
+    hiraHas(5);
     const visit = await order(3);
     await give(visit, { [HIRA.id]: 2 });
     updateWorld((w) => ({
@@ -397,6 +523,20 @@ describe("the server's answers", () => {
     expect(peopleChanged).toHaveBeenCalledTimes(2);
   });
 
+  it('has everything read again after a share, also when its answer was lost', async () => {
+    const rpc = jest.fn();
+    const changed = jest.fn();
+    const friends = liveFriends({
+      client: () => ({ rpc }) as unknown as TypedSupabaseClient,
+      signedInUser: async () => 'me',
+      peopleChanged: jest.fn(),
+      changed,
+    });
+    rpc.mockResolvedValueOnce({ data: null, error: { code: '', message: 'no answer' } });
+    await expect(friends.share('v', [], [], 'r')).rejects.toBeTruthy();
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
   it('reads an order, and a refusal by its code and details', () => {
     const options = optionsOf({
       visit_id: 'v',
@@ -409,11 +549,28 @@ describe("the server's answers", () => {
       can_share: 3,
       friends: [{ id: 'f', name: 'Example', initials: 'EP', picture: 'x.jpg', can_receive: false }],
       shares: [],
+      after: [
+        {
+          punches: 1,
+          card: { slots: 6, punches: 5 },
+          loses: [{ id: 'r', reward_text: '6 punches = 1 free drink' }],
+        },
+      ],
     });
     expect(options).toMatchObject({ canShare: 3, friends: [{ canReceive: false, photo: null }] });
+    expect(options.after).toEqual([
+      {
+        punches: 1,
+        card: { slots: 6, punches: 5 },
+        loses: [{ id: 'r', rewardText: '1 free drink' }],
+      },
+    ]);
     expect(shareRefusalOf({ code: '55000', details: 'undone' })).toBe('undone');
     expect(shareRefusalOf({ code: '55000', details: 'changed' })).toBe('changed');
-    expect(shareRefusalOf({ code: 'CF114' })).toBe('cannot_receive');
+    // One this app does not know, as a server from before may answer: still a no, not a lost answer.
+    expect(shareRefusalOf({ code: 'CF114', details: 'cannot_receive' })).toBe('refused');
+    expect(refusedText('refused')).toBe('Could not share. Choose again.');
+    expect(shareRefusalOf({ code: 'CF240', details: 'already_shared' })).toBe('already_shared');
     // Not a refusal: it may be tried again.
     expect(shareRefusalOf({ code: 'PGRST301' })).toBeNull();
   });

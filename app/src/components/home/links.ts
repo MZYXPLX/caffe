@@ -16,7 +16,7 @@ export type HomeLinks = {
   /** 10.3 One punch card. */
   card: (cafeId: string) => void;
   /** 10.4 A reward that is ready. */
-  reward: (cafeId: string) => void;
+  reward: (cafeId: string, rewardId: string) => void;
   /** 12.25 The event's page, where the ticket will be (5b); for a host the organiser's page of it. */
   event: (event: HomeEvent) => void;
   /** 7.43 Your friend code. */
@@ -35,7 +35,7 @@ export const HOME_PATHS = {
   /** With the way back here (components/wallet/useBackTo). */
   wallet: '/wallet?from=/home',
   card: (cafeId: string) => `${cardHref(cafeId)}?from=/home`,
-  reward: (cafeId: string) => `${rewardHref(cafeId)}?from=/home`,
+  reward: (cafeId: string, rewardId: string) => `${rewardHref(cafeId, rewardId)}&from=/home`,
   event: ({ id, hosting, community }: Pick<HomeEvent, 'id' | 'hosting' | 'community'>) =>
     hosting
       ? `/organiser/${encodeURIComponent(community.id)}/event/${encodeURIComponent(id)}`
@@ -52,7 +52,7 @@ export function homeLinks(router: Navigates): HomeLinks {
     cafe: (id) => openCafeOnMap(router, id),
     wallet: () => go(HOME_PATHS.wallet),
     card: (id) => go(HOME_PATHS.card(id)),
-    reward: (id) => go(HOME_PATHS.reward(id)),
+    reward: (id, rewardId) => go(HOME_PATHS.reward(id, rewardId)),
     event: (event) => go(HOME_PATHS.event(event)),
     addFriend: () => go(MY_FRIEND_CODE_PATH),
     challenges: () => go(HOME_PATHS.challenges),

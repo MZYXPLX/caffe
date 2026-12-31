@@ -60,9 +60,9 @@ appId: app.thecommotion.staging
     visible: {id: notifications}
     timeout: 15000
 - scrollUntilVisible:
-    element: 'Unread, Your reward at Lantern expires soon.*'
+    element: 'Unread, Your reward at Lantern ends in .*'
     centerElement: true
-- tapOn: 'Unread, Your reward at Lantern expires soon.*'
+- tapOn: 'Unread, Your reward at Lantern ends in .*'
 - extendedWaitUntil:
     visible: {id: reward-ready}
     timeout: 15000
@@ -71,9 +71,9 @@ appId: app.thecommotion.staging
     visible: {id: notifications}
     timeout: 15000
 - scrollUntilVisible:
-    element: 'Your reward at Lantern expires soon, .*'
+    element: 'Your reward at Lantern ends in .*, .*'
     centerElement: true
-- assertNotVisible: 'Unread, Your reward at Lantern expires soon.*'
+- assertNotVisible: 'Unread, Your reward at Lantern ends in .*'
 # Help: a question opens its answer.
 - openLink: caffe://profile
 - extendedWaitUntil:
@@ -183,22 +183,12 @@ appId: app.thecommotion.staging
     env: {PROVIDER: google}
 # The phone's Apple account is Ayesha's since she added it above, so it would open her account. A new
 # world makes it nobody's again.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Reset the world'
+      PARTS: 'version,on-the-phone,reset'
 - tapOn: 'Reset the world'
-- runFlow: common/preview-top.yaml
-- runFlow:
-    file: common/preview-find.yaml
-    env:
-      TEXT: 'First version'
 - tapOn: 'First version'
-- runFlow:
-    file: common/preview-find.yaml
-    env:
-      TEXT: 'Signed out'
 - tapOn: 'Signed out'
 - runFlow: common/back.yaml
 # Closing "Your account is deleted" left the app on the map (7.7), so back is the map.

@@ -1,18 +1,21 @@
-// The shift's home screen (canvas 12): the camera reads the customer's check-in code. QR codes
-// only, and only while this screen is what the phone shows. Under the camera: add a customer by
-// number, undo the last punch while it can be undone, and end the shift.
+// The shift's home screen (16.1): the camera reads the customer's code. QR codes only, and only
+// while this screen is what the phone shows. Under the camera: undo the last punch while it can be
+// undone, and end the shift. Those stay in reach whatever the text size; the camera gives way.
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { usePathname } from 'expo-router';
 import {
   CalendarPlus,
   CameraOff,
   Check,
+  CircleAlert,
   Flashlight,
   FlashlightOff,
+  Keyboard,
   LogOut,
   ScanLine,
   Undo2,
   UserPlus,
+  type LucideIcon,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -31,7 +34,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAppEnv } from '../../lib/appEnv';
 import { COUNTER_PATH } from '../../lib/counterMode';
 import { PHONE_CODES } from '../../lib/phoneCodes';
-import type { LastVisit } from '../../lib/staffCopy';
+import { digitsCopy, type LastVisit } from '../../lib/staffCopy';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { InitialsCircle } from '../counter/InitialsCircle';
 import { IconTile } from '../counter/CounterPage';
@@ -40,8 +43,11 @@ import { focusRingStyle, useFocusRing } from '../ui/focus';
 import { FadeIn, StaffFrame, type StaffScreen } from './StaffFrame';
 import { useUndoMinutes } from './useUndoMinutes';
 
-/** A line under the camera: pink when it is about punches (an undo), white otherwise. */
-export type ScannerNotice = { text: string; tone: 'pink' | 'text' };
+/**
+ * A line under the camera: pink when it is about punches (an undo), amber for a try that got no
+ * answer, white otherwise.
+ */
+export type ScannerNotice = { text: string; tone: 'pink' | 'text' | 'caution' };
 
 export type ScannerProps = StaffScreen & {
   /** Who is on shift, in full. */
@@ -52,9 +58,14 @@ export type ScannerProps = StaffScreen & {
   notice?: ScannerNotice;
   /** Opens as if the phone had refused the camera (board 12 of the preview page). */
   cameraOff?: boolean;
+  /** Kept by the shift, so that a dark counter turns it on once and not for every customer. */
+  torch: boolean;
+  onTorch: (on: boolean) => void;
   /** Called once with the text of the code read. */
   onScanned: (payload: string) => void;
   onAddCustomer: () => void;
+  /** The digits of a reward, for a code the camera cannot read (10.5). */
+  onTypeDigits: () => void;
   onOpenUndo: () => void;
   onEndShift: () => void;
   /** Opens the codes to scan without a camera. On the simulated world only. */
@@ -72,8 +83,11 @@ export function Scanner({
   lastVisit,
   notice,
   cameraOff = false,
+  torch,
+  onTorch,
   onScanned,
   onAddCustomer,
+  onTypeDigits,
   onOpenUndo,
   onEndShift,
   onSimulate,
@@ -100,7 +114,7 @@ export function Scanner({
 
   return (
     <StaffFrame cafeName={cafeName} onActivity={onActivity}>
-      <ScrollView contentContainerStyle={styles.fill} testID="scanner">
+      <View style={styles.flex} testID="scanner">
         <View style={styles.onShift} accessible accessibilityLabel={`${displayName} on shift`}>
           <InitialsCircle name={displayName} size={32} />
           <Body small style={styles.flex}>
@@ -112,11 +126,20 @@ export function Scanner({
         </View>
 
         <View style={styles.camera}>
-          {showing ? <LiveCamera off={cameraOff} onRead={handle} onSimulate={onSimulate} /> : null}
+          {showing ? (
+            <LiveCamera
+              off={cameraOff}
+              torch={torch}
+              onTorch={onTorch}
+              onRead={handle}
+              onSimulate={onSimulate}
+            />
+          ) : null}
         </View>
 
-        <View
-          style={[
+        <ScrollView
+          style={styles.actionsRoom}
+          contentContainerStyle={[
             styles.actions,
             { paddingHorizontal: screenGutter(width), paddingBottom: insets.bottom + space[6] },
           ]}
@@ -124,7 +147,11 @@ export function Scanner({
           {notice ? (
             // "Undone. Ayesha's card is back to 4 of 6.", where the undo row was.
             <FadeIn moves={moves} style={styles.notice} testID="scanner-notice">
-              <Icon icon={Check} size="inline" color={notice.tone} />
+              <Icon
+                icon={notice.tone === 'caution' ? CircleAlert : Check}
+                size="inline"
+                color={notice.tone}
+              />
               <Body small style={styles.flex}>
                 {notice.text}
               </Body>
@@ -153,7 +180,20 @@ export function Scanner({
               onPress={onAddCustomer}
             />
           ) : null}
-          {minutesLeft > 0 ? <UndoLink minutesLeft={minutesLeft} onPress={onOpenUndo} /> : null}
+          <QuietRow icon={Keyboard} testID="scanner-digits" onPress={onTypeDigits}>
+            {digitsCopy.title}
+          </QuietRow>
+          {minutesLeft > 0 ? (
+            <QuietRow
+              icon={Undo2}
+              testID="scanner-undo"
+              label={`Undo last punch, ${minutesLeft} min left`}
+              onPress={onOpenUndo}
+            >
+              {'Undo last punch '}
+              <Text color="textMuted">{`· ${minutesLeft} min left`}</Text>
+            </QuietRow>
+          ) : null}
           <Button
             testID="counter-end-shift"
             variant="secondary"
@@ -161,27 +201,30 @@ export function Scanner({
             label="End shift"
             onPress={onEndShift}
           />
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </View>
     </StaffFrame>
   );
 }
 
 /**
  * The camera, its torch and what it says. It is taken down while the scanner is not what the phone
- * shows, so nothing is read and the torch is out; coming back starts it again.
+ * shows, so nothing is read and the torch is out; coming back starts both again.
  */
 function LiveCamera({
   off,
+  torch,
+  onTorch,
   onRead,
   onSimulate,
 }: {
   off: boolean;
+  torch: boolean;
+  onTorch: (on: boolean) => void;
   onRead: (payload: string) => void;
   onSimulate?: () => void;
 }) {
   const [permission, requestPermission, getPermission] = useCameraPermissions();
-  const [torch, setTorch] = useState(false);
   const [failed, setFailed] = useState(false);
   const [drawnOff, setDrawnOff] = useState(off);
   const { width } = useWindowDimensions();
@@ -219,7 +262,7 @@ function LiveCamera({
             {"Scan the customer's code"}
           </Heading>
           <Body small color="textMuted" style={styles.centre}>
-            They tap Show my card. The code changes every 30 seconds.
+            It is on their card and changes every 30 seconds.
           </Body>
         </View>
       </>
@@ -287,9 +330,14 @@ function LiveCamera({
           <View style={styles.view} />
         )}
         {onSimulate ? <SimulateButton onPress={onSimulate} /> : null}
-        {running ? <TorchButton on={torch} onPress={() => setTorch((v) => !v)} /> : null}
+        {running ? <TorchButton on={torch} onPress={() => onTorch(!torch)} /> : null}
       </View>
-      <View style={[styles.middle, { paddingHorizontal: screenGutter(width) }]}>{middle}</View>
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={[styles.middle, { paddingHorizontal: screenGutter(width) }]}
+      >
+        {middle}
+      </ScrollView>
     </>
   );
 }
@@ -378,25 +426,38 @@ function Corners() {
   );
 }
 
-function UndoLink({ minutesLeft, onPress }: { minutesLeft: number; onPress: () => void }) {
+/** A way on under the camera that is not a button of its own weight. */
+function QuietRow({
+  icon,
+  label,
+  onPress,
+  testID,
+  children,
+}: {
+  icon: LucideIcon;
+  /** Read out in place of the words. */
+  label?: string;
+  onPress: () => void;
+  testID: string;
+  children: ReactNode;
+}) {
   const { focused, focusHandlers } = useFocusRing();
   return (
     <Pressable
-      testID="scanner-undo"
+      testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`Undo last punch, ${minutesLeft} min left`}
+      accessibilityLabel={label}
       onPress={onPress}
       {...focusHandlers}
       style={({ pressed }) => [
-        styles.undo,
-        pressed ? styles.undoPressed : null,
+        styles.quiet,
+        pressed ? styles.quietPressed : null,
         focused ? focusRingStyle() : null,
       ]}
     >
-      <Icon icon={Undo2} size="inline" />
-      <Text weight="semibold" tabular style={styles.undoText}>
-        {'Undo last punch '}
-        <Text color="textMuted">{`· ${minutesLeft} min left`}</Text>
+      <Icon icon={icon} size="inline" />
+      <Text weight="semibold" tabular style={styles.quietText}>
+        {children}
       </Text>
     </Pressable>
   );
@@ -409,9 +470,6 @@ const CORNER = 44;
 const EDGE = 4;
 
 const styles = StyleSheet.create({
-  fill: {
-    flexGrow: 1,
-  },
   flex: {
     flex: 1,
   },
@@ -435,8 +493,8 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line,
   },
   camera: {
-    flexGrow: 1,
-    minHeight: 320,
+    flex: 1,
+    minHeight: 240,
     backgroundColor: colors.mapTile,
   },
   // Large text puts the words on a line above the buttons.
@@ -541,19 +599,23 @@ const styles = StyleSheet.create({
     borderBottomWidth: EDGE,
     borderBottomRightRadius: radii.inner,
   },
-  actions: {
-    gap: 10,
-    paddingTop: space[4],
+  actionsRoom: {
+    flexGrow: 0,
+    flexShrink: 1,
     backgroundColor: colors.bg,
     borderTopWidth: borderWidth.hairline,
     borderTopColor: colors.line,
+  },
+  actions: {
+    gap: 10,
+    paddingTop: space[4],
   },
   notice: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[2],
   },
-  undo: {
+  quiet: {
     minHeight: tapTarget.staff,
     flexDirection: 'row',
     alignItems: 'center',
@@ -563,10 +625,10 @@ const styles = StyleSheet.create({
     paddingVertical: space[2],
     borderRadius: radii.button,
   },
-  undoPressed: {
+  quietPressed: {
     backgroundColor: colors.surfaceInner,
   },
-  undoText: {
+  quietText: {
     flexShrink: 1,
     textAlign: 'center',
   },

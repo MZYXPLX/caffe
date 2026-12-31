@@ -1,7 +1,8 @@
 // The counter's loyalty calls (M3 functions, see supabase/README.md "Counter functions"): scan a
 // pass, record a visit, redeem a reward, undo a visit, add a customer by number. Every server
 // status comes back as a typed result; anything that is not one is an 'error' with the counter's
-// error kind (CF003 is 'shiftEnded').
+// error kind (CF003 is 'shiftEnded'). No answer is not a refusal: the server may have done it, and
+// only the same call again can say (`mayHaveHappened`).
 import { counterErrorKind, type CounterErrorKind } from './counter';
 import type { AddCustomerRequest, CounterSource } from './counterSource';
 import { maskE164 } from './phone';
@@ -18,6 +19,8 @@ export type CardState = {
   /** The café's short name, as the counter says it: "Grove card 4 of 6". */
   brandName: string;
   slots: number;
+  /** What a full card gives, in the café's words: "1 free drink". */
+  gives: string | null;
   /** Slots of the card after this one, when the café has changed them since this one was started. */
   newSlots?: number;
   punches: number;
@@ -34,6 +37,10 @@ export type ScanOk = {
   maxDrinks: number;
   phoneMasked: string | null;
   memberSince: string | null;
+  /** Their newest visit here in the last hour, on the server's clock. Undefined: it did not say. */
+  lastVisit?: { at: string; drinks: number } | null;
+  /** The rewards they used here in the last hour. Undefined: it did not say. */
+  redeemed?: string[];
 };
 
 export type PassProblem =
@@ -41,9 +48,28 @@ export type PassProblem =
   | { status: 'code_used' }
   | { status: 'undone' };
 
-export type CallError = { status: 'error'; kind: CounterErrorKind };
+/** `unread`: the server answered, and this version cannot read what. */
+export type CallError = { status: 'error'; kind: CounterErrorKind | 'unread' };
+
+/**
+ * True when the server may have done what was asked: no answer came, or none that can be read. An
+ * error it did give undid everything.
+ */
+export const mayHaveHappened = ({ kind }: CallError): boolean =>
+  kind === 'network' || kind === 'unread';
 
 export type ScanResult = ScanOk | PassProblem | CallError;
+
+/**
+ * What the digits of a reward open: the scan of that phone, with the text its code had (for Redeem and Add) and
+ * that reward first on the card.
+ */
+export type DigitsResult =
+  | (ScanOk & { payload: string })
+  | PassProblem
+  | { status: 'wrong_digits' }
+  | { status: 'wait'; seconds: number }
+  | CallError;
 
 export type Recorded = {
   status: 'recorded';
@@ -76,8 +102,14 @@ export const UNDO_REFUSALS = [
 
 export type UndoRefusal = (typeof UNDO_REFUSALS)[number];
 
+/**
+ * Punches of the order its payer had shared (D128): those that came back from friends, and those
+ * that stay because a friend's reward with them in it was used.
+ */
+export type SharedBack = { back: number; kept: number };
+
 export type UndoResult =
-  { status: 'undone'; card: CardState } | { status: UndoRefusal } | CallError;
+  { status: 'undone'; card: CardState; shared?: SharedBack } | { status: UndoRefusal } | CallError;
 
 export type RedeemResult =
   | { status: 'redeemed'; card: CardState }
@@ -111,7 +143,7 @@ const text = (value: unknown) => (typeof value === 'string' ? value : null);
 const whole = (value: unknown) =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null;
 
-const OTHER: CallError = { status: 'error', kind: 'other' };
+const UNREAD: CallError = { status: 'error', kind: 'unread' };
 const NETWORK: CallError = { status: 'error', kind: 'network' };
 
 /** "1 free drink" from the brand's "6 punches = 1 free drink". */
@@ -136,7 +168,13 @@ function cardState(value: unknown): CardState | null {
   const slots = whole(value.slots);
   const punches = whole(value.punches);
   return brandName !== null && slots && punches !== null
-    ? { brandName, slots, punches, rewards: cardRewards(value.rewards) }
+    ? {
+        brandName,
+        slots,
+        gives: rewardItem(text(value.reward_text) ?? '') || null,
+        punches,
+        rewards: cardRewards(value.rewards),
+      }
     : null;
 }
 
@@ -160,13 +198,24 @@ function passProblem(data: Json): PassProblem | null {
   }
 }
 
+/** `last_visit` and `redeemed_rewards`, where the server says them. */
+function lately(data: Json): Pick<ScanOk, 'lastVisit' | 'redeemed'> {
+  const { last_visit: visit, redeemed_rewards: used } = data;
+  const at = isObject(visit) ? text(visit.at) : null;
+  const drinks = isObject(visit) ? whole(visit.drinks) : null;
+  return {
+    ...(visit === null ? { lastVisit: null } : at && drinks ? { lastVisit: { at, drinks } } : null),
+    ...(Array.isArray(used) ? { redeemed: used.flatMap((id) => text(id) ?? []) } : null),
+  };
+}
+
 export function parseScan(data: unknown): ScanResult {
-  if (!isObject(data)) return OTHER;
+  if (!isObject(data)) return UNREAD;
   const problem = passProblem(data);
   if (problem) return problem;
   const card = cardState(data.card);
   const maxDrinks = whole(data.max_drinks);
-  if (data.status !== 'ok' || !card || !maxDrinks) return OTHER;
+  if (data.status !== 'ok' || !card || !maxDrinks) return UNREAD;
   const newSlots = whole(data.new_card_slots);
   return {
     status: 'ok',
@@ -177,12 +226,27 @@ export function parseScan(data: unknown): ScanResult {
     maxDrinks,
     phoneMasked: text(data.phone_masked),
     memberSince: text(data.member_since),
+    ...lately(data),
   };
+}
+
+export function parseDigits(data: unknown): DigitsResult {
+  if (!isObject(data)) return UNREAD;
+  if (data.status === 'wrong_digits') return { status: 'wrong_digits' };
+  if (data.status === 'wait') return { status: 'wait', seconds: whole(data.try_again_in) ?? 60 };
+  const scan = parseScan(data);
+  if (scan.status !== 'ok') return scan;
+  const payload = text(data.payload);
+  const { rewards } = scan.card;
+  const opened = rewards.find((reward) => reward.id === data.reward_id);
+  if (!payload || !opened) return UNREAD;
+  const others = rewards.filter((reward) => reward !== opened);
+  return { ...scan, payload, card: { ...scan.card, rewards: [opened, ...others] } };
 }
 
 function tooMany(data: Json): { status: 'too_many_drinks'; maxDrinks: number } | CallError {
   const maxDrinks = whole(data.max_drinks);
-  return maxDrinks ? { status: 'too_many_drinks', maxDrinks } : OTHER;
+  return maxDrinks ? { status: 'too_many_drinks', maxDrinks } : UNREAD;
 }
 
 /** The visit in an answer to a scan ('recorded') or an add by number ('added'). */
@@ -206,45 +270,45 @@ function recordedVisit(data: Json, name: string): Recorded | null {
 }
 
 export function parseRecord(data: unknown): RecordResult {
-  if (!isObject(data)) return OTHER;
+  if (!isObject(data)) return UNREAD;
   const problem = passProblem(data);
   if (problem) return problem;
   if (data.status === 'staff_here') return { status: 'staff_here' };
   if (data.status === 'too_many_drinks') return tooMany(data);
-  if (data.status !== 'recorded') return OTHER;
-  return recordedVisit(data, customerName(data.customer)) ?? OTHER;
+  if (data.status !== 'recorded') return UNREAD;
+  return recordedVisit(data, customerName(data.customer)) ?? UNREAD;
 }
 
 export function parseRedeem(data: unknown): RedeemResult {
-  if (!isObject(data)) return OTHER;
+  if (!isObject(data)) return UNREAD;
   const problem = passProblem(data);
   if (problem?.status === 'invalid_pass') return problem;
   switch (data.status) {
     case 'redeemed': {
       const card = cardState(data.card);
-      return card ? { status: 'redeemed', card } : OTHER;
+      return card ? { status: 'redeemed', card } : UNREAD;
     }
     case 'already_redeemed': {
       const redeemedAt = text(data.redeemed_at);
       return redeemedAt
         ? { status: 'already_redeemed', redeemedAt, cafeName: text(data.cafe_name) }
-        : OTHER;
+        : UNREAD;
     }
     case 'expired': {
       const expiresAt = text(data.expires_at);
-      return expiresAt ? { status: 'expired', expiresAt } : OTHER;
+      return expiresAt ? { status: 'expired', expiresAt } : UNREAD;
     }
     case 'not_found':
     case 'not_this_customer':
     case 'other_brand':
       return { status: data.status };
     default:
-      return OTHER;
+      return UNREAD;
   }
 }
 
 export function parseAdd(data: unknown): AddResult {
-  if (!isObject(data)) return OTHER;
+  if (!isObject(data)) return UNREAD;
   switch (data.status) {
     case 'invalid_phone':
     case 'staff_here':
@@ -259,33 +323,57 @@ export function parseAdd(data: unknown): AddResult {
       const visit = phone ? recordedVisit(data, phone) : null;
       return phone && visit
         ? { status: 'added', visit, phone, inviteSent: data.invite_sent === true }
-        : OTHER;
+        : UNREAD;
     }
     default:
-      return OTHER;
+      return UNREAD;
   }
 }
 
 export function parseUndo(data: unknown): UndoResult {
-  if (!isObject(data)) return OTHER;
+  if (!isObject(data)) return UNREAD;
   const refusal = UNDO_REFUSALS.find((status) => status === data.status);
   if (refusal) return { status: refusal };
   const card = cardState(data.card);
-  return data.status === 'undone' && card ? { status: 'undone', card } : OTHER;
+  if (data.status !== 'undone' || !card) return UNREAD;
+  const shared = { back: whole(data.shared_back) ?? 0, kept: whole(data.shared_kept) ?? 0 };
+  return { status: 'undone', card, ...(shared.back || shared.kept ? { shared } : null) };
 }
 
 type Answer = { data: unknown; error: { code?: string | null } | null };
 
+/** How long the counter waits for an answer. A queue cannot wait for the phone to give up. */
+export const ANSWER_MS = 10_000;
+
+/**
+ * Then it stops the request: one that is still on its way could land after the barista read that
+ * nothing was added, and had added it again. `late` is for a request that cannot be stopped: it is
+ * told what the server answered after all.
+ */
 async function call<T>(
-  request: () => PromiseLike<Answer>,
+  request: (stop: AbortSignal) => PromiseLike<Answer>,
   parse: (data: unknown) => T,
+  late?: (result: T | CallError) => void,
 ): Promise<T | CallError> {
-  try {
-    const { data, error } = await request();
-    return error ? { status: 'error', kind: counterErrorKind(error) } : parse(data);
-  } catch {
-    return NETWORK;
-  }
+  const stop = new AbortController();
+  const asked = (async (): Promise<T | CallError> => {
+    try {
+      const { data, error } = await request(stop.signal);
+      return error ? { status: 'error', kind: counterErrorKind(error) } : parse(data);
+    } catch {
+      return NETWORK;
+    }
+  })();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const waited = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ANSWER_MS);
+  });
+  const answer = await Promise.race([asked, waited]);
+  clearTimeout(timer);
+  if (answer) return answer;
+  stop.abort();
+  if (late) void asked.then(late);
+  return NETWORK;
 }
 
 /** Reads a scanned pass. Writes nothing. */
@@ -295,8 +383,21 @@ export function scanPass(
   payload: string,
 ): Promise<ScanResult> {
   return call(
-    () => source.rpc('staff_scan', { p_shift_token: shiftToken, p_payload: payload }),
+    (stop) => source.rpc('staff_scan', { p_shift_token: shiftToken, p_payload: payload }, stop),
     parseScan,
+  );
+}
+
+/** The digits a customer reads out for a reward. Uses nothing up. */
+export function scanDigits(
+  source: CounterSource,
+  shiftToken: string,
+  digits: string,
+): Promise<DigitsResult> {
+  return call(
+    (stop) =>
+      source.rpc('staff_scan_digits', { p_shift_token: shiftToken, p_digits: digits }, stop),
+    parseDigits,
   );
 }
 
@@ -307,13 +408,13 @@ export function recordVisit(
   payload: string,
   drinks: number,
 ): Promise<RecordResult> {
-  return call(
-    () =>
-      source.rpc('staff_record_visit', {
-        p_shift_token: shiftToken,
-        p_payload: payload,
-        p_drinks: drinks,
-      }),
+  return call<RecordResult>(
+    (stop) =>
+      source.rpc(
+        'staff_record_visit',
+        { p_shift_token: shiftToken, p_payload: payload, p_drinks: drinks },
+        stop,
+      ),
     parseRecord,
   );
 }
@@ -326,12 +427,12 @@ export function redeemReward(
   rewardId: string,
 ): Promise<RedeemResult> {
   return call(
-    () =>
-      source.rpc('staff_redeem_reward', {
-        p_shift_token: shiftToken,
-        p_payload: payload,
-        p_reward_id: rewardId,
-      }),
+    (stop) =>
+      source.rpc(
+        'staff_redeem_reward',
+        { p_shift_token: shiftToken, p_payload: payload, p_reward_id: rewardId },
+        stop,
+      ),
     parseRedeem,
   );
 }
@@ -340,8 +441,9 @@ export function redeemReward(
 export function addCustomer(
   source: CounterSource,
   request: AddCustomerRequest,
+  late?: (result: AddResult) => void,
 ): Promise<AddResult> {
-  return call(() => source.addCustomer(request), parseAdd);
+  return call<AddResult>(() => source.addCustomer(request), parseAdd, late);
 }
 
 export function undoVisit(
@@ -350,7 +452,8 @@ export function undoVisit(
   visitId: string,
 ): Promise<UndoResult> {
   return call(
-    () => source.rpc('staff_undo_visit', { p_shift_token: shiftToken, p_visit_id: visitId }),
+    (stop) =>
+      source.rpc('staff_undo_visit', { p_shift_token: shiftToken, p_visit_id: visitId }, stop),
     parseUndo,
   );
 }

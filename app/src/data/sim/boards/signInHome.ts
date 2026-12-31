@@ -1,5 +1,6 @@
 // Boards of pages 6 (Sign in) and 7 (Home, profile and notifications), and 18.3.
 import { PUSHES_WORK } from '../../../lib/firstVersion';
+import { lahoreMidnight } from '../../../lib/lahore';
 import { PHONE_CODES } from '../../../lib/phoneCodes';
 import { AYESHA, HINA, HIRA, MARGIN_NOTES } from '../../invented';
 import {
@@ -11,8 +12,9 @@ import {
   simSignInWith,
   simSignOut,
 } from '../actions';
-import { counterScanPass } from '../counter';
+import { counterScanPass, worldNow } from '../counter';
 import { SIM_LINKS } from '../roleLinks';
+import { sendPush } from '../rules/inbox';
 import { changePerson } from '../rules/person';
 import { currentWorld, updateWorld } from '../store';
 import { checkedIn, friendsAt } from './atCafes';
@@ -109,7 +111,66 @@ async function phoneOff() {
 
 /** Nothing was sent to Ayesha in the last 30 days. */
 async function nothingSent() {
-  updateWorld((world) => ({ inbox: { ...world.inbox, pushes: [] } }));
+  updateWorld((world) => ({
+    inbox: { ...world.inbox, pushes: [] },
+    // A chat with something new has a row of its own.
+    chats: {
+      ...world.chats,
+      chats: world.chats.chats.map((chat) => ({
+        ...chat,
+        members: chat.members.map((member) => ({ ...member, read: chat.seq })),
+      })),
+    },
+  }));
+}
+
+/** 7.8 as the board draws it: people, cafés and a community, today, yesterday and earlier. */
+async function oneOfEach() {
+  await nothingSent();
+  updateWorld((world) => {
+    if (!world.auth.session) return null;
+    const { userId } = world.auth.session;
+    const midnight = lahoreMidnight(worldNow(world));
+    const sent = [
+      [
+        -120,
+        'review',
+        'Grove Coffee replied to your review',
+        'Thank you.',
+        '/explore/reviews/grove-coffee',
+      ],
+      [-7, 'reward', 'Your reward is ready at Lantern', '1 free drink', '/wallet/lantern/reward'],
+      [
+        -6,
+        'community',
+        'Margin Notes has a new event',
+        'October read, 9 pm',
+        '/communities/margin-notes',
+      ],
+      [0.1, 'punch', '2 punches at Grove Coffee', '2 more for your reward', '/wallet/grove-coffee'],
+      [
+        0.2,
+        'card_here',
+        'Juniper now has a punch card',
+        'You asked for one.',
+        '/explore/cafe/juniper',
+      ],
+      [
+        0.3,
+        'hangout',
+        'Hira would like to join your hangout',
+        'Coffee and a chat, on now',
+        '/hangouts/h1/requests',
+      ],
+    ] as const;
+    return {
+      inbox: sent.reduce(
+        (inbox, [hours, kind, title, body, link]) =>
+          sendPush(inbox, { userId, kind, title, body, link }, midnight + hours * 3_600_000, true),
+        world.inbox,
+      ),
+    };
+  });
 }
 
 const link = (code: string): BoardRoute => ({ pathname: '/l/[code]', params: { code } });
@@ -291,6 +352,9 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
         : []),
       board('7.7 Delete account, done', signedOut, () => ({ pathname: '/profile/delete/done' })),
       board('7.8 Notifications', none, () => ({ pathname: '/notifications' })),
+      board('7.8 Notifications, people, cafés and a community', oneOfEach, () => ({
+        pathname: '/notifications',
+      })),
       board('7.8 Notifications, nothing yet', nothingSent, () => ({ pathname: '/notifications' })),
       board('7.10 Help', none, () => ({ pathname: '/profile/help' })),
       board('7.11 Sign out, are you sure', none, () => profile({ ask: 'signOut' })),

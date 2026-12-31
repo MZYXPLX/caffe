@@ -31,6 +31,7 @@ type OrderJson = {
 export type OptionsJson = OrderJson & {
   friends: (TagJson & { can_receive: boolean })[];
   shares: ShareMade[];
+  after: { punches: number; card: { slots: number; punches: number }; loses: LosesJson }[];
 };
 type LosesJson = { id: string; reward_text: string }[];
 type PreviewJson = {
@@ -93,6 +94,11 @@ export const optionsOf = (json: OptionsJson, photoOf: PhotoOf = NO_PHOTOS): Shar
   ...orderOf(json),
   friends: json.friends.map((f) => ({ ...tagOf(f, photoOf), canReceive: f.can_receive })),
   shares: madeOf(json.shares, photoOf),
+  after: json.after.map(({ punches, card, loses }) => ({
+    punches,
+    card,
+    loses: loses.map((r) => ({ id: r.id, rewardText: rewardItemOf(r.reward_text) })),
+  })),
 });
 
 export function addResultOf(json: AddJson, photoOf: PhotoOf = NO_PHOTOS): AddFriendResult {
@@ -131,16 +137,20 @@ const REFUSALS: Record<string, ShareRefusal> = {
   CF111: 'too_late',
   CF112: 'not_enough',
   CF113: 'not_friends',
-  CF114: 'cannot_receive',
+  CF240: 'already_shared',
   P0002: 'not_found',
   '42501': 'signed_out',
   '22023': 'refused',
 };
 type DbError = { code?: string; details?: string | null };
-/** Null for an error that is not a refusal: it did not get there, and may be tried again. */
+/**
+ * Null for an error that is not a refusal: it did not get there, and may be tried again. One of the server's own codes
+ * that this app does not know is still a no: nothing was shared.
+ */
 export function shareRefusalOf(error: DbError): ShareRefusal | null {
   if (error.code === '55000') return error.details === 'undone' ? 'undone' : 'changed';
-  return REFUSALS[error.code ?? ''] ?? null;
+  const code = error.code ?? '';
+  return REFUSALS[code] ?? (/^CF\d{3}$/.test(code) ? 'refused' : null);
 }
 
 const wishesJson = (wishes: ShareWish[]) =>
@@ -262,33 +272,36 @@ export function liveFriends({
         }),
       ),
     async share(visitId, wishes, loses, requestId) {
-      const done = await answer(
-        (db) =>
-          db.rpc('share_punches', {
-            p_visit_id: visitId,
-            p_shares: wishesJson(wishes),
-            p_loses: loses,
-            p_request_id: requestId,
-          }),
-        async (json: DoneJson, db) => ({
-          punches: json.punches,
-          shares: madeOf(
-            json.shares,
-            await photosFor(
-              db,
-              json.shares.map((s) => s.person),
+      try {
+        return await answer(
+          (db) =>
+            db.rpc('share_punches', {
+              p_visit_id: visitId,
+              p_shares: wishesJson(wishes),
+              p_loses: loses,
+              p_request_id: requestId,
+            }),
+          async (json: DoneJson, db) => ({
+            punches: json.punches,
+            shares: madeOf(
+              json.shares,
+              await photosFor(
+                db,
+                json.shares.map((s) => s.person),
+              ),
             ),
-          ),
-          card: {
-            slots: json.card.slots,
-            punches: json.card.punches,
-            rewardsReady: json.card.rewards_ready,
-          },
-        }),
-      );
-      // Shared, or refused because something moved: what the phone shows is behind either way.
-      changed();
-      return done;
+            card: {
+              slots: json.card.slots,
+              punches: json.card.punches,
+              rewardsReady: json.card.rewards_ready,
+            },
+          }),
+        );
+      } finally {
+        // Shared, refused because something moved, or no answer and nobody knows: what the phone shows may be
+        // behind each time, on the card under this page too.
+        changed();
+      }
     },
     async history() {
       const db = await signedIn();

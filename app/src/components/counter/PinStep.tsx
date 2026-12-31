@@ -16,12 +16,10 @@ import { useCounterNow, type CounterSource } from '../../lib/counterSource';
 import { haptics } from '../../lib/haptics';
 import { buttonHeight, space } from '../../theme';
 import { PIN_LENGTH, PinDots, PinPad } from '../PinPad';
-import { Body, Button, Icon, Text } from '../ui';
+import { Body, Button, Icon, Text, useLargeText } from '../ui';
 import { CounterPage } from './CounterPage';
 import { InitialsCircle } from './InitialsCircle';
-
-/** Shorter windows give up the room kept under the pad for "Back to names". */
-const ROOMY_HEIGHT = 760;
+import { ROOMY_HEIGHT } from './PinnedActions';
 
 /** What the server said to a PIN. What it was for is done by `check`, before it answers ok. */
 export type PinAnswer = { status: 'ok' } | { status: 'notOwner' } | PinProblem;
@@ -58,6 +56,7 @@ export function PinStep({
   onRefused: (why: 'notStaff' | 'notOwner') => void;
 }) {
   const { height } = useWindowDimensions();
+  const large = useLargeText();
   const [pin, setPin] = useState('');
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -135,6 +134,16 @@ export function PinStep({
   }
 
   const stuck = blocked || noPin;
+  const roomy = height >= ROOMY_HEIGHT;
+  // Where there is little room, what stands above the pad is whose PIN it is, the dots and what was
+  // said: the picture goes, and the owner's other way comes after them.
+  const tight = large || !roomy;
+  const otherWay =
+    turnsOff && !stuck ? (
+      <Body small color="textMuted" style={styles.hint}>
+        {turnOffCopy.otherWay}
+      </Body>
+    ) : null;
   return (
     <CounterPage
       testID="counter"
@@ -143,8 +152,11 @@ export function PinStep({
       onBack={onBack}
       onActivity={onActivity}
       top={space[2]}
+      pinned
+      saying={stuck || error !== null}
       footer={
-        // The pad stands near the foot of the screen, in reach of the thumb (15.9).
+        // The pad stands at the foot of the screen, in reach of the thumb (15.9), also with the
+        // largest text: then the words are above it, and they scroll.
         <>
           {noPin ? null : (
             <PinPad
@@ -166,11 +178,11 @@ export function PinStep({
               label="Back to names"
               onPress={onBack}
             />
-          ) : turnsOff ? (
-            <Body small color="textMuted" style={styles.hint}>
-              {turnOffCopy.otherWay}
-            </Body>
-          ) : height >= ROOMY_HEIGHT ? (
+          ) : otherWay ? (
+            tight ? null : (
+              otherWay
+            )
+          ) : roomy ? (
             // The pad stays where it is when the button comes.
             <View style={styles.room} />
           ) : null}
@@ -178,7 +190,7 @@ export function PinStep({
       }
     >
       <View style={styles.who} testID="counter-pin">
-        <InitialsCircle name={member.displayName} size={56} />
+        {tight && turnsOff ? null : <InitialsCircle name={member.displayName} size={56} />}
         {turnsOff ? (
           <Text weight="semibold" style={styles.hint}>
             {who}
@@ -187,6 +199,7 @@ export function PinStep({
         {noPin ? null : <PinDots testID="pin-pad-dots" label={who} value={pin} hidden={blocked} />}
       </View>
       <View style={styles.message}>{message}</View>
+      {tight && !error ? otherWay : null}
     </CounterPage>
   );
 }

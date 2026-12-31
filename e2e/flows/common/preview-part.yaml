@@ -1,0 +1,14 @@
+# Only some parts of the preview page, by their titles with hyphens: PARTS is 'on-the-phone', or two with a comma,
+# 'location,simulated-barista'. The whole page is long and grows with every board, so finding something far down
+# on it took longer than its limit; a part mostly fits on the screen. Ends where `back.yaml` leaves the page.
+appId: app.thecommotion.staging
+---
+- openLink: caffe://preview?part=${PARTS}
+- extendedWaitUntil:
+    visible: {id: 'preview-${PARTS}'}
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: 'Loading the world\.'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 5000

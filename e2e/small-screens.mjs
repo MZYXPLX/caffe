@@ -192,6 +192,7 @@ async function main() {
       // no words is still loading: it gets longer.
       let nodes = null;
       let mark = '';
+      let opened = false;
       const started = Date.now();
       while (Date.now() - started < 40_000) {
         nodes = read();
@@ -203,14 +204,25 @@ async function main() {
           afresh = true;
           break;
         }
+        opened ||= there;
         if (there && next === mark && (words > 6 || Date.now() - started > 9000)) break;
         // Something on it never rests, such as the pass timer: only its picture can be looked at.
         if (nodes === null && Date.now() - started > 15_000) break;
+        if (nodes?.some((n) => / did not open: /.test(n.text))) break;
         mark = next;
         await sleep(300);
       }
       if (afresh) {
         console.log(`${index + 1}/${list.length} ${label}: not a board of this version`);
+        continue;
+      }
+      // The preview page is still in front: a picture of it says nothing about the board.
+      if (!opened && nodes?.some((n) => n.name === 'Preview')) {
+        const why = nodes.find((n) => / did not open: /.test(n.text))?.text ?? 'did not open';
+        console.log(`${index + 1}/${list.length} ${label}: NOT OPENED\n   ${why}`);
+        report[label] = [why];
+        fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
+        afresh = true;
         continue;
       }
       const flags = new Set();

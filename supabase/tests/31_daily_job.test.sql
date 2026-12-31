@@ -70,18 +70,18 @@ create function pg_temp.schedules() returns setof text language sql as $$
   select concat_ws(' | ', jobname, schedule, command, active) from cron.job where jobname like 'commotion-daily%' order by schedule
 $$;
 select results_eq('select * from pg_temp.schedules()', $$ values
+  ('commotion-daily-rewards-ending | 0 7 * * * | select private.daily_step(''rewards_ending'') | t'),
   ('commotion-daily-close-seasons | 15 19 * * * | select private.daily_step(''close_seasons'') | t'),
   ('commotion-daily-open-month | 18 19 * * * | select private.daily_step(''open_month'') | t'),
   ('commotion-daily-cafe-scores | 21 19 * * * | select private.daily_step(''cafe_scores'') | t'),
   ('commotion-daily-old-notifications | 24 19 * * * | select private.daily_step(''old_notifications'') | t'),
-  ('commotion-daily-rewards-ending | 27 19 * * * | select private.daily_step(''rewards_ending'') | t'),
   ('commotion-daily-season-ending | 30 19 * * * | select private.daily_step(''season_ending'') | t'),
   ('commotion-daily-find-flags | 33 19 * * * | select private.daily_step(''find_flags'') | t'),
   ('commotion-daily-erase-accounts | 36 19 * * * | select private.daily_step(''erase_accounts'') | t'),
   ('commotion-daily-erase-files | 39 19 * * * | select private.daily_step(''erase_files'') | t'),
   ('commotion-daily-old-check-ins | 48 19 * * * | select private.daily_step(''old_check_ins'') | t'),
   ('commotion-daily-find-check-in-flags | 51 19 * * * | select private.daily_step(''find_check_in_flags'') | t') $$,
-  'each step in its own transaction, from 19:15 UTC, a quarter past midnight in Lahore');
+  'each step in its own transaction, from 19:15 UTC, a quarter past midnight in Lahore, and the one that tells people something at noon');
 select lives_ok($$ select cron.schedule('commotion-daily-open-month', '18 19 * * *', 'select private.daily_step(''open_month'')') $$,
   'the migration can schedule a step again');
 select is((select count(*) from pg_temp.schedules()), 11::bigint, 'and there are still eleven');

@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { X } from 'lucide-react-native';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fadeTo, springTo } from '../../lib/motion';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { PinnedActions, useOverflow } from '../counter/PinnedActions';
 import { useSpaceAbove } from '../SampleDataFrame';
 import { Icon, StaffBand, Text } from '../ui';
 import { focusRingStyle, useFocusRing } from '../ui/focus';
@@ -72,6 +73,13 @@ export type StaffPageProps = StaffScreen & {
   children: ReactNode;
   /** The screen's actions, at the bottom, and scrolled to when there is no room. */
   footer: ReactNode;
+  /**
+   * Keeps the actions in reach whatever the text size: they stay at the bottom, and only what is
+   * above them scrolls.
+   */
+  pinned?: boolean;
+  /** Why something did not happen, over the actions. Scrolled to when it comes. */
+  said?: ReactNode;
   testID?: string;
 };
 
@@ -87,6 +95,8 @@ export function StaffPage({
   gap = space[5],
   children,
   footer,
+  pinned = false,
+  said,
   testID,
 }: StaffPageProps) {
   const insets = useSafeAreaInsets();
@@ -103,6 +113,13 @@ export function StaffPage({
       ? { opacity: 1, transform: [{ translateY: away.value * height }] }
       : { opacity: 1 - away.value, transform: [{ translateY: 0 }] },
   );
+
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { needs, over, measure } = useOverflow();
+  const saying = Boolean(said);
+  useEffect(() => {
+    if (saying) scroll.current?.scrollToEnd({ animated: false });
+  }, [saying, needs]);
 
   return (
     <StaffFrame
@@ -126,22 +143,30 @@ export function StaffPage({
       >
         <Animated.View style={[styles.screen, look]}>
           <ScrollView
+            ref={scroll}
             testID={testID}
             keyboardShouldPersistTaps="handled"
+            {...measure}
             contentContainerStyle={[
               styles.content,
               {
                 gap,
                 paddingTop: top,
                 paddingHorizontal: screenGutter(width),
-                paddingBottom: insets.bottom + space[6],
+                paddingBottom: pinned ? space[4] : insets.bottom + space[6],
               },
             ]}
           >
             {children}
             <View style={styles.spacer} />
-            <View style={styles.footer}>{footer}</View>
+            {said}
+            {pinned ? null : <View style={styles.footer}>{footer}</View>}
           </ScrollView>
+          {pinned ? (
+            <PinnedActions testID="staff-actions" over={over} style={styles.footer}>
+              {footer}
+            </PinnedActions>
+          ) : null}
         </Animated.View>
       </KeyboardAvoidingView>
     </StaffFrame>

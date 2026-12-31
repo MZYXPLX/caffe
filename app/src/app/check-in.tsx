@@ -1,16 +1,18 @@
 // Show my card (9.1, 9.2, 18.5): the code a barista scans, the same once it ran out, and the success a
-// recorded scan brings: 9.3, 9.4 once it fills the card, or the event it checked them in at. The path and the
+// recorded scan brings: 9.3, 9.4 once it fills the card, or the event it checked them in at. After sharing
+// the order's punches (10.10) it comes back to 9.3, with the card as it is since. The path and the
 // test ids keep their old name, /check-in: links and notifications have it. Opened from the café sheet
 // or page (within 150 m) and from Home; Close and
-// Done go back to where the customer came from. Until the server takes over (M5), the pass and
-// the barista's scan run on the simulated world, through src/data (D51, D63).
+// Done go back to where the customer came from, and "Keep it for later" to Home, where it waits. Until the
+// server takes over (M5), the pass and the barista's scan run on the simulated world, through src/data (D51, D63).
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import { EventSuccessView } from '../components/checkIn/EventSuccessView';
 import { AnotherPhoneView } from '../components/account/AnotherPhoneView';
 import { PassView } from '../components/checkIn/PassView';
+import { ShareAfterScan } from '../components/friends/ShareDone';
 import { FormScreen } from '../components/FormScreen';
 import { PassOutline } from '../components/outlines/pass';
 import { signInHref } from '../components/SignInGate';
@@ -28,7 +30,6 @@ import { useAskNotifications } from '../lib/askNotifications';
 import { useAuthIfAny } from '../lib/auth';
 import { useAccountMoved } from '../lib/device';
 import { canShareNow, sharePath } from '../lib/friends';
-import { OnScreen } from '../lib/onScreen';
 import { haptics } from '../lib/haptics';
 import { previewExpired } from '../lib/preview';
 import { usePassWindow } from '../lib/usePassWindow';
@@ -59,17 +60,11 @@ export default function CheckInScreen() {
     order && canShareNow(order, dataNow())
       ? () => router.push(sharePath(order.visitId) as Href)
       : undefined;
-  // Back here after sharing: the cups that landed are no longer true, so the card shows instead.
-  const sharedAt = order && order.shared > 0 ? order.cafe.id : null;
+  // How many of them went to friends. Kept when the orders cannot be read any more, as without internet.
+  const [given, setGiven] = useState(0);
+  if (order && order.shared > given) setGiven(order.shared);
   /** "Get my free drink": the code for it (10.5), the pass closed behind it. */
   const toReward = (cafeId: string) => router.dismissTo(`${rewardHref(cafeId)}?get=1` as Href);
-  const screen = useContext(OnScreen);
-  useEffect(() => {
-    if (!sharedAt) return;
-    const toCard = () => router.dismissTo(cardHref(sharedAt) as Href);
-    if (screen && !screen.isFocused()) return screen.onFocus(toCard);
-    toCard();
-  }, [sharedAt, screen, router]);
 
   useCheckInScans(
     cafe ?? (own ? '' : undefined),
@@ -110,6 +105,12 @@ export default function CheckInScreen() {
     return <Redirect href={signedOut ? signInHref(here, 'card') : ('/explore' as Href)} />;
   }
 
+  /** The first punch, or a full card since: 18.3 asks now, never at launch. */
+  const onDone = () => {
+    leave();
+    askNotifications();
+  };
+  if (visit && given > 0) return <ShareAfterScan visit={visit} given={given} onDone={onDone} />;
   if (visit && atEvent.status === 'loading') return <View style={styles.loading} />;
   const check = atEvent.status === 'ready' ? atEvent.data : null;
   if (visit && check) {
@@ -130,9 +131,9 @@ export default function CheckInScreen() {
     return (
       <SuccessView
         visit={visit}
-        onDone={() => {
-          leave();
-          // The first punch, or a full card since: 18.3 asks now, never at launch.
+        onDone={onDone}
+        onLater={() => {
+          router.dismissTo('/home' as Href);
           askNotifications();
         }}
         onSeeReward={() => toReward(visit.cafe.id)}

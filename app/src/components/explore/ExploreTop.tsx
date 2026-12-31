@@ -19,6 +19,7 @@ export function ExploreTop({
   onFilters,
   onLocate,
   onNotifications,
+  bare = false,
 }: {
   /** "Gulberg III · 10 cafés nearby". Null where there is no data. */
   sub: string | null;
@@ -31,6 +32,8 @@ export function ExploreTop({
   onLocate: () => void;
   /** The bell. Left out: no bell. */
   onNotifications?: () => void;
+  /** The bar alone: there are no cafés to filter or to go back to (18.6). */
+  bare?: boolean;
 }) {
   const chip = (label: string, key: keyof Filters) => (
     <FilterChip
@@ -77,26 +80,28 @@ export function ExploreTop({
         </Text>
       ) : null}
 
-      <View style={[styles.filters, { paddingLeft: gutter }]}>
-        {/* With large text they do not fit side by side: the row scrolls sideways (5.11). */}
-        <ScrollView
-          testID="explore-filters"
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.scroller}
-          contentContainerStyle={styles.chips}
-        >
-          {chip('Open now', 'openNow')}
-          {chip('My cards', 'myCards')}
-          {events ? chip('Events', 'events') : null}
-        </ScrollView>
-        <IconButton
-          label={located ? 'Back to the nearest café' : 'Location is off. Turn on location'}
-          onPress={onLocate}
-        >
-          <Icon icon={located ? LocateFixed : LocateOff} color={located ? 'text' : 'textMuted'} />
-        </IconButton>
-      </View>
+      {bare ? null : (
+        <View style={[styles.filters, { paddingLeft: gutter }]}>
+          {/* With large text they do not fit side by side: the row scrolls sideways (5.11). */}
+          <ScrollView
+            testID="explore-filters"
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.scroller}
+            contentContainerStyle={styles.chips}
+          >
+            {chip('Open now', 'openNow')}
+            {chip('My cards', 'myCards')}
+            {events ? chip('Events', 'events') : null}
+          </ScrollView>
+          <IconButton
+            label={located ? 'Back to the nearest café' : 'Location is off. Turn on location'}
+            onPress={onLocate}
+          >
+            <Icon icon={located ? LocateFixed : LocateOff} color={located ? 'text' : 'textMuted'} />
+          </IconButton>
+        </View>
+      )}
     </View>
   );
 }

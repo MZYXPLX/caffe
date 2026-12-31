@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { AppState } from 'react-native';
 
 import { codeExpired, msLeftInWindow, secondsLeftInWindow, windowAt } from './checkIn';
+import { codeNow } from './serverClock';
 
 export type PassWindow = {
   /** The code window whose code is on screen. */
@@ -55,14 +56,14 @@ export function usePassWindow({
   showing = true,
 }: { startExpired?: boolean; showing?: boolean } = {}): PassWindow {
   const [state, setState] = useState(() => {
-    const now = Date.now();
+    const now = codeNow();
     return {
       window: windowAt(now),
       expired: startExpired,
       run: 0,
     };
   });
-  const [seconds] = useState(() => countdown(startExpired ? 0 : secondsLeftInWindow(Date.now())));
+  const [seconds] = useState(() => countdown(startExpired ? 0 : secondsLeftInWindow(codeNow())));
   // What the effects need without starting over: the window on screen, and whether the app is away.
   const shown = useRef(state.window);
   // The pass opens from a tap, so the app is in front; only a change of state says otherwise.
@@ -74,7 +75,7 @@ export function usePassWindow({
     const tick = () => {
       // Away, the countdown waits; coming back decides between expired and going on.
       if (away.current) return;
-      const now = Date.now();
+      const now = codeNow();
       const window = windowAt(now);
       shown.current = window;
       seconds.set(secondsLeftInWindow(now));
@@ -95,7 +96,7 @@ export function usePassWindow({
       }
       if (!away.current) return;
       away.current = false;
-      const stale = codeExpired(shown.current, Date.now());
+      const stale = codeExpired(shown.current, codeNow());
       if (stale) seconds.set(0);
       setState((s) => {
         if (s.expired) return s;
@@ -106,7 +107,7 @@ export function usePassWindow({
   }, [showing, seconds]);
 
   const renew = useCallback(() => {
-    const now = Date.now();
+    const now = codeNow();
     shown.current = windowAt(now);
     seconds.set(secondsLeftInWindow(now));
     setState((s) => ({ window: windowAt(now), expired: false, run: s.run + 1 }));

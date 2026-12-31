@@ -57,7 +57,8 @@ export const SWITCH_OF: Record<PushKind, NoticeSwitch | null> = {
   reward: 'rewards',
   expiring: 'rewards',
   redeemed: 'rewards',
-  card_here: 'rewards',
+  // It comes once, to somebody who asked.
+  card_here: null,
   challenge: 'challenges',
   event: 'events',
   walk_in: null,
@@ -95,9 +96,14 @@ export function askDue(world: World, userId: string): boolean {
       (r) => r.userId === userId && !r.voidedAt && Date.parse(r.earnedAt) > Date.parse(first),
     );
   }
+  // The first Going, and no later one: at the first the app may have asked "Show your name?" (12.14)
+  // instead, and then this waits for the next punch.
+  const said = world.communities.rsvps.filter(
+    (r) => r.userId === userId && ['going', 'held', 'cancelled'].includes(r.status),
+  );
   return (
     world.loyalty.visits.some((v) => v.userId === userId && !v.undoneAt && v.drinks > 0) ||
-    world.communities.rsvps.some((r) => r.userId === userId && r.status === 'going')
+    (said.length === 1 && said[0]!.status !== 'cancelled' && !said[0]!.again)
   );
 }
 

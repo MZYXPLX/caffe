@@ -1,6 +1,7 @@
 // The small shift screens: checking a code, and a scan that added nothing (canvas 21).
 import {
   CircleAlert,
+  CircleHelp,
   Clock,
   CheckCheck,
   LogOut,
@@ -46,6 +47,7 @@ const ICONS: Record<ProblemKind, LucideIcon> = {
   undone: Undo2,
   staff: UserX,
   offline: WifiOff,
+  unsure: CircleHelp,
   other: CircleAlert,
 };
 
@@ -54,8 +56,15 @@ export function ScanProblem({
   problem,
   onRetry,
   onScanAgain,
+  onTypeAgain,
   ...screen
-}: StaffScreen & { problem: Problem; onRetry?: () => void; onScanAgain: () => void }) {
+}: StaffScreen & {
+  problem: Problem;
+  onRetry?: () => void;
+  onScanAgain: () => void;
+  /** The code was typed and not scanned: the way on is to type the new one. */
+  onTypeAgain?: () => void;
+}) {
   const failed = problem.kind === 'offline' || problem.kind === 'other';
   return (
     <StaffPage
@@ -63,11 +72,19 @@ export function ScanProblem({
       arrive="rise"
       top={56}
       gap={space[4]}
+      pinned
       testID="scan-problem"
       close={{ onPress: onScanAgain }}
       footer={
         onRetry ? (
           <Button testID="problem-retry" size="staff" label="Try again" onPress={onRetry} />
+        ) : onTypeAgain ? (
+          <Button
+            testID="problem-type-again"
+            size="staff"
+            label="Type the new code"
+            onPress={onTypeAgain}
+          />
         ) : (
           <Button
             testID="problem-scan-again"

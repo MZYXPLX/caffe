@@ -42,7 +42,7 @@ $$;
 -- The starter leaves -------------------------------------------------------------------------------
 select is(pg_temp.scene(), 'ok ok ok ok', 'one on now, for half an hour');
 select isnt(pg_temp.act(1, 'select public.leave_cafe()'), '55000', 'she leaves the café');
-select is(pg_temp.after(), format(E'over starter - at Paper Lantern in Old Town\nnowhere\nchat 1 3\n3: Coffee and a chat is over: The chat stays open until %s.\n4: Coffee and a chat is over: There are others in the app.\n3 accepted, 4 lapsed', pg_temp.closes(pg_temp.h(1))),
+select is(pg_temp.after(), format(E'over starter - at Paper Lantern in Old Town\nnowhere\nchat 1 3\n3: The hangout has ended: Coffee and a chat. The chat stays open until %s.\n4: The hangout has ended: Coffee and a chat. There are others in the app.\n3 accepted, 4 lapsed', pg_temp.closes(pg_temp.h(1))),
   'it is over, who is going and who waits are told, and the chat stays');
 select is(pg_temp.told(1), 'nothing', 'she is not');
 select is(pg_temp.writes(1) || ' ' || pg_temp.writes(3), 'ok ok', 'and both can still write');
@@ -73,30 +73,62 @@ select is(pg_temp.go(1, 2, 60) || ', ' || pg_temp.go(1, 2, 60, end_hangout => tr
 select is(pg_temp.mine(1), 'at Paper Lantern yes for 90 Coffee and a chat 1', 'and it is still on');
 delete from private.check_ins k where k.id in (select pg_temp.uid(3900 + n) from generate_series(3, 7) n);
 select is(pg_temp.go(1, 2, 60, end_hangout => true), 'ok', 'having said so, it goes');
-select is(pg_temp.after(), format(E'over starter - at Paper Lantern in Old Town\nat Copper Pot not asked for 120\nchat 1 3\n3: Coffee and a chat is over: The chat stays open until %s.\n4: Coffee and a chat is over: There are others in the app.\n3 accepted, 4 lapsed', pg_temp.closes(pg_temp.h(1))),
+select is(pg_temp.after(), format(E'over starter - at Paper Lantern in Old Town\nat Copper Pot not asked for 120\nchat 1 3\n3: The hangout has ended: Coffee and a chat. The chat stays open until %s.\n4: The hangout has ended: Coffee and a chat. There are others in the app.\n3 accepted, 4 lapsed', pg_temp.closes(pg_temp.h(1))),
   'and ends the hangout');
+
+-- What a notice gives away -----------------------------------------------------------------------------
+-- The newest one of person n with all that is in it, but which hangout and chat it is: those are checked and left out.
+create function pg_temp.whole(n integer) returns text language sql as $$
+  select concat_ws(' | ', x.kind, x.title, replace(x.body, pg_temp.closes(pg_temp.h(1)), 'then'), x.target ->> 'screen',
+      (select string_agg(k, ' ' order by k) from jsonb_object_keys(x.target) k),
+      x.target ->> 'hangoutId' = pg_temp.h(1)::text and coalesce(x.target ->> 'chatId' = private.hangout_chat(pg_temp.h(1))::text, true),
+      x.created_at = (select h.ends_at from private.hangouts h where h.id = pg_temp.h(1)), split_part(x.source_key, ':', 1), x.read_at,
+      (select concat_ws(', ', o.title, o.body, o.kind, o.urgent, o.target = x.target, o.about_id) from private.push_outbox o where o.notification_id = x.id))
+    from public.notifications x where x.user_id = pg_temp.uid(n) order by x.id desc limit 1
+$$;
+insert into public.devices (user_id, platform, push_token) select pg_temp.uid(n), 'android', 'ExponentPushToken[242-w' || n || ']' from unnest(array[3, 4]) n;
+create temporary table ways (way text, going text, waiting text);
+create function pg_temp.way(w text, q text) returns text language plpgsql as $$
+declare
+  r text := pg_temp.scene();
+begin
+  perform pg_temp.act(1, replace(q, '@', (select k.id::text from private.check_ins k where k.user_id = pg_temp.uid(1) and k.left_at is null)));
+  insert into ways values (w, pg_temp.whole(3), pg_temp.whole(4));
+  return r;
+end $$;
+select is(pg_temp.way('left', 'select public.leave_cafe(''@'')') || ', ' || pg_temp.way('signed out', 'select public.leave_cafe()') || ', '
+  || pg_temp.way('elsewhere', format('select public.check_in(%L, %L, true)', pg_temp.uid(202), pg_temp.uid(3997))), 'ok ok ok ok, ok ok ok ok, ok ok ok ok', 'she taps I''ve left, signs out, checks in elsewhere');
+select is((select string_agg(distinct w.going, E'\n') from ways w), 'hangout | The hangout has ended | Coffee and a chat. The chat stays open until then. | chat | chatId hangoutId screen | t | t | hangout_over | The hangout has ended, Open the app to see which one., hangout, t, t',
+  'who was in it reads the same each time, and it opens the chat');
+select is((select string_agg(distinct w.waiting, E'\n') from ways w), 'hangout | The hangout has ended | Coffee and a chat. There are others in the app. | hangout | hangoutId screen | t | t | hangout_over | The hangout has ended, Open the app to see which one., hangout, t, t',
+  'and who waited, whose notice opens the page: they have no chat');
+delete from public.devices d where d.push_token like 'ExponentPushToken[242-w%';
+-- What is found by its hangout is still found.
+select private.forget_hangout_notices(pg_temp.uid(3), pg_temp.h(1));
+select is_empty('select 1 from public.notifications n where n.user_id = pg_temp.uid(3) and n.target ->> ''hangoutId'' = pg_temp.h(1)::text', 'and it goes with the others about that hangout');
 
 -- The team, a suspension, a verification taken back ---------------------------------------------------
 select is(pg_temp.scene(), 'ok ok ok ok', 'one on now, with one in it and one who waits');
 select pg_temp.told(1);
 select pg_temp.act(40, format('select public.team_end_hangout(%L, ''Not a real meeting'')', pg_temp.h(1)));
 select is(pg_temp.told(1), 'The Commotion team ended your hangout: Not a real meeting', 'the team ends it: she reads why');
-select is(pg_temp.after(), format(E'over starter - at Paper Lantern in Old Town\nat Paper Lantern yes for 90\nchat 1 3\n3: Coffee and a chat is over: The chat is closed.\n4: Coffee and a chat is over: There are others in the app.\n3 accepted, 4 lapsed'),
+select is(pg_temp.after(), format(E'over starter - at Paper Lantern in Old Town\nat Paper Lantern yes for 90\nchat 1 3\n3: The hangout has ended: Coffee and a chat. The chat is closed.\n4: The hangout has ended: Coffee and a chat. There are others in the app.\n3 accepted, 4 lapsed'),
   'the others only that it is over, and she is still at the café, for the rest of her two hours');
+select ok(pg_temp.whole(3) like '% | hangout | hangoutId screen | %' and pg_temp.whole(4) like '% | hangout | hangoutId screen | %', 'and it opens the page for both: there is no chat to open');
 select is(pg_temp.writes(1) || ', ' || pg_temp.writes(3), 'CF121 closed, CF121 closed', 'its chat is closed at once: the team had a reason to end it');
 select is(pg_temp.act(40, format('select public.team_end_hangout(%L, ''Again'')', pg_temp.h(1))), '55000 over', 'once');
 select is(pg_temp.scene(), 'ok ok ok ok', 'one on now, with one in it and one who waits');
 select pg_temp.act(40, format('select public.team_suspend_person(%L, ''Rude messages'')', pg_temp.uid(1)));
-select is(pg_temp.look(3, pg_temp.h(1)) || ', ' || pg_temp.chat(pg_temp.h(1)) || ', ' || pg_temp.states(pg_temp.h(1)) || ', ' || pg_temp.told(4), 'over going over no place in Old Town, 3, 3 accepted, 4 lapsed, Coffee and a chat is over: There are others in the app.', 'suspended: over, and she is out of the chat');
+select is(pg_temp.look(3, pg_temp.h(1)) || ', ' || pg_temp.chat(pg_temp.h(1)) || ', ' || pg_temp.states(pg_temp.h(1)) || ', ' || pg_temp.told(4), 'over going over no place in Old Town, 3, 3 accepted, 4 lapsed, The hangout has ended: Coffee and a chat. There are others in the app.', 'suspended: over, and she is out of the chat');
 select pg_temp.act(40, format('select public.team_lift_suspension(%L)', pg_temp.uid(1)));
 delete from private.people_suspensions where user_id = pg_temp.uid(1);
 select is(pg_temp.scene(), 'ok ok ok ok', 'one on now, with one in it and one who waits');
 update private.verification_tries set state = 'declined', reason = 'other', note = 'Not the same person', woman = null where user_id = pg_temp.uid(1) and state = 'approved';
-select is(pg_temp.look(3, pg_temp.h(1)) || ', ' || pg_temp.told(4), 'over going over no place in Old Town, Coffee and a chat is over: There are others in the app.', 'no longer verified: over');
+select is(pg_temp.look(3, pg_temp.h(1)) || ', ' || pg_temp.told(4), 'over going over no place in Old Town, The hangout has ended: Coffee and a chat. There are others in the app.', 'no longer verified: over');
 select pg_temp.verify(1, true);
 select is(pg_temp.scene(true), 'ok ok ok', 'one for women, with 2 in it');
 select pg_temp.verify(1, false);
-select is(pg_temp.look(2, pg_temp.h(1)) || ', ' || pg_temp.told(2), format('over going over no place in Old Town, Coffee and a chat is over: The chat stays open until %s.', pg_temp.closes(pg_temp.h(1))), 'corrected to not a woman: a women-only one is over');
+select is(pg_temp.look(2, pg_temp.h(1)) || ', ' || pg_temp.told(2), format('over going over no place in Old Town, The hangout has ended: Coffee and a chat. The chat stays open until %s.', pg_temp.closes(pg_temp.h(1))), 'corrected to not a woman: a women-only one is over');
 select is(pg_temp.scene(), 'ok ok ok ok', 'one on now, with one in it and one who waits');
 select pg_temp.verify(1, true);
 select is(pg_temp.look(3, pg_temp.h(1)), 'on going youAreGoing at Paper Lantern in Old Town', 'and one for everybody goes on');
@@ -113,9 +145,9 @@ begin
   perform pg_temp.act(40, format('select public.team_lift_suspension(%L)', pg_temp.uid(1)));
   return r;
 end $$;
-select is(pg_temp.ended_before_it_began(1, 'select public.leave_cafe()'), 'ok ok ok ok | over | Coffee and a chat is over | 3 accepted, 4 lapsed', 'left in the second it began: over');
-select is(pg_temp.ended_before_it_began(1, format('select public.check_in(%L, %L, true)', pg_temp.uid(202), pg_temp.uid(3998))), 'ok ok ok ok | over | Coffee and a chat is over | 3 accepted, 4 lapsed', 'checked in elsewhere');
-select is(pg_temp.ended_before_it_began(40, format('select public.team_suspend_person(%L, ''Rude messages'')', pg_temp.uid(1))), 'ok ok ok ok | over | Coffee and a chat is over | 3 accepted, 4 lapsed', 'suspended');
+select is(pg_temp.ended_before_it_began(1, 'select public.leave_cafe()'), 'ok ok ok ok | over | The hangout has ended | 3 accepted, 4 lapsed', 'left in the second it began: over');
+select is(pg_temp.ended_before_it_began(1, format('select public.check_in(%L, %L, true)', pg_temp.uid(202), pg_temp.uid(3998))), 'ok ok ok ok | over | The hangout has ended | 3 accepted, 4 lapsed', 'checked in elsewhere');
+select is(pg_temp.ended_before_it_began(40, format('select public.team_suspend_person(%L, ''Rude messages'')', pg_temp.uid(1))), 'ok ok ok ok | over | The hangout has ended | 3 accepted, 4 lapsed', 'suspended');
 
 -- A deleted account, and a banned one -------------------------------------------------------------------
 select is(pg_temp.go(20, 1, 20) || pg_temp.short(pg_temp.start(20, 20, 20, title => 'Chess')) || pg_temp.let_in(20, pg_temp.h(20), 21) || pg_temp.do_(22, 'ask_hangout', pg_temp.h(20)), 'okokokok', '20 has one on');
@@ -123,7 +155,7 @@ create temporary table gone as select pg_temp.h(20) as id;
 select pg_temp.told(n) from unnest(array[21, 22]) n;
 select is(pg_temp.act(20, 'select public.delete_my_account()'), '', '20 deletes the account');
 select is(pg_temp.look(21, (select id from gone)), 'over going over no place in Old Town', 'an account deleted while it is on: over at once');
-select is(pg_temp.told(22), 'A hangout is over: There are others in the app.', 'and who waited is told, without the words of who is gone');
+select is(pg_temp.told(22), 'The hangout has ended: There are others in the app.', 'and who waited is told, without the words of who is gone');
 select unalike(coalesce((select string_agg(n.title || n.body, ' ') from public.notifications n where n.user_id = pg_temp.uid(21)), ''), '%Chess%', 'nor does anybody else keep them');
 select is(pg_temp.go(23, 1, 23) || pg_temp.short(pg_temp.start(23, 23, 23)) || pg_temp.let_in(23, pg_temp.h(23), 21), 'okokok', '23 has one on');
 create temporary table banned as select pg_temp.h(23) as id;

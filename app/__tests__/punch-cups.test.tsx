@@ -163,6 +163,13 @@ describe('MiniPunchRow cups', () => {
     await render(<MiniPunchRow punches={3} slots={10} oneLine testID="row" />);
     expect(StyleSheet.flatten(screen.getByTestId('row-cups').props.style).maxWidth).toBe('100%');
   });
+
+  it('sets ten cups on one line closer, so that "3 of 10" stands beside them at 360 wide', async () => {
+    const { rerender } = await render(<MiniPunchRow punches={0} slots={8} oneLine testID="row" />);
+    expect(styleOf(screen.getByTestId('row-cups', hidden)).gap).toBe(3);
+    await rerender(<MiniPunchRow punches={3} slots={10} oneLine testID="row" />);
+    expect(styleOf(screen.getByTestId('row-cups', hidden)).gap).toBe(2);
+  });
 });
 
 describe('Cup', () => {

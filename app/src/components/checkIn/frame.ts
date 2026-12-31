@@ -15,4 +15,6 @@ export const passFrame = {
   timerBar: 4,
   /** The least room under the frame for the café on its street. */
   street: 156,
+  /** On a phone less tall than this the café is smaller, so that what stands under it stays in view. */
+  room: 740,
 } as const;

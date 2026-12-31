@@ -1,6 +1,6 @@
 // The locked counter phone (canvas 19a and 19c): the café's staff, owner first, and why the phone
 // is back here when a shift ended or nobody used it.
-import { Check, ChevronRight, Users } from 'lucide-react-native';
+import { Check, ChevronRight, CircleAlert, Users } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -40,6 +40,8 @@ export const ENDED_NOTICE_MS = 3000;
 
 const NOTICE: Record<ShiftNotice, string> = {
   ended: counterCopy.shiftEnded,
+  endedFirst: counterCopy.shiftEndedFirst,
+  endedUnsure: counterCopy.shiftEndedUnsure,
   idle: counterCopy.idle,
   notStaff: counterCopy.notStaff,
   notOwner: turnOffCopy.notOwner,
@@ -73,7 +75,7 @@ export function NameList({
       top={space[6]}
       footer={
         <>
-          {notice ? <Notice key={notice} notice={notice} /> : null}
+          {notice && !isCutShort(notice) ? <Notice key={notice} notice={notice} /> : null}
           <TurnOffLink onPress={onTurnOff} />
         </>
       }
@@ -93,6 +95,8 @@ export function NameList({
           <CounterCafeOutline />
         ) : null}
       </View>
+      {/* Over the names, where the barista looks next. */}
+      {notice && isCutShort(notice) ? <CutShort notice={notice} /> : null}
       {list.status === 'loading' ? (
         <StaffListOutline />
       ) : list.status === 'error' ? (
@@ -184,6 +188,26 @@ function NameRow({
       </View>
       <Icon icon={ChevronRight} size="inline" color="textMuted" />
     </Pressable>
+  );
+}
+
+/** Something the barista had just tapped did not go through, or may not have. */
+const isCutShort = (notice: ShiftNotice) => notice === 'endedFirst' || notice === 'endedUnsure';
+
+function CutShort({ notice }: { notice: ShiftNotice }) {
+  return (
+    <View
+      style={styles.cutShort}
+      accessible
+      accessibilityRole="alert"
+      accessibilityLabel={NOTICE[notice]}
+      testID="counter-cut-short"
+    >
+      <Icon icon={CircleAlert} color="caution" />
+      <Body color="caution" style={styles.flex}>
+        {NOTICE[notice]}
+      </Body>
+    </View>
   );
 }
 
@@ -290,6 +314,10 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: radii.chip,
     backgroundColor: colors.surfaceInner,
+  },
+  cutShort: {
+    flexDirection: 'row',
+    gap: space[3],
   },
   notice: {
     flexDirection: 'row',

@@ -27,6 +27,7 @@ import {
 } from '../../../components/explore/NearList';
 import { useNear } from '../../../components/explore/useNear';
 import { useHangoutAct } from '../../../components/hangouts/useHangoutAct';
+import { BlockTop } from '../../../components/map/BlockTop';
 import { CafeSheetOutline } from '../../../components/outlines/cafe';
 import {
   MapBuildingsOutline,
@@ -481,8 +482,10 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
         state === 'narrow' ? { width, alignSelf: 'center' } : null,
       ]}
     >
+      {loaded.status === 'error' ? <BlockTop width={width} /> : null}
       <View style={{ display: alone ? 'none' : 'flex' }} testID="explore-top">
         <ExploreTop
+          bare={loaded.status === 'error'}
           sub={data ? subLine(data, filters, shownList, tightText) : loading ? FINDING : null}
           gutter={screenGutter(width)}
           filters={filters}
