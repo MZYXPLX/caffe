@@ -92,7 +92,9 @@ appId: app.thecommotion.staging
     centerElement: true
 - tapOn: {id: reply-text}
 - inputText: 'See you for the sixth'
-# The keyboard stays open: the button stands above it on both phones, or this tap lands on a key.
+# The keyboard stays open: the field and the button both stand above it, on both phones.
+- assertVisible: {id: reply-text}
+- assertVisible: {id: reply-post}
 - tapOn: {id: reply-post}
 - extendedWaitUntil:
     visible: {id: owner-reviews-page}

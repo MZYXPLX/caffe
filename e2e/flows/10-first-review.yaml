@@ -50,7 +50,9 @@ appId: app.thecommotion.staging
     centerElement: true
 - tapOn: {id: review-text}
 - inputText: 'Quiet upstairs in the afternoon'
-# The keyboard stays open: Post stands above it on both phones, or this tap lands on a key.
+# The keyboard stays open: the field and Post both stand above it, on both phones.
+- assertVisible: {id: review-text}
+- assertVisible: {id: review-post}
 # Not now: nothing is posted, and the words are still there.
 - tapOn: {id: review-post}
 - extendedWaitUntil:
