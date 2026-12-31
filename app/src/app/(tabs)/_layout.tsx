@@ -6,8 +6,19 @@ import { Tabs } from 'expo-router/js-tabs';
 
 import { AppTabBar } from '../../components/AppTabBar';
 import { gateTabScreen } from '../../components/FirstVersionGate';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { useTellsWhere } from '../../lib/openCafeOnMap';
 import { colors } from '../../theme';
+
+const SCREENS = [
+  'home',
+  'explore',
+  'communities',
+  'hangouts',
+  ...(LEADERBOARD_SHOWN ? ['leaderboard'] : []),
+  'wallet',
+  'index',
+];
 
 export const unstable_settings = { anchor: 'explore' };
 
@@ -20,13 +31,9 @@ export default function TabsLayout() {
       tabBar={(props) => <AppTabBar {...props} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
     >
-      <Tabs.Screen name="home" />
-      <Tabs.Screen name="explore" />
-      <Tabs.Screen name="communities" />
-      <Tabs.Screen name="hangouts" />
-      <Tabs.Screen name="leaderboard" />
-      <Tabs.Screen name="wallet" />
-      <Tabs.Screen name="index" />
+      {SCREENS.map((name) => (
+        <Tabs.Screen key={name} name={name} />
+      ))}
     </Tabs>
   );
 }
