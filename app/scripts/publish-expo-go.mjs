@@ -14,11 +14,12 @@ import { randomBytes } from 'node:crypto';
 import {
   cpSync,
   existsSync,
-  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
+  symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -108,6 +109,7 @@ if (git('status', '--porcelain', '--', '.')) {
 const message = `${git('rev-parse', '--abbrev-ref', 'HEAD')} ${git('rev-parse', '--short', 'HEAD')}: ${what}`;
 
 const stage = mkdtempSync(join(tmpdir(), 'commotion-expo-go-'));
+const modules = join(stage, 'node_modules');
 try {
   // The JavaScript, as `eas update` itself makes it. env:exec hands over the Supabase values.
   const out = join(appDir, '.expo', 'expo-go-dist');
@@ -129,20 +131,14 @@ try {
   cpSync(out, join(stage, 'dist'), { recursive: true });
   rmSync(out, { recursive: true, force: true });
 
-  // The folder it is sent from: no code of ours, so nothing in it can work out another runtime.
-  mkdirSync(stage, { recursive: true });
-  const { version } = JSON.parse(
-    readFileSync(join(appDir, 'node_modules', 'expo', 'package.json'), 'utf8'),
-  );
+  // The folder it is sent from. Its config names Expo Go's runtime, so nothing is worked out.
   const write = (name, value) => writeFileSync(join(stage, name), JSON.stringify(value, null, 2));
   // The plugins only change native code, and are not in this folder to be found.
   const { plugins: _plugins, ...plain } = config;
   write('app.json', { expo: { ...plain, runtimeVersion } });
-  write('package.json', {
-    name: 'commotion-in-expo-go',
-    private: true,
-    dependencies: { expo: version },
-  });
+  cpSync(join(appDir, 'package.json'), join(stage, 'package.json'));
+  // A link to the packages, where eas-cli looks for expo and expo-updates.
+  symlinkSync(join(appDir, 'node_modules'), modules, 'junction');
   write('eas.json', { cli: { version: '>= 16.0.0' } });
   eas(
     [
@@ -163,6 +159,8 @@ try {
     { cwd: stage, more: { EAS_NO_VCS: '1' } },
   );
 } finally {
+  // The link first, so that what it points to stays.
+  if (existsSync(modules)) unlinkSync(modules);
   rmSync(stage, { recursive: true, force: true });
 }
 console.log(`\nSent "${message}" to Expo Go. The link stays the same: --link prints it.`);
