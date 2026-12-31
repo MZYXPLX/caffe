@@ -55,7 +55,7 @@ const SCENES = {
     top: 0.4,
     door: { side: 36, top: -35, size: 0.9 },
   },
-  emptyShort: { height: 232, ground: 116, zoom: 1.3, words: 176, top: 0.13, door: DOOR },
+  emptyShort: { height: 212, ground: 96, zoom: 1.3, words: 156, top: 0.13, door: DOOR },
   firstShort: {
     height: 252,
     ground: 132,
