@@ -119,10 +119,14 @@ describe('turning counter mode off', () => {
 });
 
 describe('the start of a shift', () => {
-  it('keeps the picture, and brings a wrong PIN into view with the largest text', async () => {
+  it('gives the picture’s room to the dots with the largest text, and brings a wrong PIN into view', async () => {
+    await pin(false);
+    expect(picture()).not.toBeNull();
+    await screen.unmount();
     mockWindow = { ...low, fontScale: 2 };
     await pin(false, { status: 'wrongPin', attemptsLeft: 4 });
-    expect(picture()).not.toBeNull();
+    expect(picture()).toBeNull();
+    expect(screen.getByTestId('pin-pad-dots')).toBeOnTheScreen();
     for (let i = 0; i < 4; i++) await fireEvent.press(screen.getByTestId('pin-pad-2'));
     expect(await screen.findByTestId('counter-pin-error')).toBeOnTheScreen();
     expect(toEnd).toHaveBeenCalled();

@@ -138,6 +138,8 @@ export function PinStep({
   // Where there is little room, what stands above the pad is whose PIN it is, the dots and what was
   // said: the picture goes, and the owner's other way comes after them.
   const tight = large || !roomy;
+  // At the start of a shift the name is in the title. With the largest text on a low phone the picture
+  // makes room for the four dots, the only sign that a digit was taken.
   // With the largest text on a low phone the pad of somebody who is blocked goes, or the reason would
   // stand under it.
   const padGoes = noPin || (blocked && large && !roomy);
@@ -193,7 +195,9 @@ export function PinStep({
       }
     >
       <View style={styles.who} testID="counter-pin">
-        {tight && turnsOff ? null : <InitialsCircle name={member.displayName} size={56} />}
+        {(turnsOff ? tight : large && !roomy) ? null : (
+          <InitialsCircle name={member.displayName} size={56} />
+        )}
         {turnsOff ? (
           <Text weight="semibold" style={styles.hint}>
             {who}
