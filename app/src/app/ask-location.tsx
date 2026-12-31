@@ -103,7 +103,7 @@ export default function AskLocationScreen() {
           <Line icon={MapPin} text="In settings: Permissions, Location, While using the app." />
         ) : (
           <>
-            <Line icon={MapPin} text="We never share where you are." />
+            <Line icon={MapPin} text="Where your phone is stays on your phone." />
             <Line icon={MapIcon} text="Without it, the map starts with the best ranked café." />
           </>
         )}
