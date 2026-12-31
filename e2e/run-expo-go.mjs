@@ -143,24 +143,40 @@ if (!published) {
   );
 }
 
+/** A link to one of the app's screens, for the project that is open. */
+function linkTo(screen, params = {}) {
+  const [project, query = ''] = (published || LOCAL).split('?');
+  const all = new URLSearchParams(params).toString();
+  return `${project}/--/${screen}?${[all, query].filter(Boolean).join('&')}`;
+}
+const LINKS = {
+  LINK_PREVIEW: linkTo('preview'),
+  LINK_CAMERA: linkTo('preview', { part: 'verification' }),
+  LINK_VIDEO: linkTo('verify', { step: 'video' }),
+};
+/** From here on the screen may hold real cafés (D105): nothing that is on it is written down. */
+const quiet = (name) => published && ['sign-in', 'real-data'].includes(name);
+
 let stuck = false;
 /** One flow with Maestro, its output without the link. */
 async function flow(name) {
   const scratch = path.join(OUT, name);
   const args = ['--device', id, 'test', '--test-output-dir', scratch, '--debug-output', scratch];
-  const child = spawn(MAESTRO, [...args, '-e', `BASE=${LOCAL}`, path.join(FLOWS, `${name}.yaml`)], {
+  const values = Object.entries(LINKS).flatMap(([key, value]) => ['-e', `${key}=${value}`]);
+  const child = spawn(MAESTRO, [...args, ...values, path.join(FLOWS, `${name}.yaml`)], {
     env,
     cwd: OUT,
   });
   let text = '';
   child.stdout.on('data', (chunk) => (text += chunk));
   child.stderr.on('data', (chunk) => (text += chunk));
-  const limit = setTimeout(() => child.kill('SIGKILL'), 15 * 60_000);
+  const limit = setTimeout(() => child.kill('SIGKILL'), 30 * 60_000);
   const code = await new Promise((resolve) => child.on('close', resolve));
   clearTimeout(limit);
   console.log(`${code === 0 ? 'PASS' : 'FAIL'}  ${name}`);
   if (code !== 0) {
     console.log(hush(text.split('\n').slice(-25).join('\n')));
+    if (quiet(name)) return false;
     if (!published) simctl('io', id, 'screenshot', path.join(OUT, `go-failed-${name}.png`));
     const tree = run(MAESTRO, ['--device', id, 'hierarchy', '--compact'], {
       timeout: 120_000,
@@ -188,7 +204,7 @@ try {
       await sleep(15_000);
     }
   }
-  const wanted = published ? ['tour'] : ['tour', 'video', 'sign-in'];
+  const wanted = ['tour', 'video', 'sign-in', ...(published ? ['real-data'] : [])];
   const results = [];
   for (const name of wanted) {
     results.push(await flow(name));
@@ -207,19 +223,22 @@ try {
       fs.copyFileSync(from, path.join(pictures, path.basename(file)));
     }
   }
-  const log = simctl(
-    'spawn',
-    id,
-    'log',
-    'show',
-    '--last',
-    '40m',
-    '--style',
-    'compact',
-    '--predicate',
-    'processImagePath CONTAINS "Expo" AND (subsystem CONTAINS "react" OR messageType == error OR messageType == fault)',
-  );
-  fs.writeFileSync(path.join(OUT, 'app.log'), hush(log).slice(-300_000));
+  // Not with a published update: the app may have named real cafés in it.
+  if (!published) {
+    const log = simctl(
+      'spawn',
+      id,
+      'log',
+      'show',
+      '--last',
+      '40m',
+      '--style',
+      'compact',
+      '--predicate',
+      'processImagePath CONTAINS "Expo" AND (subsystem CONTAINS "react" OR messageType == error OR messageType == fault)',
+    );
+    fs.writeFileSync(path.join(OUT, 'app.log'), hush(log).slice(-300_000));
+  }
   metro?.kill();
   simctl('delete', id);
 }

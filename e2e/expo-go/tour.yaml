@@ -4,7 +4,7 @@ appId: host.exp.Exponent
 ---
 # Expo Go gives up after a minute, and a busy Mac can need longer the first time.
 - repeat:
-    times: 4
+    times: 8
     while: {notVisible: {id: map-card}}
     commands:
       - extendedWaitUntil:

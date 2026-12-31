@@ -1,0 +1,35 @@
+# The "Sample data" mark stands over every screen that shows real cafés (D105), for somebody without an
+# account. Only with a published update, which can read the test server. No pictures and no words of it.
+appId: host.exp.Exponent
+---
+- tapOn: 'Explore'
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 60000
+- assertVisible: {id: sample-data-band}
+- tapOn: {id: map-card}
+- waitForAnimationToEnd: {timeout: 5000}
+- assertVisible: {id: sample-data-band}
+- swipe: {start: '50%, 70%', end: '50%, 15%', duration: 300}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 20000
+- assertVisible: {id: sample-data-band}
+- runFlow: back.yaml
+- runFlow:
+    when: {notVisible: {id: tab-bar}}
+    commands:
+      - runFlow: back.yaml
+- tapOn: 'Communities'
+- extendedWaitUntil:
+    visible: {id: communities}
+    timeout: 30000
+- assertVisible: {id: sample-data-band}
+- tapOn: 'Hangouts'
+- waitForAnimationToEnd: {timeout: 5000}
+- assertVisible: {id: sample-data-band}
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible: {id: home-sign-in}
+    timeout: 30000
+- assertVisible: {id: sample-data-band}

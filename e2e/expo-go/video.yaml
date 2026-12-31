@@ -1,17 +1,15 @@
-# The phone's own camera for the verification video is not in Expo Go: one plain line, and no crash. Only from
-# the project itself, for it uses the app's links.
+# The phone's own camera for the verification video is not in Expo Go: one plain line, and no crash.
 appId: host.exp.Exponent
 ---
-- openLink: ${BASE}/--/preview?part=verification
+- openLink: ${LINK_CAMERA}
 - extendedWaitUntil:
     visible: "The phone's own"
     timeout: 60000
 - tapOn: 'Not started'
 - tapOn: "The phone's own"
-- openLink: ${BASE}/--/verify?step=video
+- openLink: ${LINK_VIDEO}
 - extendedWaitUntil:
     visible: {id: verify-expo-go}
     timeout: 60000
 - assertVisible: 'The video needs the real app\..*'
 - takeScreenshot: go-12-video
-- runFlow: back.yaml
