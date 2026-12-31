@@ -75,6 +75,7 @@ import {
   shownTitle,
   stillComing,
 } from '../rules/eventAccess';
+import { hasTicket } from '../rules/door';
 import { paymentAt, priceOf } from '../rules/payments';
 import { isVerified } from '../rules/verification';
 import { requestFor } from '../rules/communityRequests';
@@ -130,7 +131,7 @@ const verifiedHere = (world: World) => {
 /** An event as the person on the phone may know it; null when there is no such event for them. */
 export function eventCardOf(world: World, event: SimCommunityEvent, now: number): EventCard | null {
   const access = eventAccess(world, event, userOf(world));
-  const card = access === 'none' ? null : knownCardOf(world, event, now);
+  const card = access === 'none' ? null : knownEventOf(world, event, now);
   return card && access === 'locked' ? lockedCard(world, event, card, now) : card;
 }
 
@@ -153,6 +154,7 @@ function lockedCard(
     approval: false,
     walkIns: false,
     walkInOpen: false,
+    ticket: false,
     perk: 'none',
     // Never "on now", and not over before its day is: that would say the time.
     phase:
@@ -175,7 +177,11 @@ function lockedCard(
   };
 }
 
-function knownCardOf(world: World, event: SimCommunityEvent, now: number): KnownEvent | null {
+export function knownEventOf(
+  world: World,
+  event: SimCommunityEvent,
+  now: number,
+): KnownEvent | null {
   const part = world.communities;
   const community = communityOf(part, event.communityId);
   const cafe = cafeById(event.cafeId);
@@ -198,6 +204,7 @@ function knownCardOf(world: World, event: SimCommunityEvent, now: number): Known
     perk: event.perk,
     phase: phaseOf(event, now),
     mine: myRsvp(part, event, userOf(world), now),
+    ticket: hasTicket(world, event, userOf(world), now),
     price: priceOf(world, event),
     payment: paymentAt(world, event.id, userOf(world), now),
   };
@@ -359,6 +366,8 @@ export function homeEventOf(world: World, userId: string, now: number): HomeEven
     audience: card.audience,
     ...(card.dayOnly ? { dayOnly: true, verification: card.verification } : {}),
     hosting: isOrganiser(part, event.communityId, userId),
+    ticket: card.ticket,
+    checkedIn: part.attendance.some((a) => a.eventId === event.id && a.userId === userId),
   };
 }
 
@@ -522,7 +531,7 @@ export function eventPageOf(view: View, eventId: string): EventPage | LockedEven
   const userId = userOf(world);
   const access = eventAccess(world, event, userId);
   if (access === 'none') return null;
-  const card = knownCardOf(world, event, now);
+  const card = knownEventOf(world, event, now);
   const cafe = liveCafe(view, event.cafeId);
   if (!card || !cafe) return null;
   if (access === 'locked') {
@@ -567,7 +576,7 @@ export function eventPageOf(view: View, eventId: string): EventPage | LockedEven
     askName: userId !== null && needsNameAsk(part, userId),
     checkedIn: mineScan !== undefined,
     attended: attendedCount(part, event),
-    myAttendance: over && mineScan ? { xp: mineScan.xp, noXp: mineScan.noXp } : null,
+    wasThere: over && mineScan !== undefined,
     missed: over && !mineScan && card.mine.status === 'going',
     next: next ? eventCardOf(world, next, now) : null,
     organiser,
@@ -674,7 +683,7 @@ export function eventCheckInOf(world: World, visitId: string, now: number): Even
   const part = world.communities;
   const attendance = attendanceOfVisit(part, visitId);
   const event = attendance && eventOf(part, attendance.eventId);
-  const card = event && knownCardOf(world, event, now);
+  const card = event && knownEventOf(world, event, now);
   const visit = world.loyalty.visits.find((v) => v.id === visitId);
   if (!attendance || !event || !card || !visit) return null;
   return {
@@ -750,7 +759,7 @@ export function organiserViewOf(view: View, communityId: string): OrganiserView 
     .filter((e) => eventState(e, now) !== 'done' || msOf(e.endsAt) > now - DAY_MS)
     .sort((a, b) => msOf(a.startsAt) - msOf(b.startsAt))
     .flatMap((e) => {
-      const known = knownCardOf(world, e, now);
+      const known = knownEventOf(world, e, now);
       if (!known) return [];
       // Not verified: when and how many, and never where.
       const card = verified

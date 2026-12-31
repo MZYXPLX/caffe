@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
-import type { KnownEvent } from '../../data';
+import type { Ticket } from '../../data';
 import { haptics } from '../../lib/haptics';
 import { BUBBLE } from '../../lib/map/bubbles';
 import { fadeTo, springTo } from '../../lib/motion';
@@ -29,7 +29,7 @@ export function TicketInView({
   news = false,
   onClose,
 }: {
-  event: KnownEvent;
+  event: Extract<Ticket, { state: 'in' }>['event'];
   /** The ticket was on the screen until now: one buzz, and it is read out. */
   news?: boolean;
   onClose: () => void;

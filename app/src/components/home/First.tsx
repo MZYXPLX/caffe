@@ -123,13 +123,13 @@ export function First({
               ? 'Opens your event'
               : ticket
                 ? 'Opens your ticket'
-                : `${event.in ? "You're in. " : ''}Opens the event`
+                : `${event.checkedIn ? "You're in. " : ''}Opens the event`
           }`}
           onPress={() => (ticket ? links.ticket(event.id) : links.event(event))}
           testID="home-first-event"
         >
           <SceneLine parts={[event.cafe.shortName, when]} />
-          {event.in && !event.hosting ? (
+          {event.checkedIn && !event.hosting ? (
             <SceneState icon={Check} words="You're in" />
           ) : (
             <SceneAction

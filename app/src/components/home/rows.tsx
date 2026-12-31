@@ -136,7 +136,7 @@ function EventRow({
   const large = useLargeText();
   const when = whenText(event, now);
   const where = event.verification ? 'Verify to see where' : event.cafe.shortName;
-  const part = event.hosting ? "You're hosting" : event.in ? "You're in" : "You're going";
+  const part = event.hosting ? "You're hosting" : event.checkedIn ? "You're in" : "You're going";
   return (
     <Row
       first={first}

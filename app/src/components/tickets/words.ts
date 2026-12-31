@@ -1,5 +1,5 @@
 // What a ticket says beside its code (11.1, 11.2), and why there is none.
-import type { EventCard, EventPage, LockedEvent } from '../../data';
+import type { EventCard, EventPage, LockedEvent, TicketRefusal } from '../../data';
 import { clock, dayMonth, daysBetween, shortDay } from '../../lib/dates';
 import { lahore } from '../../lib/lahore';
 import { calledOffBy, timeRange } from '../communities/format';
@@ -54,7 +54,7 @@ const SEE_EVENT = { label: 'See the event', to: 'event' } as const;
  * Where the person stands, for somebody without a ticket. The event's page knows best; what the server
  * refused with (`why`) counts where that page has not caught up yet.
  */
-export function noTicket(page: EventPage | LockedEvent, why: string | null): NoTicket {
+export function noTicket(page: EventPage | LockedEvent, why: TicketRefusal): NoTicket {
   if (page.locked) {
     return {
       title: "You can't open a ticket yet",

@@ -113,10 +113,6 @@ const markOf = (c: CommunityRecord): CommunityMark => ({
 /** A place, a spot on the waitlist or a request: what a person can still give up. */
 const HOLDS: string[] = ['going', 'held', 'waitlist', 'pending'] satisfies MyRsvp['status'][];
 
-/** Why somebody who was there got no event XP; null for who did. */
-const noXpOf = ({ here, organiser, staff }: EventPageJson) =>
-  here!.xp > 0 ? null : organiser ? 'organiser' : staff ? 'staff' : 'daily_limit';
-
 /** What the live source already has, handed over so the two files do not import each other. */
 export type LiveTools = {
   client: () => TypedSupabaseClient | null;
@@ -394,11 +390,10 @@ export function liveCommunities({
         hiddenGoing: Math.max(0, card.going - shown.length),
         myNameShown: event.show_name.show,
         askName: !event.show_name.asked,
-        checkedIn: Boolean(event.here) && card.phase !== 'cancelled',
-        // Nobody was scanned: an event from before scans counted, or one the café did not scan at.
-        attended: event.attended || null,
-        myAttendance: over && event.here ? { xp: event.here.xp, noXp: noXpOf(event) } : null,
-        missed: over && !event.here && card.mine.status === 'going',
+        checkedIn: event.in === true && card.phase !== 'cancelled',
+        attended: event.attended ?? null,
+        wasThere: over && event.there === 'yes',
+        missed: over && event.there === 'missed',
         next: event.next ? eventCardOf(event.next, now) : null,
         organiser: event.organiser,
         organisers: event.organisers.map((r) => r.name.split(' ')[0]!),

@@ -98,7 +98,7 @@ function Ticket({ id, onClose }: { id: string; onClose: () => void }) {
   }
 
   const event = page.status === 'ready' ? page.data : null;
-  if (refused && event) {
+  if (refused && refused !== 'offline' && event) {
     const why = noTicket(event, refused);
     return (
       <NoTicketView
@@ -117,14 +117,14 @@ function Ticket({ id, onClose }: { id: string; onClose: () => void }) {
       />
     );
   }
-  if (page.status === 'error') {
+  if (refused === 'offline' || (!refused && page.status === 'error')) {
     return (
       <Plain onClose={onClose} testID="ticket-failed">
         <ReadFailed needs="Your ticket needs" code={false} />
       </Plain>
     );
   }
-  if (refused && page.status === 'ready') {
+  if (refused && page.status !== 'loading') {
     return (
       <Plain onClose={onClose} testID="no-ticket">
         <Body color="textMuted">{"This event isn't available to you."}</Body>

@@ -33,7 +33,7 @@ type Known = Pick<Home, 'event' | 'newOnes'>;
 
 /** Whether its ticket opens from Home: not for its hosts, and not once the host has scanned it (7.36). */
 export const hasTicket = (event: HomeEvent): boolean =>
-  event.ticket && !event.in && !event.hosting && !event.verification;
+  event.ticket && !event.checkedIn && !event.hosting && !event.verification;
 
 /**
  * Tonight counts from the morning on, and an event that began goes on being tonight's until it ends, also

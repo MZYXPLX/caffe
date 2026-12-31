@@ -77,8 +77,8 @@ export function TicketView({
   onClose,
 }: {
   ticket: ReadyTicket;
-  /** Until the next code. */
-  secondsLeft: number;
+  /** Until the next code. Null while it is not known: the phone was away. */
+  secondsLeft: number | null;
   /** It is the last one this phone got, and there is no way to get the next. */
   saved?: boolean;
   /** The person's own round. */
@@ -124,7 +124,7 @@ export function TicketView({
         <SavedCode width={size - 2 * frame.timerInset} low={low} />
       ) : (
         <TicketTimer
-          left={secondsLeft}
+          left={secondsLeft ?? 0}
           period={freshFor}
           width={size - 2 * frame.timerInset}
           low={low}
