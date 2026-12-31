@@ -60,12 +60,12 @@ Somebody's page as the caller may see it. `state` says which board to show.
 ```
 
 - `you`: this is the caller's own page, as others see it (7.22). It opens whatever `visibility` is, and `shared` is then empty.
-- `scanned`: the white tick. A barista scanned their code at a café or an event, once is enough. A visit added by phone number, or taken back, does not count. It shows once that first scan counts in the numbers below.
+- `scanned`: the white tick. A barista scanned their code at a café, or a host recorded them at an event, by a scan or by hand; once is enough. A visit added by phone number, or taken back, does not count. It shows once that first scan counts in the numbers below.
 - `area` is the group of the home neighbourhood, for example "Gulberg" for "Gulberg III". A neighbourhood that is in no group, such as Model Town, is its own group: there `area` is its name. Only `my_page()` and `my_home()` have the neighbourhood as the person set it, for the person alone. `area` and `city` are null together when none is set.
 - `picture`: the approved profile picture, a path in the bucket `verification-pictures`, `<person id>/<try id>/picture`, or `/small` in place of `/picture`: its small copy (`verification.md`, "The small copy"). "The picture" below. Null: show the initials. It is none of the photos.
 - `photos`: each with its `pile`, `coffee` or `activities`, the coffee pile first and each in its order, at most three in each.
 - `prompts`: in order.
-- `communities`: only when the person shows their name in communities (12.9). `events`: how many of its events they were scanned in at or held, counted as below. `shared`: those both are in, and both show their name.
+- `communities`: only when the person shows their name in communities (12.9). `events`: how many of its events they were recorded at or held, counted as below. `shared`: those both are in, and both show their name.
 - `coffee` and `activities`: "The numbers" below.
 - `since` is a month, `YYYY-MM`.
 - `season`, `cafe_visits` and `hangouts` are for the app installed before 3b. `season` is always null, for everybody: no XP and no rank on a page. The other two are `coffee.visits` and `activities.hangouts`.
@@ -75,10 +75,10 @@ Somebody's page as the caller may see it. `state` says which board to show.
 
 | Number | What counts |
 |---|---|
-| `coffee.visits` | Scans, check-ins and events, at most one a person, café and Lahore day. A scan that was taken back and a visit added by phone number do not count. |
+| `coffee.visits` | Scans, check-ins and events, at most one a person, café and Lahore day. An event is a visit on the day of its scan, or, marked by hand, on the day it began; there need be no visit at the counter. A scan that was taken back and a visit added by phone number do not count. |
 | `coffee.cafes` | The different cafés of those. |
 | `coffee.new_this_month` | Those whose first visit was in this calendar month. |
-| `activities.events` | Events that are over where the person was scanned in or marked there by hand, and those they hosted, each once. |
+| `activities.events` | Events that are over where a host scanned the person or marked them by hand, and those they hosted, each once. |
 | `activities.events_hosted` | Events that took place of a community they were an organiser or co-host of when it ended. |
 | `activities.hangouts` | Hangouts they started or were going to when it began, and to which at least one person was accepted. One that was ended after it began counts. One that was cancelled before, or that the team ended, does not. For one that was on now: everybody who was accepted, also when they left before the end. |
 | `activities.hangouts_hosted` | Those of them that they started. |
@@ -87,7 +87,7 @@ Somebody's page as the caller may see it. `state` says which board to show.
 - The six hours are for whoever comes in on Sunday night, and for a scan that a barista takes back after midnight.
 - Two things can change a number of others between two Mondays, and neither says that the person is out. `coffee.new_this_month` begins at 0 for everybody on the first of a month. And a hangout or an event that is ended by the team, taken back or hidden afterwards, or a community the person no longer organises, is out of the count at once.
 - The page that a person sees "as others see it" has their own numbers, so it can be ahead of what others read.
-- **Women only:** events and hangouts for women are in these numbers only for the person and for verified women. For others the number is lower, and nothing on the page says so. Two people who compare what they read can tell.
+- **Women only:** events and hangouts for women are in `activities` only for the person and for verified women. For others the number is lower, and nothing on the page says so. In `coffee` such an event is a visit for everybody, like a check-in or a scan: nothing says that it was an event. Two people who compare what they read can tell.
 - **After 30 days.** Check-ins are deleted by whole Lahore days, the night after a day is 30 days back. Somebody who is busy at that second, checking in or deleting their account, is tried again, and else the next night. Two things stay, so that no number falls:
   - `private.kept_visits`: one number per person, how many visits those check-ins were. Days with a scan or an event at the same café are left out, because those are counted from their own tables.
   - `private.kept_cafes`: that the person has been to this café. No day, no time and no month. A new café of this month is worked out from what is not deleted yet.
@@ -99,7 +99,7 @@ The approved profile picture is the one image of a person in every row about the
 
 - A person in an answer has `picture`, the path, or null: then the initials. `photo` is beside it for the app installed before 3b and is always null, so that app shows the initials.
 - **Who may read the file** is checked each time a link is made: whoever may open the person's page at that moment. A path from before is worth nothing once the page is private, the two are not friends any more, or one blocked or hid the other. A private page gives no picture in a row either.
-- **The hosts of an event** are the one exception: an organiser or co-host may see the picture of somebody who has a place at an event of theirs, was there or has a payment for it, also when that page is private. They need it at the door and beside a payment (`paid-events.md`). Not after a block or a hide.
+- **The hosts of an event** are the one exception: an organiser or co-host may see the picture of somebody who has a place at an event of theirs or was there, from 30 minutes before the start until 24 hours after the end, when marking closes (`door.md`). Beside a payment for it also before that, and no longer (`paid-events.md`). Also when that page is private. Not after a block or a hide, and not at an event that is cancelled, but for its payments.
 - Load it as in `verification.md`, with a link of 60 seconds or less.
 
 #### XP and rank in other answers
@@ -110,7 +110,7 @@ No answer the app reads for a page, a hangout, a friend or a chat has XP or a ra
 |---|---|
 | `season_board` | People's, by name: the leaderboard, whose code is kept and hidden. Closed: nobody signed in may call it. |
 | `community_board` | Communities, not people |
-| `my_past_seasons`, `season_result_to_open`, `my_challenges`, `event_check_in`, `my_data` | The caller's own |
+| `my_past_seasons`, `season_result_to_open`, `my_challenges`, `my_data` | The caller's own |
 | `staff_scan` and `staff_undo_visit` | What one scan gave, for the barista who made it |
 | `ranked_cafes`, `cafe_reviews`, `owner_cafe`, `owner_reviews` | The rank of a café |
 

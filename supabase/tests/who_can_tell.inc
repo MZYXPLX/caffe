@@ -130,6 +130,7 @@ create function pg_temp.given() returns table (name text, n integer, v text) lan
     ('p_request_id', 1, (select r.id::text from private.community_requests r limit 1)), ('p_client_id', 1, pg_temp.id('test/client')::text), ('p_device_id', 1, pg_temp.id('test/phone')::text),
     ('p_counter_device_id', 1, pg_temp.id('test/counter/2')::text), ('p_staff_id', 1, pg_temp.id('barista/1')::text), ('p_cafe_staff_id', 1, pg_temp.id('barista/2')::text),
     ('p_reward_id', 1, pg_temp.id('test/none')::text), ('p_digits', 1, '4821'), ('p_flag_id', 1, pg_temp.id('test/none')::text), ('p_archive_id', 1, pg_temp.id('test/none')::text), ('p_link_id', 1, (select l.id::text from private.role_links l limit 1)),
+    ('p_try', 1, pg_temp.id('test/none')::text), ('p_let_in', 1, 'true'), ('p_came', 1, 'true'), ('p_key:uuid', 1, pg_temp.id('test/none')::text),
     ('p_try_id', 1, pg_temp.id('test/none')::text), ('p_announcement_id', 1, (select a.id::text from public.announcements a limit 1)),
     ('p_accept', 1, 'true'), ('p_active', 1, 'true'), ('p_adult', 1, 'true'), ('p_check_in_id', 1, pg_temp.id('test/check-in')::text), ('p_end_hangout', 1, 'true'), ('p_allowed', 1, 'true'), ('p_approve', 1, 'true'), ('p_everyone', 1, 'true'),
     ('p_hidden', 1, 'true'), ('p_last_ok', 1, 'true'), ('p_muted', 1, 'true'), ('p_on', 1, 'true'), ('p_open', 1, 'true'), ('p_received', 1, 'true'),
