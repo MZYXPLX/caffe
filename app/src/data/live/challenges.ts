@@ -345,9 +345,7 @@ export function liveChallenges({ client, signedInUser, rows, city }: ChallengeTo
     // Just opened, Explore may have asked already for the kinds: one request for both.
     // While challenges are hidden, no screen shows them: every Home would ask for nothing.
     forHome: async (db) =>
-      LEADERBOARD_SHOWN
-        ? ((kinds.size === 0 && reading) || mine(db)).catch(() => null)
-        : null,
+      LEADERBOARD_SHOWN ? ((kinds.size === 0 && reading) || mine(db)).catch(() => null) : null,
 
     async counting() {
       const db = await signedIn();

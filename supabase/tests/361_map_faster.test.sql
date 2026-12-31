@@ -18,12 +18,12 @@ insert into public.brands (id, name, card_slots, reward_text) select pg_temp.uid
 -- both edges of the 30 days. 9 to 12 have none: 9 and 10 never had one, 11 and 12 lost it at noon, 4 and 30 days ago.
 insert into public.cafes (id, brand_id, name, location, area, city, status, has_card, card_since)
 select pg_temp.uid(200 + n), case when n not in (9, 10) then pg_temp.uid(100 + n) end, 'Day Café ' || lpad(n::text, 2, '0'),
-       extensions.st_point(31, 31, 4326)::extensions.geography, 'Day Area', 'Dayville', 'live', n <= 8,
+       extensions.st_point(31, 31, 4326)::extensions.geography, 'Day Area', 'Dayville', 'live', n not in (9, 10),
        case n when 1 then now() - interval '200 days' when 2 then pg_temp.day(5, '12 hours') when 3 then pg_temp.day(5, '0 hours') when 4 then pg_temp.day(1, '23 hours')
               when 5 then pg_temp.day(30, '0 hours') when 6 then pg_temp.day(30, '12 hours') when 7 then pg_temp.day(31, '12 hours') when 8 then pg_temp.day(0, '0 hours')
-              when 11 then pg_temp.day(4, '12 hours') when 12 then pg_temp.day(30, '12 hours') end
+              when 11 then now() - interval '200 days' when 12 then now() - interval '200 days' end
   from generate_series(1, 12) n;
-insert into public.cafe_staff (id, cafe_id, display_name) select pg_temp.uid(300 + n), pg_temp.uid(200 + n), 'Barista' from generate_series(1, 12) n;
+insert into public.cafe_staff (id, cafe_id, display_name) select pg_temp.uid(300 + n), pg_temp.uid(200 + n), 'Barista' from generate_series(1, 12) n where n not in (9, 10);
 
 -- At every café, scanned and by "I'm at this café": on each of the last 33 days, just after midnight, at noon and just before
 -- midnight, more on some days than on others. And some of the last hour.
@@ -34,7 +34,9 @@ create temporary table moments as
    where pg_temp.day(d, t) <= now()
   union all select c, now() - interval '20 minutes' from generate_series(1, 12) c, generate_series(1, c);
 insert into public.visits (user_id, cafe_id, staff_id, drinks, code_window, created_at)
-select pg_temp.uid(1), pg_temp.uid(200 + c), pg_temp.uid(300 + c), 1, nextval('pg_temp.windows'), at from moments;
+select pg_temp.uid(1), pg_temp.uid(200 + c), pg_temp.uid(300 + c), 1, nextval('pg_temp.windows'), at from moments where c not in (9, 10);
+update public.cafes set has_card = false where id in (pg_temp.uid(211), pg_temp.uid(212));
+update public.cafes set card_since = pg_temp.day(case id when pg_temp.uid(211) then 4 else 30 end, '12 hours') where id in (pg_temp.uid(211), pg_temp.uid(212));
 insert into private.check_ins (user_id, id, cafe_id, created_at, ends_at, left_at, share, answer, counted)
 select pg_temp.uid(2), gen_random_uuid(), pg_temp.uid(200 + c), at, at + interval '2 hours', at, false, 0, row_number() over (partition by c order by at) % 4 <> 0 from moments;
 

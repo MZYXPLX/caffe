@@ -77,21 +77,25 @@ end;
 $$;
 revoke all on function private.add_cafe_day(uuid, timestamptz, boolean, integer), private.count_cafe_day() from public, anon, authenticated;
 
--- No visit slips in between the count and the triggers.
-lock table public.visits, private.check_ins in share row exclusive mode;
-insert into private.cafe_day_visits (cafe_id, day, scanned, visits)
-select v.cafe_id, private.lahore_date(v.created_at), true, count(*)
-  from public.visits v where v.drinks > 0 and v.undone_at is null and v.created_at > now() - interval '40 days'
- group by 1, 2
-union all
-select k.cafe_id, private.lahore_date(k.created_at), false, count(*)
-  from private.check_ins k where k.counted and k.created_at > now() - interval '40 days'
- group by 1, 2;
+-- In one block, so that no visit slips in between the count and the triggers.
+do $$
+begin
+  lock table public.visits, private.check_ins in share row exclusive mode;
+  insert into private.cafe_day_visits (cafe_id, day, scanned, visits)
+  select v.cafe_id, private.lahore_date(v.created_at), true, count(*)
+    from public.visits v where v.drinks > 0 and v.undone_at is null and v.created_at > now() - interval '40 days'
+   group by 1, 2
+  union all
+  select k.cafe_id, private.lahore_date(k.created_at), false, count(*)
+    from private.check_ins k where k.counted and k.created_at > now() - interval '40 days'
+   group by 1, 2;
 
-create trigger visits_count_day after insert or delete or update of cafe_id, created_at, drinks, undone_at on public.visits
-  for each row execute function private.count_cafe_day();
-create trigger check_ins_count_day after insert or delete or update of cafe_id, created_at, counted on private.check_ins
-  for each row execute function private.count_cafe_day();
+  create trigger visits_count_day after insert or delete or update of cafe_id, created_at, drinks, undone_at on public.visits
+    for each row execute function private.count_cafe_day();
+  create trigger check_ins_count_day after insert or delete or update of cafe_id, created_at, counted on private.check_ins
+    for each row execute function private.count_cafe_day();
+end;
+$$;
 
 create or replace function public.explore_cafes(p_city text DEFAULT 'Lahore'::text, p_area text DEFAULT NULL::text, p_ids uuid[] DEFAULT NULL::uuid[])
  RETURNS TABLE(id uuid, name text, short_name text, brand_id uuid, brand_name text, area text, city text, lat double precision, lon double precision, building cafe_building, paint cafe_paint, hours jsonb, slots smallint, punches integer, reward_ready boolean, check_ins_last_hour integer, popular_place integer, cafes_in_area integer, is_popular boolean, days_since_joined integer, is_new boolean, rating numeric, reviews integer, rank_in_area integer, rank_in_city integer, events jsonb, has_card boolean, hours_confirmed boolean, visits_30_days integer, reward_text text)
