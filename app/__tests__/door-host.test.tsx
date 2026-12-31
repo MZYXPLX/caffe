@@ -307,7 +307,8 @@ describe('what stands in the way of scanning (11.3)', () => {
     await see(await ticket('Ayesha Rana'));
     expect(scan).toHaveBeenCalledTimes(1);
     scan.mockRestore();
-    expect(screen.getByTestId('door-notHost')).toHaveTextContent(refusalText('not_organiser'));
+    expect(screen.getByTestId('door-notHost')).toBeOnTheScreen();
+    expect(screen.getByText(refusalText('not_organiser'))).toBeOnTheScreen();
     expect(haptics.success).not.toHaveBeenCalled();
     await wait(CLOSES_AFTER_MS + 100);
     expect(mockRouter.dismissTo).toHaveBeenCalledWith(EVENT_PAGE);
