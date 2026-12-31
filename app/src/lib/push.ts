@@ -8,6 +8,7 @@ import { AndroidImportance, type DevicePushToken } from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { devicePlatform, ensureDeviceRegistered, getStoredDevice } from './device';
+import { inExpoGo } from './expoGo';
 import { LEADERBOARD_SHOWN, PUSHES_WORK } from './firstVersion';
 import type { TypedSupabaseClient } from './supabase';
 
@@ -64,7 +65,7 @@ export async function makeChannels(): Promise<void> {
  * which `native` is then. It never fails: the next call tries again.
  */
 export function syncPush(client: TypedSupabaseClient, native?: DevicePushToken): Promise<void> {
-  if (!PUSHES_WORK || !devicePlatform()) return Promise.resolve();
+  if (!PUSHES_WORK || !devicePlatform() || inExpoGo()) return Promise.resolve();
   return next(async () => {
     if (!(await Notifications.getPermissionsAsync()).granted) return;
     const userId = (await client.auth.getSession()).data.session?.user.id;
@@ -110,7 +111,7 @@ export function pushesTurnedOnBy(userId: string): void {
  * it cannot, so the phone gives the token up as well. Nothing of the person stays on the phone.
  */
 export function stopPushes(): Promise<void> {
-  if (!PUSHES_WORK || !devicePlatform()) return Promise.resolve();
+  if (!PUSHES_WORK || !devicePlatform() || inExpoGo()) return Promise.resolve();
   return next(async () => {
     stored = null;
     turnedOnBy = null;

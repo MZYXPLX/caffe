@@ -57,6 +57,7 @@ import {
 } from '../data';
 import { useAuth } from '../lib/auth';
 import { useBackName } from '../lib/backName';
+import { inExpoGo, NO_PUSHES_IN_EXPO_GO } from '../lib/expoGo';
 import { LEADERBOARD_SHOWN, PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
 import { forgetPageChanges } from '../lib/pageChanges';
 import { WORDS_REFUSED } from '../lib/pageRefusal';
@@ -192,7 +193,7 @@ function ProfileEditor({
       {account.loaded.status === 'loading' ? <HomeAreaOutline /> : null}
       <YourCafeCard />
       {/* The push switches, once there are pushes to switch (D111). */}
-      {PUSHES_WORK ? <Notifications {...account} /> : null}
+      {inExpoGo() ? <NoPushesHere /> : PUSHES_WORK ? <Notifications {...account} /> : null}
       <Others profile={profile} save={save} />
       <HelpRows />
       <CafesAndCommunities />
@@ -328,6 +329,15 @@ const shownSwitches = () =>
   NOTICE_SWITCHES.filter(
     (which) => LEADERBOARD_SHOWN || (which !== 'challenges' && which !== 'season'),
   );
+
+/** On an iPhone in Expo Go, for testing only (expoGo.ts). */
+const NoPushesHere = () => (
+  <Group title="Notifications" testID="notices-expo-go">
+    <Body color="textMuted" style={styles.unready}>
+      {NO_PUSHES_IN_EXPO_GO}
+    </Body>
+  </Group>
+);
 
 /** Which notifications come. With the phone's own switch off they are grey, and a line opens it. */
 function Notifications({ loaded, retry }: Retryable<AccountSettings | null>) {

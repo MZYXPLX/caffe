@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 
 import { getAppEnv } from './appEnv';
 import { cleanBreadcrumb, cleanReport, NEVER_FROM_NATIVE, screenName } from './crashStrip';
+import { inExpoGo } from './expoGo';
 
 type Sentry = typeof import('@sentry/react-native');
 
@@ -18,7 +19,7 @@ let screen: string | null = null;
 function address(): string | null {
   const dsn: unknown = Constants.expoConfig?.extra?.sentryDsn;
   if (typeof dsn !== 'string' || !dsn) return null;
-  if (__DEV__ || Platform.OS === 'web' || getAppEnv() === 'dev') return null;
+  if (__DEV__ || Platform.OS === 'web' || getAppEnv() === 'dev' || inExpoGo()) return null;
   // The tap-through flows run a staging build without a real server.
   if (!process.env.EXPO_PUBLIC_SUPABASE_URL?.startsWith('https://')) return null;
   return dsn;
