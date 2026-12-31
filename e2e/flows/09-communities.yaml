@@ -6,11 +6,10 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Hira Javed'
+      PARTS: 'on-the-phone'
 - tapOn: 'Hira Javed'
 - runFlow: common/back.yaml
 - runFlow: common/home.yaml
@@ -39,11 +38,10 @@ appId: app.thecommotion.staging
 - runFlow: common/community-cancel.yaml
 - runFlow: common/community-leave.yaml
 # The first version: Communities is the third of four tabs, and the same path works.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'First version'
+      PARTS: 'version'
 - tapOn: 'First version'
 - runFlow: common/back.yaml
 - extendedWaitUntil:

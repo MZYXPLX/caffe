@@ -561,7 +561,10 @@ describe('both sides on one phone', () => {
   it('has an owner at Grove, and PINs at every counter', async () => {
     await loadWorld();
     expect(ownerAt(live(), GROVE)).toBe('Hina Saleem');
-    expect(PLAYABLE_COUNTERS.map((c) => c.cafeName)).toContain('Grove Coffee');
+    const playable = PLAYABLE_COUNTERS.map((c) => c.cafeName);
+    expect(playable).toContain('Grove Coffee');
+    // Its barista has no story of their own, and its owner has: the full loop is played there (flow 21).
+    expect(playable).toContain('Juniper');
     for (const { cafeId } of PLAYABLE_COUNTERS) {
       expect(pinsAt(live(), cafeId).length).toBeGreaterThan(0);
       for (const line of pinsAt(live(), cafeId)) expect(line).toMatch(/ \d{4}$/);

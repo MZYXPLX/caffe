@@ -124,11 +124,10 @@ appId: app.thecommotion.staging
     element: {id: card-share-given}
 - assertVisible: 'Shared 2 punches with Hira.*'
 # What the friend sees: the notice, and the line on her card.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Hira Javed'
+      PARTS: 'on-the-phone'
 - tapOn: 'Hira Javed'
 - openLink: caffe://notifications
 - extendedWaitUntil:

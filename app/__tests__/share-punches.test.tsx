@@ -397,6 +397,25 @@ describe('nobody to share with', () => {
       screen.getByText('None of your friends can get punches from this café.'),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId('share-confirm')).toBeNull();
+    expect(screen.queryByText('No friends yet')).toBeNull();
+    expect(screen.queryByTestId('friend-qr')).toBeNull();
+  });
+
+  it('says neither while their friends are still being read', async () => {
+    const list = jest.spyOn(friendsData(), 'list').mockReturnValue(new Promise(() => {}));
+    await show('10.8 Share punches, nobody can get them');
+    expect(screen.getByTestId('share-punches')).toBeOnTheScreen();
+    expect(screen.queryByTestId('share-nobody')).toBeNull();
+    expect(screen.queryByTestId('share-no-friends')).toBeNull();
+    expect(screen.queryByTestId('friend-qr')).toBeNull();
+    list.mockRestore();
+  });
+
+  it('does not say that they have no friends when that cannot be read', async () => {
+    const list = jest.spyOn(friendsData(), 'list').mockRejectedValue(new Error('lost'));
+    await show('10.8 Share punches, nobody can get them');
+    expect(screen.getByTestId('share-nobody')).toBeOnTheScreen();
+    list.mockRestore();
   });
 });
 

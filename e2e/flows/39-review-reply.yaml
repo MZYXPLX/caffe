@@ -63,11 +63,10 @@ appId: app.thecommotion.staging
     element: 'My fifth cup was the best one'
     centerElement: true
 # (b) Hina replies to it, as the café.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Hina Saleem'
+      PARTS: 'on-the-phone'
 - tapOn: 'Hina Saleem'
 - openLink: caffe://
 - extendedWaitUntil:
@@ -103,11 +102,10 @@ appId: app.thecommotion.staging
     element: 'See you for the sixth'
     centerElement: true
 # (c) Ayesha's notification opens the reviews, hers first with the reply under it.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Ayesha Rana'
+      PARTS: 'on-the-phone'
 - tapOn: 'Ayesha Rana'
 - openLink: caffe://
 - extendedWaitUntil:

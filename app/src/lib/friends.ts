@@ -198,7 +198,6 @@ const REFUSED: Record<ShareRefusal, string> = {
   not_enough: 'Fewer punches are left to share than you chose. Choose again.',
   // One answer for a friend who left, a block and somebody who works there: it never says which.
   not_friends: NOT_NOW,
-  cannot_receive: NOT_NOW,
   signed_out: 'You are signed out. Sign in, then share again.',
   refused: 'Could not share. Choose again.',
 };

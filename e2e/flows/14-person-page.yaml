@@ -180,11 +180,10 @@ appId: app.thecommotion.staging
     visible: {id: blocked-none}
     timeout: 15000
 # The first version has the same.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'First version'
+      PARTS: 'version'
 - tapOn: 'First version'
 - runFlow: common/back.yaml
 - openLink: caffe://person/p%3Aomar-farooq

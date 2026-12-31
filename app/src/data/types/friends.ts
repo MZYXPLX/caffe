@@ -97,7 +97,6 @@ export type ShareRefusal =
   | 'already_shared'
   | 'not_enough'
   | 'not_friends'
-  | 'cannot_receive'
   | 'signed_out'
   /** Something the app should not have sent. */
   | 'refused';

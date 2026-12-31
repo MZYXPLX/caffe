@@ -193,11 +193,10 @@ appId: app.thecommotion.staging
 - scrollUntilVisible:
     element: 'Works for [0-9]+:[0-9]+'
 # (g) What customers see: Ayesha reads the café's reply, and the event with its perk.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Ayesha Rana'
+      PARTS: 'on-the-phone'
 - tapOn: 'Ayesha Rana'
 - openLink: caffe://
 - extendedWaitUntil:

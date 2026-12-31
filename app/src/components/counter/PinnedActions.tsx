@@ -11,6 +11,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { borderWidth, colors, screenGutter, space } from '../../theme';
 
+/** Lower windows show the essentials only, so that nothing said stands under the pinned actions. */
+export const ROOMY_HEIGHT = 760;
+
 /** Whether a ScrollView has more than it shows: what it is given, and the answer. */
 export function useOverflow() {
   const [room, setRoom] = useState(0);

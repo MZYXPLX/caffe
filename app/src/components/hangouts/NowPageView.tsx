@@ -90,7 +90,7 @@ export function NowPageView({
 
   const top = (
     <PeopleTop
-      close={!going}
+      close
       onBack={act.onBack}
       right={
         locked || mine === 'starter' ? undefined : (

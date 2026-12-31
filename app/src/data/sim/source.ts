@@ -147,6 +147,9 @@ const world: DataSource = withSavedLooks({
   },
 
   watchCheckIns(cafeId, onScan) {
+    // The code with no café named works everywhere, so whoever scans it, it lands. In this world the
+    // phone is at Grove Coffee, and so is the barista.
+    const scansAt = cafeId || 'grove-coffee';
     let stopped = false;
     let stopWatch = () => {};
     let stopScan = () => {};
@@ -160,7 +163,7 @@ const world: DataSource = withSavedLooks({
         // A chain's branches share one card, so a scan at any of them lands (D48).
         const brandId = brandOfCafe(cafeId)?.id;
         const fresh = now.loyalty.visits.find(
-          (v) => !seen.has(v.id) && v.brandId === brandId && v.deviceId === deviceId,
+          (v) => !seen.has(v.id) && (!cafeId || v.brandId === brandId) && v.deviceId === deviceId,
         );
         for (const v of now.loyalty.visits) seen.add(v.id);
         const visit = fresh && checkInVisitOf(now, fresh, worldNow(now));
@@ -174,7 +177,7 @@ const world: DataSource = withSavedLooks({
         const drinks = settings?.counter.scanDrinks ?? 0;
         const atEvent = drinks <= 0 && settings?.counter.scanAtEvent === true;
         if ((drinks <= 0 && !atEvent) || settings?.side !== 'customer') return;
-        const result = await counterScanPass(cafeId, drinks);
+        const result = await counterScanPass(scansAt, drinks);
         const now = currentWorld();
         if (stopped || !now || !result || !codeWasUsed(result)) return;
         stopScan = later(() => void scan(), untilNextCode(worldNow(now)));

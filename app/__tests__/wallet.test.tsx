@@ -755,6 +755,21 @@ describe('Redeem (10.5)', () => {
     ask.mockRestore();
   });
 
+  it('does not ask for digits over and over in the last second before new ones', async () => {
+    await openBoard(AT_GROVE);
+    const ask = jest
+      .spyOn(dataSource(), 'rewardDigits')
+      .mockResolvedValue({ digits: '4821', goodFor: 30, askAgainIn: 0 });
+    mockParams = { cafe: 'grove-coffee', reward: readyAt('grove') };
+    await render(<RedeemScreen />);
+    await pass(1);
+    for (let i = 0; i < 9; i++) await pass(100);
+    expect(ask).toHaveBeenCalledTimes(1);
+    await pass(200);
+    expect(ask).toHaveBeenCalledTimes(2);
+    ask.mockRestore();
+  });
+
   it('keeps the reward from "Not now" and from Close: showing the code redeems nothing', async () => {
     await redeeming('grove-coffee', 'grove', AT_GROVE);
     const reward = readyAt('grove');

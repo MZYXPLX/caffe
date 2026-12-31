@@ -2,11 +2,10 @@
 # meanwhile gone.
 appId: app.thecommotion.staging
 ---
-- runFlow: preview.yaml
 - runFlow:
-    file: preview-find.yaml
+    file: preview-part.yaml
     env:
-      TEXT: '${NAME}'
+      PARTS: 'on-the-phone'
 - tapOn: '${NAME}'
 - openLink: caffe://
 - extendedWaitUntil:

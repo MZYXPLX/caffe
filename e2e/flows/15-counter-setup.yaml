@@ -4,11 +4,10 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Hina Saleem'
+      PARTS: 'on-the-phone'
 - tapOn: 'Hina Saleem'
 # Off the preview page first, so that the owner's page lies over the map and not over it.
 - runFlow: common/back.yaml

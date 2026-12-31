@@ -501,6 +501,16 @@ export function unansweredNotice(tries: readonly Unanswered[]): string {
     : `No answer yet for ${who}. Scan their code again to see if the reward was used.`;
 }
 
+/** Digits that open nothing. After a Redeem with no answer they may be the ones it used up. */
+export function digitsWrong(tries: readonly Unanswered[]): DigitsSaid {
+  const redeem = tries.find((one) => one.what === 'redeem');
+  if (!redeem) return digitsCopy.wrong;
+  return {
+    tone: 'caution',
+    text: `No reward here has that code now. ${shortName(redeem.customerName)}'s may have been used by the last try. Their phone shows it.`,
+  };
+}
+
 /** What became of a try with no answer. `yet`: that could still change. */
 export type Settled = { tone: 'pink' | 'caution'; text: string; yet?: boolean };
 

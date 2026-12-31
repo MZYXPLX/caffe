@@ -73,7 +73,7 @@ A `CF` code has one meaning. A new job takes numbers that are not in this table 
 | `CF111` | `too_late` | Punches can be shared for 24 hours | `friends.md` |
 | `CF112` | `not_enough` | Fewer punches are left to share | `friends.md` |
 | `CF113` | `not_friends` | One of them is not a friend | `friends.md` |
-| `CF114` | `cannot_receive` | One of them cannot get punches from this café | `friends.md` |
+| `CF114` | `cannot_receive` | Not answered since `20270128150000_share_names.sql`: it is `CF113` now | `friends.md` |
 | `CF121` | `closed` | Nobody can write in this chat any more | `chat.md` |
 | `CF122` | `minute`, `day`, `photos` | Too many messages, reactions or photos at once, or too much in a day: hangouts and what is asked for them, requests for a community, requests to cafés, reports, blocks, hides, proofs of payment, follows and pictures of a community; `hint` has the time from which it works again | `chat.md`, `hangouts.md`, `people.md`, `communities.md` |
 | `CF123` | `deleted` | The message was deleted, so it takes no reply and no reaction | `chat.md` |

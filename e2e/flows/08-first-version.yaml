@@ -9,13 +9,11 @@ appId: app.thecommotion.staging
 - runFlow: common/home.yaml
 - assertVisible: {id: tab-bar}
 # Nobody scans, so the code stays up to be checked.
-- runFlow: common/preview-barista.yaml
-- tapOn: '0'
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'First version'
+      PARTS: 'version,simulated-barista'
+- tapOn: '0'
 - tapOn: 'First version'
 - runFlow: common/back.yaml
 - extendedWaitUntil:
@@ -228,11 +226,10 @@ appId: app.thecommotion.staging
     timeout: 15000
 - assertVisible: {id: tab-bar}
 # Switched off, the whole app is back, still without the Leaderboard.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Whole app'
+      PARTS: 'version'
 - tapOn: 'Whole app'
 - runFlow: common/back.yaml
 - extendedWaitUntil:

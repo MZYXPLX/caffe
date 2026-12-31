@@ -42,6 +42,26 @@ it('goes by the phone again once its clock was put right', () => {
   expect(codeNow()).toBe(NOW);
 });
 
+it.each([
+  ['behind', 10 * MINUTE],
+  ['ahead', -60 * MINUTE],
+])('goes by the phone at once when one that was %s is put right, without internet', (_, off) => {
+  hearServerTime(header(NOW + off), NOW - 200, NOW);
+  jest.advanceTimersByTime(MINUTE);
+  jest.setSystemTime(NOW + off + MINUTE);
+  expect(codeNow()).toBe(NOW + off + MINUTE);
+  jest.advanceTimersByTime(MINUTE);
+  expect(codeNow()).toBe(NOW + off + 2 * MINUTE);
+});
+
+it('still knows the time after the phone slept', () => {
+  hearServerTime(header(NOW + 10 * MINUTE), NOW - 200, NOW);
+  const known = codeNow() - NOW;
+  // Its clock went on for an hour and the steady one did not.
+  jest.setSystemTime(NOW + 60 * MINUTE);
+  expect(codeNow()).toBe(NOW + 60 * MINUTE + known);
+});
+
 it('learns nothing from an answer without a time, or a slow one', () => {
   hearServerTime(null, NOW - 200, NOW);
   hearServerTime('soon', NOW - 200, NOW);

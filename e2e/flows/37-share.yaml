@@ -59,9 +59,12 @@ appId: app.thecommotion.staging
     visible: {id: card-detail}
     timeout: 15000
 - assertVisible: 'Punch card, 4 of 6'
+# The way to share stood right above the rules.
+- scrollUntilVisible:
+    element: {id: card-rules}
+- assertNotVisible: {id: share-offer}
 - scrollUntilVisible:
     element: {id: card-share-given}
-- assertNotVisible: {id: share-offer}
 - assertVisible: 'Shared 1 punch with Hira.*'
 # An order that filled the card: a reward, and 1 punch on a new one. That punch goes first, and the second
 # takes the reward with it.
@@ -110,7 +113,12 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: card-detail}
     timeout: 15000
-- assertVisible: 'Punch card, 5 of 6'
+# The page is where it was left, down at the order: that order's row is gone, and the card is above it.
+- scrollUntilVisible:
+    element: 'Punch card, 5 of 6'
+    direction: UP
+- scrollUntilVisible:
+    element: {id: card-rules}
+- assertNotVisible: {id: share-offer}
 - scrollUntilVisible:
     element: {id: card-share-given}
-- assertNotVisible: {id: share-offer}
