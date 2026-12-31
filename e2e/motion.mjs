@@ -83,6 +83,10 @@ const MOVES = {
   'list flicked up': { ...NEAR, finger: flick(0, 0, -80) },
   'list flicked down': { ...NEAR, finger: flick(0, 0, 80) },
   'list caught': { ...NEAR, finger: [...flick(0, 0, -80), ...line(170, 500, [0, -100], [0, 20]), [900, 'up', 0, 20]] },
+  'filter twice': { ...MAP, on: 'Open now', finger: [...tap(0), ...tap(260)] },
+  'tabs quickly': { ...MAP, on: 'Explore', finger: [...tap(0, [90, 0]), ...tap(140, [180, 0]), ...tap(280, [-90, 0]), ...tap(420)] },
+  'toggle twice': { board: '7.3 Settings', on: 'toggle-show-name', reads: /none/, finger: [...tap(0), ...tap(700), ...tap(820)] },
+  'stepper quickly': { board: '21.27 Start a hangout now', on: 'form-people-more', reads: /none/, finger: [0, 130, 260].flatMap((at) => tap(at)) },
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -109,7 +113,7 @@ function read() {
 }
 async function find(id, tries = 25) {
   for (let i = 0; i < tries; i += 1) {
-    const node = read().find((one) => one.id === id && one.width > 0 && one.height > 0);
+    const node = read().find((one) => (one.id === id || one.words === id) && one.width > 0 && one.height > 0);
     if (node) return node;
     await sleep(800);
   }
