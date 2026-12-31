@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { JoinRequest, OrganiserEvent } from '../../data';
 import { borderWidth, circle, colors, radii, space } from '../../theme';
-import { Button, Heading, Text, useLargeText } from '../ui';
+import { Button, Heading, PartsText, Text, useLargeText } from '../ui';
 import { shortDay } from './copy';
 import { Notice, OrganiserScreen, PlacesTaken } from './parts';
 
@@ -54,9 +54,9 @@ export function ApproveView({
     >
       <View style={styles.head}>
         <Heading accessibilityRole="header">Who wants to join</Heading>
-        <Text variant="small" color="textMuted">
+        <PartsText variant="small" color="textMuted">
           {`${event.title} · ${shortDay(event.startsAt)} · ${event.cafe.name}`}
-        </Text>
+        </PartsText>
       </View>
       <PlacesTaken going={event.going} capacity={event.capacity} />
 
