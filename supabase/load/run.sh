@@ -65,6 +65,9 @@ for scene in "$@"; do
     work > "$OUT/$scene-after.txt"
     # The gateway in front of everything: how many connections it may hold, and what it complained about.
     { docker exec supabase_kong_caffe sh -c 'ulimit -n'; docker logs supabase_kong_caffe 2>&1 | grep -E '\[(warn|error|alert|crit)\]' | sed -E 's/^.*\[(warn|error|alert|crit)\] [0-9#]*: (\*[0-9]+ )?//' | cut -c1-90 | sort | uniq -c | sort -rn | head -8; } > "$OUT/$scene-gateway.txt"
+    # What Realtime says itself: a limit that was reached, a line to the database that broke.
+    docker logs supabase_realtime_caffe 2>&1 | grep -iE 'error|warn|limit|too many|disconnect|terminat|slot' | sed -E 's/^[0-9:. TZ-]+//; s/[0-9a-f]{8}-[0-9a-f-]{27}/ID/g; s/[0-9]+/N/g' | cut -c1-220 | sort | uniq -c | sort -rn | head -20 > "$OUT/$scene-realtime.txt" || true
+    $SQL -Atc "select extract(epoch from date_trunc('second', inserted_at))::bigint || ';' || count(*) from realtime.messages group by date_trunc('second', inserted_at) order by 1" > "$OUT/$scene-signals.txt" || true
   fi
   node read.mjs "$OUT" "$scene" | tee -a "$OUT/result.md" "${GITHUB_STEP_SUMMARY:-/dev/null}"
   $SQL -f look.sql > "$OUT/$scene-statements.txt"

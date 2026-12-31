@@ -142,6 +142,26 @@ describe('the verification', () => {
     expect(at('verify-choose-picture').y).toBeGreaterThan(SMALL.height);
   });
 
+  it.each([
+    [360, 640],
+    [375, 667],
+    [360, 740],
+    [390, 844],
+    [412, 892],
+  ])('shows all of the picture at the usual text size, on %i by %i', async (width, height) => {
+    Object.assign(mockPhone, { width, height, fontScale: 1 });
+    await show('V3 The picture in its square');
+    const { at } = lay('verify-picture-step');
+    const picture = at('photo-frame');
+    const use = at('verify-use-picture');
+    const other = at('verify-take-picture');
+    expect(foot(picture)).toBeLessThanOrEqual(use.y - 12);
+    expect(picture.width).toBeGreaterThan(width - 48);
+    // The other two buttons stay at the bottom where all of it fits over them too, as on the board.
+    if (height > 800) expect(other.y).toBeGreaterThan(foot(use));
+    else expect(other.y).toBeGreaterThan(foot(picture));
+  });
+
   it('says what is wrong right under your own picture', async () => {
     await show('V7 The video, no face or poor light');
     // It says so once there has been no face for a while.
@@ -153,6 +173,16 @@ describe('the verification', () => {
 });
 
 describe('a long name', () => {
+  it('leaves the button under it on the screen at the usual text size, and the prints their size on a usual phone', async () => {
+    mockPhone.fontScale = 1;
+    await show('7.45 You are friends now, long names');
+    // With the phone's own bars, 24 each, over and under it.
+    expect(foot(lay('friend-added').at('add-friends'))).toBeLessThanOrEqual(SMALL.height - 48);
+    Object.assign(mockPhone, USUAL);
+    await show('7.45 You are friends now, long names');
+    expect(lay('friend-added').at('friend-prints').width).toBe(316);
+  });
+
   it('gets smaller only where its longest word does not fit', () => {
     // As wide as the letters are, not as many as they are: an m is three times an i.
     expect(nameSize('Muhammad Khan', 328, true).most * 42 * 5.59).toBeLessThanOrEqual(328);

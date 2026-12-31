@@ -12,7 +12,7 @@ import FriendsScreen from '../src/app/friends';
 import MyFriendCodeScreen from '../src/app/friends/code';
 import ScanFriendScreen from '../src/app/friends/scan';
 import SharePunchesScreen from '../src/app/share-punches/[visit]';
-import { PHOTO_PRINT } from '../src/components/friends/Print';
+import { LOW_PRINT } from '../src/components/friends/Print';
 import type { FriendAtCafe } from '../src/components/friends/useFriendsAtCafes';
 import { AYESHA, BILAL_PAGE, HIRA, MAHAM_PAGE, OMAR_PAGE } from '../src/data/invented';
 import { worldNow } from '../src/data/sim/counter';
@@ -352,10 +352,14 @@ describe("a friend's code", () => {
       const drawn = 20 * Math.min(fontScale, name.props.maxFontSizeMultiplier);
       expect(drawn * name.props.minimumFontScale).toBeCloseTo(14);
     }
-    // The second print starts 144 across, and the first name ends before it.
+    // On this low phone the second print starts 136 across, and the first name ends before it.
     const { marginRight } = StyleSheet.flatten(mine!.parent!.props.style);
-    expect(PHOTO_PRINT.width - space[3] - marginRight).toBeLessThan(144 - space[2]);
-    expect(StyleSheet.flatten(theirs!.parent!.props.style).marginRight).toBe(0);
+    expect(LOW_PRINT.width - space[3] - marginRight).toBeLessThan(136 - space[2]);
+    // The other has the 148 a usual phone gives it, on a print that is 8 narrower.
+    const strip = StyleSheet.flatten(theirs!.parent!.props.style);
+    expect(LOW_PRINT.width - 2 * space[3] - strip.marginLeft - strip.marginRight).toBe(148);
+    // As high as its line at the largest it is written: any lower, and Android writes it tiny.
+    expect(strip.height).toBeGreaterThanOrEqual(26 * 1.5);
   });
 
   it('opens the page of somebody who is a friend already', async () => {
