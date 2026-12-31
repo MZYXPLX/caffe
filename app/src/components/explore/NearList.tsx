@@ -43,6 +43,7 @@ import {
   sheetShadow,
   space,
   tapTarget,
+  typeScale,
 } from '../../theme';
 import { FLICK_SPEED, rubberBand, SHEET_GO_ON } from '../../theme/motion';
 import { ErrorLine } from '../ErrorLine';
@@ -270,6 +271,7 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
       {nearTitle(line, access, city)}
     </Text>
   );
+  const verifyOnce = <Body small>Verify once with a picture and a short video.</Body>;
   const toVerify =
     !isLocked || isEmpty ? null : checking ? (
       <View testID="near-list-checking">
@@ -280,8 +282,10 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
       </View>
     ) : (
       <>
-        <Body small>Verify once with a picture and a short video.</Body>
+        {large ? null : verifyOnce}
         <Button label="Verify to join" onPress={onVerify} testID="near-list-verify" />
+        {/* With large text the button comes first: it is in view as the list comes up. */}
+        {large ? verifyOnce : null}
       </>
     );
   const plan =
@@ -395,6 +399,7 @@ function Row({
   spoken,
   hint,
   first,
+  isOn = false,
   onPress,
   testID,
 }: {
@@ -402,6 +407,7 @@ function Row({
   title: string;
   /** "Now" or "Women only", at the end of the title; under it with large text. */
   end?: ReactNode;
+  isOn?: boolean;
   at: string;
   more: string | null;
   spoken: (string | null | false)[];
@@ -422,7 +428,7 @@ function Row({
     >
       {mark}
       <View style={styles.words}>
-        <View style={styles.titleRow}>
+        <View style={[styles.titleRow, isOn ? styles.level : null]}>
           <Text weight="semibold" style={styles.words}>
             {title}
           </Text>
@@ -475,7 +481,7 @@ function HangoutRow({
       end={
         isOn ? (
           <View style={styles.now}>
-            <View style={styles.dot} />
+            <NowDot />
             <Text variant="small" weight="semibold">
               Now
             </Text>
@@ -488,11 +494,15 @@ function HangoutRow({
       more={more}
       spoken={[title, isOn && 'Now', at, womenOnly && !isOn && 'Women only', more]}
       hint={locked ? 'Verify first to see it' : 'Opens the hangout'}
+      isOn={isOn}
       first={first}
       onPress={onPress}
     />
   );
 }
+
+/** The dot of what is on now: on its row, and on the line above the map (21.33). */
+export const NowDot = () => <View style={styles.dot} testID="now-dot" />;
 
 function EventRow({
   event,
@@ -607,7 +617,12 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     gap: space[2],
   },
+  /** "Now" is as tall as the first line of the title, so the lines under it stand as in the other rows. */
+  level: {
+    alignItems: 'flex-start',
+  },
   now: {
+    minHeight: typeScale.body.lineHeight,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
