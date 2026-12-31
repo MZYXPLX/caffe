@@ -309,6 +309,7 @@ describe('location (18.1, 18.2)', () => {
     const view = await open('/explore');
     expect(view.getPathname()).toBe('/ask-location');
     expect(screen.getByText('See the cafés closest to you')).toBeOnTheScreen();
+    expect(screen.getByText('Where your phone is stays on your phone.')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
     await settle();
     expect(view.getPathname()).toBe('/explore');

@@ -1,6 +1,6 @@
 # What we keep about people
 
-Every kind of thing the app and the server collect or keep about a person, read from the code on 31 Dec 2026 (`main` at `8f93bb63`, migrations up to `20270128160000`). The privacy page, the terms and the stores' forms (`STORE-LISTINGS.md`, section 3) are checked against this file. **When a job changes what is kept, who sees it or for how long, it changes the row here in the same pull request.** Where a text and the code disagree is listed at the end.
+Every kind of thing the app and the server collect or keep about a person, read from the code on 31 Dec 2026 (`main` at `8f93bb63`, migrations up to `20270128160000`; the rows about photos taken off, reports, warnings and staff up to `20270217100000`). The privacy page, the terms and the stores' forms (`STORE-LISTINGS.md`, section 3) are checked against this file. **When a job changes what is kept, who sees it or for how long, it changes the row here in the same pull request.** Where a text and the code disagree is listed at the end.
 
 How to read it: names in code letters are tables, functions or files. The newest text of a function wins; several were changed later by a migration that replaces a part of them, so read them from a database with all migrations (`\sf private.archive_account`), not from the first file that has them. "The erase" is `private.erase_archive`, 30 days after an account is deleted. "Team" is `public.admins`.
 
@@ -24,7 +24,7 @@ Nothing here is read by a client straight from a table unless a row says so: eve
 
 | What | Where | Why | Who sees it | How long, and what deletes it | Proof |
 |---|---|---|---|---|---|
-| Up to 6 photos, up to 3 answers | `page_photos` and the bucket `person-photos`; `page_prompts` | So that people can judge a meeting | Friends, people in the same hangout, and verified people who can see a hangout this person starts or a planned one they go to. Or only friends and people in their hangouts, as the person sets | **Taken off the page: hidden at once, kept until the erase** (point 1 below) | `private.may_open_page`, `private.hangout_tie`, `remove_page_photo` |
+| Up to 6 photos, up to 3 answers | `page_photos` and the bucket `person-photos`; `page_prompts` | So that people can judge a meeting | Friends, people in the same hangout, and verified people who can see a hangout this person starts or a planned one they go to. Or only friends and people in their hangouts, as the person sets | Taken off by the person: hidden at once, erased 30 days later. While a report about it is open it waits, and then 30 days from the answer. Taken off by the team: until the erase | `private.may_open_page`, `private.hangout_tie`, `remove_page_photo`, `private.forget_removed_page_parts` (nightly) |
 | Approved profile picture | Bucket `verification-pictures` | The picture beside the name | As the page. Also the hosts of any event the person has or had a place at, or paid for, also when the page is private (point 5) | Until a new one is approved; else the erase | `private.may_see_picture`, `verification_cleanup` |
 | Home area | `person_settings.home_area` | Hangouts nearby | The page shows its group ("Gulberg"), the person sees the neighbourhood | Until changed or deleted | `person_page` |
 | Numbers: café visits, cafés, events, hangouts | Counted; what is left of old check-ins in `kept_visits`, `kept_cafes` | The page | The person up to yesterday. Others once a week, up to Sunday. Never which café or day | At once with the account, into no archive | `private.page_events`, `docs/contracts/people.md`, "The numbers" |
@@ -57,7 +57,7 @@ No face template is made. On an Android phone Google's ML Kit finds the face, on
 |---|---|---|---|---|---|
 | Which café, from when until when, and whether friends may see it | `check_ins` | "I'm at this café"; the right to review at a café without a card; the café's visits | Friends, only after a yes at this check-in or while the person's own hangout is on, for 2 hours, or 2 hours from the start of that hangout, 4 at most. The café is not told. The team has no page or function that shows it | The night after its day is 30 days back | `check_in`, `share_check_in`, `friends_at_cafes`, `delete_old_check_ins` |
 | What stays of old ones: how many, and at which cafés | `kept_visits`, `kept_cafes` | The person's own numbers | The person | Until deletion, then at once | `private.delete_check_ins_of` |
-| A warning: many cafés in a short time | `flags`, kind `check_in_burst`: how many cafés, how many days, never which | To find made-up locations | Team | No end; loses the person with the account (point 6) | `private.find_check_in_flags` |
+| A warning: many cafés in a short time | `flags`, kind `check_in_burst`: how many cafés, how many days, never which | To find made-up locations | Team | A year after the team's answer; loses the person with the account | `private.find_check_in_flags`, `private.forget_old_reports` (nightly) |
 | **Where the phone is** | **Nowhere.** Read while the app is open, on the phone | Nearest first, walking time, the 150 m of Check in | Nobody | Not sent, not kept | `app/src/data/location.ts`; no function takes a phone's place |
 
 ## Reviews
@@ -106,10 +106,10 @@ Chats are stored so that the server can read them. They are not end-to-end encry
 | What | Where | Why | Who sees it | How long, and what deletes it | Proof |
 |---|---|---|---|---|---|
 | Blocked or hidden people | `person_blocks`, `hidden_people` | To keep them apart | The person | Until undone, or either account goes | `block_person` |
-| Reports about a person, photo, hangout, message, payment, with a copy of it | `people_reports`, `chat_report_messages` | To answer them | Team, without who sent it | Until the account they are about is erased. The copy of messages: 30 days after the answer | `private.erase_archive`, `clean_chats` |
-| Reports about a community or an event | `people_reports`, without a person | The same | Team | **No end** (point 6). What the sender wrote goes with their account | the same |
+| Reports about a person, photo, hangout, message, payment, with a copy of it | `people_reports`, `chat_report_messages` | To answer them | Team, without who sent it | A year after the answer, or when the account they are about is erased if that is sooner. The copy of messages: 30 days after the answer. A report that keeps a photo hidden stays as long as the photo | `private.forget_old_reports` (nightly), `private.erase_archive`, `clean_chats` |
+| Reports about a community or an event | `people_reports`, without a person | The same | Team | A year after the answer. What the sender wrote goes with their account if that is sooner | the same |
 | Reports about a review | `review_reports` | The same | Team; the café that sent one hears the answer | With the review | the key of `review_reports.review_id` |
-| Suspensions, bans, warnings about patterns | `people_suspensions`, `account_bans`, `flags` | To stop misuse | Team; the person reads the reason of a suspension | Suspension and ban: the erase. **Warnings: no end** (point 6) | `private.find_flags`, `find_share_flags` |
+| Suspensions, bans, warnings about patterns | `people_suspensions`, `account_bans`, `flags` | To stop misuse | Team; the person reads the reason of a suspension | Suspension and ban: the erase. Warnings: a year after the answer | `private.find_flags`, `find_share_flags`, `private.forget_old_reports` |
 
 ## The phone, and what goes out
 
@@ -125,7 +125,7 @@ Chats are stored so that the server can read them. They are not end-to-end encry
 
 | What | Where | Why | Who sees it | How long, and what deletes it | Proof |
 |---|---|---|---|---|---|
-| Name on the counter phone, scrambled PIN, shifts, punches and rewards they gave | `cafe_staff`, `staff_pins`, `staff_shifts`, `punch_ledger` | To know who gave a punch | The café's owner and team; on the counter phone the names | With an account: "Former staff" at deletion. **Without one, a barista's name has no end** (point 7) | `private.archive_account`, `team_flags` |
+| Name on the counter phone, scrambled PIN, shifts, punches and rewards they gave | `cafe_staff`, `staff_pins`, `staff_shifts`, `punch_ledger` | To know who gave a punch | The café's owner and team; on the counter phone the names | The PIN: until they are taken off the list. The name, with an account: "Former staff" at its deletion. Without one: "Former staff" 12 months after they were taken off the list. What they did at the counter stays counted | `private.cafe_staff_removed`, `private.forget_former_staff` (nightly), `private.archive_account` |
 
 ## Other companies
 
@@ -144,15 +144,15 @@ Not in the app: adverts, analytics, contacts, calendar, microphone, location in 
 
 ## Where the code and a promise disagree
 
-For repair, or for the owner to accept. The pages are written so that they are true today.
+For repair, or for the owner to accept. The numbers stay as they are, also of what is repaired. The pages are written so that they are true today.
 
-1. **A photo or answer taken off a page is only hidden.** The file stays until the account is erased (`remove_page_photo` writes `removed_at`, no job follows). Repair: a nightly step that erases it after 30 days, but not while a report on it is open.
+1. Repaired, `20270217100000`: a photo or an answer taken off a page is erased after 30 days. If the account is deleted before that, it goes with the erase.
 2. **The score from visits is still counted** for everybody, is in "Export my data" (`seasons`, `challenges`) and in the answer to a barista's scan, though the app shows it to nobody. Either stop, or leave the one sentence about it on the privacy page.
 3. **Google's Firebase starts with the app on Android**, also for somebody who refused notifications: nothing sets `firebase_messaging_auto_init_enabled` to false. Read from the library, not measured. Repair in the one native build: a small config plugin; the app asks for its address itself.
-4. **"We never share where you are."** on the app's own location screen (`app/src/app/ask-location.tsx`). Friends can be shown the café. Proposed: "Where your phone is stays on your phone."
+4. Repaired: the app's location screen says "Where your phone is stays on your phone."
 5. **A host keeps the right to a guest's picture for good**, from any event of theirs (`private.may_see_picture`). Repair: until 30 days after the event, or while a payment is open.
-6. **Reports about communities and events, and the team's warnings, have no end.** Repair: a year after the answer, for example.
-7. **A barista without an account keeps their name in our records after they leave.** Repair: "Former staff" some months after `removed_at`.
+6. Repaired, `20270217100000`: reports of every kind and the team's warnings go a year after the answer. One that nobody answers stays open. Reports about a review go with the review.
+7. Repaired, `20270217100000`: the name of a barista without an account becomes "Former staff" after 12 months, and the PIN goes at once.
 8. **After an account is erased its visits stay together**, with café, day and time, under one account without a name. For the lawyer: whether that counts as without a person.
 9. **The child safety page says that we keep what an investigation needs.** Nothing in the code holds anything back: a removed message goes after 7 days, a reported person's account, photos and reports 30 days after they delete it. Until there is a way to hold, the team has to copy it by hand in time.
 10. **"Erased for good after 30 days"** (app, deletion page): the daily copies of the database hold it for some days more, 7 on the planned plan. The privacy page says so.
@@ -160,3 +160,4 @@ For repair, or for the owner to accept. The pages are written so that they are t
 12. **Apple's link is not ended at deletion** until Apple's keys are in (`docs/contracts/sign-in.md`).
 13. **The Android app still opens `/c/` links** (`LINK_PATHS`), for one-time cards that are gone. Take it out in the one native build.
 14. **"Everyone on Commotion"** is the app's name for the wider setting of who can open a page (`EditPageView.tsx`). The server opens it to far fewer: friends, people in the same hangout, verified people who can see one. And the third setting, nobody (`private`), is on the server without a button in the app, though `CLAUDE.md` promises it. Proposed: "People who can see your hangouts", and either the button or the promise.
+15. **A photo that was uploaded for the page and never got on it** (the connection dropped, the page was full) stays in `person-photos` until the erase. Nobody is shown it. Repair: as `private.forget_payments` does for screenshots without a place, after a day.
