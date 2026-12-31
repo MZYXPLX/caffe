@@ -7,14 +7,14 @@
 --   CF253  scanned         a scan is not taken back by hand
 --   CF254  no_place        nobody with a place has this key
 
--- For the key a host gets for a guest. Read by the function below and by nobody else.
-create table private.door_secret (
-  only_one boolean primary key default true check (only_one),
-  secret bytea not null default extensions.gen_random_bytes(32)
-);
-insert into private.door_secret default values;
-alter table private.door_secret enable row level security;
-revoke all on table private.door_secret from public, anon, authenticated, service_role;
+-- For the key a host gets for a guest (private.door_key). In the vault: a loader that empties the tables leaves it.
+do $$
+begin
+  if not exists (select 1 from vault.secrets s where s.name = 'event_door_key') then
+    perform vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'event_door_key',
+      'Makes the keys that stand for guests in the list of a host. A new one only makes open lists load again.');
+  end if;
+end $$;
 
 -- ---------------------------------------------------------------------------
 -- 1. Who may, and when
@@ -88,8 +88,8 @@ set search_path = ''
 as $$
 begin
   return (select substr(encode(extensions.hmac(concat_ws(':', p_event_id, p_host, p_guest, private.blocked_between(p_host, p_guest)),
-                                               encode(s.secret, 'hex'), 'sha256'), 'hex'), 1, 32)::uuid
-            from private.door_secret s);
+                                               k.decrypted_secret, 'sha256'), 'hex'), 1, 32)::uuid
+            from vault.decrypted_secrets k where k.name = 'event_door_key');
 end;
 $$;
 

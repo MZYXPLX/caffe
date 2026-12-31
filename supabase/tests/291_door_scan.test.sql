@@ -12,7 +12,7 @@ grant select on c to authenticated;
 create function pg_temp.of(n integer) returns text language sql as $$ select code from c where c.n = $1 $$;
 create temporary table first as select pg_temp.scan(4, pg_temp.of(13), 1)::jsonb as j;
 select is((select j - 'guest' from first), '{"status": "in", "payment": null, "here": 1, "guests": 7}', 'a good ticket: in, one of seven, the hosts not counted');
-select is((select j -> 'guest' from first), '{"name": "Person13 Example", "picture": null}', 'with the full name');
+select is((select j -> 'guest' from first), (select jsonb_build_object('name', 'Person13 Example', 'picture', v.picture_path) from private.verification_tries v where v.user_id = pg_temp.uid(13)), 'with the full name and the picture');
 select is((select to_jsonb(a) - 'created_at' from public.event_attendance a), jsonb_build_object('event_id', pg_temp.id('e', 1), 'user_id', pg_temp.uid(13), 'how', 'scan',
   'set_by', pg_temp.uid(4), 'try_id', pg_temp.id('7', 1)) || coalesce((select jsonb_build_object('visit_id', null) from pg_attribute where attrelid = 'public.event_attendance'::regclass and attname = 'visit_id'), '{}'),
   'one row says who, how and by whom');
@@ -50,7 +50,7 @@ select is(pg_temp.scan(4, pg_temp.of(15), 15), (select said from no), 'one that 
 delete from private.verification_tries where user_id = pg_temp.uid(16);
 select is(pg_temp.scan(4, pg_temp.of(16), 16), (select said from no), 'somebody whose verification was taken back');
 select pg_temp.verify(16, false);
-insert into private.account_bans (user_id, note) values (pg_temp.uid(17), 'Example');
+insert into private.account_bans (user_id, reason) values (pg_temp.uid(17), 'Example');
 select is(pg_temp.scan(4, pg_temp.of(17), 17), (select said from no), 'somebody who was banned');
 delete from private.account_bans where user_id = pg_temp.uid(17);
 update public.event_rsvps set status = 'declined' where user_id = pg_temp.uid(17);
@@ -81,9 +81,9 @@ select is(pg_temp.scan(4, (select code from other), 24), (select said from no), 
 select pg_temp.at_door('10 minutes', '2 hours');
 select is(pg_temp.as_person(16, format('select public.rsvp_cancel(%L) ->> ''status''', pg_temp.id('e', 1))), 'cancelled', 'before the start somebody gives up their place, with the ticket still open');
 select is(pg_temp.scan(4, pg_temp.of(16), 30)::jsonb, '{"status": "gave_up", "can_let_in": true}', 'the host reads that, without a name');
-select is(pg_temp.status(pg_temp.scan(4, pg_temp.of(16), 31, 1, true)), 'in Person16 Example 3 of 6', '"Let in" gives the place back and is the usual answer');
+select is(pg_temp.status(pg_temp.scan(4, pg_temp.of(16), 31, 1, true)), 'in Person16 Example 3 of 7', '"Let in" gives the place back and is the usual answer');
 select is((select status::text from public.event_rsvps where user_id = pg_temp.uid(16)), 'going', 'the place is theirs again');
-select is(pg_temp.status(pg_temp.scan(4, pg_temp.of(16), 31, 1, true)), 'in Person16 Example 3 of 6', 'asked again it is the same answer');
+select is(pg_temp.status(pg_temp.scan(4, pg_temp.of(16), 31, 1, true)), 'in Person16 Example 3 of 7', 'asked again it is the same answer');
 update public.event_rsvps set status = 'cancelled' where user_id = pg_temp.uid(17);
 update public.events set capacity = public.going_count(e) from public.events e where e.id = events.id and events.id = pg_temp.id('e', 1);
 select is(pg_temp.scan(4, pg_temp.of(17), 32)::jsonb, '{"status": "gave_up", "can_let_in": false}', 'full by now: nobody can be let in');
@@ -95,7 +95,7 @@ update public.events set capacity = 20 where id = pg_temp.id('e', 1);
 -- A walk-in has a ticket at once
 -- ---------------------------------------------------------------------------
 select is(pg_temp.as_person(8, format('select public.walk_in(%L) ->> ''status''', pg_temp.id('e', 1))), 'going', 'somebody walks in');
-select is(pg_temp.status(pg_temp.scan(4, pg_temp.code(8), 40)), 'in Person08 Example 4 of 6', 'and is scanned');
+select is(pg_temp.status(pg_temp.scan(4, pg_temp.code(8), 40)), 'in Person08 Example 4 of 7', 'and is scanned');
 
 -- ---------------------------------------------------------------------------
 -- Who may scan
@@ -125,15 +125,15 @@ update public.events set status = 'confirmed' where id = pg_temp.id('e', 1);
 select pg_temp.at_door('30 minutes 5 seconds', '2 hours');
 select is(pg_temp.scan(4, pg_temp.code(13), 60), 'CF251 not_yet', 'before the doors open');
 select pg_temp.at_door('30 minutes', '2 hours');
-select is(pg_temp.status(pg_temp.scan(4, pg_temp.code(13), 61)), 'in Person13 Example 1 of 6', '30 minutes before the start');
+select is(pg_temp.status(pg_temp.scan(4, pg_temp.code(13), 61)), 'in Person13 Example 1 of 7', '30 minutes before the start');
 select pg_temp.at_door('-2 hours', '10 seconds');
-select is(pg_temp.status(pg_temp.scan(4, pg_temp.code(14), 62)), 'in Person14 Example 2 of 6', 'in the last seconds');
+select is(pg_temp.status(pg_temp.scan(4, pg_temp.code(14), 62)), 'in Person14 Example 2 of 7', 'in the last seconds');
 create temporary table late as select pg_temp.code(15) as code;
 grant select on late to authenticated;
 select pg_temp.at_door('-2 hours', '-1 second');
 select is(pg_temp.scan(4, (select code from late), 63), 'CF251 over', 'not once it is over');
-select is(pg_temp.status(pg_temp.scan(4, pg_temp.of(14), 62)), 'in Person14 Example 2 of 6', 'but the lost answer of the last scan is still there');
-select pg_temp.at_door('-26 hours', '-24 hours 1 second');
+select is(pg_temp.status(pg_temp.scan(4, pg_temp.of(14), 62)), 'in Person14 Example 2 of 7', 'but the lost answer of the last scan is still there');
+select pg_temp.at_door('-26 hours', '-24 hours -1 second');
 select is(pg_temp.scan(4, pg_temp.of(14), 62), 'CF251 over', 'until marking closes');
 select pg_temp.at_door('-1 hour', '1 hour');
 update public.events set status = 'cancelled' where id = pg_temp.id('e', 1);

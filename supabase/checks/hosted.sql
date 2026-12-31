@@ -37,13 +37,13 @@ expected as (
       'commotion-daily-old-check-ins', 'commotion-daily-old-notifications', 'commotion-daily-old-reports',
       'commotion-daily-open-month', 'commotion-daily-removed-page-parts',
       'commotion-daily-rewards-ending', 'commotion-daily-season-ending', 'commotion-pushes',
-      'commotion-quarter-hour', 'commotion-reward-digits', 'commotion-share-flags', 'hangouts-cleanup', 'paid-events',
+      'commotion-quarter-hour', 'commotion-reward-digits', 'commotion-share-flags', 'event-door', 'hangouts-cleanup', 'paid-events',
       'paid-events-forget', 'verification-cleanup'
     ] as cron_jobs,
     array['chat-photos', 'community-pictures', 'payment-proofs', 'person-photos', 'verification-pictures',
       'verification-videos'] as buckets,
-    -- banned_identity_key is made by a migration; the other two by hand.
-    array['banned_identity_key', 'project_url', 'service_role_key'] as secrets,
+    -- The first two are made by migrations; the other two by hand.
+    array['banned_identity_key', 'event_door_key', 'project_url', 'service_role_key'] as secrets,
     array['auth.identities refuse_banned_identity', 'auth.users keep_sign_in',
       'auth.users on_auth_user_created', 'auth.users on_auth_user_phone_changed'] as auth_triggers
 ),

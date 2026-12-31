@@ -80,10 +80,14 @@ select is(pg_temp.numbers(15, 13), case when extract(isodow from now() at time z
   'a friend reads it from Monday at 6');
 select pg_temp.moved('7 days');
 select is(pg_temp.numbers(15, 13), 'tick 1 1 1', 'a week later for sure');
+update public.events set status = 'cancelled' where id = pg_temp.id('e', 1);
+select is(pg_temp.numbers(13, 13), 'tick 1 1 0', 'an event that was cancelled while it was on is none, and they were at the café all the same');
+update public.events set status = 'confirmed' where id = pg_temp.id('e', 1);
 -- With a drink on the same day it is one visit still.
-insert into public.visits (cafe_id, user_id, method, drinks, created_at) select pg_temp.id('c', 1), pg_temp.uid(13), 'pass', 1, created_at from public.event_attendance where user_id = pg_temp.uid(13);
+insert into public.devices (id, user_id, platform) values (pg_temp.id('d', 13), pg_temp.uid(13), 'android');
+insert into public.visits (cafe_id, user_id, staff_id, device_id, code_window, method, drinks, created_at) select pg_temp.id('c', 1), pg_temp.uid(13), pg_temp.id('f', 1), pg_temp.id('d', 13), 1, 'pass', 1, created_at from public.event_attendance where user_id = pg_temp.uid(13);
 select is(pg_temp.numbers(13, 13), 'tick 1 1 1', 'a coffee there on the same day is no second visit');
-update public.visits set undone_at = now() where user_id = pg_temp.uid(13);
+update public.visits set undone_at = now(), undone_staff_id = pg_temp.id('f', 1) where user_id = pg_temp.uid(13);
 select is(pg_temp.numbers(13, 13), 'tick 1 1 1', 'and taking that back takes nothing from the event');
 
 -- Past midnight: 9 pm to 1 am, 10 days ago.
@@ -117,7 +121,7 @@ select is(pg_temp.sees(4, 16) and pg_temp.sees(5, 16), true, 'from then on both 
 select is(pg_temp.sees(11, 16) or pg_temp.sees(2, 16) or pg_temp.sees(4, 2) or pg_temp.sees(4, 7), false, 'no other host, no stranger, and not of who has no place or was blocked');
 select pg_temp.at_door('-25 hours', '-23 hours');
 select is(pg_temp.sees(4, 16), true, 'until marking closes');
-select pg_temp.at_door('-26 hours', '-24 hours 1 second');
+select pg_temp.at_door('-26 hours', '-24 hours -1 second');
 select is(pg_temp.sees(4, 16), false, 'and not after');
 select pg_temp.at_door('-1 hour', '1 hour');
 update public.events set status = 'cancelled' where id = pg_temp.id('e', 1);
@@ -142,10 +146,10 @@ select is(pg_temp.scan(4, (select code from live), 21), '{"status": "out_of_date
 delete from public.community_roles where user_id = pg_temp.uid(5);
 select private.archive_account(pg_temp.uid(5));
 select is((select set_by from public.event_attendance), null, 'who set it is empty once that account is gone');
-select is(private.restore_account(x.id), '[]', 'the guest is put back with nothing left out') from private.archived_accounts x where x.user_id = pg_temp.uid(16);
-select is((select to_jsonb(a) - 'set_by' from public.event_attendance a), (select row - 'set_by' from came), 'and was there, as before');
 select private.restore_account(x.id) from private.archived_accounts x where x.user_id = pg_temp.uid(5);
-select is((select set_by from public.event_attendance), pg_temp.uid(5), 'and so is who scanned them');
+select is((select set_by from public.event_attendance), pg_temp.uid(5), 'and is back when the host is put back');
+select is(private.restore_account(x.id), '[]', 'the guest is put back with nothing left out') from private.archived_accounts x where x.user_id = pg_temp.uid(16);
+select is((select to_jsonb(a) from public.event_attendance a), (select row from came), 'and was there, as before');
 
 select * from finish();
 rollback;

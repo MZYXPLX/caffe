@@ -92,16 +92,17 @@ select is(pg_temp.act(2, format('select public.communities_meet_at() -> %L ->> '
 select is(pg_temp.act(1, 'select public.communities_meet_at()'), '{}', 'and none for somebody who is not verified');
 
 -- An event that is over ------------------------------------------------------------------------------------------
-select is(pg_temp.event(3, 1, '{attended}') || ' ' || pg_temp.event(3, 1, '{in}'), '2 true', 'how many came, and that they did');
-select is(pg_temp.event(2, 1, '{in}'), 'false', 'going and not scanned');
+select is(pg_temp.event(3, 1, '{attended}') || ' ' || pg_temp.event(3, 1, '{there}'), '2 yes', 'how many came, and that they were there');
+select is(pg_temp.event(2, 1, '{there}'), 'missed', 'going and not scanned');
 select is(pg_temp.event(2, 1, '{next,title}'), 'Evening 7', 'what is next, and not the one for women');
 select is(pg_temp.event(3, 1, '{next,title}'), 'Evening 6', 'which a verified woman sees');
 select is(pg_temp.event(1, 1, '{attended}'), null, 'not verified: none of it');
-select is(pg_temp.act(1, format('select (public.event_page(%L) ?| array[''attended'', ''in'', ''there'', ''next'', ''staff''])::text', pg_temp.id('e', 1))), 'false', 'not even that it is left out');
+select is(pg_temp.act(1, format('select (public.event_page(%L) ?| array[''attended'', ''there'', ''ticket'', ''in'', ''next'', ''staff''])::text', pg_temp.id('e', 1))), 'false', 'not even that it is left out');
 
 -- One that is on now ------------------------------------------------------------------------------------------------
-select is(pg_temp.event(3, 5, '{in}'), 'true', 'scanned in');
-select is(pg_temp.event(2, 5, '{in}'), 'false', 'not yet');
+select is(pg_temp.event(3, 5, '{in}') || ' ' || pg_temp.event(3, 5, '{ticket}'), 'true false', 'scanned in');
+select is(pg_temp.event(2, 5, '{in}') || ' ' || pg_temp.event(2, 5, '{ticket}'), 'false true', 'not yet, with a ticket');
+select is(coalesce(pg_temp.event(3, 5, '{there}'), pg_temp.event(2, 5, '{there}')), null, 'and who was there is said once it is over');
 select is(coalesce(pg_temp.event(3, 5, '{attended}'), pg_temp.event(3, 5, '{next}')), null, 'nobody is told how many came before it is over');
 select is(pg_temp.event(2, 7, '{description}') is not null, true, 'the page is otherwise as it was');
 

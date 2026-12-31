@@ -16,10 +16,10 @@ select is(pg_temp.heard(), null, 'before the start nothing');
 select pg_temp.at_door('0', '2 hours');
 select private.door_minute();
 select is(pg_temp.heard(), E'4: You can scan tickets now | October read.\n5: You can scan tickets now | October read.', 'at the start both hosts hear that they can scan');
-select is((select string_agg(distinct n.target::text, '; ') from public.notifications n), jsonb_build_object('screen', 'scanTickets', 'communityId', pg_temp.id('a', 1), 'eventId', pg_temp.id('e', 1))::text, 'it opens the scanner');
+select is((select string_agg(distinct n.target::text, '; ') from public.notifications n where n.kind = 'organiser'), jsonb_build_object('screen', 'scanTickets', 'communityId', pg_temp.id('a', 1), 'eventId', pg_temp.id('e', 1))::text, 'it opens the scanner');
 select is((select string_agg(distinct o.title || ' | ' || o.body || ' | ' || o.kind || ' ' || o.status, '; ') || ' ' || count(*) from private.push_outbox o), 'You can scan tickets now | October read. | organiser waiting 2', 'and goes to their phones');
 select private.door_minute();
-select is((select count(*) from public.notifications), 2::bigint, 'once');
+select is((select count(*) from public.notifications n where n.kind = 'organiser'), 2::bigint, 'once');
 delete from public.notifications;
 select pg_temp.at_door('-15 minutes', '2 hours');
 select private.door_minute();
@@ -34,10 +34,10 @@ select pg_temp.at_door('-2 hours', '0');
 select private.door_minute();
 select is(pg_temp.heard(), (select string_agg(format('%s: 2 guests weren''t scanned | October read. You can mark who came until %s.', h, private.when_text(now() + interval '24 hours')), E'\n' order by h) from unnest(array[4, 5]) h),
   'at the end both hear how many, and until when');
-select is((select string_agg(distinct n.target::text, '; ') from public.notifications n), jsonb_build_object('screen', 'markGuests', 'communityId', pg_temp.id('a', 1), 'eventId', pg_temp.id('e', 1))::text, 'it opens the list');
+select is((select string_agg(distinct n.target::text, '; ') from public.notifications n where n.kind = 'organiser'), jsonb_build_object('screen', 'markGuests', 'communityId', pg_temp.id('a', 1), 'eventId', pg_temp.id('e', 1))::text, 'it opens the list');
 select is((select count(*) from public.notifications n where n.title || n.body ~ 'Person'), 0::bigint, 'without a name');
 select private.door_minute();
-select is((select count(*) from public.notifications), 2::bigint, 'once');
+select is((select count(*) from public.notifications n where n.kind = 'organiser'), 2::bigint, 'once');
 
 -- A push that waits, looked at again.
 create function pg_temp.stands(what text) returns boolean language sql as $$ select private.event_notice_stands(pg_temp.uid(4), what || ':' || pg_temp.id('e', 1)) $$;
