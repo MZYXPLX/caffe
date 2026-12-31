@@ -210,7 +210,7 @@ try {
     '--style',
     'compact',
     '--predicate',
-    'process == "Expo Go" AND (subsystem CONTAINS "react" OR messageType == error OR messageType == fault)',
+    'processImagePath CONTAINS "Expo" AND (subsystem CONTAINS "react" OR messageType == error OR messageType == fault)',
   );
   fs.writeFileSync(path.join(OUT, 'app.log'), hush(log).slice(-300_000));
   metro?.kill();
