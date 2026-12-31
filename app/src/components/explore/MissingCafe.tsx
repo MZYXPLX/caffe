@@ -160,7 +160,16 @@ const SENT_LOT = 0.37;
 const SENT_WORDS = { usual: 137, large: 96 };
 
 /** 8.19: it was sent. Nothing shows on the map before the team has added the café. */
-export function MissingSent({ name, onMap }: { name: string; onMap: () => void }) {
+export function MissingSent({
+  name,
+  back = 'Back to the map',
+  onMap,
+}: {
+  name: string;
+  /** Where the button leads, for a list that is not the map's. */
+  back?: string;
+  onMap: () => void;
+}) {
   const { width } = useWindowDimensions();
   const large = useLargeText();
   const [height, setHeight] = useState(0);
@@ -196,12 +205,7 @@ export function MissingSent({ name, onMap }: { name: string; onMap: () => void }
       </ScrollView>
       <View style={[styles.foot, { paddingHorizontal: screenGutter(width) }]}>
         <View style={styles.button}>
-          <Button
-            testID="missing-map"
-            variant="secondary"
-            label="Back to the map"
-            onPress={onMap}
-          />
+          <Button testID="missing-map" variant="secondary" label={back} onPress={onMap} />
         </View>
       </View>
     </View>

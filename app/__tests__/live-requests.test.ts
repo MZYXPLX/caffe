@@ -169,7 +169,14 @@ const answers: Record<string, unknown> = {
   'rpc/community_announcements': [],
   'rpc/community_board': null,
   'rpc/organiser_events': [
-    { id: EVENT, state: 'requested', pending: 0, cafe_id: CAFE, change: null },
+    {
+      id: EVENT,
+      state: 'requested',
+      pending: 0,
+      cafe_id: CAFE,
+      cafe: { id: CAFE, name: 'Grove Coffee' },
+      change: null,
+    },
   ],
 };
 
@@ -246,7 +253,7 @@ it.each<[string, Read, Read | undefined, number, number]>([
     'what waits at a community they run',
     (s) => s.communities.managedNeeds([ROOM]),
     undefined,
-    2,
+    1,
     1,
   ],
   ['Leaderboard, people', (s) => s.season.people(), undefined, 1, 1],

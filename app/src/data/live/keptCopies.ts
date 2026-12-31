@@ -4,6 +4,7 @@
 import { readSaved, savedRound, writeSaved } from '../../lib/savedReads';
 import { storedUserId } from '../../lib/savedSession';
 import { withoutPlaces } from '../copies';
+import { eventsTabOf } from '../eventsTab';
 import { mapOrder } from '../../lib/map/cafes';
 import type { DataSource } from '../source';
 import type { CommunitiesTab, CommunityRow, Explore, Home, Wallet, WalletCard } from '../types';
@@ -32,9 +33,14 @@ const SINCE: Record<string, (data: never, at: number, now: Date) => unknown> = {
     const over = (e: { endsAt: string }) => Date.parse(e.endsAt) <= now.getTime();
     const rows = (list: CommunityRow[]) =>
       list.map((row) => (row.next && over(row.next) ? { ...row, next: null } : row));
+    const week = data.week.filter((e) => !over(e));
+    const theirs = new Set([...data.mine, ...(data.managed ?? [])].map((r) => r.community.id));
     return {
       ...data,
-      week: data.week.filter((e) => !over(e)),
+      // Its day is over, or the copy is from before there was one on top: the next one.
+      ...(data.top && !over(data.top)
+        ? { week }
+        : eventsTabOf(week, (id) => theirs.has(id), now.getTime())),
       mine: rows(data.mine),
       discover: rows(data.discover),
       ...(data.managed ? { managed: rows(data.managed) } : {}),

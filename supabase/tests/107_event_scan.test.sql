@@ -159,7 +159,8 @@ create function pg_temp.board(n integer) returns text language sql as $$
 $$;
 select is(pg_temp.board(3), '7 4 ["Lantern Coffee House"]', 'a verified woman''s board counts every event');
 select is(pg_temp.board(2), '6 3 ["Lantern Coffee House"]', 'a man''s has no trace of one for women');
-select is(pg_temp.board(1), '6 3 []', 'and somebody who is not verified reads no café');
+-- What was scanned today would say that an event is on; test 256 has the day after.
+select is(pg_temp.board(1), null, 'and somebody who is not verified reads nothing of today');
 
 select * from finish();
 rollback;

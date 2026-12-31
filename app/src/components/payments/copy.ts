@@ -15,11 +15,11 @@ import type {
 import { failedText } from '../../lib/connection';
 import { clock, daysBetween } from '../../lib/dates';
 import { WORDS_REFUSED } from '../../lib/pageRefusal';
+import { rupees } from '../../lib/rupees';
 import { shortDay } from '../organiser/copy';
 import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
 
-/** "Rs 650", "Rs 1,500". */
-export const rupees = (rs: number): string => `Rs ${String(rs).replace(/\B(?=(\d{3})+$)/g, ',')}`;
+export { rupees };
 
 export const RULE: Record<RefundRule, string> = {
   none: 'No refund if you cancel.',

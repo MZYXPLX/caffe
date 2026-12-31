@@ -31,7 +31,10 @@ export const CLOSING_SOON_MINUTES = 30;
 
 const DAY = 24 * 60;
 
-/** Whether the café has a punch card. Only then are there slots, punches, a reward, staff and events. */
+/**
+ * Whether the café has a punch card. Only then are there slots, punches, a reward and staff, and only
+ * then is it asked before an event is held there.
+ */
 export const hasCard = <T extends Pick<MapCafe, 'slots'>>(cafe: T): cafe is T & { slots: number } =>
   cafe.slots !== null;
 

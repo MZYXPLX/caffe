@@ -16,6 +16,7 @@ const CAFE = '22222222-2222-4222-8222-222222222222';
 const BRAND = '33333333-3333-4333-8333-333333333333';
 const COMMUNITY = '44444444-4444-4444-8444-444444444444';
 const EVENT = '55555555-5555-4555-8555-555555555555';
+const OTHER_EVENT = '66666666-6666-4666-8666-666666666666';
 const REWARD = '66666666-6666-4666-8666-666666666666';
 const NOW = Date.now();
 const HOUR = 3_600_000;
@@ -125,7 +126,8 @@ const functions: Record<string, unknown> = {
   my_challenge_cafes: [],
   my_challenges: { season: '2026-12', xp_earned: 0, challenges: [] },
   season_board: null,
-  community_events: [event],
+  // The first stands on top of the Communities tab, the next in its rows.
+  community_events: [event, { ...event, id: OTHER_EVENT }],
   event_page: event,
   my_events: [],
   my_home: { area: null, event: null, first_day: false },
@@ -186,7 +188,8 @@ it('shows a café with the same building and colour on every screen', async () =
     checkInPass: pass?.cafe,
     checkInPassCard: pass?.card?.cafe,
     rewardCode: redeem?.card.brand.cafes[0],
-    communitiesThisWeek: tab?.week[0]?.cafe,
+    communitiesTop: tab?.top?.cafe,
+    communitiesWeek: tab?.week[0]?.cafe,
     communitiesMine: tab?.mine[0]?.next?.cafe,
     communityNextEvent: community?.nextEvent?.cafe,
     event: event.cafe,

@@ -129,7 +129,7 @@ export function suggestTitles(draft: Draft): { title: string; short_title: strin
     return { title: `${short} this month`, short_title: short };
   }
   if (kind === 'new_cafes') {
-    const title = `Try ${goal} partner ${goal === 1 ? 'café' : 'cafés'} you have not visited`;
+    const title = `Try ${goal} new ${goal === 1 ? 'café' : 'cafés'} with a punch card`;
     return { title, short_title: title };
   }
   const before = beforeMinutes(draft.before ?? '');

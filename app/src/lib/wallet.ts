@@ -14,6 +14,7 @@ import { distanceMetres, hoursStatus, isHere, walkMinutesTo } from './cafe';
 import { landPunches } from './checkIn';
 import { clock, dayMonth, daysBetween, monthName } from './dates';
 import { homeRewards } from './homeFirst';
+import { lahore } from './lahore';
 
 /** An unused reward expires this many days after it was earned. */
 export const REWARD_LIFETIME_DAYS = 90;
@@ -87,7 +88,7 @@ export const rewardTitle = (reward: Pick<WalletReward, 'item'>, brand: Brand): s
 export function keepText(expiresAt: Date, now: Date): string {
   const until =
     daysBetween(now, expiresAt) > 1
-      ? `${expiresAt.getDate()} ${monthName(expiresAt)}`
+      ? `${lahore(expiresAt).date} ${monthName(expiresAt)}`
       : dayAndClock(expiresAt, now);
   return `Keep it until ${until}`;
 }

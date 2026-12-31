@@ -30,6 +30,7 @@ import {
   type View,
 } from '../src/data/sim/read';
 import { seedWorld } from '../src/data/sim/seed';
+import { lahoreMoment } from '../src/lib/lahore';
 import { BOARD_START } from '../testing/world';
 
 // The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
@@ -43,7 +44,7 @@ jest.mock(
 const world = seedWorld(BOARD_START, 0);
 const view = (now = BOARD_START): View => ({ world, now, position: null });
 const NOW = new Date(BOARD_START);
-const JANUARY = new Date(2027, 0, 1, 10, 0).getTime();
+const JANUARY = lahoreMoment(2027, 0, 1, 10, 0);
 
 describe('11.1 people', () => {
   test('shows the season, the top three, Ayesha and the footnote, and opens Past seasons', async () => {

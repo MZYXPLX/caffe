@@ -139,7 +139,7 @@ describe.each([1, 2])('360 wide, text at %s', (fontScale) => {
     ['12.6 Event page', 'event-page'],
     ['12.10 Leave: are you sure', 'community-settings'],
     ['12.13 Event page: over', 'event-page'],
-    ['12.13 Event page: over, not scanned', 'missed'],
+    ['12.13 Event page: over, not scanned', 'event-page'],
     ['6.8 One-time link, what it does', ''],
   ])('%s says nothing about it', async (label, testID) => {
     await open(label);

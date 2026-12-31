@@ -13,7 +13,8 @@ import {
 } from './account';
 import { CafePageOutline, CafeSheetOutline, ReviewsOutline } from './cafe';
 import { ChatOutline, ChatsOutline } from './chats';
-import { CommunitiesOutline, CommunityOutline, EventOutline } from './communities';
+import { CommunitiesOutline, CommunityOutline } from './communities';
+import { EventOutline } from './event';
 import {
   CommunityRequestOutline,
   CommunitySettingsOutline,
@@ -39,7 +40,7 @@ import {
   EditPageOutline,
   ManageEventOutline,
   OrganiserEventsOutline,
-  ProposeEventOutline,
+  PostEventOutline,
 } from './organiser';
 import { PaymentsOutline, PayOutline, PriceOutline } from './payments';
 import {
@@ -114,7 +115,7 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   'organiser/[communityId]/index': { 'your events': () => <OrganiserEventsOutline /> },
   'organiser/[communityId]/edit': { 'your page': () => <EditPageOutline /> },
   'organiser/[communityId]/announce': { 'your announcement': () => <AnnounceOutline /> },
-  'organiser/[communityId]/propose': { 'your new event': () => <ProposeEventOutline /> },
+  'organiser/[communityId]/post': { 'your new event': () => <PostEventOutline /> },
   'organiser/[communityId]/event/[eventId]/index': {
     'your event': () => <ManageEventOutline />,
   },

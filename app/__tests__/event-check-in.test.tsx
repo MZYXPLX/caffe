@@ -14,6 +14,7 @@ import { seedWorld } from '../src/data/sim/seed';
 import { POSITION, spotAt } from '../src/data/invented';
 import { getAppEnv } from '../src/lib/appEnv';
 import { cafeButtons, hoursStatus, isHere } from '../src/lib/cafe';
+import { lahoreMoment } from '../src/lib/lahore';
 import { BOARD_START, openBoard } from '../testing/world';
 
 // The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
@@ -193,7 +194,7 @@ describe('12.6: the screen', () => {
 describe('D73: the code at an event past the café hours', () => {
   /** The world at a time on the board day (Juniper closes 10 pm; the read is 9 to 11). */
   const at = (hour: number, minute = 0, place = spotAt('juniper')) => {
-    const now = new Date(2026, 11, 15, hour, minute).getTime();
+    const now = lahoreMoment(2026, 11, 15, hour, minute);
     const view: View = { world: seedWorld(BOARD_START, 0), now, position: place };
     return exploreOf(view).cafes.find((c) => c.id === 'juniper')!;
   };

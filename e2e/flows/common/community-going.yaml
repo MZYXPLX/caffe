@@ -6,7 +6,9 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: communities}
     timeout: 15000
-- assertVisible: {id: communities-none}
+# Under tonight's event and the week's.
+- scrollUntilVisible:
+    element: {id: communities-none}
 - scrollUntilVisible:
     element: {id: discover-second-draft}
     centerElement: true
@@ -31,13 +33,12 @@ appId: app.thecommotion.staging
 # Going is offered on the next event to members only.
 - scrollUntilVisible:
     element: {id: welcome-going}
-- assertVisible: '5 of 12 going'
+- assertVisible: '4 of 12 going'
 - tapOn: {id: welcome-going}
 - extendedWaitUntil:
     visible: {id: event-page}
     timeout: 15000
 - scrollUntilVisible:
-    element: '5 of 12 going · open to all'
-- scrollUntilVisible:
-    element: 'Going'
-- tapOn: 'Going'
+    element: '4 of 12 going · open to all'
+# The button is always at the bottom, wherever the page is.
+- tapOn: {id: event-button, text: 'Going'}

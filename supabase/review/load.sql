@@ -364,7 +364,7 @@ begin
   -- Full, with a waitlist.
   v_event := pg_temp.event(v_person[17], 'books', 1, 'Short stories, small table', 'Four places only.',
     pg_temp.at_day(3, time '16:00'), p_capacity => 4);
-  for j in 2 .. 7 loop
+  for j in 3 .. 8 loop
     perform pg_temp.act_as(v_person[j]);
     perform public.rsvp_going(v_event);
   end loop;

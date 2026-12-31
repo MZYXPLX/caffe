@@ -2,6 +2,7 @@
 // others to ask for in several parts of the city, and four that are on whenever somebody looks. Between
 // them they are every row of "Who sees what in a hangout" (LAUNCH-FLOWS.md, flow 13). All of it is
 // invented.
+import { lahore, lahoreMoment } from '../../../lib/lahore';
 import {
   AYESHA,
   BILAL_PAGE,
@@ -34,8 +35,8 @@ export const ZARA_NOW = 'hangout-zara-now';
 
 /** A moment so many calendar days after `start`, at a time of day. */
 export function daysAfter(start: number, days: number, hour: number, minute = 0): string {
-  const d = new Date(start);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, hour, minute).toISOString();
+  const { year, month, date } = lahore(start);
+  return new Date(lahoreMoment(year, month, date + days, hour, minute)).toISOString();
 }
 
 export const newHangout = (

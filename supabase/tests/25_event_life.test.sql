@@ -171,7 +171,7 @@ select is(pg_temp.refusal($$ select public.propose_event(pg_temp.com(1), pg_temp
 -- Proposing ------------------------------------------------------------------------------
 select is(jsonb_array_length(pg_temp.propose('One', 3, 18) -> 'event_ids'), 1, 'a proposal makes one event');
 select is(pg_temp.propose('One', 3, 18) - 'warnings', jsonb_build_object('event_ids', array[pg_temp.ev('One')],
-  'answer_by', now() + interval '48 hours'), 'a second tap gives the same event, and the café has 48 hours');
+  'live', false, 'answer_by', now() + interval '48 hours'), 'a second tap gives the same event, and the café has 48 hours');
 select is(pg_temp.ev('One', 2), null, 'and made no second one');
 select is((select count(*)::int from public.events where community_id = pg_temp.com(1)), 0, 'nobody reads a request from the table');
 select is(pg_temp.refusal($$ select * from public.event_requests where false $$) || (select count(*) from public.event_requests),
@@ -404,6 +404,8 @@ select is(public.owner_answer_event(pg_temp.ev('Moving'), true) ->> 'state', 'co
 
 -- The last 3 hours, and cancelling ------------------------------------------------------------------------
 reset role;
+-- A community posts 10 times a day (test 250): what is there was posted before.
+update public.events set created_at = created_at - interval '2 days' where community_id = pg_temp.com(1);
 insert into public.events (community_id, cafe_id, title, starts_at, ends_at, capacity, status)
 select pg_temp.com(1), pg_temp.cafe(1), t.title, now() + t.s, now() + t.s + interval '2 hours', 4, 'confirmed'
   from (values ('Soon', interval '2 hours 59 minutes'), ('Later', interval '3 hours 1 minute')) t(title, s);

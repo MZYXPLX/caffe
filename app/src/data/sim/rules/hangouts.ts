@@ -30,6 +30,7 @@ import {
 import { areaGroup } from '../../../lib/areas';
 import { chatPath } from '../../../lib/chats';
 import { clock, shortDay } from '../../../lib/dates';
+import { lahoreMidnight } from '../../../lib/lahore';
 import { CITY, CITY_CAFES, MET_PEOPLE } from '../../invented';
 import { nearEventsOf } from '../read/communities';
 import { cafeById } from '../read/view';
@@ -398,14 +399,7 @@ function titleRefusal(title: string, place: PlaceDraft | null): HangoutRefusal |
 }
 
 /** The whole of the 14th day. */
-const latest = (now: number) => {
-  const d = new Date(now);
-  return new Date(
-    d.getFullYear(),
-    d.getMonth(),
-    d.getDate() + HANGOUT_LIMITS.daysAhead + 1,
-  ).getTime();
-};
+const latest = (now: number) => lahoreMidnight(now, HANGOUT_LIMITS.daysAhead + 1);
 const timeFits = (startsAt: string, now: number) =>
   Date.parse(startsAt) > now && Date.parse(startsAt) < latest(now);
 const peopleFit = (n: number) => n >= HANGOUT_LIMITS.least && n <= HANGOUT_LIMITS.most;

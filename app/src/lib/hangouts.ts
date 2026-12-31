@@ -4,6 +4,7 @@ import type { Hangout, HangoutRefusal } from '../data/types/hangouts';
 import { clock, daysBetween, monthOf, shortDay } from './dates';
 import { namesText } from './friends';
 import { ENOUGH_FOR_TODAY } from './dayLimit';
+import { lahore, lahoreMoment } from './lahore';
 
 export const HANGOUTS_PATH = '/hangouts';
 export const START_PATH = '/hangouts/start';
@@ -24,10 +25,10 @@ export const personPath = (personId: string, hangoutId?: string, asked = false) 
 /** The same for one that is not there, is not for them, or is over without them: never which. */
 export const NOT_AVAILABLE = "This hangout isn't available. It may be over.";
 
-/** "2027-01-03" as that day on the phone. */
+/** "2027-01-03" as that day in Lahore. */
 export function dayOfHangout(day: string): Date {
   const [year, month, date] = day.split('-').map(Number);
-  return new Date(year!, month! - 1, date);
+  return new Date(lahoreMoment(year!, month! - 1, date!));
 }
 
 /** "Tonight, 8 pm", "Tomorrow, 4 pm", "Sun 3 Jan, 4 pm", or the day alone where no time is known. */
@@ -37,7 +38,7 @@ export function hangoutWhen(
 ): string {
   const date = startsAt ? new Date(startsAt) : dayOfHangout(day);
   const days = daysBetween(now, date);
-  const today = startsAt && date.getHours() >= 17 ? 'Tonight' : 'Today';
+  const today = startsAt && lahore(date).hour >= 17 ? 'Tonight' : 'Today';
   const name = days === 0 ? today : days === 1 ? 'Tomorrow' : shortDay(date);
   return startsAt ? `${name}, ${clock(date)}` : name;
 }

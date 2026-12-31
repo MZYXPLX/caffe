@@ -524,9 +524,7 @@ describe('the rest of the counter', () => {
   it('calls the card by its short name, where the café has one', async () => {
     await onShift({ staff_record_visit: () => ({ data: recorded(5, 1) }) }, 'Larkspur');
     await scan();
-    expect(
-      await screen.findByText('Larkspur card 4 of 6 · 2 more for a drink'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Larkspur card 4 of 6 · 2 more for a drink')).toBeOnTheScreen();
     await press('scan-add');
     await fireEvent.press(await screen.findByTestId('added-undo'));
     expect(screen.getByText(/^Ayesha's Larkspur card goes back to 4 of 6\./)).toBeOnTheScreen();

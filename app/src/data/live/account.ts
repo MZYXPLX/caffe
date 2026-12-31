@@ -9,6 +9,7 @@ import { Linking } from 'react-native';
 import { clearStoredDevice } from '../../lib/device';
 import { dayMonth } from '../../lib/dates';
 import { confirmItIsThem, forgetFresh, freshFor } from '../../lib/freshSignIn';
+import { lahore } from '../../lib/lahore';
 import { linkProvider } from '../../lib/providerSignIn';
 import { onReviewServer, setReviewServer } from '../../lib/reviewServer';
 import type { SignInMethod } from '../../lib/signInMethods';
@@ -89,7 +90,7 @@ const phoneAllows = (): Promise<boolean> =>
 
 /** The person's data as text, a heading for each part they have something in. */
 export function exportTextOf(data: DataJson): string {
-  const day = (at: string) => `${dayMonth(new Date(at))} ${new Date(at).getFullYear()}`;
+  const day = (at: string) => `${dayMonth(new Date(at))} ${lahore(Date.parse(at)).year}`;
   const yes = (on: boolean) => (on ? 'yes' : 'no');
   const part = (title: string, lines: string[]) => (lines.length ? ['', title, ...lines] : []);
   return [

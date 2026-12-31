@@ -20,7 +20,7 @@ import ManageScreen from '../src/app/organiser/[communityId]/event/[eventId]';
 import ChangeScreen from '../src/app/organiser/[communityId]/event/[eventId]/change';
 import RequestsScreen from '../src/app/organiser/[communityId]/event/[eventId]/requests';
 import PostedScreen from '../src/app/organiser/[communityId]/posted';
-import ProposeScreen from '../src/app/organiser/[communityId]/propose';
+import PostEventScreen from '../src/app/organiser/[communityId]/post';
 import Profile from '../src/app/profile';
 import { dataSource } from '../src/data';
 import { HIRA } from '../src/data/invented';
@@ -58,7 +58,7 @@ const app = {
   'organiser/[communityId]/index': EventsScreen,
   'organiser/[communityId]/announce': AnnounceScreen,
   'organiser/[communityId]/posted': PostedScreen,
-  'organiser/[communityId]/propose': ProposeScreen,
+  'organiser/[communityId]/post': PostEventScreen,
   'organiser/[communityId]/event/[eventId]/index': ManageScreen,
   'organiser/[communityId]/event/[eventId]/change': ChangeScreen,
   'organiser/[communityId]/event/[eventId]/requests': RequestsScreen,
@@ -125,8 +125,8 @@ describe.each([
     ['12.21 Community not approved', 'community-declined'],
     ['13.3 Write an announcement', 'write-announcement'],
     ['13.4 Announcement posted', 'announcement-posted'],
-    ['13.5 Propose an event', 'propose-event'],
-    ['13.7 Manage one event', 'manage-event'],
+    ['13.5 Post an event, at a café with a card', 'post-event'],
+    ['13.18 Manage one event', 'manage-event'],
     ['13.8 Change an event', 'change-event'],
     ['13.9 Cancel an event', 'cancel-sheet'],
     ['13.10 Approve people', ''],

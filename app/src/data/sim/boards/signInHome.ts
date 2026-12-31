@@ -1,5 +1,6 @@
 // Boards of pages 6 (Sign in) and 7 (Home, profile and notifications), and 18.3.
 import { PUSHES_WORK } from '../../../lib/firstVersion';
+import { lahoreMidnight } from '../../../lib/lahore';
 import { PHONE_CODES } from '../../../lib/phoneCodes';
 import { AYESHA, HINA, HIRA, MARGIN_NOTES } from '../../invented';
 import {
@@ -129,7 +130,7 @@ async function oneOfEach() {
   updateWorld((world) => {
     if (!world.auth.session) return null;
     const { userId } = world.auth.session;
-    const midnight = new Date(worldNow(world)).setHours(0, 0, 0, 0);
+    const midnight = lahoreMidnight(worldNow(world));
     const sent = [
       [
         -120,

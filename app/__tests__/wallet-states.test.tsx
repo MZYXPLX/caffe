@@ -3,6 +3,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Dimensions, PixelRatio } from 'react-native';
 
+import { lahoreMoment } from '../src/lib/lahore';
 import CardScreen from '../src/app/(tabs)/wallet/[cafe]/index';
 import RewardScreen from '../src/app/(tabs)/wallet/[cafe]/reward';
 import WalletScreen from '../src/app/(tabs)/wallet/index';
@@ -58,8 +59,8 @@ jest.mock('../src/data', () => {
   };
 });
 
-const NOW = new Date(2026, 11, 15, 17, 30);
-const READ_AT = new Date(2026, 11, 15, 17, 14).getTime();
+const NOW = new Date(lahoreMoment(2026, 11, 15, 17, 30));
+const READ_AT = lahoreMoment(2026, 11, 15, 17, 14);
 const BOARD = '10.1 Wallet, all punch cards';
 const settle = () => act(async () => void jest.advanceTimersByTime(0));
 

@@ -1,5 +1,5 @@
-// What a place at an event costs, on its page above the button (D127): the price, the refund rule and
-// how long a place is held, before anything is tapped. With a payment of their own, the way to it.
+// What a place at an event costs, on its page (D127): the price, the refund rule and how long a place is
+// held, before anything is tapped. With a payment of their own, the way to it.
 import { Banknote, ChevronRight } from 'lucide-react-native';
 import { View } from 'react-native';
 
@@ -23,7 +23,7 @@ export function PriceCard({
   if (!payment && (!price || over)) return null;
   const hold = holdText(page.button?.kind, page.startsAt, now);
   return (
-    <View style={styles.card} testID="event-price">
+    <View style={styles.price} testID="event-price">
       {price && !over ? (
         <>
           <Heading level="section">{`${rupees(price.rs)} for a place`}</Heading>
@@ -48,7 +48,7 @@ export function PriceCard({
           accessibilityRole="link"
           accessibilityLabel="Your payment"
           onPress={onPayment}
-          style={[styles.detail, price && !over ? styles.divider : null]}
+          style={[styles.detail, styles.divider]}
           testID="your-payment"
         >
           <Icon icon={Banknote} size="small" />

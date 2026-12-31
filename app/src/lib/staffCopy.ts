@@ -1,5 +1,7 @@
 // What the staff screens (canvas 12 to 15, 21 to 24) work out and say. All pure, so it is tested.
 // The server decides everything; these previews only describe what it will do or did.
+import { dayMonth } from './dates';
+import { lahore, lahoreMidnight } from './lahore';
 import type {
   Added,
   CardReward,
@@ -141,21 +143,18 @@ export function initials(name: string): string {
     .toUpperCase();
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 /** "3 Sep", with the year when it is not this year. */
 export function formatDay(iso: string, now = new Date()): string {
   const date = new Date(iso);
-  const day = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
-  return date.getFullYear() === now.getFullYear() ? day : `${day} ${date.getFullYear()}`;
+  const day = dayMonth(date);
+  const { year } = lahore(date);
+  return year === lahore(now).year ? day : `${day} ${year}`;
 }
 
 /** "8:14 pm". */
 export function formatTime(at: number): string {
-  const date = new Date(at);
-  const hours = date.getHours();
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'am' : 'pm'}`;
+  const { hour, minute } = lahore(at);
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'am' : 'pm'}`;
 }
 
 /** Under the customer's name: masked number and when their card started. */
@@ -240,7 +239,7 @@ export function redeemProblem(
 /** "on 3 Sep", and "today at 5:14 pm" when it was just now. */
 function usedOn(iso: string, now = new Date()): string {
   const at = new Date(iso);
-  return at.toDateString() === now.toDateString()
+  return lahoreMidnight(at) === lahoreMidnight(now)
     ? `today at ${formatTime(at.getTime())}`
     : `on ${formatDay(iso, now)}`;
 }

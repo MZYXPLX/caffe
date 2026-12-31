@@ -16,7 +16,7 @@ import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import type { MapCafe, MapEvent } from '../../data';
+import { useCommunitiesTab, type MapCafe, type MapEvent } from '../../data';
 import { hangoutOf, type AtCafe } from '../../lib/beingHere';
 import {
   eventDay,
@@ -47,18 +47,8 @@ import {
 import { FLICK_SPEED } from '../../theme/motion';
 import { HereNote, spokenHere } from '../cafe/BeingHere';
 import { HANGOUT_FROM_MAP } from '../../lib/startingHangout';
-import {
-  Button,
-  CommunityMark,
-  Cup,
-  EventButton,
-  Heading,
-  Icon,
-  NotYet,
-  punchCounts,
-  Text,
-} from '../ui';
-import type { EventButtonState } from '../ui/EventButton';
+import { Button, CommunityMark, Cup, Heading, Icon, NotYet, punchCounts, Text } from '../ui';
+import { EventAction, EventLine, type EventButtonState } from '../ui/EventButton';
 import { useLargeText } from '../ui/textScale';
 
 /** A swipe up this far on the café's card opens its full page. */
@@ -102,6 +92,8 @@ export function MapCard(props: MapCardProps) {
   const events =
     content.kind === 'event' || content.kind === 'events' || content.kind === 'noEvents';
   const label = content.kind === 'cafe' ? 'Café in focus' : events ? 'Events' : 'Nothing to show';
+  // With large text the card scrolls instead (5.11).
+  const tight = !useLargeText() && content.kind === 'event' && maxHeight < EVENT_CARD;
   return (
     <View
       testID="map-card"
@@ -112,9 +104,13 @@ export function MapCard(props: MapCardProps) {
       <View style={[styles.handle, events ? null : styles.handleGap]} />
       <ScrollView
         bounces={false}
-        contentContainerStyle={[styles.content, events ? styles.eventsGap : null]}
+        contentContainerStyle={[
+          styles.content,
+          events ? styles.eventsGap : null,
+          tight ? styles.tight : null,
+        ]}
       >
-        <Body {...props} />
+        <Body {...props} tight={tight} />
       </ScrollView>
     </View>
   );
@@ -129,7 +125,8 @@ function Body({
   onEvent,
   onCommunities,
   onNoCards,
-}: MapCardProps) {
+  tight,
+}: MapCardProps & { tight: boolean }) {
   switch (content.kind) {
     case 'cafe':
       return <CafeInFocus {...content} onCafe={onCafe} onCafePage={onCafePage} onStep={onStep} />;
@@ -169,14 +166,14 @@ function Body({
           body={`Nothing is planned at a café near you. ${
             content.follow
               ? 'Follow a community and you hear when it plans one.'
-              : 'New events show here once a café has said yes.'
+              : 'New ones show here.'
           }`}
           action="See communities"
           onPress={onCommunities}
         />
       );
     case 'event':
-      return <OneEvent {...content} onEvent={onEvent} />;
+      return <OneEvent {...content} tight={tight} onEvent={onEvent} />;
     case 'events':
       return <SeveralEvents {...content} onEvent={onEvent} />;
   }
@@ -379,18 +376,31 @@ function Notice({
 const where = (cafe: MapCafe) =>
   [cafe.name, walkText(cafe.walkMinutes)].filter(Boolean).join(' · ');
 
-/** What the card's button says; the event's page does it. */
+/** Where the person stands with it already; null before that. */
+function yourPlace({ mine }: MapEvent): EventButtonState | null {
+  switch (mine?.status) {
+    case 'going':
+      return { kind: 'going' };
+    case 'held':
+      return { kind: 'pay', deadline: null };
+    case 'waitlist':
+      return { kind: 'waitlisted', position: mine.position };
+    case 'pending':
+      return { kind: 'requested' };
+    case 'declined':
+      return { kind: 'declined' };
+    default:
+      return null;
+  }
+}
+
+/** What the card's button says before that; the event's page does it, where a price would be read first. */
 function mapButton(event: MapEvent, going: number): EventButtonState {
-  const { capacity, mine, placesLeft = capacity - going } = event;
-  // Their place shows on the event's page: the card says Going for everybody (5.6).
-  if (mine?.status === 'going' || mine?.status === 'held') return { kind: 'open' };
-  if (mine?.status === 'waitlist') return { kind: 'waitlisted', position: mine.position };
-  if (event.walkInOpen && placesLeft && mine?.status !== 'declined') {
+  const { capacity, placesLeft = capacity - going } = event;
+  if (event.walkInOpen && placesLeft) {
     return { kind: 'walkIn', placesLeft, until: timeOfDay(event.ends) };
   }
-  if (event.approval) {
-    return { kind: 'approval', note: 'The organisers approve each request before you are added.' };
-  }
+  if (event.approval) return { kind: 'approval' };
   return placesLeft === 0 ? { kind: 'full', capacity } : { kind: 'open' };
 }
 
@@ -399,22 +409,35 @@ function OneEvent({
   cafe,
   event,
   today,
+  tight,
   onEvent,
 }: {
   cafe: MapCafe;
   event: MapEvent;
   today: Date;
+  /** On a short map: closer, without the bar, and your place where the count stands. */
+  tight: boolean;
   onEvent: (event: MapEvent) => void;
 }) {
   const title = `${event.community.name} at ${cafe.shortName}`;
   const when = `${event.community.kind} · ${eventDay(event, today)} ${eventHours(event)}`;
   const { going, capacity } = event;
+  const place = yourPlace(event);
+  // With large text the café is in the title and the way there on the event's page. There, and on a
+  // short map, who has a place reads that in place of this line, so that the button stays in view.
+  const large = useLargeText();
+  // Whoever runs it takes no place at it: they manage it from its page.
+  const tab = useCommunitiesTab();
+  const hosts =
+    tab.status === 'ready' &&
+    tab.data?.managed?.some(({ community }) => community.id === event.community.id) === true;
   return (
     <>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${title}, ${when}`}
         onPress={() => onEvent(event)}
+        hitSlop={space[1]}
         style={styles.eventHead}
       >
         <CommunityMark id={event.community.id} name={event.community.name} size="list" />
@@ -425,16 +448,20 @@ function OneEvent({
           </Text>
         </View>
       </Pressable>
-      <View style={styles.spread}>
-        {going === null ? (
-          <NotYet width={110} height={20} />
-        ) : (
-          <Text variant="small" tabular>{`${going} of ${capacity} going`}</Text>
-        )}
-        <Text variant="small" color="white" style={styles.right}>
-          {where(cafe)}
-        </Text>
-      </View>
+      {(large || tight) && place ? null : (
+        <View style={styles.spread}>
+          {going === null ? (
+            <NotYet width={110} height={20} />
+          ) : (
+            <Text variant="small" tabular>{`${going} of ${capacity} going`}</Text>
+          )}
+          {large ? null : (
+            <Text variant="small" color="white" style={styles.right}>
+              {where(cafe)}
+            </Text>
+          )}
+        </View>
+      )}
       {going === null ? (
         // A kept copy cannot say whether there is room: no Going and no Join waitlist yet.
         <>
@@ -443,22 +470,38 @@ function OneEvent({
         </>
       ) : (
         <>
-          <View
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel={`${going} of ${capacity} places taken`}
-            style={styles.bar}
-          >
+          {tight || (large && place) ? null : (
             <View
-              style={[
-                styles.barFill,
-                { width: `${Math.round(Math.min(1, going / capacity) * 100)}%` },
-              ]}
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel={`${going} of ${capacity} places taken`}
+              style={styles.bar}
+            >
+              <View
+                style={[
+                  styles.barFill,
+                  { width: `${Math.round(Math.min(1, going / capacity) * 100)}%` },
+                ]}
+              />
+            </View>
+          )}
+          {/* Going, or Join the waitlist when it is full (12.7). */}
+          {place ? <EventLine state={place} /> : null}
+          {place || hosts ? (
+            <Button
+              variant="secondary"
+              size="compact"
+              label="See the event"
+              onPress={() => onEvent(event)}
+              testID="map-card-see-event"
             />
-          </View>
-          {/* Going, or Join waitlist when full (12.7). Until N7's RSVP reaches the data layer, the
-              event page takes the answer. */}
-          <EventButton state={mapButton(event, going)} onPress={() => onEvent(event)} />
+          ) : (
+            <EventAction
+              state={mapButton(event, going)}
+              size={tight ? 'compact' : 'regular'}
+              onPress={() => onEvent(event)}
+            />
+          )}
         </>
       )}
     </>
@@ -569,6 +612,11 @@ export const styles = StyleSheet.create({
     gap: space[3],
     paddingTop: space[3],
   },
+  tight: {
+    gap: 6,
+    paddingTop: 2,
+    paddingBottom: 14,
+  },
   cafe: {
     gap: 6,
   },
@@ -651,6 +699,9 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.text,
   },
 });
+
+/** What an event's card needs as board 5.6 draws it, with a title of two lines or a place of your own. */
+const EVENT_CARD = 236;
 
 /**
  * With large text the card may take up to this much of the map: shorten the map, never the text

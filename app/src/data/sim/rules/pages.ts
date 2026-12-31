@@ -142,7 +142,6 @@ function accountFacts(world: World, id: string, now: number, own: boolean): Fact
   const account = world.auth.accounts.find((a) => a.id === id);
   if (!account) return null;
   const { eventsOf, scanned, coffee, activities } = numbersOf(world, id, now, own);
-  const joinedAt = new Date(account.createdAt);
   return {
     name: account.name ?? 'A Commotion member',
     initials: initials(account.name ?? ''),
@@ -154,7 +153,7 @@ function accountFacts(world: World, id: string, now: number, own: boolean): Fact
       shown ? [{ ...c, events: eventsOf(c.id) }] : [],
     ),
     shared: [],
-    since: `${joinedAt.getFullYear()}-${String(joinedAt.getMonth() + 1).padStart(2, '0')}`,
+    since: dayKey(Date.parse(account.createdAt)).slice(0, 7),
     coffee,
     activities,
   };

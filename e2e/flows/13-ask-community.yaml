@@ -16,8 +16,15 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: communities}
     timeout: 15000
-- assertVisible: {id: submit-community-line}
+- extendedWaitUntil:
+    visible: {id: submit-community}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: communities-none}
 - assertNotVisible: {id: community-waiting}
+- scrollUntilVisible:
+    element: {id: submit-community}
+    direction: UP
 - tapOn: {id: submit-community}
 - extendedWaitUntil:
     visible: {id: ask-name}
@@ -69,11 +76,14 @@ appId: app.thecommotion.staging
     element: {id: sent-done}
 - tapOn: {id: sent-done}
 # The waiting row, and no way to send another.
-- extendedWaitUntil:
-    visible: {id: community-waiting}
-    timeout: 15000
+- scrollUntilVisible:
+    element: {id: community-waiting}
+- scrollUntilVisible:
+    element: {id: top-ticket}
+    direction: UP
 - assertNotVisible: {id: submit-community}
-- assertNotVisible: {id: submit-community-line}
+- scrollUntilVisible:
+    element: {id: community-waiting}
 - tapOn: {id: community-waiting}
 - extendedWaitUntil:
     visible: {id: community-request}
@@ -87,8 +97,11 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: withdraw-confirm}
 - extendedWaitUntil:
-    visible: {id: submit-community}
+    visible: {id: communities}
     timeout: 15000
+- scrollUntilVisible:
+    element: {id: submit-community}
+    direction: UP
 - assertNotVisible: {id: community-waiting}
 # The first version has it too.
 - tapOn: 'Home'

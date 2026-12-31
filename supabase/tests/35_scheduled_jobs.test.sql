@@ -170,7 +170,7 @@ delete from public.notifications;
 
 select is(pg_temp.quarter(), 'all well', 'the 15-minute job goes well');
 select is(pg_temp.news(1), 'event | Job Readers at Job Café, '
-    || split_part(private.when_text(now() + interval '3 hours'), ', ', 2) || ' | Show your code at the counter. | event',
+    || split_part(private.when_text(now() + interval '3 hours'), ', ', 2) || ' | You have a place at Job event 1. | event',
   'a reminder 3 hours before');
 select is((select x.target ->> 'eventId' from public.notifications x where x.user_id = pg_temp.uid(1)),
   pg_temp.id('e1', 1)::text, 'it opens the event');
@@ -185,7 +185,7 @@ select is(pg_temp.news(10), 'nothing', 'not for who got a place in the last 3 ho
 select is((select status::text from public.events where id = pg_temp.id('e1', 5)), 'lapsed', 'a request unanswered for 48 hours lapses');
 select is((select status from public.event_requests where event_id = pg_temp.id('e1', 5)), 'lapsed', 'so does its row');
 select is((select status::text from public.events where id = pg_temp.id('e1', 6)), 'requested', 'one still in time does not');
-select is(pg_temp.news(12), (select string_agg('community | The request for ' || t
+select is(pg_temp.news(12), (select string_agg('organiser | The request for ' || t
     || ' has lapsed | Job Café did not answer in time. Try another time or another café. | organiser', E'\n' order by t)
     from unnest(array['Job event 5', 'Job event 8', 'Job series']) t),
   'the organiser is told once per request, a repeating one once, and not of one that lapsed days ago');
