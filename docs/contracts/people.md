@@ -62,7 +62,7 @@ Somebody's page as the caller may see it. `state` says which board to show.
 - `you`: this is the caller's own page, as others see it (7.22). It opens whatever `visibility` is, and `shared` is then empty.
 - `scanned`: the white tick. A barista scanned their code at a café or an event, once is enough. A visit added by phone number, or taken back, does not count. It shows once that first scan counts in the numbers below.
 - `area` is the group of the home neighbourhood, for example "Gulberg" for "Gulberg III". A neighbourhood that is in no group, such as Model Town, is its own group: there `area` is its name. Only `my_page()` and `my_home()` have the neighbourhood as the person set it, for the person alone. `area` and `city` are null together when none is set.
-- `picture`: the approved profile picture, a path in the bucket `verification-pictures`, `<person id>/<try id>/picture`. "The picture" below. Null: show the initials. It is none of the photos.
+- `picture`: the approved profile picture, a path in the bucket `verification-pictures`, `<person id>/<try id>/picture`, or `/small` in place of `/picture`: its small copy (`verification.md`, "The small copy"). "The picture" below. Null: show the initials. It is none of the photos.
 - `photos`: each with its `pile`, `coffee` or `activities`, the coffee pile first and each in its order, at most three in each.
 - `prompts`: in order.
 - `communities`: only when the person shows their name in communities (12.9). `events`: how many of its events they were scanned in at or held, counted as below. `shared`: those both are in, and both show their name.
