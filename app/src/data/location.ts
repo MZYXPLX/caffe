@@ -1,8 +1,9 @@
 // Where the phone is, for "nearest first" on Explore. Location is asked for only while the app is
 // in use, never in the background. Refused, switched off or failing: null, and screens fall back
-// to the ranked order (D58). Nothing here is invented: it is the phone's own position.
+// to the ranked order (D58). It is the phone's own position, but for the one login of REVIEW_PLACE.
 import * as Location from 'expo-location';
 
+import { onReviewServer } from '../lib/reviewServer';
 import type { Place } from './types';
 
 /** allowed: nothing to ask. ask: never asked. refused: may be asked again. blocked: the phone no longer asks. */
@@ -23,10 +24,19 @@ export async function phoneLocationState(): Promise<LocationState> {
 export const RECENT_FIX_MS = 5 * 60 * 1000;
 
 /**
+ * Where everybody stands on the review database, beside three of its invented cafés (supabase/review/load.sql). The
+ * people who review the app at Apple and Google are in another country, and "Check in" works within 150 m of a
+ * café. Only the hidden login of a production build is ever on that database (lib/reviewServer), and nothing on it
+ * is real, so no real café can be checked in to from afar. The notes for the reviewers say it.
+ */
+export const REVIEW_PLACE: Place = { lat: 31.512, lon: 74.344 };
+
+/**
  * Where the phone is, once location is allowed. With `mayAsk` off, Android does not offer to turn
  * its better accuracy on either: that is a prompt too.
  */
 async function readPosition(mayAsk: boolean): Promise<Place | null> {
+  if (onReviewServer()) return REVIEW_PLACE;
   if (!(await Location.hasServicesEnabledAsync())) return null;
   const fix =
     (await Location.getLastKnownPositionAsync({ maxAge: RECENT_FIX_MS })) ??

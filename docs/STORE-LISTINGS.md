@@ -2,7 +2,7 @@
 
 Drafts to paste into Google Play Console and App Store Connect once the accounts are ready. Nothing here has been sent anywhere. Written 24 Dec 2026 against `main`, the site drafts on `origin/web-site` and the stores' help pages as read that day. Lengths are of the text inside each box.
 
-**Do not submit from this file as it stands.** A production build leaves out what has no working end yet (`app/src/lib/firstVersion.ts` lists each screen with its reason), and several features described here are still on other branches. Read sections 6 and 7 first.
+**Do not submit from this file as it stands.** Sections 1, 2, 4, 5 and 6 were rewritten on 31 Dec 2026 for the launch version. A production build does not hold what nobody can reach ([store-build.md](contracts/store-build.md)). Tickets are being built (piece 5b). Read sections 6 and 7 first.
 
 Marks: `TO FILL` is a gap the owner or the lawyer fills. `T1` to `T15` point to "To check" at the end of section 3.
 
@@ -18,41 +18,44 @@ Commotion
 
 ### Short description
 
-Length: 77 of 80 characters.
+Length: 78 of 80 characters.
 
 ```
-Café punch cards, café rankings and community events in Lahore. For ages 18+.
+Meet over coffee in Lahore: cafés, hangouts, events and punch cards. Ages 18+.
 ```
 
 ### Full description
 
-Delete the paragraph for any feature that is not in the submitted build: meeting people ("Hangouts"), friends and chat, paid events, verification, notifications (not named here, because pushes are switched off).
+It describes the launch version, with tickets (piece 5b). Send it only with a build that has them. Notifications are not named, because pushes are switched off.
 
-Length: 1502 of 4000 characters.
+Length: 1854 of 4000 characters.
 
 ```
-Commotion is an app about café culture in Lahore, for people aged 18 and over.
+Commotion is for meeting people over coffee in Lahore. It is for people aged 18 and over.
 
-Punch cards
-Each partner café has its own card. Show your code at the counter and the barista adds a punch for each drink. A full card gives you the reward that café has set. Unused rewards end after 90 days.
+Cafés on one map
+A night map of the cafés around you, the nearest first, with their opening hours, reviews and the way to walk there. You can look around before you sign in.
 
-Explore
-A night map of cafés drawn street by street, with the nearest first. See opening hours, your card there and the way to walk over. Your location is used on your phone only.
-
-Reviews and rankings
-Review a café only after a visit in the last 30 days. Cafés are ranked by neighbourhood and city, and a rank cannot be bought.
-
-Communities and events
-Join book circles, run crews, game nights and other groups, and go to their events at partner cafés. Some events are for women only. Some have a price, which you pay straight to the organiser. Commotion does not take or hold the money.
+Check in
+At a café, tap "Check in" and choose whether your friends may see that you are there. They see it only if you say yes, and for two hours at most.
 
 Hangouts
-Invite a few people to meet, or ask to join someone else. The exact place is shown only to people who have been accepted.
+Start one at the café you are in, or plan one for another day. People ask to join and you decide who comes. The exact place is shown to the people you accept and, while it is on, to your friends.
 
-Friends and chat
-Add a friend by scanning their code, share the punches from an order and chat one to one. Chats are not end-to-end encrypted.
+Communities and events
+Join book circles, run crews, game nights and other groups, and go to their events at cafés. Your ticket is in the app, and the host scans it when you arrive. Some events are for women only. Some have a price, which you pay straight to the organiser. Commotion does not take or hold the money.
+
+Punch cards
+At cafés that have one, show your card at the counter and the barista adds a punch for each drink. A full card gives you the reward that café has set. A reward you do not use ends after 90 days. You can share the punches of an order with friends.
+
+Reviews
+Only somebody who was at a café in the last 30 days can review it. Cafés are ranked by neighbourhood and city, and a rank cannot be bought.
+
+Friends and messages
+Add a friend by scanning their code, and write to each other. Messages are not end-to-end encrypted.
 
 Safety
-Before you join or start an event or a hangout, our team checks a short video of you against your picture. The video is deleted after the decision. You can report and block people, and report reviews, messages and events. This check does not say that a person is safe.
+Before you join or start an event or a hangout, a person on our team compares a short video of you with your picture. The video is deleted after the decision. You can block people, and report people, reviews, messages, hangouts, communities and events. The check does not say that a person is safe.
 
 Sign in with Google or Apple. You can delete your account in the app.
 ```
@@ -62,7 +65,7 @@ Sign in with Google or Apple. You can delete your account in the app.
 | Field | Value | Reason |
 |---|---|---|
 | App or game | App | |
-| Category | **Social** (owner to confirm, D117 leaves it open) | Communities, events, hangouts and chat bring people together. The other honest choice is **Food & Drink** (punch cards and rankings come first in the first version). "Social" puts the app under Google's child safety standards; the draft page already exists. |
+| Category | **Social** (owner to confirm, D117 leaves it open) | Hangouts, communities, events and messages bring people together, and the listing starts with that. The other honest choice is **Food & Drink** (the map, reviews and punch cards). "Social" puts the app under Google's child safety standards; the draft page already exists. |
 | Tags | Pick from Google's list in the console: cafés or coffee, events, community, loyalty | The list is shown only in the console. |
 
 ### Contact details (public on the listing)
@@ -79,7 +82,7 @@ Sign in with Google or Apple. You can delete your account in the app.
 Length: 144 of 500 characters.
 
 ```
-The first version of Commotion: punch cards at partner cafés in Lahore, a map and rankings of cafés, reviews, and communities with their events.
+The first version of Commotion: a map of cafés in Lahore, checking in, hangouts, communities and their events, friends, reviews and punch cards.
 ```
 
 ## 2. App Store
@@ -94,49 +97,52 @@ Commotion
 
 ### Subtitle
 
-Length: 29 of 30 characters.
+Length: 26 of 30 characters.
 
 ```
-Café cards and events, Lahore
+Meet over coffee in Lahore
 ```
 
 ### Promotional text
 
-Length: 122 of 170 characters.
+Length: 127 of 170 characters.
 
 ```
-Punch cards at partner cafés in Lahore, café rankings, and communities that meet over coffee. For people aged 18 and over.
+Cafés in Lahore on one map, hangouts to join, events with your ticket in the app, and punch cards. For people aged 18 and over.
 ```
 
 ### Description
 
-Same rule as Google: delete what is not in the build. It names no other platform.
+The same text as for Google. It names no other platform.
 
-Length: 1502 of 4000 characters.
+Length: 1854 of 4000 characters.
 
 ```
-Commotion is an app about café culture in Lahore, for people aged 18 and over.
+Commotion is for meeting people over coffee in Lahore. It is for people aged 18 and over.
 
-Punch cards
-Each partner café has its own card. Show your code at the counter and the barista adds a punch for each drink. A full card gives you the reward that café has set. Unused rewards end after 90 days.
+Cafés on one map
+A night map of the cafés around you, the nearest first, with their opening hours, reviews and the way to walk there. You can look around before you sign in.
 
-Explore
-A night map of cafés drawn street by street, with the nearest first. See opening hours, your card there and the way to walk over. Your location is used on your phone only.
-
-Reviews and rankings
-Review a café only after a visit in the last 30 days. Cafés are ranked by neighbourhood and city, and a rank cannot be bought.
-
-Communities and events
-Join book circles, run crews, game nights and other groups, and go to their events at partner cafés. Some events are for women only. Some have a price, which you pay straight to the organiser. Commotion does not take or hold the money.
+Check in
+At a café, tap "Check in" and choose whether your friends may see that you are there. They see it only if you say yes, and for two hours at most.
 
 Hangouts
-Invite a few people to meet, or ask to join someone else. The exact place is shown only to people who have been accepted.
+Start one at the café you are in, or plan one for another day. People ask to join and you decide who comes. The exact place is shown to the people you accept and, while it is on, to your friends.
 
-Friends and chat
-Add a friend by scanning their code, share the punches from an order and chat one to one. Chats are not end-to-end encrypted.
+Communities and events
+Join book circles, run crews, game nights and other groups, and go to their events at cafés. Your ticket is in the app, and the host scans it when you arrive. Some events are for women only. Some have a price, which you pay straight to the organiser. Commotion does not take or hold the money.
+
+Punch cards
+At cafés that have one, show your card at the counter and the barista adds a punch for each drink. A full card gives you the reward that café has set. A reward you do not use ends after 90 days. You can share the punches of an order with friends.
+
+Reviews
+Only somebody who was at a café in the last 30 days can review it. Cafés are ranked by neighbourhood and city, and a rank cannot be bought.
+
+Friends and messages
+Add a friend by scanning their code, and write to each other. Messages are not end-to-end encrypted.
 
 Safety
-Before you join or start an event or a hangout, our team checks a short video of you against your picture. The video is deleted after the decision. You can report and block people, and report reviews, messages and events. This check does not say that a person is safe.
+Before you join or start an event or a hangout, a person on our team compares a short video of you with your picture. The video is deleted after the decision. You can block people, and report people, reviews, messages, hangouts, communities and events. The check does not say that a person is safe.
 
 Sign in with Google or Apple. You can delete your account in the app.
 ```
@@ -148,7 +154,7 @@ No spaces after commas, no app name, no other companies' names.
 Length: 96 of 100 bytes.
 
 ```
-coffee,cafe,punch card,loyalty,reward,event,community,book club,run club,game night,meet,hangout
+coffee,cafe,hangout,meet,friends,community,event,ticket,book club,run club,game night,punch card
 ```
 
 ### What's New (not asked for the very first version)
@@ -175,30 +181,30 @@ The first version of Commotion.
 
 ### Apple's review rules against the app
 
-Read on 24 Dec 2026: the App Review Guidelines as last changed on 16 Oct 2026, and Apple's page on deleting an account. "Met" means it is in the app on `main`. Nothing here was tried on a real iPhone: Google's and Apple's own sign-in sheets, pushes, the camera and the verification video need one, and an Apple account.
+Read on 24 Dec 2026, and again on 31 Dec: the App Review Guidelines as last changed on 16 Oct 2026, and Apple's page on deleting an account. "Met" means it is in the app on `main`. Nothing here was tried on a real iPhone: Google's and Apple's own sign-in sheets, pushes, the camera and the verification video need one, and an Apple account.
 
 | Rule | What Apple wants | Met | Still missing | Who |
 |---|---|---|---|---|
-| 1.2 People's own content | A filter, a way to report with a timely answer, blocking, a published contact. No anonymous or random chat, no rating of people | Reports of a person, photo, hangout, message, review, community and event; blocking; a photo two people reported is hidden; answer times in the terms; people meet only after a check by hand | The word list is empty (T11) | Owner gives the words, or asks the PM for a draft |
+| 1.2 People's own content | A filter, a way to report with a timely answer, blocking, a published contact. No anonymous or random chat, no rating of people | Reports of a person, photo, hangout, message, review, community and event; blocking; words are filtered; a photo two people reported is hidden; answer times in the terms; people meet only after a check by hand | The word list is empty (T11) | Owner gives the words, or asks the PM for a draft |
 | | | | No published contact: Help is hidden and the email does not work yet | Owner: WhatsApp number and email |
 | 1.5 Contact | Easy to find in the app and behind the Support URL | | The same number and email; the support page live | Owner |
-| 2.1 A complete app and a login for the reviewer | A working account that reaches everything, servers on, a sample code if one is needed | The hidden test login, explained in section 4 | The review project itself: its data and both accounts, one already verified, are ready to load (`supabase/review/load.sql`); a video of a check-in | Owner says yes to the project; PM fills it |
-| 2.3.1 and 2.5.19 Nothing hidden or dormant | Every feature described to the reviewer, none asleep in the build | The test login is in the notes | Screens switched off in `firstVersion.ts` are still in the build: switch them on, or take them out of the build that is sent | App, before sending |
+| 2.1 A complete app and a login for the reviewer | An account that reaches everything, servers on for the whole review, a sample code if one is needed. A demo mode in place of an account needs Apple's yes first | An ordinary account on a real, separate server. One phone reaches everything section 4 names, from any country and at any hour: tests 178 and 330 do each thing. A friend's code as a picture and four digits for the counter keep working | The review project itself (`docs/PRODUCTION.md` step 9). The video of what needs two phones, listed under section 4. A free Supabase project can be paused after a week without use: see that it answers before each submission | Owner says yes to the project; PM fills it; a video by hand |
+| 2.3.1 and 2.5.19 Nothing hidden or dormant | Every feature described to the reviewer in its own words, none asleep in the build | What nobody can reach is not in the build at all, and App CI looks at every bundle ([store-build.md](contracts/store-build.md)). The seven taps, the place the login is given and the answers of the review server are said openly in section 4 | Tickets, once built, go into section 4 | PM, with piece 5b |
 | 2.5.14 Recording | Consent and a clear sign while recording | The person taps "Record", and a bar runs while it records; no sound; what it is for is said before | | |
 | 3.1.3(e) Things used outside the app | Not paid with in-app purchase | Paid events are places in a café, in person. Never sell an online event this way: that would need in-app purchase | The reviewer has to understand it: section 4 | |
 | 4.5.4 Pushes | Never required, no advertising without a yes, nothing private in them | The app works without them, with a switch per kind | Off until a push has arrived on a real iPhone (`PUSHES_WORK`) | Owner: Apple account; then App |
 | 4.8 Sign-in choices | Beside Google, one that asks for little and can hide the email | Sign in with Apple, first in the list, with Apple's own button | Its keys (T12) | Owner: Apple account |
-| 5.1.1(i) Privacy policy | In the app and in the store form | Under the sign-in buttons and on Profile | The page live and its gaps filled (T7, T15) | Owner, lawyer |
+| 5.1.1(i) Privacy policy | In the app and in the store form | Under the sign-in buttons and in Settings | The page live and its gaps filled (T7, T15) | Owner, lawyer |
 | 5.1.1(ii) Permission sentences | Name every use | Camera, location (nearest cafés and check-in) and photos (profile, community, chat, proof of payment). None for the microphone, contacts, Face ID or tracking, which the app does not use | Apple's check of the first upload may still ask for a microphone sentence: the camera package names the microphone in its code, although the app records no sound. Add one only if it does | App, at the first upload |
 | 5.1.1(iii) Only what is needed | Ask when it is needed | Photos are picked in the phone's own window, without access to the library; location only while the app is open | | |
-| 5.1.1(v) No login where none is needed | Let people look around first | | Everything asks for a sign-in. The answer for a reviewer is in section 6 | Owner, if Apple objects |
-| 5.1.1(v) Deleting an account | In the app, all of it, saying how long it takes and when it is done | Profile, "Delete my account"; the last screen says it is gone at once and erased after 30 days | A sole owner or organiser is told to message the team, and there is no contact to message (T13) | Owner: number and email |
+| 5.1.1(v) No login where none is needed | Let people look around first | The app opens on the map without a login. The map, the list, the search, café pages with their reviews, and communities open to everybody; an account is asked for at the first thing that needs one | | |
+| 5.1.1(v) Deleting an account | In the app, all of it, saying how long it takes and when it is done | Settings, "Delete my data and account"; the last screen says it is gone at once and erased after 30 days | A sole owner or organiser is told to message the team, and there is no contact to message (T13) | Owner: number and email |
 | | | | Nothing tells the person when the 30 days are over | Owner decides: an email at the end, once email works |
 | 5.1.1(v) Apple's sign-in taken back | Ended with Apple when the account is deleted | The server does it (`supabase/functions/delete-account`), and the app says where to end it by hand when it could not | Its keys (T12) | Owner: Apple account |
 | 5.1.1(ix) Who sends the app | A company rather than a person, when an app needs sensitive personal information | | Commotion takes a video of a face and asks whether somebody is a woman. An individual account may be questioned | Owner and lawyer, before opening the Apple account (`docs/ACCOUNTS.md`) |
-| 5.1.2(i) Sharing with others | Say who gets what, and ask first | No advertising, no tracking, no AI company | The privacy page does not name ML Kit (T7) | Lawyer, PM |
+| 5.1.2(i) Sharing with others | Say who gets what, and ask first | No advertising, no tracking, no AI company. The privacy page names ML Kit (T7) | | |
 | 2.3 The app works as described | | | "Update" on an iPhone opens the App Store's front page: the app's own number there exists only once it is made in App Store Connect (`UpdateGate.tsx`) | App, once the owner has the account |
-| 5.1.5 Location | Explain it in the app | The app's own screen comes before the phone's question | | |
+| 5.1.5 Location | Explain it in the app | The app's own screen comes before the phone's question. Checking in works within 150 m of a café; on the review server alone the app takes a place in Lahore in place of the phone's, and section 4 says so | | |
 | 2.3.6 Age rating | Honest answers | Section 3.3: 18 and over | | Owner fills it in |
 
 ## 3. Forms
@@ -409,40 +415,76 @@ No new data type: a ticket's code is a "User ID" in use, and coming to an event 
 
 ## 4. Notes for the reviewers
 
-Paste into Apple's "Notes" (limit 4000 bytes) and Google's "App access". Fill the gaps in the console, never in this file. The review database must be filled first (`supabase/README.md`, "The review database").
+Paste into Apple's "Notes" (limit 4000 bytes) and Google's "App access". Everything "given here" is typed in the console and never in this file: two addresses, two passwords, the PIN, the link to the video, the contact. The review database must be filled first, and again before each submission (`supabase/README.md`, "The review database"). Test 330 does each thing the notes name.
+
+Length: 3086 of 4000 bytes.
 
 ```
-Commotion: café culture in Lahore, Pakistan, for people 18 and over. Punch cards, café reviews and rankings, communities and events.
-SIGN IN: tap the name "Commotion" on the sign-in screen seven times, then use the address and password given in the console. You are then on a separate review database: invented cafés and people only, marked "Sample data". Sign out returns to the live service. This account is verified; a second one, also in the console, is not.
-TRY, IN THIS ORDER
-1. Home and Explore: the map, the list, a café page, its ranking and reviews.
-2. Wallet (ticket icon): cards in progress and one reward ready. "Check in" on a café shows the code a barista scans to add punches; the video below shows a scan.
-3. Communities: join Dog Ear Readers, go to an event tonight. You run Tuesday Boards: answer the request on Strategy night. Leave a community from its page.
-4. Friends and chat: Sana has written to you. Hangouts: ask to join one, answer the two requests on your own, open the group chat of the one you are in.
-5. Review a café you visited.
-REPORT, BLOCK, DELETE: Report is on a review, a community, an event, a hangout and a message (in the chat). Tap a name in a hangout to report or block that person. Blocked people and Delete my account are in Profile, also https://thecommotion.app/delete-account/ . Please try deletion with the second account, so the first stays usable.
-CHECK-IN AT THE COUNTER needs a barista in a café in Lahore. A video: given in the console.
-VERIFICATION: before an event or hangout our team compares a profile picture with a short live video, then deletes the video. The second account shows these screens.
-PAYMENTS: some events have a price, for a place at a real event in a café. The person pays the organiser directly, outside the app, and uploads a screenshot. Commotion holds no money and sells no digital goods.
-CAMERA: scanning codes, photos, the verification video (no sound). LOCATION, only while the app is open: nearest cafés first, and check-in at the café; it stays on the phone. Notifications are optional.
-CONTACT: given in the console
+Commotion: cafés in Lahore, Pakistan, and the people who meet in them. Adults only.
+SIGN IN: Home tab, Sign in. On that screen tap the name "Commotion" seven times, then use the address and password given here. They are ordinary accounts on a separate review server, marked "Sample data": every café and person there is invented. Sign out returns to the live server.
+LOCATION: checking in works within 150 m of a café. On the review server only, the app places you beside three invented cafés in Lahore. Everywhere else it uses the phone's real position.
+ANSWERS: nobody sits at the review server, so within 2 minutes it accepts your request to join a hangout and your verification.
+WITH ONE PHONE
+1 Explore: swipe through the cafés. Your friend Sana is at Juniper. Open a café, tap Check in, choose if friends may see it. Grove Coffee has a punch card, Paper Lane has none. Reviews are on a café's page; you can write one.
+2 Hangouts: once checked in, tap Start a hangout. Or ask to join "Cards and a flat white", on now: you then see its café and chat. "Board games and coffee" is yours, two people ask to join. "Morning walk, then coffee" has an open chat.
+3 Ticket icon: punch cards, and at Juniper a full card with the code of its reward. The Lantern card: share the punches of your last order with Sana.
+4 Friends (on your page, the round picture on Home): Add a friend, scan the attached picture from another screen. Messages: Sana wrote to you.
+5 Communities: say Going to "Tonight at the long table", or walk in to "Coffee after the walk", on now. You run Tuesday Boards: answer who asks to come to "Strategy night", and post an event. At Paper Lane it is on at once. Ferrow has a punch card, so it is asked first, and you own it: see 6.
+6 Settings (gear on your page), Manage Ferrow: the event requests, reviews, look. Under Counter phone make a code and write it down.
+7 Settings, "Make this a café's counter phone": type that code. This phone is now the café's counter and signs you out. Tap Iqra, PIN given here. Without a customer beside you tap "Type a reward's code": 4827. Add punches or give the reward. "Turn off counter mode", Sam, same PIN, then sign in again.
+REPORT AND BLOCK: on a person's page (tap a name in a hangout), and on a message, review, hangout, community and event.
+SECOND ACCOUNT (given here): not verified. Settings, "Verify it's you": a picture and a short video without sound. For real people somebody on our team compares the two, then the video is deleted. Please delete this account, not the first: Settings, "Delete my data and account".
+TWO PHONES NEEDED, shown in the video given here: a barista scanning a customer's card, whose code changes every 30 seconds, and two people adding each other.
+PAYMENTS: some events have a price, for a place in a real café. People pay the organiser directly and send a screenshot. We hold no money and sell nothing digital. Please do not pay "Long run and breakfast".
+CAMERA: codes, photos, the verification video. LOCATION only while the app is open; it stays on the phone.
+CONTACT: given here
 ```
 
-Before pasting, remove every line about a feature the submitted build does not have. Apple also needs "Sign-in required" ticked with the same address and password in its own fields, and a contact name and phone number, typed in the console only.
+Attach `supabase/review/friend-code.png` (Apple: "Attachment"; Google: a link). It is the code of an invented person and works on the review server only. Apple also needs "Sign-in required" ticked with the first address and password in its own fields, and a contact name and phone number, typed in the console only.
+
+**Never call the login a demo mode.** Apple wants a real account on a running server, and that is what it is.
+
+**Tickets (piece 5b fills this in).** The reviewer is the host of "Open table", which is always on, and of "Cards by the window" tonight, and can have a ticket for "Tonight at the long table". Once the ticket and the host's scanner are built: put a guest's ticket that keeps its code where `supabase/review/load.sql` says PIECE 5B, attach its picture, and add to the notes, before "REPORT AND BLOCK":
+
+```
+8 Tickets: Home, "Open my ticket" for an event you go to. As the host of "Open table", on now: Manage your events, Scan tickets, and scan the attached ticket.
+```
+
+If a ticket's code cannot be made to last, say so there and name the video in its place.
+
+**The video,** filmed with two phones on the review server, every name invented:
+
+1. A customer opens "Show my card", the barista scans it, sets two drinks and confirms, and the punches arrive.
+2. The reward's code is scanned and the drink is given.
+3. One person shows a friend's code, the other scans it, and both are friends.
+4. With piece 5b: a guest opens a ticket and the host scans it.
+
+**What a reviewer can and cannot reach,** checked in the code on 31 Dec 2026:
+
+| Question | Answer |
+|---|---|
+| Which server does the app ask? | Every client is made in `app/src/lib/supabase.ts`, with the address of the review database while the login is on. No other server of ours is asked. After "Sign out", after deleting the account and after turning the counter off, the app starts again on production with nothing of the review left (`review-login.test.tsx`, `provider-sign-in.test.tsx`) |
+| What does the live server give this login? | Nothing. A production build never sends the form there, the session is one of the other project, and production has no such account and no email sign-in (`docs/PRODUCTION.md` step 9) |
+| Links | A real friend's code, invite or event opened while the login is on is looked for in the review database and is not found there |
+| Notifications | None. No push address is sent from the review login, and the project has no `send-pushes` |
+| Phone numbers and payments | No café has a number and no community a WhatsApp group. The one event with a price has the account "Invented, do not pay" |
+| Outside the app | "Route" opens Google Maps at an invented place in Lahore. The terms and the privacy page are the real ones |
+| Who else is there? | Only the two logins can sign in. If Apple and Google look on the same day they share them: both can use everything, and "Show my card" works on the phone that signed in last |
 
 ## 5. Screenshots
 
-Use the review database or the seed's invented places (Grove Coffee, Juniper, Oakline, the Dog Ear Readers book circle). Never the test database (D105). Choose cafés that show "New", or crop ratings out, so no invented rating reads as real. Take them from the submitted build (Apple 2.3.3: show the app in use).
+Use the review database (Grove Coffee, Juniper, Paper Lane, the Dog Ear Readers book circle). Never the test database (D105). Choose cafés that show "New", or crop ratings out, so no invented rating reads as real. Take them from the submitted build (Apple 2.3.3: show the app in use). The mark "Sample data" shows there: the PM decides whether it stays in the pictures.
 
 | Order | Screen | Line of words |
 |---|---|---|
-| 1 | Explore map | Cafés near you, drawn street by street |
-| 2 | Check-in code | Show your code at the counter |
-| 3 | Punch card in the wallet | One card for each café |
-| 4 | Café page | Hours, your card and the way there |
-| 5 | Communities tab | Find a group that meets over coffee |
-| 6 | Event page | Go to events at partner cafés |
-| 7 | Reward ready, or Hangouts once built | A full card, a reward (or: Meet over coffee) |
+| 1 | Explore map, with a friend at a café | Cafés near you, and friends who are out |
+| 2 | A café's sheet with "Check in" | Tell your friends you are here, or do not |
+| 3 | A hangout that is on now | Join somebody for a coffee |
+| 4 | Event page of a community | Go to events at cafés |
+| 5 | The ticket (with piece 5b) | Your ticket is in the app |
+| 6 | Communities tab | Find a group that meets over coffee |
+| 7 | Punch card in the wallet | One card for each café that has one |
+| 8 | A reward's code | A full card, a free drink |
 
 | Store | What to make | Size |
 |---|---|---|
@@ -455,16 +497,17 @@ Use the review database or the seed's invented places (Grove Coffee, Juniper, Oa
 
 | Risk, most serious first | What the app does | What is missing |
 |---|---|---|
-| The submitted build does not match the listing (Apple 2.1, 2.3) | Features are built in separate jobs | A production build leaves out Help (no WhatsApp number yet) and the push switches and question (`firstVersion.ts`). It has following a community, its two notification switches (for the notices inside the app), and the photos and mark its organisers add. Submit only when the listing and the build agree |
-| Hidden or dormant features (Apple 2.3.1, 2.5.19) | The test login is explained in the review notes | Screens switched off by `firstVersion.ts` are still inside the build |
+| The submitted build does not match the listing (Apple 2.1, 2.3) | The texts describe the launch version | Tickets (piece 5b) have to be in the build. Help is out until there is a WhatsApp number, and the texts do not name it |
+| Hidden or dormant features (Apple 2.3.1, 2.5.19) | What nobody can reach is not in the build, checked for every push ([store-build.md](contracts/store-build.md)). The seven taps are the first thing in the notes | None known |
+| A place that is not the phone's (Apple 2.3.1, 5.1.5) | On the review server alone the login stands beside invented cafés. The notes say it, and no other build or account has it (`review-login.test.tsx`) | None known |
 | User content rules (Apple 1.2, Google UGC) | Terms, report, block, answer times, photo hiding | The word list is empty until the owner fills it (T11); no published contact |
-| Privacy policy easy to find in the app (Apple 5.1.1(i)) | Link under the sign-in buttons, and "Terms and privacy policy" on Profile | None known |
+| Privacy policy easy to find in the app (Apple 5.1.1(i)) | Link under the sign-in buttons, and "Terms and privacy policy" in Settings | None known |
 | Pages and contact not live | Drafts exist | Domain pages, support email, legal name, child safety contact and authority |
-| Reviewer cannot try the app (Apple 2.1, Google app access) | Hidden test login on a review database, filled by `supabase/review/load.sql`, with punch cards under way and a reward ready | The review project does not exist yet; no video of check-in yet |
+| Reviewer cannot try the app (Apple 2.1, Google app access) | Two accounts on a review server that works at any hour and from any country. It answers for the invented people | The project does not exist yet. The video of what needs two phones |
 | Account deletion (Apple 5.1.1(v), Google) | In the app and on the web | Apple keys (T12), the web page live, the sole owner or organiser case (T13) |
-| Sign-in needed before anything shows (Apple 5.1.1(v)) | Cards, events and reviews need an account | A reviewer may ask for the map without signing in. The answer: the app is built around the person's card |
-| Read as a dating or meet-strangers app (Apple 1.2, 4.3) | No swiping, no rating of people, no paying to meet, verification by hand | Keep dating words out of every text and picture |
-| Face video (Apple privacy questions) | Deleted after the decision, checked by a person | The privacy page should name ML Kit (T7) |
+| Sign-in needed before anything shows (Apple 5.1.1(v)) | The app opens on the map without a login | None known |
+| Read as a dating or meet-strangers app (Apple 1.2, 4.3) | No swiping through people, no rating of people, no paying to meet, verification by hand. The exact place goes only to people the starter accepted, and to friends while it is on | The listing now starts with meeting people: keep dating words out of every text and picture |
+| Face video (Apple privacy questions) | Deleted after the decision, checked by a person. On the review server nobody looks at it: it is approved and deleted within minutes, and the notes say so | The review project needs its two Vault secrets, or the videos stay (`docs/PRODUCTION.md` step 9) |
 | Payment by screenshot | Events are in person, outside store payments | A reviewer may read the upload as a way round in-app purchase; the notes explain it. Lawyer's view on money in personal accounts (D127) |
 | Notifications promised but off | Listing texts do not promise them | `PUSHES_WORK` is `false`; the review notes mention them only if switched on |
 | Google's closed test | | A new personal account needs 12 testers opted in for 14 days in a row, then an application with questions about the test |
@@ -473,7 +516,7 @@ Use the review database or the seed's invented places (Grove Coffee, Juniper, Oa
 ## 7. What the owner must do or decide, in order
 
 1. Decide the category: Social and Social Networking (suggested), or Food & Drink.
-2. Decide what the first submitted version contains. Suggestion: submit only once reporting, blocking, Help and the privacy row are reachable in the production build.
+2. Say yes to the review project, a third Supabase project beside the test one and production (`docs/PRODUCTION.md` step 9). It has to answer for as long as a review takes.
 3. Set up email on `thecommotion.app` and say when it works. Give the help WhatsApp number.
 4. Give the legal name, the child safety contact, and an address if the lawyer says one is needed.
 5. Ask the lawyer: who child abuse material is reported to, the privacy and terms gaps, T4, payments between people, the name.
