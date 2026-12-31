@@ -6,6 +6,7 @@ import { dbErrorMessage } from '@/lib/dbErrors';
 import { formatDate, formatDateTime } from '@/lib/format';
 import type { AdminSupabase } from '@/lib/supabase/server';
 import {
+  answeredBy,
   changeLabel,
   EARLIER_STATES,
   PICTURE_BUCKET,
@@ -81,7 +82,7 @@ function Earlier({
               {item.note ? <p>Note: {item.note}</p> : null}
               <p className="muted small">
                 Sent {formatDateTime(item.sent_at)}, answered {formatDateTime(item.decided_at)} by{' '}
-                {item.decided_by ?? 'name not known'}. {turnsLabel(item.turns)}. Said they are{' '}
+                {answeredBy(item.decided_by, item.own)}. {turnsLabel(item.turns)}. Said they are{' '}
                 {item.says_woman ? 'a woman' : 'not a woman'}
                 {item.woman === null || item.woman === item.says_woman
                   ? ''

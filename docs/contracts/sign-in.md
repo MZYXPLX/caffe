@@ -62,7 +62,7 @@ Records that the person accepted the terms and is 18 or over, with the version a
 - `p_name`: what Apple's own sheet gave. **Apple gives it only at the very first sign-in**, so keep it in secure storage until this call has worked. For Google, and for Apple in the browser, leave it out: the server takes the name they sent.
 - It fills an empty name and never changes one. Later changes go as now, by updating `users.display_name`.
 - 1 to 60 characters; longer is cut, empty counts as none. `22023 version` when the version is not the current one (load `sign_in_options` again), `22023 adult` unless `p_adult` is true.
-- A name with a word that is not allowed is left empty, never refused, so nobody is kept from signing in: `name` is then null and the app asks for one. Saving a name with such a word in `users.display_name` answers `CF073` `words` (`people.md`).
+- A name that would be refused is left empty instead, so nobody is kept from signing in: the next of the three (`p_name`, `full_name`, `name`) that is fine is taken, and when there is none `name` is null and the app asks for one. Saving such a name in `users.display_name` answers `CF073` `words` or `CF074` `contact` (`people.md`, "Names").
 - Calling it twice changes nothing.
 
 ### `my_sign_up()`

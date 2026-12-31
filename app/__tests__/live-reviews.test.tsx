@@ -10,6 +10,7 @@ import WriteReviewScreen from '../src/app/write-review/[id]';
 import { dataSource, ownerData, reviewsData, type CafePage, type MapCafe } from '../src/data';
 import { accessOf, PAGE, withReviews, withScore, type ScoreRow } from '../src/data/live/reviews';
 import { emptySource } from '../src/data/source';
+import { ENOUGH_FOR_TODAY } from '../src/lib/dayLimit';
 import { WORDS_REFUSED } from '../src/lib/pageRefusal';
 
 const id = (n: number, group = 1) =>
@@ -563,13 +564,16 @@ describe('writing a review', () => {
     },
   );
 
-  it('says that a word is not allowed, and keeps the text', async () => {
-    refuse = 'CF073';
+  it.each([
+    ['a word is not allowed', 'CF073', WORDS_REFUSED],
+    ['it was changed often enough today', 'CF122', ENOUGH_FOR_TODAY],
+  ])('says that %s, and keeps the text', async (_, code, text) => {
+    refuse = code;
     await show(WriteReviewScreen, { id: CAFE });
     await tap('overall-star-4');
     await fireEvent.changeText(screen.getByTestId('review-text'), 'Calm.');
     await tap('review-post');
-    expect(screen.getByText(WORDS_REFUSED)).toBeTruthy();
+    expect(screen.getByText(text)).toBeTruthy();
     expect(screen.getByTestId('review-text').props.value).toBe('Calm.');
     expect(mockRouter.back).not.toHaveBeenCalled();
   });

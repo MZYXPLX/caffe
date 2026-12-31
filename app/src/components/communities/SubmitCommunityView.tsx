@@ -10,7 +10,7 @@ import {
   REQUEST_PEOPLE,
   type CommunityRequestInput,
 } from '../../data';
-import { WORDS_REFUSED } from '../../lib/pageRefusal';
+import { CONTACT_REFUSED, WORDS_REFUSED } from '../../lib/pageRefusal';
 import { space } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { Field, Input, OrganiserScreen } from '../organiser/parts';
@@ -44,6 +44,8 @@ function sendError(reason: string): string {
       return 'You cannot send another request.';
     case 'words':
       return WORDS_REFUSED;
+    case 'contact':
+      return CONTACT_REFUSED;
     case 'signed_out':
       return 'You are signed out. Sign in and try again.';
     case 'day':

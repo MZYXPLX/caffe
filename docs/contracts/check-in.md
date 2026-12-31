@@ -81,9 +81,11 @@ Somebody is in it only when all of this is true at the moment of the call:
 - they and the caller are friends now, and neither blocked the other;
 - neither of the two is suspended or banned, and their account is not deleted.
 
-**While their own hangout is on now, a "Not now" or no answer does not hide them from the friends who see where that hangout is.** Those are the ones to whom `private.hangout_place` gives the café: every friend, or for a women-only one the friends who are verified women. For no second longer than the hangout, and nothing in this answer says that there is one. A yes works as always, for all friends; but somebody who may not see the hangout reads `until` as two hours after the check-in, and does not see the person after that, so a longer visit does not give a women-only one away.
+**While their own hangout is on now, a "Not now" or no answer does not hide them from the friends who see where that hangout is.** Those are the ones to whom `private.hangout_place` gives the café: every friend, or for a women-only one the friends who are verified women. For no second longer than the hangout, and nothing in this answer says that there is one. A yes works as always, for all friends they did not hide; but somebody who may not see the hangout reads `until` as two hours after the check-in, and does not see the person after that, so a longer visit does not give a women-only one away.
 
-So it ends at once with "I've left", a no, a check-in elsewhere, removing the friend, a block, a suspension and deleting the account.
+**To a friend they hid, a yes is a "Not now"** (`20270220100000_hidden_friends_here.sql`, test 370). That friend reads the same as if nothing had been said, here and everywhere else, so they cannot tell. It works one way only: whoever hid somebody goes on seeing where that friend is. A hangout two people are both in stays for both, with its place, also when one hides the other.
+
+So it ends at once with "I've left", a no, a check-in elsewhere, removing the friend, hiding them, a block, a suspension and deleting the account.
 
 **Ask again about once a minute while a screen shows it, and never keep it on the phone.** The app does this in `app/src/data/useCheckIn.ts`; `app/src/data/copies.ts` takes it out of anything that would be kept.
 

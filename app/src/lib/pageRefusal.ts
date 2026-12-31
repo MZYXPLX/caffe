@@ -4,10 +4,13 @@ import { failedText } from './connection';
 /** For every text that strangers read. The server does not say which word it was. */
 export const WORDS_REFUSED = 'A word here is not allowed on Commotion. Change it and try again.';
 
+/** For an answer on a page, and for a name. */
+export const CONTACT_REFUSED = 'Leave out phone numbers and links';
+
 export function pageRefusal(reason: string): string {
   switch (reason) {
     case 'contact':
-      return 'Leave out phone numbers and links';
+      return CONTACT_REFUSED;
     case 'words':
       return WORDS_REFUSED;
     case 'suspended':
