@@ -49,5 +49,12 @@ export function AboveKeyboard({ inModal = false, foot = false, ...rest }: AboveK
  * the chat has one, of its own.
  */
 export function WithKeyboard({ children }: { children: ReactNode }) {
-  return Platform.OS === 'android' ? <KeyboardProvider>{children}</KeyboardProvider> : children;
+  if (Platform.OS !== 'android') return children;
+  // The app draws from edge to edge. In Expo Go the library does not see that by itself, and would
+  // push the whole app in from the bars at the top and the bottom.
+  return (
+    <KeyboardProvider statusBarTranslucent navigationBarTranslucent preserveEdgeToEdge>
+      {children}
+    </KeyboardProvider>
+  );
 }

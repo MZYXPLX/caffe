@@ -109,7 +109,12 @@ describe('what follows the keyboard', () => {
         <Text>App</Text>
       </WithKeyboard>,
     );
-    expect(provider).toHaveBeenCalled();
+    // Told, because in Expo Go it does not see that the app draws from edge to edge.
+    expect(provider.mock.calls[0][0]).toMatchObject({
+      statusBarTranslucent: true,
+      navigationBarTranslucent: true,
+      preserveEdgeToEdge: true,
+    });
     expect(screen.getByText('App')).toBeOnTheScreen();
   });
 });
