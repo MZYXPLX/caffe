@@ -60,6 +60,8 @@ const BANNER = {
   fixed: true,
   reads: /none/,
 };
+/** `link`: a board opened while the film runs, for what moves by itself as a screen opens. The tap marks the start. */
+const OPENS = { board: '7.3 Settings', on: 'What others see', reads: /none/, finger: tap(0) };
 const flick = (at, from, to) => stroke(at, 64, [0, from], [0, to]);
 /** `reads`: whose places are read while the finger holds still. `first`, then `then` has to be there. */
 const MOVES = {
@@ -98,6 +100,11 @@ const MOVES = {
   'filter twice': { ...MAP, on: 'Open now', first: [0, 700, 1400, 2100, 2800, 3500].flatMap((at) => stroke(at, 80, [120, 118], [120, 200])), then: 'Open now', finger: [...tap(0), ...tap(260)] },
   'tabs quickly': { ...MAP, on: 'Explore', finger: [...tap(0, [90, 0]), ...tap(140, [180, 0]), ...tap(280, [-90, 0]), ...tap(420)] },
   'toggle twice': { board: '7.3 Settings', on: 'toggle-show-name', reads: /none/, finger: [...tap(0), ...tap(700), ...tap(820)] },
+  'press held': { board: '7.12 Person page', on: 'Message', fixed: true, reads: /none/, finger: [[0, 'down', 0, 0], [400, 'move', 0, 0], [500, 'move', 0, -4], [600, 'move', 0, -14], [900, 'up', 0, -14]] },
+  'page tapped twice': { ...OPENS, on: 'People you blocked', finger: [...tap(0), ...tap(150)] },
+  'cups land': { ...OPENS, link: '9.4 The card is full, two rewards (9 drinks)' },
+  'cup lands': { ...OPENS, link: '9.3 Punch added, one drink' },
+  'bubble comes': { ...OPENS, link: '9.6 Friends can see you' },
   'stepper quickly': { board: '21.3 Plan a hangout, filled in', next: '/hangouts/start?board=filled', on: 'form-people-more', reads: /none/, finger: [0, 130, 260].flatMap((at) => tap(at)) },
 };
 
@@ -197,6 +204,7 @@ async function one(label, move, { width, height, dp, app }) {
   shell(`dumpsys gfxinfo ${app} reset`);
   let over = false;
   const touched = play(name, move.finger, centre, dp).then((all) => ((over = true), all));
+  if (move.link) shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${boardLink(move.link)}" ${app}`);
   if (move.shots) for (let i = 0; i < move.shots; i += 1) fs.writeFileSync(path.join(OUT, `${name}-shot-${i}.png`), adb('exec-out', 'screencap', '-p'));
   if (move.holds) {
     while (!over) {
@@ -209,7 +217,7 @@ async function one(label, move, { width, height, dp, app }) {
     }
   }
   const touches = await touched;
-  await sleep(1500);
+  await sleep(move.link ? 5000 : 1500);
   const drawn = shell(`dumpsys gfxinfo ${app}`);
   const frames = ['Total frames rendered', '50th percentile', '90th percentile', '50th gpu percentile'].map((key) => `${key.toLowerCase()} ${drawn.match(new RegExp(`${key}: ([^\\n\\r]*)`))?.[1] ?? '?'}`).join(', ');
   const after = read().filter(({ id }) => move.reads.test(id)).map(({ id, x, y }) => ({ id, x: x / dp, y: y / dp }));
