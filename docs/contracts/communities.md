@@ -56,7 +56,7 @@ Up to six photos in an order the organisers set, and one mark. `communities.phot
 
 ## Most visited this month
 
-`most_visited(p_city text default 'Lahore')`, signed in. Migration `20270302110000_most_visited.sql`, test 310. The same for everybody.
+`most_visited(p_city text default 'Lahore')`, signed in. Migration `20270302110000_most_visited.sql`, test 310. The same numbers for everybody.
 
 ```json
 { "month": "2026-10",
