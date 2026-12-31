@@ -186,6 +186,16 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
   const shown = (isWhole ? tall : peek) - above;
   const hasMore = !footStays && parts.body !== undefined && (isWhole ? scrolls : travel > 0);
 
+  // It keeps its place when rows go or when it goes back to its peek, and would then show a cut row over nothing.
+  const scroller = useRef<ScrollView>(null);
+  const scrolled = useRef(0);
+  const furthest = scrolls ? Math.ceil(natural) - most.whole : 0;
+  useEffect(() => {
+    if (scrolled.current <= furthest) return;
+    scrolled.current = furthest;
+    scroller.current?.scrollTo({ y: furthest, animated: false });
+  }, [furthest]);
+
   /** 0 at its peek, less than that further up, and more on its way out. */
   const y = useSharedValue(startsWhole ? -travel : reduceMotion ? 0 : away);
   const seen = useSharedValue(reduceMotion ? 0 : 1);
@@ -385,6 +395,7 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
               </View>
             </GestureDetector>
             <ScrollView
+              ref={scroller}
               testID="near-list-rows"
               scrollEnabled={scrolls}
               showsVerticalScrollIndicator={scrolls && !hasMore}
@@ -392,9 +403,10 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
               style={styles.scroller}
               contentContainerStyle={{ paddingBottom: plan && footStays ? foot : 0 }}
               onContentSizeChange={(_, height) => measured('body', Math.ceil(height))}
-              onScroll={
-                hasMore ? (event) => setOffset(event.nativeEvent.contentOffset.y) : undefined
-              }
+              onScroll={({ nativeEvent: { contentOffset } }) => {
+                scrolled.current = contentOffset.y;
+                if (hasMore) setOffset(contentOffset.y);
+              }}
               scrollEventThrottle={16}
             >
               {headStays ? null : (

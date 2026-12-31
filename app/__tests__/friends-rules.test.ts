@@ -383,11 +383,52 @@ describe('the barista undoes a shared order', () => {
       },
     }));
 
+  it('tells of an order once, also when it fills a card or two', async () => {
+    const told = async (drinks: number) => {
+      // Another code on her phone.
+      await skipAhead(MINUTE_MS);
+      const before = world().inbox.pushes.length;
+      await order(drinks);
+      return world().inbox.pushes.slice(before);
+    };
+    const rewards = () => world().loyalty.rewards.map((r) => r.id);
+    expect(await told(1)).toMatchObject([{ kind: 'punch', title: '1 punch at Grove Coffee' }]);
+    const before = rewards();
+    const filled = 6 - card(AYESHA.id)!;
+    const one = await told(filled);
+    expect(one).toMatchObject([
+      {
+        kind: 'reward',
+        title: 'Your reward is ready at Grove Coffee',
+        body: expect.stringMatching(/ filled your card\. 1 free drink\. Get it at the counter\.$/),
+        link: expect.stringContaining(rewards().find((id) => !before.includes(id))!),
+      },
+    ]);
+    const two = await told(12);
+    expect(two).toMatchObject([
+      {
+        kind: 'reward',
+        title: 'Your 2 rewards are ready at Grove Coffee',
+        body: '12 punches filled your card twice. 1 free drink each. Get them at the counter.',
+      },
+    ]);
+    await counterUndoLast();
+    expect(world().inbox.pushes).not.toContainEqual(expect.objectContaining({ id: two[0]!.id }));
+    expect(world().inbox.pushes).toContainEqual(expect.objectContaining({ id: one[0]!.id }));
+  });
+
   it('tells the friend that a reward went with it, and not any more that it is ready', async () => {
     hiraHas(5);
     const hers = () => world().inbox.pushes.filter((p) => p.userId === HIRA.id);
+    const before = hers().length;
     await give(await order(3), { [HIRA.id]: 2 });
-    expect(hers().at(-1)).toMatchObject({ title: 'Your reward is ready at Grove Coffee' });
+    // One notice for both, with the friend in it.
+    expect(hers()).toHaveLength(before + 1);
+    expect(hers().at(-1)).toMatchObject({
+      kind: 'reward',
+      title: 'Ayesha sent you 2 punches at Grove Coffee',
+      body: 'Your card is full. A free drink is ready. Get it at the counter.',
+    });
     await counterUndoLast();
     expect(hers().filter((p) => p.kind === 'reward')).toEqual([]);
     expect(hers().at(-1)!.body).toBe(
