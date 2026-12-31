@@ -82,7 +82,7 @@ export function FriendsRow() {
         <View style={styles.faces}>
           {friends.slice(0, FACES).map((friend, i) => (
             <View key={friend.id} style={[styles.face, i > 0 ? styles.overlap : null]}>
-              <PersonCircle person={friend} size={FACE} />
+              <PersonCircle person={friend} size={FACE} piled />
             </View>
           ))}
         </View>
