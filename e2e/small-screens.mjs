@@ -174,6 +174,7 @@ async function main() {
     const startedAt = Date.now();
     let afresh = true;
     let cameraOn = false;
+    let before = null;
     for (const [index, label] of list.entries()) {
       const file = boardFile(label);
       const link = boardLink(label);
@@ -234,23 +235,29 @@ async function main() {
         continue;
       }
       const flags = new Set();
+      // The link may have opened nothing over the page before it: the next board starts cold.
+      const looks = (page) => JSON.stringify(page?.map((n) => [n.name, n.x1, n.y1]) ?? null);
+      if (!cold && nodes && looks(nodes) === before) {
+        flags.add('the same as the board before it: did it open?');
+        afresh = true;
+      }
       const staff = Boolean(nodes?.some((n) => n.text === 'Staff mode'));
       let pages = 0;
       for (; pages < MAX_PAGES; pages += 1) {
         fs.writeFileSync(path.join(OUT, `${file}~${pages}.png`), adb('exec-out', 'screencap', '-p'));
         const seen = nodes;
-        const key = (page) => JSON.stringify(page?.map((n) => [n.name, n.x1, n.y1]) ?? null);
         // A tall pinned button or a sheet may lie under the first swipe: the second starts higher.
         for (const from of [0.64, 0.46]) {
           shell(`input swipe ${width / 2} ${Math.round(height * from)} ${width / 2} ${Math.round(height * (from - 0.44))} 300`);
           await sleep(400);
           nodes = read();
-          if (key(nodes) !== key(seen)) break;
+          if (looks(nodes) !== looks(seen)) break;
         }
-        const last = key(nodes) === key(seen);
+        const last = looks(nodes) === looks(seen);
         for (const flag of check(seen ?? [], { dp, width, height, staff, last })) flags.add(flag);
         if (last) break;
       }
+      before = looks(nodes);
       if (!nodes) flags.add('could not be read');
       report[label] = [...flags];
       const at = Math.round((Date.now() - startedAt) / 1000);

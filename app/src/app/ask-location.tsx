@@ -2,6 +2,7 @@
 // no longer asks (18.2, `?blocked=1`). "Not now" always works: the map then starts with the best
 // ranked café (5.9).
 import { useLocalSearchParams, useNavigation, useRouter, type Href } from 'expo-router';
+import { StackActions, useRoute } from 'expo-router/react-navigation';
 import { Map as MapIcon, MapPin, type LucideIcon } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, StyleSheet, View } from 'react-native';
@@ -25,6 +26,7 @@ function Line({ icon, text }: { icon: LucideIcon; text: string }) {
 export default function AskLocationScreen() {
   const router = useRouter();
   const navigation = useNavigation();
+  const { key } = useRoute();
   const insets = useSafeAreaInsets();
   const { blocked } = useLocalSearchParams<{ blocked?: string }>();
   const [busy, setBusy] = useState(false);
@@ -34,18 +36,22 @@ export default function AskLocationScreen() {
     [router],
   );
 
-  // Back from the settings with it on: the map, already sorted (18.2). A link or a tapped push may bring
-  // the app back too: what it opened stays, and this page is not in front any more.
+  // Back from the settings with it on: the map, already sorted (18.2). A link or a tapped push brings the
+  // app back too, and opens its page over this one at the same moment: only this page goes, not the one
+  // in front, as "back" would do.
   useEffect(() => {
     if (!blocked) return;
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
       void locationState().then((now) => {
-        if (now === 'allowed' && navigation.isFocused()) leave();
+        if (now !== 'allowed') return;
+        const stack = navigation.getState();
+        if (!stack || stack.routes[0]?.key === key) return leave();
+        navigation.dispatch({ ...StackActions.pop(), source: key, target: stack.key });
       });
     });
     return () => sub.remove();
-  }, [blocked, leave, navigation]);
+  }, [blocked, leave, navigation, key]);
 
   async function use() {
     setBusy(true);

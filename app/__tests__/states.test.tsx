@@ -336,15 +336,24 @@ describe('location (18.1, 18.2)', () => {
 
   it('leaves what a link or a tapped push opened over it, also when it brings the app back', async () => {
     const listen = jest.mocked(AppState.addEventListener).mockClear();
-    const view = await open('/ask-location?blocked=1');
-    await act(async () => router.push('/check-in?own=1' as Href));
-    await settle();
-    expect(view.getPathname()).toBe('/check-in');
-    phone({ status: 'granted', granted: true, canAskAgain: true });
+    phone({ status: 'denied', granted: false, canAskAgain: false });
     await setLocation({ kind: 'phone' });
-    await act(async () => listen.mock.calls.forEach(([, call]) => call('active' as never)));
+    const view = await open('/explore');
+    await fireEvent.press(screen.getByRole('button', { name: 'Turn on' }));
+    await settle();
+    expect(view.getPathname()).toBe('/ask-location');
+    phone({ status: 'granted', granted: true, canAskAgain: true });
+    // Both at once, as on a phone: the app comes back, and the link opens its page.
+    await act(async () => {
+      listen.mock.calls.forEach(([, call]) => call('active' as never));
+      router.push('/check-in?own=1' as Href);
+    });
     await settle();
     expect(view.getPathname()).toBe('/check-in');
+    // Under it is the map: the page that asked is gone.
+    await act(async () => router.back());
+    await settle();
+    expect(view.getPathname()).toBe('/explore');
   });
 });
 
