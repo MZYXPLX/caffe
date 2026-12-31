@@ -611,29 +611,31 @@ async function runFlow(file, quiet, { again = false, leave = false } = {}) {
   return { name, seconds, passed: false, step, retried, cut, stuck, ...(silent && { silent: silent.app }) };
 }
 
-/** What a failure needs beside Maestro's words: the picture, the words on screen and the app's log. */
+/**
+ * What a failure needs beside Maestro's words: the phone's own log since the flow began, its windows, the
+ * picture and the words on screen. The log is the whole one, with times: kept to the app's own errors it
+ * was empty when the app had not come as far as its first line, which is just when it is needed.
+ */
 function keepScreen(dir) {
-  try {
-    fs.writeFileSync(
-      path.join(dir, 'logcat.txt'),
-      adb('logcat', '-d', '-v', 'brief', 'ReactNativeJS:V', 'AndroidRuntime:E', 'DEBUG:F', '*:S'),
-    );
-    fs.writeFileSync(
-      path.join(dir, 'screen.png'),
-      run(ADB, ['-s', SERIAL, 'exec-out', 'screencap', '-p'], { encoding: 'buffer' }),
-    );
-    // What was on screen as words: cheaper to read than the picture.
+  const keep = (file, make) => {
+    try {
+      fs.writeFileSync(path.join(dir, file), make());
+    } catch {
+      // The emulator may be the thing that failed: Maestro's output is still there.
+    }
+  };
+  // The picture first: what is on screen may change as soon as Maestro has let go.
+  keep('screen.png', () => run(ADB, ['-s', SERIAL, 'exec-out', 'screencap', '-p'], { encoding: 'buffer' }));
+  keep('logcat.txt', () => adb('logcat', '-b', 'all', '-d', '-v', 'threadtime').slice(-4_000_000));
+  keep('windows.txt', () => adb('shell', 'dumpsys', 'window', 'windows'));
+  // What was on screen as words: cheaper to read than the picture.
+  keep('screen.txt', () => {
     const tree = run(...maestro(['--device', SERIAL, 'hierarchy', '--compact']), { timeout: 60_000 });
-    fs.writeFileSync(
-      path.join(dir, 'screen.txt'),
-      [...tree.matchAll(/(?:resource-id|text|accessibilityText)=[^;"]+/g)]
-        .map((match) => match[0])
-        .filter((word) => !word.includes('com.android.systemui'))
-        .join('\n'),
-    );
-  } catch {
-    // The emulator may be the thing that failed: Maestro's output is still there.
-  }
+    return [...tree.matchAll(/(?:resource-id|text|accessibilityText)=[^;"]+/g)]
+      .map((match) => match[0])
+      .filter((word) => !word.includes('com.android.systemui'))
+      .join('\n');
+  });
 }
 
 const { values: options, positionals: wanted } = parseArgs({
@@ -739,6 +741,8 @@ async function main() {
     await install(apk, id, key, options.fresh || cold || Boolean(first), !options.apk, { open: !first });
     console.log(`Ready after ${Math.round((Date.now() - started) / 1000)} s.`);
     if (options['install-only']) return;
+    // Room for the log of a whole flow: Android's own 256 KB is a minute of Maestro looking at the screen.
+    tryAdb('logcat', '-G', '16M');
     const quiet = silence({ adb: ADB, serial: SERIAL, javaHome: JAVA_HOME, env, app: id, maestro });
     for (const flow of flows) {
       let result = await runFlow(flow, quiet);
