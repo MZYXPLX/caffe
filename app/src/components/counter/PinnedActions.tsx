@@ -19,6 +19,7 @@ export function useOverflow() {
   const [room, setRoom] = useState(0);
   const [needs, setNeeds] = useState(0);
   return {
+    room,
     needs,
     over: needs > room + 1,
     measure: {

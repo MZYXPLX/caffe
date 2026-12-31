@@ -115,11 +115,11 @@ export function StaffPage({
   );
 
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const { needs, over, measure } = useOverflow();
+  const { room, needs, over, measure } = useOverflow();
   const saying = Boolean(said);
   useEffect(() => {
     if (saying) scroll.current?.scrollToEnd({ animated: false });
-  }, [saying, needs]);
+  }, [saying, needs, room]);
 
   return (
     <StaffFrame

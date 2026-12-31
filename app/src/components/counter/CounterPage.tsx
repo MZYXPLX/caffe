@@ -57,10 +57,10 @@ export function CounterPage({
   const look = useAnimatedStyle(() => ({ opacity: shown.value }));
 
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const { needs, over, measure } = useOverflow();
+  const { room, needs, over, measure } = useOverflow();
   useEffect(() => {
     if (saying) scroll.current?.scrollToEnd({ animated: false });
-  }, [saying, needs]);
+  }, [saying, needs, room]);
 
   return (
     <View style={styles.screen} onTouchStart={onActivity} testID={testID}>

@@ -18,6 +18,8 @@ const ADB =
 const SERIAL = 'emulator-5580';
 const SCHEME = 'caffe';
 const WIDTH_DP = 360;
+/** Boards that are drawn with the camera on: it is allowed for them, and for no other. */
+const WITH_CAMERA = /^16\.1 /;
 /** Pages of one screen. A long list (all of Lahore) says nothing new after these. */
 const MAX_PAGES = 7;
 
@@ -171,14 +173,20 @@ async function main() {
     const list = boards(wanted, one);
     const startedAt = Date.now();
     let afresh = true;
+    let cameraOn = false;
     for (const [index, label] of list.entries()) {
       const file = boardFile(label);
       const link = boardLink(label);
       // A link opens a new preview page over the last board. Now and then the app starts afresh, so
       // the pages under it do not pile up.
-      const cold = afresh || index % 12 === 0;
+      const camera = WITH_CAMERA.test(label);
+      const cold = afresh || camera !== cameraOn || index % 12 === 0;
       afresh = false;
       if (cold) shell(`am force-stop ${PACKAGE}`);
+      if (camera !== cameraOn) {
+        shell(`pm ${camera ? 'grant' : 'revoke'} ${PACKAGE} android.permission.CAMERA`);
+        cameraOn = camera;
+      }
       shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${link}" ${PACKAGE}`);
       await sleep(cold ? 3000 : 1500);
       // What shows while it loads is gone before the first look at the words.
@@ -193,6 +201,7 @@ async function main() {
       let nodes = null;
       let mark = '';
       let opened = false;
+      let missing = false;
       const started = Date.now();
       while (Date.now() - started < 40_000) {
         nodes = read();
@@ -200,10 +209,8 @@ async function main() {
         const words = nodes?.filter((n) => n.text).length ?? 0;
         const there = words > 0 && !nodes.some((n) => /^There is no board/.test(n.text) || (n.name === 'Preview' && n.y1 < height / 6));
         // Some boards are only there in one of the two versions.
-        if (nodes?.some((n) => /^There is no board/.test(n.text))) {
-          afresh = true;
-          break;
-        }
+        missing = nodes?.some((n) => /^There is no board/.test(n.text)) ?? false;
+        if (missing) break;
         opened ||= there;
         if (there && next === mark && (words > 6 || Date.now() - started > 9000)) break;
         // Something on it never rests, such as the pass timer: only its picture can be looked at.
@@ -212,7 +219,8 @@ async function main() {
         mark = next;
         await sleep(300);
       }
-      if (afresh) {
+      if (missing) {
+        afresh = true;
         console.log(`${index + 1}/${list.length} ${label}: not a board of this version`);
         continue;
       }
