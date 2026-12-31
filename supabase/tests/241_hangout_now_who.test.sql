@@ -188,7 +188,8 @@ create temporary table women_planned as select pg_temp.p(1) as id;
 select is((select string_agg(p.n::text, ' ' order by p.o) from people p where pg_temp.look(p.n, (select id from women_planned)) <> 'nothing'), '1 2 5', 'she and the two verified women');
 select is(pg_temp.go(1, 2, 2, true), 'ok', 'she checks in, and lets friends see her');
 select pg_temp.later(interval '30 minutes');
-select is((select string_agg(pg_temp.friends(n), ', ') from unnest(array[2, 3, 9, 16]) n), 'Person1 at Copper Pot for 90, Person1 at Copper Pot for 90, Person1 at Copper Pot for 90, Person1 at Copper Pot for 90', 'they do, all of them');
+select is((select string_agg(pg_temp.friends(n), ', ') from unnest(array[2, 3, 9, 15]) n), 'Person1 at Copper Pot for 90, Person1 at Copper Pot for 90, Person1 at Copper Pot for 90, Person1 at Copper Pot for 90', 'they do, also the one who hid her');
+select is(pg_temp.friends(16), 'nobody', 'but not the one she hid (370)');
 select is(pg_temp.short(pg_temp.start(1, 2, 2, women => true)), 'ok', 'and starts one for women, half an hour later');
 select is((select string_agg(p.n || ' ' || pg_temp.look(p.n, pg_temp.h(1)), ', ' order by p.o) from people p where pg_temp.look(p.n, pg_temp.h(1)) <> 'nothing'),
   '1 on starter - at Copper Pot in Old Town, 2 on none ask at Copper Pot in Old Town, 5 on none ask no place in Old Town', 'the same three: her friend with the café');

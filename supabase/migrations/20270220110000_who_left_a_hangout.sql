@@ -6,7 +6,8 @@
 --
 -- Replaced, with only this change:
 --   private.hangout_item, private.hangout_page_of   from 20270125110000_hangouts_now_reads.sql
---   private.hangout_requests_of                     from 20270102110000_hangout_reads.sql
+--   private.hangout_requests_of                     from 20270102110000_hangout_reads.sql, with what
+--                                                   20270125110000_hangouts_now_reads.sql put into it
 --   public.remove_from_hangout                      from 20270102120000_hangout_changes.sql: it answers for them as for
 --                                                   somebody who left
 
@@ -152,7 +153,8 @@ stable
 security definer
 set search_path = ''
 as $$
-  select jsonb_build_object('id', h.id, 'title', h.title, 'status', private.hangout_status(h), 'people', h.people,
+  select jsonb_build_object('id', h.id, 'title', h.title, 'status', private.hangout_status(h),
+    'now', h.ends_at is not null, 'until', h.ends_at, 'people', h.people,
     'going', (select count(*) from private.hangout_guests(h.starter_id, h)),
     'full', (select count(*) from private.hangout_guests(h.starter_id, h)) >= h.people,
     'waiting', (
