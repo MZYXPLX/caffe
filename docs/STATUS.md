@@ -183,7 +183,7 @@ Everything of piece 1 is merged and on the owner's phone ([PR #275](https://gith
 
 **The test database, `caffe-dev`,** has every migration of `main` up to `20270217100000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. Four of its 43 cafés have no punch card since 30 Dec, so that asking for one can be tried; a card is given back in the admin, on the café's page. The two Vault secrets and the owner's word list are in since 25 Dec.
 
-**The owner's phone** can take update group `ded7206d` from `main` (31 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
+**The owner's phone** can take update group `fab0cf61` from `main` at `7437c896` (31 Dec, 9:53 am in Lahore). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**. **On their iPhone** they use Expo Go since 31 Dec, with a link of its own that is not in this repository ([PR #349](https://github.com/MZYXPLX/caffe/pull/349)); the photo piles went there first.
 
 **Open work**
 
