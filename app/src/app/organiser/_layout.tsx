@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 
 import { trackScreen } from '../../components/states';
 
+import { openOnce } from '../../lib/openOnce';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { colors } from '../../theme';
 
@@ -13,6 +14,7 @@ export default function OrganiserLayout() {
   const rise = still ? 'fade' : 'slide_from_bottom';
   return (
     <Stack
+      UNSTABLE_router={openOnce}
       screenLayout={trackScreen}
       screenOptions={{
         headerShown: false,

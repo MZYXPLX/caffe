@@ -300,10 +300,18 @@ jest.mock('@kesha-antonov/react-native-chat', () => {
 });
 
 // The keyboard's movements are native. A test plays them by calling the handler it was given.
-jest.mock('react-native-keyboard-controller', () => ({
-  __esModule: true,
-  useKeyboardHandler: jest.fn(),
-}));
+jest.mock('react-native-keyboard-controller', () => {
+  const { KeyboardAvoidingView } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    useKeyboardHandler: jest.fn(),
+    // Around the whole app on Android, and there the page that ends above the keyboard.
+    KeyboardProvider: ({ children }) => children,
+    KeyboardAvoidingView,
+    KeyboardController: { isVisible: jest.fn(() => false) },
+    KeyboardEvents: { addListener: jest.fn(() => ({ remove: jest.fn() })) },
+  };
+});
 
 jest.mock('expo-image-picker', () => ({
   __esModule: true,

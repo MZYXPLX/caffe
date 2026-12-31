@@ -10,6 +10,7 @@ import { walkText } from '../../lib/cafe';
 import { hutTone } from '../../lib/map/cafes';
 import { matchOf } from '../../lib/search';
 import { borderWidth, colors, screenGutter, space, tapTarget } from '../../theme';
+import { AboveKeyboard } from '../AboveKeyboard';
 import { MissingSent, TellUs } from '../explore/MissingCafe';
 import { LONG_LIST } from '../explore/RankedRows';
 import { SearchField, TELL_US } from '../explore/SearchPanel';
@@ -188,7 +189,10 @@ export function CafePicker({
     );
   }
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + space[2] }]} testID="cafe-picker">
+    <AboveKeyboard
+      style={[styles.screen, { paddingTop: insets.top + space[2] }]}
+      testID="cafe-picker"
+    >
       <View style={{ paddingHorizontal: gutter }}>
         <SearchField query={query} autoFocus={false} onQuery={search} onCancel={onBack} />
       </View>
@@ -199,7 +203,6 @@ export function CafePicker({
         <FlatList
           {...LONG_LIST}
           style={styles.list}
-          automaticallyAdjustKeyboardInsets
           contentContainerStyle={{
             paddingHorizontal: gutter,
             paddingBottom: insets.bottom + space[4],
@@ -210,7 +213,7 @@ export function CafePicker({
           testID="picker-list"
         />
       )}
-    </View>
+    </AboveKeyboard>
   );
 }
 

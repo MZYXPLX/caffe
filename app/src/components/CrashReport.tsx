@@ -2,9 +2,10 @@
 // owner can send it to the team. The text can be selected and copied; Share opens the phone's
 // share sheet, which also offers Copy.
 import { useState } from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { crashText, forgetCrash, lastCrash, type CrashRecord } from '../lib/crashLog';
+import { openShare } from '../lib/overTheApp';
 import { space } from '../theme';
 import { Button, Card, Heading, InnerBox, Text } from './ui';
 
@@ -33,7 +34,7 @@ export function CrashReport() {
             size="compact"
             accessibilityHint="Opens the share sheet, where you can copy it or send it"
             onPress={() => {
-              Share.share({ message: text }).catch(() => {});
+              openShare({ message: text }).catch(() => {});
             }}
           />
         </View>
