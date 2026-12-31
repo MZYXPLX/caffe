@@ -3,6 +3,7 @@
 // Explore tab's layout, so back from the full café page still shows the café picked.
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
+import { useDepartures } from '../../lib/departures';
 import { NO_FILTERS, type Filters } from '../../lib/map/cafes';
 
 /**
@@ -24,6 +25,14 @@ const ExploreContext = createContext<ExploreState | null>(null);
 function useOwnState(): ExploreState {
   const [selection, select] = useState<Selection | null>(null);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  // The next person on this phone finds the map alone, and all of it.
+  const departures = useDepartures();
+  const [seen, setSeen] = useState(departures);
+  if (seen !== departures) {
+    setSeen(departures);
+    select(null);
+    setFilters(NO_FILTERS);
+  }
   return useMemo(
     () => ({
       selection,
