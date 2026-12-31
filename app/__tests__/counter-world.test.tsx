@@ -719,7 +719,9 @@ describe('a link to a board (e2e/small-screens.mjs)', () => {
       </App>
     );
     const { rerender } = await render(page());
-    expect(await screen.findByText(`${first.label} did not open: Error: No code`)).toBeOnTheScreen();
+    expect(
+      await screen.findByText(`${first.label} did not open: Error: No code`),
+    ).toBeOnTheScreen();
     expect(mockRouter.replace).not.toHaveBeenCalled();
     mockParams = { board: '16.3 Scan result' };
     await rerender(page());
