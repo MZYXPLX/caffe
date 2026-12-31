@@ -4,8 +4,9 @@
 import { Redirect, useRouter, type Href } from 'expo-router';
 import { Bell, Coffee, Gift, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { ROOMY_HEIGHT } from '../components/counter/PinnedActions';
 import { FormScreen } from '../components/FormScreen';
 import { Body, Button, CommunityMark, Heading, Icon, Text } from '../components/ui';
 import { accountData } from '../data';
@@ -35,6 +36,7 @@ export default function AskNotificationsScreen() {
 function AskNotifications() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const low = useWindowDimensions().height < ROOMY_HEIGHT;
 
   useEffect(() => {
     void accountData()
@@ -55,6 +57,8 @@ function AskNotifications() {
     <FormScreen
       testID="ask-notifications"
       pinFooter
+      fill
+      bottomSpace={low ? space[4] : undefined}
       footer={
         <>
           <Button
@@ -67,48 +71,55 @@ function AskNotifications() {
         </>
       }
     >
-      {/* Pictures of three pushes, in the words we send: a screen reader goes straight to the question.
-          The event's café is on the board and not here: a push never says where an event is. Its ticket
-          comes with the tickets. */}
-      <View
-        style={styles.examples}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        <Example
-          mark={pink(Gift)}
-          title="Your reward is ready at Lantern"
-          line="1 free drink. Get it at the counter."
-        />
-        <Example
-          mark={<CommunityMark name="Margin Notes" />}
-          title={'Margin Notes at Juniper, 9\u00a0pm'}
-          line="You have a place at October read."
-        />
-        <Example
-          mark={pink(Coffee)}
-          title="2 punches at Grove Coffee"
-          line="2 more for your reward."
-        />
-      </View>
-      <Heading accessibilityRole="header">Know when a reward is ready</Heading>
-      <Body color="textMuted">
-        We send a push for your punches, rewards, and events you said you are going to. You choose
-        which ones in Settings.
-      </Body>
-      <View style={styles.promise}>
-        <Icon icon={Bell} size="inline" />
-        <Text style={styles.flex}>No adverts, ever.</Text>
+      <View style={low ? styles.close : styles.page}>
+        {/* Pictures of three pushes, two on a low phone, in the words we send: a screen reader goes straight to the question.
+            The event's café is on the board and not here: a push never says where an event is. Its ticket
+            comes with the tickets. */}
+        <View
+          style={[styles.examples, low ? styles.high : null]}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Example
+            mark={pink(Gift)}
+            title="Your reward is ready at Lantern"
+            line="1 free drink. Get it at the counter."
+          />
+          <Example
+            mark={<CommunityMark name="Margin Notes" />}
+            title={'Margin Notes at Juniper, 9\u00a0pm'}
+            line="You have a place at October read."
+          />
+          {low ? null : (
+            <Example
+              mark={pink(Coffee)}
+              title="2 punches at Grove Coffee"
+              line="2 more for your reward."
+            />
+          )}
+        </View>
+        <Heading accessibilityRole="header">Know when a reward is ready</Heading>
+        <Body color="textMuted">
+          We send a push for your punches, rewards, and events you said you are going to. You choose
+          which ones in Settings.
+        </Body>
+        <View style={styles.promise}>
+          <Icon icon={Bell} size="inline" />
+          <Text style={styles.flex}>No adverts, ever.</Text>
+        </View>
       </View>
     </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  page: { gap: space[6] },
+  close: { gap: space[4] },
   examples: {
     paddingTop: space[8],
     gap: 10,
   },
+  high: { paddingTop: space[3] },
   example: {
     paddingVertical: 14,
     paddingHorizontal: space[4],
