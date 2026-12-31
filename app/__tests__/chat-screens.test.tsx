@@ -1,7 +1,7 @@
 // The chat screens through the real router on the simulated world: the list, a chat, the rules before a
 // first message, what waits and what was refused, the closed states, a report and the way in.
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { Stack, usePathname } from 'expo-router';
+import { router, Stack, usePathname } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { AppState, Text } from 'react-native';
 
@@ -159,6 +159,25 @@ describe('the list', () => {
 });
 
 describe('a chat', () => {
+  it('opens from a friend without internet once the phone has it, and only then', async () => {
+    await openBoard('7.47 Chat with a friend');
+    await renderRouter(app, { initialUrl: '/friends' });
+    await settle();
+    await act(async () => setConnection('offline'));
+    await tap(`friend-message-${OMAR_PAGE}`);
+    expect(screen.getByTestId('friends-error')).toBeOnTheScreen();
+    await act(async () => setConnection('online'));
+    await tap(`friend-message-${OMAR_PAGE}`);
+    await act(async () => setConnection('offline'));
+    await write('Save me a chair');
+    await act(async () => router.back());
+    await settle();
+    await tap(`friend-message-${OMAR_PAGE}`);
+    expect(screen.getByText('Save me a chair')).toBeOnTheScreen();
+    expect(screen.getByTestId('chat-offline')).toBeOnTheScreen();
+    await act(async () => setConnection('online'));
+  });
+
   it('opens from a friend and gets an answer', async () => {
     await openBoard('7.47 Chat with a friend');
     await renderRouter(app, { initialUrl: '/friends' });

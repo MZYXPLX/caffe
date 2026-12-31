@@ -1,0 +1,201 @@
+# A journey: somebody's first evening. The map without an account, a café, and "Check in", which asks to sign in
+# and then does what was tapped. The question about friends waits while the camera is opened from it and closed
+# again. Home, a first friend from Your page, her page, a message. Then the friend's side: who is at the café and
+# what was written, and what is left of it once the new person has gone.
+# Set up with the preview page: signed out at the start, and whose phone it is.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- runFlow:
+    file: common/preview-part.yaml
+    env:
+      PARTS: 'on-the-phone'
+- tapOn: 'Signed out'
+- openLink: caffe://
+- extendedWaitUntil:
+    visible: {id: map-card-cafe}
+    timeout: 15000
+# Who is where is for friends, and nobody is signed in.
+- assertNotVisible: '.*Hira is here.*'
+- tapOn: {id: map-card-cafe}
+- extendedWaitUntil:
+    visible: {id: cafe-second-action}
+    timeout: 15000
+- assertVisible: {id: cafe-sheet-name, text: 'Open the full page for Grove Coffee'}
+- assertNotVisible: {id: friends-here}
+- tapOn: {id: cafe-second-action}
+- extendedWaitUntil:
+    visible: {id: sign-in}
+    timeout: 15000
+- assertVisible: 'Sign in to check in'
+# Second thoughts: the café is still there.
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: cafe-second-action}
+    timeout: 15000
+- tapOn: {id: cafe-second-action}
+- extendedWaitUntil:
+    visible: {id: continue-apple}
+    timeout: 15000
+- tapOn: {id: continue-apple}
+- extendedWaitUntil:
+    visible: {id: name-input}
+    timeout: 15000
+- tapOn: {id: name-input}
+- inputText: 'Sana'
+- runFlow: common/hide-keyboard.yaml
+- tapOn: {id: name-continue}
+- runFlow: common/verify-not-now.yaml
+# The check-in they came for is made, and asks its one question.
+- extendedWaitUntil:
+    visible: {id: check-in-ask}
+    timeout: 15000
+- assertVisible: '.*Friends would see you at Grove Coffee for 2 hours.*'
+# Nobody to be seen by yet: the way to a first friend, and Back to the question.
+- tapOn: {id: ask-add-friend}
+- extendedWaitUntil:
+    visible: {id: friend-simulate}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: allow-friends}
+    timeout: 15000
+- tapOn: {id: allow-friends}
+- extendedWaitUntil:
+    visible: {id: check-in-seen}
+    timeout: 15000
+# Home says the same, and has nothing of anybody else's.
+- runFlow: common/home.yaml
+- extendedWaitUntil:
+    visible: {id: home-first-here}
+    timeout: 15000
+- assertVisible: "(.*, )?You're here · until .*.pm(, .*)?"
+- assertVisible: '.*, Sana'
+- assertNotVisible: {id: home-reward}
+# A first friend.
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: your-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: to-add-friend}
+    centerElement: true
+- tapOn: {id: to-add-friend}
+- extendedWaitUntil:
+    visible: {id: friend-code-scan}
+    timeout: 15000
+- tapOn: {id: friend-code-scan}
+- extendedWaitUntil:
+    visible: {id: friend-simulate}
+    timeout: 15000
+- tapOn: {id: friend-simulate}
+- extendedWaitUntil:
+    visible: {id: 'friend-code-Hira Javed'}
+    timeout: 15000
+- tapOn: {id: 'friend-code-Hira Javed'}
+- extendedWaitUntil:
+    visible: 'Hira is your friend now'
+    timeout: 15000
+# Her page, and a message from it.
+- tapOn: {id: add-page}
+- extendedWaitUntil:
+    visible: {id: person-page}
+    timeout: 15000
+- extendedWaitUntil:
+    visible: {id: person-message}
+    timeout: 15000
+- tapOn: {id: person-message}
+- extendedWaitUntil:
+    visible: {id: composer-text}
+    timeout: 15000
+- tapOn: {id: composer-text}
+- inputText: 'Are you staying long'
+- tapOn: {id: composer-send}
+- extendedWaitUntil:
+    visible: {id: meeting-terms-accept}
+    timeout: 15000
+- tapOn: {id: meeting-terms-accept}
+- extendedWaitUntil:
+    visible: '.*Are you staying long.*'
+    timeout: 15000
+- assertNotVisible: {id: composer-error}
+- runFlow: common/hide-keyboard.yaml
+# Back the way they came, one screen at a time.
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: person-page}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: add-friends}
+    timeout: 15000
+- tapOn: {id: add-friends}
+- extendedWaitUntil:
+    visible: {id: friend-hira}
+    timeout: 15000
+- assertVisible: {id: friend-cafe-hira}
+- assertNotVisible: {id: friends-none}
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: your-page}
+    timeout: 15000
+- runFlow: common/back.yaml
+# Home knows of the friend without being asked again.
+- extendedWaitUntil:
+    visible: '.*You and Hira are here.*'
+    timeout: 15000
+- assertVisible: {id: home-first-here}
+# Hira's phone: Sana is at her café, and the message is there.
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Hira Javed'
+- extendedWaitUntil:
+    visible: '.*Sana (is|are) here.*'
+    timeout: 15000
+- runFlow: common/home.yaml
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: your-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: profile-friends}
+    centerElement: true
+- tapOn: {id: profile-friends}
+- extendedWaitUntil:
+    visible: {id: friends-messages}
+    timeout: 15000
+- assertVisible: 'Message Sana'
+- tapOn: {id: friends-messages}
+- extendedWaitUntil:
+    visible: 'Sana.*Are you staying long.*'
+    timeout: 15000
+- tapOn: 'Sana.*Are you staying long.*'
+- extendedWaitUntil:
+    visible: {id: composer-text}
+    timeout: 15000
+- assertVisible: '.*Are you staying long.*'
+# Sana leaves, and is nowhere any more.
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Sana'
+- runFlow: common/home.yaml
+- tapOn: {id: ive-left}
+- extendedWaitUntil:
+    visible: {id: home-first-friend}
+    timeout: 15000
+- assertNotVisible: "You're here.*"
+- tapOn: {id: home-first-friend}
+- extendedWaitUntil:
+    visible: {id: friends-here}
+    timeout: 15000
+- assertVisible: {id: cafe-sheet-name, text: 'Open the full page for Grove Coffee'}
+- assertNotVisible: {id: cafe-here}
+- assertVisible: {id: cafe-second-action}
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Hira Javed'
+- runFlow: common/map-alone.yaml
+- assertNotVisible: '.*Sana (is|are) here.*'

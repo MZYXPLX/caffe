@@ -27,6 +27,10 @@ const SECONDS = {
   '12-offline': 106,
   '13-ask-community': 155,
   '14-person-page': 133,
+  '50-first-evening': 157,
+  '52-a-shift': 270,
+  '53-the-card': 158,
+  '54-no-internet': 210,
 };
 const USUAL = 150;
 /** Flow seconds one machine should have at most, while there are machines left to add. */

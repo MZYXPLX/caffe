@@ -1,7 +1,13 @@
 // The preview page's Connection switch: the simulated world as the app sees it with no internet, or
 // with the server down. The world itself goes on. What needs the server fails, as it would on real
 // data; what the phone does alone (the code, the clock, location) does not.
-import { NoInternet, onBackOnline, isOnline, setWorldConnection } from '../../lib/connection';
+import {
+  isOnline,
+  NoInternet,
+  onBackOnline,
+  setWorldConnection,
+  watchConnection,
+} from '../../lib/connection';
 import type { CounterSource } from '../../lib/counterSource';
 import { setOldestVersion } from '../../lib/updateNeeded';
 import { realDataOn } from '../realData';
@@ -48,8 +54,8 @@ export async function setOldVersion(oldVersion: boolean): Promise<void> {
 }
 
 type Group = Record<string, unknown>;
-/** Every read and change of a group fails while the server cannot be reached. */
-function switched<T extends object>(group: T, alone: readonly string[] = []): T {
+/** Every read and change of a group fails while the server cannot be reached; `slow`: it waits as well. */
+function switched<T extends object>(group: T, alone: readonly string[] = [], slow = true): T {
   const out: Group = {};
   for (const [name, value] of Object.entries(group as Group)) {
     out[name] =
@@ -57,7 +63,7 @@ function switched<T extends object>(group: T, alone: readonly string[] = []): T 
         ? async (...args: unknown[]) => {
             await loadWorld();
             if (down()) throw new NoInternet();
-            await answerWait();
+            if (slow) await answerWait();
             return (value as (...a: unknown[]) => unknown)(...args);
           }
         : value;
@@ -88,6 +94,21 @@ function onceOnline(begin: () => () => void): () => void {
   });
   return () => {
     wait();
+    stop();
+  };
+}
+
+/** The code of a reward may be up as the internet goes: a scan is heard while there is one, and as it is back. */
+function whileOnline(begin: () => () => void): () => void {
+  let stop = () => {};
+  const turn = () => {
+    stop();
+    stop = isOnline() ? begin() : () => {};
+  };
+  turn();
+  const end = watchConnection(turn);
+  return () => {
+    end();
     stop();
   };
 }
@@ -127,6 +148,7 @@ export function withConnection(world: DataSource): DataSource {
     cardAsks: switched(world.cardAsks),
     chats: switched(world.chats, ['listen', 'photoFile', 'personPicture']),
     hangouts: switched(world.hangouts, ['refresh']),
+    checkIn: switched(world.checkIn, [], false),
     payments: switched(world.payments),
     watch(topics, onChange) {
       // A world left offline is still offline when the app starts again.
@@ -137,7 +159,7 @@ export function withConnection(world: DataSource): DataSource {
       return () => stops.forEach((stop) => stop());
     },
     watchCheckIns: (cafeId, onScan) => onceOnline(() => world.watchCheckIns(cafeId, onScan)),
-    watchRedeem: (cafeId, rewardId) => onceOnline(() => world.watchRedeem(cafeId, rewardId)),
+    watchRedeem: (cafeId, rewardId) => whileOnline(() => world.watchRedeem(cafeId, rewardId)),
     saved: {
       ticket: async () => null,
       async read(key) {
