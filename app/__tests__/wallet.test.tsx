@@ -2,7 +2,7 @@
 // ends and when it says so, saving one for later, and the screens. Nothing on the phone uses a reward up: only
 // a barista's scan does. The order and the words are in wallet-order.test.ts.
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { AccessibilityInfo, AppState, Linking, StyleSheet } from 'react-native';
+import { AccessibilityInfo, AppState, Dimensions, Linking, StyleSheet } from 'react-native';
 
 import RewardScreen from '../src/app/(tabs)/wallet/[cafe]/reward';
 import CardScreen from '../src/app/(tabs)/wallet/[cafe]/index';
@@ -469,6 +469,12 @@ describe('All punch cards (10.1, 10.2, 10.6)', () => {
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/explore');
   });
 
+  it('keeps the way to that café at the bottom of the screen, and not at the end of the page', async () => {
+    await show(WalletScreen, {}, '10.2 Wallet, no cards yet');
+    expect(within(screen.getByTestId('wallet-action')).getByTestId('wallet-see-cafe')).toBeTruthy();
+    expect(within(screen.getByTestId('wallet')).queryByTestId('wallet-see-cafe')).toBeNull();
+  });
+
   it('with no card and location off, names the best ranked one, and no walk', async () => {
     await show(WalletScreen, {}, '10.2 Wallet, no cards yet, location off');
     expect(says('wallet-empty-cafe')).not.toMatch(/min walk/);
@@ -648,6 +654,16 @@ describe('Reward ready (10.4)', () => {
     );
   });
 
+  it('draws its street to the end of the page, also where the words need more than the screen', async () => {
+    await show(RewardScreen, { cafe: 'lantern' });
+    const hidden = { includeHiddenElements: true };
+    const { height } = Dimensions.get('window');
+    const street = () => screen.getByTestId('reward-street', hidden);
+    expect(street()).toHaveStyle({ height });
+    await fireEvent(screen.getByTestId('reward-scroll'), 'contentSizeChange', 360, height + 180);
+    expect(street()).toHaveStyle({ height: height + 180 });
+  });
+
   it('away from it, Route is the main button and the code still opens', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await show(RewardScreen, { cafe: 'lantern', reward: '' });
@@ -782,6 +798,8 @@ describe('Redeem (10.5)', () => {
   it('keeps the reward from "Not now" and from Close: showing the code redeems nothing', async () => {
     await redeeming('grove-coffee', 'grove', AT_GROVE);
     const reward = readyAt('grove');
+    // Filled, as Done is: the street does not show behind its words.
+    expect(screen.getByTestId('keep-reward')).toHaveStyle({ backgroundColor: colors.bg });
     await fireEvent.press(screen.getByTestId('keep-reward'));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByTestId('pass-close'));

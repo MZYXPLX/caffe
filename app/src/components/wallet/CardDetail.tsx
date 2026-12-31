@@ -83,6 +83,7 @@ export function CardDetail({
         contentContainerStyle={[
           styles.content,
           { paddingTop: insets.top + space[2], paddingHorizontal: gutter },
+          onShowCard || place ? null : { paddingBottom: space[8] + insets.bottom },
         ]}
       >
         <View
