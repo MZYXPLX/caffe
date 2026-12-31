@@ -50,7 +50,14 @@ import {
   walkText,
   type Tone,
 } from '../../lib/map/cafes';
-import { BOX_CLOSE, BOX_USUAL, fitBox, WHOLE, type BoxFit, type BoxPart } from '../../lib/map/boxFit';
+import {
+  BOX_CLOSE,
+  BOX_USUAL,
+  fitBox,
+  WHOLE,
+  type BoxFit,
+  type BoxPart,
+} from '../../lib/map/boxFit';
 import { FRONT_HIGHEST, FRONT_HIGHEST_LARGE, FRONT_OVER_SHEET } from '../../lib/map/scroll';
 import {
   borderWidth,
@@ -169,7 +176,9 @@ function useHeights(): { tall: Heights; measure: Measure } {
       const { height } = event.nativeEvent.layout;
       setKnown((was) => {
         const tall = was.at === at ? was.tall : {};
-        return was.at === at && tall[key] === height ? was : { at, tall: { ...tall, [key]: height } };
+        return was.at === at && tall[key] === height
+          ? was
+          : { at, tall: { ...tall, [key]: height } };
       });
     },
     [at],
@@ -435,13 +444,7 @@ function CafeInFocus({
           </View>
         ) : null}
         {meta.filter(shows).map((words) => (
-          <Text
-            key={words}
-            variant="small"
-            color="textMuted"
-            tabular
-            onLayout={measure?.(words)}
-          >
+          <Text key={words} variant="small" color="textMuted" tabular onLayout={measure?.(words)}>
             {words}
           </Text>
         ))}
@@ -450,12 +453,7 @@ function CafeInFocus({
             {cups ? <Cups punches={cups.punches} slots={cups.slots} /> : null}
             {/* Where they are, the line that says so is the strong one (9.10, 21.29). */}
             {at.mine && note.tone === 'white' ? (
-              <Text
-                variant="small"
-                color="textMuted"
-                tabular
-                onLayout={measure?.(note.text)}
-              >
+              <Text variant="small" color="textMuted" tabular onLayout={measure?.(note.text)}>
                 {note.text}
               </Text>
             ) : (

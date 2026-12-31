@@ -39,7 +39,16 @@ import { hasCard, hoursLine, hoursStatus } from '../../lib/cafe';
 import { isSeen, type AtCafe } from '../../lib/beingHere';
 import { haptics } from '../../lib/haptics';
 import { fadeTo, springConfig, stretch } from '../../lib/motion';
-import { colors, explore, radii, sheet, sheetShadow, space, tapTarget } from '../../theme';
+import {
+  borderWidth,
+  colors,
+  explore,
+  radii,
+  sheet,
+  sheetShadow,
+  space,
+  tapTarget,
+} from '../../theme';
 import { FLICK_SPEED, rubberBand, SHEET_GO_ON } from '../../theme/motion';
 import { Heading } from '../ui';
 import { useLargeText } from '../ui/textScale';
@@ -47,7 +56,17 @@ import type { BeingHere } from '../checkIn/useBeingHere';
 import { sheetIsUp, stopStarting, useStarting } from '../../lib/startingHangout';
 import { useStartForm } from '../hangouts/now/useStartForm';
 import { AskAnswers, AskFriends, FriendsSeeYou, HereLine } from './BeingHere';
-import { AskForCard, CafeButtons, CafeChip, CardHere, DetailLine, RatingLine } from './parts';
+import {
+  AskForCard,
+  asksForLocation,
+  CafeButtons,
+  CafeChip,
+  CardHere,
+  DetailLine,
+  LocationLine,
+  RatingLine,
+  useShortPhone,
+} from './parts';
 import { cafePath } from './cafePath';
 import { useCafeActions } from './useCafeActions';
 
@@ -330,6 +349,8 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
   // With the largest text the sheet keeps to what fits without hiding the café: the name, the rating,
   // the card and one button. The rest is one tap away, on the page (8.27).
   const large = useLargeText();
+  // On a short phone the line that turns location on is one of the details, not one more over the button.
+  const short = useShortPhone();
   const status = hoursStatus(cafe, now);
   const openLabel = `Open the full page for ${cafe.name}`;
 
@@ -427,28 +448,39 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
                 ) : (
                   <AskForCard cafe={cafe} actions={actions} />
                 )}
+
+                {short && asksForLocation(position, at.mine !== null) ? (
+                  <LocationLine onTurnOn={onTurnOnLocation} />
+                ) : null}
               </>
             )}
           </ScrollView>
 
-          {starting ? (
-            <View onLayout={measureStart('foot')} testID="start-foot">
-              {form.foot}
-            </View>
-          ) : asking ? (
-            <AskAnswers cafe={cafe} here={here} onAllow={() => void allow()} />
-          ) : (
-            <CafeButtons
-              cafe={cafe}
-              position={position}
-              actions={actions}
-              here={here}
-              onCheckIn={() => void here.checkIn(cafe)}
-              onTurnOnLocation={onTurnOnLocation}
-              one={large}
-              only={justSeen ? 'start' : undefined}
-            />
-          )}
+          {/* Where the details scroll, a thin line over the buttons says that they go on under it. */}
+          <View
+            style={scrolls ? styles.line : null}
+            testID={scrolls ? 'cafe-sheet-line' : undefined}
+          >
+            {starting ? (
+              <View onLayout={measureStart('foot')} testID="start-foot">
+                {form.foot}
+              </View>
+            ) : asking ? (
+              <AskAnswers cafe={cafe} here={here} onAllow={() => void allow()} />
+            ) : (
+              <CafeButtons
+                cafe={cafe}
+                position={position}
+                actions={actions}
+                here={here}
+                onCheckIn={() => void here.checkIn(cafe)}
+                onTurnOnLocation={onTurnOnLocation}
+                one={large}
+                asks={!short}
+                only={justSeen ? 'start' : undefined}
+              />
+            )}
+          </View>
         </Animated.View>
       </GestureDetector>
       {actions.sheets}
@@ -496,6 +528,15 @@ export const styles = StyleSheet.create({
     height: sheet.handleHeight,
     borderRadius: radii.barThin,
     backgroundColor: colors.line,
+  },
+  // In the room between the details and the buttons, from side to side: the sheet is no taller for it.
+  line: {
+    marginTop: -GAP,
+    paddingTop: GAP - borderWidth.hairline,
+    marginHorizontal: -space[5],
+    paddingHorizontal: space[5],
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
   },
   details: {
     gap: 10,

@@ -176,6 +176,11 @@ export const CAFE_SECTIONS: BoardSection[] = [
         () => explore('selected'),
       ),
       board(
+        '8.26 Café sheet, location off',
+        () => setLocation({ kind: 'off' }),
+        () => explore('selected'),
+      ),
+      board(
         '8.17 Café sheet, no punch card, two friends here',
         async () => {
           await setLocation(AT_FERNHOUSE);

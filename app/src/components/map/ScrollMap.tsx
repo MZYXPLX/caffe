@@ -1502,11 +1502,7 @@ function Hint({
       ]}
     >
       <Icon icon={ArrowDown} size="detail" />
-      <Text
-        variant="small"
-        maxFontSizeMultiplier={explore.maxLabelScale}
-        style={styles.hintWords}
-      >
+      <Text variant="small" maxFontSizeMultiplier={explore.maxLabelScale} style={styles.hintWords}>
         Swipe down for cafés further away
       </Text>
     </Animated.View>

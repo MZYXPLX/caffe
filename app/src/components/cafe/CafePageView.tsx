@@ -45,6 +45,7 @@ import {
   DetailLine,
   LocationLine,
   RatingLine,
+  useShortPhone,
 } from './parts';
 import type { CafeActions } from './useCafeActions';
 
@@ -63,12 +64,6 @@ export type CafePageActions = {
   /** "Is this your café?": null until the team has a WhatsApp number, as on Help (7.10). */
   onIsYours: (() => void) | null;
 };
-
-/**
- * On a phone this short, with large text, all that stands still at the foot would leave a strip of the page:
- * only the two buttons stay there.
- */
-const ROOMY_HEIGHT = 700;
 
 export function CafePageView({
   page,
@@ -93,9 +88,11 @@ export function CafePageView({
   saved?: ReactNode;
 } & CafePageActions) {
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const large = useLargeText();
-  const crowded = large && height < ROOMY_HEIGHT;
+  // All that stands still at the foot would leave a strip of the page: only the two buttons stay there.
+  const short = useShortPhone();
+  const crowded = large && short;
   const gutter = screenGutter(width);
   const { cafe, clock, position, details } = page;
   const near = at.mine !== null || isHere(position, cafe);

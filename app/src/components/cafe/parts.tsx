@@ -10,7 +10,7 @@ import {
   ScanLine,
   Star,
 } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { MapCafe, Place } from '../../data';
 import {
@@ -48,6 +48,10 @@ import {
 import type { BeingHere } from '../checkIn/useBeingHere';
 import { HereProblemLine } from './BeingHere';
 import type { CafeActions } from './useCafeActions';
+
+/** Under this many px a phone is short: its foot holds the buttons and nothing else. */
+const ROOMY_HEIGHT = 700;
+export const useShortPhone = (): boolean => useWindowDimensions().height < ROOMY_HEIGHT;
 
 /** Open, Closing soon or Closed; nothing on hours that nobody confirmed. */
 export function CafeChip({ cafe, now }: { cafe: MapCafe; now: number }) {
