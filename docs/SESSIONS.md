@@ -2,6 +2,19 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 31 Dec 2026, PM 18 (piece 6: punch cards, sharing, the counter and notifications)
+
+- **Merged:** [#339](https://github.com/MZYXPLX/caffe/pull/339): the wallet and the cards, sharing the punches of an order, the counter in the new look, the list of notifications, the question for them, no internet and loading, and the server for all of it. All flows passed on the last commit ([run 52876405651](https://github.com/MZYXPLX/caffe/actions/runs/52876405651)), with the app, database and admin checks.
+- **Beside piece 5a,** which went to `main` first. Trying the join on a branch before that found five small conflicts early; the real join had none. Its new rule that dates are read in Lahore's time found three places here that read the phone's.
+- **The second look paid off again:** a helper who had not built it found that a name in a shared punch told a person that somebody had hidden them, that a lost answer at the counter could leave the barista not knowing whether a drink was counted, and that a phone with a wrong clock gave codes nobody could scan. All are closed. Still open: see `STATUS.md`, "Known and left".
+- **What the flows found in the app:** on a phone 640 high the line "Adds 2 punches" lay under the Add button, and the PIN pad covered the dots and the message about a wrong PIN.
+- **The preview page** opens one part by a link (`/preview?part=...`), so most flows take about half the time.
+- **Lost time:** the internet dropped twice and stopped every helper; nothing was lost.
+- **Test database:** `20270128100000` to `20270128160000`; counts the same before and after; the whole loop (first scan, a share on the way, the free drink) tried with two invented people, 24 of 24 steps, rolled back.
+- **Preview:** update group `adaf3552`, from `c1546c57`.
+- **Cost:** about 2,430,000 helper tokens (counter 286,000, cards 349,000, server 238,000, sharing 311,000, notifications and states 277,000, names 272,000, app review and its repairs 183,000, flows 233,000, card pictures 277,000, counter pictures not counted yet), as the tool counted them.
+- **Next:** piece 5b (tickets, the door, the ranking), then piece 7.
+
 ## 31 Dec 2026, PM 16 (piece 4: hangouts)
 
 - **Merged:** [#334](https://github.com/MZYXPLX/caffe/pull/334), with the server [#331](https://github.com/MZYXPLX/caffe/pull/331), the app's data [#329](https://github.com/MZYXPLX/caffe/pull/329), starting one [#332](https://github.com/MZYXPLX/caffe/pull/332), the page and the chat [#330](https://github.com/MZYXPLX/caffe/pull/330), the tab and the form [#333](https://github.com/MZYXPLX/caffe/pull/333), the line above the map and Settings [#335](https://github.com/MZYXPLX/caffe/pull/335). All 31 flows passed at the first try on the last commit, with the app, database and admin checks. Repairs from the pictures: [#337](https://github.com/MZYXPLX/caffe/pull/337), [#338](https://github.com/MZYXPLX/caffe/pull/338) and [#340](https://github.com/MZYXPLX/caffe/pull/340) (four points Brainstorm found beside the boards).
