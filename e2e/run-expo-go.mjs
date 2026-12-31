@@ -111,6 +111,8 @@ if (!published) {
         APP_ENV: 'staging',
         EXPO_NO_DOTENV: '1',
         EXPO_NO_TELEMETRY: '1',
+        // Nobody is logged in to Expo here, and asking its servers about that kept Expo Go waiting.
+        EXPO_OFFLINE: '1',
         EXPO_PUBLIC_SUPABASE_URL: 'https://vfnsrvfjghouoldjxmpr.supabase.co',
         EXPO_PUBLIC_SUPABASE_ANON_KEY: 'e2e-not-a-key',
         EXPO_PUBLIC_UPDATE_MESSAGE: '',
@@ -132,6 +134,7 @@ if (!published) {
   const manifest = await fetch('http://127.0.0.1:8081/', {
     headers: { accept: 'application/expo+json', 'expo-platform': 'ios' },
   }).then((r) => r.json());
+  console.log(`What is served is known after ${Math.round((Date.now() - asked) / 1000)} s`);
   const code = await fetch(manifest.launchAsset.url);
   const size = (await code.arrayBuffer()).byteLength;
   if (!code.ok) fail(`The code could not be made: ${code.status}.`);
