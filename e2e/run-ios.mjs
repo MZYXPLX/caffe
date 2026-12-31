@@ -188,16 +188,16 @@ async function runFlow(id, file) {
   // Maestro's own log says why when it stops without a word.
   keep('maestro.log', (to) => {
     const log = fs.readdirSync(scratch, { recursive: true }).find((one) => path.basename(one) === 'maestro.log');
-    fs.writeFileSync(to, fs.readFileSync(path.join(scratch, log), 'utf8').slice(-200_000));
+    fs.writeFileSync(to, fs.readFileSync(path.join(scratch, log), 'utf8').slice(-3_000_000));
   });
   keep('app.log', (to) =>
     fs.writeFileSync(
       to,
       simctl(
-        'spawn', id, 'log', 'show', '--last', '5m', '--style', 'compact',
+        'spawn', id, 'log', 'show', '--last', '8m', '--style', 'compact',
         '--predicate',
-        `subsystem == "com.facebook.react.log" OR eventMessage CONTAINS "${BUNDLE_ID}" OR eventMessage CONTAINS "digitizer did disappear"`,
-      ).slice(-200_000),
+        `subsystem == "com.facebook.react.log" OR eventMessage CONTAINS "${BUNDLE_ID}" OR eventMessage CONTAINS "digitizer did disappear" OR (subsystem == "com.apple.BackBoard" AND category == "TouchEvents")`,
+      ).slice(-3_000_000),
     ),
   );
   const lines = output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);

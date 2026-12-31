@@ -1,0 +1,513 @@
+# For one run only: how often is the swipe back from a café lost, with and without a wait before it?
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- tapOn: 'Search cafés'
+- extendedWaitUntil:
+    visible: {id: search-field}
+    timeout: 15000
+- inputText: Gulb
+- extendedWaitUntil:
+    visible: {id: search-area-Gulberg II}
+    timeout: 15000
+- tapOn: {id: list-row-juniper}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+    duration: 300
+    label: round-1-plain
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+    optional: true
+    label: back-1
+- runFlow:
+    when:
+      visible: {id: cafe-page}
+    label: lost-1
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 90%, 50%
+          duration: 300
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+- tapOn: {id: search-clear}
+- inputText: Gulb
+- extendedWaitUntil:
+    visible: {id: search-area-Gulberg II}
+    timeout: 15000
+- tapOn: {id: list-row-juniper}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+    duration: 300
+    label: round-2-waited
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+    optional: true
+    label: back-2
+- runFlow:
+    when:
+      visible: {id: cafe-page}
+    label: lost-2
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 90%, 50%
+          duration: 300
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+- tapOn: {id: search-clear}
+- inputText: Gulb
+- extendedWaitUntil:
+    visible: {id: search-area-Gulberg II}
+    timeout: 15000
+- tapOn: {id: list-row-juniper}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+    duration: 300
+    label: round-3-plain
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+    optional: true
+    label: back-3
+- runFlow:
+    when:
+      visible: {id: cafe-page}
+    label: lost-3
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 90%, 50%
+          duration: 300
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+- tapOn: {id: search-clear}
+- inputText: Gulb
+- extendedWaitUntil:
+    visible: {id: search-area-Gulberg II}
+    timeout: 15000
+- tapOn: {id: list-row-juniper}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+    duration: 300
+    label: round-4-waited
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+    optional: true
+    label: back-4
+- runFlow:
+    when:
+      visible: {id: cafe-page}
+    label: lost-4
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 90%, 50%
+          duration: 300
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+- tapOn: {id: search-clear}
+- inputText: Gulb
+- extendedWaitUntil:
+    visible: {id: search-area-Gulberg II}
+    timeout: 15000
+- tapOn: {id: list-row-juniper}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+    duration: 300
+    label: round-5-plain
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+    optional: true
+    label: back-5
+- runFlow:
+    when:
+      visible: {id: cafe-page}
+    label: lost-5
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 90%, 50%
+          duration: 300
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+- tapOn: {id: search-clear}
+- inputText: Gulb
+- extendedWaitUntil:
+    visible: {id: search-area-Gulberg II}
+    timeout: 15000
+- tapOn: {id: list-row-juniper}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+    duration: 300
+    label: round-6-waited
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+    optional: true
+    label: back-6
+- runFlow:
+    when:
+      visible: {id: cafe-page}
+    label: lost-6
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 90%, 50%
+          duration: 300
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+- tapOn: {id: search-clear}
+- inputText: Gulb
+- extendedWaitUntil:
+    visible: {id: search-area-Gulberg II}
+    timeout: 15000
+- tapOn: {id: list-row-juniper}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+    duration: 300
+    label: round-7-plain
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+    optional: true
+    label: back-7
+- runFlow:
+    when:
+      visible: {id: cafe-page}
+    label: lost-7
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 90%, 50%
+          duration: 300
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+- tapOn: {id: search-clear}
+- inputText: Gulb
+- extendedWaitUntil:
+    visible: {id: search-area-Gulberg II}
+    timeout: 15000
+- tapOn: {id: list-row-juniper}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+    duration: 300
+    label: round-8-waited
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+    optional: true
+    label: back-8
+- runFlow:
+    when:
+      visible: {id: cafe-page}
+    label: lost-8
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 90%, 50%
+          duration: 300
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+- tapOn: {id: search-clear}
+- inputText: Gulb
+- extendedWaitUntil:
+    visible: {id: search-area-Gulberg II}
+    timeout: 15000
+- tapOn: {id: list-row-juniper}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+    duration: 300
+    label: round-9-plain
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+    optional: true
+    label: back-9
+- runFlow:
+    when:
+      visible: {id: cafe-page}
+    label: lost-9
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 90%, 50%
+          duration: 300
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+- tapOn: {id: search-clear}
+- inputText: Gulb
+- extendedWaitUntil:
+    visible: {id: search-area-Gulberg II}
+    timeout: 15000
+- tapOn: {id: list-row-juniper}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+    duration: 300
+    label: round-10-waited
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+    optional: true
+    label: back-10
+- runFlow:
+    when:
+      visible: {id: cafe-page}
+    label: lost-10
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 90%, 50%
+          duration: 300
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+- tapOn: {id: search-clear}
+- inputText: Gulb
+- extendedWaitUntil:
+    visible: {id: search-area-Gulberg II}
+    timeout: 15000
+- tapOn: {id: list-row-juniper}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+    duration: 300
+    label: round-11-plain
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+    optional: true
+    label: back-11
+- runFlow:
+    when:
+      visible: {id: cafe-page}
+    label: lost-11
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 90%, 50%
+          duration: 300
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+- tapOn: {id: search-clear}
+- inputText: Gulb
+- extendedWaitUntil:
+    visible: {id: search-area-Gulberg II}
+    timeout: 15000
+- tapOn: {id: list-row-juniper}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+    duration: 300
+    label: round-12-waited
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+    optional: true
+    label: back-12
+- runFlow:
+    when:
+      visible: {id: cafe-page}
+    label: lost-12
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 90%, 50%
+          duration: 300
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+- tapOn: {id: search-clear}
+- inputText: Gulb
+- extendedWaitUntil:
+    visible: {id: search-area-Gulberg II}
+    timeout: 15000
+- tapOn: {id: list-row-juniper}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+    duration: 300
+    label: round-13-plain
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+    optional: true
+    label: back-13
+- runFlow:
+    when:
+      visible: {id: cafe-page}
+    label: lost-13
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 90%, 50%
+          duration: 300
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+- tapOn: {id: search-clear}
+- inputText: Gulb
+- extendedWaitUntil:
+    visible: {id: search-area-Gulberg II}
+    timeout: 15000
+- tapOn: {id: list-row-juniper}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- swipe:
+    start: 1%, 50%
+    end: 90%, 50%
+    duration: 300
+    label: round-14-waited
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+    optional: true
+    label: back-14
+- runFlow:
+    when:
+      visible: {id: cafe-page}
+    label: lost-14
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 90%, 50%
+          duration: 300
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: {id: search-results}
+    timeout: 5000
+- tapOn: {id: search-clear}
+- assertVisible: 'the probe is done'
