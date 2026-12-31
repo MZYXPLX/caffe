@@ -2,7 +2,7 @@
 // ends and when it says so, saving one for later, and the screens. Nothing on the phone uses a reward up: only
 // a barista's scan does. The order and the words are in wallet-order.test.ts.
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { AccessibilityInfo, AppState, Linking } from 'react-native';
+import { AccessibilityInfo, AppState, Linking, StyleSheet } from 'react-native';
 
 import RewardScreen from '../src/app/(tabs)/wallet/[cafe]/reward';
 import CardScreen from '../src/app/(tabs)/wallet/[cafe]/index';
@@ -404,6 +404,16 @@ describe('All punch cards (10.1, 10.2, 10.6)', () => {
     expect(names('wallet-reward')).toEqual([
       expect.stringMatching(/^1 free drink at Lantern, Keep it until 20 December, \d+ min walk$/),
     ]);
+    // One list: a line also between the last reward and the first card.
+    const lined = (row: string) => {
+      let at = screen.getAllByTestId(row)[0]!.parent;
+      while (at && at.props.testID !== `${row}s`) {
+        if (StyleSheet.flatten(at.props.style)?.borderTopWidth) return true;
+        at = at.parent;
+      }
+      return false;
+    };
+    expect([lined('wallet-reward'), lined('wallet-card')]).toEqual([false, true]);
     expect(names('wallet-card')).toContain(
       'Grove Coffee, 0 of 6 punches, 6 more for your reward, 6 = 1 free drink, Gulberg III',
     );
@@ -444,6 +454,9 @@ describe('All punch cards (10.1, 10.2, 10.6)', () => {
   it('with no card, leads to the nearest café that has one', async () => {
     await show(WalletScreen, {}, '10.2 Wallet, no cards yet');
     expect(says('wallet-empty-cafe')).toMatch(/^Your first card starts here, at .+ min walk, Open/);
+    // Their first punch stands at its door, not themselves: they are not there.
+    expect(screen.getByTestId('wallet-empty-pin', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('home-people', { includeHiddenElements: true })).toBeNull();
     expect(
       screen.getByText(
         'Show your card at the counter. Every drink is a punch, and a full card is a free drink.',
