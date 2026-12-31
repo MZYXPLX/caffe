@@ -6,12 +6,14 @@ import { Stack } from 'expo-router';
 import { tabPage } from '../../../components/SwipeBack';
 
 import { ExploreStateProvider } from '../../../components/explore/selection';
+import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { colors, duration } from '../../../theme';
 
 // A link straight to a café page still has the map under it.
 export const unstable_settings = { initialRouteName: 'index' };
 
 export default function ExploreLayout() {
+  const still = useReduceMotion() !== false;
   return (
     <ExploreStateProvider>
       <Stack
@@ -25,7 +27,14 @@ export default function ExploreLayout() {
           options={{ animation: 'fade', animationDuration: duration.fast }}
         />
         {/* The page rises from the sheet. */}
-        <Stack.Screen name="cafe/[id]" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen
+          name="cafe/[id]"
+          options={
+            still
+              ? { animation: 'fade', animationDuration: duration.fast }
+              : { animation: 'slide_from_bottom' }
+          }
+        />
       </Stack>
     </ExploreStateProvider>
   );

@@ -38,7 +38,7 @@ import type { MapCafe, Place } from '../../data';
 import { hasCard, hoursLine, hoursStatus } from '../../lib/cafe';
 import { isSeen, type AtCafe } from '../../lib/beingHere';
 import { haptics } from '../../lib/haptics';
-import { fadeTo, springConfig, stretch } from '../../lib/motion';
+import { fadeTo, handOverSpring, springConfig, underFinger } from '../../lib/motion';
 import { colors, explore, radii, sheet, sheetShadow, space, tapTarget } from '../../theme';
 import { FLICK_SPEED, rubberBand, SHEET_GO_ON } from '../../theme/motion';
 import { Heading } from '../ui';
@@ -72,6 +72,8 @@ export type CafeSheetProps = {
   mapHeight: number;
   /** Rise to peek, or straight on to the full page (a swipe up on the card). */
   rise?: 'peek' | 'full';
+  /** And how fast that swipe went, in points a second. */
+  speed?: number;
   /** Null until the phone has said; then cuts and fades only when true. */
   reduceMotion: boolean;
   /** The sheet reached the full page: open the café's page. */
@@ -111,6 +113,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
     onStartHeight,
     mapHeight,
     rise = 'peek',
+    speed,
     reduceMotion,
     onOpen,
     onClose,
@@ -194,7 +197,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
         return;
       }
       y.set(
-        withSpring(ends.value.full, springConfig('sheet', velocity), (done) => {
+        withSpring(ends.value.full, handOverSpring('sheet', velocity), (done) => {
           if (done) scheduleOnRN(open, part);
         }),
       );
@@ -210,7 +213,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
         return;
       }
       y.set(
-        withSpring(ends.value.away, springConfig('sheet', velocity), (done) => {
+        withSpring(ends.value.away, handOverSpring('sheet', velocity), (done) => {
           if (done) scheduleOnRN(onClose);
         }),
       );
@@ -222,7 +225,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
   // It rises once, as it opens: to peek, or straight on to the full page.
   useEffect(() => {
     if (rise === 'full') {
-      toFull();
+      toFull(speed);
       return;
     }
     haptics.light();
@@ -270,20 +273,18 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
     const onward = (velocity: number) => jobs.current.toFull(velocity);
     return {
       activeOffsetY: [-8, 8] as [number, number],
-      onBegin: () => {
+      // Caught once it is a drag, not at the first touch: a tap while it moves would leave it hanging.
+      onActivate: () => {
         'worklet';
         cancelAnimation(y);
         grab.set(y.value);
       },
       onUpdate: (event: { translationY: number }) => {
         'worklet';
-        const raw = grab.value + event.translationY;
-        const top = ends.value.full;
-        // Past the full page or below peek it moves at 30% of the finger (no stretch with less
-        // motion).
-        if (raw < top) y.set(reduced.value ? top : top - stretch(top - raw, rubberBand.sheet));
-        else if (raw > 0) y.set(reduced.value ? 0 : stretch(raw, rubberBand.sheet));
-        else y.set(raw);
+        const range = { low: ends.value.full, high: 0 };
+        const drag = { from: grab.value, moved: event.translationY };
+        // Past the full page or below peek it moves at 30% of the finger (no stretch with less motion).
+        y.set(underFinger(drag, range, reduced.value ? 0 : rubberBand.sheet));
       },
       onDeactivate: (event: { translationY: number; velocityY: number }) => {
         'worklet';

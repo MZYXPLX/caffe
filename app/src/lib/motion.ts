@@ -43,6 +43,18 @@ export function springConfig(name: SpringName, velocity = 0) {
   return { ...springPhysics(springs[name]), velocity, reduceMotion: ReduceMotion.Never };
 }
 
+/**
+ * The same for a spring that something waits for: the page that comes once the sheet has arrived, or the
+ * map's card once it has gone. A spring counts as done only when the last hundredth of a point is gone, a
+ * quarter of a second after the eye has seen it arrive. This one is done within a point of its place.
+ */
+export function handOverSpring(name: SpringName, velocity = 0) {
+  'worklet';
+  return { ...springConfig(name, velocity), energyThreshold: ARRIVED };
+}
+/** Of the spring's whole energy: a thousandth of the way. */
+const ARRIVED = 1e-6;
+
 /** A named spring to `to`, carrying the speed the finger left it with. */
 export function springTo(to: number, name: SpringName, velocity = 0) {
   'worklet';
@@ -100,6 +112,24 @@ export function stretch(over: number, share: number, max = Infinity): number {
   'worklet';
   const moved = over * share;
   return Math.max(-max, Math.min(max, moved));
+}
+
+/**
+ * Where a surface is under the finger: one to one between its two ends, and past them a share of the way.
+ * Caught outside them, still on its way in or out, it goes on from there and does not jump.
+ */
+export function underFinger(
+  { from, moved }: { from: number; moved: number },
+  { low, high }: { low: number; high: number },
+  share: number,
+): number {
+  'worklet';
+  const at = from + moved;
+  const top = Math.min(low, from);
+  const bottom = Math.max(high, from);
+  if (at < top) return top - stretch(top - at, share);
+  if (at > bottom) return bottom + stretch(at - bottom, share);
+  return at;
 }
 
 /** Whether a release was a flick: faster than 500 points a second, either way. */

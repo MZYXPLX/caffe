@@ -236,6 +236,14 @@ export function dragTo(start: number, dy: number, last: number, reduced: boolean
   return raw;
 }
 
+/** Where a stretch starts from, so that a map caught while it moves goes on from where it is: no jump. */
+export function stretchFrom(pos: number, dy: number, last: number): number {
+  'worklet';
+  const { map } = rubberBand;
+  const raw = pos < 0 ? pos / map : pos > last ? last + (pos - last) / map : pos;
+  return raw - dy / ROW;
+}
+
 /** Swiping up at the nearest café: the map stretches and the hint shows. */
 export function isWrongWay(start: number, dy: number): boolean {
   'worklet';

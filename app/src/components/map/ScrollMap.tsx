@@ -78,6 +78,7 @@ import {
   namedAmount,
   passesButtons,
   STEM,
+  stretchFrom,
   swipeTo,
 } from '../../lib/map/scroll';
 import { easing, fadeTo, springConfig, timeTo } from '../../lib/motion';
@@ -370,7 +371,9 @@ export const ScrollMap = memo(
     /** The rows are closing up after a filter: the café in focus is known, whatever passes the front. */
     const closing = useSharedValue(false);
     // A swipe's mode: 0 not yet moved the map, 1 moved it one café, 2 stretching past an end.
-    const drag = useSharedValue({ start: 0, from: 0, mode: 0, down: false });
+    // `began` is where the finger came down, and `lead` how far it had gone when it became a swipe: the phone
+    // counts from there, and the 12 points of a swipe count from the touch.
+    const drag = useSharedValue({ start: 0, from: 0, mode: 0, down: false, began: 0, lead: 0 });
     const hintOn = useSharedValue(0);
     const reduced = useSharedValue(reduceMotion);
     const [hint, setHint] = useState(false);
@@ -561,18 +564,24 @@ export const ScrollMap = memo(
       () => ({
         testID: 'scroll-map-pan',
         activeOffsetY: [-8, 8] as [number, number],
-        onBegin: () => {
+        onBegin: (event: { absoluteY: number }) => {
           'worklet';
           // A swipe while the map still moves goes one café on from where it is heading.
-          drag.set({ start: pos.value, from: target.value, mode: 0, down: true });
+          const began = event.absoluteY;
+          drag.set({ start: 0, from: target.value, mode: 0, down: true, began, lead: 0 });
           scheduleOnRN(setOpened, true);
+        },
+        onActivate: (event: { absoluteY: number; translationY: number }) => {
+          'worklet';
+          const d = drag.value;
+          drag.set({ ...d, lead: event.absoluteY - d.began - event.translationY });
         },
         onUpdate: (event: { translationY: number }) => {
           'worklet';
           const d = drag.value;
           // One café per swipe, however long or fast: the rest of the swipe is ignored.
           if (d.mode === 1) return;
-          const dy = event.translationY;
+          const dy = event.translationY + d.lead;
           const end = Math.max(0, last.value);
           const to = swipeTo(d.from, dy, end);
           if (to !== d.from) {
@@ -582,15 +591,19 @@ export const ScrollMap = memo(
           }
           // The wrong way at an end, the map stretches with the finger to show the list ends.
           if (d.mode === 2 || pastEnd(d.from, dy, end)) {
+            const push = end === 0 ? dy : d.from <= 0 ? Math.min(0, dy) : Math.max(0, dy);
+            let { start } = d;
             if (d.mode !== 2) {
               cancelAnimation(pos);
-              drag.set({ ...d, mode: 2 });
+              // At rest at its end it stretches from there; still on its way, from where it is.
+              const rests = Math.abs(pos.value - d.from) < 0.001;
+              start = rests ? d.from : stretchFrom(pos.value, push, end);
+              drag.set({ ...d, start, mode: 2 });
             }
-            const push = end === 0 ? dy : d.from <= 0 ? Math.min(0, dy) : Math.max(0, dy);
-            pos.set(dragTo(d.start, push, end, reduced.value));
+            pos.set(dragTo(start, push, end, reduced.value));
             // Swiping up at the nearest café: the map also says which way to go, if there is
             // a café that way.
-            if (hintOn.value === 0 && end > 0 && isWrongWay(d.start, dy)) {
+            if (hintOn.value === 0 && end > 0 && isWrongWay(start, dy)) {
               hintOn.set(1);
               scheduleOnRN(setHint, true);
             }
