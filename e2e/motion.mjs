@@ -125,8 +125,15 @@ async function one(label, move, { width, height, dp, app }) {
   const name = label.replace(/\W+/g, '-');
   shell(`am force-stop ${app}`);
   shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${boardLink(move.board)}" ${app}`);
-  let centre = await find(move.on, 40);
-  await sleep(2500);
+  await sleep(6000);
+  // The phone lists only what is on screen: further down the page it has to be scrolled to.
+  let centre = null;
+  for (let i = 0; i < 14 && !centre; i += 1) {
+    centre = await find(move.on, i ? 1 : 3).catch(() => null);
+    if (!centre) shell(`input swipe 12 ${Math.round(height * 0.75)} 12 ${Math.round(height * 0.4)} 600`);
+    await sleep(700);
+  }
+  if (!centre) throw new Error(`${move.on} is not on screen. There is: ${read().map(({ id, words }) => id || words).filter(Boolean).join(', ')}`);
   // Into the middle of the screen, where there is room for a finger on every side.
   for (let i = 0; i < 6; i += 1) {
     centre = await find(move.on);
