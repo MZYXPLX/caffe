@@ -209,7 +209,7 @@ try {
       await sleep(15_000);
     }
   }
-  const wanted = ['tour', 'video', ...(published ? ['real-data'] : [])];
+  const wanted = published ? ['version', 'tour', 'video', 'real-data'] : ['tour', 'video'];
   const results = [];
   for (const name of wanted) {
     results.push(await flow(name));

@@ -1,0 +1,16 @@
+# Waits until the app is open in Expo Go, on Explore.
+appId: host.exp.Exponent
+---
+# Expo Go gives up after a minute, and a busy Mac can need longer the first time.
+- repeat:
+    times: 8
+    while: {notVisible: {id: map-card}}
+    commands:
+      - extendedWaitUntil:
+          visible: {id: map-card}
+          timeout: 75000
+          optional: true
+      - tapOn: {text: 'Try again', optional: true}
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 60000

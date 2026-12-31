@@ -2,19 +2,7 @@
 # Settings, with a picture of each. run-expo-go.mjs has opened the app already.
 appId: host.exp.Exponent
 ---
-# Expo Go gives up after a minute, and a busy Mac can need longer the first time.
-- repeat:
-    times: 8
-    while: {notVisible: {id: map-card}}
-    commands:
-      - extendedWaitUntil:
-          visible: {id: map-card}
-          timeout: 75000
-          optional: true
-      - tapOn: {text: 'Try again', optional: true}
-- extendedWaitUntil:
-    visible: {id: map-card}
-    timeout: 60000
+- runFlow: opened.yaml
 - assertVisible: {id: tab-bar}
 - waitForAnimationToEnd: {timeout: 5000}
 - takeScreenshot: go-01-explore
