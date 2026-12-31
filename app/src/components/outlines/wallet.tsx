@@ -112,7 +112,12 @@ export function RewardOutline({ onBack }: { onBack: () => void }) {
         <View style={reward.street}>
           <BuildingAt at={at.icon} />
         </View>
-        <View style={[reward.content, reward.page, { paddingHorizontal: gutter }]}>
+        <View
+          style={[
+            reward.content,
+            { paddingHorizontal: gutter, paddingBottom: space[6] + insets.bottom },
+          ]}
+        >
           <View style={[reward.words, { marginTop: at.words }]}>
             <Line variant="headline" width="72%" lines={2} style={reward.middle} />
             <Line width="36%" style={reward.middle} />

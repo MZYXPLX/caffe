@@ -16,13 +16,15 @@ import {
   type PlacedCard,
   type WaitingReward,
 } from '../../lib/wallet';
-import { borderWidth, colors, space, type ColorToken } from '../../theme';
+import { borderWidth, colors, iconSize, space, type ColorToken } from '../../theme';
 import { Row } from '../home/rows';
 import { asOfText } from '../states';
-import { CafeIcon, Icon, MiniPunchRow, PressableScale, spokenCount, Text } from '../ui';
+import { CafeIcon, Icon, MiniPunchRow, PartsText, PressableScale, spokenCount, Text } from '../ui';
 
 /** A café in a row: the boards crop its drawing to 60 wide. */
 export const ROW_PICTURE = 60;
+/** What stands beside a row's words: its picture, its arrow, and the room between them. */
+const BESIDE = ROW_PICTURE + iconSize.inline + 2 * 14;
 
 /** "You're here", "9 min walk"; null with no known walk. */
 export const whereText = (card: PlacedCard): string | null =>
@@ -110,8 +112,6 @@ export function CardRow({
 }) {
   const { brand, slots, punches } = card;
   const area = brandAreas(brand);
-  // With large text it breaks after the dot, not before it.
-  const rule = [cardRule(card), area].filter(Boolean).join('\u00a0· ');
   return (
     <Row
       first={first}
@@ -122,9 +122,9 @@ export function CardRow({
     >
       <Text weight="semibold">{brand.name}</Text>
       <MiniPunchRow punches={punches} slots={slots} oneLine />
-      <Text variant="small" color="textMuted" tabular>
-        {rule}
-      </Text>
+      <PartsText beside={BESIDE} variant="small" color="textMuted" tabular>
+        {[cardRule(card), area].filter(Boolean).join(' · ')}
+      </PartsText>
     </Row>
   );
 }
