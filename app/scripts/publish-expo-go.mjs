@@ -73,7 +73,7 @@ const kept = join(resolve(appDir, git('rev-parse', '--git-common-dir')), 'expo-g
 function channelName() {
   if (existsSync(kept)) return readFileSync(kept, 'utf8').trim();
   const { currentPage = [] } = JSON.parse(
-    eas(['channel:list', '--limit', '50', '--json', '--non-interactive'], { capture: true }),
+    eas(['channel:list', '--limit', '25', '--json', '--non-interactive'], { capture: true }),
   );
   const letters = randomBytes(40)
     .toString('base64')
