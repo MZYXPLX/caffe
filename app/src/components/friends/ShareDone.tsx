@@ -94,6 +94,7 @@ export function ShareAfterScan({
     settle: makeMutable<number>(1),
     cups: [],
     reward: makeMutable(1),
+    offer: makeMutable(1),
     landed: true,
     reduceMotion: true,
   }));

@@ -4,7 +4,7 @@ import { MessageCircle } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { chatsData, type FriendTag } from '../../data';
+import { chatEngine, chatsData, type FriendTag } from '../../data';
 import { chatPath } from '../../lib/chats';
 import { failedText } from '../../lib/connection';
 import { ErrorLine } from '../ErrorLine';
@@ -13,6 +13,11 @@ import { Button } from '../ui';
 
 type Friend = Pick<FriendTag, 'id' | 'name'>;
 const FAILED = 'Could not open the chat. Try again.';
+
+/** Their chat, when this phone has its messages: it opens without internet, also with some that wait. */
+const heldWith = (friendId: string) =>
+  Object.values(chatEngine.state().chats).find(({ held }) => held?.chat.person?.id === friendId)
+    ?.held?.chat.id;
 
 function useMessage(friend: Friend, onError: (text: string | null) => void) {
   const router = useRouter();
@@ -25,7 +30,8 @@ function useMessage(friend: Friend, onError: (text: string | null) => void) {
       .withFriend(friend.id)
       .catch(() => null);
     setBusy(false);
-    if (done?.ok) router.push(chatPath(done.data.id) as Href);
+    const id = done ? done.ok && done.data.id : heldWith(friend.id);
+    if (id) router.push(chatPath(id) as Href);
     else onError(failedText(FAILED));
   };
   return { busy, open };

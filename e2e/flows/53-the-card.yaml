@@ -1,0 +1,147 @@
+# A journey: a punch card from its first punch to the free drink, by tapping only. "Show my card" at a café where
+# Ayesha has none, three orders of three drinks at a card of 8 punches, "Keep it for later", the reward on Home
+# and in the wallet, the code, the drink. The order it came from can still be shared, but not the punches that
+# paid for the drink, and Hira has hers.
+# Set up with the preview page: where the phone is, the drinks of an order, and whose phone it is at the end.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- runFlow:
+    file: common/preview-part.yaml
+    env:
+      PARTS: 'location,simulated-barista'
+- tapOn: 'At Juniper'
+- scrollUntilVisible:
+    element: 'Redeem a reward code that shows'
+- tapOn: '3'
+- openLink: caffe://
+- extendedWaitUntil:
+    visible: '.*Juniper.*'
+    timeout: 15000
+- tapOn: {id: map-card-cafe}
+- extendedWaitUntil:
+    visible: {id: cafe-sheet-name, text: 'Open the full page for Juniper'}
+    timeout: 15000
+- assertVisible: {id: cafe-main-action, text: 'Show my card'}
+- tapOn: {id: cafe-main-action}
+# The barista may have scanned the code before the flow can look at it: 03-check-in.yaml looks at the code.
+- extendedWaitUntil:
+    visible: {id: check-in-success}
+    timeout: 45000
+- assertVisible: '3 punches added'
+- scrollUntilVisible:
+    element: {id: success-done}
+- tapOn: {id: success-done}
+# The map again, with the card in the café's sheet as it is now.
+- extendedWaitUntil:
+    visible: {id: cafe-sheet-name, text: 'Open the full page for Juniper'}
+    timeout: 15000
+- extendedWaitUntil:
+    visible: '.*Juniper punch card, 3 of 8.*'
+    timeout: 15000
+- tapOn: {id: cafe-main-action}
+- extendedWaitUntil:
+    visible: {id: check-in-success}
+    timeout: 60000
+- assertVisible: '3 punches added'
+- scrollUntilVisible:
+    element: {id: success-done}
+- tapOn: {id: success-done}
+- extendedWaitUntil:
+    visible: '.*Juniper punch card, 6 of 8.*'
+    timeout: 15000
+- tapOn: {id: cafe-main-action}
+- extendedWaitUntil:
+    visible: {id: check-in-success}
+    timeout: 60000
+- assertVisible: 'Your card is full'
+- scrollUntilVisible:
+    element: {id: success-done}
+- tapOn: {id: success-done, text: 'Keep it for later'}
+# Home, where it waits.
+- extendedWaitUntil:
+    visible: {id: 'home-first-.*'}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: home-reward, text: '1 free drink at Juniper, reward ready.*'}
+    centerElement: true
+- scrollUntilVisible:
+    element: {id: home-ticket}
+    direction: UP
+- tapOn: {id: home-ticket}
+- extendedWaitUntil:
+    visible: {id: wallet-first-reward}
+    timeout: 15000
+- assertVisible: {id: wallet-first-reward, text: '1 free drink at Juniper, Reward ready.*'}
+- tapOn: {id: wallet-first-reward}
+- extendedWaitUntil:
+    visible: {id: reward-ready}
+    timeout: 15000
+- tapOn: {id: redeem}
+- extendedWaitUntil:
+    visible: {id: reward-used}
+    timeout: 45000
+- tapOn: {id: reward-used-done}
+# The card that was started with what was left. Only that punch of the order can still go to somebody.
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- assertVisible: 'Punch card, 1 of 8'
+- scrollUntilVisible:
+    element: {id: share-offer}
+    centerElement: true
+- tapOn: {id: share-offer}
+- extendedWaitUntil:
+    visible: {id: share-order}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: share-give-hira}
+    centerElement: true
+- tapOn: {id: share-give-hira}
+- extendedWaitUntil:
+    visible: {id: share-confirm, enabled: true}
+    timeout: 15000
+- assertNotVisible: {id: share-loses}
+- tapOn: {id: share-confirm}
+- extendedWaitUntil:
+    visible: 'Hira has your punch'
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: share-done-back}
+- tapOn: {id: share-done-back}
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Punch card, 0 of 8'
+    direction: UP
+# Back through the wallet to Home: the drink is nowhere any more, and nobody is asked for it twice.
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: wallet}
+    timeout: 15000
+- assertNotVisible: '1 free drink at Juniper.*'
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: 'home-first-.*'}
+    timeout: 15000
+- assertNotVisible: '1 free drink at Juniper.*'
+# Hira's phone: a card at Juniper that began with a friend's punch.
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Hira Javed'
+- runFlow: common/map-alone.yaml
+- tapOn: {id: top-ticket}
+- extendedWaitUntil:
+    visible: {id: wallet}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Juniper, 1 of 8 punches.*'
+    centerElement: true
+- tapOn: 'Juniper, 1 of 8 punches.*'
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- scrollUntilVisible:
+    element: '1 punch from Ayesha.*'

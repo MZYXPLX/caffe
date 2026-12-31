@@ -1,7 +1,7 @@
 // "Check in", what friends see of it, and who is at a café (docs/LAUNCH-FLOWS.md, flows 5 and 7; boards
 // 5.16, 8.5, 8.17, 8.22, 8.23 and 9.5 to 9.11), on the map and on a café's page through the real router.
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
+import { router, Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { StyleSheet, Text } from 'react-native';
 
@@ -267,6 +267,26 @@ describe('on the sheet over the map', () => {
     expect(sheet().getByTestId('check-in-ask')).toBeOnTheScreen();
   });
 
+  it('keeps the question open when "Allow" does not get through, and says who sees them', async () => {
+    await board(AT_FERNHOUSE);
+    await tap('cafe-main-action');
+    await act(async () => setConnection('offline'));
+    await tap('allow-friends');
+    expect(sheet().getByText("No connection, so friends can't see you yet.")).toBeOnTheScreen();
+    expect(mine()).toMatchObject([{ share: null, leftAt: null }]);
+    expect(sheet().queryByTestId('check-in-seen')).toBeNull();
+    await act(async () => setConnection('online'));
+    await tap('allow-friends');
+    expect(sheet().getByTestId('check-in-seen')).toBeOnTheScreen();
+    await act(async () => setConnection('offline'));
+    await tap('ive-left');
+    expect(
+      sheet().getByText(/^No connection, so friends may still see you until /),
+    ).toBeOnTheScreen();
+    expect(mine()).toMatchObject([{ share: true, leftAt: null }]);
+    await act(async () => setConnection('online'));
+  });
+
   it('keeps "Show my card" first at a café with a card, and Start a hangout beside it after', async () => {
     await board('8.5 Café sheet, you are here');
     expect(sheet().getByTestId('cafe-main-action')).toHaveTextContent('Show my card');
@@ -436,6 +456,26 @@ describe('on the page of a café', () => {
     const back = await show('/explore/cafe/fernhouse?then=checkIn');
     expect(mine()).toMatchObject([{ cafeId: 'fernhouse', share: null }]);
     expect(back.getPathname()).toBe('/explore');
+  });
+
+  it('leaves the check of somebody new open when the answer comes after it', async () => {
+    await openBoard(AT_FERNHOUSE);
+    const source = dataSource().checkIn;
+    const { checkIn } = source;
+    const slow = jest.spyOn(source, 'checkIn').mockImplementation(async (...asked) => {
+      await new Promise((done) => setTimeout(done, 3000));
+      return checkIn.apply(source, asked);
+    });
+    const view = await show('/explore/cafe/fernhouse?then=checkIn');
+    await act(async () => router.push('/verify'));
+    await settle(5000);
+    expect(mine()).toMatchObject([{ cafeId: 'fernhouse', share: null }]);
+    expect(view.getPathname()).toBe('/verify');
+    // "Not now": the question they came for.
+    await act(async () => router.back());
+    await settle();
+    expect(view.getPathname()).toBe('/explore');
+    slow.mockRestore();
   });
 
   it('does not check in somebody who has walked on while signing in', async () => {
