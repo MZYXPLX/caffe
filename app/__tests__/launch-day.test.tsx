@@ -7,6 +7,7 @@ import { createGestureController } from 'react-native-gesture-handler/jest-utils
 
 import CommunitiesScreen from '../src/app/(tabs)/communities';
 import CommunityScreen from '../src/app/(tabs)/communities/[id]';
+import MostVisitedScreen from '../src/app/(tabs)/communities/most-visited';
 import ExploreScreen from '../src/app/(tabs)/explore';
 import CafeScreen from '../src/app/(tabs)/explore/cafe/[id]';
 import CafeListScreen from '../src/app/(tabs)/explore/list';
@@ -167,7 +168,7 @@ const CUSTOMER: [name: string, Screen: Screen, params: Record<string, string>, t
   ['reviews, 1 or 2', ReviewsScreen, { id: 'juniper' }, 'reviews-summary'],
   ['write a review', WriteReviewScreen, { id: 'grove-coffee' }, ''],
   ['the people board', LeaderboardScreen, {}, 'leaderboard-people'],
-  ['the communities board', LeaderboardScreen, { show: 'communities' }, 'leaderboard-communities'],
+  ['most visited', MostVisitedScreen, {}, 'most-visited-none'],
   ['the challenges', LeaderboardScreen, { show: 'challenges' }, 'leaderboard-challenges'],
   ['past seasons', SeasonsScreen, {}, 'past-joined'],
   ['communities', CommunitiesScreen, {}, 'communities-none'],
@@ -181,7 +182,6 @@ const BELL = new Set([
   'the map',
   'the list',
   'the people board',
-  'the communities board',
   'the challenges',
   'past seasons',
   'communities',

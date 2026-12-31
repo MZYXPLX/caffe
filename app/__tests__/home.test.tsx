@@ -452,7 +452,7 @@ describe('large text', () => {
       expect(screen.getByRole('header', { name: 'Afternoon, Ayesha' })).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Show my card' })).toBeOnTheScreen();
       expect(screen.getByTestId('home-event')).toBeOnTheScreen();
-      expect(screen.queryByTestId('home-event-ticket')).toBeNull();
+      expect(screen.getByTestId('home-event-ticket')).toBeOnTheScreen();
     },
   );
 });

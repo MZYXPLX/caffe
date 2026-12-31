@@ -10,6 +10,7 @@ import { ticketDay } from '../src/components/tickets/words';
 import * as data from '../src/data';
 import { AYESHA, MARGIN_NOTES_EVENT, TUESDAY_BOARDS_EVENT } from '../src/data/invented';
 import { BOARD_SECTIONS } from '../src/data/sim/boards';
+import { hostScansTicket } from '../src/data/sim/doorSource';
 import type { MyTicket } from '../src/data/useTicket';
 import { haptics } from '../src/lib/haptics';
 import { lahoreMoment } from '../src/lib/lahore';
@@ -101,7 +102,6 @@ function answer(is: Partial<MyTicket>) {
 }
 const event = {
   id: MARGIN_NOTES_EVENT,
-
   startsAt: lahoreMoment(2026, 11, 15, 21, 0),
   endsAt: lahoreMoment(2026, 11, 15, 23, 0),
 };
@@ -252,15 +252,18 @@ describe('the scan', () => {
     expect(buzz).toHaveBeenCalledTimes(1);
   });
 
+  it('is seen within two seconds when a host scans the code that shows', async () => {
+    const buzz = jest.spyOn(haptics, 'success').mockImplementation(() => {});
+    await show('11.1 Your ticket, at the door');
+    expect(screen.getByTestId('ticket-qr')).toBeOnTheScreen();
+    await act(() => hostScansTicket(MARGIN_NOTES_EVENT));
+    expect(await screen.findByTestId('ticket-in', {}, { timeout: 2_000 })).toBeOnTheScreen();
+    expect(buzz).toHaveBeenCalledTimes(1);
+  });
+
   it('is no news to somebody who opens it later', async () => {
     const buzz = jest.spyOn(haptics, 'success').mockImplementation(() => {});
     await show('11.2 Your ticket: you are in');
-    if (!screen.queryByTestId('ticket-in')) {
-      const ticket = await ready();
-      answer({ ticket: { state: 'in', at: new Date().toISOString(), event: ticket.event } });
-      await screen.unmount();
-      await render(page());
-    }
     expect(screen.getByText(/^December.read, open.discussion, until.11.pm$/)).toBeOnTheScreen();
     expect(buzz).not.toHaveBeenCalled();
     // On with the evening: the event's page.

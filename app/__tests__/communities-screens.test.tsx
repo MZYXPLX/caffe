@@ -280,9 +280,11 @@ describe('12.6 and 12.7 the event page and its button', () => {
     expect(
       screen.getByText('Only people who chose to show their name appear here.'),
     ).toBeOnTheScreen();
-    // Nothing about the door until all of it is there (piece 5b).
-    expect(screen.queryByTestId('event-perk')).toBeNull();
-    expect(screen.queryByText(/ticket|barista|scan/i)).toBeNull();
+    // What the café gives, and that it waits for the host's scan.
+    expect(screen.getByTestId('event-perk')).toHaveTextContent(
+      'Double punch at Juniper. Once the host has scanned your ticket, your first 3 drinks get 2 punches each.',
+    );
+    expect(screen.queryByText(/barista|XP/i)).toBeNull();
   });
 
   it('Going takes a place, then asks once about the name (12.14)', async () => {
@@ -355,10 +357,10 @@ describe('12.6 and 12.7 the event page and its button', () => {
 });
 
 describe('12.12 on now', () => {
-  it('with a place: until when, and nothing to show at the counter', async () => {
+  it('with a place: until when, and the ticket', async () => {
     await show('12.12 Event page: on now', EventScreen);
     expect(screen.getByText('On now, until 11 pm')).toBeOnTheScreen();
-    expect(screen.getByText('You have a place.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Open my ticket' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /Check in|Route/ })).toBeNull();
   });
 
@@ -370,10 +372,10 @@ describe('12.12 on now', () => {
 });
 
 describe('12.13 over', () => {
-  it('how many came, and the way to the next one', async () => {
+  it('how many came, that you were there, and the way to the next one', async () => {
     await show('12.13 Event page: over', EventScreen);
-    expect(screen.getByText('This event is over')).toBeOnTheScreen();
-    expect(screen.queryByText(/You were there|XP/)).toBeNull();
+    expect(screen.getByText('You were there')).toBeOnTheScreen();
+    expect(screen.queryByText(/XP/)).toBeNull();
     expect(screen.getByText('15 people came')).toBeOnTheScreen();
     expect(screen.queryByTestId('who-is-going')).toBeNull();
     await press('See the next Margin Notes event');
@@ -383,10 +385,10 @@ describe('12.13 over', () => {
     });
   });
 
-  it('going but not scanned: nothing about being seen, until hosts can scan', async () => {
+  it('going but not scanned: they did not see you, and what to do about it', async () => {
     await show('12.13 Event page: over, not scanned', EventScreen);
-    expect(screen.getByText('This event is over')).toBeOnTheScreen();
-    expect(screen.queryByText(/see you/)).toBeNull();
+    expect(screen.getByText("We didn't see you there")).toBeOnTheScreen();
+    expect(screen.getByText(/^If you came, ask the host to mark.you\.$/)).toBeOnTheScreen();
   });
 });
 
