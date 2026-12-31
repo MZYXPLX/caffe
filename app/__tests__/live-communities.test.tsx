@@ -847,13 +847,13 @@ describe('the screens', () => {
     expect(screen.queryByTestId('event-button')).toBeNull();
   });
 
-  it('on now says until when, and that the person has a place', async () => {
+  it('on now says until when, and has the ticket of who has a place', async () => {
     Object.assign(tables.events![0]!, { starts_at: hours(-1), ends_at: hours(1) });
     tables.event_rsvps!.push({ event_id: EVENT, user_id: ME, status: 'going' });
     await show(EventScreen, { id: EVENT });
     expect(screen.getByText(/^On now, until/)).toBeOnTheScreen();
     expect(screen.getByText('2 going')).toBeOnTheScreen();
-    expect(screen.getByText('You have a place.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Open my ticket' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /Check in|Route|Walk in/ })).toBeNull();
   });
 
@@ -868,18 +868,21 @@ describe('the screens', () => {
       next: { id: LATER },
     });
     await show(EventScreen, { id: EVENT });
-    expect(screen.getByText('This event is over')).toBeOnTheScreen();
+    expect(screen.getByText('You were there')).toBeOnTheScreen();
     expect(screen.getByText('2 people came')).toBeOnTheScreen();
     after = { there: 'missed', attended: 2, next: null };
     expect(await data().event(EVENT)).toMatchObject({ wasThere: false, missed: true });
+    await screen.unmount();
+    await show(EventScreen, { id: EVENT });
+    expect(screen.getByText("We didn't see you there")).toBeOnTheScreen();
   });
 
-  it('over and not scanned: nothing about being seen, until hosts can scan at the door', async () => {
+  it('over with nobody scanned at it: nothing about being seen', async () => {
     Object.assign(tables.events![0]!, { starts_at: hours(-3), ends_at: hours(-1) });
     tables.event_rsvps!.push({ event_id: EVENT, user_id: ME, status: 'going' });
     await show(EventScreen, { id: EVENT });
     expect(screen.getByText('This event is over')).toBeOnTheScreen();
-    expect(screen.queryByTestId('missed')).toBeNull();
+    expect(screen.queryByText(/see you|You were there/)).toBeNull();
     // Nobody was scanned at it, so nothing is said of how many came.
     expect(screen.queryByText(/came/)).toBeNull();
   });

@@ -45,6 +45,11 @@ export function EventOutline() {
             </View>
           </View>
           <Line lines={3} large={5} />
+          {/* What the café gives at tonight's event. */}
+          <View style={page.perk}>
+            <Round size={20} on="inner" />
+            <Line variant="small" lines={3} large={5} style={page.flex} />
+          </View>
           <View style={page.who}>
             <Heading level="section">Who is going</Heading>
             <View style={page.faces}>

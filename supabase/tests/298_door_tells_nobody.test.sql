@@ -36,7 +36,8 @@ select pg_temp.act_as((select id from host));
 select is((select public.scan_ticket(ev.id, code.c, gen_random_uuid()) ->> 'status' from ev, code), 'in', 'the host scans her ticket');
 select pg_temp.act_as(null);
 select pg_temp.look('in');
-select is((select string_agg(distinct c.who, ', ') from pg_temp.changes('before', 'in') c where c.who not in (select h.who from hosts h)), null, 'nobody but the hosts can tell');
+-- The team reads of every event how many came and how many of them were marked by hand (tests 259 and 313).
+select is((select string_agg(distinct c.who || ' ' || c.name, ', ') from pg_temp.changes('before', 'in') c where c.who not in (select h.who from hosts h) and (c.who <> 'the team' or c.name not in ('team_event', 'team_events'))), null, 'nobody but the hosts and the team can tell');
 select ok(exists (select 1 from pg_temp.changes('before', 'in') c join hosts h using (who) where c.name = 'event_door_count'), 'who can');
 select is(pg_temp.as_her(format('select public.ticket_state(%L) ->> ''in''', ev.id)), 'true', 'and she herself') from ev;
 
@@ -47,7 +48,7 @@ select is((select public.mark_guest(ev.id, (p ->> 'key')::uuid, true) ->> 'how' 
             where p ->> 'name' = (select u.display_name from public.users u where u.id = pg_temp.her())), 'hand', 'the host marks her by hand');
 select pg_temp.act_as(null);
 select pg_temp.look('marked');
-select is((select string_agg(distinct c.who || ' ' || c.name, ', ') from pg_temp.changes('before', 'marked') c where c.who not in (select h.who from hosts h)), null, 'nobody but the hosts can tell that either');
+select is((select string_agg(distinct c.who || ' ' || c.name, ', ') from pg_temp.changes('before', 'marked') c where c.who not in (select h.who from hosts h) and (c.who <> 'the team' or c.name not in ('team_event', 'team_events'))), null, 'nobody but the hosts and the team can tell that either');
 
 select * from finish();
 rollback;
