@@ -80,6 +80,9 @@ select is(pg_temp.numbers(15, 13), case when extract(isodow from now() at time z
   'a friend reads it from Monday at 6');
 select pg_temp.moved('7 days');
 select is(pg_temp.numbers(15, 13), 'tick 1 1 1', 'a week later for sure');
+update public.events set status = 'cancelled' where id = pg_temp.id('e', 1);
+select is(pg_temp.numbers(13, 13), 'tick 1 1 0', 'an event that was cancelled while it was on is none, and they were at the café all the same');
+update public.events set status = 'confirmed' where id = pg_temp.id('e', 1);
 -- With a drink on the same day it is one visit still.
 insert into public.devices (id, user_id, platform) values (pg_temp.id('d', 13), pg_temp.uid(13), 'android');
 insert into public.visits (cafe_id, user_id, staff_id, device_id, code_window, method, drinks, created_at) select pg_temp.id('c', 1), pg_temp.uid(13), pg_temp.id('f', 1), pg_temp.id('d', 13), 1, 'pass', 1, created_at from public.event_attendance where user_id = pg_temp.uid(13);

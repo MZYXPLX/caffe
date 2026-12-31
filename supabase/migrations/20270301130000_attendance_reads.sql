@@ -113,6 +113,10 @@ $q$, $q$                            and private.lahore_date(v.created_at) < priv
                              where a.user_id = p_person_id
                                and private.lahore_date(a.created_at) < private.counted_before(v_viewer, p_person_id)),
 $q$),
+      -- One that was cancelled while it was on is no event they were at.
+      (12, 'private.page_events', $q$   where private.lahore_date(e.ends_at) < (select private.counted_before(p_viewer, p_person))
+$q$, $q$   where private.lahore_date(e.ends_at) < (select private.counted_before(p_viewer, p_person)) and private.event_state(e) = 'done'
+$q$),
       (5, 'public.my_data', $q$                      'attended', exists (select 1 from public.event_attendance t
                                            where t.event_id = e.id and t.user_id = v_user)) end
 $q$, $q$                      'attended', t.how is not null, 'attended_at', t.created_at, 'recorded', t.how) end
