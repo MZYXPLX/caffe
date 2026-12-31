@@ -98,7 +98,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: friend-cafe-hira}
     timeout: 15000
-# Her event is tonight, then one she hosts.
+# Her event is tonight, with her ticket in the scene and the way to the event, then one she hosts: no ticket.
 - openLink: caffe://preview?board=7.36
 - extendedWaitUntil:
     visible: {id: home-first-event}
@@ -111,6 +111,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: 'Open your event|.*Opens your event'
     timeout: 60000
+- assertNotVisible: 'Open my ticket'
 # A free drink is ready.
 - openLink: caffe://preview?board=7.1%20Home%2C%20a%20free%20drink%20is%20ready
 - extendedWaitUntil:

@@ -17,13 +17,13 @@ appId: app.thecommotion.staging
     element: {id: event-cafe}
 - scrollUntilVisible:
     element: '6 of 15 going · open to all'
-# Take a place, and give it back. Nothing says a ticket or a scan yet.
+# Take a place, with a ticket, and give it back. A café without a card has no double punch.
 - tapOn: {id: event-button, text: 'Going'}
 - extendedWaitUntil:
     visible: "You're going"
     timeout: 15000
-- assertNotVisible: '.*[Tt]icket.*'
-- assertNotVisible: {id: event-button}
+- assertVisible: {id: event-button, text: 'Open my ticket'}
+- assertNotVisible: {id: event-perk}
 - scrollUntilVisible:
     element: '7 of 15 going · open to all'
     direction: UP

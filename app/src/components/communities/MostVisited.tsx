@@ -10,12 +10,14 @@ import { MostVisitedOutline } from '../outlines/communities';
 import { ReadFailed, SavedLine } from '../states';
 import { ScreenScroll } from '../ScreenScroll';
 import { BackTo } from '../friends/parts';
-import { Body, CommunityMark, Heading, PressableScale, Text } from '../ui';
+import { Body, CommunityMark, Heading, PartsText, PressableScale, Text } from '../ui';
 import { useLargeText } from '../ui/textScale';
 
 export const MOST_VISITED = 'Most visited this month';
 /** How many the tab has. */
 const ON_TAB = 3;
+/** What stands beside the words of a row: the place, the mark and the number of guests. */
+const BESIDE = 180;
 
 type Visited = MostVisited['communities'][number];
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -64,9 +66,9 @@ function VisitedRow({
       <View style={styles.words}>
         <Text weight="semibold">{row.name}</Text>
         {full ? (
-          <Text variant="small" color="textMuted" tabular>
+          <PartsText variant="small" color="textMuted" tabular beside={BESIDE}>
             {row.yours ? `${events} · Yours` : events}
-          </Text>
+          </PartsText>
         ) : null}
         {/* Under the name, so that this keeps the row's width. */}
         {large ? number : null}

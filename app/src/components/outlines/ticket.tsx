@@ -1,12 +1,7 @@
 import { useWindowDimensions, View } from 'react-native';
 
 import { screenGutter } from '../../theme';
-import {
-  isLowTicket,
-  ticketFrame as frame,
-  ticketStreet,
-  ticketWidth,
-} from '../tickets/frame';
+import { isLowTicket, ticketFrame as frame, ticketStreet, ticketWidth } from '../tickets/frame';
 import { styles as ticket, TicketPage } from '../tickets/TicketView';
 import { useLargeText } from '../ui/textScale';
 import { Block, Line, Mark, Outline, Round } from './parts';
@@ -27,37 +22,41 @@ export function TicketOutline({ onClose }: { onClose: () => void }) {
   );
   return (
     <TicketPage testID="ticket-loading" onClose={onClose} mark={<Mark size="list" />}>
-      <Outline name="your ticket" fill style={ticket.outline}>
-        {large ? null : what}
-        <View
-          style={[
-            ticket.timer,
-            low ? ticket.closer : null,
-            { width: size - 2 * frame.timerInset },
-          ]}
-        >
-          <View style={ticket.timerRow}>
-            <Line variant="small" width={84} />
-            <Line variant="small" width={32} />
-          </View>
-          <View style={ticket.track} />
-        </View>
-        <View style={{ marginTop: (low ? ticket.closer : ticket.bubble).marginTop }}>
-          <Block width={size} height={size} />
-        </View>
-        <View style={[ticket.street, { minHeight: frame.street * ticketStreet(height, large) }]} />
-        {large ? what : null}
-        <View style={[ticket.whose, large ? ticket.whoseLarge : null, pad]}>
-          <View style={ticket.person}>
-            <Round size={frame.face} />
-            <View style={ticket.name}>
-              <Line variant="code" width={132} />
-              {large ? null : <Line width={152} />}
+      <View style={ticket.outline}>
+        <Outline name="your ticket" fill style={ticket.outlined}>
+          {large ? null : what}
+          <View
+            style={[
+              ticket.timer,
+              low ? ticket.closer : null,
+              { width: size - 2 * frame.timerInset },
+            ]}
+          >
+            <View style={ticket.timerRow}>
+              <Line variant="small" width={84} />
+              <Line variant="small" width={32} />
             </View>
+            <View style={ticket.track} />
           </View>
-          {large ? <Line width="70%" /> : null}
-        </View>
-      </Outline>
+          <View style={{ marginTop: (low ? ticket.closer : ticket.bubble).marginTop }}>
+            <Block width={size} height={size} />
+          </View>
+          <View
+            style={[ticket.street, { minHeight: frame.street * ticketStreet(height, large) }]}
+          />
+          {large ? what : null}
+          <View style={[ticket.whose, large ? ticket.whoseLarge : null, pad]}>
+            <View style={ticket.person}>
+              <Round size={frame.face} />
+              <View style={ticket.name}>
+                <Line variant="code" width={132} />
+                {large ? null : <Line width={152} />}
+              </View>
+            </View>
+            {large ? <Line width="70%" /> : null}
+          </View>
+        </Outline>
+      </View>
     </TicketPage>
   );
 }

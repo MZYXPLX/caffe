@@ -97,6 +97,8 @@ function Ticket({ id, onClose }: { id: string; onClose: () => void }) {
     );
   }
 
+  // Signing out: the sign-in page takes this one's place at once.
+  if (refused === 'signedOut') return <TicketOutline onClose={onClose} />;
   const event = page.status === 'ready' ? page.data : null;
   if (refused && refused !== 'offline' && event) {
     const why = noTicket(event, refused);
@@ -120,7 +122,7 @@ function Ticket({ id, onClose }: { id: string; onClose: () => void }) {
   if (refused === 'offline' || (!refused && page.status === 'error')) {
     return (
       <Plain onClose={onClose} testID="ticket-failed">
-        <ReadFailed needs="Your ticket needs" code={false} />
+        <ReadFailed needs="Your ticket needs" plain code={false} />
       </Plain>
     );
   }

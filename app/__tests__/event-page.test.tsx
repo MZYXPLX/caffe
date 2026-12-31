@@ -21,13 +21,6 @@ import { find, layOut, type Json } from '../testing/layout';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
-const mockTickets = { on: false };
-jest.mock('../src/lib/eventTickets', () => ({
-  get EVENT_TICKETS() {
-    // Not there yet while the files are read.
-    return mockTickets?.on ?? false;
-  },
-}));
 const mockPhone = { width: 360, height: 780, scale: 2, fontScale: 1 };
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -92,14 +85,15 @@ function burgundy(json: Json): Json[] {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockTickets.on = false;
   mockPhone.fontScale = 1;
 });
 
 /** Every board that opens this page, but its outlines. */
 const LABELS = BOARD_SECTIONS.flatMap(({ boards }) => boards)
   .map(({ label }) => label)
-  .filter((label) => /^(12\.(6|7|12|13|14|25|26) |A\d+ (Event|Women)|P\d+ Event page)/.test(label));
+  .filter((label) =>
+    /^(12\.(6|7|12|13|14|25|26) |11\.3 Event page|A\d+ (Event|Women)|P\d+ Event page)/.test(label),
+  );
 
 describe('every board', () => {
   it('is in the list', () => expect(LABELS.length).toBeGreaterThan(35));
@@ -111,8 +105,8 @@ describe('every board', () => {
     // The one button is in the bar, never in what scrolls. With nothing to show there is no bar.
     const scrolls = find(json, 'event-page') ?? find(json, 'event-locked');
     if (scrolls && screen.queryByTestId('event-bar')) expect(burgundy(scrolls)).toHaveLength(0);
-    // Nothing about the door until all of it is there (piece 5b).
-    expect(screen.queryByText(/ticket|barista|\bscan|double punch|at the counter|XP/i)).toBeNull();
+    // The door is the host's: nothing of a barista or the counter, and no XP anywhere.
+    expect(screen.queryByText(/barista|at the counter|\bXP\b/i)).toBeNull();
     expect(screen.queryByText(/[!—]/)).toBeNull();
     for (const scale of [1, 2]) {
       mockPhone.fontScale = scale;
@@ -172,7 +166,9 @@ describe('a café without a card, elsewhere in the app', () => {
     await fireEvent.press(screen.getByTestId(`walk-in-button-${NIGHT_SKETCH_EVENT}`));
     await settle();
     expect(mine(NIGHT_SKETCH_EVENT)).toBe('going');
-    expect(screen.getByText('See the event')).toBeOnTheScreen();
+    // A place and a ticket at once.
+    expect(mockRouter.push).toHaveBeenCalledWith(`/communities/ticket/${NIGHT_SKETCH_EVENT}`);
+    expect(screen.getByRole('button', { name: /^Open my ticket/ })).toBeOnTheScreen();
   });
 
   it('Home has it first, as any other tonight', async () => {
@@ -324,17 +320,76 @@ describe('no internet', () => {
   });
 });
 
-describe('with tickets (piece 5b)', () => {
-  it('has the ticket under your place, and what the café gives', async () => {
-    mockTickets.on = true;
-    await show('12.25 Event page: you are going');
-    expect(screen.getByRole('button', { name: 'Open my ticket' })).toBeOnTheScreen();
-    expect(screen.getByTestId('event-perk')).toBeOnTheScreen();
+describe('the ticket', () => {
+  const TICKET = `/communities/ticket/${MARGIN_NOTES_EVENT}`;
+  const perk = () => screen.queryByTestId('event-perk');
+
+  it('is promised before you join, and there once you are going', async () => {
+    await show('12.6 Event page: Going, and the question about the name');
+    expect(screen.getByText(/^You get a ticket for the.door\.$/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Open my ticket' })).toBeNull();
+    await press('Going');
+    expect(screen.getByText(/The hosts see the name on your.ticket\./)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show my name' }));
+    await settle();
+    await press('Open my ticket');
+    expect(mockRouter.push).toHaveBeenCalledWith(TICKET);
   });
 
-  it('says you were there', async () => {
-    mockTickets.on = true;
+  it('is there with what the café gives for the scan', async () => {
+    await show('12.25 Event page: you are going');
+    await press('Open my ticket');
+    expect(mockRouter.push).toHaveBeenCalledWith(TICKET);
+    expect(perk()).toHaveTextContent(
+      /^Double punch at Juniper\. Once the host has scanned your ticket, your first 3 drinks get 2 punches.each\.$/,
+    );
+  });
+
+  it('says nothing of punches at a café without a card, or without a double punch', async () => {
+    await show('12.6 Event page at a café without a card', () =>
+      change(NIGHT_SKETCH_EVENT, { perk: 'double_punch' }),
+    );
+    expect(perk()).toBeNull();
+    await screen.unmount();
+    await show('12.25 Event page: you are going', () =>
+      change(MARGIN_NOTES_EVENT, { perk: 'none' }),
+    );
+    expect(perk()).toBeNull();
+  });
+
+  it('walking in gives a place and opens the ticket', async () => {
+    await show('12.12 Event page: on now, walk in');
+    expect(screen.getByText(/^Walk-ins welcome\. \d+ places.left\.$/)).toBeOnTheScreen();
+    await press('Walk in');
+    expect(mine()).toBe('going');
+    expect(mockRouter.push).toHaveBeenCalledWith(TICKET);
+  });
+
+  it("once scanned: You're in, with nothing left to tap", async () => {
+    await show('11.3 Event page: you are in');
+    const bar = within(screen.getByTestId('event-bar'));
+    expect(bar.getByText("You're in")).toBeOnTheScreen();
+    expect(bar.getByText(/^On now, until 11.pm$/)).toBeOnTheScreen();
+    expect(bar.queryByRole('button')).toBeNull();
+    // Nobody can give the place back any more.
+    expect(screen.queryByText('Cancel my place')).toBeNull();
+    // How many are here is the hosts' to know until it is over.
+    expect(screen.queryByText(/came/)).toBeNull();
+  });
+});
+
+describe('over', () => {
+  it('says that you were there, and how many came', async () => {
     await show('12.13 Event page: over');
-    expect(screen.getByText(/You were there/)).toBeOnTheScreen();
+    expect(screen.getByText('You were there')).toBeOnTheScreen();
+    expect(screen.getByText('15 people came')).toBeOnTheScreen();
+    expect(screen.queryByTestId('event-perk')).toBeNull();
+    expect(screen.queryByText(/ticket/i)).toBeNull();
+  });
+
+  it('says what to do for somebody the host missed', async () => {
+    await show('12.13 Event page: over, not scanned');
+    expect(screen.getByText("We didn't see you there")).toBeOnTheScreen();
+    expect(screen.getByText(/^If you came, ask the host to mark.you\.$/)).toBeOnTheScreen();
   });
 });

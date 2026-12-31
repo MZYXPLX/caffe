@@ -289,7 +289,10 @@ export const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   outline: {
+    flexGrow: 1,
     alignSelf: 'stretch',
+  },
+  outlined: {
     alignItems: 'center',
   },
   timer: {
