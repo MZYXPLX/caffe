@@ -16,7 +16,7 @@ select is((select string_agg(k, ',' order by k) from jsonb_object_keys(pg_temp.d
 select is((select string_agg(k, ',' order by k) from jsonb_object_keys(pg_temp.door(4) -> 'people' -> 0) k), 'at,how,key,name,picture', 'and each guest these');
 select is((select (d ->> 'marks_until')::timestamptz - (d #>> '{event,ends_at}')::timestamptz from pg_temp.door(4) d), interval '24 hours', 'they can be marked until 24 hours after the end');
 select is(pg_temp.list(4), 'Person13 Example -, Person14 Example -, Person15 Example -, Person16 Example -, Person17 Example -, Person18 Example -', 'nobody is in: by name');
-insert into public.event_rsvps (event_id, user_id, status) values (pg_temp.id('e', 1), pg_temp.uid(2), 'cancelled'), (pg_temp.id('e', 1), pg_temp.uid(8), 'waitlist'), (pg_temp.id('e', 1), pg_temp.uid(1), 'going');
+insert into public.event_rsvps (event_id, user_id, status, queued_at) values (pg_temp.id('e', 1), pg_temp.uid(2), 'cancelled', null), (pg_temp.id('e', 1), pg_temp.uid(8), 'waitlist', now()), (pg_temp.id('e', 1), pg_temp.uid(1), 'going', null);
 select is(pg_temp.door(4) ->> 'guests', '6', 'who gave up, waits or may not come is not expected');
 select pg_temp.scan(4, pg_temp.code(16), 1);
 update public.event_attendance set created_at = now() - interval '10 minutes' where user_id = pg_temp.uid(16);
@@ -77,9 +77,9 @@ select is(pg_temp.people() || ' ' || pg_temp.mark(4, (select free from k), true)
 select pg_temp.at_door('-3 hours', '-1 hour');
 select is(pg_temp.people() || ' ' || pg_temp.mark(4, pg_temp.key(4, 'Person15 Example'), true), '6 hand 4 of 6', 'after the end guests are marked still');
 create temporary table old as select pg_temp.key(4, 'Person17 Example') as key;
-select pg_temp.at_door('-26 hours', '-23 hours 59 minutes');
+select pg_temp.at_door('-26 hours', '-23 hours -59 minutes');
 select is(pg_temp.people() || ' ' || pg_temp.mark(4, (select key from old), true), '6 hand 5 of 6', 'until 24 hours after it');
-select pg_temp.at_door('-26 hours', '-24 hours 1 second');
+select pg_temp.at_door('-26 hours', '-24 hours -1 second');
 select is(pg_temp.people() || ' ' || pg_temp.mark(4, (select key from old), false), '0 CF252 marks_closed', 'then the names are gone and the number is final');
 select is((select (d ->> 'here') || ' of ' || (d ->> 'guests') from pg_temp.door(4) d), '5 of 6', 'which stays');
 select pg_temp.at_door('-1 hour', '1 hour');

@@ -6,7 +6,6 @@ select * from no_plan();
 \ir door_world.inc
 -- 7 was blocked by 4. 13 blocks 4 as well. 5 has nothing with either. Both have a picture.
 insert into private.person_blocks (user_id, blocked_user_id) values (pg_temp.uid(13), pg_temp.uid(4));
-update private.verification_tries t set picture_path = t.user_id || '/' || t.id || '/picture' where t.user_id in (pg_temp.uid(7), pg_temp.uid(13), pg_temp.uid(14));
 create function pg_temp.tells(answer text, n integer) returns boolean language sql as $$
   select answer ~* (split_part(pg_temp.name(n), ' ', 1) || '|' || pg_temp.uid(n) || '|' || (select id from private.verification_tries where user_id = pg_temp.uid(n)))
 $$;
@@ -17,7 +16,7 @@ grant select on c to authenticated;
 -- The list before.
 create temporary table before as select n, pg_temp.door(n) as d from unnest(array[4, 5]) n;
 select is((select string_agg(concat_ws(' ', coalesce(p ->> 'name', 'no name'), case when p ->> 'picture' is null then 'no picture' end), ', ' order by o) from before, jsonb_array_elements(d -> 'people') with ordinality x(p, o) where n = 4),
-  'Person14 Example, Person15 Example no picture, Person16 Example no picture, Person17 Example no picture, Person18 Example no picture, no name no picture, no name no picture',
+  'Person14 Example, Person15 Example, Person16 Example, Person17 Example, Person18 Example, no name no picture, no name no picture',
   'in the list the two are the last, with nothing to tell them apart');
 select ok((select not pg_temp.tells(d::text, 7) and not pg_temp.tells(d::text, 13) from before where n = 4), 'no name, no id and no path of theirs is in it');
 select ok((select pg_temp.tells(d::text, 7) and pg_temp.tells(d::text, 13) from before where n = 5), 'the other host reads both, with their pictures');
@@ -52,6 +51,9 @@ select is((select p ->> 'name' || coalesce(p ->> 'picture', ' no picture') from 
 
 -- What the payments of an event say of them.
 select is(pg_temp.price(), 'set', 'the event gets a price');
+-- A place without a payment, as an older server could leave one.
+delete from private.payments where user_id = pg_temp.uid(7);
+update public.event_rsvps set status = 'going' where user_id = pg_temp.uid(7);
 select pg_temp.scan(5, (select code from c where n = 7), 200);
 select is((select w - array['at'] from jsonb_array_elements(pg_temp.as_person(4, format('select public.event_payments(%L)', pg_temp.id('e', 1)))::jsonb -> 'walk_ins') w), '{"name": "Guest with a ticket", "picture": null, "checked_in": true}',
   'who came without a proof has no name there either');

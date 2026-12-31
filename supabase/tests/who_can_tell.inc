@@ -169,7 +169,7 @@ select n, r.why from (values
 -- What differs each time it is asked, with nothing having happened. All of it is the caller's own, just made.
 create temporary table by_chance (place text primary key);
 insert into by_chance
-select p from unnest(array['create_challenge', 'make_counter_code.code', 'owner_report_review.id', 'propose_event.event_ids', 'register_counter_device.counter_device_id',
+select p from unnest(array['create_challenge', 'event_door.now', 'make_counter_code.code', 'open_ticket.code', 'open_ticket.now', 'owner_report_review.id', 'propose_event.event_ids', 'register_counter_device.counter_device_id',
   'register_counter_device.counter_secret', 'send_chat_message.at', 'send_chat_message.id', 'start_community_picture.path', 'submit_community_request.id',
   'team_open_chat_report.opened.at', 'my_friend_code.code', 'my_friend_code.link', 'post_announcement.id', 'post_review.id', 'register_device.device_id', 'register_device.totp_secret',
   'register_device_on_sign_in.device_id', 'register_device_on_sign_in.totp_secret', 'report_chat_message.id', 'report_community.id', 'report_event.id', 'report_from_hangout.id',

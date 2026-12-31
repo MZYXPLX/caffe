@@ -24,8 +24,9 @@ select is((select string_agg(k.attname || ' ' || format_type(k.atttypid, null), 
 select is((select count(*) from private.event_tickets x, t where x.code_hash = extensions.digest(t.j ->> 'code', 'sha256') and x.user_id = pg_temp.uid(13)), 1::bigint, 'and it is the hash of this one');
 select ok((select x.expires_at - clock_timestamp() between interval '130 seconds' and interval '140 seconds' from private.event_tickets x where x.user_id = pg_temp.uid(13)),
   'it works for two minutes, and twenty seconds more while the phone fetches the next one');
-select is((select count(*) from unnest(array['anon', 'authenticated', 'service_role']) r, unnest(array['select', 'insert', 'update', 'delete']) w, unnest(array['private.event_tickets', 'private.door_secret']) x
-            where has_table_privilege(r, x, w)), 0::bigint, 'nobody reads or writes the codes or the secret of the keys');
+select is((select count(*) from unnest(array['anon', 'authenticated', 'service_role']) r, unnest(array['select', 'insert', 'update', 'delete']) w
+            where has_table_privilege(r, 'private.event_tickets', w)), 0::bigint, 'nobody reads or writes them');
+select is((select count(*) from vault.secrets s where s.name = 'event_door_key' and s.secret <> ''), 1::bigint, 'the secret of the keys in a host''s list is in the vault');
 
 -- Two phones of one person.
 select isnt(pg_temp.code(13), (select j ->> 'code' from t), 'every call has a new code');
@@ -47,8 +48,8 @@ select is(pg_temp.refused(13, 99), 'P0002 not_found', 'no such event');
 insert into public.event_rsvps (event_id, user_id, status) values (pg_temp.id('e', 1), pg_temp.uid(1), 'going');
 select is(pg_temp.refused(1), 'CF164 verify', 'not verified, with a place from before');
 delete from public.event_rsvps where user_id = pg_temp.uid(1);
-insert into public.event_rsvps (event_id, user_id, status) values
-  (pg_temp.id('e', 1), pg_temp.uid(2), 'cancelled'), (pg_temp.id('e', 1), pg_temp.uid(8), 'pending'), (pg_temp.id('e', 1), pg_temp.uid(19), 'waitlist'), (pg_temp.id('e', 1), pg_temp.uid(20), 'declined');
+insert into public.event_rsvps (event_id, user_id, status, queued_at) values
+  (pg_temp.id('e', 1), pg_temp.uid(2), 'cancelled', null), (pg_temp.id('e', 1), pg_temp.uid(8), 'pending', null), (pg_temp.id('e', 1), pg_temp.uid(19), 'waitlist', now()), (pg_temp.id('e', 1), pg_temp.uid(20), 'declined', null);
 select is((select string_agg(pg_temp.refused(n), ', ') from unnest(array[2, 8, 19, 20]) n), 'CF250 no_ticket, CF250 no_ticket, CF250 no_ticket, CF250 no_ticket',
   'gave it up, asks to come, waits or was declined');
 select pg_temp.event(3, 1, 1, 'Women read', now() - interval '1 hour', now() + interval '1 hour', 'women');
