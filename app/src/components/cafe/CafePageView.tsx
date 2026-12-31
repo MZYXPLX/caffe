@@ -36,7 +36,16 @@ import { HereLine } from './BeingHere';
 import { CafeHero, cafeHeroHeight } from './CafeHero';
 import { ReviewBlock } from './ReviewBlock';
 import { WalkIns, walkInsOf } from './WalkIns';
-import { AskForCard, CafeButtons, CafeChip, CardHere, DetailLine, RatingLine } from './parts';
+import {
+  AskForCard,
+  asksForLocation,
+  CafeButtons,
+  CafeChip,
+  CardHere,
+  DetailLine,
+  LocationLine,
+  RatingLine,
+} from './parts';
 import type { CafeActions } from './useCafeActions';
 
 /** A photo's box, as board 8.6 draws it. */
@@ -55,6 +64,12 @@ export type CafePageActions = {
   onIsYours: (() => void) | null;
 };
 
+/**
+ * On a phone this short, with large text, all that stands still at the foot would leave a strip of the page:
+ * only the two buttons stay there.
+ */
+const ROOMY_HEIGHT = 700;
+
 export function CafePageView({
   page,
   cafeActions,
@@ -62,6 +77,7 @@ export function CafePageView({
   here,
   onCheckIn,
   startAt,
+  saved,
   ...actions
 }: {
   page: CafePage;
@@ -73,9 +89,13 @@ export function CafePageView({
   onCheckIn: () => void;
   /** Opens with Rating and rank in view: a tap on the rating on the sheet. */
   startAt?: 'rating';
+  /** "No internet", for a page with no room for it at its foot: it comes first on the page then. */
+  saved?: ReactNode;
 } & CafePageActions) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const large = useLargeText();
+  const crowded = large && height < ROOMY_HEIGHT;
   const gutter = screenGutter(width);
   const { cafe, clock, position, details } = page;
   const near = at.mine !== null || isHere(position, cafe);
@@ -120,6 +140,7 @@ export function CafePageView({
         </View>
 
         <View style={[styles.about, pad]}>
+          {crowded ? saved : null}
           <View style={styles.nameRow}>
             <Heading level="cafeName" style={styles.shrink}>
               {cafe.name}
@@ -131,6 +152,9 @@ export function CafePageView({
           {details.description ? <Text color="textMuted">{details.description}</Text> : null}
           <View style={styles.lines}>
             <DetailLine icon={MapPin} iconColor="text" text={address} testID="cafe-address" />
+            {crowded && asksForLocation(position, at.mine !== null) ? (
+              <LocationLine onTurnOn={actions.onTurnOnLocation} />
+            ) : null}
             <DetailLine icon={Clock} text={todayText(cafe)} testID="cafe-today" />
           </View>
           {actions.onCall ? (
@@ -210,7 +234,7 @@ export function CafePageView({
                   variant="small"
                   color={row.today ? 'text' : 'textMuted'}
                   tabular
-                  style={styles.weekHours}
+                  style={[styles.weekHours, large ? styles.weekHoursLarge : null]}
                 >
                   {cafe.hoursConfirmed === false ? `${row.hours} · ${NOT_CONFIRMED}` : row.hours}
                 </Text>
@@ -242,6 +266,7 @@ export function CafePageView({
           here={here}
           onCheckIn={onCheckIn}
           onTurnOnLocation={actions.onTurnOnLocation}
+          asks={!crowded}
         />
       </View>
       {here.sheets}
@@ -477,8 +502,10 @@ export const styles = StyleSheet.create({
   photos: {
     gap: space[3],
   },
+  // As tall as the board draws it, and taller where large text needs it.
   photo: {
-    height: PHOTO.height,
+    minHeight: PHOTO.height,
+    paddingVertical: space[3],
     paddingHorizontal: space[4],
     alignItems: 'center',
     justifyContent: 'center',
@@ -528,6 +555,10 @@ export const styles = StyleSheet.create({
   weekHours: {
     flexShrink: 1,
     textAlign: 'right',
+  },
+  // Under the days, where the two do not fit side by side.
+  weekHoursLarge: {
+    textAlign: 'left',
   },
   divider: {
     borderBottomWidth: borderWidth.hairline,

@@ -11,8 +11,25 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useRouter, type Href } from 'expo-router';
-import { useEffect, useMemo, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -28,10 +45,12 @@ import {
   goingText,
   knownPunches,
   rewardReady,
+  statusText,
   timeOfDay,
   walkText,
   type Tone,
 } from '../../lib/map/cafes';
+import { BOX_CLOSE, BOX_USUAL, fitBox, WHOLE, type BoxFit, type BoxPart } from '../../lib/map/boxFit';
 import { FRONT_HIGHEST, FRONT_HIGHEST_LARGE, FRONT_OVER_SHEET } from '../../lib/map/scroll';
 import {
   borderWidth,
@@ -99,11 +118,19 @@ const TONE: Record<Tone, 'pink' | 'cyan' | 'white'> = {
 
 export function MapCard(props: MapCardProps) {
   const { content, maxHeight, onLayout } = props;
+  const large = useLargeText();
+  const { tall, measure } = useHeights();
+  // A box that may be this tall holds a café's lines at their most, so there they are not measured.
+  const roomy = maxHeight >= (large ? CAFE_CARD_LARGE : CAFE_CARD);
+  const fit =
+    content.kind === 'cafe' && !roomy
+      ? fitBox(cafeParts(content, large, tall), maxHeight - ABOVE)
+      : WHOLE;
   const events =
     content.kind === 'event' || content.kind === 'events' || content.kind === 'noEvents';
   const label = content.kind === 'cafe' ? 'Café in focus' : events ? 'Events' : 'Nothing to show';
   // With large text the card scrolls instead (5.11).
-  const tight = !useLargeText() && content.kind === 'event' && maxHeight < EVENT_CARD;
+  const tight = !large && content.kind === 'event' && maxHeight < EVENT_CARD;
   return (
     <View
       testID="map-card"
@@ -111,18 +138,77 @@ export function MapCard(props: MapCardProps) {
       style={[styles.card, { maxHeight }]}
       onLayout={onLayout}
     >
-      <View style={[styles.handle, events ? null : styles.handleGap]} />
-      <ScrollView
-        bounces={false}
-        contentContainerStyle={[
+      <View
+        style={[styles.handle, events ? null : fit.close ? styles.handleClose : styles.handleGap]}
+      />
+      <MoreBelow
+        style={[
           styles.content,
           events ? styles.eventsGap : null,
           tight ? styles.tight : null,
+          fit.close ? styles.contentClose : null,
         ]}
       >
-        <Body {...props} tight={tight} />
-      </ScrollView>
+        <Body {...props} tight={tight} fit={fit} measure={roomy ? null : measure} />
+      </MoreBelow>
     </View>
+  );
+}
+
+/** How tall each line of the café's box is, by its words, as the phone draws them. */
+type Heights = Readonly<Record<string, number>>;
+type Measure = (key: string) => (event: LayoutChangeEvent) => void;
+
+function useHeights(): { tall: Heights; measure: Measure } {
+  const { fontScale, width } = useWindowDimensions();
+  // Another text size makes other lines of the same words.
+  const at = `${fontScale} ${width}`;
+  const [known, setKnown] = useState<{ at: string; tall: Heights }>({ at, tall: {} });
+  const measure = useCallback(
+    (key: string) => (event: LayoutChangeEvent) => {
+      const { height } = event.nativeEvent.layout;
+      setKnown((was) => {
+        const tall = was.at === at ? was.tall : {};
+        return was.at === at && tall[key] === height ? was : { at, tall: { ...tall, [key]: height } };
+      });
+    },
+    [at],
+  );
+  return { tall: known.at === at ? known.tall : {}, measure };
+}
+
+/**
+ * What the box holds scrolls where it is taller than the box. An event's lines can end right where the box
+ * does, with its button still to come, so the bar at the side stays: it is the sign that there is more.
+ */
+function MoreBelow({ style, children }: { style: StyleProp<ViewStyle>; children: ReactNode }) {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const room = useRef(0);
+  const words = useRef(0);
+  const [more, setMore] = useState(false);
+  const look = () => setMore(words.current > room.current + 1);
+  useEffect(() => {
+    if (more) scroll.current?.flashScrollIndicators?.();
+  }, [more]);
+  return (
+    <ScrollView
+      ref={scroll}
+      bounces={false}
+      persistentScrollbar={more}
+      showsVerticalScrollIndicator={more}
+      indicatorStyle="white"
+      onLayout={(event) => {
+        room.current = event.nativeEvent.layout.height;
+        look();
+      }}
+      onContentSizeChange={(_, height) => {
+        words.current = height;
+        look();
+      }}
+      contentContainerStyle={style}
+    >
+      {children}
+    </ScrollView>
   );
 }
 
@@ -136,10 +222,21 @@ function Body({
   onCommunities,
   onNoCards,
   tight,
-}: MapCardProps & { tight: boolean }) {
+  fit,
+  measure,
+}: MapCardProps & { tight: boolean; fit: BoxFit; measure: Measure | null }) {
   switch (content.kind) {
     case 'cafe':
-      return <CafeInFocus {...content} onCafe={onCafe} onCafePage={onCafePage} onStep={onStep} />;
+      return (
+        <CafeInFocus
+          {...content}
+          fit={fit}
+          measure={measure}
+          onCafe={onCafe}
+          onCafePage={onCafePage}
+          onStep={onStep}
+        />
+      );
     case 'nothingOpen':
       return (
         <Notice
@@ -196,6 +293,46 @@ const STEP_ACTIONS = [
   { name: 'previous', label: 'Previous café' },
 ];
 
+/** The keys of the parts that have no words of their own to be known by. */
+const nameKey = (cafe: MapCafe) => `name ${cafe.name}`;
+const hereKey = (at: AtCafe) => `here ${spokenHere(at)}`;
+const rowKey = (note: string) => `row ${note}`;
+const cupsKey = (note: string) => `cups ${note}`;
+
+/**
+ * The lines of the café's box and how much each matters where they do not all fit: who is there and how close
+ * the reward is, then its hours, then its walk, which is on the button of its sheet too.
+ */
+function cafeParts(
+  { cafe, now, place, count, at }: Extract<CardContent, { kind: 'cafe' }>,
+  large: boolean,
+  tall: Heights,
+): BoxPart[] {
+  const meta = focusMeta(cafe, now, place, count, large, at.mine !== null);
+  const hours = statusText(cafe, now);
+  const note = focusNote(cafe);
+  const offer = large ? null : focusOffer(cafe);
+  const part = (key: string, rank: number): BoxPart => ({ key, tall: tall[key], rank });
+  const parts = [part(nameKey(cafe), 0)];
+  if (at.mine || at.friends.length > 0) parts.push(part(hereKey(at), 1));
+  for (const words of meta) parts.push(part(words, words.includes(hours) ? 3 : 4));
+  if (note) {
+    parts.push(part(note.text, note.tone === 'white' ? 5 : 2));
+    if (hasCups(cafe)) {
+      // In one row with the words, or over them where they need its width.
+      const row = tall[rowKey(note.text)];
+      const words = tall[note.text];
+      const cups = row === undefined || words === undefined ? undefined : row - words;
+      parts.push({ key: cupsKey(note.text), tall: cups, rank: 6, inRow: true });
+    }
+  }
+  if (offer) parts.push(part(offer, 7));
+  return parts;
+}
+
+const hasCups = (cafe: MapCafe): cafe is MapCafe & { punches: number; slots: number } =>
+  knownPunches(cafe) !== null && cafe.slots !== null && !rewardReady(cafe);
+
 /**
  * The café in focus: its name, its walk, hours and place in the order, its line in its colour, and what
  * its punch card gives while the person has none (5.14). With large text it leaves out its place in the
@@ -207,6 +344,8 @@ function CafeInFocus({
   place,
   count,
   at,
+  fit,
+  measure,
   onCafe: onSheet,
   onCafePage,
   onStep,
@@ -217,6 +356,9 @@ function CafeInFocus({
   count: number;
   /** Who is there: a line of its own under the name (5.16, 9.10). */
   at: AtCafe;
+  /** On a very small phone: what it leaves out, and how each line tells how tall it is. */
+  fit: BoxFit;
+  measure: Measure | null;
   onCafe: () => void;
   onCafePage: () => void;
   onStep: (by: 1 | -1) => void;
@@ -239,7 +381,8 @@ function CafeInFocus({
   ]
     .filter(Boolean)
     .join(', ');
-  const punches = knownPunches(cafe);
+  const shows = (key: string) => !fit.out.has(key);
+  const cups = note && hasCups(cafe) && shows(cupsKey(note.text)) ? cafe : null;
   // The config is made once: Gesture Handler re-sends it to the phone whenever it changes, and
   // the card re-renders with each café that comes into focus.
   const page = useRef(onCafePage);
@@ -275,38 +418,64 @@ function CafeInFocus({
           else onCafe();
         }}
         onPress={onCafe}
-        style={styles.cafe}
+        style={[styles.cafe, fit.close ? styles.cafeClose : null]}
       >
-        <View style={styles.nameRow}>
+        <View style={styles.nameRow} onLayout={measure?.(nameKey(cafe))}>
           <Heading level="cafeName" style={styles.shrink} numberOfLines={2}>
             {cafe.name}
           </Heading>
           {large ? null : <Icon icon={ChevronUp} />}
         </View>
-        <HereNote at={at} />
-        {meta.map((words) => (
-          <Text key={words} variant="small" color="textMuted" tabular>
+        {(at.mine || at.friends.length > 0) && shows(hereKey(at)) ? (
+          <View
+            style={[styles.cafe, fit.close ? styles.cafeClose : null]}
+            onLayout={measure?.(hereKey(at))}
+          >
+            <HereNote at={at} />
+          </View>
+        ) : null}
+        {meta.filter(shows).map((words) => (
+          <Text
+            key={words}
+            variant="small"
+            color="textMuted"
+            tabular
+            onLayout={measure?.(words)}
+          >
             {words}
           </Text>
         ))}
-        {note ? (
-          <View style={styles.noteRow}>
-            {punches !== null && cafe.slots !== null && !rewardReady(cafe) ? (
-              <Cups punches={punches} slots={cafe.slots} />
-            ) : null}
+        {note && shows(note.text) ? (
+          <View style={styles.noteRow} onLayout={cups ? measure?.(rowKey(note.text)) : undefined}>
+            {cups ? <Cups punches={cups.punches} slots={cups.slots} /> : null}
             {/* Where they are, the line that says so is the strong one (9.10, 21.29). */}
             {at.mine && note.tone === 'white' ? (
-              <Text variant="small" color="textMuted" tabular>
+              <Text
+                variant="small"
+                color="textMuted"
+                tabular
+                onLayout={measure?.(note.text)}
+              >
                 {note.text}
               </Text>
             ) : (
-              <Text variant="label" weight="semibold" color={TONE[note.tone]} tabular>
+              <Text
+                variant="label"
+                weight="semibold"
+                color={TONE[note.tone]}
+                tabular
+                onLayout={measure?.(note.text)}
+              >
                 {note.text}
               </Text>
             )}
           </View>
         ) : null}
-        {offer && !large ? <Text variant="small">{offer}</Text> : null}
+        {offer && !large && shows(offer) ? (
+          <Text variant="small" onLayout={measure?.(offer)}>
+            {offer}
+          </Text>
+        ) : null}
       </Pressable>
     </GestureDetector>
   );
@@ -616,12 +785,18 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.line,
   },
   handleGap: {
-    marginBottom: space[2],
+    marginBottom: BOX_USUAL.top,
+  },
+  handleClose: {
+    marginBottom: BOX_CLOSE.top,
   },
   // The room under the words scrolls with them: a box at its tallest cuts nothing that would fit.
   content: {
-    gap: 6,
-    paddingBottom: 18,
+    gap: BOX_USUAL.gap,
+    paddingBottom: BOX_USUAL.bottom,
+  },
+  contentClose: {
+    paddingBottom: BOX_CLOSE.bottom,
   },
   eventsGap: {
     gap: space[3],
@@ -633,7 +808,10 @@ export const styles = StyleSheet.create({
     paddingBottom: 14,
   },
   cafe: {
-    gap: 6,
+    gap: BOX_USUAL.gap,
+  },
+  cafeClose: {
+    gap: BOX_CLOSE.gap,
   },
   noteRow: {
     flexDirection: 'row',
@@ -714,6 +892,13 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.text,
   },
 });
+
+/** Over what the box holds: its padding and its handle. */
+const ABOVE = 10 + sheet.handleHeight;
+
+/** The most a café's box needs: its name on two lines and somebody there, at normal text and with large. */
+const CAFE_CARD = 260;
+const CAFE_CARD_LARGE = 440;
 
 /** What an event's card needs as board 5.6 draws it, with a title of two lines or a place of your own. */
 const EVENT_CARD = 236;

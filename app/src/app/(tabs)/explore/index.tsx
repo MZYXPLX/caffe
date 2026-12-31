@@ -563,6 +563,8 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             arriving={waited}
             banner={bannerUp ? bannerEnd : 0}
             buttons={buttonsTop}
+            // Behind a sheet nobody could read which way to swipe.
+            hints={!sheetUp && !listUp}
             onFocus={focused}
             onOpen={openCafe}
             onMark={openMark}

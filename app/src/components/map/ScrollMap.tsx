@@ -168,6 +168,8 @@ export type ScrollMapProps = {
   banner?: number;
   /** The top of the two buttons on the map, whose names slide clear of them. -1: no buttons. */
   buttons?: number;
+  /** Whether a swipe the wrong way says which way to go: not while something stands over the map. */
+  hints?: boolean;
   /** The café in focus changed, or there is none. */
   onFocus: (id: string | null) => void;
   /** The café in focus was tapped. */
@@ -307,6 +309,7 @@ export const ScrollMap = memo(
       arriving = false,
       banner = 0,
       buttons = NONE,
+      hints = true,
       onFocus,
       onOpen,
       onMark,
@@ -719,7 +722,7 @@ export const ScrollMap = memo(
           </View>
         </GestureDetector>
 
-        {hint ? <Hint reduceMotion={reduceMotion} under={buttons} /> : null}
+        {hint && hints ? <Hint reduceMotion={reduceMotion} under={buttons} width={width} /> : null}
 
         {line.length > 1 ? (
           <>
@@ -1472,7 +1475,15 @@ function Rise({
  * "Swipe down for cafés further away", near the top of the map, after swiping the wrong way. Under the
  * two buttons, which it would run into beside them.
  */
-function Hint({ reduceMotion, under }: { reduceMotion: boolean; under: number }) {
+function Hint({
+  reduceMotion,
+  under,
+  width,
+}: {
+  reduceMotion: boolean;
+  under: number;
+  width: number;
+}) {
   const shown = useSharedValue(0);
   useEffect(() => {
     shown.set(reduceMotion ? fadeTo(1) : timeTo(1, duration.standard, easing.out));
@@ -1483,10 +1494,19 @@ function Hint({ reduceMotion, under }: { reduceMotion: boolean; under: number })
       testID="map-hint"
       pointerEvents="none"
       accessibilityLiveRegion="polite"
-      style={[styles.hint, under >= 0 ? { top: under + BUTTONS_TALL + space[1] } : null, style]}
+      style={[
+        styles.hint,
+        { maxWidth: width - 2 * space[4] },
+        under >= 0 ? { top: under + BUTTONS_TALL + space[1] } : null,
+        style,
+      ]}
     >
       <Icon icon={ArrowDown} size="detail" />
-      <Text variant="small" maxFontSizeMultiplier={explore.maxLabelScale}>
+      <Text
+        variant="small"
+        maxFontSizeMultiplier={explore.maxLabelScale}
+        style={styles.hintWords}
+      >
         Swipe down for cafés further away
       </Text>
     </Animated.View>
@@ -1580,6 +1600,9 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     borderRadius: radii.button,
     backgroundColor: colors.surfaceInner,
+  },
+  hintWords: {
+    flexShrink: 1,
   },
   // Nothing is drawn in it. Not `opacity: 0`: Android's screen reader leaves such a view out.
   unseen: {

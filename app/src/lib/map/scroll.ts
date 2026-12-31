@@ -109,7 +109,7 @@ export const MARK = 32;
 /** The marks' top stands this far above the ground, over the name and their stem. */
 export const MARKS_ABOVE = LABEL_TOP + STEM + MARK;
 /** Marks closer than this to the top of the map give way, and go beside the name over this many px. */
-const MARKS_ROOM = 4;
+const MARKS_ROOM = 8;
 const BESIDE_OVER = 24;
 /** They are all the way across by this much of it, and only then drop to the name's level. */
 const ACROSS_BY = 0.25;
