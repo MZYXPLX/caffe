@@ -22,6 +22,8 @@ export type Ticket =
       event: KnownEvent;
       /** From when the host can scan it. */
       opensAt: string;
+      /** The server's clock when the code came: the phone's may be wrong. */
+      serverNow?: string;
       /** From the phone, without internet: it may be too old to scan. */
       saved?: boolean;
     }

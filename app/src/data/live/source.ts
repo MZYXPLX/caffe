@@ -37,6 +37,7 @@ import { liveRoleLinks } from './roleLinks';
 import { homeChallengeOf, liveChallenges, withChallenges } from './challenges';
 import { liveChats } from './chats';
 import { liveCommunities } from './communities';
+import { liveDoor, ticketSignal } from './door';
 import { homeAnswer, refusal } from './eventLife';
 import { liveExplore } from './explore';
 import { cardIn, liveSaved, savedFor } from './keptCopies';
@@ -577,7 +578,16 @@ async function liveCardCheckIn(cafeId: string): Promise<Cafe | null> {
   );
 }
 
-const chats = liveChats({ client, configured, signedInUser });
+const chats = liveChats({
+  client,
+  configured,
+  signedInUser,
+  onTicket(eventId) {
+    ticketSignal(eventId);
+    // The event's page and Home say whether the person is in, too.
+    changed();
+  },
+});
 
 export const liveSource: DataSource = {
   ...emptySource,
@@ -600,6 +610,7 @@ export const liveSource: DataSource = {
   }),
   roleLinks: liveRoleLinks({ client, changed }),
   communities: liveCommunities({ client, signedInUser, rows, position, changed }),
+  door: liveDoor({ client, signedInUser, changed }),
   people: livePeople({ client, signedInUser, peopleChanged }),
   verification: liveVerification({ client, signedInUser, changed, verificationChanged }),
   friends: liveFriends({ client, signedInUser, peopleChanged, changed }),

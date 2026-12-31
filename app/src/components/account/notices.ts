@@ -84,6 +84,9 @@ export function noticeHref(target: NoticeTarget): string | null {
     case 'organiser':
       return `/organiser/${id(target.communityId)}`;
     case 'organiserEvent':
+    // The scanner and the list by hand open from the event's own page.
+    case 'scanTickets':
+    case 'markGuests':
       return `/organiser/${id(target.communityId)}/event/${id(target.eventId)}`;
     case 'joinRequests':
       return `/organiser/${id(target.communityId)}/event/${id(target.eventId)}/requests`;

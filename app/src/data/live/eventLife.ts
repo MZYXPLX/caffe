@@ -59,6 +59,7 @@ const REFUSALS: Record<string, string> = {
   CF195: 'no_hold',
   CF198: 'too_many_held',
   CF225: 'host',
+  CF253: 'scanned',
 };
 
 /** The codes a refusal of ours comes with; any other failure did not get there. */
@@ -112,7 +113,7 @@ export const perkOf = (perk: string | null | undefined): EventPerk =>
   perk === 'double_punch' ? perk : 'none';
 
 /**
- * An event as community_events, event_page, my_events and event_check_in give it
+ * An event as community_events, event_page, my_events and the tickets give it
  * (docs/contracts/events-access.md). For a person who is not verified `verify` is true and only the
  * first block is there: never where it is, and the day without a time.
  */
