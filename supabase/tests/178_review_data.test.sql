@@ -22,6 +22,9 @@ $$;
 select pg_temp.account('17800000-0000-4000-8000-000000000001', 'reviewer@example.com');
 select pg_temp.account('17800000-0000-4000-8000-000000000002', 'second@example.com');
 
+-- The PIN is typed in the console and is not in the file.
+select set_config('review.pin', '1780', true);
+
 \o /dev/null
 \ir review_load.inc
 \o
@@ -68,7 +71,7 @@ $$;
 -- The main counts ---------------------------------------------------------------------------------
 
 select results_eq($$ select area, count(*) from public.cafes where status = 'live' group by 1 order by 1 $$,
-  $$ values ('DHA Phase 5', 6::bigint), ('Gulberg III', 6::bigint) $$, 'twelve cafés in two neighbourhoods');
+  $$ values ('DHA Phase 5', 7::bigint), ('Gulberg III', 7::bigint) $$, 'fourteen cafés in two neighbourhoods');
 select is((select count(*) from (select cafe_id from public.reviews group by 1 having count(*) >= 5) x), 9::bigint,
   'nine are ranked, three are new');
 select is((select count(*) from public.communities), 3::bigint, 'three communities');
@@ -76,6 +79,7 @@ select ok((select count(distinct (starts_at at time zone 'Asia/Karachi')::date) 
             where status = 'confirmed' and starts_at > now()) >= 28, 'an event on every evening for four weeks');
 select ok((select count(*) from public.events where status = 'confirmed' and starts_at > now()
              and starts_at < now() + interval '26 hours') >= 2, 'two events tonight');
+select is((select count(*) from public.events where status = 'confirmed' and now() between starts_at and ends_at), 2::bigint, 'two are on now');
 select is((select count(*) from private.event_terms where current), 1::bigint, 'one event with a price');
 select is((select count(*) from public.events where audience = 'women'), 1::bigint, 'one for women only');
 select is((select count(*) filter (where r.status = 'going') || ' going, ' || count(*) filter (where r.status = 'waitlist')
@@ -101,7 +105,8 @@ select is((select count(*) from private.hangouts h join private.hangout_people p
             where h.starter_id = pg_temp.me() and p.state = 'asked'), 2::bigint, 'their hangout has two requests');
 select is((select count(*) from private.hangout_people where user_id = pg_temp.me() and state = 'accepted'), 1::bigint,
   'and they are in another');
-select is((select count(*) from private.hangouts), 3::bigint, 'with one to ask for');
+select is((select count(*) from private.hangouts), 4::bigint, 'with two to ask for');
+select is((select count(*) from private.hangouts h where private.hangout_is_now(h)), 1::bigint, 'one of them is on now');
 
 -- Totals equal ledgers -----------------------------------------------------------------------------
 
@@ -114,23 +119,24 @@ select is_empty($$
     full join public.season_totals t using (user_id, season_id) where t.xp is distinct from l.n::int $$,
   'every season total equals its ledger');
 
--- No team, owner or barista ------------------------------------------------------------------------
+-- No team, and an owner of one café ---------------------------------------------------------------------
 
 select is((select test_logins from private.sign_in_settings), 'customer', 'the door is closed again');
-select is((select count(*) from public.admins) + (select count(*) from private.verification_reviewers)
-  + (select count(*) from public.cafe_staff f join auth.users a on a.id = f.user_id
-      where a.raw_app_meta_data ->> 'provider' <> 'invented'), 0::bigint,
-  'no team, no reviewer of videos, no account linked to a café');
+select is((select count(*) from public.admins) + (select count(*) from private.verification_reviewers), 0::bigint,
+  'no team, no reviewer of videos');
+select results_eq($$ select c.name, f.role::text from public.cafe_staff f join auth.users a on a.id = f.user_id
+    join public.cafes c on c.id = f.cafe_id where a.raw_app_meta_data ->> 'provider' <> 'invented' $$,
+  $$ values ('Ferrow', 'owner') $$, 'the reviewer owns one café, where they hold no card');
 select throws_ok(
   $$ update public.cafe_staff set user_id = pg_temp.me() where role = 'owner'
        and cafe_id = private.sample_uuid('review/cafe/1') $$,
-  'CF101', null, 'and the test login cannot be made an owner');
+  'CF101', null, 'and the test login cannot be made an owner of another');
 
 select set_config('t.cafe', private.sample_uuid('review/cafe/1')::text, true),
        set_config('t.event', (select id::text from public.events where status = 'confirmed' limit 1), true);
 select is(pg_temp.ask('select public.is_admin()'), 'false', 'not on the team');
-select is(pg_temp.ask('select count(*) from public.staff_cafe_ids()'), '0', 'on no café''s staff');
-select is(pg_temp.ask('select count(*) from public.owner_cafes()'), '0', 'owns no café');
+select is(pg_temp.ask('select count(*) from public.staff_cafe_ids()'), '1', 'on the staff of one café');
+select is(pg_temp.ask('select count(*) from public.owner_cafes()'), '1', 'the owner of one');
 select is(pg_temp.ask(q), '42501', q) from (values
   (format('select public.register_counter_device(%L)', current_setting('t.cafe'))),
   (format('select public.make_counter_code(%L)', current_setting('t.cafe'))),
@@ -144,7 +150,7 @@ select is(pg_temp.ask(q), '42501', q) from (values
 
 select set_config('t.counts', pg_temp.counts()::text, true);
 select set_config('t.hangout', (select h.id::text from private.hangouts h
-  where h.starter_id <> pg_temp.me()
+  where h.starter_id <> pg_temp.me() and h.ends_at is null
     and not exists (select 1 from private.hangout_people p where p.hangout_id = h.id and p.user_id = pg_temp.me())), true);
 select pg_temp.ask(format('select public.ask_hangout(%L)', current_setting('t.hangout')));
 select is((select state::text from private.hangout_people
@@ -179,6 +185,7 @@ begin
 end;
 $$;
 
+select is(pg_temp.refused($q$select set_config('review.pin', '', true)$q$), '22023', 'refuses to run without a PIN');
 select is(pg_temp.refused('delete from private.test_database'), '42501', 'refuses a database that is not marked');
 select is(pg_temp.refused($q$select pg_temp.account('17800000-0000-4000-8000-000000000003', 'somebody@example.com',
   'google')$q$), '42501', 'refuses one with other people''s accounts');
