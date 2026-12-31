@@ -19,9 +19,7 @@ export function useFootLine() {
   return {
     measure,
     line:
-      over && little ? (
-        <View pointerEvents="none" style={styles.line} testID="foot-line" />
-      ) : null,
+      over && little ? <View pointerEvents="none" style={styles.line} testID="foot-line" /> : null,
   };
 }
 

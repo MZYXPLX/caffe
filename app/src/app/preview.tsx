@@ -358,7 +358,7 @@ function RealDataControls({ onCheckIn }: { onCheckIn: (cafeId: string) => void }
       </Row>
       <Body small color="textMuted">
         {on
-          ? 'Every screen reads the caffe-dev test server, and sign-in uses it too. What you do is kept there.'
+          ? 'The screens read the caffe-dev test server, and sign-in uses it too. What you do is kept there.'
           : 'The screens read the simulated world. Real data reads the caffe-dev test server instead; the app restarts.'}
       </Body>
       {cafes.map((cafe) => (

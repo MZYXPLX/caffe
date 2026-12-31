@@ -386,6 +386,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
             scrollEnabled={scrolls}
             showsVerticalScrollIndicator={scrolls}
             bounces={false}
+            testID="cafe-sheet-details"
             style={scrolls ? styles.more : null}
             contentContainerStyle={styles.details}
             onLayout={(e) => {
@@ -413,11 +414,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
             )}
 
             {starting ? (
-              <View
-                style={styles.details}
-                onLayout={measurePart('start')}
-                testID="start-details"
-              >
+              <View style={styles.details} onLayout={measurePart('start')} testID="start-details">
                 {form.details}
               </View>
             ) : asking ? (
