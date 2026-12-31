@@ -1,10 +1,11 @@
 // Signing in to the server with Google or Apple, and adding the other one to an account
 // (docs/contracts/sign-in.md). The phone's own sheet where there is one; Apple on Android is a web
-// page that comes back through the app's own link.
+// page that comes back through the app's own link, and so is Google in Expo Go (expoGo.ts).
 import type { Session } from '@supabase/supabase-js';
 import * as WebBrowser from 'expo-web-browser';
 
 import { phoneConnected } from './connection';
+import { EXPO_GO_RETURN_LINK, inExpoGo } from './expoGo';
 import { appleSheet, googleSheet, HAS_APPLE_SHEET, type SheetAnswer } from './nativeSheets';
 import { reasonOf, SignInProblem, type Provider } from './signInProblem';
 import type { TypedSupabaseClient } from './supabase';
@@ -42,19 +43,21 @@ export function withServerWait<T>(work: (answered: () => void) => Promise<T>): P
   }).finally(() => clearTimeout(timer));
 }
 
-/** Opens Apple's page and trades what it brings back for a session. */
-async function appleInBrowser(
+/** Opens the company's page and trades what it brings back for a session. */
+async function inBrowser(
   client: TypedSupabaseClient,
+  provider: Provider,
   start: (options: { redirectTo: string; skipBrowserRedirect: true }) => Promise<{
     data: { url?: string | null } | null;
     error: unknown;
   }>,
   onAnswered?: () => void,
 ): Promise<FreshSession> {
-  const { data, error } = await start({ redirectTo: RETURN_LINK, skipBrowserRedirect: true });
+  const link = inExpoGo() ? EXPO_GO_RETURN_LINK : RETURN_LINK;
+  const { data, error } = await start({ redirectTo: link, skipBrowserRedirect: true });
   if (error) throw error;
   if (!data?.url) throw new SignInProblem('failed');
-  const back = await WebBrowser.openAuthSessionAsync(data.url, RETURN_LINK);
+  const back = await WebBrowser.openAuthSessionAsync(data.url, link);
   if (back.type !== 'success') throw new SignInProblem('cancelled');
   const code = wordOf(back.url, 'code');
   if (!code || wordOf(back.url, 'error')) {
@@ -68,7 +71,7 @@ async function appleInBrowser(
   const traded = await client.auth.exchangeCodeForSession(code);
   if (traded.error) throw traded.error;
   const { session } = traded.data;
-  const token = session.provider_refresh_token;
+  const token = provider === 'apple' ? session.provider_refresh_token : null;
   return { session, apple: token ? { refresh_token: token, client: 'web' } : null };
 }
 
@@ -80,9 +83,10 @@ async function withProvider(
   onAnswered?: () => void,
 ): Promise<FreshSession> {
   if (!phoneConnected()) throw new SignInProblem('network');
-  if (provider === 'apple' && !HAS_APPLE_SHEET) {
-    return appleInBrowser(
+  if (provider === 'apple' ? !HAS_APPLE_SHEET : inExpoGo()) {
+    return inBrowser(
       client,
+      provider,
       (options) =>
         adding
           ? client.auth.linkIdentity({ provider, options })
@@ -109,7 +113,11 @@ async function withProvider(
 /** Everything that goes wrong comes out as a SignInProblem. */
 const plainly = <T>(work: Promise<T>): Promise<T> =>
   work.catch((error: unknown) => {
-    const reason = reasonOf(error);
+    let reason = reasonOf(error);
+    // Apple's sheet names Expo Go in its token there, which the server takes only once it is told to.
+    if (inExpoGo() && /audience/i.test((error as { message?: string } | null)?.message ?? '')) {
+      reason = 'notSetUp';
+    }
     if (reason === 'failed') console.warn('Sign-in failed', error);
     throw new SignInProblem(reason);
   });

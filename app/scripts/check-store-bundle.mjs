@@ -18,6 +18,9 @@ const WORDS = [
   'Opens the preview page',
   'It is only shown on test builds',
   'Not built yet',
+  'needs the real app',
+  'need the real app',
+  'exp://sign-in',
   // The leaderboard, seasons and challenges.
   'Past seasons',
   'Top of the season',

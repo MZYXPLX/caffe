@@ -5,9 +5,14 @@
 const { SWITCHES } = require('../storeBuild');
 
 /** What these answer in production. */
-const CALLS = { getAppEnv: 'prod', firstVersionOn: true, useFirstVersion: true };
+const CALLS = {
+  getAppEnv: 'prod',
+  firstVersionOn: true,
+  useFirstVersion: true,
+  inExpoGo: false,
+};
 /** The files all of them come from, by the end of the import. */
-const HOME = /(?:^|\/)(?:appEnv|firstVersion|leaderboardShown|phoneCodes)$/;
+const HOME = /(?:^|\/)(?:appEnv|expoGo|firstVersion|leaderboardShown|phoneCodes)$/;
 
 /** @returns {import('@babel/core').PluginObj} */
 module.exports = ({ types: t }) => ({
