@@ -37,9 +37,8 @@ describe.each([1, 2])('360 wide, text at %s', (fontScale) => {
   it.each([
     ['9.3 Punch added, one drink', 'check-in-success', 'success-done'],
     ['9.4 The card is full (2 drinks)', 'check-in-success', 'see-reward'],
-    ['12.6 Checked in at an event, one drink', 'check-in-event', 'see-card'],
-    ['12.6 Checked in at an event, no drinks', 'check-in-event', 'back-to-event'],
-    ['12.6 Checked in at an event, as its co-host', 'check-in-event', 'back-to-event'],
+    // The counter is the counter, also while an event is on: the door is the host's.
+    ['9.3 A double punch, one drink', 'check-in-success', 'success-done'],
   ])('%s', async (label, testID, wayOn) => {
     mockPhone.fontScale = fontScale;
     mockParams = (await openBoard(label)).params ?? {};
@@ -57,10 +56,8 @@ describe.each([1, 2])('360 wide, text at %s', (fontScale) => {
       [],
     );
     expect(JSON.stringify(screen.toJSON())).not.toContain(colors.cyan);
-    // Counted all the same, except a co-host's place at their own event with no drink; nothing is sent.
-    if (!label.includes('co-host')) {
-      expect(currentWorld()!.loyalty.xp.length).toBeGreaterThan(before);
-    }
+    // Counted all the same; nothing is sent.
+    expect(currentWorld()!.loyalty.xp.length).toBeGreaterThan(before);
     const kinds = currentWorld()!.inbox.pushes.map((push) => push.kind);
     expect(kinds.filter((kind) => kind === 'challenge' || kind === 'season')).toEqual([]);
   });

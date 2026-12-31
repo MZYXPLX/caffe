@@ -1,8 +1,8 @@
 // The full café page (8.6), opened from the café sheet, a list or a link. Back returns to the map with
 // the café still picked. What its buttons do is in useCafeActions, as on the sheet.
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -66,6 +66,18 @@ export default function CafeScreen() {
   return <CafeLoaded page={loaded.data} loaded={loaded} at={at} then={then} onBack={back} />;
 }
 
+/**
+ * Somebody new may have "Verify it's you" over this page by the time their check-in is made: it stays, and
+ * the map comes after it.
+ */
+function OnceInFront({ go }: { go: () => void }) {
+  const inFront = useIsFocused();
+  useEffect(() => {
+    if (inFront) go();
+  }, [inFront, go]);
+  return null;
+}
+
 function CafeLoaded({
   page,
   loaded,
@@ -95,12 +107,15 @@ function CafeLoaded({
   const { select } = useExploreState();
   const { checkIn } = here;
   /** Checked in: the question about friends is asked over the map, at this café (8.22, then 9.5). */
+  const [toMap, setToMap] = useState(false);
   const onCheckIn = useCallback(async () => {
     const made = await checkIn(cafe);
-    if (made?.share !== null) return;
+    if (made?.share === null) setToMap(true);
+  }, [checkIn, cafe]);
+  const goToMap = useCallback(() => {
     select({ id: cafe.id, show: 'sheet', bring: true });
     router.dismissTo('/explore' as Href);
-  }, [checkIn, cafe, select, router]);
+  }, [cafe.id, select, router]);
 
   // Back from sign-in: what was tapped goes on, once. A check-in only while they are still there.
   const goOn = useRef(then);
@@ -118,6 +133,7 @@ function CafeLoaded({
 
   return (
     <>
+      {toMap ? <OnceInFront go={goToMap} /> : null}
       <CafePageView
         page={page}
         cafeActions={actions}
@@ -147,6 +163,12 @@ function CafeLoaded({
         onEvent={(eventId) =>
           router.push({
             pathname: '/communities/event/[id]',
+            params: { id: eventId },
+          } as unknown as Href)
+        }
+        onTicket={(eventId) =>
+          router.push({
+            pathname: '/communities/ticket/[id]',
             params: { id: eventId },
           } as unknown as Href)
         }

@@ -32,6 +32,9 @@ export type PushKind =
   /** The person's own payment at an event, and to the organisers what waits for them. */
   | 'payment'
   | 'hosting'
+  /** To the organisers: the event began, and how many were not scanned when it ended. */
+  | 'scan_now'
+  | 'not_scanned'
   | 'community'
   /** Somebody asks to join, the answer, a change. */
   | 'hangout'

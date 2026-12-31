@@ -1,7 +1,7 @@
 // The last answer to a few reads, kept on the phone so a screen opens with something on it, also
 // without internet (18.4): Home, the wallet, the map, communities, the leaderboard, the person's own
-// page and the punches they shared. One copy of each, in the phone's keystore like the session, with whose it is and when it
-// was read. Signing out removes them. What of a copy may show is in data/copies.ts.
+// page, the punches they shared and their tickets. One copy of each, in the phone's keystore like the
+// session, with whose it is and when it was read. Signing out removes them. What of a copy may show is in data/copies.ts.
 //
 // The keystore is slow (a value goes in as pieces of 1800 letters, one call each), so the newest of
 // each is in memory too, and the large ones are written at most once a minute.
@@ -16,7 +16,7 @@ const NAMES = [
   'communities',
   'people',
   'challenges',
-  'board',
+  'mostVisited',
   'ownPage',
   'myPage',
   'punchShares',
@@ -26,8 +26,12 @@ const NAMES = [
   'communityDraft',
   // The chat messages that were not sent yet, with the chat's photos beside them (chatFiles.ts).
   'chatWaiting',
+  // The last ticket to each event the person goes to (data/keptTicket.ts).
+  'tickets',
 ] as const;
 export type SavedName = (typeof NAMES)[number];
+/** Kept by an earlier version of the app, and still on a phone that was updated: signing out takes it too. */
+const BEFORE = ['board'];
 
 /** What changes with a scan is kept at once; the rest, some of it large, at most once a minute. */
 const AT_ONCE: readonly string[] = [
@@ -38,6 +42,7 @@ const AT_ONCE: readonly string[] = [
   'review',
   'communityDraft',
   'chatWaiting',
+  'tickets',
 ];
 const EVERY_MS = 60_000;
 /** About 33 pieces. Anything longer stays in memory: the keystore is not made for it. */
@@ -115,7 +120,7 @@ export function clearSaved(): Promise<void> {
   clearChatFiles();
   clearPictures();
   writing = writing.then(async () => {
-    for (const name of NAMES) await removeSecureItem(keyOf(name)).catch(() => {});
+    for (const name of [...NAMES, ...BEFORE]) await removeSecureItem(keyOf(name)).catch(() => {});
   });
   return writing;
 }

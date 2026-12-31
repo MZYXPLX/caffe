@@ -91,6 +91,7 @@ export function FramePhoto({
   words,
   small = false,
   keepTop,
+  onDrawn,
 }: {
   photo: FramedPhoto;
   /** "Coffee photo 1", under the mark of a placeholder. */
@@ -98,6 +99,8 @@ export function FramePhoto({
   small?: boolean;
   /** Of a photo higher than the frame, the top stays. */
   keepTop?: boolean;
+  /** The photo is on the screen, or cannot be had. */
+  onDrawn?: () => void;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   if (photo.uri) {
@@ -105,7 +108,11 @@ export function FramePhoto({
       <Picture
         uri={photo.uri}
         keepTop={keepTop}
-        onGone={() => setFailed(photo.uri)}
+        onGone={() => {
+          setFailed(photo.uri);
+          onDrawn?.();
+        }}
+        onDrawn={onDrawn}
         testID={`photo-${photo.id ?? 'picture'}`}
       />
     );

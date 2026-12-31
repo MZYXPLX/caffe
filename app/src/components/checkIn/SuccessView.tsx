@@ -103,9 +103,14 @@ type Moves = {
   settle: SharedValue<number>;
   /** One per punch landing on the shown card, 0 to 1. */
   cups: SharedValue<number>[];
-  /** The reward appearing, 0 to 1. */
+  /** The full card's star and headline appearing, 0 to 1. */
   reward: SharedValue<number>;
+  /** After that the free drink and its two buttons, 0 to 1. */
+  offer: SharedValue<number>;
 };
+
+/** Should the phone cut a landing short, what comes after it comes this long after it was due. */
+const LATE = 1000;
 
 /**
  * The success moment (canvas Motion, "Punch moments"): the screen settles in on the page spring,
@@ -122,13 +127,17 @@ export function useSuccessMotion(landed: number, rewards: number) {
     settle: makeMutable<number>(moments.successFromScale),
     cups: Array.from({ length: landed }, () => makeMutable(0)),
     reward: makeMutable(0),
+    offer: makeMutable(0),
   }));
   const [done, setDone] = useState(false);
 
   useEffect(() => {
     if (reduceMotion === null) return;
     const { appear, settle, cups } = moves;
+    let over = false;
     const finish = () => {
+      if (over) return;
+      over = true;
       haptics.success();
       setDone(true);
     };
@@ -155,7 +164,13 @@ export function useSuccessMotion(landed: number, rewards: number) {
       });
       if (cups.length === 0) appear.set(timeTo(1, duration.fast, easing.out, 0, landedAll));
     }
+    const due = reduceMotion
+      ? duration.fast
+      : duration.standard + cups.length * moments.punchStaggerMs + moments.punchCupMs;
+    const late = setTimeout(finish, due + LATE);
     return () => {
+      over = true;
+      clearTimeout(late);
       [appear, settle, ...cups].forEach((value) => cancelAnimation(value));
     };
   }, [reduceMotion, moves]);
@@ -163,6 +178,9 @@ export function useSuccessMotion(landed: number, rewards: number) {
   useEffect(() => {
     if (!done || rewards === 0) return;
     moves.reward.set(reduceMotion ? fadeTo(1) : timeTo(1, duration.standard, easing.out));
+    moves.offer.set(
+      reduceMotion ? fadeTo(1) : timeTo(1, duration.standard, easing.out, duration.standard),
+    );
   }, [done, rewards, reduceMotion, moves]);
 
   return { ...moves, landed: done, reduceMotion };
@@ -393,7 +411,12 @@ export function SuccessView({
         more={land.rest > 0 || land.slots > punchCup.perRow}
         footer={
           full ? (
-            <>
+            <OnceLanded
+              value={motion.offer}
+              landed={motion.landed}
+              style={styles.offer}
+              testID="full-buttons"
+            >
               <Button
                 label={getRewardLabel(visit.rewardItem)}
                 onPress={onSeeReward}
@@ -405,7 +428,7 @@ export function SuccessView({
                 onPress={onLater}
                 testID="success-done"
               />
-            </>
+            </OnceLanded>
           ) : (
             <>
               <Button
@@ -427,19 +450,40 @@ export function SuccessView({
           )
         }
       >
-        <View style={styles.status}>
-          <Heading level="headline" style={styles.centred}>
-            {headline}
-          </Heading>
-          <Text weight="semibold" style={styles.centred} testID="success-where">
-            {where}
-          </Text>
-          <Text variant="small" style={styles.centred}>
-            {full
-              ? `Get ${land.rewards === 1 ? 'it' : 'them'} now, or keep ${land.rewards === 1 ? 'it' : 'them'} for ${REWARD_DAYS} days.`
-              : `Added by ${visit.confirmedBy}, ${clock(new Date(visit.at))}`}
-          </Text>
-        </View>
+        {full ? (
+          <View style={styles.status}>
+            <OnceLanded value={motion.reward} landed={motion.landed} testID="full-headline">
+              <Heading level="headline" style={styles.centred}>
+                {headline}
+              </Heading>
+            </OnceLanded>
+            <OnceLanded
+              value={motion.offer}
+              landed={motion.landed}
+              style={styles.about}
+              testID="full-reward"
+            >
+              <Text weight="semibold" style={styles.centred} testID="success-where">
+                {where}
+              </Text>
+              <Text variant="small" style={styles.centred}>
+                {`Get ${land.rewards === 1 ? 'it' : 'them'} now, or keep ${land.rewards === 1 ? 'it' : 'them'} for ${REWARD_DAYS} days.`}
+              </Text>
+            </OnceLanded>
+          </View>
+        ) : (
+          <View style={styles.status}>
+            <Heading level="headline" style={styles.centred}>
+              {headline}
+            </Heading>
+            <Text weight="semibold" style={styles.centred} testID="success-where">
+              {where}
+            </Text>
+            <Text variant="small" style={styles.centred}>
+              {`Added by ${visit.confirmedBy}, ${clock(new Date(visit.at))}`}
+            </Text>
+          </View>
+        )}
 
         <CardLanding visit={visit} land={land} motion={motion} />
 
@@ -522,6 +566,37 @@ function FadeIn({
   const look = useAnimatedStyle(() => ({ opacity: value.value }));
   return (
     <Animated.View style={[style, look]} testID={testID}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/**
+ * What a full card brings, once the last cup has landed (canvas Motion, "The card is full"). It has its room
+ * from the start, so nothing moves aside for it, but neither a finger nor a screen reader finds it before.
+ */
+function OnceLanded({
+  value,
+  landed,
+  style,
+  testID,
+  children,
+}: {
+  value: SharedValue<number>;
+  landed: boolean;
+  style?: StyleProp<ViewStyle>;
+  testID: string;
+  children: ReactNode;
+}) {
+  const look = useAnimatedStyle(() => ({ opacity: value.value }));
+  return (
+    <Animated.View
+      pointerEvents={landed ? 'auto' : 'none'}
+      accessibilityElementsHidden={!landed}
+      importantForAccessibility={landed ? 'auto' : 'no-hide-descendants'}
+      style={[style, look]}
+      testID={testID}
+    >
       {children}
     </Animated.View>
   );
@@ -619,6 +694,12 @@ const styles = StyleSheet.create({
   },
   status: {
     gap: 6,
+  },
+  about: {
+    gap: 6,
+  },
+  offer: {
+    gap: space[1],
   },
   centred: {
     textAlign: 'center',

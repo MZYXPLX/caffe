@@ -109,8 +109,8 @@ export type SimCommunityEvent = {
   /** The organiser who cancelled it, or the team (`TEAM`). */
   cancelledBy: string | null;
   cancelReason: string | null;
-  /** Invented people who are not accounts: going, and scanned in from the list or walking in. */
-  others: { going: number; checkedIn: number; walkIns: number };
+  /** Invented people who are not accounts (`guestId`): going, and the first so many of them scanned. */
+  others: { going: number; checkedIn: number };
 };
 
 /** `held`: a place at an event with a price, while the person pays and the organisers look. */
@@ -131,15 +131,18 @@ export type SimRsvp = {
   again?: boolean;
 };
 
-/** Being there, from a barista's scan: unique on (eventId, userId), written with the visit. */
+/**
+ * Being there, recorded by a host at the door: unique on (eventId, userId). It stands by itself: no
+ * visit, no punches and no XP are behind it, and it stays when a punch is undone.
+ */
 export type SimAttendance = {
   eventId: string;
   userId: string;
-  visitId: string;
-  walkIn: boolean;
-  /** XP the event paid: 30, or 0 with the reason. */
-  xp: number;
-  noXp: 'organiser' | 'staff' | 'daily_limit' | null;
+  how: 'scan' | 'hand';
+  /** The host. */
+  setBy: string;
+  /** The reading that recorded it: asked again, it gets the same answer. Null for a mark by hand. */
+  tryId: string | null;
   at: string;
 };
 
@@ -170,12 +173,12 @@ export type SimCommunityReport = {
   at: string;
 };
 
-/** A past season's board, or this one's attendances from before the world began. */
-export type SeasonAttendance = {
+/** A community's guests of a month from before the world began. */
+export type GuestsBefore = {
   communityId: string;
-  attended: number;
+  guests: number;
   events: number;
-  cafeIds: string[];
+  /** When it had that many: of two with as many, the first is above. */
   reachedAt: number;
 };
 
@@ -203,9 +206,9 @@ export type CommunitiesPart = {
   reports: SimCommunityReport[];
   /** In the order they were sent. Absent in a world kept from before there were any. */
   requests?: SimCommunityRequest[];
-  /** When the world began: events before it are counted in seasonBefore, not again. */
+  /** When the world began: events before it are counted in guestsBefore, not again. */
   startedAt: string;
-  /** Attendances this season from before the world began, by season key. */
-  seasonBefore: Record<string, SeasonAttendance[]>;
+  /** Guests of the month the world began in, from before it, by month: "2026-10". */
+  guestsBefore: Record<string, GuestsBefore[]>;
   seq: number;
 };

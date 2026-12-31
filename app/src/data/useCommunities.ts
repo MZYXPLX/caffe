@@ -10,12 +10,10 @@ import { useNext } from './early';
 import type { Topic } from './source';
 import type {
   CommunitiesTab,
-  CommunityBoard,
   CommunityMark,
   CommunityPage,
   CommunityRequest,
   CommunitySettings,
-  EventCheckIn,
   EventPage,
   LockedEvent,
   EventRequest,
@@ -23,7 +21,6 @@ import type {
   ManagedNeed,
   OrganiserView,
   ReportTarget,
-  SeasonId,
 } from './types';
 import { useData, type Loaded } from './useData';
 
@@ -87,13 +84,6 @@ export const useReportTarget = (
 /** The community an invite link opens, before or after signing in (6.8). */
 export const useInvite = (code: string | undefined): Loaded<CommunityMark | null> =>
   useRead(() => (code ? communitiesData().invite(code) : none()), [code]);
-
-/** The running season's board, or that of a past month, "2026-11". */
-export const useCommunityBoard = (season?: SeasonId): Loaded<CommunityBoard | null> =>
-  useRead(() => communitiesData().board(season), [season], season ? undefined : 'board');
-
-export const useEventCheckIn = (visitId: string | undefined): Loaded<EventCheckIn | null> =>
-  useRead(() => (visitId ? communitiesData().eventCheckIn(visitId) : none()), [visitId]);
 
 export const useOrganiser = (communityId: string | undefined): Loaded<OrganiserView | null> =>
   useRead(() => (communityId ? communitiesData().organiser(communityId) : none()), [communityId]);

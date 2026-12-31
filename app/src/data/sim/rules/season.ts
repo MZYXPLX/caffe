@@ -78,8 +78,7 @@ export function challengesDoneIn(loyalty: LoyaltyPart, userId: string, season: s
 }
 
 /**
- * Events attended in a season: the person's attendances from barista scans (N7), with or without
- * XP, so an organiser's own events count too. An undone visit takes its attendance with it.
+ * Events a person came to in a season, recorded by a host at the door.
  */
 export function eventsIn(world: World, userId: string, season: string): number {
   const city = cityOfSeason(season);

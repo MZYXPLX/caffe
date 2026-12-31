@@ -5,11 +5,6 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import LeaderboardScreen from '../src/app/(tabs)/leaderboard/index';
 import PastSeasonsScreen from '../src/app/(tabs)/leaderboard/seasons';
 import SeasonResultScreen from '../src/app/leaderboard/result/[id]';
-import {
-  ATTENDANCE_NOTE,
-  COMMUNITIES_LINE,
-  NO_COMMUNITY_BOARD,
-} from '../src/components/season/CommunitiesBoard';
 import { SeasonResultOpener } from '../src/components/season/SeasonResultOpener';
 import { dataSource } from '../src/data';
 import {
@@ -17,7 +12,6 @@ import {
   noSeasonYet,
   type BoardJson,
   type ChallengeXpRow,
-  type CommunityBoardJson,
   type PastJson,
 } from '../src/data/live/leaderboard';
 import { lahoreMoment } from '../src/lib/lahore';
@@ -32,7 +26,6 @@ let offline: boolean;
 let mockFirstVersion: boolean;
 let board: BoardJson | null;
 let past: PastJson;
-let communities: CommunityBoardJson | null;
 let xp: ChallengeXpRow[];
 let toOpen: string | null;
 let calls: { name: string; args: Record<string, unknown> }[];
@@ -109,8 +102,6 @@ function mockAnswer(name: string) {
   switch (name) {
     case 'season_board':
       return ok(board);
-    case 'community_board':
-      return ok(communities);
     case 'my_past_seasons':
       return ok(past);
     case 'season_result_to_open':
@@ -203,7 +194,6 @@ beforeEach(() => {
   mockFirstVersion = false;
   board = ranked();
   past = pastSeasons();
-  communities = { season: '2026-12', rows: [] };
   xp = [];
   toOpen = null;
   calls = [];
@@ -313,91 +303,6 @@ describe('People (11.1)', () => {
     mockUser = null;
     await show(<LeaderboardScreen />);
     expect(screen.getByText('Sign in to see the leaderboard.')).toBeOnTheScreen();
-    expect(calls).toEqual([]);
-  });
-});
-
-describe('Communities (11.2)', () => {
-  const ROOM = '55555555-5555-4555-8555-555555555555';
-  const row = (rank: number, name: string, over: object = {}) => ({
-    rank,
-    community: { id: ROOM.replaceAll('5', String(rank)), name, kind: 'Book circle' },
-    events: 2,
-    cafes: ['Grove Coffee', 'Oakline'],
-    attended: 30 - rank,
-    yours: false,
-    ...over,
-  });
-  const NO_BOARD = 'This did not load';
-  beforeEach(() => {
-    mockParams = { show: 'communities' };
-  });
-
-  it('ranks the running season as the server does, and opens a community', async () => {
-    communities!.rows = [
-      row(1, 'Reading Room', { yours: true }),
-      row(2, 'Canal Run', { events: 1, cafes: null }),
-    ];
-    await show(<LeaderboardScreen />);
-    expect(JSON.parse(JSON.stringify(asked('community_board')))).toEqual([
-      { name: 'community_board', args: { p_city: 'Lahore' } },
-    ]);
-    expect(screen.getByText('December season')).toBeOnTheScreen();
-    expect(screen.getByText(ATTENDANCE_NOTE)).toBeOnTheScreen();
-    expect(screen.getByLabelText('Number 2, Canal Run, 1 event, 28 attended')).toBeOnTheScreen();
-    await fireEvent.press(
-      screen.getByLabelText(
-        'Number 1, Reading Room (yours), 2 events · Grove Coffee, Oakline, 29 attended',
-      ),
-    );
-    expect(mockRouter.push).toHaveBeenCalledWith({
-      pathname: '/communities/[id]',
-      params: { id: ROOM.replaceAll('5', '1') },
-    });
-  });
-
-  it('shows a past month, until the switch is used', async () => {
-    mockParams = { show: 'communities', season: '2026-11' };
-    communities = { season: '2026-11', rows: [row(1, 'Reading Room')] };
-    await show(<LeaderboardScreen />);
-    expect(screen.getByText('November season')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('tab', { name: 'People' }));
-    await act(async () => {});
-    await fireEvent.press(screen.getByRole('tab', { name: 'Communities' }));
-    await act(async () => {});
-    expect(asked('community_board').map((c) => c.args.p_season)).toEqual(['2026-11', undefined]);
-  });
-
-  it('says it has not started when nobody was scanned at an event, or there is no season', async () => {
-    await show(<LeaderboardScreen />);
-    expect(screen.getByText('December season')).toBeOnTheScreen();
-    expect(screen.getByText(COMMUNITIES_LINE)).toBeOnTheScreen();
-    expect(screen.getByText(NO_COMMUNITY_BOARD)).toBeOnTheScreen();
-    expect(screen.queryByRole('alert')).toBeNull();
-    await screen.unmount();
-
-    communities = null;
-    mockParams = { show: 'communities', season: '2026-08' };
-    await show(<LeaderboardScreen />);
-    expect(screen.getByText('August season')).toBeOnTheScreen();
-    expect(screen.getByText(NO_COMMUNITY_BOARD)).toBeOnTheScreen();
-  });
-
-  it('keeps a failed read and a signed-out person apart from an empty board', async () => {
-    offline = true;
-    await show(<LeaderboardScreen />);
-    expect(screen.getByText(NO_BOARD)).toBeOnTheScreen();
-    expect(screen.queryByText(NO_COMMUNITY_BOARD)).toBeNull();
-    offline = false;
-    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-    await act(async () => {});
-    expect(screen.getByText(NO_COMMUNITY_BOARD)).toBeOnTheScreen();
-    await screen.unmount();
-
-    mockUser = null;
-    calls = [];
-    await show(<LeaderboardScreen />);
-    expect(screen.getByText('Sign in to see the community board.')).toBeOnTheScreen();
     expect(calls).toEqual([]);
   });
 });

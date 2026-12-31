@@ -1,6 +1,6 @@
-// "Walk in" on a café's page: from 30 minutes before an event there starts until it ends, where the
-// organisers left walk-ins on and there is room. One tap takes the place and the organisers hear who is
-// coming. Not on the design sheet. The page's one main button stays the café's own.
+// "Walk in" on the event's own card on a café's page (docs/LAUNCH-FLOWS.md, flows 5 and 17): from 30 minutes
+// before an event there starts until it ends, where the organisers left walk-ins on and there is room. One tap
+// is a place and a ticket at once. It is never one of the page's own buttons.
 import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -33,16 +33,31 @@ export const walkInsOf = (events: readonly MapEvent[]): MapEvent[] =>
 export function WalkIns({
   events,
   onEvent,
+  onTicket,
 }: {
   events: readonly MapEvent[];
   onEvent: (eventId: string) => void;
+  onTicket: (eventId: string) => void;
 }) {
   return walkInsOf(events).map((event) => (
-    <WalkInCard key={event.id} event={event} onEvent={() => onEvent(event.id)} />
+    <WalkInCard
+      key={event.id}
+      event={event}
+      onEvent={() => onEvent(event.id)}
+      onTicket={() => onTicket(event.id)}
+    />
   ));
 }
 
-function WalkInCard({ event, onEvent }: { event: MapEvent; onEvent: () => void }) {
+function WalkInCard({
+  event,
+  onEvent,
+  onTicket,
+}: {
+  event: MapEvent;
+  onEvent: () => void;
+  onTicket: () => void;
+}) {
   const verify = useVerifyGate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +73,8 @@ function WalkInCard({ event, onEvent }: { event: MapEvent; onEvent: () => void }
       const page = await communitiesData().event(event.id);
       if (page && !page.locked && page.price) return onEvent();
       const done = await communitiesData().walkIn(event.id);
-      if (done.ok) return;
+      // Paid ones are held first: the event's page has the way to pay.
+      if (done.ok) return done.held ? onEvent() : onTicket();
       if (needsVerification(done)) verify.open(() => void walkIn());
       else setError(refusedText(done.reason));
     } catch {
@@ -98,9 +114,9 @@ function WalkInCard({ event, onEvent }: { event: MapEvent; onEvent: () => void }
       <Button
         variant="secondary"
         size="compact"
-        label={inside || held ? 'See the event' : 'Walk in'}
+        label={inside ? 'Open my ticket' : held ? 'See the event' : 'Walk in'}
         disabled={busy || verify.checking}
-        onPress={inside || held ? onEvent : () => void verify.run(() => void walkIn())}
+        onPress={inside ? onTicket : held ? onEvent : () => void verify.run(() => void walkIn())}
         testID={`walk-in-button-${event.id}`}
       />
       {error || verify.error ? <ErrorLine text={(error ?? verify.error)!} /> : null}

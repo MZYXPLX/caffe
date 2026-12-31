@@ -1,10 +1,21 @@
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 
+import { springConfig } from '../../lib/motion';
+import { useReduceMotion } from '../../lib/useReduceMotion';
 import { borderWidth, circle, colors, radii, space, tapTarget } from '../../theme';
 import { Text } from './Text';
 
 const TRACK = { width: 48, height: 28, padding: 3 } as const;
 const KNOB = 20;
+/** From one side of the track to the other. */
+const TRAVEL = TRACK.width - 2 * (TRACK.padding + borderWidth.hairline) - KNOB;
 
 export type ToggleRowProps = {
   label: string;
@@ -27,6 +38,22 @@ export function ToggleRow({
   divider = false,
   testID,
 }: ToggleRowProps) {
+  // The knob slides across and the track changes colour on the way (canvas Motion, "Toggle").
+  const still = useReduceMotion() !== false;
+  const on = useSharedValue(value ? 1 : 0);
+  useEffect(() => {
+    const to = value ? 1 : 0;
+    on.set(still ? to : withSpring(to, springConfig('snap')));
+  }, [value, still, on]);
+  const track = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(on.value, [0, 1], [colors.surfaceInner, colors.text]),
+    borderColor: interpolateColor(on.value, [0, 1], [colors.line, colors.text]),
+  }));
+  const knob = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(on.value, [0, 1], [colors.textMuted, colors.bg]),
+    transform: [{ translateX: on.value * TRAVEL }],
+  }));
+
   return (
     <Pressable
       testID={testID}
@@ -47,19 +74,17 @@ export function ToggleRow({
         ) : null}
       </View>
       <View style={styles.hit} importantForAccessibility="no-hide-descendants">
-        <View
+        <Animated.View
           style={[
             styles.track,
             {
-              backgroundColor: colors[value ? 'text' : 'surfaceInner'],
-              borderColor: colors[value ? 'text' : 'line'],
-              justifyContent: value ? 'flex-end' : 'flex-start',
               opacity: disabled ? 0.4 : 1,
             },
+            track,
           ]}
         >
-          <View style={[styles.knob, { backgroundColor: colors[value ? 'bg' : 'textMuted'] }]} />
-        </View>
+          <Animated.View style={[styles.knob, knob]} />
+        </Animated.View>
       </View>
     </Pressable>
   );

@@ -36,7 +36,6 @@ export type {
   MapEvent,
   Announcement,
   CommunitiesTab,
-  CommunityBoard,
   CommunityMark,
   CommunityPage,
   CommunityPhoto,
@@ -47,7 +46,6 @@ export type {
   EventAudience,
   EventButtonState,
   EventCard,
-  EventCheckIn,
   EventPage,
   LockedEvent,
   EventPerk,
@@ -111,6 +109,9 @@ export * from './reviewTypes';
 export * from './useReviews';
 export * from './communityTypes';
 export * from './useCommunities';
+export * from './types/door';
+export * from './useDoor';
+export * from './useTicket';
 export { readMarksAgain, useCommunityMark } from './communityMarks';
 export * from './useSeason';
 export * from './ownerTypes';

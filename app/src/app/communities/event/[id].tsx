@@ -22,7 +22,6 @@ import {
 import { readAgain } from '../../../data/useData';
 import { useAskNotifications } from '../../../lib/askNotifications';
 import { useAuthIfAny } from '../../../lib/auth';
-import { EVENT_TICKETS } from '../../../lib/eventTickets';
 import { needsVerification, useVerifyGate } from '../../../lib/verify/gate';
 import { space } from '../../../theme';
 
@@ -107,6 +106,7 @@ export default function EventScreen() {
     );
   }
 
+  const openTicket = () => go('/communities/ticket/[id]', { id });
   const toPayment = (params: Record<string, string> = {}) =>
     go('/communities/pay/[id]', { id, ...params });
 
@@ -126,7 +126,8 @@ export default function EventScreen() {
     try {
       if (kind === 'walkIn') {
         const done = await data.walkIn(id);
-        if (done.ok) return done.held ? toPayment() : undefined;
+        // A place and a ticket at once.
+        if (done.ok) return done.held ? toPayment() : openTicket();
         if (needsVerification(done)) verify.open(() => void press());
         else refused(done.reason);
       } else if (
@@ -190,8 +191,7 @@ export default function EventScreen() {
         onCommunity={() => go('/communities/[id]', { id: page.community.id })}
         onCafe={() => go('/explore/cafe/[id]', { id: page.cafe.id })}
         onButton={() => void press()}
-        // Piece 5b makes this page: until then no button leads to it (EVENT_TICKETS).
-        onTicket={() => go('/communities/ticket/[id]', { id })}
+        onTicket={openTicket}
         onManage={() =>
           go('/organiser/[communityId]/event/[eventId]', {
             communityId: page.community.id,
@@ -232,7 +232,8 @@ export default function EventScreen() {
           />
         </View>
         <Text variant="small" color="textMuted">
-          {`You can change this in the settings of any community.${EVENT_TICKETS ? ' The hosts see the name on your ticket.' : ''}`}
+          You can change this in the settings of any community. The hosts see the name on your
+          ticket.
         </Text>
       </AskSheet>
     </>

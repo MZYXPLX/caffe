@@ -6,6 +6,7 @@ export * from './signInHome';
 export * from './wallet';
 export * from './season';
 export * from './communities';
+export * from './door';
 export * from './reviews';
 export * from './notifications';
 export * from './account';

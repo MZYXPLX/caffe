@@ -89,13 +89,17 @@ function numbersOf(world: World, id: string, now: number, own: boolean) {
   const end = own ? dayStart(now) : weekStart(now);
   const past = (at: string) => Date.parse(at) < end;
   const events = world.communities.events;
-  const went = world.communities.attendance.filter((a) => a.userId === id && past(a.at));
+  // A visit on the day of the scan, or, marked by hand, on the day it began.
+  const went = world.communities.attendance
+    .filter((a) => a.userId === id)
+    .flatMap((a) => {
+      const event = events.find((e) => e.id === a.eventId);
+      return event ? [{ event, at: a.how === 'scan' ? a.at : event.startsAt }] : [];
+    });
   const stops = [
     ...world.loyalty.visits.filter((v) => v.userId === id && v.method === 'pass' && !v.undoneAt),
     ...world.checkIns.checkIns.filter((c) => c.userId === id),
-    ...went
-      .flatMap((a) => events.find((e) => e.id === a.eventId) ?? [])
-      .map((e) => ({ cafeId: e.cafeId, at: e.startsAt })),
+    ...went.map(({ event, at }) => ({ cafeId: event.cafeId, at })),
   ].filter((v) => past(v.at));
   const first = new Map<string, string>();
   for (const { cafeId, at } of [...stops].sort((a, b) => a.at.localeCompare(b.at)))
@@ -104,7 +108,9 @@ function numbersOf(world: World, id: string, now: number, own: boolean) {
   const hosted = events.filter(
     (e) => e.proposedBy === id && eventState(e, now) === 'done' && past(e.startsAt),
   );
-  const beenTo = new Set([...went.map((a) => a.eventId), ...hosted.map((e) => e.id)]);
+  // Over and not cancelled.
+  const over = went.filter(({ event, at }) => eventState(event, now) === 'done' && past(at));
+  const beenTo = new Set([...over.map(({ event }) => event.id), ...hosted.map((e) => e.id)]);
   const hangouts = world.hangouts.hangouts.filter(
     (h) => (h.by === id || h.guests.includes(id)) && !h.cancelledAt && past(h.startsAt),
   );
@@ -128,9 +134,10 @@ function numbersOf(world: World, id: string, now: number, own: boolean) {
     eventsOf: (communityId: string) =>
       (before.communities[communityId] ?? 0) +
       events.filter((e) => e.communityId === communityId && beenTo.has(e.id)).length,
-    /** The tick, once the first scan counts. */
+    /** The tick, once the first scan counts: at a counter or at the door of an event. */
     scanned:
       before.coffee.visits > 0 ||
+      went.length > 0 ||
       world.loyalty.visits.some(
         (v) => v.userId === id && v.method === 'pass' && !v.undoneAt && past(v.at),
       ),

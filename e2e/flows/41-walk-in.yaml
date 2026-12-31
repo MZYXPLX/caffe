@@ -1,0 +1,52 @@
+# Walk in from the café's page (flow 5 of docs/LAUNCH-FLOWS.md): one tap is a place and a ticket at once, and it
+# sits on the event's own card. Then "Most visited this month" on the Communities tab and all of it on its page
+# (12.1, 12.24).
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- openLink: caffe://preview?board=8.14%20Caf%C3%A9%20page%2C%20walk%20in%2C%20half%20an%20hour%20before
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 60000
+# Under the café's own words, so below the fold on a small phone.
+- scrollUntilVisible:
+    element: {id: walk-in-button-margin-notes}
+    centerElement: true
+- assertVisible: {id: walk-in-button-margin-notes, text: 'Walk in'}
+- tapOn: {id: walk-in-button-margin-notes}
+- extendedWaitUntil:
+    visible: {id: ticket-qr}
+    timeout: 15000
+- assertVisible: 'Show this to the.host\.'
+# Back on the café's page the card has the ticket, not a second way in.
+- tapOn: {id: ticket-close}
+- extendedWaitUntil:
+    visible: {id: walk-in-button-margin-notes, text: 'Open my ticket'}
+    timeout: 15000
+- assertNotVisible: 'Walk in'
+# Most visited this month: three on the tab, all of them behind See all.
+- openLink: caffe://preview?board=12.1
+- extendedWaitUntil:
+    visible: {id: communities}
+    timeout: 60000
+- scrollUntilVisible:
+    element: {id: most-visited-all}
+    centerElement: true
+- assertVisible: 'Most visited this.month'
+- assertVisible: 'Number 1, .*, [0-9]+ guests?'
+- assertNotVisible: '.*[0-9] points?.*'
+- tapOn: {id: most-visited-all}
+- extendedWaitUntil:
+    visible: {id: most-visited-page}
+    timeout: 15000
+- extendedWaitUntil:
+    visible: 'Number 1, .*, [0-9]+ guests?, [0-9]+ events?.*'
+    timeout: 15000
+- tapOn: 'Number 1, .*'
+- extendedWaitUntil:
+    visible: {id: community-page}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: most-visited-page}
+    timeout: 15000

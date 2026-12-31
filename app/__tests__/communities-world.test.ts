@@ -1,18 +1,16 @@
-// The communities and events part of the simulated world (pages 12, 13 and 17, 9.4, 11.2): the
+// The communities and events part of the simulated world (pages 12, 13 and 17): the
 // seed matches the boards, and every rule in CLAUDE.md under Communities and Events holds.
 import {
   communitiesTabOf,
-  communityBoardOf,
   communityPageOf,
-  eventCheckInOf,
   eventPageOf,
   eventRequestsAt,
   exploreOf,
   homeOf,
   joinRequestsOf,
+  mostVisitedView,
   type View,
 } from '../src/data/sim/read';
-import { recordAt, undoAt } from '../src/data/sim/counter';
 import { planDay, WORLD_EVENTS } from '../src/data/invented';
 import { inviteMarkOf } from '../src/data/sim/read';
 import {
@@ -25,7 +23,6 @@ import {
   changeEvent,
   editPage,
   eventOf,
-  eventScanOf,
   eventState,
   follow,
   goingCount,
@@ -34,7 +31,6 @@ import {
   leave,
   needsNameAsk,
   openRequestsAt,
-  placesLeft,
   postEvent,
   rsvp,
   setAlerts,
@@ -44,10 +40,8 @@ import {
   welcomeShown,
   type EventInput,
 } from '../src/data/sim/rules/communities';
-import { mayAttend } from '../src/data/sim/rules/eventAccess';
-import { passPayload } from '../src/data/sim/rules/loyalty';
-import { HOUR_MS, MINUTE_MS, windowOf } from '../src/data/sim/time';
-import type { CommunitiesPart, World } from '../src/data/sim/types';
+import { HOUR_MS } from '../src/data/sim/time';
+import type { CommunitiesPart } from '../src/data/sim/types';
 import { lahore, lahoreMoment } from '../src/lib/lahore';
 import { wholeEvent } from '../testing/wholeEvent';
 import { BOARD_START, homeView } from '../testing/world';
@@ -140,16 +134,17 @@ describe('the seed matches the boards', () => {
     ).toBe(false);
   });
 
-  test('11.2: ranked by attendances this season, Night Shift Runners first', () => {
-    const board = communityBoardOf(view);
-    expect(board.rows.map((r) => [r.community.name, r.attended, r.events])).toEqual([
+  test('12.24: most visited this month, Night Shift Runners first', () => {
+    const { month, communities } = mostVisitedView(view.world, BOARD_START);
+    expect(month).toBe('2026-12');
+    expect(communities.map((r) => [r.name, r.guests, r.events])).toEqual([
       ['Night Shift Runners', 212, 9],
       ['Tuesday Boards', 168, 8],
       ['Open Verse', 94, 5],
       ['Margin Notes', 61, 4],
       ['Second Draft', 38, 3],
     ]);
-    expect(board.rows.filter((r) => r.yours).length).toBe(3);
+    expect(communities.filter((r) => r.yours).length).toBe(3);
   });
 
   test('13.10 and 17.1: three people waiting, one request for Juniper', () => {
@@ -648,174 +643,6 @@ describe('announcements and the page', () => {
     expect(photosOf(part)[0]!.path).toBeTruthy();
     expect(photosOf(part).slice(1)).toEqual(photosOf(part0).slice(1));
     expect(reasonOf(editPage(part, MN, { photos: [], had }, 'p:omar'))).toBe('changed');
-  });
-});
-
-describe('being there: the scan at the host café', () => {
-  /** Ayesha's world at a moment, with her pass for that moment. */
-  function at9(now: number, change?: (w: World) => World) {
-    const v = homeView('ayesha', BOARD_START);
-    const world = change ? change(v.world) : v.world;
-    const device = world.auth.devices.find((d) => d.userId === 'ayesha')!;
-    return { world, pass: (t: number) => passPayload(device, windowOf(t)), now };
-  }
-  const JUNIPER = { cafeId: 'juniper', staffId: 'juniper-barista' };
-  const apply = (world: World, patch: Partial<World>): World => ({ ...world, ...patch });
-  /** What a scan made for the event on now means for this person. */
-  const scanFor = (world: World, cafeId: string, userId: string, now: number) =>
-    eventScanOf(world.communities, cafeId, userId, now, (e) => mayAttend(world, e, userId));
-
-  test('only a scan made for the event counts: any other is an ordinary visit', () => {
-    const { world, pass } = at9(0);
-    const now = at(21, 12);
-    const act = recordAt(world, JUNIPER, pass(now), 1, now);
-    expect(act.result).toMatchObject({ status: 'recorded', punches_added: 1 });
-    expect(act.result).not.toHaveProperty('event');
-    expect(apply(world, act.patch).communities.attendance).toEqual(world.communities.attendance);
-    expect(() => recordAt(world, JUNIPER, pass(now), 0, now)).toThrow();
-  });
-
-  test('counts from 30 minutes before the start to the end, and only then', () => {
-    const { world } = at9(0);
-    expect(scanFor(world, 'juniper', 'ayesha', at(20, 29))).toBeNull();
-    expect(scanFor(world, 'juniper', 'ayesha', at(20, 30))!.kind).toBe('listed');
-    expect(scanFor(world, 'juniper', 'ayesha', at(22, 59))).not.toBeNull();
-    expect(scanFor(world, 'juniper', 'ayesha', at(23))).toBeNull();
-  });
-
-  test('on the list: checked in with the visit, +30 XP, double punch; undo takes it all back', () => {
-    const { world, pass } = at9(0);
-    const now = at(21, 12);
-    const act = recordAt(world, JUNIPER, pass(now), 1, now, true);
-    expect(act.result).toMatchObject({
-      status: 'recorded',
-      punches_added: 2,
-      xp: { drinks: 10, event: 30 },
-      event: { walk_in: false, xp: 30, bonus_punches: 1 },
-    });
-    const after = apply(world, act.patch);
-    const visitId = act.result.visit_id as string;
-    expect(eventCheckInOf(after, visitId, now)).toMatchObject({
-      xp: 30,
-      bonusPunches: 1,
-      perk: 'double_punch',
-    });
-    expect(wholeEvent(eventPageOf({ world: after, now, position: null }, TONIGHT)).checkedIn).toBe(
-      true,
-    );
-    // A second scan for more drinks is a normal visit, no second check-in.
-    const again = recordAt(after, JUNIPER, pass(now + MINUTE_MS), 1, now + MINUTE_MS, true);
-    expect(again.result).not.toHaveProperty('event');
-    // Undo: no attendance, no event XP, no extra punch.
-    const undone = apply(after, undoAt(after, JUNIPER, visitId, now + 2 * MINUTE_MS).patch);
-    expect(undone.communities.attendance).toHaveLength(0);
-    const xp = undone.loyalty.xp
-      .filter((r) => r.visitId === visitId)
-      .reduce((s, r) => s + r.delta, 0);
-    expect(xp).toBe(0);
-  });
-
-  test('no drinks only at an event; elsewhere refused', () => {
-    const { world, pass } = at9(0);
-    const now = at(21, 5);
-    expect(recordAt(world, JUNIPER, pass(now), 0, now, true).result).toMatchObject({
-      status: 'recorded',
-      drinks: 0,
-      event: { xp: 30 },
-    });
-    expect(() =>
-      recordAt(world, { cafeId: 'grove-coffee', staffId: 'bilal' }, pass(at(16)), 0, at(16), true),
-    ).toThrow();
-  });
-
-  test('walk-ins count while there is room; full is a normal visit with no perk or event XP', () => {
-    const notGoing = (w: World): World => ({
-      ...w,
-      communities: {
-        ...w.communities,
-        rsvps: w.communities.rsvps.filter((r) => r.userId !== 'ayesha'),
-      },
-    });
-    const { world, pass } = at9(0, notGoing);
-    const now = at(21, 10);
-    expect(scanFor(world, 'juniper', 'ayesha', now)).toMatchObject({
-      kind: 'walkIn',
-    });
-    expect(placesLeft(world.communities, eventOf(world.communities, TONIGHT)!)).toBe(7);
-    const walked = recordAt(world, JUNIPER, pass(now), 1, now, true);
-    expect(walked.result).toMatchObject({ event: { walk_in: true } });
-    const full = (w: World): World => {
-      const n = notGoing(w);
-      return {
-        ...n,
-        communities: {
-          ...n.communities,
-          events: n.communities.events.map((e) =>
-            e.id === TONIGHT ? { ...e, others: { ...e.others, going: 16 } } : e,
-          ),
-        },
-      };
-    };
-    const f = at9(0, full);
-    expect(scanFor(f.world, 'juniper', 'ayesha', now)).toMatchObject({
-      kind: 'notOnList',
-      checksIn: false,
-      xp: 0,
-      perk: 'none',
-    });
-    const visit = recordAt(f.world, JUNIPER, f.pass(now), 1, now, true);
-    expect(visit.result).toMatchObject({ punches_added: 1 });
-    expect(visit.result).not.toHaveProperty('event');
-  });
-
-  test('+30 XP at most two events a day; organisers get no event XP', () => {
-    const { world } = at9(0);
-    const now = at(21, 10);
-    const twoToday = {
-      ...world.communities,
-      attendance: ['x1', 'x2'].map((eventId) => ({
-        eventId,
-        userId: 'ayesha',
-        visitId: eventId,
-        walkIn: false,
-        xp: 30,
-        noXp: null,
-        at: new Date(at(12)).toISOString(),
-      })),
-    };
-    expect(scanFor({ ...world, communities: twoToday }, 'juniper', 'ayesha', now)).toMatchObject({
-      xp: 0,
-      noXp: 'daily_limit',
-      checksIn: true,
-    });
-    const organiser = {
-      ...world.communities,
-      roles: [
-        ...world.communities.roles,
-        { communityId: MN, userId: 'ayesha', role: 'cohost' as const },
-      ],
-    };
-    expect(scanFor({ ...world, communities: organiser }, 'juniper', 'ayesha', now)).toMatchObject({
-      xp: 0,
-      noXp: 'organiser',
-    });
-  });
-
-  test('an approval event: someone not on the list is a normal visit', () => {
-    const { world } = at9(0);
-    const now = at(18, 30, 11);
-    const scan = scanFor(world, 'lantern', 'ayesha', now)!;
-    expect(scan).toMatchObject({ kind: 'notOnList', checksIn: false });
-  });
-
-  test('the community board counts attendances from scans', () => {
-    const { world, pass } = at9(0);
-    const now = at(21, 12);
-    const after = apply(world, recordAt(world, JUNIPER, pass(now), 1, now, true).patch);
-    const row = communityBoardOf({ world: after, now, position: null }).rows.find(
-      (r) => r.community.id === MN,
-    )!;
-    expect(row).toMatchObject({ attended: 62, events: 5 });
   });
 });
 

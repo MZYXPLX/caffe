@@ -202,12 +202,39 @@ export function asideAmount(top: number, tall: number, buttons: number): number 
 }
 
 /** Where the room for a name ends beside the buttons. */
-export const besideButtons = (width: number) => width - BUTTONS_WIDE - BUTTONS_CLEAR;
+export const besideButtons = (width: number) => {
+  'worklet';
+  return width - BUTTONS_WIDE - BUTTONS_CLEAR;
+};
 
 /** How far left a name goes to stand clear of the buttons, never past the map's own edge. */
 export function asideShift(left: number, wide: number, width: number, edge: number): number {
+  'worklet';
   const over = left + wide - besideButtons(width);
   return over <= 0 ? 0 : -Math.max(0, Math.min(over, left - edge));
+}
+
+/** Where a name, or the marks over it, begins across the map: over its café, and inside the map's edges. */
+export function nameLeft(x: number, wide: number, width: number, edge: number): number {
+  'worklet';
+  return Math.min(Math.max(x - wide / 2, edge), width - edge - wide);
+}
+
+/**
+ * How far a name is from where it was drawn, over its café's new column `x`, while the café slides there and
+ * stands at `here`: inside the map's edges all the way. With the new column's place from the start, the name
+ * jumped away from its café as a filter went on.
+ */
+export function keptInside(
+  here: number,
+  x: number,
+  wide: number,
+  width: number,
+  edge: number,
+): number {
+  'worklet';
+  if (here === x) return 0;
+  return nameLeft(here, wide, width, edge) - here - (nameLeft(x, wide, width, edge) - x);
 }
 
 /**
@@ -249,6 +276,14 @@ export function dragTo(start: number, dy: number, last: number, reduced: boolean
     return reduced ? last : last + stretch(raw - last, rubberBand.map, rubberBand.mapMaxRows);
   }
   return raw;
+}
+
+/** Where a stretch starts from, so that a map caught while it moves goes on from where it is: no jump. */
+export function stretchFrom(pos: number, dy: number, last: number): number {
+  'worklet';
+  const { map } = rubberBand;
+  const raw = pos < 0 ? pos / map : pos > last ? last + (pos - last) / map : pos;
+  return raw - dy / ROW;
 }
 
 /** Swiping up at the nearest café: the map stretches and the hint shows. */
