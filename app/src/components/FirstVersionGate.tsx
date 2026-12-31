@@ -6,6 +6,7 @@ import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, type ReactElement, type ReactNode } from 'react';
 
 import { inFirstVersion, switchedOff, useFirstVersion } from '../lib/firstVersion';
+import { Afresh } from './Afresh';
 import { TrackScreen } from './states';
 import { WithSwipeBack } from './SwipeBack';
 
@@ -46,8 +47,13 @@ export const gateRootScreen = ({ route, navigation, children }: LayoutProps) => 
   </Gate>
 );
 
+/** The tabs that are one screen; the others have a stack, whose screens start afresh by themselves. */
+const ONE_SCREEN = ['home', 'hangouts'];
+
 export const gateTabScreen = ({ route, navigation, children }: LayoutProps) => (
   <Gate allowed={inFirstVersion('tabs', route.name)} off={switchedOff(route.name)}>
-    <TrackScreen navigation={navigation}>{children}</TrackScreen>
+    <TrackScreen navigation={navigation}>
+      {ONE_SCREEN.includes(route.name) ? <Afresh>{children}</Afresh> : children}
+    </TrackScreen>
   </Gate>
 );
