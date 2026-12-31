@@ -219,6 +219,15 @@ export const CHECK_IN_WALLET_SECTIONS: BoardSection[] = [
         () => checkIn(undefined, JUNIPER),
       ),
       board(
+        '9.4 A double punch fills the card (5 drinks)',
+        async () => {
+          await atTheRead();
+          await ticketScanned();
+          await setCounter({ scanDrinks: 5 });
+        },
+        () => checkIn(undefined, JUNIPER),
+      ),
+      board(
         '9.3 No double punch, the ticket was not scanned',
         async () => {
           await atTheRead();
