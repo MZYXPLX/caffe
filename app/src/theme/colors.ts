@@ -42,6 +42,11 @@ export const colors = {
   /** Text and icons on bright fills (pink, white, cyan) and on the chosen filter chip. */
   onNeon: '#090C10',
 
+  /** Words and the tick written on the white of the big polaroid, and nowhere else (board 2.1). 14.7:1 on it. */
+  ink: '#1B2228',
+  /** The place and the date there. 6.9:1 on it. */
+  inkMuted: '#4A5660',
+
   /** Closing soon, reward ending, waiting on someone. */
   caution: '#F2B66D',
   /** Errors, and buttons that delete or cancel. Always icon plus words. 7.8:1 on surface. */

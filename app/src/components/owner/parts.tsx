@@ -116,7 +116,7 @@ export function OwnerPage({ street = true, top, children, action, testID }: Owne
   const pad = { paddingHorizontal: screenGutter(width) };
   const { measure, line } = useFootLine();
   return (
-    <AboveKeyboard style={styles.screen} testID={testID}>
+    <AboveKeyboard foot={Boolean(action)} style={styles.screen} testID={testID}>
       <ScreenScroll
         {...measure}
         contentContainerStyle={[

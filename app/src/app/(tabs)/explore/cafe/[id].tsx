@@ -3,7 +3,7 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import { useCallback, useEffect, useRef } from 'react';
-import { Linking, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTeamMessage } from '../../../../components/account/parts';
@@ -21,6 +21,7 @@ import { useAuthIfAny } from '../../../../lib/auth';
 import { atCafe } from '../../../../lib/beingHere';
 import { hasCard, isHere } from '../../../../lib/cafe';
 import { useFirstVersion } from '../../../../lib/firstVersion';
+import { openShare } from '../../../../lib/overTheApp';
 import { colors, space, tapTarget } from '../../../../theme';
 
 export default function CafeScreen() {
@@ -127,7 +128,7 @@ function CafeLoaded({
         saved={<SavedLine loaded={loaded} what="this page" />}
         onBack={onBack}
         onShare={() =>
-          void Share.share({ message: `${cafe.name}, ${page.details.address}. On Commotion.` })
+          void openShare({ message: `${cafe.name}, ${page.details.address}. On Commotion.` })
         }
         // A café that gave no number has no Call button.
         onCall={phone ? () => void Linking.openURL(`tel:${phone.replace(/\s/g, '')}`) : undefined}

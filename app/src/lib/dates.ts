@@ -38,6 +38,9 @@ export function monthOf(month: string): string {
   return `${MONTHS[number! - 1]} ${year}`;
 }
 
+/** "Jun 2026", from "2026-06". */
+export const shortMonthOf = (month: string) => monthOf(month).replace(/^(\w{3})\w*/, '$1');
+
 /** "Thu 29 Oct". */
 export const shortDay = (date: Date) => `${DAYS[lahore(date).day]!.slice(0, 3)} ${dayMonth(date)}`;
 

@@ -261,7 +261,6 @@ function CafeList({ params }: { params: Params }) {
     );
     return (
       <AboveKeyboard
-        inTab
         testID="cafe-search"
         style={[styles.screen, { paddingTop: insets.top + space[2] }]}
       >

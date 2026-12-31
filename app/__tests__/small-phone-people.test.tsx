@@ -1,6 +1,7 @@
 // The smallest phone, 360 by 640, with the largest text: people's pages, the friend code and its camera.
 // What a screen is for shows at once, and a page that goes on under its buttons says so.
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet, type TextStyle } from 'react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
@@ -9,7 +10,6 @@ import ScanFriendScreen from '../src/app/friends/scan';
 import PersonScreen from '../src/app/person/[id]';
 import ReportScreen from '../src/app/person/[id]/report';
 import VerifyScreen from '../src/app/verify';
-import { nameSize } from '../src/components/people/PersonPageView';
 import { fitWords } from '../src/components/people/fitWords';
 import { find, layOut, type Box, type Json } from '../testing/layout';
 import { openBoard } from '../testing/world';
@@ -62,21 +62,40 @@ function lay(testID: string) {
 const foot = (box: Box) => box.y + box.height;
 
 describe('a page of a person', () => {
-  it('shows the whole name over Accept and Decline', async () => {
-    await show('7.15 Person page, from Requests');
+  it.each([
+    ['7.15 Person page, from Requests', 1],
+    ['7.15 Person page, from Requests', 2],
+    ['7.15 Person page, your hangout is full', 1],
+    ['7.15 Person page, your hangout is full', 2],
+  ])('shows the whole name over Accept and Decline: %s, text at %s', async (board, fontScale) => {
+    Object.assign(mockPhone, { fontScale });
+    await show(board);
     const { at, said } = lay('person-page');
     expect(foot(said('Farooq'))).toBeLessThanOrEqual(at('ask-bar').y);
+    // The photo gives the room, not the name, as far as a head stays whole in it.
+    const photo = at('page-picture');
+    expect(photo.height).toBeGreaterThanOrEqual(0.62 * photo.width);
+    const written = StyleSheet.flatten(said('Farooq').node.props.style as TextStyle);
+    const larger = fontScale === 2 && !board.includes('full');
+    expect(written?.fontSize).toBeGreaterThanOrEqual(larger ? 60 : 40);
   });
 
-  it('shows all of the line under the tick', async () => {
+  it.each([1, 2])('shows all of the line of the tick, text at %s', async (fontScale) => {
+    Object.assign(mockPhone, { fontScale });
     await show('7.16 Person page, the tick tapped');
-    expect(foot(lay('person-page').at('tick-line'))).toBeLessThanOrEqual(SMALL.height - 24);
+    const { at } = lay('person-page');
+    expect(foot(at('tick-line'))).toBeLessThanOrEqual(SMALL.height - 24);
+    // Under the polaroid where there is room, or else over the foot of the photo.
+    if (fontScale === 1) expect(at('tick-line').y).toBe(foot(at('page-photo')) + 30);
+    else expect(foot(at('tick-line'))).toBe(foot(at('page-picture')) - 8);
   });
 
-  it('keeps its print on a usual phone', async () => {
+  it('lies on a usual phone as it is drawn', async () => {
     Object.assign(mockPhone, USUAL);
     await show('7.12 Person page');
-    expect(lay('person-page').at('page-photo').height).toBeGreaterThan(360);
+    const { at } = lay('person-page');
+    expect(at('page-photo')).toMatchObject({ x: 21, y: 60, width: 348, height: 474 });
+    expect(at('page-picture')).toMatchObject({ x: 39, y: 78, width: 312, height: 340 });
   });
 });
 
@@ -185,8 +204,8 @@ describe('a long name', () => {
 
   it('gets smaller only where its longest word does not fit', () => {
     // As wide as the letters are, not as many as they are: an m is three times an i.
-    expect(nameSize('Muhammad Khan', 328, true).most * 42 * 5.59).toBeLessThanOrEqual(328);
-    expect(nameSize('Muhammad Khan', 350, false)).toMatchObject({ fontSize: 46 });
+    expect(fitWords('Muhammad Khan', 328, 42, 2).most * 42 * 5.59).toBeLessThanOrEqual(328);
+    expect(fitWords('Muhammad Khan', 350, 46, 2)).toMatchObject({ fontSize: 46 });
     expect(fitWords('Omar is your friend now', 328, 34, 1.5)).toEqual({ fontSize: 34, most: 1.5 });
     expect(fitWords('Muhammad-Abdullah', 328, 34, 1.5).fontSize).toBeLessThan(34);
     expect(fitWords('Muhammad-\u200bAbdullah', 328, 34, 1.5)).toEqual({ fontSize: 34, most: 1.5 });
