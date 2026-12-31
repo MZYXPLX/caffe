@@ -729,7 +729,6 @@ export type Database = {
           set_by: string | null
           try_id: string | null
           user_id: string
-          visit_id: string | null
         }
         Insert: {
           created_at?: string
@@ -738,7 +737,6 @@ export type Database = {
           set_by?: string | null
           try_id?: string | null
           user_id: string
-          visit_id?: string | null
         }
         Update: {
           created_at?: string
@@ -747,7 +745,6 @@ export type Database = {
           set_by?: string | null
           try_id?: string | null
           user_id?: string
-          visit_id?: string | null
         }
         Relationships: [
           {
@@ -769,13 +766,6 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "event_attendance_visit_id_fkey"
-            columns: ["visit_id"]
-            isOneToOne: true
-            referencedRelation: "visits"
             referencedColumns: ["id"]
           },
         ]

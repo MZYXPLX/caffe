@@ -30,6 +30,8 @@ const NAMES = [
   'tickets',
 ] as const;
 export type SavedName = (typeof NAMES)[number];
+/** Kept by an earlier version of the app, and still on a phone that was updated: signing out takes it too. */
+const BEFORE = ['board'];
 
 /** What changes with a scan is kept at once; the rest, some of it large, at most once a minute. */
 const AT_ONCE: readonly string[] = [
@@ -118,7 +120,7 @@ export function clearSaved(): Promise<void> {
   clearChatFiles();
   clearPictures();
   writing = writing.then(async () => {
-    for (const name of NAMES) await removeSecureItem(keyOf(name)).catch(() => {});
+    for (const name of [...NAMES, ...BEFORE]) await removeSecureItem(keyOf(name)).catch(() => {});
   });
   return writing;
 }
