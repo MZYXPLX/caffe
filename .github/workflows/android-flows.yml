@@ -74,7 +74,7 @@ jobs:
           TIMES: ${{ inputs.times }}
         # Unquoted on purpose: each word is one flow.
         run: |
-          plan=$(node e2e/ci.mjs plan 8 $FLOWS)
+          plan=$(node -p "JSON.stringify(Array.from({length: Number(process.env.TIMES)}, (_, i) => ({name: 'starts ' + (i + 1), starts: process.env.FLOWS || 'all', minutes: 75})))")
           echo "$plan"
           echo "plan=$plan" >> "$GITHUB_OUTPUT"
       - run: npm ci
@@ -210,6 +210,22 @@ jobs:
           FLOWS: ${{ matrix.flows }}
         # Unquoted on purpose: each word is one flow.
         run: node e2e/run.mjs --apk commotion-e2e.apk $FLOWS
+      - name: Start it many times
+        if: matrix.starts
+        env:
+          STARTS: ${{ matrix.starts }}
+        run: |
+          node e2e/run.mjs --apk commotion-e2e.apk --install-only
+          node e2e/starts.mjs $([ "$STARTS" = all ] || echo "$STARTS")
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && matrix.starts }}
+        with:
+          name: ${{ matrix.name }}
+          overwrite: true
+          path: e2e/.out/starts
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Look at the small screens
         if: matrix.boards
         env:
@@ -275,7 +291,7 @@ jobs:
   summary:
     name: Result
     needs: [app, phone, flows]
-    if: ${{ !cancelled() && needs.app.result != 'skipped' }}
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -47,6 +47,7 @@ function Opening({ ready }: { ready: boolean }) {
   useEffect(() => {
     if (!ready) return;
     // Also when the picture could not be drawn: the app never waits for the logo.
+    console.log('LOGO hide', phase, path);
     SplashScreen.hide();
     if (phase !== 'up') return;
     setOpening(path === SIGN_IN && reduceMotion === false ? 'landing' : 'leaving');
@@ -55,7 +56,10 @@ function Opening({ ready }: { ready: boolean }) {
   useEffect(() => {
     if (phase !== 'leaving') return;
     strength.set(fadeTo(0));
-    const gone = setTimeout(() => setOpening('gone'), duration.fast);
+    const gone = setTimeout(() => {
+      console.log('LOGO gone');
+      setOpening('gone');
+    }, duration.fast);
     return () => clearTimeout(gone);
   }, [phase, strength]);
 
@@ -90,7 +94,10 @@ function Opening({ ready }: { ready: boolean }) {
     >
       {landing ? null : <View style={styles.night} />}
       <Animated.View style={moving}>
-        <LogoPicture size={size} onDrawn={() => SplashScreen.hide()} />
+        <LogoPicture size={size} onDrawn={() => {
+            console.log('LOGO drawn');
+            SplashScreen.hide();
+          }} />
       </Animated.View>
     </Animated.View>
   );
