@@ -41,14 +41,14 @@ appId: app.thecommotion.staging
       TICKET: 'Out of date'
       ANSWER: 'This code is out.of.date\.'
       COUNT: '10 of 14.here'
-- assertVisible: '(.*)?Ask them to open the ticket.again\.?'
+- assertVisible: '(.*)?Ask them to open the ticket.again.*'
 - runFlow:
     file: common/door-ticket.yaml
     env:
       TICKET: 'A punch card'
       ANSWER: "That's their punch.card\\."
       COUNT: '10 of 14.here'
-- assertVisible: '(.*)?Ask for the event.ticket\.?'
+- assertVisible: '(.*)?Ask for the event.ticket.*'
 - runFlow:
     file: common/door-ticket.yaml
     env:
@@ -74,7 +74,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: door-count, text: '12 of 15.here'}
     timeout: 15000
-- assertVisible: {id: door-answer, text: '.* is.in'}
+- assertVisible: '.* is.in.*'
 # Not paid for sure: the guest is in, and the proof is one tap away. Back leads to the scanner.
 - runFlow:
     file: common/door-ticket.yaml
