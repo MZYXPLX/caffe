@@ -166,7 +166,7 @@ update public.cafes set has_card = false where id = pg_temp.uid(210);
 update public.cafes set has_card = true where id = pg_temp.uid(210);
 select is(pg_temp.news(4), null, 'once');
 select pg_temp.visit(4, 1, 6);
-select is(pg_temp.news(4), 'reward_ready | Your reward is ready at Share Café 1 | 6 punches filled your card. 1 free drink. Get it at the counter. | reward | no push', 'a reward is then in the list only');
+select is(pg_temp.news(4), 'reward_ready | Your reward is ready at Share Café 1 | 6 punches filled your card. 1 free drink. Get it at the counter. | reward', 'a full card is news about punches too: its push comes');
 
 -- A reward ends ------------------------------------------------------------------------------------------------------------------
 select pg_temp.visit(n, 1, 6) from generate_series(7, 10) n;

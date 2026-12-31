@@ -16,6 +16,7 @@ import { cardOf, readyRewardsOf } from '../src/data/sim/rules/loyalty';
 import { addFriend, areFriends, codeNow, FRIEND_LINK } from '../src/data/sim/rules/friends';
 import { simSource } from '../src/data/sim/source';
 import { currentWorld, resetWorld, updateWorld } from '../src/data/sim/store';
+import { changePerson, lets, personOf } from '../src/data/sim/rules/person';
 import { DAY_MS, MINUTE_MS } from '../src/data/sim/time';
 import {
   canShareNow,
@@ -415,6 +416,24 @@ describe('the barista undoes a shared order', () => {
     await counterUndoLast();
     expect(world().inbox.pushes).not.toContainEqual(expect.objectContaining({ id: two[0]!.id }));
     expect(world().inbox.pushes).toContainEqual(expect.objectContaining({ id: one[0]!.id }));
+  });
+
+  it('pushes a full card while either switch is on, and other news of rewards by their own', () => {
+    const having = (punches: boolean, rewards: boolean) => {
+      const { person } = world();
+      const { switches } = personOf(person, AYESHA.id);
+      return changePerson(person, AYESHA.id, {
+        permission: 'on',
+        switches: { ...switches, punches, rewards },
+      });
+    };
+    const pushed = (punches: boolean, rewards: boolean) =>
+      (['reward', 'expiring'] as const).map((kind) =>
+        lets(having(punches, rewards), AYESHA.id, kind),
+      );
+    expect(pushed(true, false)).toEqual([true, false]);
+    expect(pushed(false, true)).toEqual([true, true]);
+    expect(pushed(false, false)).toEqual([false, false]);
   });
 
   it('tells the friend that a reward went with it, and not any more that it is ready', async () => {

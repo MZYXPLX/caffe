@@ -1,6 +1,7 @@
 -- A scan that fills a card told its customer the same thing twice ("Your card is full. A free drink is ready." and
--- "Your reward is ready"), and three times when it filled two cards. Now it is one notice that says all of it, under
--- "Reward ready". Punches from a friend that fill a card the same: one notice, that names the friend.
+-- "Your reward is ready"), and three times when it filled two cards. Now it is one notice that says all of it. Punches
+-- from a friend that fill a card the same: one notice, that names the friend. It takes the place of a push about punches
+-- and of one about a reward, so it goes out while either switch is on.
 -- docs/contracts/pushes.md has the words.
 
 create or replace function private.tell_visit() returns trigger
@@ -149,5 +150,25 @@ begin
                         where l.user_id = new.user_id and l.reward_id = new.id and l.reason = 'card_full' and l.share_id is not null)
                      for update of w skip locked);
   return null;
+end;
+$$;
+
+-- As before, but for the last word on the switches: see above.
+create or replace function private.push_refusal(p_user_id uuid, p_kind text, p_about uuid) returns text
+language plpgsql stable set search_path = '' as $$
+#variable_conflict use_column
+begin
+  return (
+  select case
+    when not exists (select 1 from private.push_phone(p_user_id)) then 'no phone'
+    when not private.is_person(p_user_id) then 'no account'
+    when private.is_banned(p_user_id) then 'banned'
+    when not (private.switch_on(p_user_id, (select k.switch from private.notice_kinds k where k.kind = p_kind))
+              or p_kind = 'reward_ready' and private.switch_on(p_user_id, 'punches'))
+      then 'switched off'
+    when p_about is not null and not private.is_person(p_about) then 'the other has no account'
+    when p_about is not null and private.kept_apart(p_user_id, p_about) then 'hidden or blocked'
+  end
+);
 end;
 $$;

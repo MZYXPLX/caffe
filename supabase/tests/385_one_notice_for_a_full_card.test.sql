@@ -38,9 +38,29 @@ select is(pg_temp.add(1, 18) || ' | ' || pg_temp.told(1), 'recorded 0/6 +4 | You
 select is((select pg_temp.gives(1, r.id) from public.rewards r where r.visit_id = pg_temp.visit(1) order by r.id desc limit 1), 'redeemed 0/6 +3', 'one of the three is given at once');
 select ok(pg_temp.pushes(1) not like '%Your 3 rewards%', 'so three are not ready any more, and that push is not sent');
 
--- With "Reward ready" off ---------------------------------------------------------------------------------------------
-select pg_temp.act(4, 'select public.set_notice_switch(''rewards'', false)');
-select is(pg_temp.add(4, 6) || ' | ' || pg_temp.told(4) || ' | ' || pg_temp.pushes(4), 'recorded 0/6 +1 | Your reward is ready at Copper Pot: 6 punches filled your card. One free drink. Get it at the counter. | nothing', 'it is in the list, and no push comes');
+-- The switches ----------------------------------------------------------------------------------------------------------
+-- It stands for a push about punches and for one about a reward: either switch lets it through.
+create function pg_temp.switches(n integer, punches boolean, rewards boolean) returns text language sql as $$
+  select concat(pg_temp.act(n, format('select public.set_notice_switch(''punches'', %L)', punches)), pg_temp.act(n, format('select public.set_notice_switch(''rewards'', %L)', rewards)))
+$$;
+create function pg_temp.fills(n integer) returns text language sql as $$
+  select case when pg_temp.add(n, 6) like 'recorded 0/6%' then pg_temp.told(n) end
+$$;
+select pg_temp.switches(4, true, false);
+select is(pg_temp.fills(4), 'Your reward is ready at Copper Pot: 6 punches filled your card. One free drink. Get it at the counter.', 'only punches are on: it is in the list');
+select is(pg_temp.pushes(4), 'Your reward is ready at Copper Pot: 6 punches filled your card. One free drink. Get it at the counter.', 'and the push comes');
+select pg_temp.next_code();
+select pg_temp.switches(4, false, true);
+select pg_temp.fills(4);
+select is((select count(*) from private.push_outbox o where o.user_id = pg_temp.uid(4)), 2::bigint, 'only rewards are on: it comes too');
+select pg_temp.next_code();
+select pg_temp.switches(4, false, false);
+select is(pg_temp.fills(4), 'Your reward is ready at Copper Pot: 6 punches filled your card. One free drink. Get it at the counter.', 'both are off: it is in the list');
+select is((select count(*) from private.push_outbox o where o.user_id = pg_temp.uid(4)), 2::bigint, 'and no push comes');
+select is((select string_agg(distinct private.push_refusal(o.user_id, o.kind, o.about_id), ', ') from private.push_outbox o where o.user_id = pg_temp.uid(4)), 'switched off', 'nor one that was waiting');
+select pg_temp.next_code();
+select pg_temp.switches(4, true, false);
+select is(private.push_refusal(pg_temp.uid(4), 'reward_ending', null) || ', ' || private.push_refusal(pg_temp.uid(4), 'reward_used', null), 'switched off, switched off', 'the other pushes about rewards keep to their own switch');
 
 -- From a friend -------------------------------------------------------------------------------------------------------
 select pg_temp.next_code();
