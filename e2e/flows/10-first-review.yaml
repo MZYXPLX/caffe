@@ -50,7 +50,7 @@ appId: app.thecommotion.staging
     centerElement: true
 - tapOn: {id: review-text}
 - inputText: 'Quiet upstairs in the afternoon'
-- runFlow: common/hide-keyboard.yaml
+# The keyboard stays open: Post stands above it on both phones, or this tap lands on a key.
 # Not now: nothing is posted, and the words are still there.
 - tapOn: {id: review-post}
 - extendedWaitUntil:

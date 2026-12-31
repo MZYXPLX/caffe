@@ -92,7 +92,7 @@ appId: app.thecommotion.staging
     centerElement: true
 - tapOn: {id: reply-text}
 - inputText: 'See you for the sixth'
-- runFlow: common/hide-keyboard.yaml
+# The keyboard stays open: the button stands above it on both phones, or this tap lands on a key.
 - tapOn: {id: reply-post}
 - extendedWaitUntil:
     visible: {id: owner-reviews-page}

@@ -100,7 +100,7 @@ For a flow to work on both phones:
 
 - `back` is Android only. Use `common/back.yaml` (`back.yaml` from inside `common/`), which swipes from the left edge on an iPhone.
 - Texts inside something you can tap are hidden on an iPhone when it has its own spoken label. Check the label there: `'4 of 6|(Grove Coffee, .*, )?4 of 6 punches, .*'` takes either.
-- The keyboard covers the lower half of an iPhone's app, where Android makes the window smaller. A screen with something to write in stands in `AboveKeyboard` (`app/src/components/AboveKeyboard.tsx`), or its button cannot be tapped.
+- The keyboard covers the lower half of the app on both phones. A screen with something to write in stands in `AboveKeyboard` (`app/src/components/AboveKeyboard.tsx`), or its button cannot be tapped. `assertVisible` does not notice: what lies under the keyboard counts as visible. So flows 10, 29 and 39 tap the button while the keyboard is open.
 - `hideKeyboard` fails on an iPhone's number keys. Use `common/hide-keyboard.yaml` where the next thing can be reached with the keyboard open, which it then proves, and `common/keyboard-away.yaml` for something that stands under the keyboard.
 - An iPhone says in words which of several choices is chosen: `text: 'radio button, checked'` instead of `checked: true`.
 - An iPhone keeps its keychain when an app's data is cleared, so a fresh start needs `clearKeychain: true` beside `clearState: true` (`common/start.yaml` has both).
@@ -184,7 +184,7 @@ A flow is a file in `flows/` (`NN-name.yaml`, run in name order, or in the order
 - A time has a space that does not break before am and pm: write it as a dot (`'.*9 to 11.pm.*'`), or the words never match, and an `assertNotVisible` always passes.
 - Wait for something (`extendedWaitUntil`), never for a number of seconds.
 - Check what matters (the right card, the punch count before and after), not only that a tap worked.
-- On this small phone the keyboard covers a form's bottom button: run `common/hide-keyboard.yaml` before tapping it. Buttons below the fold need `scrollUntilVisible`.
+- A button that stays at the bottom of a form stands above the keyboard. One at the end of what scrolls can lie behind it on this small phone: run `common/hide-keyboard.yaml` before tapping it. Buttons below the fold need `scrollUntilVisible`.
 - The simulated barista scans and redeems 2.5 seconds after a code shows. To check the code itself, turn that off on the preview page first (see `03-check-in.yaml` and `05-redeem.yaml`).
 - To write a flow, keep the emulator up (`--keep`) and use `C:\Android\maestro\bin\maestro.bat --device emulator-5580 hierarchy --compact`.
 
