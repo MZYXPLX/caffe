@@ -95,7 +95,11 @@ export function CommunityMark({
         />
       ) : null}
       {/* Over the edge of the picture: side by side, a dark line shows between the two. */}
-      <View style={[styles.ring, { borderRadius: circle(px) }]} pointerEvents="none" />
+      <View
+        style={[styles.ring, { borderRadius: circle(px) }]}
+        pointerEvents="none"
+        testID="mark-ring"
+      />
     </View>
   );
 
