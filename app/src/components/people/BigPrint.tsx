@@ -64,6 +64,8 @@ export const UNDER_THE_PRINT = 30;
 const LEAST_PHOTO = 120;
 /** Between the name and what stays at the bottom there, at least. */
 const CLEAR = space[2];
+/** How far the tail of a letter such as q comes under its line, in shares of the size. */
+const TAIL = 0.09;
 
 /** How large the name is written at the usual text size. */
 export function nameSize(name: string, room: number, narrow: boolean, tick = 0) {
@@ -109,18 +111,21 @@ export function fitBigPrint(name: string | null, tick: boolean, around: Around) 
   const lineHeight = (size: number) =>
     Math.ceil(size * (large ? LARGE_LINE : usual.lineHeight / usual.fontSize));
   const last = words.split(/\s+/).at(-1)!;
+  /** How high the photo can be over a name of this size. */
+  const photoOver = (size: number) =>
+    Math.floor(room - lines(size) * lineHeight(size) - size * TAIL);
   const fits = (size: number) =>
     // No word is broken, and the tick stays beside the last one.
     widestOf(words) * size <= written &&
     widestOf(last) * size + mark <= written &&
     // Only large text takes more lines than the name has as drawn.
     (large || lines(size) <= lines(usual.fontSize)) &&
-    room - lines(size) * lineHeight(size) >= LEAST_PHOTO;
+    photoOver(size) >= LEAST_PHOTO;
   let size = Math.floor(usual.fontSize * Math.min(scale, NAME_MOST));
   while (size > usual.fontSize && !fits(size)) size -= 1;
 
   const nameHeight = lines(size) * lineHeight(size);
-  const photo = Math.round(Math.min(print.photo, Math.max(LEAST_PHOTO, room - nameHeight)));
+  const photo = Math.round(Math.min(print.photo, Math.max(LEAST_PHOTO, photoOver(size))));
   // Already with somewhat larger text the date is under the place.
   const where = drawnSize(typeScale.body.lineHeight, scale) * (scale > 1.1 ? 2 : 1);
   return {

@@ -90,6 +90,16 @@ describe('the measures of the big polaroid', () => {
 });
 
 describe('the name with larger text', () => {
+  it('keeps the tail of a letter clear of the buttons on a low phone', () => {
+    // Accept over Decline, with the largest text and the phone's own bars.
+    const low = { width: 360, height: 640, scale: 2, top: 24, bottom: 196 };
+    const { edge, photo, over, name } = fitBigPrint('Omar Farooq', true, low);
+    const foot = low.top + 60 + edge + photo + over + 2 * name.lineHeight;
+    // The q of Lora comes 0.08 of its size under its line.
+    expect(foot + name.fontSize * 0.08).toBeLessThanOrEqual(low.height - low.bottom - 8);
+    expect(photo).toBeGreaterThanOrEqual(120);
+  });
+
   const around = { width: 390, height: 844, scale: 1, top: 24, bottom: 24 };
   it('stays on its line with somewhat larger text, and is as large as the print allows with large', () => {
     const at = (scale: number, name = 'Omar Farooq') =>
