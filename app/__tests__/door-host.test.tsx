@@ -8,7 +8,10 @@ import MarkScreen from '../src/app/organiser/[communityId]/event/[eventId]/mark'
 import PaymentsScreen from '../src/app/organiser/[communityId]/event/[eventId]/payments';
 import ScanScreen from '../src/app/organiser/[communityId]/event/[eventId]/scan';
 import { doorTimes, opensText, untilWhen } from '../src/components/door/copy';
-import { CLOSES_AFTER_MS } from '../src/components/door/DoorScanner';
+import { CLOSES_AFTER_MS, SLOW_MS } from '../src/components/door/DoorScanner';
+import { refusalText } from '../src/components/organiser/copy';
+import type { ScanAnswer } from '../src/data';
+import { dataSource } from '../src/data/active';
 import { skipAhead } from '../src/data/sim/actions';
 import { setConnection } from '../src/data/sim/connection';
 import { doorCodes } from '../src/data/sim/scans';
@@ -271,6 +274,42 @@ describe('what stands in the way of scanning (11.3)', () => {
     expect(mockRouter.dismissTo).not.toHaveBeenCalled();
     await wait(CLOSES_AFTER_MS + 100);
     expect(mockRouter.dismissTo).toHaveBeenCalledTimes(1);
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith(EVENT_PAGE);
+  });
+
+  it('an answer that takes long: it says what is going on, and the ticket is not read again', async () => {
+    await show('11.4 The scanner', ScanScreen);
+    let answered = (_: ScanAnswer) => {};
+    const scan = jest
+      .spyOn(dataSource().door, 'scan')
+      .mockImplementation(() => new Promise((done) => (answered = done)));
+    const payload = await ticket('Ayesha Rana');
+    await see(payload);
+    expect(screen.getByLabelText('Checking the ticket')).toBeOnTheScreen();
+    await wait(SLOW_MS + 100);
+    expect(screen.getByText('Checking the ticket')).toBeOnTheScreen();
+    await see(payload);
+    await act(async () => answered({ kind: 'otherEvent' }));
+    await wait();
+    expect(screen.queryByTestId('door-checking')).toBeNull();
+    expect(answer()).toHaveTextContent('This ticket is for another event');
+    await see(payload);
+    expect(scan).toHaveBeenCalledTimes(1);
+    scan.mockRestore();
+  });
+
+  it('no host any more: the next ticket says so, and it closes', async () => {
+    await show('11.4 The scanner', ScanScreen);
+    // The server knows before the phone does.
+    const scan = jest
+      .spyOn(dataSource().door, 'scan')
+      .mockResolvedValue({ kind: 'closed', why: 'notHost' });
+    await see(await ticket('Ayesha Rana'));
+    expect(scan).toHaveBeenCalledTimes(1);
+    scan.mockRestore();
+    expect(screen.getByTestId('door-notHost')).toHaveTextContent(refusalText('not_organiser'));
+    expect(haptics.success).not.toHaveBeenCalled();
+    await wait(CLOSES_AFTER_MS + 100);
     expect(mockRouter.dismissTo).toHaveBeenCalledWith(EVENT_PAGE);
   });
 });

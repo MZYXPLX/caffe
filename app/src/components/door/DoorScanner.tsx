@@ -195,11 +195,7 @@ export function DoorScanner({
       </Arrive>
     );
   } else if (busy) {
-    under = (
-      <View style={styles.words} testID="door-checking">
-        <ActivityIndicator color={colors.text} accessibilityLabel="Checking the ticket" />
-      </View>
-    );
+    under = <Checking />;
   } else if (phone.state === 'running') {
     under = (
       <View style={styles.words}>
@@ -247,6 +243,30 @@ export function DoorScanner({
           />
         ) : null}
       </View>
+    </View>
+  );
+}
+
+/** Most answers come at once. One that does not is asked for again, so the words say what is going on. */
+export const SLOW_MS = 1000;
+
+function Checking() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <View style={styles.words} accessibilityLiveRegion="polite" testID="door-checking">
+      <ActivityIndicator
+        color={colors.text}
+        accessibilityLabel={slow ? undefined : 'Checking the ticket'}
+      />
+      {slow ? (
+        <Text style={styles.centred} maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE}>
+          Checking the ticket
+        </Text>
+      ) : null}
     </View>
   );
 }

@@ -191,7 +191,12 @@ function OtherCard({
         </View>
       </View>
       {mayLetIn ? (
-        <Button label="Let in" disabled={busy} onPress={onLetIn} testID="door-let-in" />
+        <Button
+          label={busy ? 'Checking' : 'Let in'}
+          disabled={busy}
+          onPress={onLetIn}
+          testID="door-let-in"
+        />
       ) : null}
     </View>
   );
