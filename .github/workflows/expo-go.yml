@@ -33,8 +33,14 @@ jobs:
       (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'expo-go'))
     runs-on: macos-26
     timeout-minutes: 90
+    # The mark over real cafés has a Mac of its own: it needs the published update, and starts the app again.
+    strategy:
+      fail-fast: false
+      matrix:
+        flows: ${{ fromJSON((inputs.published || github.event.label.name == 'expo-go-published') && '["version tour video", "real-data"]' || '["tour video"]') }}
     env:
       PUBLISHED: ${{ inputs.published || github.event.label.name == 'expo-go-published' }}
+      EXPO_GO_FLOWS: ${{ matrix.flows }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -66,7 +72,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: expo-go-pictures
+          name: expo-go-pictures-${{ strategy.job-index }}
           path: |
             e2e/.out/expo-go/pictures
             e2e/.out/expo-go/app.log

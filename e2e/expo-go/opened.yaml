@@ -1,6 +1,11 @@
 # Waits until the app is open in Expo Go, on Explore.
 appId: host.exp.Exponent
 ---
+# A flow that stopped on the Preview page leaves it open.
+- runFlow:
+    when: {visible: {id: preview}}
+    commands:
+      - tapOn: 'Back'
 # Expo Go gives up after a minute, and a busy Mac can need longer the first time.
 - repeat:
     times: 8

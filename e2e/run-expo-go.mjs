@@ -151,7 +151,6 @@ function linkTo(screen, params = {}) {
 }
 const LINKS = {
   LINK_PREVIEW: linkTo('preview'),
-  LINK_DATA: linkTo('preview', { part: 'data' }),
   LINK_CAMERA: linkTo('preview', { part: 'verification' }),
   LINK_VIDEO: linkTo('verify', { step: 'video' }),
 };
@@ -165,9 +164,10 @@ function sayWhatIsKnown() {
     'tab-bar',
     'map-card',
     'cafe-page',
-    'preview-data',
     'home-sign-in',
-    'The screens read the simulated world',
+    'Real data reads the caffe-dev test server instead',
+    'Show my card read the caffe-dev test server',
+    'Recently opened',
     'Try again',
     'There was a problem running the requested project',
   ];
@@ -181,7 +181,7 @@ function sayWhatIsKnown() {
 
 let stuck = false;
 /** One flow with Maestro, its output without the link. */
-async function flow(name) {
+async function flow(name, again = false) {
   const scratch = path.join(OUT, name);
   const args = ['--device', id, 'test', '--test-output-dir', scratch, '--debug-output', scratch];
   const values = Object.entries(LINKS).flatMap(([key, value]) => ['-e', `${key}=${value}`]);
@@ -198,6 +198,11 @@ async function flow(name) {
   console.log(`${code === 0 ? 'PASS' : 'FAIL'}  ${name}`);
   if (code !== 0) {
     console.log(hush(text.split('\n').slice(-25).join('\n')));
+    // Maestro lost its own line to the simulator, before it could look at the app.
+    if (!again && text.includes('NSPOSIXErrorDomain')) {
+      console.log('Maestro lost the simulator. Once more.');
+      return flow(name, true);
+    }
     // Whether the Mac or the app was the slow one.
     console.log(run('sh', ['-c', 'uptime; ps -Aceo %cpu,comm -r | head -8']));
     if (quiet(name)) {
@@ -234,7 +239,8 @@ try {
       await sleep(15_000);
     }
   }
-  const wanted = published ? ['version', 'tour', 'video', 'real-data'] : ['tour', 'video'];
+  const all = published ? 'version tour video real-data' : 'tour video';
+  const wanted = (process.env.EXPO_GO_FLOWS || all).split(' ');
   const results = [];
   for (const name of wanted) {
     results.push(await flow(name));
