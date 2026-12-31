@@ -143,6 +143,25 @@ function read() {
     return { id: at('resource-id'), words: at('text') || at('content-desc'), x: (x1 + x2) / 2, y: (y1 + y2) / 2, width: x2 - x1, height: y2 - y1 };
   });
 }
+/** The longest frames, and what each was busy with: the wait for the main thread, its layout and drawing, the render thread. */
+function slowFrames(dump) {
+  const rows = dump.split(/\r?\n/).filter((line) => /^[A-Za-z0-9]+,/.test(line));
+  const names = rows.find((line) => line.startsWith('Flags,'))?.split(',') ?? [];
+  const at = (cells, name) => Number(cells[names.indexOf(name)]);
+  const steps = [['wait', 'IntendedVsync', 'HandleInputStart'], ['input', 'HandleInputStart', 'AnimationStart'], ['animations', 'AnimationStart', 'PerformTraversalsStart'], ['layout', 'PerformTraversalsStart', 'DrawStart'], ['draw', 'DrawStart', 'SyncStart'], ['sync', 'SyncStart', 'IssueDrawCommandsStart'], ['render', 'IssueDrawCommandsStart', 'FrameCompleted']];
+  const frames = rows.filter((line) => /^\d+,/.test(line)).map((line) => line.split(','));
+  const first = Math.min(...frames.map((cells) => at(cells, 'IntendedVsync')));
+  return frames
+    .map((cells) => ({
+      at: Math.round((at(cells, 'IntendedVsync') - first) / 1e6),
+      ms: Math.round((at(cells, 'FrameCompleted') - at(cells, 'IntendedVsync')) / 1e6),
+      parts: steps.map(([name, from, to]) => `${name} ${Math.round((at(cells, to) - at(cells, from)) / 1e6)}`).join(', '),
+    }))
+    .sort((a, b) => b.ms - a.ms)
+    .slice(0, 4)
+    .map(({ at: when, ms, parts }) => ({ ms, parts: `at ${when}, ${parts}` }));
+}
+
 async function find(id, tries = 25) {
   for (let i = 0; i < tries; i += 1) {
     const node = read().find((one) => (one.id === id || one.words === id) && one.width > 0 && one.height > 0);
@@ -233,6 +252,7 @@ async function one(label, move, { width, height, dp, app }) {
   await sleep(move.waits ?? (move.link ? 14000 : 1500));
   const drawn = shell(`dumpsys gfxinfo ${app}`);
   const frames = ['Total frames rendered', 'Janky frames', '50th percentile', '90th percentile', '95th percentile'].map((key) => `${key.toLowerCase()} ${drawn.match(new RegExp(`${key}: ([^\\n\\r]*)`))?.[1] ?? '?'}`).join(', ');
+  const slowest = slowFrames(shell(`dumpsys gfxinfo ${app} framestats`));
   const after = read().filter(({ id }) => move.reads.test(id)).map(({ id, x, y }) => ({ id, x: x / dp, y: y / dp }));
   shell('pkill -INT screenrecord || true');
   await new Promise((done) => camera.on('close', done));
@@ -252,10 +272,12 @@ async function one(label, move, { width, height, dp, app }) {
       })
       .filter(({ finger }) => finger),
     after,
+    slowest,
   };
   fs.writeFileSync(path.join(OUT, `${name}.json`), JSON.stringify(result, null, 1));
   console.log(`${label}: ${touches.length} touches in ${(touches.at(-1)?.t ?? 0) - start} ms`);
   console.log(`   ${frames}`);
+  for (const { ms, parts } of slowest) console.log(`   ${ms} ms: ${parts}`);
   for (const { ms, finger, seen } of result.places)
     console.log(`   ${ms} ms, finger ${finger.map(Math.round).join(', ')}: ${seen.map(({ id, x, y }) => `${id} ${x.toFixed(1)}, ${y.toFixed(1)}`).join('; ')}`);
   console.log(`   at rest: ${after.map(({ id, x, y }) => `${id} ${x.toFixed(1)}, ${y.toFixed(1)}`).join('; ') || 'gone'}`);

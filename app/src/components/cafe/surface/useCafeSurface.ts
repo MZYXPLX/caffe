@@ -61,6 +61,8 @@ export type CafeSurface = {
   back: () => void;
   /** At a stop at once. */
   put: (stop: Stop) => void;
+  /** Does it once nothing moves: at once at a stop. What lays out a lot waits for that. Gives the way to call it off. */
+  whenStill: (act: () => void) => () => void;
   pan: ReturnType<typeof usePanGesture>;
   /** An iPhone's swipe from the left edge, on the full page: it goes back to the sheet under the finger. */
   edge: ReturnType<typeof usePanGesture>;
@@ -125,12 +127,32 @@ export function useCafeSurface({
     holdsAt.set(holds);
     reduced.set(reduceMotion);
   });
-  const held = useCallback(() => told.current.onHeld(), []);
   const restsAt = useRef(start);
-  const rests = useCallback((stop: Stop) => {
-    restsAt.current = stop;
-    told.current.onRest(stop);
+  const still = useRef(true);
+  const waiting = useRef(new Set<() => void>());
+  const whenStill = useCallback((act: () => void) => {
+    if (still.current) act();
+    else waiting.current.add(act);
+    return () => void waiting.current.delete(act);
   }, []);
+  const stopped = useCallback(() => {
+    still.current = true;
+    const acts = [...waiting.current];
+    waiting.current.clear();
+    acts.forEach((act) => act());
+  }, []);
+  const held = useCallback(() => {
+    still.current = false;
+    told.current.onHeld();
+  }, []);
+  const rests = useCallback(
+    (stop: Stop) => {
+      restsAt.current = stop;
+      told.current.onRest(stop);
+      stopped();
+    },
+    [stopped],
+  );
 
   const work = useMemo(() => {
     const show = (now: Surface) => {
@@ -328,8 +350,9 @@ export function useCafeSurface({
     (stop: Stop) => {
       restsAt.current = stop;
       scheduleOnUI(work.put, stop);
+      stopped();
     },
-    [work],
+    [work, stopped],
   );
   // With reduced motion there is no way between two stops, so nothing has to come back from the phone's thread.
   const cut = useCallback(
@@ -340,17 +363,22 @@ export function useCafeSurface({
     [put, rests],
   );
   const go = useCallback(
-    (stop: Stop) => (reduceMotion ? cut(stop) : scheduleOnUI(work.send, stop, false)),
+    (stop: Stop) => {
+      if (reduceMotion) return cut(stop);
+      still.current = false;
+      scheduleOnUI(work.send, stop, false);
+    },
     [work, reduceMotion, cut],
   );
   const back = useCallback(() => {
-    if (!reduceMotion) return scheduleOnUI(work.back);
-    cut(restsAt.current === PAGE ? SHEET : BOX);
+    if (reduceMotion) return cut(restsAt.current === PAGE ? SHEET : BOX);
+    still.current = false;
+    scheduleOnUI(work.back);
   }, [work, reduceMotion, cut]);
 
   return useMemo(
-    () => ({ place, past, map, lines, veil, scrolled, go, back, put, pan, edge }),
-    [place, past, map, lines, veil, scrolled, go, back, put, pan, edge],
+    () => ({ place, past, map, lines, veil, scrolled, go, back, put, whenStill, pan, edge }),
+    [place, past, map, lines, veil, scrolled, go, back, put, whenStill, pan, edge],
   );
 }
 

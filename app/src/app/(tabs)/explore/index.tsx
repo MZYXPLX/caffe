@@ -464,6 +464,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const [toRating, setToRating] = useState(false);
   const [sheetScrolls, setSheetScrolls] = useState(false);
   const pageScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const pageReads = useRef<(() => void) | null>(null);
   const subjectId = subject?.id ?? null;
   const surface = useCafeSurface({
     start: at,
@@ -478,7 +479,8 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     reduceMotion,
     onHeld: () => {
       moving.current = true;
-      if (subjectId) setReady(readied(subjectId, { page: subjectId, asks: subjectId }));
+      pageReads.current?.();
+      if (subjectId) setReady(readied(subjectId, { page: subjectId }));
     },
     onRest: (stop) => {
       moving.current = false;
@@ -498,7 +500,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   }, [at, surface]);
   // What has been up stays laid out for the way back to it.
   if (at !== BOX && subjectId) {
-    const up = at === PAGE ? { page: subjectId, asks: subjectId } : null;
+    const up = at === PAGE ? { page: subjectId } : null;
     const stays = readied(subjectId, { sheet: subjectId, ...up })(ready);
     if (stays !== ready) setReady(stays);
   }
@@ -506,15 +508,10 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     if (!subjectId || listUp) return;
     const later = (ms: number, more: Partial<Ready>) =>
       setTimeout(() => startTransition(() => setReady(readied(subjectId, more))), ms);
-    const all = { sheet: subjectId, page: subjectId, asks: subjectId };
     const timers =
       at === BOX
-        ? [
-            later(GET_READY, { sheet: subjectId }),
-            later(GET_PAGE_READY, { page: subjectId }),
-            later(LET_GO, { asks: null }),
-          ]
-        : [later(GET_READY, all)];
+        ? [later(GET_READY, { sheet: subjectId }), later(GET_PAGE_READY, { page: subjectId })]
+        : [later(GET_READY, { sheet: subjectId, page: subjectId })];
     return () => timers.forEach(clearTimeout);
   }, [at, subjectId, listUp]);
   const hasSheet = subject !== null && (sheetUp || ready.sheet === subject.id);
@@ -528,7 +525,8 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     (stop: Stop) => {
       if (!subjectId) return;
       moving.current = true;
-      const page = stop === PAGE ? { page: subjectId, asks: subjectId } : null;
+      if (stop === PAGE) pageReads.current?.();
+      const page = stop === PAGE ? { page: subjectId } : null;
       if (stop !== BOX) setReady(readied(subjectId, { sheet: subjectId, ...page }));
       const there = stop === BOX || laid.current[stop === PAGE ? 'page' : 'sheet'] === subjectId;
       // A cut needs no places to go between.
@@ -952,7 +950,9 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
                   cafe={subject}
                   clock={data.clock}
                   position={data.position}
-                  asks={at !== BOX || ready.asks === subject.id}
+                  near={at !== BOX}
+                  reads={pageReads}
+                  whenStill={surface.whenStill}
                   up={at === PAGE}
                   at={toRating && at === PAGE ? 'rating' : undefined}
                   scroller={pageScroll}
@@ -1011,21 +1011,19 @@ const AWAY = {
 } as const;
 const OVER = { pointerEvents: 'box-none' } as const;
 
-/** The café whose sheet and page are laid out, unseen, and whose page has been read. */
-type Ready = { sheet: string | null; page: string | null; asks: string | null };
-const NOT_READY: Ready = { sheet: null, page: null, asks: null };
+/** The café whose sheet and page are laid out, unseen. */
+type Ready = { sheet: string | null; page: string | null };
+const NOT_READY: Ready = { sheet: null, page: null };
 /** More of one café. What was there for another one goes. */
 const readied = (id: string, more: Partial<Ready>) => (was: Ready) => {
   const of = (key: keyof Ready) =>
     more[key] !== undefined ? more[key] : was[key] === id ? id : null;
-  const now: Ready = { sheet: of('sheet'), page: of('page'), asks: of('asks') };
-  return now.sheet === was.sheet && now.page === was.page && now.asks === was.asks ? was : now;
+  const now: Ready = { sheet: of('sheet'), page: of('page') };
+  return now.sheet === was.sheet && now.page === was.page ? was : now;
 };
 /** Once the map or the sheet has rested this long, what may come next is laid out: the page after the sheet. */
 const GET_READY = 250;
 const GET_PAGE_READY = 700;
-/** Back at the box, a page that is opened again after this is read again. */
-const LET_GO = 1500;
 /** A tap before that waits for it, and no longer than this. */
 const LAY_OUT = 150;
 /** The header leaves in the first part of the map's way up under it. */
