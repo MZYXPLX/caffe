@@ -7,7 +7,7 @@ One design for every café: no café's name is on it. Both open `https://thecomm
 | `table-card-a6.pdf` | A6 upright, 105 x 148 mm | 56 mm |
 | `counter-sign-a5.pdf` | A5 upright, 148 x 210 mm | 79 mm |
 
-The one-time cards that staff switch on are something else: the admin prints those.
+They are for cafés with a punch card. At a café without one the words are wrong.
 
 ## For the print shop
 

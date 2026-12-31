@@ -13,8 +13,8 @@ import QRCode from 'qrcode';
 export const ADDRESS = 'https://thecommotion.app/get';
 
 const LINES = {
-  what: ['Every partner café has', 'its own punch card'],
-  todo: ['Get the app, sign in, and', 'show your code when you pay'],
+  what: ['Your punch card for', 'this café, on your phone'],
+  todo: ['Get the app, sign in, and', 'show your card when you pay'],
   who: 'For iPhone and Android, 18 and over',
 };
 

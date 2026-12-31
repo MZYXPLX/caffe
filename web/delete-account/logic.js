@@ -84,14 +84,13 @@
 
   /** What goes, from account_losses(), with only what the person has. As the app's screen 7.5. */
   function lossLines(losses) {
-    const { cards, punches, rewards, xp, ranked, communities, reviews, events } = losses;
+    const { cards, punches, rewards, communities, reviews, events } = losses;
     const place = `your place in ${some(communities, 'community', 'communities')}`;
     return [
       cards > 0 ? `${some(cards, 'punch card', 'punch cards')}, with ${some(punches, 'punch', 'punches')}` : null,
       rewards.count > 0
         ? `${some(rewards.count, 'reward', 'rewards')} ready${rewards.cafe ? ` at ${rewards.cafe}` : ''}`
         : null,
-      xp > 0 ? `${xp.toLocaleString('en-GB')} XP${ranked ? ' and your season rank' : ''}` : null,
       reviews > 0
         ? `Your ${reviews === 1 ? 'review' : 'reviews'}${communities > 0 ? `, and ${place}` : ''}`
         : communities > 0

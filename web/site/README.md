@@ -9,8 +9,7 @@
 | `/terms` | `pages/terms.html` | Terms |
 | `/child-safety` | `pages/child-safety.html` | Child safety standards, for Google Play |
 | `/get` | `pages/get.html` | Opened by the printed QR at a café (`../print/`): sends an iPhone to the App Store and Android to Google Play, and shows both on a computer. **It is on printed cards, so this address can never change** |
-| `/c/<code>` | `pages/c.html` | A one-time card, on a phone without the app |
-| `/f/<code>` | `pages/f.html` | A friend's code, the same |
+| `/f/<code>` | `pages/f.html` | A friend's code, on a phone without the app |
 | `/l/<code>` | `pages/l.html` | A one-time link from the team to an owner, organiser or team member, the same |
 | `/i/<code>` | `pages/i.html` | An invite to a community, the same |
 | `/delete-account/` | `../delete-account/` | Deleting an account. Another folder, with its own README |
@@ -27,7 +26,7 @@ Every page then says it is a draft, gaps show as TO FILL, and search engines are
 
 ## Links that open the app
 
-On a phone with the app, `/c/`, `/f/`, `/l/` and `/i/` links open it. Without the app, `static/_redirects` shows one page for each kind, with the address left as it is, so that the same link works once the app is installed.
+On a phone with the app, `/f/`, `/l/` and `/i/` links open it. (`/c/` was for one-time cards, which are gone; the Android app still names it, `LINK_PATHS` in `app/app.config.ts`, until the next native build.) Without the app, `static/_redirects` shows one page for each kind, with the address left as it is, so that the same link works once the app is installed.
 
 - **The code goes nowhere.** These pages have no script and their policy allows none, so they cannot read the code, send it or say whether it is good. The stores are not told which page a person came from. Cloudflare sees the address, as any host does: keep its log features off (see Publish).
 - **They do not jump to the store** as `/get` does, so that people read what to do after installing.
@@ -47,8 +46,10 @@ Everything is in `config.json`: put the words in `value`. The sentence around ea
 | `date` | Owner | The date the pages start to apply |
 | `answer-days` | Owner | Days to answer a question about data |
 | `child-safety-contact` | Owner | Name or role, and email. Google Play asks for the same person in Play Console |
-| `region` | PM | The country of the live database. The test one is in Mumbai (ap-south-1) |
-| `backup-days` | PM | How long the database's safety copies are kept. The same number goes on the deletion page |
+| `region` | PM | The country of the live database: India (Mumbai) is planned, `docs/PRODUCTION.md` |
+| `backup-days` | PM | How long the database's safety copies are kept: 7 days on the planned plan. The same number goes on the deletion page |
+| `log-days` | PM | How long Supabase keeps its list of requests, with internet addresses, on that plan |
+| `admin-host` | PM | The company that hosts the team's own pages, once it is chosen |
 | `appleTeamId` | PM | The team id of the Apple Developer account, 10 letters and digits |
 | `androidCertificates` | PM | For `app.thecommotion`, and for `app.thecommotion.staging` when its links should work |
 | `rights` | Lawyer | People's rights over their data, and where they can complain |
@@ -69,17 +70,35 @@ Everything is in `config.json`: put the words in `value`. The sentence around ea
 - What must be kept for an investigation of child abuse, and for how long. The app erases on its own clock and holds nothing back (see below).
 - That Google Play and Apple show the app to people of 18 and over only on their word: nobody proves an age.
 
+- Whether a check-in counts as location in the law's sense, and whether the yes on the screen is enough for friends to see the café.
+- Whether the visits of an erased account may stay together, with café and time, under an account without a name.
+
 ### Compared with the code
 
-On 24 Dec 2026 the privacy page and the terms were compared, statement by statement, with the migrations on `main` (up to `20270111120000`), the app, the contracts in `docs/contracts/`, and the points T1 to T15 in `docs/STORE-LISTINGS.md`. The verification camera was read on `job6-verification-app` (pull request 226), which is not merged. Read these again before publishing:
+On 31 Dec 2026 the pages were written again for the launch app and compared, statement by statement, with `docs/WHAT-WE-KEEP.md`: every kind of thing that is kept, with the function that proves it. That file also lists **where the code and a promise disagree**. The pages say what is true today, so when one of those is repaired, its sentence here changes too.
 
-- **Child safety: "We keep what the law asks us to keep for an investigation".** Nothing in the code holds evidence back. A removed message is erased after 7 days, the copy in a report 30 days after the answer, and all reports about a person with their account. Until there is a way, the team has to copy it by hand in time.
-- **ML Kit** is in the Android app only: `expo-camera` reads QR codes with it, and `react-native-vision-camera-face-detector` finds the face for the video. What it sends is from Google's page, https://developers.google.com/ml-kit/android-data-disclosure, read on 24 Dec 2026. iPhones have neither (`app/react-native.config.js`).
-- **The word filter** holds only a placeholder word until the team fills `private.blocked_words` (T11). It does not look at reviews, names, community pages or events, and the pages do not say that it does.
-- **What the first version leaves out** (`app/src/lib/firstVersion.ts`): hangouts, the person page, blocking, the reports of a person and a community (T10), Export my data and the notification switches. The pages speak of the whole app, so they go live with it, or the parts that are not there come out first. For a copy of their data the page tells people to write; when the Export row shows, name it there.
-- **Photos of a community's page** are not uploaded yet. When they are, their hidden details have to go too, as the page says of all others.
-- **Location** stays on the phone. If any job sends it to the server, or a hangout offers "where I am" as its place (T3), the page is wrong.
-- **Sentry and PostHog** are planned and not in the app. Name them on the page before they go in.
+**Written ahead of the code: check these when the tickets (piece 5b) are on `main`.** They come from `docs/LAUNCH-FLOWS.md`, flows 16 to 18.
+
+| Page | Sentence |
+|---|---|
+| Privacy, "Communities and events" | The ticket's code is replaced every two minutes and works once. We store that you came, when, and whether you were scanned or marked by hand |
+| Privacy, "Cafés" | Where a café gives double punches at an event, the barista sees that the host has scanned you in. (Until then the barista's scan also says whether somebody has a place there) |
+| Privacy, "Hosts of events" | They see who has a place; at the door your picture and full name, also when your page is kept to fewer people; "a guest has a ticket" after a block |
+| Privacy, "Other people" | A tick if a barista **or a host** has scanned you |
+| Terms, "Your account" | "and your tickets" |
+| Terms, "Punch cards" | Two punches for a drink once the host has scanned your ticket |
+| Terms, "Communities and events" | You get a ticket at once when you walk in; the host scans it and sees picture and full name; you count when scanned or marked by hand up to 24 hours after |
+| Terms, "Paid places" | One hour before the start you get your ticket although the host has not answered |
+| Home, "Communities and events" | Show your ticket at the door |
+
+Read these again before publishing:
+
+- **Child safety: an investigation.** Nothing in the code holds evidence back. A removed message is erased after 7 days, the copy in a report 30 days after the answer, and everything about a person 30 days after they delete their account. The page says that a person copies it in time; until there is a way in the code, somebody has to.
+- **ML Kit** is in the Android app only. What it sends is from Google's page, https://developers.google.com/ml-kit/android-data-disclosure, read on 24 Dec 2026.
+- **Firebase** starts with the Android app, before anybody allows notifications. Read from the library, not measured. If the next native build stops that, the last two sentences about it on the privacy page go.
+- **The word filter** holds only a placeholder word on the live database until the owner's words are loaded.
+- **Sentry and PostHog**: Sentry is in the app and switched off, PostHog is not in it. Name them on the page before either sends anything.
+- **Notifications** are switched on in the Android test app only (`PUSHES_WORK`). The pages speak of the launch.
 - If an outside company ever does the verification, the page must name it before it starts.
 
 ## Publish
@@ -93,10 +112,10 @@ On the domain in Cloudflare, leave these off, because each adds a script or a co
 
 Each page has a strict content security policy in the page itself. `static/_headers` adds what only a header can say, for the deletion page too.
 
-The app's half is another job: the domain and the four paths in `app.config.ts`, and community invites moving from `/c/` on the old, wrong domain to `/i/` here.
+The app's half is there: the domain and the paths in `app/app.config.ts`, and community invites at `/i/`.
 
 ## Test
 
     node --test web/site/site.test.mjs
 
-Every link and file resolves, no em dash, exclamation mark or emoji, nothing from elsewhere, every gap is used, publishing refuses a gap, the right phone goes to the right store, the link pages have no script, and the app link files hold the right ids. CI does not run it.
+Every link and file resolves, no em dash, exclamation mark or emoji, no word for what the launch app does not have, nothing from elsewhere, every gap is used, publishing refuses a gap, the right phone goes to the right store, the link pages have no script, and the app link files hold the right ids. CI does not run it.

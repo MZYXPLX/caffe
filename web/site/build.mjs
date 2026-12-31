@@ -31,8 +31,8 @@ function storeText(key, address) {
   return `<a class="button" data-store="${key}" href="${url.href.replaceAll('&', '&amp;')}">${name}</a>`;
 }
 
-// The links that open the app: one-time card, friend, team and community invite. `?*` wants a code.
-const APP_LINKS = ['/c/?*', '/f/?*', '/l/?*', '/i/?*'];
+// The links that open the app: friend, team and community invite. `?*` wants a code.
+const APP_LINKS = ['/f/?*', '/l/?*', '/i/?*'];
 
 /**
  * The two files that let those links open the app. An app whose values are missing is left out, and

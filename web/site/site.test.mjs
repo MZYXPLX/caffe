@@ -33,7 +33,7 @@ function served(path) {
 }
 
 test('the pages the stores ask for are there', () => {
-  assert.deepEqual(pages.sort(), ['404.html', 'c.html', 'child-safety.html', 'f.html', 'get.html', 'i.html', 'index.html', 'l.html', 'privacy.html', 'terms.html']);
+  assert.deepEqual(pages.sort(), ['404.html', 'child-safety.html', 'f.html', 'get.html', 'i.html', 'index.html', 'l.html', 'privacy.html', 'terms.html']);
   assert.ok(served('/delete-account/'));
 });
 
@@ -57,6 +57,13 @@ test('no em dash, exclamation mark or emoji in the copy', () => {
     assert.equal(found, null, `${page}: ${found?.[0]}`);
   }
   assert.doesNotMatch(read('get.js').match(/`Opening[^`]*`/)[0], /[\u2014!]/);
+});
+
+test('no word for what the launch app does not have', () => {
+  for (const page of pages) {
+    const found = copyOf(read(page)).match(/.{0,40}\b(Caffe|XP|seasons?|challenges?|leaderboard|partner caf\u00e9s?|one-time cards?)\b.{0,20}/i);
+    assert.equal(found, null, `${page}: ${found?.[0]}`);
+  }
 });
 
 test('nothing is loaded from elsewhere and nothing runs inline', () => {
@@ -115,7 +122,7 @@ test('publishing refuses a gap or a deletion page that is not set up', () => {
   const wellKnown = (name) => JSON.parse(readFileSync(join(out, '.well-known', name), 'utf8'));
   const [{ appIDs, components }] = wellKnown('apple-app-site-association').applinks.details;
   assert.deepEqual(appIDs, ['ABCDE12345.app.thecommotion', 'ABCDE12345.app.thecommotion.staging']);
-  assert.deepEqual(components.map((c) => c['/']), ['/c/?*', '/f/?*', '/l/?*', '/i/?*']);
+  assert.deepEqual(components.map((c) => c['/']), ['/f/?*', '/l/?*', '/i/?*']);
   const statements = wellKnown('assetlinks.json');
   assert.deepEqual(statements.map((s) => s.target.package_name), [live]);
   assert.deepEqual(statements[0].target.sha256_cert_fingerprints, [certificate]);
@@ -154,8 +161,8 @@ test('without the team id or the certificate the pages still go live, with a war
 
 test('a link with a code shows its page, which has no script and so cannot read or send the code', () => {
   const rules = read('_redirects').split('\n').filter((line) => line && !line.startsWith('#'));
-  assert.deepEqual(rules, ['c', 'f', 'l', 'i'].map((kind) => `/${kind}/* /${kind} 200`));
-  for (const kind of ['c', 'f', 'l', 'i']) {
+  assert.deepEqual(rules, ['f', 'l', 'i'].map((kind) => `/${kind}/* /${kind} 200`));
+  for (const kind of ['f', 'l', 'i']) {
     const html = read(`${kind}.html`);
     assert.match(html, /script-src 'none'/);
     assert.doesNotMatch(html, /<script/);
