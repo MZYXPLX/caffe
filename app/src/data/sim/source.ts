@@ -37,6 +37,7 @@ import { simCardAsks } from './cardAsksSource';
 import { simCheckIn } from './checkInSource';
 import { simRoleLinks } from './roleLinks';
 import { simCommunities } from './communitySource';
+import { simDoor } from './doorSource';
 import { simOwner, withSavedLooks } from './ownerSource';
 import { simChats } from './chatsSource';
 import { simPayments } from './paymentSource';
@@ -261,6 +262,7 @@ const world: DataSource = withSavedLooks({
 
   reviews: simReviews,
   communities: simCommunities,
+  door: simDoor,
   season: simSeason,
   owner: simOwner,
   account: simAccount,

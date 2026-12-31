@@ -32,6 +32,10 @@ export type HomeEvent = {
   verification?: 'needed' | null;
   /** They organise it, so there is no ticket: it opens the organiser's page of the event. */
   hosting: boolean;
+  /** There is a ticket to open, as in EventCard. */
+  ticket: boolean;
+  /** "You're in": there is nothing left to show at the door. */
+  checkedIn: boolean;
 };
 
 /**

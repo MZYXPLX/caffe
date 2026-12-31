@@ -53,6 +53,7 @@ const card = (over: Partial<EventCard>): EventCard => ({
   perk: 'none',
   phase: 'upcoming',
   mine: { status: 'none' },
+  ticket: false,
   ...over,
 });
 const READ = card({});

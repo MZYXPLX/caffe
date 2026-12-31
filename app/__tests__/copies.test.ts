@@ -35,6 +35,7 @@ const READS: { [N in KeptName]: () => Promise<Kept[N] | null> } = {
   people: () => simSource.season.people(),
   challenges: () => simSource.season.challenges(),
   board: () => simSource.communities.board(),
+  mostVisited: () => simSource.door.mostVisited(),
   ownPage: () => simSource.people.own(),
   myPage: () => simSource.people.myPage(),
   punchShares: () => simSource.friends.history(),

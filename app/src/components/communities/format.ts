@@ -5,7 +5,6 @@ import type { EventCard, EventPage, ManagedNeed } from '../../data';
 import { clock, dayMonth, daysBetween, longDay, shortDay } from '../../lib/dates';
 import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
 import { EVENT_TICKETS } from '../../lib/eventTickets';
-import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { lahore } from '../../lib/lahore';
 import { rupees } from '../../lib/rupees';
 import type { EventButtonState } from '../ui/EventButton';
@@ -166,11 +165,9 @@ export function standsAt(page: EventPage, waitlist = true): EventButtonState | n
       kind: 'over',
       community: community.name,
       next: page.next !== null,
-      // Kept for the day XP shows again (D146).
-      xp: LEADERBOARD_SHOWN ? page.myAttendance?.xp : undefined,
       there: !EVENT_TICKETS
         ? undefined
-        : page.myAttendance
+        : page.wasThere
           ? 'yes'
           : page.missed
             ? 'missed'
