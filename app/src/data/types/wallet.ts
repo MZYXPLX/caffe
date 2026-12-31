@@ -69,7 +69,7 @@ export type CheckInVisit = {
   at: string;
   /** Punches the visit added, one per drink. Past a full card they go on a new card. */
   punches: number;
-  /** Punches on top of those from an event's perk, on real data. Left out when there are none. */
+  /** The second punches of an event with a double punch. Left out when there are none. */
   perkPunches?: number;
   /**
    * The card before the visit. `nextSlots`: the slots of the new card after a full one, when the

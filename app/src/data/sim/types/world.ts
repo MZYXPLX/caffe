@@ -4,6 +4,7 @@ import type { CataloguePart } from './catalogue';
 import type { ChatsPart } from './chats';
 import type { CommunitiesPart } from './communities';
 import type { CounterPart } from './counter';
+import type { DoorPart } from './door';
 import type { CheckInsPart } from './checkIns';
 import type { FriendsPart } from './friends';
 import type { HangoutsPart } from './hangouts';
@@ -47,10 +48,10 @@ export type SettingsPart = {
   counter: {
     /** Drinks scanned once a pass shows; 0 means nobody scans. */
     scanDrinks: number;
-    /** With 0 drinks, still scan a pass at a café where an event is on: being there (9.4). */
-    scanAtEvent?: boolean;
     /** Whether a reward code that shows is redeemed. */
     redeem: boolean;
+    /** Whether an event's host scans a ticket that shows, while it can be scanned (11.2). */
+    scanTicket?: boolean;
   };
 };
 
@@ -96,6 +97,7 @@ export type World = {
   hangouts: HangoutsPart;
   payments: PaymentsPart;
   checkIns: CheckInsPart;
+  door: DoorPart;
 };
 
 export type PartName = keyof World;
@@ -121,6 +123,7 @@ export const PART_NAMES: readonly PartName[] = [
   'hangouts',
   'payments',
   'checkIns',
+  'door',
 ];
 
 /**
@@ -142,8 +145,8 @@ export const PART_VERSIONS: Record<PartName, number> = {
   reviews: 3,
   // 2: approval and walk-ins on every event. 3: a community's photos one by one, and one answer about
   // showing your name. 4: whether a café was asked, events at a café without a card, and no host with a
-  // place.
-  communities: 4,
+  // place. 5: being there stands by itself, and the month's guests.
+  communities: 5,
   season: 1,
   owner: 1,
   person: 1,
@@ -157,6 +160,7 @@ export const PART_VERSIONS: Record<PartName, number> = {
   hangouts: 2,
   payments: 1,
   checkIns: 1,
+  door: 1,
 };
 
 /** JSON, as the server's functions answer. */

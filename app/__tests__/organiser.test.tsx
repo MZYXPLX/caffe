@@ -275,8 +275,7 @@ describe('13.7 and 13.9 Manage one event and cancel it', () => {
     await show('13.18 Manage one event', ManageScreen);
     expect(screen.getByText('14 of 20 going')).toBeOnTheScreen();
     expect(screen.queryByTestId('manage-on')).toBeNull();
-    // Tickets and who is here are not there yet, and nothing speaks of them.
-    expect(screen.queryByText(/ticket|scan|double punch/i)).toBeNull();
+    expect(screen.getByText('Juniper gives a double punch at this event.')).toBeOnTheScreen();
     await tap('manage-qr');
     expect(screen.getByTestId('door-qr')).toBeOnTheScreen();
     expect(screen.getByText(/It does not check anyone in/)).toBeOnTheScreen();

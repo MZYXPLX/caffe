@@ -68,9 +68,6 @@ export function SimBanner() {
     const [kind, id] = key.split(' ') as [BannerItem['kind'], string];
     if (isThere) return void markShown({ kind, id });
     haptics.light();
-    const stays = kind === 'message' ? MESSAGE_MS : BANNER_MS;
-    const timer = setTimeout(() => markShown({ kind, id }), stays);
-    return () => clearTimeout(timer);
   }, [key, isThere]);
 
   if (!item || isThere) return null;
@@ -85,6 +82,9 @@ export function SimBanner() {
 
   return (
     <TopBanner
+      key={key}
+      stays={item.kind === 'message' ? MESSAGE_MS : BANNER_MS}
+      onGone={() => markShown({ kind: item.kind, id: item.id })}
       testID="sim-banner"
       from={fromLine(item)}
       title={item.title}

@@ -24,8 +24,8 @@ export type CommunityPlan = {
   /** Members and followers who are not accounts in the world. */
   others: { members: number; followers: number };
   pastEventsBefore: number;
-  /** This season's attendances before the world began, as 11.2 draws them. */
-  season: { attended: number; events: number; cafeIds: string[] } | null;
+  /** The guests of this month's events before the world began, as 12.24 draws them. */
+  month: { guests: number; events: number } | null;
 };
 
 /** Invented people who RSVP, run communities or wait for approval. */
@@ -44,6 +44,16 @@ export const COMMUNITY_PEOPLE: Record<string, string> = {
   'p:haris': 'Haris Javed',
   'p:mahnoor': 'Mahnoor Khan',
 };
+
+const GUEST_WOMEN = ['Sara', 'Hafsa', 'Maryam', 'Nimra', 'Iqra', 'Sana', 'Anum'];
+const GUEST_MEN = ['Bilal', 'Omer', 'Junaid', 'Taha', 'Asad', 'Fahad', 'Hamza'];
+const GUEST_LAST = ['Khan', 'Bhatti', 'Rizvi', 'Ahmed', 'Sheikh', 'Mir', 'Tariq', 'Lodhi', 'Dar'];
+
+/** Everybody else at an event has a name too, for the hosts at the door (11.8): 63 without two alike. */
+export function guestName(n: number, audience: 'women' | 'open' = 'open'): string {
+  const first = audience === 'open' && n % 2 === 1 ? GUEST_MEN : GUEST_WOMEN;
+  return `${first[n % first.length]} ${GUEST_LAST[n % GUEST_LAST.length]}`;
+}
 
 /** Events of Margin Notes the invented people came to before the world began (13.10). */
 export const PAST_ATTENDANCE: Record<string, number> = { 'p:fatima': 3, 'p:zainab': 1 };
@@ -69,7 +79,7 @@ export const COMMUNITY_PLANS: CommunityPlan[] = [
     organisers: ['p:noor'],
     others: { members: 26, followers: 12 },
     pastEventsBefore: 6,
-    season: { attended: 38, events: 3, cafeIds: [lantern.id] },
+    month: { guests: 38, events: 3 },
   }),
   plan({
     id: 'open-verse',
@@ -86,7 +96,7 @@ export const COMMUNITY_PLANS: CommunityPlan[] = [
     organisers: ['p:mehreen'],
     others: { members: 48, followers: 22 },
     pastEventsBefore: 9,
-    season: { attended: 94, events: 5, cafeIds: [lantern.id, groveCoffee.id] },
+    month: { guests: 94, events: 5 },
   }),
   plan({
     id: 'tuesday-boards',
@@ -103,7 +113,7 @@ export const COMMUNITY_PLANS: CommunityPlan[] = [
     organisers: ['p:kamran'],
     others: { members: 64, followers: 30 },
     pastEventsBefore: 40,
-    season: { attended: 168, events: 8, cafeIds: ['nightjar'] },
+    month: { guests: 168, events: 8 },
   }),
   plan({
     id: MARGIN_NOTES,
@@ -122,7 +132,7 @@ export const COMMUNITY_PLANS: CommunityPlan[] = [
     // 86 members with Ayesha; 41 followers with alerts on.
     others: { members: 85, followers: 41 },
     pastEventsBefore: 11,
-    season: { attended: 61, events: 4, cafeIds: [juniper.id, groveCoffee.id] },
+    month: { guests: 61, events: 4 },
   }),
   plan({
     id: 'night-shift-runners',
@@ -140,7 +150,7 @@ export const COMMUNITY_PLANS: CommunityPlan[] = [
     organisers: ['p:danish'],
     others: { members: 140, followers: 52 },
     pastEventsBefore: 30,
-    season: { attended: 212, events: 9, cafeIds: [oakline.id, groveCoffee.id] },
+    month: { guests: 212, events: 9 },
   }),
   plan({
     id: 'night-sketch',
@@ -157,7 +167,7 @@ export const COMMUNITY_PLANS: CommunityPlan[] = [
     organisers: ['p:sadia'],
     others: { members: 14, followers: 9 },
     pastEventsBefore: 2,
-    season: null,
+    month: null,
   }),
 ];
 

@@ -12,11 +12,13 @@ import type {
   InboxPart,
   LoyaltyPart,
   PushKind,
+  SimVisit,
   Side,
   SimMessage,
   SimPush,
   SimReward,
 } from '../types';
+import { punchesOf } from './cards';
 import { brandById } from './loyalty';
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -116,7 +118,7 @@ const withoutRewards = (inbox: InboxPart, rewardIds: readonly string[]): InboxPa
 /** The pushes a recorded visit sends its customer (7.9): the punches, and one for each full card. */
 export function visitPushes(
   inbox: InboxPart,
-  visit: { userId: string; cafeId: string; brandId: string; drinks: number; rewardIds: string[] },
+  visit: Pick<SimVisit, 'userId' | 'cafeId' | 'brandId' | 'drinks' | 'doubled' | 'rewardIds'>,
   punchesAfter: number,
   now: number,
 ): InboxPart {
@@ -125,12 +127,13 @@ export function visitPushes(
   const where = cafeName(visit.cafeId);
   const full = visit.rewardIds.length > 0;
   const left = brand.slots - punchesAfter;
+  const punches = punchesOf(visit);
   let next = sendPush(
     inbox,
     {
       userId: visit.userId,
       kind: 'punch',
-      title: `${visit.drinks} ${punchWord(visit.drinks)} at ${where}`,
+      title: `${punches} ${punchWord(punches)} at ${where}`,
       body: full
         ? `Your card is full. ${aReward(brand.rewardItem)} is ready.`
         : `${left} more for your reward.`,

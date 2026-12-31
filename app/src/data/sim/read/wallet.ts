@@ -8,7 +8,7 @@ import type {
   KnownCard,
   WalletReward,
 } from '../../types';
-import { sharesOf } from '../rules/cards';
+import { punchesOf, sharesOf } from '../rules/cards';
 import {
   brandById,
   cardOf,
@@ -60,7 +60,7 @@ function walletCardOf(view: View, brand: BrandTerms, card: SimCard): KnownCard |
     .map((v) => ({
       id: v.id,
       at: v.at,
-      punches: v.drinks,
+      punches: punchesOf(v),
       by: staffName(v.staffId),
       // Only a customer added by number at the counter; any other first punch is an ordinary one.
       joined: v.method === 'phone',
@@ -170,6 +170,7 @@ export function checkInVisitOf(world: World, visit: SimVisit, now: number): Chec
     confirmedBy: staffName(visit.staffId) ?? 'the barista',
     at: visit.at,
     punches: visit.drinks,
+    ...(visit.doubled ? { perkPunches: visit.doubled.drinks } : {}),
     card: { slots: brand.slots, punchesBefore: after - visit.punchesNet },
     rewardItem: brand.rewardItem,
     xp: {

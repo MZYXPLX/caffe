@@ -31,6 +31,9 @@ export function dayKey(ms: number): string {
   return `${year}-${two(month + 1)}-${two(date)}`;
 }
 
+/** "2026-12". */
+export const monthKey = (ms: number) => dayKey(ms).slice(0, 7);
+
 /** One season per city per calendar month: "Lahore:2026-12". */
 export function seasonKey(city: string, ms: number): string {
   const { year, month } = lahore(ms);

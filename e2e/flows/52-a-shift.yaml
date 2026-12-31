@@ -1,0 +1,216 @@
+# A journey: a shift at the counter. Bilal starts with his PIN, scans one drink too few and takes it back, refuses
+# a screenshot, adds the whole order, which fills the card twice, and gives the first free drink. His shift ends.
+# Ayesha reads out the digits of the second one, Sana types them on a shift of her own, and the digits are good
+# for that one drink only. Then the owner turns the counter off, and the phone is a customer's again.
+# Set up with the preview page: the counter phone itself, and whose phone it is when the digits are read out.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- runFlow: common/counter-shift.yaml
+- assertVisible: 'Bilal Ahmed on shift'
+- tapOn: {id: scanner-simulate}
+- extendedWaitUntil:
+    visible: {id: simulated-scan}
+    timeout: 15000
+- tapOn: 'Ayesha.*'
+- extendedWaitUntil:
+    visible: {id: scan-result}
+    timeout: 15000
+- assertVisible: {id: scan-card-line, text: 'Grove card 4 of 6 · 2 more for a drink'}
+- tapOn: {id: scan-add, text: 'Add 1 punch'}
+- extendedWaitUntil:
+    visible: {id: punches-added}
+    timeout: 15000
+- assertVisible: '1 punch added for Ayesha Rana'
+# It was an order of eight.
+- tapOn: {id: added-undo}
+- extendedWaitUntil:
+    visible: {id: undo-yes}
+    timeout: 15000
+- tapOn: {id: undo-yes}
+- extendedWaitUntil:
+    visible: {id: scanner-notice}
+    timeout: 15000
+- assertVisible: "Undone\\. Ayesha's card is back to 4 of 6\\."
+# A screenshot of a code adds nothing.
+- tapOn: {id: scanner-simulate}
+- extendedWaitUntil:
+    visible: {id: simulated-scan}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Out of date(, .*)?'
+    speed: 15
+- tapOn: 'Out of date(, .*)?'
+- extendedWaitUntil:
+    visible: {id: scan-problem}
+    timeout: 15000
+- assertVisible: 'Nothing was added\..*'
+- tapOn: {id: problem-scan-again}
+- extendedWaitUntil:
+    visible: {id: scanner}
+    timeout: 15000
+# Her next code: the undone order is gone, and the right one goes on.
+- runFlow:
+    file: common/scan-next-code.yaml
+    env: {NAME: 'Ayesha.*'}
+- assertVisible: {id: scan-card-line, text: 'Grove card 4 of 6 · 2 more for a drink'}
+- repeat:
+    times: 7
+    commands:
+      - tapOn: {id: drinks-more}
+- assertVisible: 'Adds 8 punches\. .*will be ready\.'
+- tapOn: {id: scan-add, text: 'Add 8 punches'}
+- extendedWaitUntil:
+    visible: {id: punches-added}
+    timeout: 15000
+- assertVisible: 'Added.* 8 punches, 2 rewards ready'
+- tapOn: {id: added-next}
+- runFlow:
+    file: common/scan-next-code.yaml
+    env: {NAME: 'Ayesha.*'}
+- assertVisible: '2 rewards ready: 1 free drink each'
+- tapOn: {id: scan-redeem}
+- extendedWaitUntil:
+    visible: {id: reward-redeemed}
+    timeout: 15000
+- tapOn: {id: redeem-next}
+- extendedWaitUntil:
+    visible: {id: scanner}
+    timeout: 15000
+- tapOn: {id: counter-end-shift}
+- extendedWaitUntil:
+    visible: {id: counter-names}
+    timeout: 15000
+# Nothing of the counter works without a PIN.
+- assertNotVisible: {id: scanner}
+# Ayesha has one free drink left at Grove. Its code is up on her phone, and nobody scans it.
+- runFlow: common/preview-barista.yaml
+- tapOn: 'Redeem a reward code that shows'
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Ayesha Rana'
+- tapOn: {id: top-ticket}
+- extendedWaitUntil:
+    visible: {id: wallet-first-reward}
+    timeout: 15000
+- assertVisible: {id: wallet-first-reward, text: '1 free drink at Grove Coffee, Reward ready.*'}
+- tapOn: {id: wallet-first-reward}
+- extendedWaitUntil:
+    visible: {id: redeem}
+    timeout: 15000
+- tapOn: {id: redeem}
+- extendedWaitUntil:
+    visible: {id: redeem-card}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: redeem-read-out}
+- copyTextFrom: {id: redeem-read-out}
+- evalScript: ${output.digits = maestro.copiedText.replace(/[^0-9]/g, '')}
+# Sana's shift, with a PIN of her own.
+- runFlow:
+    file: common/preview-part.yaml
+    env:
+      PARTS: 'counter-phone'
+- copyTextFrom: {id: counter-pins}
+- evalScript: ${output.sana = maestro.copiedText.match(/Sana [A-Za-z]+ ([0-9]{4})/)[1]}
+- evalScript: ${output.owner = maestro.copiedText.match(/Hina [A-Za-z]+[^0-9]*([0-9]{4})/)[1]}
+- tapOn: 'Counter at Grove Coffee'
+- extendedWaitUntil:
+    visible: {id: counter-names}
+    timeout: 15000
+- tapOn: 'Sana.*'
+- extendedWaitUntil:
+    visible: {id: pin-pad}
+    timeout: 15000
+- tapOn: {id: 'pin-pad-${output.sana[0]}'}
+- tapOn: {id: 'pin-pad-${output.sana[1]}'}
+- tapOn: {id: 'pin-pad-${output.sana[2]}'}
+- tapOn: {id: 'pin-pad-${output.sana[3]}'}
+- extendedWaitUntil:
+    visible: {id: scanner}
+    timeout: 15000
+- assertVisible: 'Sana Javed on shift'
+- tapOn: {id: scanner-digits}
+- extendedWaitUntil:
+    visible: {id: digits-pad}
+    timeout: 15000
+- tapOn: {id: 'digits-pad-${output.digits[0]}'}
+- tapOn: {id: 'digits-pad-${output.digits[1]}'}
+- tapOn: {id: 'digits-pad-${output.digits[2]}'}
+- tapOn: {id: 'digits-pad-${output.digits[3]}'}
+- extendedWaitUntil:
+    visible: {id: scan-result}
+    timeout: 15000
+- assertVisible: 'Reward ready: 1 free drink'
+- tapOn: {id: scan-redeem}
+- extendedWaitUntil:
+    visible: {id: reward-redeemed}
+    timeout: 15000
+- tapOn: {id: redeem-next}
+- extendedWaitUntil:
+    visible: {id: scanner-digits}
+    timeout: 15000
+# The same digits once more give nothing.
+- tapOn: {id: scanner-digits}
+- extendedWaitUntil:
+    visible: {id: digits-pad}
+    timeout: 15000
+- tapOn: {id: 'digits-pad-${output.digits[0]}'}
+- tapOn: {id: 'digits-pad-${output.digits[1]}'}
+- tapOn: {id: 'digits-pad-${output.digits[2]}'}
+- tapOn: {id: 'digits-pad-${output.digits[3]}'}
+- extendedWaitUntil:
+    visible: {id: digits-said}
+    timeout: 15000
+- assertVisible: 'Nothing was used\..*'
+- tapOn: {id: counter-back}
+- extendedWaitUntil:
+    visible: {id: counter-end-shift}
+    timeout: 15000
+- tapOn: {id: counter-end-shift}
+- extendedWaitUntil:
+    visible: {id: counter-turn-off}
+    timeout: 15000
+# The end of the day. A barista cannot do this, the owner's PIN can.
+- tapOn: {id: counter-turn-off}
+- extendedWaitUntil:
+    visible: {id: pin-pad}
+    timeout: 15000
+- tapOn: {id: 'pin-pad-${output.sana[0]}'}
+- tapOn: {id: 'pin-pad-${output.sana[1]}'}
+- tapOn: {id: 'pin-pad-${output.sana[2]}'}
+- tapOn: {id: 'pin-pad-${output.sana[3]}'}
+- extendedWaitUntil:
+    visible: {id: counter-pin-error}
+    timeout: 15000
+- tapOn: {id: 'pin-pad-${output.owner[0]}'}
+- tapOn: {id: 'pin-pad-${output.owner[1]}'}
+- tapOn: {id: 'pin-pad-${output.owner[2]}'}
+- tapOn: {id: 'pin-pad-${output.owner[3]}'}
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: {id: sim-banner}
+    timeout: 60000
+# A phone that was a counter has nobody signed in. On her own, her card is where the counter left it: a new one
+# at 0, and no drink at Grove waiting.
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Ayesha Rana'
+- tapOn: {id: top-ticket}
+- extendedWaitUntil:
+    visible: {id: wallet-first-reward}
+    timeout: 15000
+- assertNotVisible: '1 free drink at Grove Coffee.*'
+- scrollUntilVisible:
+    element: 'Grove Coffee, 0 of 6 punches.*'
+    centerElement: true
+- tapOn: 'Grove Coffee, 0 of 6 punches.*'
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: card-visit, text: '8 punches, .* by Bilal'}

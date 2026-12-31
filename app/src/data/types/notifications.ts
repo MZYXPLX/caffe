@@ -59,6 +59,8 @@ export type NoticeTarget =
   | { screen: 'organiser'; communityId: string }
   | { screen: 'organiserEvent'; communityId: string; eventId: string; picture?: string | null }
   | { screen: 'joinRequests'; communityId: string; eventId: string }
+  /** To the hosts: tickets can be scanned now, and who was not scanned can be marked by hand. */
+  | { screen: 'scanTickets' | 'markGuests'; communityId: string; eventId: string }
   /** The person's own payment at an event, and the organisers' list of them. */
   | { screen: 'payment'; eventId: string }
   | { screen: 'eventPayments'; communityId: string; eventId: string }

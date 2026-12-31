@@ -56,7 +56,6 @@ export const SEASON_SECTIONS: BoardSection[] = [
         () => leaderboard('people'),
       ),
       board('11.1 Leaderboard, Ayesha hidden', hideAyesha, () => leaderboard('people')),
-      board('11.2 Leaderboard, communities', none, () => leaderboard('communities')),
       board('11.3 Challenges', none, () => leaderboard('challenges')),
       board('11.4 One challenge', none, () => page('/leaderboard/challenge/neighbourhoods')),
       board('11.4 One challenge, complete', none, () => page('/leaderboard/challenge/early-bird')),

@@ -19,6 +19,7 @@ import WalletLayout from '../src/app/(tabs)/wallet/_layout';
 import Wallet from '../src/app/(tabs)/wallet/index';
 import Redeem from '../src/app/redeem';
 import { currentWorld, setLocation } from '../src/data/sim';
+import { setConnection } from '../src/data/sim/connection';
 import { updateWorld } from '../src/data/sim/store';
 import { DAY_MS } from '../src/data/sim/time';
 import type { SimReward } from '../src/data/sim/types';
@@ -147,6 +148,30 @@ describe('A reward that was tapped, by its id', () => {
     await settle();
     return view;
   };
+
+  it('hears that its code was scanned once the internet is back, with the code still up', async () => {
+    const redeems = (redeem: boolean) =>
+      updateWorld(({ settings }) => ({
+        settings: { ...settings, counter: { ...settings.counter, redeem } },
+      }));
+    const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+    await (await open()).unmount();
+    redeems(false);
+    second({ item: '1 slice of cake' });
+    const view = await open('second');
+    await fireEvent.press(screen.getByTestId('redeem'));
+    await settle();
+    expect(screen.getByTestId('redeem-card')).toBeOnTheScreen();
+    await act(async () => setConnection('offline'));
+    redeems(true);
+    await wait(3000);
+    expect(screen.getByTestId('redeem-card')).toBeOnTheScreen();
+    await act(async () => setConnection('online'));
+    await wait(3000);
+    expect(screen.queryByTestId('redeem-card')).toBeNull();
+    expect(screen.getByTestId('reward-used')).toBeOnTheScreen();
+    await view.unmount();
+  });
 
   it('shows the one that was tapped, and the one that ends first where none is named', async () => {
     await (await open()).unmount();

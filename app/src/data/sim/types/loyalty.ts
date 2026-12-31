@@ -17,7 +17,9 @@ export type SimVisit = {
   at: string;
   undoneAt: string | null;
   undoneStaffId: string | null;
-  /** Punches left on the card by this visit: its drinks less the full cards it turned into rewards. */
+  /** Drinks that got a second punch at an event where a host had scanned the customer's ticket. */
+  doubled?: { eventId: string; drinks: number };
+  /** Punches left on the card by this visit: its punches less the full cards it turned into rewards. */
   punchesNet: number;
   rewardIds: string[];
 };
@@ -41,7 +43,7 @@ export type SimReward = {
   voidedAt: string | null;
 };
 
-export type XpSource = 'visit' | 'first_visit' | 'undo' | 'seed' | 'event' | 'challenge';
+export type XpSource = 'visit' | 'first_visit' | 'undo' | 'seed' | 'challenge';
 
 /** One row of the append-only XP ledger. */
 export type XpRow = {

@@ -213,7 +213,6 @@ beforeEach(() => {
     my_events: () => ok([]),
     my_home: () => ok({ area: null, event: null, first_day: true }),
     // One answer, or null. mockRpc gives a list for the rest.
-    event_check_in: () => ok(null),
     my_verification: () => ok({ state: 'approved', verified: true }),
     organiser_events: () => ok([item(), item({ id: WAITING, state: 'requested', pending: 0 })]),
     explore_map: () =>
@@ -343,11 +342,12 @@ describe('walking in', () => {
 });
 
 describe('the café’s perk', () => {
-  it('shows to nobody until hosts can scan, not on the organiser’s event either', async () => {
+  it('shows on the event’s page and on the organiser’s, and not on the community’s', async () => {
     tables.events![0]!.perk = 'double_punch';
     await show(EventScreen, { id: EVENT });
-    expect(screen.getByTestId('event-page')).toBeOnTheScreen();
-    expect(screen.queryByText(/double punch/i)).toBeNull();
+    expect(screen.getByTestId('event-perk')).toHaveTextContent(
+      /^Double punch at .+\. Once the host has scanned your ticket, your first 3 drinks get 2 punches each\.$/,
+    );
     await screen.unmount();
     await show(CommunityScreen, { id: ROOM });
     expect(screen.queryByText(/double punch/i)).toBeNull();
@@ -356,27 +356,7 @@ describe('the café’s perk', () => {
     answers.organiser_events = () => ok([item({ perk: 'double_punch' })]);
     await show(ManageEventScreen, { communityId: ROOM, eventId: EVENT });
     expect(screen.getByTestId('manage-event')).toBeOnTheScreen();
-    expect(screen.queryByText(/double punch/i)).toBeNull();
-  });
-
-  it('is in what a scan at the event gave', async () => {
-    const event = eventItem(tables, { ...tables.events![0]!, perk: 'double_punch' });
-    const gave = { event, xp: 30, organiser: true, walk_in: false, bonus_punches: 2 };
-    answers.event_check_in = ({ p_visit_id }) => ok(p_visit_id === 'v-1' ? gave : null);
-    expect(await data().eventCheckIn('v-1')).toMatchObject({
-      event: { id: EVENT, community: { name: 'Reading Room' }, cafe: { id: CAFE } },
-      xp: 30,
-      noXp: null,
-      walkIn: false,
-      bonusPunches: 2,
-      perk: 'double_punch',
-    });
-    Object.assign(gave, { xp: 0, bonus_punches: 0 });
-    expect(await data().eventCheckIn('v-1')).toMatchObject({ noXp: 'organiser', bonusPunches: 0 });
-    Object.assign(gave, { organiser: false, walk_in: true });
-    expect(await data().eventCheckIn('v-1')).toMatchObject({ noXp: 'daily_limit', walkIn: true });
-    // An ordinary visit has no attendance.
-    expect(await data().eventCheckIn('v-2')).toBeNull();
+    expect(screen.getByText(/gives a double punch at this event\.$/)).toBeOnTheScreen();
   });
 });
 

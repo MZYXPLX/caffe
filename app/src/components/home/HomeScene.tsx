@@ -1,6 +1,6 @@
 // What Home shows first, drawn as a small scene (7.1, 7.35 to 7.39): one café on the night street, lit, with
 // whoever is there at its door, and the words that say it. The whole scene is one button.
-import { ChevronRight } from 'lucide-react-native';
+import { ChevronRight, type LucideIcon } from 'lucide-react-native';
 import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -297,6 +297,16 @@ export function SceneAction({ words }: { words: string }) {
     <View style={styles.action}>
       <Text weight="semibold">{words}</Text>
       <Icon icon={ChevronRight} size="inline" />
+    </View>
+  );
+}
+
+/** What is so, where nothing is left to do: "You're in". */
+export function SceneState({ icon, words }: { icon: LucideIcon; words: string }) {
+  return (
+    <View style={styles.action} testID="home-scene-state">
+      <Icon icon={icon} size="small" />
+      <Text weight="semibold">{words}</Text>
     </View>
   );
 }

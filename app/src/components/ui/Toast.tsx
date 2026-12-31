@@ -1,8 +1,10 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
-import { borderWidth, colors, radii, space, type ColorToken } from '../../theme';
+import { easing, timeTo } from '../../lib/motion';
+import { borderWidth, colors, duration, radii, space, type ColorToken } from '../../theme';
 import { Arrive } from './Arrive';
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -30,28 +32,38 @@ export type ToastProps = {
  * Read out at once: an error as an alert, anything else as a status.
  */
 export function Toast({ message, tone = 'white', icon, onDone, testID }: ToastProps) {
+  // It fades out over the last moment of its time (canvas Motion, "Toast").
+  const left = useSharedValue(1);
   useEffect(() => {
     if (!onDone) return;
+    const fade = setTimeout(
+      () => left.set(timeTo(0, duration.fast, easing.in)),
+      TOAST_MS - duration.fast,
+    );
     const timer = setTimeout(onDone, TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [onDone]);
+    return () => {
+      clearTimeout(fade);
+      clearTimeout(timer);
+    };
+  }, [onDone, left]);
+  const leaving = useAnimatedStyle(() => ({ opacity: left.value }));
 
   const colour: ColorToken = tone;
   return (
     <Arrive>
-      <View
+      <Animated.View
         testID={testID}
         accessible
         accessibilityRole={tone === 'danger' ? 'alert' : 'text'}
         accessibilityLiveRegion={tone === 'danger' ? 'assertive' : 'polite'}
         accessibilityLabel={message}
-        style={[styles.toast, { borderColor: colors[colour] }]}
+        style={[styles.toast, { borderColor: colors[colour] }, leaving]}
       >
         <Icon icon={icon} size="inline" color={colour} />
         <Text variant="small" weight="semibold" style={styles.text}>
           {message}
         </Text>
-      </View>
+      </Animated.View>
     </Arrive>
   );
 }

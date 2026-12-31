@@ -1,13 +1,9 @@
-// Board 9.4: checked in at an event. The barista's scan at the host café during an event shows
-// the event, the punches (doubled by the café's perk), and the event's XP and the drinks' apart; a
-// scan with no drinks still counts; an organiser earns no event XP and the line says why. And
-// D73: within 150 m the code works even while the café shows as closed.
+// A punch card at a café with an event on: the scan at the counter says nothing of the event. And D73: within
+// 150 m the code works even while the café shows as closed.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 
 import CheckInScreen from '../src/app/check-in';
-import { eventHeadline, eventPunchLine, eventXpLine, noEventXpLine } from '../src/lib/checkIn';
-import { currentWorld } from '../src/data/sim';
 import { COUNTER_DELAY_MS } from '../src/data/sim/counter';
 import { exploreOf, type View } from '../src/data/sim/read';
 import { seedWorld } from '../src/data/sim/seed';
@@ -16,9 +12,6 @@ import { getAppEnv } from '../src/lib/appEnv';
 import { cafeButtons, hoursStatus, isHere } from '../src/lib/cafe';
 import { lahoreMoment } from '../src/lib/lahore';
 import { BOARD_START, openBoard } from '../testing/world';
-
-// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
-jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
 
 const mockRouter = {
   back: jest.fn(),
@@ -78,116 +71,13 @@ async function scanned(board: string) {
   await pass(3000);
 }
 
-const xpAdded = () => {
-  const { props } = screen.getByTestId('event-xp-added', hidden);
-  return (props.jestAnimatedProps?.value?.text ?? props.defaultValue) as string;
-};
-const text = (id: string) => screen.getByTestId(id, hidden).props.children as string;
-
-describe('9.4: the words', () => {
-  it('names the event and the café', () => {
-    expect(eventHeadline('Margin Notes', 'Juniper')).toBe('Checked in to Margin Notes at Juniper');
-  });
-
-  it('says a double punch, and what a scan with no drinks means', () => {
-    expect(eventPunchLine(1, 1)).toBe('2 punches for 1 drink, double punch at this event.');
-    expect(eventPunchLine(3, 3)).toBe('6 punches for 3 drinks, double punch at this event.');
-    expect(eventPunchLine(2, 0)).toBeNull();
-    expect(eventPunchLine(0, 0)).toBe(
-      'No drinks on this scan, so no punches. Being there still counts.',
-    );
-  });
-
-  it('keeps the event XP and the drinks XP apart', () => {
-    expect(eventXpLine({ event: 30, drinks: 10, drinkCount: 1, firstVisit: 0 })).toBe(
-      '30 for the event, 10 for your drink',
-    );
-    expect(eventXpLine({ event: 30, drinks: 20, drinkCount: 2, firstVisit: 40 })).toBe(
-      '30 for the event, 20 for your 2 drinks, 40 for your first visit here',
-    );
-    expect(eventXpLine({ event: 30, drinks: 0, drinkCount: 0, firstVisit: 0 })).toBe(
-      '30 for the event',
-    );
-    const challenge = { event: 30, drinks: 10, drinkCount: 1, firstVisit: 0, challenges: 50 };
-    expect(eventXpLine(challenge)).toBe('30 for the event, 10 for your drink, 50 for a challenge');
-    expect(eventXpLine({ event: 0, drinks: 0, drinkCount: 0, firstVisit: 0 })).toBeNull();
-  });
-
-  it('says why an organiser, the host staff or a third event earn no event XP', () => {
-    expect(noEventXpLine('organiser', 'Margin Notes', 'Juniper')).toBe(
-      'No event XP: you organise Margin Notes, and organisers earn none at their own events.',
-    );
-    expect(noEventXpLine('staff', 'Margin Notes', 'Juniper')).toBe(
-      'No event XP: you work at Juniper, and its staff earn none at its events.',
-    );
-    expect(noEventXpLine('daily_limit', 'Margin Notes', 'Juniper')).toMatch(/2 events a day/);
-    expect(noEventXpLine(null, 'Margin Notes', 'Juniper')).toBeNull();
-  });
-});
-
-describe('12.6: the screen', () => {
-  it('shows the event, the doubled punches, and event XP apart from drink XP', async () => {
-    await scanned('12.6 Checked in at an event, one drink');
-    expect(screen.getByTestId('check-in-event')).toBeTruthy();
-    expect(screen.getByText('Checked in to Margin Notes at Juniper', hidden)).toBeTruthy();
-    expect(screen.getByText('Confirmed at the counter · 9:12 pm', hidden)).toBeTruthy();
-    // One drink, two punches: 3 of 8 before.
-    expect(screen.getByText('5 of 8', hidden)).toBeTruthy();
-    expect(screen.getAllByTestId('cup-now', hidden)).toHaveLength(2);
-    expect(text('event-punch-line')).toBe('2 punches for 1 drink, double punch at this event.');
-    expect(screen.getByText('3 more for your reward', hidden)).toBeTruthy();
-    await pass(500);
-    expect(xpAdded()).toBe('+40 XP');
-    expect(text('event-xp-split')).toBe('30 for the event, 10 for your drink');
-    expect(screen.getByTestId('event-xp-added', hidden)).toHaveStyle({ color: '#74E4DF' });
-    expect(screen.queryByTestId('event-no-xp', hidden)).toBeNull();
-    expect(
-      screen.getByText('Counts toward Margin Notes on the community board.', hidden),
-    ).toBeTruthy();
-    // Written once, with the visit: one attendance for the event.
-    const attendance = currentWorld()!.communities.attendance.filter(
-      (a) => a.eventId === 'margin-notes' && a.userId === 'ayesha',
-    );
-    expect(attendance).toHaveLength(1);
-  });
-
-  it('leads to the Juniper card and back to the event', async () => {
-    await scanned('12.6 Checked in at an event, one drink');
-    await fireEvent.press(screen.getByText('See my Juniper card'));
-    expect(mockRouter.dismissTo).toHaveBeenLastCalledWith('/wallet/juniper');
-    await fireEvent.press(screen.getByText('Back to the event'));
-    expect(mockRouter.dismissTo).toHaveBeenLastCalledWith('/communities/event/margin-notes');
-  });
-
-  it('counts a scan with no drinks as being there: event XP, no punches', async () => {
-    await scanned('12.6 Checked in at an event, no drinks');
-    expect(screen.getByText('Checked in to Margin Notes at Juniper', hidden)).toBeTruthy();
-    expect(screen.getByText('3 of 8', hidden)).toBeTruthy();
-    expect(screen.queryAllByTestId('cup-now', hidden)).toHaveLength(0);
-    expect(text('event-punch-line')).toBe(
-      'No drinks on this scan, so no punches. Being there still counts.',
-    );
-    await pass(500);
-    expect(xpAdded()).toBe('+30 XP');
-    expect(text('event-xp-split')).toBe('30 for the event');
-  });
-
-  it('pays an organiser no event XP, and says why', async () => {
-    await scanned('12.6 Checked in at an event, as its co-host');
-    await pass(500);
-    expect(xpAdded()).toBe('+10 XP');
-    expect(text('event-xp-split')).toBe('10 for your drink');
-    expect(text('event-no-xp')).toBe(
-      'No event XP: you organise Margin Notes, and organisers earn none at their own events.',
-    );
-    // The café's perk still doubles the punches.
-    expect(screen.getByText('5 of 8', hidden)).toBeTruthy();
-  });
-
-  it('shows 9.3 for a visit with no event on', async () => {
-    await scanned('9.3 Punch added, one drink');
+describe('the punch card while an event is on', () => {
+  it('is the ordinary one, with nothing of the event: that is the ticket and the host', async () => {
+    await scanned('9.3 No double punch, the ticket was not scanned');
     expect(screen.getByTestId('check-in-success')).toBeTruthy();
-    expect(screen.queryByTestId('check-in-event')).toBeNull();
+    expect(screen.queryByText(/Margin Notes|event|\bXP\b/i, hidden)).toBeNull();
+    await fireEvent.press(screen.getByTestId('success-done'));
+    expect(JSON.stringify(mockRouter.dismissTo.mock.calls)).not.toContain('communities/event');
   });
 });
 

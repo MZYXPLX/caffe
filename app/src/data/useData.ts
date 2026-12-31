@@ -47,6 +47,11 @@ const again = new Set<() => void>();
 /** Try again: every read on the screen that failed, or shows old data, runs once more. */
 export const readAgain = (): void => [...again].forEach((call) => call());
 
+const reads = new Map<unknown, Set<() => void>>();
+/** Runs `load` again where it is on screen: what it reads moved in a way that no topic tells. */
+export const refresh = (load: () => Promise<unknown>): void =>
+  [...(reads.get(load) ?? [])].forEach((read) => read());
+
 /**
  * Runs `load` and follows it. Pass a memoised function: a new one starts over. When something in
  * `topics` changes, `load` runs again and the last result stays on screen until the new one is in.
@@ -202,10 +207,14 @@ export function useData<T>(
       read();
     };
     again.add(retry);
+    const running = reads.get(load) ?? new Set();
+    reads.set(load, running.add(read));
     return () => {
       active = false;
       settled();
       again.delete(retry);
+      running.delete(read);
+      if (running.size === 0) reads.delete(load);
       stops.forEach((stop) => stop());
     };
   }, [load, watched, key, timed, screen]);

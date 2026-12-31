@@ -7,7 +7,13 @@ import {
   type CommunitiesTabViewProps,
 } from '../src/components/communities/CommunitiesTabView';
 import { TextScalePreviewContext } from '../src/components/ui/textScale';
-import type { CommunitiesTab, CommunityRequest, CommunityRow, EventCard } from '../src/data';
+import type {
+  CommunitiesTab,
+  CommunityRequest,
+  CommunityRow,
+  EventCard,
+  MostVisited,
+} from '../src/data';
 import { dayOnlyCafe, dayOf, endOfDay } from '../src/data/eventDay';
 import { colors } from '../src/theme';
 
@@ -53,6 +59,7 @@ const card = (over: Partial<EventCard>): EventCard => ({
   perk: 'none',
   phase: 'upcoming',
   mine: { status: 'none' },
+  ticket: false,
   ...over,
 });
 const READ = card({});
@@ -132,6 +139,22 @@ const REQUEST: CommunityRequest = {
   communityId: null,
 };
 
+const visited = (of: typeof MARGIN, guests: number, events: number, yours = false) => ({
+  ...of,
+  guests,
+  events,
+  yours,
+});
+const VISITED: MostVisited = {
+  month: '2026-10',
+  communities: [
+    visited(RUNNERS, 64, 5, true),
+    visited(MARGIN, 41, 3, true),
+    visited(BOARDS, 1, 1),
+    visited(community('sd', 'Second Draft', 'Writing'), 1, 1),
+  ],
+};
+
 const act = {
   onEvent: jest.fn(),
   onCommunity: jest.fn(),
@@ -139,6 +162,7 @@ const act = {
   onRequest: jest.fn(),
   onVerify: jest.fn(),
   onNotifications: jest.fn(),
+  onMostVisited: jest.fn(),
 };
 beforeEach(() => jest.clearAllMocks());
 
@@ -241,12 +265,38 @@ describe('the rows', () => {
     expect(mine.getByText(/^Next: tonight, 9.pm$/)).toBeOnTheScreen();
     expect(mine.getByText(/^Next: Sat 31 Oct, 6.am$/)).toBeOnTheScreen();
     expect(screen.getByText('Board games · meets at Lantern')).toBeOnTheScreen();
-    // Its part is not built yet: nothing in its place.
+    // Nothing at all while fewer than three communities have had guests.
     expect(screen.queryByText(/Most visited/)).toBeNull();
     await fireEvent.press(screen.getByTestId('week-loop'));
     expect(act.onEvent).toHaveBeenCalledWith('loop');
     await fireEvent.press(screen.getByTestId('mine-ns'));
     expect(act.onCommunity).toHaveBeenCalledWith('ns');
+  });
+
+  it('has the three most visited after your communities, and the way to all of them', async () => {
+    await show({}, { visited: VISITED });
+    expect(headings()).toEqual([
+      'Communities',
+      'Later this week',
+      'Your communities',
+      'Most visited this month',
+      'Others to discover',
+    ]);
+    const most = within(screen.getByTestId('most-visited'));
+    expect(most.getAllByText(/^#\d$/).map((t) => t.props.children)).toEqual(['#1', '#2', '#3']);
+    expect(most.getByText('64 guests')).toBeOnTheScreen();
+    expect(most.queryByText('Second Draft')).toBeNull();
+    expect(most.queryByText(/event|Yours|point|season/i)).toBeNull();
+    await fireEvent.press(most.getByRole('button', { name: 'Number 2, Margin Notes, 41 guests' }));
+    expect(act.onCommunity).toHaveBeenCalledWith('mn');
+    await fireEvent.press(most.getByRole('button', { name: /^See all/ }));
+    expect(act.onMostVisited).toHaveBeenCalled();
+  });
+
+  it('has no most visited where the server sends none', async () => {
+    await show({}, { visited: { month: '2026-10', communities: [] } });
+    expect(screen.queryByTestId('most-visited')).toBeNull();
+    expect(headings()).not.toContain('Most visited this month');
   });
 
   it('discover by a kind', async () => {

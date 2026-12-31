@@ -50,6 +50,10 @@ function idsOfApp() {
       return true;
     }
     if (!id.includes('.*')) return false;
+    // `digits-pad-${digit}`: the last word is the flow's own, and a component adds it.
+    const last = id.lastIndexOf('-');
+    if (id.slice(last) === '-.*' && words.has(id.slice(0, last)) && added.some((a) => a.test('-0')))
+      return true;
     const asked = new RegExp(`^${id}$`);
     return [...whole].some((one) => asked.test(one));
   };
@@ -75,6 +79,7 @@ it('finds every id of the flows in the app', () => {
   // It does see one that is not there.
   expect(inApp('home-first-here')).toBe(true);
   expect(inApp('home-check-in')).toBe(false);
+  expect(inApp('no-such-pad-.*')).toBe(false);
   const missing = flows.filter(({ id }) => !inApp(id) && !GONE_FOR_GOOD.includes(id));
   expect(missing.map(({ id, where }) => `${where}: ${id}`)).toEqual([]);
 });

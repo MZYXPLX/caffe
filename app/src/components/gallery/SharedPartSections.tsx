@@ -280,6 +280,7 @@ const EVENT_STATES: { label: string; state: EventButtonState }[] = [
   { label: 'It costs money', state: { kind: 'open', price: 'Rs 500' } },
   { label: "You're going", state: { kind: 'going' } },
   { label: 'On now, with a place', state: { kind: 'here', until: '11 pm', give: true } },
+  { label: 'The host has scanned your ticket', state: { kind: 'in', until: '11 pm' } },
   { label: 'On now, walk in', state: { kind: 'walkIn', until: '11 pm', placesLeft: 6 } },
   { label: 'Full', state: { kind: 'full', capacity: 20 } },
   { label: 'On the waitlist', state: { kind: 'waitlisted', position: 3 } },
@@ -287,7 +288,12 @@ const EVENT_STATES: { label: string; state: EventButtonState }[] = [
   { label: 'Request sent', state: { kind: 'requested' } },
   { label: 'Your place is held', state: { kind: 'pay', deadline: null } },
   { label: 'Paid, and waiting', state: { kind: 'paymentSent' } },
-  { label: 'Over', state: { kind: 'over', community: 'Margin Notes', next: true } },
+  { label: 'Paid, waiting, and it starts soon', state: { kind: 'paymentSent', ticket: true } },
+  { label: 'Over', state: { kind: 'over', community: 'Margin Notes', next: true, there: 'yes' } },
+  {
+    label: 'Over, and nobody saw you',
+    state: { kind: 'over', community: 'Margin Notes', next: true, there: 'missed' },
+  },
   { label: 'Cancelled', state: { kind: 'cancelled', by: 'Zara', date: '27 Oct' } },
   { label: 'Cancelled by the team', state: { kind: 'cancelled', by: 'Commotion', date: '27 Oct' } },
 ];

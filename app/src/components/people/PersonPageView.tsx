@@ -1,7 +1,7 @@
 // A person's page (7.12 to 7.16, 7.18, 7.22, 7.31, 7.32): the big polaroid with who they are on it, their
 // prompts, Coffee and Activities beside their piles of photos, and the communities they show. A part with
 // nothing in it is left out. Your own page is this one too, with the parts only you see (`own`).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { PAGE_LIMITS, type OpenPage, type PagePrompt, type PhotoPile } from '../../data';
@@ -287,9 +287,16 @@ export function PersonPageView({
     tickLineHeight(page.name, screen - 2 * screenGutter(screen), scale),
   );
   const means = tick.open ? <TickMeans name={page.name} /> : null;
-  const [opened, setOpened] = useState<{ key: PhotoPile; from: PileSpot } | null>(
+  /** `covers`: it lies over the small pile, which is not drawn then. */
+  const [opened, setOpened] = useState<{ key: PhotoPile; from: PileSpot; covers?: boolean } | null>(
     photoOpen ? { key: 'coffee', from: { x: screen * 0.7, y: high / 2, width: screen / 2 } } : null,
   );
+  // Both stay the same: the viewer's drag is made from them.
+  const covers = useCallback(
+    (covers: boolean) => setOpened((now) => now && { ...now, covers }),
+    [],
+  );
+  const closed = useCallback(() => setOpened(null), []);
   const both = new Set(page.you ? [] : page.shared.map((c) => c.id));
 
   const framesOf = (key: PhotoPile): PileFrame[] => {
@@ -319,7 +326,7 @@ export function PersonPageView({
           name={name}
           side={side}
           width={width}
-          hidden={opened?.key === key}
+          hidden={opened?.key === key && Boolean(opened.covers)}
           onOpen={(from) => setOpened({ key, from })}
           onAdd={own ? () => own.onAdd(key) : undefined}
         />
@@ -416,7 +423,8 @@ export function PersonPageView({
           name={shown.name}
           side={shown.side}
           from={opened.from}
-          onClosed={() => setOpened(null)}
+          onCovers={covers}
+          onClosed={closed}
           onReport={
             onReport
               ? (photoId) => {

@@ -60,6 +60,8 @@ export type CafePageActions = {
   onReviews: () => void;
   onWriteReview: () => void;
   onEvent: (eventId: string) => void;
+  /** After walking in: the ticket for the door. */
+  onTicket: (eventId: string) => void;
   onTurnOnLocation: () => void;
   /** "Is this your café?": null until the team has a WhatsApp number, as on Help (7.10). */
   onIsYours: (() => void) | null;
@@ -176,7 +178,11 @@ export function CafePageView({
 
         {walkInsOf(page.events ?? []).length ? (
           <View style={[styles.section, pad]}>
-            <WalkIns events={page.events ?? []} onEvent={actions.onEvent} />
+            <WalkIns
+              events={page.events ?? []}
+              onEvent={actions.onEvent}
+              onTicket={actions.onTicket}
+            />
           </View>
         ) : null}
 

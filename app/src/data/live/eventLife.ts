@@ -59,6 +59,7 @@ const REFUSALS: Record<string, string> = {
   CF195: 'no_hold',
   CF198: 'too_many_held',
   CF225: 'host',
+  CF253: 'scanned',
 };
 
 /** The codes a refusal of ours comes with; any other failure did not get there. */
@@ -112,7 +113,7 @@ export const perkOf = (perk: string | null | undefined): EventPerk =>
   perk === 'double_punch' ? perk : 'none';
 
 /**
- * An event as community_events, event_page, my_events and event_check_in give it
+ * An event as community_events, event_page, my_events and the tickets give it
  * (docs/contracts/events-access.md). For a person who is not verified `verify` is true and only the
  * first block is there: never where it is, and the day without a time.
  */
@@ -141,6 +142,9 @@ type PlaceJson = {
   /** Both null at a free event, and absent from a server that has no paid events yet. */
   price?: PriceJson | null;
   payment?: EventPaymentJson | null;
+  /** The person's own: a ticket can be opened, and a host scanned or marked them. */
+  ticket?: boolean;
+  in?: boolean;
 };
 /** For a verified person. */
 export type KnownJson = EventJson & PlaceJson;
@@ -157,12 +161,10 @@ type PageJson = {
   organiser: boolean;
   shown: { user_id: string; name: string }[];
   show_name: { show: boolean; asked: boolean };
-  /** The scan that counted the person in, with the event XP it gave; null without one. */
-  here: { xp: number } | null;
-  /** Once it is over: how many came. */
+  /** Once it is over: whether the person was recorded; null for who had no place. */
+  there?: 'yes' | 'missed' | null;
+  /** How many came: for a host at any time, for everybody once it is over. */
   attended: number | null;
-  /** The person works at the host café. */
-  staff: boolean;
   /** Once it is over: the community's next event the person may know of. */
   next: EventJson | null;
 };
@@ -203,6 +205,7 @@ export function knownEventOf(event: KnownJson, now: Date): KnownEvent {
     walkInOpen: event.walk_in_open,
     perk: perkOf(event.perk),
     phase: phaseOf(event, now),
+    ticket: event.ticket ?? false,
     price: priceOf(event.price),
     payment: eventPaymentOf(event.payment),
   };
@@ -230,6 +233,7 @@ export function eventCardOf(event: EventJson, now: Date): EventCard {
     approval: false,
     walkIns: false,
     walkInOpen: false,
+    ticket: false,
     perk: 'none',
     phase: event.status === 'cancelled' ? 'cancelled' : over ? 'over' : 'upcoming',
   };
@@ -262,6 +266,8 @@ export async function homeAnswer(
       audience: next.audience,
       ...(next.dayOnly ? { dayOnly: true, verification: next.verification } : {}),
       hosting: event.hosting,
+      ticket: next.ticket,
+      checkedIn: event.in ?? false,
     },
     newOnes: first_day,
   };
@@ -363,6 +369,7 @@ function organiserEventOf(
     perk: perkOf(item.perk),
     phase,
     mine: { status: 'none' },
+    ticket: false,
     state: item.state,
     pending: item.pending,
     waitlist: item.waitlist,
