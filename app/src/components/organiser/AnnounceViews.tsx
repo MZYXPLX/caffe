@@ -14,7 +14,7 @@ import { lahoreMidnight } from '../../lib/lahore';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { AskSheet, ScreenTop } from '../communities/parts';
 import { BlockTop } from '../map/BlockTop';
-import { Button, CommunityMark, Heading, Icon, Text } from '../ui';
+import { Button, CommunityMark, Heading, Icon, PartsText, Text } from '../ui';
 import { hostName, shortDay } from './copy';
 import { Field, Input, LeaveSheet, Notice, OrganiserScreen, Radio } from './parts';
 import { useWhereWarning } from './WhereWarning';
@@ -172,9 +172,9 @@ export function WriteAnnouncementView({
           >
             <View style={styles.flex}>
               <Text>{e.title}</Text>
-              <Text variant="label" color="textMuted">
+              <PartsText beside={80} variant="label" color="textMuted">
                 {`${shortDay(e.startsAt)} · ${hostName(e)}${e.state === 'cancelled' ? ' · Cancelled' : ''}`}
-              </Text>
+              </PartsText>
             </View>
             <Radio on={e.id === linked} />
           </Pressable>

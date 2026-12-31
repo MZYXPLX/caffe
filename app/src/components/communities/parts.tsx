@@ -12,7 +12,7 @@ import { AboveKeyboard } from '../AboveKeyboard';
 import { PageModal } from '../PageModal';
 import { SampleDataBandInModal, useSpaceAbove } from '../SampleDataFrame';
 import { ReadFailed } from '../states';
-import { Body, Button, Heading, Icon, Picture, PressableScale, Text } from '../ui';
+import { Body, Button, Heading, Icon, PartsText, Picture, PressableScale, Text } from '../ui';
 
 /** Back or Close on the left, a title, and Share on the right. */
 export function ScreenTop({
@@ -118,9 +118,9 @@ export function InfoRow({
   return (
     <View style={[styles.infoRow, divider ? styles.divider : null]}>
       <Icon icon={icon} size="small" />
-      <Text tabular style={styles.flex}>
+      <PartsText beside={70} tabular style={styles.flex}>
         {text}
-      </Text>
+      </PartsText>
     </View>
   );
 }

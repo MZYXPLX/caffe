@@ -2,6 +2,18 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 31 Dec 2026, PM 17 (piece 5a: posting events at any café, the Communities tab)
+
+- **Merged:** [#336](https://github.com/MZYXPLX/caffe/pull/336): the server (nine migrations), posting and managing an event, the Communities tab, the event's page for who may and who may not know where, and one event cancelled in the admin. All 34 flows passed on the last commit, with the app, database and admin checks; 24 and 32 at the second try, because one emulator stopped drawing while the app opened. Repairs from the pictures: [#342](https://github.com/MZYXPLX/caffe/pull/342) and [#343](https://github.com/MZYXPLX/caffe/pull/343).
+- **The second look paid off again:** a helper who had not built the server found nine ways to learn where an event is without being verified. All were closed before the merge.
+- **A test that waited for itself:** the database check stood at "in progress" for 40 minutes and looked slow. `alter table` in a test file keeps the table locked until the file ends, and a second connection in the same file waited for it. It is a file of its own now, and gives up after 20 seconds.
+- **What the flows found in the app:** the Communities tab came back empty on Android when it had become shorter behind another page.
+- **What the pictures found:** "20" broken in two and titles cut with the largest text, the map's event card without its button on a small phone, and a street darker than drawn. Brainstorm, beside the boards: lines joined by dots broke inside a part ("86 / members"); they break between the parts now.
+- **Lost time:** GitHub started no checks for about two and a half hours on 30 Dec, and the internet dropped three times.
+- **Test database:** `20270126100000` to `20270126172000`; the same cafés, visits, punches, people, events and reviews before and after. Three hosts gave up their places at events to come, and 21 old notices about events went away from people who may not know them, both as decided; posting at both kinds of café, finding, joining, moving and cancelling tried with invented people in 53 steps, rolled back.
+- **Preview:** update group `50222317`, from `bb002a4c`, with the repairs and piece 6. Before it `1f889289`, from `9a8e82ce`, right after the merge.
+- **Cost:** about 3,040,000 helper tokens (posting 154,000, who reads what 297,000, the app's data 255,000, the tab 230,000, hosts 324,000, the event's page 258,000, the admin 190,000, leak review 139,000, its repairs 284,000, the script for the test server 127,000, joining and flows 121,000 counted, pictures of the tab 336,000, of the hosts 328,000), as the tool counted them.
+- **Next:** piece 5b, tickets and the door (PM 19). See `STATUS.md`, "Current task", and `pm-17-handover.md` in the shared notes.
 ## 31 Dec 2026, PM 18 (piece 6: punch cards, sharing, the counter and notifications)
 
 - **Merged:** [#339](https://github.com/MZYXPLX/caffe/pull/339): the wallet and the cards, sharing the punches of an order, the counter in the new look, the list of notifications, the question for them, no internet and loading, and the server for all of it. All flows passed on the last commit ([run 52876405651](https://github.com/MZYXPLX/caffe/actions/runs/52876405651)), with the app, database and admin checks.
@@ -23,8 +35,8 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Lost time:** GitHub started none of our checks from about 17:00 to 19:40 UTC on 30 Dec, a fault on their side.
 - **Test database:** `20270125100000` to `20270125130000`; counts the same before and after; start, ask, accept, chat and leave tried with three invented people, rolled back.
 - **Preview:** update group `217dc8b0`, from `6f6bdc38`, with the repairs. Before it `7992c35f`, from `9049baec`, right after the merge.
-- **iPhone:** the simulator, skipped since piece 3a, runs on `main` ([run 52839645206](https://github.com/MZYXPLX/caffe/actions/runs/52839645206)); the result goes in `STATUS.md`.
-- **Cost:** about 4,160,000 helper tokens (server 289,000, data 334,000, start 180,000, page and chat 302,000, tab and form 302,000, line and Settings 344,000, leak review 338,000, its repairs 254,000, joining 331,000, app review 188,000, its repairs 246,000, database tests 147,000, flows 207,000, pictures 697,000), as the tool counted them.
+- **iPhone:** the simulator, skipped since piece 3a, ran on `main`: 27 of 31 flows passed ([run 52839645206](https://github.com/MZYXPLX/caffe/actions/runs/52839645206)). Of the other four, 21, 27 and 29 passed in a second run with repairs and 26 failed ([run 52869919502](https://github.com/MZYXPLX/caffe/actions/runs/52869919502)). The branch `p4-iphone` went to piece 7 unmerged; the reasons are in `STATUS.md`.
+- **Cost:** about 4,430,000 helper tokens (server 289,000, data 334,000, start 180,000, page and chat 302,000, tab and form 302,000, line and Settings 344,000, leak review 338,000, its repairs 254,000, joining 331,000, app review 188,000, its repairs 246,000, database tests 147,000, flows 207,000, pictures 697,000, iPhone 274,000), as the tool counted them.
 - **Next:** pieces 5a and 6 run beside each other (PM 17 and PM 18). See `STATUS.md`, "Current task", and `pm-16-handover.md` in the shared notes.
 
 ## 30 Dec 2026, PM 15 (piece 3b: Home, Your page and Settings)
