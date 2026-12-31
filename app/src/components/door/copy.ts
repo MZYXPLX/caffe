@@ -64,9 +64,11 @@ export function answerWords(answer: ScanAnswer, opensAt: number): InWords | null
   }
 }
 
+export const NO_CONNECTION_SPOKEN = `No connection. ${NOTHING_CHECKED} ${BY_HAND_LATER}`;
+
 /** An answer read out loud: with how many are here after a good one. */
 export function spokenAnswer(answer: ScanAnswer, opensAt: number): string {
-  if (answer.kind === 'offline') return `No connection. ${NOTHING_CHECKED} ${BY_HAND_LATER}`;
+  if (answer.kind === 'offline') return NO_CONNECTION_SPOKEN;
   const words = answerWords(answer, opensAt);
   if (!words) return '';
   const parts = [words.title.replace('\n', ', '), words.line];

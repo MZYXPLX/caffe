@@ -483,6 +483,59 @@ describe('until when, in Lahore’s own days', () => {
   });
 });
 
+describe('as the boards draw it, on a phone of 390 by 844', () => {
+  const at = (testID: string) =>
+    layOut(find(screen.toJSON() as unknown as Json, 'door-scanner')!, mockPhone).find(
+      (box) => box.node.props.testID === testID,
+    )!;
+
+  it.each([
+    ['already used', 'danger'],
+    ['for another event', 'danger'],
+    ['out of date', 'caution'],
+    ['a punch card', 'caution'],
+    ['a guest who gave up their place', 'caution'],
+  ])('%s: a %s sign, and the card as high and as far from the buttons', async (label, tone) => {
+    await show(`11.6 The scanner, ${label}`, ScanScreen);
+    const hidden = { includeHiddenElements: true };
+    expect(screen.getByTestId(`door-sign-${tone}`, hidden)).toHaveStyle({
+      backgroundColor: tone === 'danger' ? '#FF8F8F' : '#F2B66D',
+      width: 88,
+      height: 88,
+    });
+    const card = at('door-other');
+    expect(card.height).toBeGreaterThanOrEqual(168);
+    expect(at('door-mark').y - (card.y + card.height)).toBe(24);
+  });
+
+  it('a good scan: 168 high, 24 above the buttons', async () => {
+    await show('11.5 A good scan', ScanScreen);
+    const card = at('door-in');
+    expect(card.height).toBe(168);
+    expect(at('door-mark').y - (card.y + card.height)).toBe(24);
+  });
+
+  it('no internet: a card with an amber sign, in the same place', async () => {
+    await show('11.3 The scanner, no internet', ScanScreen);
+    expect(screen.getByTestId('door-sign-caution', { includeHiddenElements: true })).toBeTruthy();
+    const card = at('door-offline');
+    expect([card.x, card.width]).toEqual([16, 358]);
+    // The buttons' room: 56, 16 under them and the 24 between.
+    expect(844 - (card.y + card.height)).toBe(96);
+  });
+
+  it('a scan has a quiet tick, a mark by hand a white circle', async () => {
+    await show('11.7 Marking by hand', MarkScreen);
+    const hidden = { includeHiddenElements: true };
+    expect(screen.getAllByTestId('tick-scan', hidden)[0]).toHaveStyle({
+      borderColor: 'transparent',
+    });
+    expect(screen.queryByTestId('tick-hand', hidden)).toBeNull();
+    await tap(screen.getAllByTestId(/^guest-/)[0]!.props.testID as string);
+    expect(screen.getByTestId('tick-hand', hidden)).toHaveStyle({ backgroundColor: '#F3F5F6' });
+  });
+});
+
 describe('on a phone of 360 by 640, also with the largest text', () => {
   const SCANNER = [
     '11.4 The scanner',
@@ -520,7 +573,9 @@ describe('on a phone of 360 by 640, also with the largest text', () => {
     const { of } = boxes('door-scanner');
     if (label.endsWith('no internet')) {
       const words = of('door-offline')!;
-      expect(words.y + words.height).toBeLessThanOrEqual(640);
+      const frame = of('door-frame')!;
+      expect(words.y).toBeGreaterThanOrEqual(frame.y + frame.height);
+      expect(words.y + words.height).toBeLessThanOrEqual(640 - 72);
       expect(of('door-mark')).toBeUndefined();
       return;
     }

@@ -2,7 +2,6 @@
 // frame in the shape of a ticket, and under it what the ticket was. It reads the next guest without a tap. What
 // it says stands under the frame at every text size, and Mark by hand and the torch stay in reach.
 import {
-  CameraOff,
   CalendarCheck,
   CalendarX,
   ChevronLeft,
@@ -23,6 +22,7 @@ import {
   StyleSheet,
   useWindowDimensions,
   View,
+  type ViewProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -47,17 +47,8 @@ import { linesOf } from '../people/fitWords';
 import { useLowScreen } from '../people/parts';
 import { Arrive, Button, Icon, Text, useLargeText } from '../ui';
 import { say } from '../verify/parts';
-import { AnswerCard, CARD_EDGE } from './AnswerCard';
-import {
-  BY_HAND_LATER,
-  CANCELLED,
-  doorTimes,
-  hereText,
-  NOTHING_CHECKED,
-  opensText,
-  OVER,
-  untilWhen,
-} from './copy';
+import { AnswerCard, CARD_EDGE, NoConnectionCard } from './AnswerCard';
+import { CANCELLED, doorTimes, hereText, opensText, OVER, untilWhen } from './copy';
 import { SimulatedTickets, type TicketCodes } from './SimulatedTickets';
 import { useScanning } from './useScanning';
 
@@ -104,7 +95,7 @@ export function DoorScanner({
   const phone = useCodeCamera(camera === 'drawn' ? false : camera);
   const [torch, setTorch] = useState(false);
   const { measure, line } = useFootLine();
-  const { frame, over } = useFrame();
+  const { frame, over, apart } = useFrame();
 
   const opened = useRef(false);
   useEffect(() => {
@@ -188,7 +179,11 @@ export function DoorScanner({
 
   let under: ReactNode;
   if (!online || answer?.kind === 'offline') {
-    under = <NoConnection />;
+    under = (
+      <View style={styles.card}>
+        <NoConnectionCard />
+      </View>
+    );
   } else if (answer) {
     under = (
       <Arrive key={turn} style={styles.card}>
@@ -199,11 +194,11 @@ export function DoorScanner({
     under = <Checking />;
   } else if (framed) {
     under = (
-      <View style={styles.words}>
+      <Under>
         <Text variant="code" style={styles.centred} maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE}>
           Point at their ticket
         </Text>
-      </View>
+      </Under>
     );
   }
 
@@ -226,9 +221,9 @@ export function DoorScanner({
             </View>
           </>
         ) : (
-          <NoCamera phone={phone} gutter={gutter} />
+          <NoCamera phone={phone} />
         )}
-        <View style={[styles.under, shade]}>{under}</View>
+        <View style={[styles.under, shade, { paddingBottom: apart }]}>{under}</View>
       </ScrollView>
       <View style={[styles.ways, shade, { paddingBottom: insets.bottom + space[4] }]}>
         {line}
@@ -258,7 +253,7 @@ function Checking() {
     return () => clearTimeout(timer);
   }, []);
   return (
-    <View style={styles.words} accessibilityLiveRegion="polite" testID="door-checking">
+    <Under accessibilityLiveRegion="polite" testID="door-checking">
       <ActivityIndicator
         color={colors.text}
         accessibilityLabel={slow ? undefined : 'Checking the ticket'}
@@ -268,33 +263,23 @@ function Checking() {
           Checking the ticket
         </Text>
       ) : null}
-    </View>
+    </Under>
   );
 }
 
-const NoConnection = () => (
-  <View style={styles.words} accessibilityLiveRegion="polite" testID="door-offline">
-    <Text variant="code" style={styles.centred} maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE}>
-      No connection.
-    </Text>
-    <Text style={styles.centred} maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE}>
-      {NOTHING_CHECKED}
-    </Text>
-    <Text
-      variant="small"
-      color="textMuted"
-      style={styles.centred}
-      maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE}
-    >
-      {BY_HAND_LATER}
-    </Text>
+/** Words in the room under the frame, where the board has them: nearer to the frame than to the buttons. */
+const Under = ({ children, ...rest }: ViewProps) => (
+  <View style={styles.words} {...rest}>
+    <View style={styles.aboveWords} />
+    {children}
+    <View style={styles.belowWords} />
   </View>
 );
 
 /** Opened without internet: it is not known which event it is for, and nothing could be checked. */
 export function ScannerOffline({ onClose }: { onClose: () => void }) {
   const insets = useSafeAreaInsets();
-  const { frame, over } = useFrame();
+  const { frame, over, apart } = useFrame();
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]} testID="door-scanner">
       <DoorTop onClose={onClose} />
@@ -302,13 +287,19 @@ export function ScannerOffline({ onClose }: { onClose: () => void }) {
         <View style={{ height: over }} />
         <View style={styles.across}>
           <View style={styles.side} />
-          <Frame size={frame} waiting />
+          <Frame size={frame} />
           <View style={styles.side} />
         </View>
-        <View style={[styles.under, { paddingBottom: insets.bottom + space[4] }]}>
-          <NoConnection />
+        <View style={[styles.under, { paddingBottom: apart }]}>
+          <View style={styles.card}>
+            <NoConnectionCard />
+          </View>
         </View>
       </ScrollView>
+      {/* The room of the buttons, so the card keeps its place once they are there. */}
+      <View style={[styles.ways, { paddingBottom: insets.bottom + space[4] }]}>
+        <View style={styles.square} />
+      </View>
     </View>
   );
 }
@@ -358,12 +349,18 @@ function Count({ count, room }: { count: DoorCount; room: number }) {
 }
 
 /** The frame as on the boards, and smaller on a low phone, so that the answer under it shows whole. */
-export function useFrame(): { frame: number; over: number } {
+/** The frame, the room above it, and how much more than the least there is between a card and the buttons. */
+export function useFrame(): { frame: number; over: number; apart: number } {
   const { width, height } = useWindowDimensions();
   const low = useLowScreen();
   const large = useLargeText();
-  if (low) return { frame: large ? 152 : 200, over: space[2] };
-  return { frame: Math.min(FRAME, width - 80), over: height < 760 ? space[6] : 56 };
+  if (low) return { frame: large ? 152 : 200, over: space[2], apart: 0 };
+  const short = height < 760;
+  return {
+    frame: Math.min(FRAME, width - 80),
+    over: short ? space[6] : 56,
+    apart: short ? 0 : space[4],
+  };
 }
 
 /** Where the ticket is held: four corners, and closed in white for a guest who is in. */
@@ -398,10 +395,12 @@ export function Frame({
 }
 
 /** Why there is no camera picture, and the way to get one. */
-function NoCamera({ phone, gutter }: { phone: ReturnType<typeof useCodeCamera>; gutter: number }) {
+function NoCamera({ phone }: { phone: ReturnType<typeof useCodeCamera> }) {
+  const { width } = useWindowDimensions();
+  const side = pad(width < 375 ? screenGutter(width) : space[8]);
   if (phone.state === 'starting') {
     return (
-      <View style={[styles.noCamera, pad(gutter)]}>
+      <View style={[styles.noCamera, side]}>
         <ActivityIndicator color={colors.text} accessibilityLabel="Starting the camera" />
       </View>
     );
@@ -409,9 +408,9 @@ function NoCamera({ phone, gutter }: { phone: ReturnType<typeof useCodeCamera>; 
   const failed = phone.state === 'failed';
   const refused = phone.state === 'refused';
   return (
-    <View style={[styles.noCamera, pad(gutter)]} testID="door-no-camera">
+    <View style={[styles.noCamera, side]} testID="door-no-camera">
+      <View style={styles.aboveCamera} />
       <Notice
-        icon={CameraOff}
         title={
           failed ? 'The camera could not start' : 'Commotion needs the camera to scan tickets.'
         }
@@ -429,17 +428,28 @@ function NoCamera({ phone, gutter }: { phone: ReturnType<typeof useCodeCamera>; 
           testID="door-settings"
         />
       )}
+      <View style={styles.belowCamera} />
     </View>
   );
 }
 
-/** An icon in a tile, a line in Lora and one under it. */
-function Notice({ icon, title, children }: { icon: LucideIcon; title: string; children?: string }) {
+/** A line in Lora and one under it, below an icon in a tile where no board draws it without. */
+function Notice({
+  icon,
+  title,
+  children,
+}: {
+  icon?: LucideIcon;
+  title: string;
+  children?: string;
+}) {
   return (
     <View style={styles.notice} accessibilityLiveRegion="polite">
-      <View style={styles.tile}>
-        <Icon icon={icon} size="tile" />
-      </View>
+      {icon ? (
+        <View style={styles.tile}>
+          <Icon icon={icon} size="tile" />
+        </View>
+      ) : null}
       <Text
         variant="code"
         accessibilityRole="header"
@@ -547,8 +557,10 @@ export const styles = StyleSheet.create({
     borderBottomRightRadius: radii.card,
   },
   under: { flexGrow: 1, paddingTop: space[4], paddingHorizontal: CARD_EDGE },
-  // In the middle of what is left under the frame; the card right above the buttons.
-  words: { flexGrow: 1, justifyContent: 'center', gap: space[2] },
+  words: { flexGrow: 1, alignItems: 'stretch' },
+  aboveWords: { flexGrow: 100 },
+  belowWords: { flexGrow: 146 },
+  // Right above the buttons.
   card: { marginTop: 'auto' },
   ways: {
     paddingTop: space[2],
@@ -560,7 +572,9 @@ export const styles = StyleSheet.create({
     gap: space[3],
   },
   byHand: { flexShrink: 1, minHeight: SQUARE },
-  noCamera: { flexGrow: 1, justifyContent: 'center', gap: space[5], paddingVertical: space[4] },
+  noCamera: { flexGrow: 1, justifyContent: 'center', gap: space[5] },
+  aboveCamera: { flexGrow: 146 },
+  belowCamera: { flexGrow: 370 },
   notice: { alignItems: 'center', gap: space[5] },
   tile: {
     width: 72,

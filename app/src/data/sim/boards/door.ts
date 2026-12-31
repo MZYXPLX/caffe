@@ -27,7 +27,7 @@ const answer = (label: string, read: string) => board(label, door, () => route('
 export const DOOR_SECTIONS: BoardSection[] = [
   {
     title: 'The door, for hosts',
-    note: 'Tuesday at 9:40 pm, Zara Iqbal at the door of the October read. For 11.12 and 11.11 use a phone 360 wide, and set the text to its largest.',
+    note: 'Tuesday at 9:40 pm, Zara Iqbal at the door of the October read. For 11.11 and 11.12 use a phone 360 wide, and for 11.12 set the text to its largest.',
     boards: [
       board('11.4 The scanner', door, () => route('/scan')),
       board('11.4 The scanner, a phone without a camera', door, () =>
@@ -55,8 +55,8 @@ export const DOOR_SECTIONS: BoardSection[] = [
         },
         () => route('/scan'),
       ),
-      board('11.12 The scanner, 360 wide', door, () => route('/scan')),
-      board('11.11 The scanner, 360 wide with the largest text', door, () => route('/scan')),
+      board('11.11 The scanner, 360 wide', door, () => route('/scan')),
+      board('11.12 The scanner, 360 wide with the largest text', door, () => route('/scan')),
       board('11.7 Marking by hand', over(0), () => route('/mark')),
       board('11.7 Marking by hand, the next day', over(12), () => route('/mark')),
       board('11.7 Marking by hand, no longer', over(24), () => route('/mark')),

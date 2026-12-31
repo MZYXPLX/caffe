@@ -340,7 +340,7 @@ export function ManageEventView({
     bottom = <Button label="Pick another café" onPress={onAgain} testID="manage-again" />;
   } else if (door === 'closed' || door === 'open') {
     bottom = (
-      <>
+      <View style={styles.bottom}>
         {door === 'closed' ? (
           <Text
             variant={daysBetween(new Date(now), new Date(opens)) === 0 ? 'code' : 'small'}
@@ -359,28 +359,30 @@ export function ManageEventView({
           onPress={onScan}
           testID="manage-scan"
         />
-        {cancel}
-      </>
+        {cancel ? <View style={styles.cancelBelow}>{cancel}</View> : null}
+      </View>
     );
   } else if (door === 'over' && guests > 0) {
     bottom = (
-      <>
-        <HowMany count={{ here, guests }} over testID="manage-came" />
-        {now < marksUntil ? (
-          <>
+      <View style={styles.bottom}>
+        <View style={styles.came}>
+          <HowMany count={{ here, guests }} over testID="manage-came" />
+          {now < marksUntil ? (
             <Text variant="small" color="textMuted" testID="manage-marks">
               {`You can mark people who weren't scanned until ${untilWhen(marksUntil, now)}.`}
             </Text>
-            <Button
-              label="Mark by hand"
-              variant="secondary"
-              icon={UserCheck}
-              onPress={onMark}
-              testID="manage-mark"
-            />
-          </>
+          ) : null}
+        </View>
+        {now < marksUntil ? (
+          <Button
+            label="Mark by hand"
+            variant="secondary"
+            icon={UserCheck}
+            onPress={onMark}
+            testID="manage-mark"
+          />
         ) : null}
-      </>
+      </View>
     );
   }
 
@@ -420,7 +422,7 @@ export function ManageEventView({
               </Text>
             ) : null}
             {event.perk === 'double_punch' ? (
-              <Text variant="small" color="pink" testID="manage-perk">
+              <Text variant="small" color="pink" style={styles.perk} testID="manage-perk">
                 {`${capital(cafe)} gives a double punch at this event.`}
               </Text>
             ) : null}
@@ -569,10 +571,23 @@ export const styles = StyleSheet.create({
   stands: {
     gap: space[1],
   },
+  perk: {
+    marginTop: space[1],
+  },
+  bottom: {
+    gap: space[4],
+  },
+  came: {
+    gap: 10,
+  },
+  /** Nearer to the button than the number is. */
+  cancelBelow: {
+    marginTop: -space[2],
+  },
   on: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[2],
+    gap: 10,
   },
   onWords: {
     flexShrink: 1,
