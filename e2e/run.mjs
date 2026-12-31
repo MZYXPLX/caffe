@@ -545,11 +545,16 @@ async function runFlow(file, quiet, { again = false, leave = false } = {}) {
     const ask = (alive) =>
       quiet.ask(quietDir, { alive, stop, opened: /Launch app .*COMPLETED/.test(text) });
     let heard = '';
-    const phone = spawn(ADB, ['-s', SERIAL, 'logcat', '-s', 'WindowManager:W'], { env, windowsHide: true });
+    // The phone's log is written down while it is made: Maestro alone fills Android's own store in a minute.
+    fs.mkdirSync(OUT, { recursive: true });
+    const log = fs.createWriteStream(PHONE_LOG).on('error', () => {});
+    const phone = spawn(ADB, ['-s', SERIAL, 'logcat', ...ALL_BUT_MAESTRO], { env, windowsHide: true });
     phone.on('error', () => {});
     phone.stdout.on('data', (chunk) => {
-      heard = (heard + chunk).slice(-4000);
-      if (stuck || !STUCK.test(heard)) return;
+      log.write(chunk);
+      const said = heard + chunk;
+      heard = said.slice(-4000);
+      if (stuck || !STUCK.test(said)) return;
       stuck = true;
       // A check that has failed stays failed.
       if (!leave && !asked && !/FAILED|Exception:/.test(text)) void stop();
@@ -567,7 +572,9 @@ async function runFlow(file, quiet, { again = false, leave = false } = {}) {
     }, 1000);
     void closed.then(async (status) => {
       clearInterval(watch);
+      phone.stdout.removeAllListeners('data');
       phone.kill();
+      await new Promise((done) => log.end(done));
       // Maestro that loses its driver ends without a word: no step says FAILED and no check was made.
       if (!asked && !cut && status !== 0 && /> Flow /.test(text) && !/FAILED|Exception:|is not connected/.test(text)) {
         text += '\nMaestro stopped without a word.';
@@ -612,6 +619,10 @@ async function runFlow(file, quiet, { again = false, leave = false } = {}) {
   return { name, seconds, passed: false, step, retried, cut, stuck, ...(silent && { silent: silent.app }) };
 }
 
+/** The phone's log of the flow that runs, as it is made. */
+const PHONE_LOG = path.join(OUT, 'phone.log');
+/** Everything the phone says, with times, but for Maestro's own lines: thousands a second, and none of use. */
+const ALL_BUT_MAESTRO = ['-b', 'all', '-v', 'threadtime', 'Maestro:S', '*:V'];
 const KILLED = 'Android killed the app as it started, see "When the phone is at fault"';
 /**
  * Whether the app never came because Android took its new process for the old one's (README.md, "When the
@@ -637,7 +648,10 @@ function keepScreen(dir) {
   };
   // The picture first: what is on screen may change as soon as Maestro has let go.
   keep('screen.png', () => run(ADB, ['-s', SERIAL, 'exec-out', 'screencap', '-p'], { encoding: 'buffer' }));
-  keep('logcat.txt', () => adb('logcat', '-b', 'all', '-d', '-v', 'threadtime').slice(-4_000_000));
+  keep('logcat.txt', () => {
+    const written = fs.existsSync(PHONE_LOG) ? fs.readFileSync(PHONE_LOG, 'utf8') : '';
+    return (written || adb('logcat', '-d', ...ALL_BUT_MAESTRO)).slice(-8_000_000);
+  });
   keep('windows.txt', () => adb('shell', 'dumpsys', 'window', 'windows'));
   // What was on screen as words: cheaper to read than the picture.
   keep('screen.txt', () => {
@@ -752,7 +766,7 @@ async function main() {
     await install(apk, id, key, options.fresh || cold || Boolean(first), !options.apk, { open: !first });
     console.log(`Ready after ${Math.round((Date.now() - started) / 1000)} s.`);
     if (options['install-only']) return;
-    // Room for the log of a whole flow: Android's own 256 KB is a minute of Maestro looking at the screen.
+    // Room for what the phone says faster than it is read: Maestro fills Android's own 256 KB in a second.
     tryAdb('logcat', '-G', '16M');
     const quiet = silence({ adb: ADB, serial: SERIAL, javaHome: JAVA_HOME, env, app: id, maestro });
     for (const flow of flows) {
