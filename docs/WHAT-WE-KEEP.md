@@ -108,7 +108,7 @@ Chats are stored so that the server can read them. They are not end-to-end encry
 | Blocked or hidden people | `person_blocks`, `hidden_people` | To keep them apart | The person | Until undone, or either account goes | `block_person` |
 | Reports about a person, photo, hangout, message, payment, with a copy of it | `people_reports`, `chat_report_messages` | To answer them | Team, without who sent it | A year after the answer, or when the account they are about is erased if that is sooner. The copy of messages: 30 days after the answer. A report that keeps a photo hidden stays as long as the photo | `private.forget_old_reports` (nightly), `private.erase_archive`, `clean_chats` |
 | Reports about a community or an event | `people_reports`, without a person | The same | Team | A year after the answer. What the sender wrote goes with their account if that is sooner | the same |
-| Reports about a review | `review_reports` | The same | Team; the café that sent one hears the answer | With the review | the key of `review_reports.review_id` |
+| Reports about a review | `review_reports`, `held_reports` | The same | Team; the café that sent one hears the answer | With the review. When its writer deletes it, held for the next one they write of the same café, a year at most | the key of `review_reports.review_id`, `delete_my_review`, `private.forget_old_reports` |
 | Suspensions, bans, warnings about patterns | `people_suspensions`, `account_bans`, `flags` | To stop misuse | Team; the person reads the reason of a suspension | Suspension and ban: the erase. Warnings: a year after the answer | `private.find_flags`, `find_share_flags`, `private.forget_old_reports` |
 
 ## The phone, and what goes out
@@ -119,7 +119,7 @@ Chats are stored so that the server can read them. They are not end-to-end encry
 | Address for notifications | `devices.push_token` | To send them | Expo, Google, Apple; the team may read the row | Until sign-out | `app/src/lib/push.ts` |
 | Notifications: the words | `notifications`; on their way `push_outbox` | The list, and the phone | The person. On a locked screen anybody: a friend's hangout names the café, a scan and a reward name the café | 30 days; on their way 3 days | `delete_old_notifications`, `private.push_job` |
 | Copies of screens, chat photos that were opened, a message not sent yet | On the phone only | To open at once and without internet | The person | Sign-out | `app/src/lib/savedReads.ts`, `chatFiles.ts` |
-| Counters of wrong tries and of how often | `friend_tries`, `chat_counts`, `pass_failures`, `digit_tries` | To stop guessing | Nobody | Minutes to a day after the next use; `digit_tries` 15 minutes | `verify_pass`, `private.clean_reward_digits` |
+| Counters of wrong tries and of how often | `friend_tries`, `chat_counts`, `pass_failures`, `digit_tries` | To stop guessing | Nobody | Minutes to a day after the next use; `digit_tries` 15 minutes; how often somebody wrote a review of a café, was answered there or saw the verification screen: two days | `verify_pass`, `private.clean_reward_digits` |
 
 ## People who work at a café
 
@@ -151,7 +151,7 @@ For repair, or for the owner to accept. The numbers stay as they are, also of wh
 3. **Google's Firebase starts with the app on Android**, also for somebody who refused notifications: nothing sets `firebase_messaging_auto_init_enabled` to false. Read from the library, not measured. Repair in the one native build: a small config plugin; the app asks for its address itself.
 4. Repaired: the app's location screen says "Where your phone is stays on your phone."
 5. **A host keeps the right to a guest's picture for good**, from any event of theirs (`private.may_see_picture`). Repair: until 30 days after the event, or while a payment is open.
-6. Repaired, `20270217100000`: reports of every kind and the team's warnings go a year after the answer. One that nobody answers stays open. Reports about a review go with the review.
+6. Repaired, `20270217100000`: reports of every kind and the team's warnings go a year after the answer. One that nobody answers stays open. Reports about a review go with the review, or wait up to a year for the next one of the same person and café (`20270220140000`).
 7. Repaired, `20270217100000`: the name of a barista without an account becomes "Former staff" after 12 months, and the PIN goes at once.
 8. **After an account is erased its visits stay together**, with café, day and time, under one account without a name. For the lawyer: whether that counts as without a person.
 9. **The child safety page says that we keep what an investigation needs.** Nothing in the code holds anything back: a removed message goes after 7 days, a reported person's account, photos and reports 30 days after they delete it. Until there is a way to hold, the team has to copy it by hand in time.

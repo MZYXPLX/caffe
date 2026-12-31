@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { dbErrorMessage } from './dbErrors';
 import { form } from './validation/testForm';
 import {
+  answeredBy,
   changeLabel,
   deleteFiles,
   parseApproval,
@@ -124,12 +125,34 @@ describe('a decision that is changed later', () => {
   });
 
   it('says what was changed, by whom and why', () => {
-    const change = { note: 'Wrong person', at: '', approved_at: null, approved_by: null };
+    const change = {
+      note: 'Wrong person',
+      at: '',
+      approved_at: null,
+      approved_by: null,
+      own: false,
+    };
     expect(changeLabel({ ...change, change: 'taken_back', by: 'Sana' })).toBe(
       'Approval taken back by Sana: Wrong person',
     );
     expect(changeLabel({ ...change, change: 'not_woman', by: null })).toBe(
       'Corrected to not a woman by a former reviewer: Wrong person',
+    );
+  });
+
+  it('says when somebody answered their own request', () => {
+    expect(answeredBy('Sana', false)).toBe('Sana');
+    expect(answeredBy('Sana', true)).toBe('Sana, on their own request');
+    expect(answeredBy(null, false)).toBe('a former reviewer');
+    const change = {
+      note: 'Look again',
+      at: '',
+      approved_at: null,
+      approved_by: 'Sana',
+      own: true,
+    };
+    expect(changeLabel({ ...change, change: 'taken_back', by: 'Bilal' })).toBe(
+      'Approval taken back by Bilal: Look again (they had approved their own request)',
     );
   });
 });

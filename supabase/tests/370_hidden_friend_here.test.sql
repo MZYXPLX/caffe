@@ -42,6 +42,7 @@ select is(pg_temp.short(pg_temp.start(1, 1, 1)), 'ok', '1 starts a hangout there
 select is(pg_temp.friends(3), 'Person1 at Paper Lantern for 120', 'a friend sees that they are there for the hangout');
 select is(pg_temp.friends(2), 'nobody', 'the hidden friend does not');
 select is(pg_temp.look(2, pg_temp.h(1)), 'nothing', 'nor the hangout');
+select is(pg_temp.told(2), 'nothing', 'and is told nothing of it');
 select is(pg_temp.let_in(1, pg_temp.h(1), 4), 'ok', '4 comes');
 select is(pg_temp.act(1, format('select public.hide_person(%L)', pg_temp.uid(4))), '', 'and is hidden while they are in it');
 select is(pg_temp.look(4, pg_temp.h(1)), 'on going youAreGoing at Paper Lantern in Old Town', 'the hangout they are both in stays');

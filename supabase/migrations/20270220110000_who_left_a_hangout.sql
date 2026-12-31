@@ -39,7 +39,8 @@ declare
   v_state constant text := private.hangout_state_of(p_viewer, h.id);
   v_in constant boolean := v_access in ('starter', 'going');
   v_joinable constant boolean := private.hangout_joinable(h);
-  v_going constant integer := (select count(*) from private.hangout_guests(p_viewer, h));
+  v_going constant integer := case when h.starter_id = p_viewer then (select count(*) from private.hangout_guests(p_viewer, h))
+    else private.hangout_going(h.id) end;
   v_place jsonb;
   v_mine text := 'none';
   v_button text;

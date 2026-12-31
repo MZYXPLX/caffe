@@ -8,7 +8,7 @@ import type { UserRow } from './supabase';
 export type Profile = Pick<UserRow, 'display_name' | 'show_name' | 'hidden_from_boards'>;
 export type ProfilePatch = Partial<Profile>;
 /** `words`: the name has a word that is not allowed. */
-export type ProfileSaved = { ok: true } | { ok: false; reason: 'words' | 'not_saved' };
+export type ProfileSaved = { ok: true } | { ok: false; reason: 'words' | 'contact' | 'not_saved' };
 
 export const DISPLAY_NAME_MAX = 60;
 
@@ -82,6 +82,7 @@ export function useProfile() {
           .select('display_name, show_name, hidden_from_boards')
           .single();
         if (error?.code === 'CF073') return { ok: false, reason: 'words' };
+        if (error?.code === 'CF074') return { ok: false, reason: 'contact' };
         if (error || !data) return NOT_SAVED;
         setState({ status: 'ready', profile: data });
         // Home greets by name, and the leaderboard places a person by whether they hide.

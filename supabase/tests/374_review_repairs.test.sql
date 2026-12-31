@@ -122,6 +122,14 @@ select is(pg_temp.review(6), 'CF122 day', 'that is no way round the limit');
 update private.chat_counts set since = since - interval '1 day' where user_id = pg_temp.uid(6);
 select is(pg_temp.review(6), 'ok', 'the next day it goes on');
 
+-- The counters are not kept: they say who wrote about which café.
+select cmp_ok((select count(*)::integer from private.chat_counts c where c.what like 'review\_day:%' or c.what like 'reply\_push:%'), '>', 0, 'counters of the day');
+select private.forget_old_reports();
+select isnt((select count(*)::integer from private.chat_counts c where c.what like 'review\_day:%'), 0, 'stay for that day');
+update private.chat_counts set since = now() - interval '49 hours';
+select private.forget_old_reports();
+select is((select count(*)::integer from private.chat_counts c where c.what like 'review\_day:%' or c.what like 'reply\_push:%'), 0, 'and go two days later');
+
 -- An old id: a block, a review the team took away and one that was deleted answer the same.
 select is(pg_temp.review(7) || pg_temp.review(8) || pg_temp.review(9), 'okokok', 'three reviews');
 insert into old_ids values ('blocked me', pg_temp.r(7)), ('hidden by the team', pg_temp.r(8)), ('blocked by me', pg_temp.r(9)), ('never', pg_temp.uid(999));

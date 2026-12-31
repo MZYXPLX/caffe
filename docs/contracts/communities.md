@@ -63,10 +63,13 @@ Up to six photos in an order the organisers set, and one mark. `communities.phot
 | `CF212` | `not_in` | `set_community_alerts`: join or follow first |
 | `CF213` | `removed` | `save_community_page`: the team took this picture off |
 | `CF122` | `day` | Follows and pictures |
+| `CF074` | `contact` | `submit_community_request`: the name has no phone number and no link. What else a name cannot be is in `people.md`, "Names" (`CF073` `words`) |
 | `22023` | `kind`, `photos`, `picture` | A picture is a photo or a mark; more than six, or one twice; not one of this community's |
 | `42501` | none, `not_organiser` | Signed out; does not run it |
 | `P0002` | `not_found` | No such community, or it is hidden |
 | `55000` | `removed` | For the team: taken off before |
+
+`member_count` answers 0 for a community the team has hidden, as for one that does not exist; the team still reads the number (test 375).
 
 ## Not there yet
 

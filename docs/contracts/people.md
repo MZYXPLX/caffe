@@ -16,9 +16,9 @@ A refusal is an error. Decide by the code and by `details`, which holds the word
 | `CF071` | `suspended` | The team suspended this person from hangouts, photos and messages. |
 | `CF072` | `six_photos`, `three_prompts` or `pile_full` | The page is full, or the pile has three photos. |
 | `CF073` | `words` | The text has a word the team does not allow. The app does not know which one. |
-| `CF074` | `contact` | "Leave out phone numbers and links" (7.25). |
+| `CF074` | `contact` | "Leave out phone numbers and links" (7.25). For an answer and for a name. |
 | `CF075` | `no_file` | No photo was uploaded at this path. |
-| `CF122` | `day` | Too much in 24 hours: 50 reports, 100 blocks or 100 hides. `hint` has the time from which it works again. |
+| `CF122` | `day` | Too much in 24 hours: 50 reports, 100 blocks, 100 hides, or 10 times the review of one café. `hint` has the time from which it works again. |
 | `22023` | `path`, `pile`, `answer`, `prompt`, `visibility`, `reason`, `note`, `version`, `adult`, `yourself`, `reports` | A value the app should not have sent. |
 | `P0002` | `not_found` | No such person, photo or prompt, or not one the caller may act on. Never says which. |
 | `55000` | `changed`, `removed`, `already_suspended`, `not_suspended` | Something changed in the meantime. Load again. |
@@ -238,6 +238,8 @@ Since `20270112100000_words_everywhere.sql` the same list and the same refusal, 
 - `post_event` and `propose_event` (title, description, note to the café; with a price also the text about refunds), `change_event`, `cancel_event`, and the reason in `owner_answer_event` and `counter_answer_event`;
 - `set_event_price` (`p_refund_text`, not the account's name or the bank) and the note in `answer_payment`.
 
+**Names** (`20270220130000_names.sql`, test 373): the name a person gives themselves and the name of a community they ask for. No word of the list, no phone number and no link, and nothing that reads as the Commotion team: "Commotion" as a word anywhere, or "admin" and "support" as the whole name or in front, also with spaces, digits or look-alike letters. The refusal is `CF073` `words` or `CF074` `contact`, and never says which word. A name is put on one line and loses the signs that cannot be seen or turn writing round, so read back what was saved. What the team types (staff, organisers, communities it makes) is not looked at. Another name that a person types goes through `private.clean_name` and `private.check_name`.
+
 Text that is saved already stays, and is not looked at again when something beside it changes. Notes with a report and what the team writes are not looked at. The app says: "A word here is not allowed on Commotion. Change it and try again."
 
 ## For the hangouts job
@@ -272,6 +274,15 @@ To use as they are:
 What happens to a hangout two people share when one blocks the other, or when somebody is suspended, is for that job: a trigger on `private.person_blocks` or `private.people_suspensions`.
 
 New tables that point at a person need a foreign key that cascades or is set to null, or test 46 fails (D114).
+
+## Reviews: replies, reports and old ids
+
+`20270220140000_review_repairs.sql`, test 374.
+
+- A reply is one push a day for its reader and café, however often it is taken back and written again. The notice in the list is always the last one.
+- A review that is deleted takes its reports out of the team's list. When the same person writes one of the same café again, they are on that one, with their answers and the time to answer by, and who reported it does not find it. Held for a year at most (`private.held_reports`).
+- One review can be written 10 times in 24 hours, then `CF122` `day`. Deleting it is never refused.
+- `report_review` and `hide_review_author` answer `P0002` for a review with a block between the two, for one the team took away and for one that is deleted, as `review_to_report` answers null.
 
 ## Known limits
 

@@ -11,7 +11,7 @@ import { Body, Button, Heading, TextField } from '../../components/ui';
 import { useGoOn, type AfterTrip } from '../../lib/afterSignIn';
 import { useAuth } from '../../lib/auth';
 import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
-import { WORDS_REFUSED } from '../../lib/pageRefusal';
+import { pageRefusal } from '../../lib/pageRefusal';
 import { useProfile } from '../../lib/profile';
 import { cleanName, NAME_MAX, onwardOf } from '../../lib/signIn';
 import { colors, space } from '../../theme';
@@ -47,7 +47,11 @@ export default function SignInNameScreen() {
     const done = await save({ display_name: clean });
     if (done.ok) await goOn(trip, { needs: null, first: first === '1' });
     else {
-      setError(done.reason === 'words' ? WORDS_REFUSED : 'Could not save your name. Try again.');
+      setError(
+        done.reason === 'not_saved'
+          ? 'Could not save your name. Try again.'
+          : pageRefusal(done.reason),
+      );
     }
     setSaving(false);
   }

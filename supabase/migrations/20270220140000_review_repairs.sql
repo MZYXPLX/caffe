@@ -12,7 +12,8 @@
 --                               20270123110000_check_in_reviews.sql): CF122 `day`
 --   private.other_review        a review of somebody with a block between them is not there, as for review_to_report (from
 --                               20261222210000_reviews_ranking.sql). It serves report_review and hide_review_author.
---   private.forget_old_reports  what is held for a year (from 20270217100000_taken_off_is_erased.sql)
+--   private.forget_old_reports  what is held for a year, and the counters of this file and the next after two days (from
+--                               20270217100000_taken_off_is_erased.sql)
 
 -- How often this came in p_in, with this one.
 create function private.count_in(p_user uuid, p_what text, p_in interval)
@@ -269,5 +270,9 @@ begin
 
   -- Of a review its writer deleted and did not write again.
   delete from private.held_reports x where x.held_at <= now() - c_keep;
+
+  -- Counted by the day, and by the café: they say who wrote a review of which one.
+  delete from private.chat_counts c
+   where c.since <= now() - interval '2 days' and (c.what like 'review\_day:%' or c.what like 'reply\_push:%' or c.what like 'verification\_%');
 end;
 $$;
