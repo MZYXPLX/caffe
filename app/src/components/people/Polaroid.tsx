@@ -27,8 +27,16 @@ import type { TextProps } from '../ui/Text';
 /** Somebody's photo as the frame needs it. `uri` null: an invented person's, a marked placeholder. */
 type FramedPhoto = { id?: string; uri: string | null };
 
+/**
+ * Clear space around a turned print. Neither phone smooths the edge of a box that lies at an angle: it runs
+ * in steps, and the photo's own box shows as a thin dark line. Drawn into a bitmap as a whole, straight and
+ * at the screen's own scale, and only then turned, every edge lies inside the bitmap and is blended.
+ */
+const RIM = 2;
+
 export function Polaroid({
   width,
+  turned = false,
   dark = false,
   paper,
   foot,
@@ -36,6 +44,8 @@ export function Polaroid({
   children,
 }: {
   width: number;
+  /** It lies at an angle, or may while it moves. */
+  turned?: boolean;
   /** Nothing in it yet: black instead of grey. */
   dark?: boolean;
   /** Laid over the white, under everything else: the grey of a print further back in a pile. */
@@ -46,12 +56,13 @@ export function Polaroid({
   children?: ReactNode;
 }) {
   const size = polaroid(width);
-  return (
+  const { height } = size;
+  const print = (
     <View
       style={[
-        styles.frame,
-        { width, height: size.height, padding: size.edge, paddingBottom: 0 },
-        style,
+        styles.paper,
+        { width, height, padding: size.edge, paddingBottom: 0 },
+        turned ? null : [styles.shadow, style],
       ]}
     >
       {paper}
@@ -65,6 +76,21 @@ export function Polaroid({
         {children}
       </View>
       {foot ? <View style={[styles.foot, { height: size.foot }]}>{foot}</View> : null}
+    </View>
+  );
+  if (!turned) return print;
+  return (
+    <View style={[{ width, height }, style]}>
+      {/* By itself: a bitmap would cut it off. A little smaller, so none of its edge shows beside the paper. */}
+      <View style={[styles.under, styles.shadow]} />
+      <View
+        shouldRasterizeIOS
+        renderToHardwareTextureAndroid
+        collapsable={false}
+        style={[styles.bitmap, { width: width + 2 * RIM, height: height + 2 * RIM }]}
+      >
+        {print}
+      </View>
     </View>
   );
 }
@@ -172,7 +198,10 @@ const heart = (x: number, y: number, r: number) =>
   ].join(' ');
 
 const styles = StyleSheet.create({
-  frame: { backgroundColor: colors.text, boxShadow: paperShadow },
+  paper: { backgroundColor: colors.text },
+  shadow: { boxShadow: paperShadow },
+  under: { position: 'absolute', top: 1, left: 1, right: 1, bottom: 1 },
+  bitmap: { position: 'absolute', top: -RIM, left: -RIM, padding: RIM },
   photo: {
     alignItems: 'center',
     justifyContent: 'center',
