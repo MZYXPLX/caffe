@@ -24,14 +24,24 @@ select public.my_challenge_cafes('Lahore');
 select public.community_events();
 \echo == communities_meet_at
 select public.communities_meet_at();
-\echo == community_board
-select public.community_board('Lahore');
 \echo == my_hangouts
 select public.my_hangouts();
-\echo == season_result_to_open
-select public.season_result_to_open('Lahore');
-\echo == my_past_seasons
-select public.my_past_seasons('Lahore');
+\echo == hangouts_near
+select public.hangouts_near();
+\echo == friends_at_cafes
+select public.friends_at_cafes();
+\echo == my_home
+select public.my_home();
+\echo == my_page
+select public.my_page();
+\echo == cafe_page
+select public.cafe_page(id) from public.cafes where has_card order by id limit 1;
+\echo == cafe_reviews
+select public.cafe_reviews(id) from public.cafes where has_card order by id limit 1;
+\echo == search_cafes
+select public.search_cafes('hon');
+\echo == my_visit_baristas
+select * from public.my_visit_baristas();
 \echo == event_page
 select public.event_page(id) from public.events where starts_at > now() order by starts_at limit 1;
 \echo == cards, rewards and visits through the row rules
@@ -48,6 +58,13 @@ select public.my_chats();
 \echo == chat_page
 select public.chat_page((public.my_chats() -> 'chats' -> 0 ->> 'id')::uuid, null, 50);
 reset role;
+select set_config('request.jwt.claims', json_build_object('sub', id, 'role', 'authenticated')::text, false) from load.crowd where hangout = 0 and seat = 0;
+set role authenticated;
+\echo == my_chats, friends_at_cafes and hangouts_near of somebody in the crowd
+select public.my_chats();
+select public.friends_at_cafes();
+select public.hangouts_near();
+reset role;
 
 -- Foreign keys with no index behind them: deleting the parent reads the whole child table.
 reset client_min_messages;
@@ -58,3 +75,8 @@ select c.conrelid::regclass as child, string_agg(a.attname, ', ') as columns, c.
  where c.contype = 'f' and c.connamespace in ('public'::regnamespace, 'private'::regnamespace)
    and not exists (select 1 from pg_index i where i.indrelid = c.conrelid and i.indkey[0] = c.conkey[1])
  group by c.oid, c.conrelid, c.confrelid order by 4 desc limit 60;
+
+-- What there is most of: rows, and the size with the indexes.
+select relid::regclass as table, n_live_tup as rows, pg_size_pretty(pg_total_relation_size(relid)) as size, pg_size_pretty(pg_indexes_size(relid)) as indexes
+  from pg_stat_user_tables where schemaname in ('public', 'private', 'storage', 'auth', 'cron', 'net', 'realtime') order by pg_total_relation_size(relid) desc limit 30;
+select pg_size_pretty(pg_database_size(current_database())) as size;

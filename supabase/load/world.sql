@@ -28,6 +28,12 @@ select json_build_object(
        from load.answers a join public.users u on u.id = load.id('user', a.person)
        join private.device_secrets s on s.device_id = load.id('device', a.person)
       where a.event > 20000 group by a.event) e),
+  -- The crowd of Friday, by thousands: the first 200 of each sit in its 40 hangouts, five together, the starter first.
+  'crowd', (select json_agg(t.people order by t.part) from (
+     select c.part, json_agg(json_build_array(c.id, load.id('device', c.n), null, c.verified) order by c.v) as people from load.crowd c group by c.part) t),
+  'hangouts', (select json_agg(load.id('friday', n) order by n) from generate_series(0, (select max(hangout) from load.crowd)) n),
+  'group_chats', (select json_agg(load.id('friday-chat', n) order by n) from generate_series(0, (select max(hangout) from load.crowd)) n),
+  'cafes', (select json_agg(c.id order by c.id) from public.cafes c where c.status = 'live'),
   'last_places', (select json_agg(e.j) from (
      select json_build_array(load.id('event', a.event), max(load.id('user', a.person)::text) filter (where a.k = 4),
                              max(load.id('user', a.person)::text) filter (where a.k = 5)) as j

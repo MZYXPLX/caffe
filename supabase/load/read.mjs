@@ -35,6 +35,14 @@ if (scene !== 'jobs') {
     ),
   );
 }
+if (seen.size) {
+  const all = Object.values(seen.size).flat();
+  const seconds = (Math.max(...(seen.http_req_duration ? Object.values(seen.http_req_duration).flat().map((x) => x.time) : [0])) - all.reduce((least, x) => Math.min(least, x.time), Infinity)) / 1000;
+  const megabytes = (list) => list.reduce((sum, x) => sum + x.value, 0) / 1e6;
+  console.log(`- ${all.length} calls in ${Math.round(seconds)} s, ${(all.length / seconds).toFixed(0)} a second; answers of ${megabytes(all).toFixed(0)} MB, not compressed`);
+  const most = Object.entries(seen.size).map(([name, list]) => [name, megabytes(list)]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  console.log(`- most of it: ${most.map(([name, mb]) => `${name} ${mb.toFixed(0)} MB`).join(', ')}`);
+}
 for (const [name, list] of Object.entries(seen.counted ?? {})) console.log(`- ${name}: ${list.length}`);
 for (const [name, n] of Object.entries(wrong)) console.log(`- WRONG, ${name}: ${n}`);
 
@@ -55,4 +63,17 @@ if (scene === 'jobs') {
     ),
   );
   for (const line of lines('jobs-failed.txt')) console.log(`- WRONG, ${line}`);
+}
+
+// How hard each part of the server worked in the scene: processors kept busy on average, and the memory at the end.
+const parts = (when) => Object.fromEntries(lines(`${scene}-${when}.txt`).map((line) => line.split(' ')).map(([name, work, memory]) => [name, { work: Number(work), memory: Number(memory) }]));
+const [before, after] = [parts('before'), parts('after')];
+if (after.clock) {
+  const took = after.clock.work - before.clock.work;
+  const busy = Object.keys(after).filter((name) => name.startsWith('supabase_')).map((name) => [name.replace('supabase_', '').replace(/_caffe$/, ''), (after[name].work - before[name].work) / took, after[name].memory / 1e6]);
+  console.log('\n' + table(['part', 'processors busy', 'memory, MB'], ...busy.sort((a, b) => b[1] - a[1]).map(([name, n, mb]) => [name, n.toFixed(2), Math.round(mb)])));
+  console.log(`- written to the log of the database (WAL): ${((after.wal.work - before.wal.work) / 1e6).toFixed(0)} MB`);
+  const seenConnections = lines(`${scene}-connections.txt`).map((line) => line.split('|').map(Number));
+  const most = (i) => Math.max(0, ...seenConnections.map((x) => x[i]));
+  console.log(`- connections at most: ${most(0)}, at work at once ${most(1)}, waiting for a lock ${most(2)}`);
 }

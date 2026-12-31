@@ -6,7 +6,7 @@ on:
     inputs:
       scenes:
         description: Which scenes, in this order
-        default: rush tonight races open chat jobs
+        default: rush tonight races open chat friday jobs
       small:
         description: Give the database 2 processors and 1 GB, about what the smallest hosted project has
         type: boolean
@@ -50,7 +50,7 @@ jobs:
           $SQL -c "alter system set pg_stat_statements.track = 'all'" -c 'select pg_reload_conf()' \
             -c "select extname, extversion from pg_extension order by 1" \
             -c 'select max_concurrent_users, max_events_per_second, max_joins_per_second, max_channels_per_client from _realtime.tenants' \
-            -c 'update _realtime.tenants set max_concurrent_users = 1000, max_events_per_second = 1000, max_joins_per_second = 500'
+            -c 'update _realtime.tenants set max_concurrent_users = 5000, max_events_per_second = 5000, max_joins_per_second = 500'
       - name: Fill
         run: $SQL -f supabase/load/fill.sql
       - name: The numbers agree
