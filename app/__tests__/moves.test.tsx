@@ -24,6 +24,23 @@ type Look = { opacity: number; transform: { translateY: number }[] };
 const lookRound = (view: unknown) =>
   (getAnimatedStyle as unknown as (view: unknown) => Look)((view as { parent: unknown }).parent);
 
+/**
+ * A phone runs animations on a thread of their own, and what they call at the end has to be a worklet. The
+ * tests have one thread and would let it pass: a banner that left emptied the whole app.
+ */
+jest.mock('../src/lib/motion', () => {
+  const real = jest.requireActual('../src/lib/motion');
+  const { isWorkletFunction } = jest.requireActual('react-native-worklets');
+  return {
+    ...real,
+    timeTo: (...given: unknown[]) => {
+      if (given[4] && !isWorkletFunction(given[4]))
+        throw new Error('The end of this animation cannot be called on a phone: it is no worklet');
+      return real.timeTo(...given);
+    },
+  };
+});
+
 describe('a sheet under the finger', () => {
   const ends = { low: -400, high: 0 };
   const at = (from: number, moved: number, share = 0.3) =>

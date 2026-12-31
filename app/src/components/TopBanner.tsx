@@ -111,6 +111,8 @@ export function TopBanner({
       if (!fades) y.set(timeTo(away, ms, easing.in));
       seen.set(
         timeTo(0, ms, easing.in, 0, (finished) => {
+          // Its own mark: `leave` also runs from the timer, and there nothing else makes this a worklet.
+          'worklet';
           if (finished) scheduleOnRN(done);
         }),
       );

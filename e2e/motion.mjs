@@ -93,7 +93,8 @@ const MOVES = {
   'list flicked up': { ...NEAR, finger: flick(0, 0, -80) },
   'list flicked down': { ...NEAR, finger: flick(0, 0, 80) },
   'list caught': { ...NEAR, finger: [...flick(0, 0, -80), ...line(170, 500, [0, -100], [0, 20]), [900, 'up', 0, 20]] },
-  'banner comes and goes': { ...BANNER, finger: tap(0) },
+  // Until it has left by itself, and the app after it.
+  'banner comes and goes': { ...BANNER, finger: tap(0), waits: 10_000 },
   'banner pushed up': { ...BANNER, first: tap(0), then: 'sim-banner', finger: stroke(0, 200, [0, 0], [0, -50]) },
   'banner held': { ...BANNER, first: tap(0), then: 'sim-banner', reads: /^sim-banner$/, finger: stops([0, 0], [0, 12], [0, -10]), holds: true },
   // From a café further up: it comes to stand in another column.
@@ -217,7 +218,7 @@ async function one(label, move, { width, height, dp, app }) {
     }
   }
   const touches = await touched;
-  await sleep(move.link ? 14000 : 1500);
+  await sleep(move.waits ?? (move.link ? 14000 : 1500));
   const drawn = shell(`dumpsys gfxinfo ${app}`);
   const frames = ['Total frames rendered', '50th percentile', '90th percentile', '50th gpu percentile'].map((key) => `${key.toLowerCase()} ${drawn.match(new RegExp(`${key}: ([^\\n\\r]*)`))?.[1] ?? '?'}`).join(', ');
   const after = read().filter(({ id }) => move.reads.test(id)).map(({ id, x, y }) => ({ id, x: x / dp, y: y / dp }));
