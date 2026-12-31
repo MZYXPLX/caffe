@@ -24,7 +24,8 @@ import {
 } from '../../theme';
 import { CommunityMark, Heading, PressableScale, Text } from '../ui';
 import { LARGE_TEXT, useTextScale } from '../ui/textScale';
-import { AtFirstLine, firstNameOf } from './parts';
+import { fitWords } from './fitWords';
+import { AtFirstLine, firstNameOf, useTightScreen } from './parts';
 import {
   PolaroidPile,
   photoInPile,
@@ -71,31 +72,33 @@ export function useTickLine(start = false) {
 }
 export type TickLine = ReturnType<typeof useTickLine>;
 
-/** The big polaroid's width on a screen this wide. */
-export const bigPrint = (screen: number) => Math.min(340, Math.round(screen * 0.78));
-
-/** How wide a letter of Lora is, in shares of its size, with a little to spare. */
-const LETTER = 0.58;
 /**
- * The name's size: 46, or 42 on a narrow phone, growing with the phone's text up to twice that, and only
- * as far as its longest word still fits on one line.
+ * The big polaroid's width on this screen. Smaller on a low phone with large text: whose page it is then
+ * shows under it at once, over the buttons that stay at the bottom.
  */
-export function nameSize(name: string, room: number, narrow: boolean) {
-  const longest = Math.max(1, ...name.split(/\s+/).map((word) => word.length));
-  const fits = room / (longest * LETTER);
-  const fontSize = Math.min(narrow ? 42 : typeScale.pageName.fontSize, Math.floor(fits));
-  return { fontSize, most: Math.min(2, Math.max(1, fits / fontSize)) };
+export function useBigPrint(): number {
+  const { width: screen } = useWindowDimensions();
+  const tight = useTightScreen();
+  return Math.min(340, Math.round(screen * (tight ? 0.5 : 0.78)));
 }
+
+/** The name's size: 46, or 42 on a narrow phone, growing with the phone's text up to twice that. */
+export const nameSize = (name: string, room: number, narrow: boolean, most = 2) =>
+  fitWords(name, room, narrow ? 42 : typeScale.pageName.fontSize, most);
+/** On a low phone: about what Android draws there itself since version 14. */
+const NAME_MOST_TIGHT = 1.25;
 
 const TICK = 26;
 /** The name in full, the tick straight after its last word. It wraps and is never cut. */
 function FullName({ name, tick }: { name: string; tick?: () => void }) {
   const { width } = useWindowDimensions();
   const scale = useTextScale();
+  const tight = useTightScreen();
   const { fontSize, most } = nameSize(
     name,
     width - screenGutter(width) * 2,
     width <= gutters.narrowMaxWidth,
+    tight ? NAME_MOST_TIGHT : undefined,
   );
   const look = { style: { fontSize }, maxFontSizeMultiplier: most };
   if (!tick) {
@@ -153,8 +156,9 @@ function FullName({ name, tick }: { name: string; tick?: () => void }) {
 /** The profile picture, or the initials on black, as a big tilted polaroid with a coffee on it. */
 function BigPrint({ picture, initials }: { picture: OpenPage['picture']; initials: string }) {
   const { width: screen } = useWindowDimensions();
-  const width = bigPrint(screen);
+  const width = useBigPrint();
   const { height } = polaroid(width);
+  const letters = Math.min(88, Math.round(width * 0.32));
   return (
     <View
       style={[styles.big, { height: height + space[5], marginHorizontal: -screenGutter(screen) }]}
@@ -173,7 +177,11 @@ function BigPrint({ picture, initials }: { picture: OpenPage['picture']; initial
             <FramePhoto photo={picture} words="Profile picture" />
           ) : (
             // A drawing in place of a photo: it does not grow with the text setting.
-            <Text variant="headline" allowFontScaling={false} style={styles.initials}>
+            <Text
+              variant="headline"
+              allowFontScaling={false}
+              style={{ fontSize: letters, lineHeight: Math.round(letters * 1.23) }}
+            >
               {initials}
             </Text>
           )}
@@ -583,7 +591,6 @@ export const styles = StyleSheet.create({
   // The name is 12 under the print, which `height` already holds: not the 32 between the parts.
   big: { marginBottom: -space[8] },
   tilted: { position: 'absolute', top: space[2], transform: [{ rotate: POLAROID_TILT }] },
-  initials: { fontSize: 88, lineHeight: 108 },
   first: { gap: space[5] },
   who: { gap: 6 },
   name: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },

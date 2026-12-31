@@ -5,6 +5,7 @@ import { AccessibilityInfo, View } from 'react-native';
 
 import type { CodePerson } from '../../data';
 import { FRIEND_CODE_MS } from '../../lib/friends';
+import { breakAtHyphen, useFittedTitle } from '../people/fitWords';
 import { MessageScreen, styles as people } from '../people/parts';
 import { Button, Heading, Text } from '../ui';
 import { styles as result } from './AddResult';
@@ -29,6 +30,7 @@ export function AskFriend({
   onRunOut: () => void;
 }) {
   const title = `Add ${person.name} as a friend?`;
+  const { words, look } = useFittedTitle(title, 'cafeName');
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(title);
   }, [title]);
@@ -43,7 +45,8 @@ export function AskFriend({
       bottom={
         <View style={result.actions}>
           <Button
-            label={`Add ${person.name}`}
+            label={`Add ${breakAtHyphen(person.name)}`}
+            accessibilityLabel={`Add ${person.name}`}
             disabled={busy}
             onPress={onAdd}
             testID="friend-ask-add"
@@ -59,8 +62,8 @@ export function AskFriend({
     >
       <View style={people.middle}>
         <PersonCircle person={person} size={ASK_CIRCLE} />
-        <Heading level="cafeName" style={people.centred}>
-          {title}
+        <Heading level="cafeName" {...look} style={[people.centred, look.style]}>
+          {words}
         </Heading>
         <Text color="textMuted" style={people.centred}>
           {
