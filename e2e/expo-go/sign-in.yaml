@@ -1,0 +1,39 @@
+# Signing in on the test server, up to Google's own page. Nobody signs in here. Not with a published update:
+# it holds the real key, and what the test server answers must be in no picture (D105).
+appId: host.exp.Exponent
+---
+- openLink: ${BASE}/--/preview?part=data
+- extendedWaitUntil:
+    visible: 'Real data'
+    timeout: 60000
+- tapOn: 'Real data'
+# The app starts again.
+- extendedWaitUntil:
+    visible: {id: tab-bar}
+    timeout: 120000
+- waitForAnimationToEnd: {timeout: 5000}
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible: {id: home-sign-in}
+    timeout: 30000
+- takeScreenshot: go-13-real-data-home
+- tapOn: {id: home-sign-in}
+- extendedWaitUntil:
+    visible: {id: continue-google}
+    timeout: 15000
+- takeScreenshot: go-14-sign-in
+- tapOn: {id: continue-google}
+- extendedWaitUntil:
+    visible: '.*Wants to Use.*'
+    timeout: 30000
+- takeScreenshot: go-15-may-it-open
+- tapOn: 'Continue'
+- extendedWaitUntil:
+    visible: '(?i).*(sign in|email or phone).*'
+    timeout: 60000
+- waitForAnimationToEnd: {timeout: 8000}
+- takeScreenshot: go-16-google
+- tapOn: 'Cancel'
+- extendedWaitUntil:
+    visible: {id: continue-google}
+    timeout: 15000

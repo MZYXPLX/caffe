@@ -1,0 +1,73 @@
+name: Expo Go on an iPhone
+
+# Opens the app in Expo Go on an iPhone simulator, as somebody without a build of ours does
+# (docs/PREVIEWS.md, "On an iPhone, with Expo Go"), and goes through it: e2e/run-expo-go.mjs.
+# By hand (Actions, "Run workflow"), or on a pull request with the label "expo-go"; never on every push.
+on:
+  workflow_dispatch:
+    inputs:
+      published:
+        description: 'Open the published update instead of this branch (the secret EXPO_GO_LINK)'
+        type: boolean
+        default: false
+  pull_request:
+    types: [labeled, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: expo-go-${{ github.head_ref || github.ref_name }}${{ github.event.action == 'labeled' && !startsWith(github.event.label.name, 'expo-go') && github.run_id || '' }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+jobs:
+  expo-go:
+    name: Expo Go
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (contains(github.event.pull_request.labels.*.name, 'expo-go') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'expo-go'))
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: app/.nvmrc
+      - run: npm ci
+        working-directory: app
+      - name: Install Maestro
+        env:
+          VERSION: 2.14.0
+          SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-$VERSION/maestro.zip"
+          echo "$SHA256  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "MAESTRO=$RUNNER_TEMP/maestro/bin/maestro" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
+      - name: This branch, in Expo Go
+        if: ${{ !inputs.published }}
+        run: node e2e/run-expo-go.mjs
+      # Its link holds the channel's private name: only in the secret, and never in a log or a picture.
+      - name: The published update, in Expo Go
+        if: ${{ inputs.published }}
+        env:
+          EXPO_GO_LINK: ${{ secrets.EXPO_GO_LINK }}
+        run: |
+          [ -n "$EXPO_GO_LINK" ] || { echo "The secret EXPO_GO_LINK is not set."; exit 1; }
+          node e2e/run-expo-go.mjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: expo-go-pictures
+          path: |
+            e2e/.out/expo-go/pictures
+            e2e/.out/expo-go/app.log
+            e2e/.out/expo-go/metro.log
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
