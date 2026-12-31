@@ -74,7 +74,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: scan-result}
     timeout: 15000
-- assertVisible: {id: scan-card-line, text: 'Juniper card 2 of 8 · 6 more for a free drink'}
+- assertVisible: {id: scan-card-line, text: 'Juniper card 2 of 8 · 6 more for a drink'}
 - repeat:
     times: 4
     commands:
@@ -163,7 +163,7 @@ appId: app.thecommotion.staging
     visible: {id: reward-redeemed}
     timeout: 15000
 - assertVisible: 'Reward redeemed: .*'
-- assertVisible: {id: scan-card-line, text: 'Juniper card 1 of 8 · 7 more for a free drink'}
+- assertVisible: {id: scan-card-line, text: 'Juniper card 1 of 8 · 7 more for a drink'}
 - tapOn: {id: redeem-next}
 - extendedWaitUntil:
     visible: {id: scanner}

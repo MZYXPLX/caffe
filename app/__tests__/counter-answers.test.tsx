@@ -525,7 +525,7 @@ describe('the rest of the counter', () => {
     await onShift({ staff_record_visit: () => ({ data: recorded(5, 1) }) }, 'Larkspur');
     await scan();
     expect(
-      await screen.findByText('Larkspur card 4 of 6 · 2 more for a free drink'),
+      await screen.findByText('Larkspur card 4 of 6 · 2 more for a drink'),
     ).toBeOnTheScreen();
     await press('scan-add');
     await fireEvent.press(await screen.findByTestId('added-undo'));

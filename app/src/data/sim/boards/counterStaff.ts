@@ -376,7 +376,8 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
         '15.6 Counter, the names did not load',
         async () => {
           await atCounter();
-          beforeNext('counter_staff', 'offline');
+          // Twice: a counter that is still under the preview page asks for its names first.
+          beforeNext('counter_staff', 'offline', 'offline');
         },
         () => counter(),
       ),

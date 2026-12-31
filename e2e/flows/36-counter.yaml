@@ -17,7 +17,7 @@ appId: app.thecommotion.staging
     visible: {id: scan-result}
     timeout: 15000
 # (a) It starts at one drink. The line under the number says what will be added.
-- assertVisible: {id: scan-card-line, text: 'Grove card 4 of 6 · 2 more for a free drink'}
+- assertVisible: {id: scan-card-line, text: 'Grove card 4 of 6 · 2 more for a drink'}
 - assertVisible: 'Adds 1 punch\. Card goes to 5 of 6\.'
 - tapOn: {id: drinks-more}
 - tapOn: {id: drinks-more}

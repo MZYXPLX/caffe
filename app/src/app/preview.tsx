@@ -10,6 +10,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -185,13 +186,22 @@ export default function PreviewScreen() {
   );
 
   // /preview?board=5.1 opens that board at once, and n=2 the second board with that number
-  // (scripts/shoot-boards.mjs). It opens once, even if the router changes.
-  const opened = useRef(false);
+  // (scripts/shoot-boards.mjs). It opens once, even if the router changes; a link to another board
+  // opens that one, also while this page is in front.
+  const opened = useRef<Board | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => {
-    if (!asked.board || opened.current) return;
-    opened.current = true;
-    void asked.board.open().then(go);
-  }, [asked.board, go]);
+    const { board } = asked;
+    if (!board || opened.current === board) return;
+    opened.current = board;
+    board.open().then(
+      (route) => {
+        setFailed(null);
+        go(route);
+      },
+      (error: unknown) => setFailed(`${board.label} did not open: ${String(error)}`),
+    );
+  }, [asked, go]);
 
   if (!allowed) return <Redirect href={'/explore' as Href} />;
   const back = () => {
@@ -226,6 +236,11 @@ export default function PreviewScreen() {
           color="danger"
           accessibilityRole="alert"
         >{`There is no board ${asked.missing}.`}</Text>
+      ) : null}
+      {failed ? (
+        <Text color="danger" accessibilityRole="alert">
+          {failed}
+        </Text>
       ) : null}
       <RealDataControls
         onCheckIn={(cafeId) =>
@@ -274,16 +289,14 @@ export default function PreviewScreen() {
   );
 }
 
-/** The board the page's URL asks for, found once. */
+/** The board the page's URL asks for. */
 function useAskedBoard(allowed: boolean): { board: Board | null; missing: string | null } {
-  const params = useLocalSearchParams<{ board?: string; n?: string }>();
-  const [asked] = useState(() => {
-    const number = allowed && typeof params.board === 'string' ? params.board : null;
-    if (!number) return { board: null, missing: null };
-    const board = findBoard(number, Number(params.n ?? 1) || 1);
+  const { board: number, n } = useLocalSearchParams<{ board?: string; n?: string }>();
+  return useMemo(() => {
+    if (!allowed || typeof number !== 'string' || !number) return { board: null, missing: null };
+    const board = findBoard(number, Number(n ?? 1) || 1);
     return { board, missing: board ? null : number };
-  });
-  return asked;
+  }, [allowed, number, n]);
 }
 
 function Row({ children }: { children: ReactNode }) {

@@ -112,9 +112,10 @@ function rewardsNamed(count: number, item: string | null): string {
   return name && /^free (drink|coffee|tea)$/i.test(name) ? `${count} ${name}s` : `${count} rewards`;
 }
 
-/** "a free drink", or "a reward". */
-function aReward(item: string | null): string {
-  const name = oneOf(item) ?? 'reward';
+/** "a free drink", or "a reward". `short` leaves "free" out: "a drink" (16.3). */
+function aReward(item: string | null, short = false): string {
+  const words = oneOf(item) ?? 'reward';
+  const name = short ? words.replace(/^free /i, '') : words;
   return `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
 }
 
@@ -167,7 +168,8 @@ export function cardLine(card: CardState): string {
   const { brandName, punches, slots, gives } = card;
   const line = `${brandName} card ${punches} of ${slots}`;
   // With a reward waiting, that is what matters, and the card is a new one.
-  return card.rewards.length > 0 ? line : `${line} · ${slots - punches} more for ${aReward(gives)}`;
+  if (card.rewards.length > 0) return line;
+  return `${line} · ${slots - punches} more for ${aReward(gives, true)}`;
 }
 
 /** What Add will do, also when the order goes past the end of the card. */
