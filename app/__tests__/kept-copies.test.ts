@@ -36,7 +36,7 @@ it('gives a copy only to the person it is of', async () => {
 });
 
 it('removes every copy at sign-out, also those of the person page', async () => {
-  const names = ['home', 'wallet', 'explore', 'communities', 'people', 'challenges', 'board'];
+  const names = ['home', 'wallet', 'explore', 'communities', 'people', 'challenges'];
   names.push('ownPage', 'myPage', 'punchShares', 'mostVisited', 'tickets');
   for (const name of names) await writeSaved(name, AYESHA, { name });
   await writeSaved('cafe:grove', AYESHA, { name: 'Grove' });
@@ -150,4 +150,11 @@ describe('what time alone changes in a copy', () => {
     const tab = await readAt<CommunitiesTab>('communities', NOON + HOUR);
     expect([tab.top, tab.week, tab.mine[0]!.next]).toEqual([null, [], null]);
   });
+});
+
+it('removes at sign-out what an earlier version of the app kept', async () => {
+  await writeSaved('board', AYESHA, { name: 'board' });
+  expect(await inStore('board')).toBe(true);
+  await clearSaved();
+  expect(await inStore('board')).toBe(false);
 });
