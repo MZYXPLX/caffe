@@ -1,7 +1,16 @@
 // What a ticket was (11.5, 11.6), large enough to read at arm's length in the dark. A guest who is in stands on
-// white; everything else is dark with an amber sign and says what to ask for. It never lies over the frame.
-import { Check, ChevronRight, Clock, RotateCcw, X, type LucideIcon } from 'lucide-react-native';
-import { useState } from 'react';
+// white; everything else is dark, with a red sign where nobody gets in with it and an amber one where there is
+// something to do. It never lies over the frame.
+import {
+  Check,
+  ChevronRight,
+  Clock,
+  RotateCcw,
+  WifiOff,
+  X,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { ScanAnswer } from '../../data';
@@ -9,7 +18,14 @@ import { circle, colors, HEADING_MAX_FONT_SCALE, radii, space, typeScale } from 
 import { breakAtHyphen, fitWords } from '../people/fitWords';
 import { useLowScreen } from '../people/parts';
 import { Button, Heading, Icon, Picture, PressableScale, Text, useLargeText } from '../ui';
-import { answerWords, PAYMENT_OPEN, spokenAnswer } from './copy';
+import {
+  answerWords,
+  BY_HAND_LATER,
+  NO_CONNECTION_SPOKEN,
+  NOTHING_CHECKED,
+  PAYMENT_OPEN,
+  spokenAnswer,
+} from './copy';
 
 type Good = Extract<ScanAnswer, { kind: 'in' }>;
 
@@ -23,10 +39,18 @@ function useColumns(kind: 'face' | 'sign') {
   const large = useLargeText();
   const tight = low || width < 375;
   const round = kind === 'face' ? (large ? 72 : tight ? 96 : FACE) : large ? 56 : tight ? 72 : SIGN;
-  const pad = tight || large ? space[4] : kind === 'face' ? space[6] : space[5];
-  const gap = tight || large ? space[4] : space[5];
-  const room = width - 2 * CARD_EDGE - 2 * pad - gap - round;
-  return { round, pad, gap, room, most: low ? LOW_MOST : HEADING_MAX_FONT_SCALE };
+  const close = tight || large;
+  const side = close ? space[4] : kind === 'face' ? space[6] : space[5];
+  const gap = close ? space[4] : kind === 'face' ? space[5] : 18;
+  return {
+    round,
+    pad: { paddingHorizontal: side, paddingVertical: close ? space[4] : space[6] },
+    gap,
+    room: width - 2 * CARD_EDGE - 2 * side - gap - round,
+    most: low ? LOW_MOST : HEADING_MAX_FONT_SCALE,
+    minHeight: close ? 0 : LEAST,
+    close,
+  };
 }
 
 export function AnswerCard({
@@ -55,7 +79,7 @@ function GoodCard({
   opensAt: number;
   onProof: (paymentId: string) => void;
 }) {
-  const { round, pad, gap, room, most } = useColumns('face');
+  const { round, pad, gap, room, most, minHeight, close } = useColumns('face');
   const { guest, payment } = answer;
   const title = breakAtHyphen(answerWords(answer, opensAt)!.title);
   const fit = fitWords(title, room, typeScale.headline.fontSize, most);
@@ -64,14 +88,14 @@ function GoodCard({
       <View
         accessible
         accessibilityLabel={spokenAnswer(answer, opensAt)}
-        style={[styles.row, { padding: pad, gap }]}
+        style={[styles.row, pad, { gap, minHeight }]}
       >
         <Face guest={guest} size={round} />
         <Heading
           color="bg"
           accessibilityRole="text"
           maxFontSizeMultiplier={fit.most}
-          style={[styles.words, sized(fit.fontSize)]}
+          style={[styles.words, sized(fit.fontSize, 'headline')]}
           testID="door-answer"
         >
           {title}
@@ -82,7 +106,7 @@ function GoodCard({
           accessibilityRole="button"
           accessibilityLabel={`${PAYMENT_OPEN}. See the proof`}
           onPress={() => onProof(payment.id)}
-          style={styles.payment}
+          style={[styles.payment, close ? styles.paymentClose : null]}
           testID="door-proof"
         >
           <Text
@@ -149,6 +173,9 @@ const SIGNS: Partial<Record<ScanAnswer['kind'], LucideIcon>> = {
   closed: Clock,
 };
 
+/** Nobody gets in with these two. The rest is settled at the door, and a place given up can be given back. */
+const NO_WAY_IN: readonly ScanAnswer['kind'][] = ['used', 'otherEvent'];
+
 function OtherCard({
   answer,
   opensAt,
@@ -160,44 +187,91 @@ function OtherCard({
   busy: boolean;
   onLetIn: () => void;
 }) {
-  const { round: size, pad, gap, room, most } = useColumns('sign');
+  const { room, most } = useColumns('sign');
   const words = answerWords(answer, opensAt);
   if (!words) return null;
   const fit = fitWords(words.title, room, typeScale.cafeName.fontSize, most);
   const mayLetIn = answer.kind === 'gaveUp' && answer.canLetIn;
   return (
-    <View style={[styles.card, styles.other, { padding: pad, gap: space[4] }]} testID="door-other">
-      <View
-        accessible
-        accessibilityLabel={spokenAnswer(answer, opensAt)}
-        style={[styles.row, styles.grow, { gap }]}
+    <SignCard
+      icon={SIGNS[answer.kind] ?? X}
+      tone={NO_WAY_IN.includes(answer.kind) ? 'danger' : 'caution'}
+      label={spokenAnswer(answer, opensAt)}
+      testID="door-other"
+      below={
+        mayLetIn ? (
+          <Button
+            label={busy ? 'Checking' : 'Let in'}
+            disabled={busy}
+            onPress={onLetIn}
+            testID="door-let-in"
+          />
+        ) : null
+      }
+    >
+      <Heading
+        level="cafeName"
+        accessibilityRole="text"
+        maxFontSizeMultiplier={fit.most}
+        style={sized(fit.fontSize, 'cafeName')}
+        testID="door-answer"
       >
-        <View style={[styles.face, styles.sign, round(size)]}>
-          <Glyph icon={SIGNS[answer.kind] ?? X} size={size * 0.545} color="bg" stroke={2.5} />
+        {words.title}
+      </Heading>
+      {words.line ? <Text maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE}>{words.line}</Text> : null}
+    </SignCard>
+  );
+}
+
+/** Without internet nothing is known about a ticket (11.3). */
+export function NoConnectionCard() {
+  const { most } = useColumns('sign');
+  return (
+    <SignCard icon={WifiOff} label={NO_CONNECTION_SPOKEN} testID="door-offline">
+      <Text variant="code" maxFontSizeMultiplier={most}>
+        No connection.
+      </Text>
+      <Text maxFontSizeMultiplier={most}>{NOTHING_CHECKED}</Text>
+      <Text variant="small" color="textMuted" maxFontSizeMultiplier={most}>
+        {BY_HAND_LATER}
+      </Text>
+    </SignCard>
+  );
+}
+
+/** Dark, with a round sign on the left. */
+function SignCard({
+  icon,
+  tone = 'caution',
+  label,
+  below = null,
+  testID,
+  children,
+}: {
+  icon: LucideIcon;
+  tone?: 'caution' | 'danger';
+  label: string;
+  below?: ReactNode;
+  testID: string;
+  children: ReactNode;
+}) {
+  const { round: size, pad, gap, minHeight } = useColumns('sign');
+  return (
+    <View
+      style={[styles.card, styles.other, pad, { minHeight }]}
+      accessibilityLiveRegion="polite"
+      testID={testID}
+    >
+      <View accessible accessibilityLabel={label} style={[styles.row, styles.grow, { gap }]}>
+        <View
+          style={[styles.face, round(size), { backgroundColor: colors[tone] }]}
+          testID={`door-sign-${tone}`}
+        >
+          <Glyph icon={icon} size={size * 0.545} color="bg" stroke={2.5} />
         </View>
-        <View style={styles.words}>
-          <Heading
-            level="cafeName"
-            accessibilityRole="text"
-            maxFontSizeMultiplier={fit.most}
-            style={sized(fit.fontSize)}
-            testID="door-answer"
-          >
-            {words.title}
-          </Heading>
-          {words.line ? (
-            <Text maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE}>{words.line}</Text>
-          ) : null}
-        </View>
+        <View style={styles.words}>{children}</View>
       </View>
-      {mayLetIn ? (
-        <Button
-          label={busy ? 'Checking' : 'Let in'}
-          disabled={busy}
-          onPress={onLetIn}
-          testID="door-let-in"
-        />
-      ) : null}
+      {below}
     </View>
   );
 }
@@ -216,20 +290,24 @@ const Glyph = ({
 }) => <Sign size={size} color={colors[color]} strokeWidth={stroke} />;
 
 /** Lora with the lines as far apart as at the size it is drawn at on the boards. */
-const sized = (fontSize: number) => ({ fontSize, lineHeight: Math.round(fontSize * 1.18) });
+const sized = (fontSize: number, as: 'headline' | 'cafeName') => ({
+  fontSize,
+  lineHeight: Math.round((fontSize * typeScale[as].lineHeight) / typeScale[as].fontSize),
+});
 
 const round = (size: number) => ({ width: size, height: size, borderRadius: circle(size) });
 
 /** As on the boards, where there is room. */
 const FACE = 120;
 const SIGN = 88;
+const LEAST = 168;
 /** Between the card and the edge of the screen. */
 export const CARD_EDGE = space[4];
 
 const styles = StyleSheet.create({
   card: { borderRadius: radii.card, overflow: 'hidden' },
   good: { backgroundColor: colors.text },
-  other: { backgroundColor: colors.bg, justifyContent: 'center' },
+  other: { backgroundColor: colors.bg, justifyContent: 'center', gap: space[4] },
   row: { flexDirection: 'row', alignItems: 'center' },
   grow: { flexGrow: 1 },
   words: { flex: 1, minWidth: 0, gap: 6 },
@@ -238,9 +316,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    backgroundColor: colors.surfaceInner,
+    backgroundColor: colors.line,
   },
-  sign: { backgroundColor: colors.caution },
   tick: { backgroundColor: colors.bg },
   badge: {
     position: 'absolute',
@@ -262,6 +339,8 @@ const styles = StyleSheet.create({
     columnGap: space[3],
     backgroundColor: colors.caution,
   },
+  // In line with the picture above it, as on the board.
+  paymentClose: { paddingLeft: space[4], paddingRight: space[4] },
   paymentWords: { flexGrow: 1 },
   proof: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
 });

@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DoorTop, Frame, styles as door, useFrame } from '../door/DoorScanner';
+import { styles as many } from '../door/HowMany';
 import { styles as mark } from '../door/MarkView';
 import { styles as parts } from '../organiser/parts';
 import { Heading } from '../ui';
@@ -42,7 +43,7 @@ export const MarkOutline = () => (
       <Line width="84%" large={2} />
       <Line variant="small" width="62%" large={2} />
     </View>
-    <View style={parts.places}>
+    <View style={many.many}>
       <Line variant="code" width={132} />
       <View style={parts.track} />
     </View>

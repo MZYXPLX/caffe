@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { Door, DoorCount, DoorGuest } from '../../data';
 import { clock } from '../../lib/dates';
-import { borderWidth, circle, colors, space } from '../../theme';
+import { borderWidth, circle, colors, iconSize, space } from '../../theme';
 import { OrganiserScreen } from '../organiser/parts';
 import { Heading, Icon, Picture, PressableScale, Text } from '../ui';
 import { GUEST, guestLine, untilWhen } from './copy';
@@ -94,8 +94,16 @@ function GuestRow({
           {line}
         </Text>
       </View>
-      <View style={[styles.box, row.how ? styles.ticked : null]}>
-        {row.how ? <Icon icon={Check} size="inline" color="bg" /> : null}
+      {/* A scan stands, so its tick is quiet. What a tap can change is a circle, full or empty. */}
+      <View
+        style={[styles.box, row.how ? styles[row.how] : null]}
+        testID={`tick-${row.how ?? 'none'}`}
+      >
+        {row.how === 'hand' ? (
+          <Check size={iconSize.inline} color={colors.bg} strokeWidth={2.5} />
+        ) : row.how === 'scan' ? (
+          <Icon icon={Check} size="inline" color="textMuted" />
+        ) : null}
       </View>
     </>
   );
@@ -147,7 +155,7 @@ const CIRCLE = 40;
 const BOX = 32;
 
 export const styles = StyleSheet.create({
-  head: { gap: space[2] },
+  head: { gap: 6 },
   row: {
     minHeight: 60,
     paddingVertical: space[2],
@@ -175,5 +183,6 @@ export const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.textMuted,
   },
-  ticked: { borderColor: colors.text, backgroundColor: colors.text },
+  hand: { borderColor: colors.text, backgroundColor: colors.text },
+  scan: { borderColor: 'transparent' },
 });

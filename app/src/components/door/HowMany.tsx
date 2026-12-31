@@ -29,4 +29,4 @@ export function HowMany({
   );
 }
 
-const styles = StyleSheet.create({ many: { gap: space[2] } });
+export const styles = StyleSheet.create({ many: { gap: 10 } });
