@@ -246,7 +246,7 @@ export function WriteReviewView({
         </View>
       </ScreenScroll>
 
-      <View style={[styles.action, pad]}>
+      <View style={[styles.action, pad, { paddingBottom: insets.bottom + space[4] }]}>
         {asking ? (
           <View style={styles.ask} testID="write-discard">
             <Text weight="semibold">Leave without posting?</Text>
@@ -381,7 +381,7 @@ export const styles = StyleSheet.create({
     alignSelf: 'flex-end',
   },
   action: {
-    paddingVertical: space[3],
+    paddingTop: space[3],
     gap: space[2],
     backgroundColor: colors.bg,
     borderTopWidth: borderWidth.hairline,

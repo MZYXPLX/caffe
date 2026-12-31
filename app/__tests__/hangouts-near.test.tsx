@@ -215,6 +215,26 @@ describe('5.18 the list behind the line', () => {
     expect(list()).toBeNull();
   });
 
+  it('says with a line over its foot that its rows go on, on a small phone', async () => {
+    const lined = () =>
+      StyleSheet.flatten(screen.getByTestId('near-list-foot').props.style).borderTopWidth;
+    await show('5.18 The list behind the line');
+    await measure(308);
+    expect(lined()).toBeUndefined();
+    await screen.unmount();
+
+    mockWindow = { width: 360, height: 640, scale: 3, fontScale: 1 };
+    mapHeight = 349;
+    await show('5.18 The list behind the line');
+    await measure(308);
+    expect(lined()).toBe(1);
+    // Up, with all of it in view, there is nothing more to say.
+    await measure(200);
+    await press(screen.getByRole('button', { name: 'Show the whole list' }));
+    expect(lined()).toBeUndefined();
+    mapHeight = 528;
+  });
+
   it('is as tall as what is in it, and never hides the café in front', async () => {
     await show('5.18 The list behind the line');
     await measure(308);

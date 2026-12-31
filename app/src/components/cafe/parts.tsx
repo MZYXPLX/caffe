@@ -168,8 +168,12 @@ export function RatingLine({
   );
 }
 
+/** Whether the café is asked how far it is with location off: not where the person is checked in. */
+export const asksForLocation = (position: Place | null, checkedIn: boolean) =>
+  position === null && !checkedIn;
+
 /** With location off: the one line that turns it on, over the two buttons. */
-function LocationLine({ onTurnOn }: { onTurnOn: () => void }) {
+export function LocationLine({ onTurnOn }: { onTurnOn: () => void }) {
   return (
     <PressableScale
       accessibilityRole="button"
@@ -199,6 +203,7 @@ export function CafeButtons({
   onTurnOnLocation,
   one = false,
   only,
+  asks = true,
 }: {
   cafe: MapCafe;
   position: Place | null;
@@ -208,6 +213,8 @@ export function CafeButtons({
   onTurnOnLocation: () => void;
   one?: boolean;
   only?: CafeButton;
+  /** Whether the line that turns location on stands over them, or elsewhere on the page. */
+  asks?: boolean;
 }) {
   const directions = useWalkingDirections();
   const large = useLargeText();
@@ -271,7 +278,9 @@ export function CafeButtons({
   const error = directions.failed ? DIRECTIONS_ERROR : actions.planError;
   return (
     <View style={styles.buttons}>
-      {position === null && !checkedIn ? <LocationLine onTurnOn={onTurnOnLocation} /> : null}
+      {asks && asksForLocation(position, checkedIn) ? (
+        <LocationLine onTurnOn={onTurnOnLocation} />
+      ) : null}
       <HereProblemLine problem={here.problem} cafeId={cafe.id} />
       {error ? (
         <ErrorLine text={error} testID={directions.failed ? 'route-error' : 'plan-error'} />

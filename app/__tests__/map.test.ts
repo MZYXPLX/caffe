@@ -657,15 +657,15 @@ describe('marks beside the label', () => {
     // The map's top is 0 and they stand 148 over the ground. Down the stem first, then across, then down.
     const at = (ground: number) => marksAt(ground, ground, 0);
     expect(at(200)).toEqual({ down: 0, across: 0, drop: 0 });
-    expect(at(152)).toEqual({ down: 0, across: 0, drop: 0 });
-    expect(at(146)).toEqual({ down: 6, across: 0, drop: 0 });
-    expect(at(140)).toEqual({ down: 12, across: 0, drop: 0 });
-    expect(at(137)).toEqual({ down: 12, across: 0.5, drop: 0 });
-    expect(at(134)).toEqual({ down: 12, across: 1, drop: 0 });
-    expect(at(116)).toEqual({ down: 12, across: 1, drop: 1 });
+    expect(at(156)).toEqual({ down: 0, across: 0, drop: 0 });
+    expect(at(150)).toEqual({ down: 6, across: 0, drop: 0 });
+    expect(at(144)).toEqual({ down: 12, across: 0, drop: 0 });
+    expect(at(141)).toEqual({ down: 12, across: 0.5, drop: 0 });
+    expect(at(138)).toEqual({ down: 12, across: 1, drop: 0 });
+    expect(at(120)).toEqual({ down: 12, across: 1, drop: 1 });
     expect(at(60)).toEqual({ down: 12, across: 1, drop: 1 });
     // The same under "Location is off", 74 further down.
-    expect(marksAt(146 + 74, 146 + 74, 74)).toEqual({ down: 6, across: 0, drop: 0 });
+    expect(marksAt(150 + 74, 150 + 74, 74)).toEqual({ down: 6, across: 0, drop: 0 });
     // The measured label width sets the place: the marks start 14px past its end.
     const row = { marks: [{}], more: 0 } as never;
     const { dx, dy } = besideShift(row, 200, 390, { width: 120, height: 26 });
