@@ -21,11 +21,17 @@ jest.mock('../src/lib/useReduceMotion', () => ({ useReduceMotion: () => true }))
 jest.setTimeout(60_000);
 
 let container: ReturnType<typeof useNavigationContainerRef>;
-let gate: ReturnType<typeof useVerifyGate>;
-const Kept = () => {
-  gate = useVerifyGate();
-  return <Text>{`Starting ${useStarting('lantern') === null ? 'nothing' : 'a hangout'}`}</Text>;
-};
+const mockThen = jest.fn();
+function Kept() {
+  const gate = useVerifyGate();
+  const starting = useStarting('lantern');
+  return (
+    <>
+      <Text>{`Starting ${starting === null ? 'nothing' : 'a hangout'}`}</Text>
+      <Text onPress={() => gate.open(mockThen)}>Join</Text>
+    </>
+  );
+}
 const Pages = () => <Stack screenOptions={{ headerShown: false }} />;
 const app = {
   _layout: function Root() {
@@ -110,12 +116,12 @@ test('somebody else at once, as when the phone plays another person, too', async
 test('a page over the tabs stays, and what was kept between screens is gone', async () => {
   await start();
   await go(() => router.push('/deleted' as Href));
-  const then = jest.fn();
   await go(() => {
     startAt('lantern');
     keepPicked({ uri: 'file:///hers.jpg', width: 10, height: 10 });
-    gate.open(then);
   });
+  await fireEvent.press(screen.getByText('Join'));
+  await settle();
   await go(() => router.back());
   expect(screen.getByText('Starting a hangout')).toBeTruthy();
 
@@ -124,7 +130,7 @@ test('a page over the tabs stays, and what was kept between screens is gone', as
   expect(pickedPhoto()).toBeNull();
   // The next person is verified: what the one before wanted to join is not theirs.
   afterVerify(true);
-  expect(then).not.toHaveBeenCalled();
+  expect(mockThen).not.toHaveBeenCalled();
 });
 
 test('the same person, or nobody before them, changes nothing', async () => {
