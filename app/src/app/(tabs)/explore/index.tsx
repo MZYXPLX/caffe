@@ -65,7 +65,7 @@ import { atCafe, atTheDoor, type AtCafe, type DoorPeople } from '../../../lib/be
 import { distanceMetres, isRanked } from '../../../lib/cafe';
 import { cafeList } from '../../../lib/cafeList';
 import { hangoutPath, START_PATH } from '../../../lib/hangouts';
-import { openHangoutPath, startAt, useStarting } from '../../../lib/startingHangout';
+import { openHangoutPath, startAt } from '../../../lib/startingHangout';
 import { haptics } from '../../../lib/haptics';
 import { goWayBack, takeAskedCafe, useAskedCafe, useWayBack } from '../../../lib/openCafeOnMap';
 import { setRewardReady } from '../../../lib/rewardDot';
