@@ -190,7 +190,8 @@ begin
 end;
 $$;
 
-create function private.may_open_page_of(v private.hangout_viewer, p_person uuid)
+-- p_seen: the caller knows already that the person's name is in front of them, on a hangout they may see. Then that is not looked for.
+create function private.may_open_page_of(v private.hangout_viewer, p_person uuid, p_seen boolean default false)
 returns boolean
 language plpgsql stable security definer
 set search_path = ''
@@ -204,7 +205,7 @@ begin
     return false;
   end if;
   return case coalesce((select s.visibility from private.page_settings s where s.user_id = p_person), 'everyone')
-    when 'everyone' then private.hangout_tie_of(v, p_person) is not null
+    when 'everyone' then p_seen or private.hangout_tie_of(v, p_person) is not null
     when 'hangouts' then coalesce(private.hangout_tie_of(v, p_person) = 'together', false)
     else false end;
 end;
@@ -220,7 +221,7 @@ begin
 end;
 $$;
 
-create function private.person_tag_of(v private.hangout_viewer, p_person uuid)
+create function private.person_tag_of(v private.hangout_viewer, p_person uuid, p_seen boolean default false)
 returns jsonb
 language plpgsql stable security definer
 set search_path = ''
@@ -232,7 +233,7 @@ begin
   return jsonb_build_object('id', p_person, 'name', private.first_name(p_person),
     'initials', private.initials(private.customer_name(p_person)),
     'photo', null,
-    'picture', case when private.may_open_page_of(v, p_person) then (
+    'picture', case when private.may_open_page_of(v, p_person, p_seen) then (
       select t.picture_path from private.verification_tries t
        where t.user_id = p_person and t.state = 'approved' and t.checker <> 'sample') end);
 end;
@@ -248,14 +249,14 @@ begin
 end;
 $$;
 
-create function private.hangout_person_of(v private.hangout_viewer, p_person uuid)
+create function private.hangout_person_of(v private.hangout_viewer, p_person uuid, p_seen boolean default false)
 returns jsonb
 language plpgsql stable security definer
 set search_path = ''
 as $$
 begin
   return (
-    select private.person_tag_of(v, p_person) || jsonb_build_object(
+    select private.person_tag_of(v, p_person, p_seen) || jsonb_build_object(
       'since', private.season_month(u.created_at),
       'communities', (
         select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'kind', c.kind) order by c.name, c.id), '[]'::jsonb)
@@ -344,7 +345,8 @@ begin
       -- Once it is over, when that was is for those who were in it: it can be the minute the starter left the café.
       'until', case when v_in or v_status = 'on' then h.ends_at end,
       -- Once it began or was cancelled, who it was is for those who were in it. One that is on now has just begun.
-      'starter', case when v_in or v_joinable then private.hangout_person_of(v, h.starter_id) end)
+      'starter', case when v_in or v_joinable then private.hangout_person_of(v, h.starter_id,
+        v_status in ('coming', 'on') and (v_in or (v_access = 'open' and v_joinable))) end)
     || case when v_access = 'starter' then jsonb_build_object(
       'waiting', (select count(*) from private.hangout_waiting(h)),
       'coming', (select coalesce(jsonb_agg(private.first_name(g.user_id) order by g.accepted_at, g.asked_at, g.id), '[]'::jsonb)
@@ -482,8 +484,8 @@ revoke all on function
   private.hangout_access_of(private.hangout_viewer, private.hangouts),
   private.hangout_place_of(private.hangout_viewer, text, private.hangouts),
   private.hangout_tie_of(private.hangout_viewer, uuid),
-  private.may_open_page_of(private.hangout_viewer, uuid),
-  private.person_tag_of(private.hangout_viewer, uuid),
-  private.hangout_person_of(private.hangout_viewer, uuid),
+  private.may_open_page_of(private.hangout_viewer, uuid, boolean),
+  private.person_tag_of(private.hangout_viewer, uuid, boolean),
+  private.hangout_person_of(private.hangout_viewer, uuid, boolean),
   private.hangout_item_of(private.hangout_viewer, private.hangouts)
 from public, anon, authenticated;

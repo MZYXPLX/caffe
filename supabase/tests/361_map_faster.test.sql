@@ -2,7 +2,7 @@
 -- the same as when it counted every visit itself. The numbers a person reads are in 206_cafe_visits.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(13);
 
 create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
   select ('36100000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
@@ -73,6 +73,8 @@ delete from public.visits where user_id = pg_temp.uid(1) and code_window % 11 = 
 delete from private.check_ins where user_id = pg_temp.uid(2) and cafe_id = pg_temp.uid(209);
 select is(pg_temp.days_wrong(), 0::bigint, 'an erased one is gone from its day');
 select is(pg_temp.map(), pg_temp.by_visit(), 'after all that the map still says what counting every visit says');
+
+select is((select count(*) from private.cafe_day_visits where visits = 0), 0::bigint, 'a day with none left has no row');
 
 -- Two counters at one café: the second does not wait for the row the first holds, so a day can have more than one row.
 insert into private.cafe_day_visits (cafe_id, day, scanned, visits) values (pg_temp.uid(201), private.lahore_date(now()) - 3, true, 4), (pg_temp.uid(201), private.lahore_date(now()) - 3, true, -4);

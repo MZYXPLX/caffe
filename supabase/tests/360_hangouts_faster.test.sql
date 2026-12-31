@@ -2,7 +2,7 @@
 -- everything known about them, for friends too, where the short way is taken. Who sees what is in 241_hangout_now_who.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(12);
 \ir hangouts_world.inc
 
 -- Asked for every row on a screen. Written in sql, Postgres plans it again each time (185_load_fixes).
@@ -46,6 +46,11 @@ select is((select count(distinct private.may_open_page(p.viewer, p.person) || co
 select is((select count(*) from pairs p, private.hangouts h where private.hangout_access(p.viewer, h) is distinct from private.hangout_access_of(p.v, h)
       or private.hangout_place(p.viewer, h) is distinct from private.hangout_place_of(p.v, private.hangout_access(p.viewer, h), h)
       or private.hangout_item(p.viewer, h) is distinct from private.hangout_item_of(p.v, h)), 0::bigint, 'a hangout looks the same both ways');
+-- In a list the starter's name is in front of the person, so whether they may see the picture is not looked for again.
+create temporary table starters as
+  select private.hangout_item(p.viewer, h) -> 'starter' as shown, private.hangout_person(p.viewer, h.starter_id) as asked from pairs p join private.hangouts h on true where p.person = pg_temp.uid(1);
+select is((select count(*) from starters s where s.shown <> 'null' and s.shown is distinct from s.asked), 0::bigint, 'the starter in a list is the same person, with the same picture');
+select is((select count(*) filter (where s.shown ->> 'picture' is not null) >= 10 and count(*) filter (where s.shown <> 'null' and s.shown ->> 'picture' is null) >= 1 from starters s), true, 'some with a picture and some without');
 select is((select string_agg(pg_temp.n(p.viewer), ' ' order by p.viewer) from pairs p where p.person = pg_temp.uid(1) and (p.v).apart), '1 6 7 12 15 16 18', 'who has somebody they are kept apart from');
 select * from finish();
 rollback;

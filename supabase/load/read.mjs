@@ -23,9 +23,9 @@ const times = (list) => {
   const sorted = list.map((x) => x.value).sort((a, b) => a - b);
   return [sorted.length, ...[0.5, 0.95, 1].map((p) => Math.round(place(sorted, p)))];
 };
-// Everybody opens the app in the first 45 seconds; after a minute the evening is what it stays.
+// Everybody opens the app in the first 45 seconds, and what that piles up is gone by two minutes. After that the evening is what it stays.
 const start = Math.min(...Object.values(seen.http_req_duration ?? {}).flatMap((list) => list.map((x) => x.time)).reduce((least, x) => (x < least[0] ? [x] : least), [Infinity]));
-const later = (list) => list.filter((x) => x.time > start + 60000);
+const later = (list) => list.filter((x) => x.time > start + 120000);
 const wrong = Object.fromEntries(Object.entries(seen.wrong ?? {}).map(([name, list]) => [name, list.length]));
 
 console.log(`### ${scene}\n`);
@@ -36,7 +36,7 @@ if (scene !== 'jobs') {
       const rest = later(seen.whole[row[0]]);
       return [...row, ...(rest.length ? times(rest) : [0, '', '', ''])];
     });
-    console.log(table(['whole, ms', 'times', 'middle', 'slowest 5%', 'slowest', 'after the first minute', 'middle', 'slowest 5%', 'slowest'], ...rows));
+    console.log(table(['whole, ms', 'times', 'middle', 'slowest 5%', 'slowest', 'after two minutes', 'middle', 'slowest 5%', 'slowest'], ...rows));
   }
   const sizes = Object.fromEntries(Object.entries(seen.size ?? {}).map(([name, list]) => [name, times(list)[2]]));
   console.log(

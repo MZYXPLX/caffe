@@ -29,6 +29,7 @@ as $$
 declare
   v_day constant date := private.lahore_date(p_at);
   v_id bigint;
+  v_left integer;
 begin
   select k.id into v_id
     from private.cafe_day_visits k
@@ -36,7 +37,10 @@ begin
    limit 1
      for no key update skip locked;
   if found then
-    update private.cafe_day_visits k set visits = k.visits + p_count where k.id = v_id;
+    update private.cafe_day_visits k set visits = k.visits + p_count where k.id = v_id returning k.visits into v_left;
+    if v_left = 0 then
+      delete from private.cafe_day_visits k where k.id = v_id;
+    end if;
   else
     insert into private.cafe_day_visits (cafe_id, day, scanned, visits) values (p_cafe_id, v_day, p_scanned, p_count);
   end if;
@@ -129,7 +133,7 @@ AS $function$
           join live l on l.id = d.cafe_id and l.has_card = d.scanned
          cross join moment m
          where d.day >= m.today::date - 30 and d.day < m.today::date
-           and (l.card_since is null or d.day > private.lahore_date(l.card_since))
+           and (l.card_since is null or d.day > (l.card_since at time zone 'Asia/Karachi')::date)
          group by d.cafe_id
         union all
         -- On the day a card began or ended, only what came after that moment.
