@@ -66,7 +66,8 @@ export function PartsText({
 }
 
 const styles = StyleSheet.create({
+  // Not 'transparent': inside another text Android takes that for no colour of its own.
   quiet: {
-    color: 'transparent',
+    color: '#00000001',
   },
 });

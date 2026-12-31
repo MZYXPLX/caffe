@@ -6,9 +6,10 @@ import { cafePage as size, punchCup, screenGutter, space } from '../../theme';
 import { heroAt, styles as hero } from '../cafe/CafeHero';
 import { PHOTO, styles as page } from '../cafe/CafePageView';
 import { styles as sheet } from '../cafe/CafeSheet';
-import { styles as parts } from '../cafe/parts';
+import { styles as parts, useNarrow } from '../cafe/parts';
 import { styles as review } from '../cafe/ReviewBlock';
 import { styles as reviews } from '../cafe/ReviewsView';
+import { ROOMY_HEIGHT } from '../counter/PinnedActions';
 import { FilterChip, Heading, Icon, Text, useLargeText } from '../ui';
 import {
   Block,
@@ -61,12 +62,16 @@ const CupsPlace = ({ tile }: { tile: number }) => (
   </View>
 );
 
-/** The two buttons, side by side; one under the other with large text, where the sheet has one. */
+/**
+ * The two buttons, side by side; one under the other with large text, where the sheet has one, and so has
+ * the page on a short phone.
+ */
 const ButtonsPlace = ({ one = false }: { one?: boolean }) => {
   const large = useLargeText();
+  const narrow = useNarrow();
   return (
     <View style={[parts.buttonRow, large ? parts.stacked : null]}>
-      <View style={large ? null : parts.half}>
+      <View style={large ? null : [parts.half, narrow ? parts.wider : null]}>
         <ButtonPlace words={84} />
       </View>
       {one && large ? null : (
@@ -105,7 +110,7 @@ const Review = ({ bordered = false, action = false }: { bordered?: boolean; acti
 /** The full café page (8.6): the café on its street, then everything under it. */
 export function CafePageOutline({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height: phone } = useWindowDimensions();
   const gutter = screenGutter(width);
   const pad = { paddingHorizontal: gutter };
   const { height, icon } = heroAt(width);
@@ -155,7 +160,7 @@ export function CafePageOutline({ onBack }: { onBack: () => void }) {
           </View>
         </Page>
         <View style={[page.action, pad]}>
-          <ButtonsPlace />
+          <ButtonsPlace one={phone < ROOMY_HEIGHT} />
         </View>
       </Outline>
       <View style={[page.top, { top: insets.top }]}>

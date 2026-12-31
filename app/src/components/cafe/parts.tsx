@@ -91,7 +91,7 @@ const Dot = () => (
 );
 
 /** A phone of 360 px or less (8.26). */
-const useNarrow = () => useWindowDimensions().width <= gutter.narrowMaxWidth;
+export const useNarrow = () => useWindowDimensions().width <= gutter.narrowMaxWidth;
 
 /**
  * The rating as one line under the name: "4.6 · #2 in Gulberg · 128 reviews". A tap goes to Rating and

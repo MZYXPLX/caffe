@@ -247,7 +247,7 @@ describe('5.18 the list behind the line', () => {
       .paddingTop as number;
     await measure(640);
     // Two lines of 36 in its title, the second of which would be cut through its middle.
-    await fireEvent(row!, 'layout', {
+    await fireEvent(screen.getByTestId('near-row-0'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 60, width: 288, height: 150 } },
     });
     const title = within(row!).getAllByText(/./)[0]!;

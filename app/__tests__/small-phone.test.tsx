@@ -143,6 +143,14 @@ describe('a community mark on a short phone touches the name of its own café (5
     expect(from(84, 1, right.dx)).toBe(84 + 44);
   });
 
+  it('touches the name as it is in focus, which is shorter and not where the longer one was', () => {
+    const wide = { width: 148, height: 40 };
+    const { dx, dy } = besideShift(row(1), middle, 360, wide, true, true, 90);
+    // The longer name has moved both 10 to the left of the buttons.
+    expect(from(middle, 1, dx) + 32).toBe(middle - 10 - 45);
+    expect(dy).toBe(STEM + 32 + 20 - 16);
+  });
+
   it.each([1, 2, 3])(
     'hangs %i on a name that slid off its café, not on the café further away',
     (marks) => {
@@ -173,7 +181,7 @@ it('draws no dot where a line of parts breaks, and keeps its words (10.1)', asyn
   await breaks(words);
   expect(screen.queryByText('·')).toBeNull();
   await breaks('6 punches = 1 free drink ', '· Gulberg III');
-  expect(StyleSheet.flatten(screen.getByText('·').props.style).color).toBe('transparent');
+  expect(StyleSheet.flatten(screen.getByText('·').props.style).color).toBe('#00000001');
   expect(said()).toHaveTextContent(words);
   await breaks(words);
   expect(screen.queryByText('·')).toBeNull();

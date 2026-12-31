@@ -12,7 +12,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -58,8 +58,8 @@ import { MoreBar } from './MoreBar';
 const CLOSE_DRAG = 80;
 
 type Stop = 'peek' | 'whole';
-/** A row says where it stands and where the lines of its title end. */
-type Measure = Pick<TextProps, 'onTextLayout'> & { onLayout: (event: LayoutChangeEvent) => void };
+type OnLines = TextProps['onTextLayout'];
+/** Where a row stands and where the lines of its title end. */
 type Lines = { from: number; height: number; title: readonly number[] };
 
 /** Over and under the words of a row, and what shows under the last line at the peek. */
@@ -141,18 +141,11 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
   const measured = (part: 'head' | 'body' | 'foot', height: number) =>
     setParts((was) => (was[part] === height ? was : { ...was, [part]: height }));
   const [lines, setLines] = useState<Record<string, Lines>>({});
-  const lined = (id: string): Measure => {
-    const set = (part: Partial<Lines>) =>
-      setLines((was) => {
-        const now = { ...(was[id] ?? { from: 0, height: 0, title: [] }), ...part };
-        return JSON.stringify(now) === JSON.stringify(was[id]) ? was : { ...was, [id]: now };
-      });
-    return {
-      onLayout: ({ nativeEvent: { layout } }) => set({ from: layout.y, height: layout.height }),
-      onTextLayout: ({ nativeEvent }) =>
-        set({ title: nativeEvent.lines.map((line) => line.y + line.height) }),
-    };
-  };
+  const setLine = (id: string, part: Partial<Lines>) =>
+    setLines((was) => {
+      const now = { ...(was[id] ?? { from: 0, height: 0, title: [] }), ...part };
+      return JSON.stringify(now) === JSON.stringify(was[id]) ? was : { ...was, [id]: now };
+    });
   const foot = isLocked && !isEmpty ? 0 : (parts.foot ?? size.foot);
   const natural =
     size.paddingTop +
@@ -408,27 +401,37 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
                   {toVerify}
                 </View>
               )}
-              {rows.map((row, i) =>
-                row.kind === 'event' ? (
-                  <EventRow
-                    key={`event-${row.event.id}`}
-                    event={row.event}
-                    now={now}
-                    first={i === 0}
-                    onPress={() => onEvent(row.event)}
-                    measure={lined(`event-${row.event.id}`)}
-                  />
-                ) : (
-                  <HangoutRow
-                    key={`hangout-${row.hangout.id}`}
-                    hangout={row.hangout}
-                    now={now}
-                    first={i === 0}
-                    onPress={() => onHangout(row.hangout)}
-                    measure={lined(`hangout-${row.hangout.id}`)}
-                  />
-                ),
-              )}
+              {rows.map((row, i) => {
+                const id = row.kind === 'event' ? row.event.id : row.hangout.id;
+                const shared = {
+                  now,
+                  first: i === 0,
+                  onLines: (event: Parameters<NonNullable<OnLines>>[0]) =>
+                    setLine(id, {
+                      title: event.nativeEvent.lines.map((line) => line.y + line.height),
+                    }),
+                };
+                // Measured from outside: inside its own touch area a row stands at 0.
+                return (
+                  <View
+                    key={`${row.kind}-${id}`}
+                    onLayout={({ nativeEvent: { layout } }) =>
+                      setLine(id, { from: layout.y, height: layout.height })
+                    }
+                    testID={`near-row-${i}`}
+                  >
+                    {row.kind === 'event' ? (
+                      <EventRow {...shared} event={row.event} onPress={() => onEvent(row.event)} />
+                    ) : (
+                      <HangoutRow
+                        {...shared}
+                        hangout={row.hangout}
+                        onPress={() => onHangout(row.hangout)}
+                      />
+                    )}
+                  </View>
+                );
+              })}
               {plan ? footStays ? null : plan : <View style={styles.end} />}
             </ScrollView>
             {hasMore ? (
@@ -467,7 +470,7 @@ function Row({
   first,
   isOn = false,
   onPress,
-  measure,
+  onLines,
   testID,
 }: {
   mark: ReactNode;
@@ -481,7 +484,7 @@ function Row({
   hint: string;
   first: boolean;
   onPress: () => void;
-  measure: Measure;
+  onLines: OnLines;
   testID: string;
 }) {
   const large = useLargeText();
@@ -491,14 +494,13 @@ function Row({
       accessibilityLabel={spoken.filter(Boolean).join(', ')}
       accessibilityHint={hint}
       onPress={onPress}
-      onLayout={measure.onLayout}
       style={[styles.row, first ? null : styles.rule]}
       testID={testID}
     >
       {mark}
       <View style={styles.words}>
         <View style={[styles.titleRow, isOn ? styles.level : null]}>
-          <Text weight="semibold" style={styles.words} onTextLayout={measure.onTextLayout}>
+          <Text weight="semibold" style={styles.words} onTextLayout={onLines}>
             {title}
           </Text>
           {large ? null : end}
@@ -522,13 +524,13 @@ function HangoutRow({
   now,
   first,
   onPress,
-  measure,
+  onLines,
 }: {
   hangout: NearHangout;
   now: Date;
   first: boolean;
   onPress: () => void;
-  measure: Measure;
+  onLines: OnLines;
 }) {
   const { locked, starter, title, womenOnly } = hangout;
   const at = nearHangoutAt(hangout, now);
@@ -568,7 +570,7 @@ function HangoutRow({
       isOn={isOn}
       first={first}
       onPress={onPress}
-      measure={measure}
+      onLines={onLines}
     />
   );
 }
@@ -581,13 +583,13 @@ function EventRow({
   now,
   first,
   onPress,
-  measure,
+  onLines,
 }: {
   event: NearEvent;
   now: Date;
   first: boolean;
   onPress: () => void;
-  measure: Measure;
+  onLines: OnLines;
 }) {
   const { community, title } = event;
   const at = nearEventAt(event, now);
@@ -603,7 +605,7 @@ function EventRow({
       hint="Opens the event"
       first={first}
       onPress={onPress}
-      measure={measure}
+      onLines={onLines}
     />
   );
 }
