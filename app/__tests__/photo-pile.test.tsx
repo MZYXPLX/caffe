@@ -1,6 +1,7 @@
 // Where the photos of a pile lie (7.12, 7.34), and how the one in front goes to the back.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
+import { getAnimatedStyle } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { PersonPageView, useTickLine } from '../src/components/people/PersonPageView';
@@ -42,39 +43,131 @@ function Page() {
 }
 
 const settle = (ms = 1000) => act(async () => jest.advanceTimersByTimeAsync(ms));
-/** A finger along `path`, let go at its last point. */
-async function swipe(id: string, ...path: [x: number, y: number][]) {
+type Point = [x: number, y: number];
+/** Before a swipe starts, the finger has gone this far. The phone counts on from there, from 0. */
+const SLOP = 8;
+/** A finger that goes along `path` and stays down. What it returns lets go, at the last point. */
+async function hold(id: string, ...path: Point[]) {
   const pan = createGestureController(id);
-  const at = ([translationX, translationY]: [number, number]) => ({
+  const [toX, toY] = path[0]!;
+  const slop = SLOP / Math.hypot(toX, toY);
+  const at = ([translationX, translationY]: Point) => ({
     translationX,
     translationY,
+    absoluteX: 200 + toX * slop + translationX,
+    absoluteY: 400 + toY * slop + translationY,
     velocityX: 0,
     velocityY: 0,
   });
   await act(async () => {
-    pan.begin(at([0, 0]));
+    pan.begin({ ...at([0, 0]), absoluteX: 200, absoluteY: 400 });
     pan.activate(at([0, 0]));
+    // As on a phone: the first one says that nothing has moved yet.
+    pan.update(at([0, 0]));
     for (const point of path) pan.update(at(point));
-    pan.end(at(path.at(-1)!));
   });
-  // The next frame: what moves is still on its way.
   await settle(20);
+  return async () => {
+    await act(async () => pan.end(at(path.at(-1)!)));
+    // The next frame: what moves is still on its way.
+    await settle(20);
+  };
+}
+/** The same, let go at once. */
+async function swipe(id: string, ...path: Point[]) {
+  await (
+    await hold(id, ...path)
+  )();
+}
+const drawn = getAnimatedStyle as unknown as (view: unknown) => {
+  transform: Record<string, number | string>[];
+  zIndex: number;
+};
+/** Where a photo is drawn now: from the middle of its pile, its turn, and its place in the depth. */
+function lies(photo: 1 | 2 | 3, where: 'page' | 'opened' = 'page') {
+  const { transform, zIndex } = drawn(
+    screen
+      .getAllByTestId(`pile-card-photo-${photo}`, { includeHiddenElements: true })
+      .at(where === 'page' ? 0 : -1),
+  );
+  const { translateX, translateY, rotate } = Object.assign({}, ...transform);
+  return { x: translateX as number, y: translateY as number, turn: parseFloat(rotate), zIndex };
 }
 const inFront = () => screen.getByTestId('pile-Coffee').props.accessibilityLabel as string;
 const count = () => screen.getByTestId('viewer-count');
 
-describe.each([false, true])('a pile on the page, less motion: %s', (reduced) => {
-  beforeEach(() => {
-    mockReduced = reduced;
-    jest.useFakeTimers();
-    jest
-      .requireActual<{ default: { measureInWindow: jest.Mock } }>(
-        '@react-native/jest-preset/jest/MockNativeMethods',
-      )
-      .default.measureInWindow.mockImplementation((at: (...box: number[]) => void) =>
-        at(120, 400, 240, 290),
-      );
+function start(reduced: boolean) {
+  mockReduced = reduced;
+  jest.useFakeTimers();
+  jest
+    .requireActual<{ default: { measureInWindow: jest.Mock } }>(
+      '@react-native/jest-preset/jest/MockNativeMethods',
+    )
+    .default.measureInWindow.mockImplementation((at: (...box: number[]) => void) =>
+      at(120, 400, 240, 290),
+    );
+}
+
+// What is drawn, not only which one is in front: the page is not drawn again while a photo moves.
+describe('how the photos move (19.1, Photo piles)', () => {
+  beforeEach(() => start(false));
+  afterEach(() => jest.useRealTimers());
+
+  it('follows the finger, slides out and goes behind, and the next one takes its place', async () => {
+    await render(<Page />);
+    const [first, second, third] = [lies(1), lies(2), lies(3)];
+    const letGo = await hold('pile-pan-Coffee', [-20, 0], [-60, 0]);
+    expect(lies(1).x).toBeCloseTo(first.x - 60);
+    expect(lies(1).turn).toBeCloseTo(first.turn - 2.4);
+    expect(lies(2)).toEqual(second);
+
+    await letGo();
+    await settle(60);
+    // On its way out, still on top.
+    expect(lies(1).x).toBeLessThan(first.x - 100);
+    expect(lies(1).zIndex).toBeGreaterThan(lies(2).zIndex);
+    expect(lies(2).x).toBeLessThan(second.x);
+    await settle(60);
+    // Behind the others, on its way back.
+    expect(lies(1).zIndex).toBeLessThan(lies(3).zIndex);
+
+    await settle();
+    expect([lies(2), lies(3), lies(1)]).toEqual([first, second, third]);
   });
+
+  it('springs back after a short swipe', async () => {
+    await render(<Page />);
+    const first = lies(1);
+    const letGo = await hold('pile-pan-Coffee', [-30, 0]);
+    expect(lies(1).x).toBeCloseTo(first.x - 30);
+    await letGo();
+    expect(lies(1).x).toBeLessThan(first.x);
+    await settle();
+    expect(lies(1).x).toBeCloseTo(first.x, 1);
+  });
+
+  it('opens straight and in the middle, and follows the finger down', async () => {
+    await render(<Page />);
+    await fireEvent.press(screen.getByTestId('pile-Coffee'));
+    await settle();
+    expect(lies(1, 'opened')).toMatchObject({ x: 0, y: 0, turn: 0 });
+    const down = () => {
+      const { transform } = drawn(screen.getByTestId('viewer-print'));
+      return Object.assign({}, ...transform).translateY as number;
+    };
+    expect(down()).toBeCloseTo(0);
+    const letGo = await hold('viewer-pan', [1, 20], [30, 80]);
+    expect(down()).toBeCloseTo(80);
+    // It was going down, so it does not go to the side any more.
+    expect(lies(1, 'opened').x).toBeCloseTo(0);
+    await letGo();
+    await settle();
+    expect(down()).toBeCloseTo(0, 1);
+  });
+});
+
+describe.each([false, true])('a pile on the page, less motion: %s', (reduced) => {
+  beforeEach(() => start(reduced));
   afterEach(() => jest.useRealTimers());
 
   it('goes round, also when the next swipe does not wait for the last', async () => {

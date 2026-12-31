@@ -83,12 +83,21 @@ async function tap(testID: string) {
 /** A finger that goes across a pile, or down an opened photo. */
 async function swipe(id: string, translationX: number, translationY = 0) {
   const pan = createGestureController(id);
-  const still = { velocityX: 0, velocityY: 0 };
+  // How far along it is. As on a phone, the first update says that nothing has moved yet.
+  const at = (part: number) => ({
+    translationX: translationX * part,
+    translationY: translationY * part,
+    absoluteX: 200 + Math.sign(translationX) * 8 + translationX * part,
+    absoluteY: 400 + Math.sign(translationY) * 8 + translationY * part,
+    velocityX: 0,
+    velocityY: 0,
+  });
   await act(async () => {
-    pan.begin({ translationX: 0, translationY: 0, ...still });
-    pan.activate({ translationX: 0, translationY: 0, ...still });
-    pan.update({ translationX, translationY, ...still });
-    pan.end({ translationX, translationY, ...still });
+    pan.begin({ ...at(0), absoluteX: 200, absoluteY: 400 });
+    pan.activate(at(0));
+    pan.update(at(0));
+    pan.update(at(1));
+    pan.end(at(1));
   });
   await settle();
 }
