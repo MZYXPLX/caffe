@@ -1,7 +1,7 @@
 // A picture from a link: of a person, a community or a payment. Shown from memory whenever it is there,
 // also when its link has run out, and downloaded again only when it is not (lib/pictures.ts).
 import { Image, type ImageProps } from 'expo-image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Dimensions,
   PixelRatio,
@@ -9,10 +9,18 @@ import {
   View,
   type StyleProp,
   type ImageStyle,
+  type ViewStyle,
 } from 'react-native';
 
 import { newPictureLink } from '../../data/pictureLinks';
-import { addressFailed, addressOf, staysOnPhone, storedFile } from '../../lib/pictures';
+import {
+  addressFailed,
+  addressOf,
+  fullOf,
+  knownAddress,
+  staysOnPhone,
+  storedFile,
+} from '../../lib/pictures';
 
 /**
  * The round ones in lists are all unpacked at the first size and drawn smaller, so one download does
@@ -40,7 +48,46 @@ export type PictureProps = {
   testID?: string;
 };
 
-export function Picture({
+export function Picture(props: PictureProps) {
+  const large = props.face === undefined && fullOf(storedFile(props.uri)) !== null;
+  return large ? <LargePicture {...props} /> : <OnePicture {...props} />;
+}
+
+/**
+ * A profile picture shown large, of which the server gave the small copy. That one is there at once, from
+ * memory where a list showed it, and the full one comes over it. When that cannot be had, it stays.
+ */
+function LargePicture({ uri, fit, onGone, style, accessibilityLabel, testID }: PictureProps) {
+  const small = storedFile(uri)!.key;
+  const known = () => knownAddress(fullOf(storedFile(uri))!);
+  const [got, setGot] = useState(() => ({ small, full: known() }));
+  const full = got.small === small ? got.full : known();
+  useEffect(() => {
+    const file = fullOf(storedFile(uri))!;
+    if (knownAddress(file)) return;
+    let on = true;
+    void newPictureLink(file).then((link) => on && link && setGot({ small, full: link }));
+    return () => {
+      on = false;
+    };
+  }, [uri, small]);
+  return (
+    <View
+      style={[(style as StyleProp<ViewStyle>) ?? StyleSheet.absoluteFill, styles.large]}
+      testID={testID}
+      {...(accessibilityLabel
+        ? { accessible: true, accessibilityLabel, accessibilityRole: 'image' }
+        : {})}
+    >
+      <OnePicture uri={uri} fit={fit} onGone={() => !full && onGone?.()} />
+      {full ? (
+        <OnePicture uri={full} fit={fit} onGone={() => setGot({ small, full: null })} />
+      ) : null}
+    </View>
+  );
+}
+
+function OnePicture({
   uri,
   face,
   fit = 'cover',
@@ -62,7 +109,7 @@ export function Picture({
       setShown({ key, address: addressOf(uri), renewed: false });
       return;
     }
-    const link = now.renewed ? null : await newPictureLink(uri);
+    const link = now.renewed ? null : await newPictureLink(file);
     if (link) setShown({ key, address: addressOf(link), renewed: true });
     else onGone?.();
   };
@@ -99,4 +146,5 @@ export function Picture({
 const styles = StyleSheet.create({
   face: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   unpacked: { flexShrink: 0 },
+  large: { overflow: 'hidden' },
 });

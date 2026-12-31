@@ -7,8 +7,11 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { Filters } from '../../lib/map/cafes';
 import { borderWidth, colors, explore, logo, radii, space, tapTarget } from '../../theme';
 import { LogoMark } from '../brand/LogoMark';
-import { FilterChip, Icon, Text } from '../ui';
+import { FilterChip, Icon, PressableScale, Text } from '../ui';
 import { WalletTicket } from '../WalletTicket';
+
+/** The line is 20 tall: with these the way to turn location on is 48 tall. */
+const OFF_SLOP = { top: 12, bottom: 16, left: 12, right: 24 };
 
 export function ExploreTop({
   sub,
@@ -19,6 +22,7 @@ export function ExploreTop({
   onFilters,
   onLocate,
   onNotifications,
+  onTurnOn,
   bare = false,
 }: {
   /** "Gulberg III · 10 cafés nearby". Null where there is no data. */
@@ -32,6 +36,8 @@ export function ExploreTop({
   onLocate: () => void;
   /** The bell. Left out: no bell. */
   onNotifications?: () => void;
+  /** Location is off and the map has no room to say so (5.9): this line does, with the way to turn it on. */
+  onTurnOn?: () => void;
   /** The bar alone: there are no cafés to filter or to go back to (18.6). */
   bare?: boolean;
 }) {
@@ -68,7 +74,24 @@ export function ExploreTop({
         </View>
       </View>
 
-      {sub ? (
+      {onTurnOn ? (
+        <View style={[styles.sub, styles.off, { paddingHorizontal: gutter }]}>
+          <Text variant="small" color="textMuted" maxFontSizeMultiplier={explore.maxLabelScale}>
+            Location is off.
+          </Text>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Turn on location"
+            onPress={onTurnOn}
+            hitSlop={OFF_SLOP}
+            testID="location-off-turn-on"
+          >
+            <Text variant="small" weight="semibold" maxFontSizeMultiplier={explore.maxLabelScale}>
+              Turn on
+            </Text>
+          </PressableScale>
+        </View>
+      ) : sub ? (
         <Text
           variant="small"
           color="textMuted"
@@ -180,6 +203,11 @@ const styles = StyleSheet.create({
   },
   sub: {
     marginTop: space[1],
+  },
+  off: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
   },
   filters: {
     marginTop: space[3],

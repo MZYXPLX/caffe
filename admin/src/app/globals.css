@@ -687,6 +687,28 @@ details.more summary {
   color: var(--caution);
 }
 
+.verify-row .small-copy {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-muted);
+}
+
+.verify-row .small-copy img {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+}
+
+.verify-row .small-copy .missing {
+  flex: none;
+  width: auto;
+  height: auto;
+  padding: 0;
+  background: none;
+}
+
 .verify-row figcaption {
   color: var(--text-muted);
   font-size: 14px;

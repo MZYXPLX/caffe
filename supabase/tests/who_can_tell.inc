@@ -174,7 +174,7 @@ select p from unnest(array['create_challenge', 'make_counter_code.code', 'owner_
   'register_device_on_sign_in.device_id', 'register_device_on_sign_in.totp_secret', 'report_chat_message.id', 'report_community.id', 'report_event.id', 'report_from_hangout.id',
   'report_hangout.id', 'report_page_photo.id', 'report_person.id', 'report_review.id', 'rsvp_going.payment.id', 'rsvp_going.payment.now', 'rsvp_going.payment.until',
   'staff_record_visit.visit_id', 'start_chat_photo.id', 'start_chat_photo.path', 'start_hangout.chat_id', 'start_hangout.id', 'start_verification.id',
-  'start_verification.picture.path', 'start_verification.video.path', 'team_approve_community_request']) p;
+  'start_verification.picture.path', 'start_verification.picture.small', 'start_verification.video.path', 'team_approve_community_request']) p;
 
 -- Every question a role may ask: the functions with up to three sets of values, and the tables with what the role may read.
 create function pg_temp.calls() returns table (role text, name text, variant integer, q text, missing text) language plpgsql as $$

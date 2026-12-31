@@ -123,7 +123,7 @@ supabase.channel(`chat:${userId}`, { config: { private: true } })
 | `chat` | `chat_id` | The chat itself changed: it closed, opened again, the caller was added or removed, or somebody in it is blocked. Forget what the phone has of it, then `chat_page`. `P0002`: take it off the list. |
 
 - **There is never any text in it.** It says that something happened; the text comes from a function that checks again who asks.
-- Something can get lost. Call `chat_changes` for the chat on screen, or `my_chats()`, each time the channel says `SUBSCRIBED` and when the app comes back to the foreground.
+- Something can get lost. Call `chat_changes` for the chat on screen, or `my_chats()`, each time the channel says `SUBSCRIBED`, when the app comes back to the foreground, and when the last read of what is on screen was 30 seconds ago.
 - Only be connected while the app is in the foreground, and leave the channel on signing out. Each phone that is connected is one of the 200 of the free plan.
 - A client cannot send on the channel, only listen.
 

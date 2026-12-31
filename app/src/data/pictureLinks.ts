@@ -1,7 +1,7 @@
 // A new link to a picture whose link has run out: a list that was read a while ago, scrolled further.
 // The server looks each time whether this person may still see the picture. Many rows ask at the same
 // moment, so what is asked within a blink goes as one request.
-import { storedFile } from '../lib/pictures';
+import type { StoredFile } from '../lib/pictures';
 import { getSupabase } from '../lib/supabase';
 
 const LINK_SECONDS = 60;
@@ -26,8 +26,7 @@ async function ask(bucket: string): Promise<void> {
 }
 
 /** Null where there is none: not a file of ours, not to be seen any more, or no internet. */
-export function newPictureLink(uri: string): Promise<string | null> {
-  const file = storedFile(uri);
+export function newPictureLink(file: StoredFile | null): Promise<string | null> {
   if (!file) return Promise.resolve(null);
   return new Promise((done) => {
     let bucket = asked.get(file.bucket);

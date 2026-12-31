@@ -47,7 +47,8 @@ export type VerificationRequest = {
   turns: Turn[];
   seconds: number;
   video: { there: boolean };
-  picture: { path: string; there: boolean };
+  /** `small`: the copy for lists, when their phone sent one. */
+  picture: { path: string; small?: string | null; there: boolean };
   picture_in_use: string | null;
   views: VideoView[];
   earlier: EarlierRequest[];

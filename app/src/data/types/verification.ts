@@ -32,7 +32,8 @@ export type VerificationTry = {
   id: string;
   turns: Turn[];
   video: Slot & { maxBytes: number; minSeconds: number; maxSeconds: number };
-  picture: Slot;
+  /** `small`: where its small copy goes. A server without it takes none. */
+  picture: Slot & { small?: string };
 };
 
 /** A finished recording, on this phone only until it is sent. */

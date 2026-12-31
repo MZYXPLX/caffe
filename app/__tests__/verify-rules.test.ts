@@ -208,6 +208,47 @@ const JSON_MINE: MyVerificationJson = {
   answer_hours: { from: '12:00', to: '22:00' },
 };
 
+describe('the two copies of a picture', () => {
+  const [large, little] = [new Uint8Array([1, 2, 3]), new Uint8Array([4])];
+  function sending(answerFor: (path: string) => Promise<{ error: object | null }>) {
+    const upload = jest.fn((path: string, _file: ArrayBuffer) => answerFor(path));
+    const source = liveVerification({
+      client: () => ({ storage: { from: () => ({ upload }) } }) as unknown as TypedSupabaseClient,
+      signedInUser: async () => 'me',
+      changed: () => {},
+      verificationChanged: () => {},
+    });
+    return { source, sent: () => upload.mock.calls.map(([path, file]) => [path, file.byteLength]) };
+  }
+  const attempt = { ...TRY, picture: { bucket: 'p', path: 'p1', small: 's1' } };
+  const picture = { uri: null, bytes: large, small: little };
+
+  it('both go, and only the picture has to arrive', async () => {
+    const { source, sent } = sending(async (path) => {
+      if (path === 's1') throw new Error('broke');
+      return { error: null };
+    });
+    expect(await source.sendPicture(attempt, picture)).toEqual({ ok: true, value: null });
+    expect(sent()).toEqual([
+      ['p1', 3],
+      ['s1', 1],
+    ]);
+  });
+
+  it('the small one alone is not enough', async () => {
+    const { source } = sending(async (path) => ({
+      error: path === 'p1' ? { statusCode: '403', message: 'row-level security' } : null,
+    }));
+    expect(await source.sendPicture(attempt, picture)).toEqual({ ok: false, reason: 'closed' });
+  });
+
+  it('a server that takes none gets none', async () => {
+    const { source, sent } = sending(async () => ({ error: null }));
+    await source.sendPicture(TRY, picture);
+    expect(sent()).toEqual([['p1', 3]]);
+  });
+});
+
 describe('the live source', () => {
   function setUp(data: unknown, error: object | null = null) {
     const rpc = jest.fn(async (_name: string, _args?: object) => ({ data, error }));

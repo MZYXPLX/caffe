@@ -27,6 +27,8 @@ import type {
 
 /** Said again this often while a chat is on screen; the server counts one for 45 seconds. */
 export const OPEN_EVERY_MS = 30_000;
+/** What is on screen is read again this long after it was last read: a signal can get lost. */
+export const READ_AGAIN_MS = 30_000;
 /** At most one "typing" in this time. */
 export const TYPING_EVERY_MS = 3000;
 export const TYPING_SHOWS_MS = 5000;
@@ -37,6 +39,8 @@ const RETRY_MS = 2000;
 const LIST_SETTLE_MS = 250;
 
 const SAVED = 'chatWaiting';
+/** The list, beside the ids of the chats. */
+const LIST = 'list';
 
 /** A message on this phone that the server does not have yet, as far as the phone knows. */
 export type Waiting = {
@@ -134,12 +138,15 @@ export function createChatEngine(source: () => ChatsSource) {
   let life = 0;
   let leaveLine: (() => void) | null = null;
   let stopWaiting: (() => void) | null = null;
-  let joined = false;
   let front = false;
   let beat: ReturnType<typeof setInterval> | null = null;
   let listSoon: ReturnType<typeof setTimeout> | null = null;
   /** The chats on screen, with how many screens show each. */
   const shown = new Map<string, number>();
+  /** How many screens show the list. */
+  let listShown = 0;
+  /** The next quiet read of what is on screen: a chat's, or the list's. */
+  const nextReads = new Map<string, ReturnType<typeof setTimeout>>();
   /** The chats whose copy here may be wrong: who is in it, or who hid whom, changed. */
   const stale = new Set<string>();
   const running = new Map<string, { again: boolean }>();
@@ -184,10 +191,30 @@ export function createChatEngine(source: () => ChatsSource) {
     }
   }
 
+  /**
+   * Reads what is on screen, and once more when nothing else read it for a while. Only a read counts:
+   * the line can carry "typing" and lose the message. Off the screen or in the background it stops.
+   */
+  async function readAndAgain(key: string, read: () => Promise<void>, quietly = read) {
+    const born = life;
+    stopReading(key);
+    await read();
+    stopReading(key);
+    if (born !== life || !front || !(key === LIST ? listShown > 0 : shown.has(key))) return;
+    nextReads.set(
+      key,
+      setTimeout(() => void readAndAgain(key, quietly), READ_AGAIN_MS),
+    );
+  }
+  function stopReading(key: string) {
+    clearTimeout(nextReads.get(key));
+    nextReads.delete(key);
+  }
+
   // The list.
 
-  const refreshList = () =>
-    single('list', async () => {
+  const readList = () =>
+    single(LIST, async () => {
       const born = life;
       try {
         const list = await source().list();
@@ -198,6 +225,7 @@ export function createChatEngine(source: () => ChatsSource) {
         if (born === life && !state.list) set({ listStatus: 'error' });
       }
     });
+  const refreshList = () => readAndAgain(LIST, readList);
   function listSoonAgain() {
     listSoon ??= setTimeout(() => {
       listSoon = null;
@@ -247,9 +275,9 @@ export function createChatEngine(source: () => ChatsSource) {
     setChat(id, { status: 'ready', held });
   }
 
-  const loadPage = async (id: string) => {
+  const loadPage = async (id: string, quietly: boolean) => {
     const born = life;
-    if (!state.chats[id]?.held) setChat(id, { status: 'loading' });
+    if (!quietly && !state.chats[id]?.held) setChat(id, { status: 'loading' });
     try {
       const answer = await source().page(id);
       if (born !== life) return;
@@ -265,11 +293,13 @@ export function createChatEngine(source: () => ChatsSource) {
   };
 
   /** Everything since the last answer about this chat; the whole page where there is none yet. */
-  const catchUp = (id: string) =>
+  const readChat = (id: string, quietly: boolean) =>
     single(`chat ${id}`, async () => {
       const born = life;
+      // Not there, or not for this person. That changes with a signal, or when it is opened again.
+      if (quietly && state.chats[id]?.status === 'gone') return;
       const since = state.chats[id]?.held?.chat.rev;
-      if (stale.delete(id) || since === undefined) return loadPage(id);
+      if (stale.delete(id) || since === undefined) return loadPage(id, quietly);
       const answer = await source()
         .changes(id, since)
         .catch(() => null);
@@ -280,14 +310,23 @@ export function createChatEngine(source: () => ChatsSource) {
         return;
       }
       const { chat, messages, reload } = answer.data;
-      if (reload) return loadPage(id);
+      if (reload) return loadPage(id, quietly);
       for (const message of messages) if (message.from) stopsTyping(id, message.from);
+      const now = mergeChat(held.chat, chat);
+      // Nothing new: the screen is not drawn again.
+      if (messages.length === 0 && JSON.stringify(now) === JSON.stringify(held.chat)) return;
       hold(id, {
         ...held,
-        chat: mergeChat(held.chat, chat),
+        chat: now,
         messages: mergeMessages(held.messages, messages, held.more),
       });
     });
+  const catchUp = (id: string) =>
+    readAndAgain(
+      id,
+      () => readChat(id, false),
+      () => readChat(id, true),
+    );
 
   async function loadOlder(id: string): Promise<void> {
     const now = state.chats[id];
@@ -322,14 +361,12 @@ export function createChatEngine(source: () => ChatsSource) {
   function hear(signal: ChatSignal) {
     switch (signal.what) {
       case 'joined':
-        joined = true;
         // Something can have been lost while the line was down.
         shown.forEach((_, id) => void catchUp(id));
         listSoonAgain();
         void flush();
         return;
       case 'lost':
-        joined = false;
         return;
       case 'messages':
         if (shown.has(signal.chatId)) void catchUp(signal.chatId);
@@ -568,13 +605,7 @@ export function createChatEngine(source: () => ChatsSource) {
       listSoonAgain();
       void flush();
     });
-    beat = setInterval(() => {
-      shown.forEach((_, id) => {
-        sayOpen(id, true);
-        // The line is down or full: read now and then instead.
-        if (!joined) void catchUp(id);
-      });
-    }, OPEN_EVERY_MS);
+    beat = setInterval(() => shown.forEach((_, id) => sayOpen(id, true)), OPEN_EVERY_MS);
     shown.forEach((_, id) => {
       sayOpen(id, true);
       void catchUp(id);
@@ -587,11 +618,11 @@ export function createChatEngine(source: () => ChatsSource) {
   function pause() {
     if (!front) return;
     front = false;
-    joined = false;
     leaveLine?.();
     stopWaiting?.();
     if (beat) clearInterval(beat);
     leaveLine = stopWaiting = beat = null;
+    [...nextReads.keys()].forEach(stopReading);
     shown.forEach((_, id) => sayOpen(id, false));
   }
 
@@ -637,6 +668,15 @@ export function createChatEngine(source: () => ChatsSource) {
     },
 
     refreshList,
+    /** The list is on screen, until the function that comes back is called. */
+    showList() {
+      listShown += 1;
+      listSoonAgain();
+      return () => {
+        listShown -= 1;
+        if (listShown === 0) stopReading(LIST);
+      };
+    },
     /** A chat is on screen, until the function that comes back is called. */
     show(id: string) {
       shown.set(id, (shown.get(id) ?? 0) + 1);
@@ -646,6 +686,7 @@ export function createChatEngine(source: () => ChatsSource) {
         const left = (shown.get(id) ?? 1) - 1;
         if (left > 0) return void shown.set(id, left);
         shown.delete(id);
+        stopReading(id);
         // The next time the page is read whole: what went with somebody who left is in no list of changes.
         stale.add(id);
         sayOpen(id, false);
