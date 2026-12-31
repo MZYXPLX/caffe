@@ -224,8 +224,9 @@ appId: app.thecommotion.staging
     timeout: 15000
 - openLink: caffe://
 - extendedWaitUntil:
-    visible: {id: top-ticket}
+    visible: {id: explore}
     timeout: 15000
+- runFlow: common/map-alone.yaml
 - tapOn: {id: top-ticket}
 - extendedWaitUntil:
     visible: {id: wallet}

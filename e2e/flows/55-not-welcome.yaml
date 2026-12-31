@@ -243,8 +243,9 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: delete-close}
 - extendedWaitUntil:
-    visible: {id: map-card}
+    visible: {id: explore}
     timeout: 15000
+- runFlow: common/map-alone.yaml
 - assertNotVisible: '.*Hira.*'
 - assertNotVisible: ".*You're here.*"
 - tapOn: 'Hangouts'

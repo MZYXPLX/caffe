@@ -194,7 +194,12 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     notVisible: {id: sim-banner}
     timeout: 60000
-# Her card is where the counter left it: a new one at 0, and no drink at Grove waiting.
+# A phone that was a counter has nobody signed in. On her own, her card is where the counter left it: a new one
+# at 0, and no drink at Grove waiting.
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Ayesha Rana'
 - tapOn: {id: top-ticket}
 - extendedWaitUntil:
     visible: {id: wallet-first-reward}

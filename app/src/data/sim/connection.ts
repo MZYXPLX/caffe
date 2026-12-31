@@ -1,7 +1,13 @@
 // The preview page's Connection switch: the simulated world as the app sees it with no internet, or
 // with the server down. The world itself goes on. What needs the server fails, as it would on real
 // data; what the phone does alone (the code, the clock, location) does not.
-import { NoInternet, onBackOnline, isOnline, setWorldConnection } from '../../lib/connection';
+import {
+  isOnline,
+  NoInternet,
+  onBackOnline,
+  setWorldConnection,
+  watchConnection,
+} from '../../lib/connection';
 import type { CounterSource } from '../../lib/counterSource';
 import { setOldestVersion } from '../../lib/updateNeeded';
 import { realDataOn } from '../realData';
@@ -92,6 +98,21 @@ function onceOnline(begin: () => () => void): () => void {
   };
 }
 
+/** The code of a reward may be up as the internet goes: a scan is heard while there is one, and as it is back. */
+function whileOnline(begin: () => () => void): () => void {
+  let stop = () => {};
+  const turn = () => {
+    stop();
+    stop = isOnline() ? begin() : () => {};
+  };
+  turn();
+  const end = watchConnection(turn);
+  return () => {
+    end();
+    stop();
+  };
+}
+
 export function withConnection(world: DataSource): DataSource {
   watchWorld(['settings'], sync);
   /** What a phone that had opened the app before has kept: what it showed as the internet went. */
@@ -138,7 +159,7 @@ export function withConnection(world: DataSource): DataSource {
       return () => stops.forEach((stop) => stop());
     },
     watchCheckIns: (cafeId, onScan) => onceOnline(() => world.watchCheckIns(cafeId, onScan)),
-    watchRedeem: (cafeId, rewardId) => onceOnline(() => world.watchRedeem(cafeId, rewardId)),
+    watchRedeem: (cafeId, rewardId) => whileOnline(() => world.watchRedeem(cafeId, rewardId)),
     saved: {
       ticket: async () => null,
       async read(key) {
