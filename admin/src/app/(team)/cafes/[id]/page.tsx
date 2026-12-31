@@ -257,7 +257,7 @@ export default async function CafePage({ params, searchParams }: PageProps<'/caf
                         <tr key={member.id}>
                           <td>
                             {member.display_name}{' '}
-                            {deleted(member) ? <span className="chip">Account deleted</span> : null}
+                            {deleted(member) ? <span className="chip">Name erased</span> : null}
                             {member.user_id && banned?.has(member.user_id) ? (
                               <span className="chip banned">Banned</span>
                             ) : null}
@@ -269,7 +269,7 @@ export default async function CafePage({ params, searchParams }: PageProps<'/caf
                               <RowAction
                                 action={restoreStaff.bind(null, cafe.id, member.id)}
                                 label="Add back"
-                                confirm={`Add ${member.display_name} back to ${cafe.name}? Their old PIN will work again.`}
+                                confirm={`Add ${member.display_name} back to ${cafe.name}? They need a new PIN.`}
                               />
                             )}
                           </td>
