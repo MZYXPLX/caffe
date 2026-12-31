@@ -71,6 +71,12 @@ export const colors = {
 export type ColorToken = keyof typeof colors;
 
 /**
+ * For words that keep their place and are not seen. Not 'transparent': inside another text Android takes that
+ * for no colour of its own, and draws them in the colour around them.
+ */
+export const UNSEEN = '#00000001';
+
+/**
  * Building paints (board 2.1, "Café buildings"; D65). Only on a café's building: they never carry
  * a meaning and are never used for buttons, text or status.
  */

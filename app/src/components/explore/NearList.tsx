@@ -50,12 +50,21 @@ import { ErrorLine } from '../ErrorLine';
 import { useLittleRoom } from '../FootLine';
 import { PersonCircle } from '../friends/parts';
 import { Body, Button, CommunityMark, Icon, PressableScale, Text } from '../ui';
+import type { TextProps } from '../ui/Text';
 import { useLargeText } from '../ui/textScale';
+import { MoreBar } from './MoreBar';
 
 /** A drag this far down from its peek, or a flick down, puts it away. */
 const CLOSE_DRAG = 80;
 
 type Stop = 'peek' | 'whole';
+type OnLines = TextProps['onTextLayout'];
+/** Where a row stands and where the lines of its title end. */
+type Lines = { from: number; height: number; title: readonly number[] };
+
+/** Over and under the words of a row, and what shows under the last line at the peek. */
+const ROW_PADDING = 6;
+const UNDER_LINE = 6;
 
 /**
  * How tall the list may be: whole, just under the top of the map; at its peek, so that the front café and
@@ -131,14 +140,35 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
   const [parts, setParts] = useState<{ head?: number; body?: number; foot?: number }>({});
   const measured = (part: 'head' | 'body' | 'foot', height: number) =>
     setParts((was) => (was[part] === height ? was : { ...was, [part]: height }));
+  const [lines, setLines] = useState<Record<string, Lines>>({});
+  const setLine = (id: string, part: Partial<Lines>) =>
+    setLines((was) => {
+      const now = { ...(was[id] ?? { from: 0, height: 0, title: [] }), ...part };
+      return JSON.stringify(now) === JSON.stringify(was[id]) ? was : { ...was, [id]: now };
+    });
   const foot = isLocked && !isEmpty ? 0 : (parts.foot ?? size.foot);
   const natural =
     size.paddingTop +
     (parts.head ?? (isLocked ? size.headLocked : size.head)) +
     (parts.body ?? rows.length * size.row + (headStays ? 0 : size.head) + foot);
   const tall = Math.min(Math.ceil(natural), most.whole);
+  // With nothing standing still at its foot the peek ends under a whole line, never through one: the last
+  // that fits, of the titles and of the rows.
+  const above = size.paddingTop + (parts.head ?? size.head);
+  const wholeLines = footStays
+    ? undefined
+    : Object.values(lines)
+        .filter(({ height }) => height > 0)
+        .flatMap(({ from, height, title }) => [
+          ...title.map((end) => from + ROW_PADDING + end + UNDER_LINE),
+          from + height,
+        ])
+        .map((end) => Math.round(above + end))
+        .filter((end) => end <= most.peek)
+        .sort((a, b) => b - a)[0];
   // A few pixels more than its peek are no reason to pull it up: then it is all there from the start.
-  const peek = tall - most.peek <= size.slack ? tall : most.peek;
+  const peek =
+    tall - most.peek <= size.slack ? tall : footStays ? most.peek : (wholeLines ?? most.peek);
   /** From its peek to the whole of it. */
   const travel = tall - peek;
   const away = peek + explore.sheetGap + space[5];
@@ -150,6 +180,11 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
   // Where there is this little room the rows can end right where the foot begins: a line over it then says
   // that they go on under it.
   const goesOn = useLittleRoom() && (isWhole ? scrolls : travel > 0);
+
+  // With no foot a bar at its side says so.
+  const [offset, setOffset] = useState(0);
+  const shown = (isWhole ? tall : peek) - above;
+  const hasMore = !footStays && parts.body !== undefined && (isWhole ? scrolls : travel > 0);
 
   /** 0 at its peek, less than that further up, and more on its way out. */
   const y = useSharedValue(reduceMotion ? 0 : away);
@@ -350,11 +385,15 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
             <ScrollView
               testID="near-list-rows"
               scrollEnabled={scrolls}
-              showsVerticalScrollIndicator={scrolls}
+              showsVerticalScrollIndicator={scrolls && !hasMore}
               bounces={false}
               style={styles.scroller}
               contentContainerStyle={{ paddingBottom: plan && footStays ? foot : 0 }}
               onContentSizeChange={(_, height) => measured('body', Math.ceil(height))}
+              onScroll={
+                hasMore ? (event) => setOffset(event.nativeEvent.contentOffset.y) : undefined
+              }
+              scrollEventThrottle={16}
             >
               {headStays ? null : (
                 <View style={styles.head}>
@@ -362,27 +401,48 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
                   {toVerify}
                 </View>
               )}
-              {rows.map((row, i) =>
-                row.kind === 'event' ? (
-                  <EventRow
-                    key={`event-${row.event.id}`}
-                    event={row.event}
-                    now={now}
-                    first={i === 0}
-                    onPress={() => onEvent(row.event)}
-                  />
-                ) : (
-                  <HangoutRow
-                    key={`hangout-${row.hangout.id}`}
-                    hangout={row.hangout}
-                    now={now}
-                    first={i === 0}
-                    onPress={() => onHangout(row.hangout)}
-                  />
-                ),
-              )}
+              {rows.map((row, i) => {
+                const id = row.kind === 'event' ? row.event.id : row.hangout.id;
+                const shared = {
+                  now,
+                  first: i === 0,
+                  onLines: (event: Parameters<NonNullable<OnLines>>[0]) =>
+                    setLine(id, {
+                      title: event.nativeEvent.lines.map((line) => line.y + line.height),
+                    }),
+                };
+                // Measured from outside: inside its own touch area a row stands at 0.
+                return (
+                  <View
+                    key={`${row.kind}-${id}`}
+                    onLayout={({ nativeEvent: { layout } }) =>
+                      setLine(id, { from: layout.y, height: layout.height })
+                    }
+                    testID={`near-row-${i}`}
+                  >
+                    {row.kind === 'event' ? (
+                      <EventRow {...shared} event={row.event} onPress={() => onEvent(row.event)} />
+                    ) : (
+                      <HangoutRow
+                        {...shared}
+                        hangout={row.hangout}
+                        onPress={() => onHangout(row.hangout)}
+                      />
+                    )}
+                  </View>
+                );
+              })}
               {plan ? footStays ? null : plan : <View style={styles.end} />}
             </ScrollView>
+            {hasMore ? (
+              <MoreBar
+                room={shown}
+                all={parts.body!}
+                offset={isWhole ? offset : 0}
+                top={above}
+                testID="near-list-more"
+              />
+            ) : null}
             {plan && footStays ? (
               <Animated.View
                 style={[styles.stays, goesOn ? styles.line : null, still]}
@@ -410,6 +470,7 @@ function Row({
   first,
   isOn = false,
   onPress,
+  onLines,
   testID,
 }: {
   mark: ReactNode;
@@ -423,6 +484,7 @@ function Row({
   hint: string;
   first: boolean;
   onPress: () => void;
+  onLines: OnLines;
   testID: string;
 }) {
   const large = useLargeText();
@@ -438,7 +500,7 @@ function Row({
       {mark}
       <View style={styles.words}>
         <View style={[styles.titleRow, isOn ? styles.level : null]}>
-          <Text weight="semibold" style={styles.words}>
+          <Text weight="semibold" style={styles.words} onTextLayout={onLines}>
             {title}
           </Text>
           {large ? null : end}
@@ -462,11 +524,13 @@ function HangoutRow({
   now,
   first,
   onPress,
+  onLines,
 }: {
   hangout: NearHangout;
   now: Date;
   first: boolean;
   onPress: () => void;
+  onLines: OnLines;
 }) {
   const { locked, starter, title, womenOnly } = hangout;
   const at = nearHangoutAt(hangout, now);
@@ -506,6 +570,7 @@ function HangoutRow({
       isOn={isOn}
       first={first}
       onPress={onPress}
+      onLines={onLines}
     />
   );
 }
@@ -518,11 +583,13 @@ function EventRow({
   now,
   first,
   onPress,
+  onLines,
 }: {
   event: NearEvent;
   now: Date;
   first: boolean;
   onPress: () => void;
+  onLines: OnLines;
 }) {
   const { community, title } = event;
   const at = nearEventAt(event, now);
@@ -538,6 +605,7 @@ function EventRow({
       hint="Opens the event"
       first={first}
       onPress={onPress}
+      onLines={onLines}
     />
   );
 }
@@ -600,7 +668,7 @@ const styles = StyleSheet.create({
   },
   row: {
     minHeight: tapTarget.regular,
-    paddingVertical: 6,
+    paddingVertical: ROW_PADDING,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: space[3],

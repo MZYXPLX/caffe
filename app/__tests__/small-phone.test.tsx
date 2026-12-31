@@ -1,9 +1,22 @@
 // A very small phone and the largest text: what gives way so that no line is cut and nothing is covered.
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import TypeLinkCode from '../src/app/l/index';
 import { BOX_CLOSE, fitBox, WHOLE, type BoxPart } from '../src/lib/map/boxFit';
-import { BUTTONS_TALL, MARKS_ABOVE, marksAt, marksCeiling, STEM } from '../src/lib/map/scroll';
+import { besideShift } from '../src/components/map/ScrollMap';
+import { PartsText } from '../src/components/ui';
+import {
+  columns,
+  FRONT_HIGHEST_LARGE,
+  frontRow,
+  MARKS_ABOVE,
+  MARKS_ROOM_SHORT,
+  marksAt,
+  marksFit,
+  STEM,
+} from '../src/lib/map/scroll';
+import { UNSEEN } from '../src/theme';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), canGoBack: () => true }) }));
 jest.mock(
@@ -88,16 +101,89 @@ describe('the code of a one-time link (6.8)', () => {
   });
 });
 
-it("keeps a community's mark clear of the buttons over it (8.16)", () => {
-  // The search button from 36 to 84 px down, and a mark whose top would stand at 71.
-  const end = 36 + BUTTONS_TALL;
-  const ground = MARKS_ABOVE + end - 5;
-  const under = marksCeiling(292, 360, 0, 36);
-  const { down, across } = marksAt(ground, ground, under);
-  expect(across).toBe(0);
-  expect(down).toBeLessThan(STEM);
-  expect(ground - MARKS_ABOVE + down).toBeGreaterThanOrEqual(end + 4);
-  // Further left, and with no buttons, nothing is over it but the map's edge or "Location is off".
-  expect(marksCeiling(200, 360, 60, 36)).toBe(60);
-  expect(marksCeiling(292, 360, 0, -1)).toBe(0);
+describe('a community mark on a short phone touches the name of its own café (5.6, 5.15)', () => {
+  const [, middle, last] = columns(360) as [number, number, number];
+  const row = (marks: number, more = 0) => ({ marks: Array(marks).fill({}), more }) as never;
+  const across = (marks: number) => marks * 32 + (marks - 1) * 4;
+  /** Where the marks stand from the left, moved by `dx`, for a café `x` across. */
+  const from = (x: number, marks: number, dx: number) =>
+    Math.min(Math.max(x - across(marks) / 2, 8), 360 - 8 - across(marks)) + dx;
+  /** The map of a phone of 360 by 640 with the line over it, and its usual boxes. */
+  const front = (covered: number) => frontRow(349, covered, false);
+
+  it('stands right on the name over the usual boxes: the map leaves it the room', () => {
+    for (const covered of [160, 170, 178, 181]) {
+      const ground = front(covered);
+      expect(marksFit(ground, 0)).toBe(true);
+      const { down, across: aside } = marksAt(ground, ground, 0, MARKS_ROOM_SHORT, 0);
+      expect(aside).toBe(0);
+      // Under the edge of the map, and with no more than its stem over the name.
+      const top = ground - MARKS_ABOVE + down;
+      expect(top).toBeGreaterThanOrEqual(MARKS_ROOM_SHORT);
+      expect(ground - 104 - (top + 32)).toBeLessThanOrEqual(STEM);
+    }
+  });
+
+  it('comes down for it with the largest text too, where the box leaves the room', () => {
+    expect(marksFit(frontRow(333, 160, false, true), 0)).toBe(true);
+    expect(frontRow(333, 202, false, true)).toBe(FRONT_HIGHEST_LARGE);
+  });
+
+  it('is beside the name, never half way, where the front row rests with no room for it', () => {
+    for (let ground = FRONT_HIGHEST_LARGE; !marksFit(ground, 0); ground += 1) {
+      const at = marksAt(ground, ground, 0, MARKS_ROOM_SHORT, 1);
+      expect(at).toEqual({ down: STEM, across: 1, drop: 1 });
+    }
+  });
+
+  it('touches the end of the name there', () => {
+    const { dx } = besideShift(row(1), middle, 360, { width: 88, height: 40 }, true, true);
+    // No room on the right, before the buttons: its right side is the left end of the name.
+    expect(from(middle, 1, dx) + 32).toBe(middle - 44);
+    const right = besideShift(row(1), 84, 360, { width: 88, height: 40 }, true, true);
+    expect(from(84, 1, right.dx)).toBe(84 + 44);
+  });
+
+  it('touches the name as it is in focus, which is shorter and not where the longer one was', () => {
+    const wide = { width: 148, height: 40 };
+    const { dx, dy } = besideShift(row(1), middle, 360, wide, true, true, 90);
+    // The longer name has moved both 10 to the left of the buttons.
+    expect(from(middle, 1, dx) + 32).toBe(middle - 10 - 45);
+    expect(dy).toBe(STEM + 32 + 20 - 16);
+  });
+
+  it.each([1, 2, 3])(
+    'hangs %i on a name that slid off its café, not on the café further away',
+    (marks) => {
+      const label = { width: 126, height: 40 };
+      const { dx, dy } = besideShift(row(marks), last, 360, label, true, true);
+      const left = from(last, marks, dx);
+      const end = 360 - 104 - 12;
+      expect(left).toBeGreaterThanOrEqual(end - label.width - 10);
+      // Clear of its own café, and right under the name.
+      expect(left + across(marks)).toBeLessThanOrEqual(last - 40);
+      expect(dy).toBe(STEM + 32 + label.height);
+    },
+  );
+
+  it('keeps the gap as drawn on a usual phone (5.7)', () => {
+    const { dx } = besideShift(row(1), 200, 390, { width: 120, height: 26 });
+    expect(200 - 16 + dx).toBe(200 + 60 + 14);
+  });
+});
+
+it('draws no dot where a line of parts breaks, and keeps its words (10.1)', async () => {
+  await render(<PartsText variant="small">6 punches = 1 free drink · Gulberg III</PartsText>);
+  const line = () => screen.getByLabelText('6 punches = 1 free drink · Gulberg III');
+  const words = '6 punches = 1 free drink · Gulberg III';
+  const said = () => screen.getByText(/Gulberg/);
+  const breaks = (...lines: string[]) =>
+    fireEvent(line(), 'textLayout', { nativeEvent: { lines: lines.map((text) => ({ text })) } });
+  await breaks(words);
+  expect(screen.queryByText('·')).toBeNull();
+  await breaks('6 punches = 1 free drink ', '· Gulberg III');
+  expect(StyleSheet.flatten(screen.getByText('·').props.style).color).toBe(UNSEEN);
+  expect(said()).toHaveTextContent(words);
+  await breaks(words);
+  expect(screen.queryByText('·')).toBeNull();
 });

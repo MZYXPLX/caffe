@@ -78,6 +78,7 @@ import {
 } from '../ui';
 import { EventAction, EventLine, type EventButtonState } from '../ui/EventButton';
 import { useLargeText } from '../ui/textScale';
+import { MoreBar } from './MoreBar';
 
 /** A swipe up this far on the café's card opens its full page. */
 const SWIPE_OPEN = 40;
@@ -180,8 +181,7 @@ function useHeights(): { tall: Heights; measure: Measure } {
 
 /**
  * What the box holds scrolls where it is taller than the box. An event's lines can end right where the box
- * does, with its button still to come, so a bar at the side says that there is more. It is the app's own:
- * Android draws its bar dark, and on the box nobody would see it.
+ * does, with its button still to come, so a bar at the side says that there is more.
  */
 function MoreBelow({ style, children }: { style: StyleProp<ViewStyle>; children: ReactNode }) {
   const [{ room, top }, setPlace] = useState({ room: 0, top: 0 });
@@ -205,16 +205,7 @@ function MoreBelow({ style, children }: { style: StyleProp<ViewStyle>; children:
         {children}
       </ScrollView>
       {more ? (
-        <View
-          style={[
-            styles.moreBar,
-            {
-              height: (room * room) / words,
-              top: top + (Math.min(Math.max(offset, 0), words - room) * room) / words,
-            },
-          ]}
-          testID="map-card-more"
-        />
+        <MoreBar room={room} all={words} offset={offset} top={top} testID="map-card-more" />
       ) : null}
     </>
   );
@@ -784,13 +775,6 @@ export const styles = StyleSheet.create({
     height: sheet.handleHeight,
     borderRadius: radii.barThin,
     backgroundColor: colors.line,
-  },
-  moreBar: {
-    position: 'absolute',
-    right: space[2],
-    width: sheet.handleHeight,
-    borderRadius: radii.barThin,
-    backgroundColor: colors.textMuted,
   },
   handleGap: {
     marginBottom: BOX_USUAL.top,

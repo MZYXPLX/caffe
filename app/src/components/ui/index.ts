@@ -9,7 +9,7 @@ export {
 } from './Chip';
 export { Icon, type IconProps } from './Icon';
 export { Picture, type PictureProps } from './Picture';
-export { PartsText, useWholeParts } from './PartsText';
+export { PartsText, useQuietDots, useWholeParts } from './PartsText';
 export { Body, Heading, Label, Text, type TextProps } from './Text';
 export {
   formatPkMobile,
