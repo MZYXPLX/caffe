@@ -29,8 +29,7 @@ insert into wrong select 'XP of a challenge', count(*)
                                  and not exists (select 1 from public.xp_ledger u where u.source = 'undo' and u.source_id = x.id::text)), 0);
 insert into wrong select 'check-ins of a month', count(*)
   from (select cafe_id, date_trunc('month', created_at at time zone 'Asia/Karachi')::date as month, count(*) as n
-          from (select cafe_id, created_at from public.visits where undone_at is null
-                union all select cafe_id, created_at from private.check_ins where counted) x group by 1, 2) v
+          from public.visits where undone_at is null group by 1, 2) v
   full join (select cafe_id, month, sum(check_ins) as n from private.cafe_month_check_ins group by 1, 2) k using (cafe_id, month)
  where coalesce(v.n, 0) <> coalesce(k.n, 0);
 insert into wrong select 'visits of a day', count(*)

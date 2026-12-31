@@ -12,6 +12,8 @@ job() {
   sleep 3
 }
 month="load.month(now())"
+# The job that erases files asks the storage of this machine: where that is, and the key for it.
+$SQL -c "select vault.create_secret('http://supabase_kong_caffe:8000', 'project_url'), vault.create_secret('$SERVICE_ROLE_KEY', 'service_role_key')" > /dev/null
 
 sleep 40
 job 'nothing, for comparison' 'select pg_sleep(20)'

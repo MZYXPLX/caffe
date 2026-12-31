@@ -38,7 +38,11 @@ export function Print({
 }
 
 export const PHOTO_PRINT = { width: 172, height: 212 } as const;
-const PHOTO = 148;
+/** On a low phone, so that the button under it shows. The longest name still has the room it had. */
+export const LOW_PRINT = { width: 164, height: 196 } as const;
+const EDGE = space[3];
+/** The strip under the picture keeps its height: Android writes a name tiny where its line does not fit. */
+const STRIP = PHOTO_PRINT.height - PHOTO_PRINT.width;
 /** A long name is written smaller, down to the size of small text. */
 const LEAST = typeScale.small.fontSize / typeScale.section.fontSize;
 
@@ -47,18 +51,23 @@ export function PhotoPrint({
   person,
   turn,
   covered = 0,
+  low = false,
 }: {
   person: Pick<FriendTag, 'initials' | 'photo' | 'name'>;
   turn: `${number}deg`;
   /** How much of its right side lies under the next print: the name stands in the rest. */
   covered?: number;
+  low?: boolean;
 }) {
   const { fontScale } = useWindowDimensions();
   const [failed, setFailed] = useState<string | null>(null);
   const { photo } = person;
+  const size = low ? LOW_PRINT : PHOTO_PRINT;
+  const side = size.width - 2 * EDGE;
+  const wider = (PHOTO_PRINT.width - size.width) / 2;
   return (
-    <Print turn={turn} style={styles.photoPrint}>
-      <View style={styles.photo}>
+    <Print turn={turn} style={[size, styles.photoPrint]}>
+      <View style={[styles.photo, { width: side, height: side }]}>
         {photo && failed !== photo ? (
           <Picture uri={photo} onGone={() => setFailed(photo)} />
         ) : (
@@ -67,7 +76,10 @@ export function PhotoPrint({
           </Text>
         )}
       </View>
-      <View style={[styles.name, { marginRight: covered }]}>
+      <View
+        testID="print-strip"
+        style={[styles.name, { marginLeft: -wider, marginRight: covered - wider }]}
+      >
         <Text
           variant="section"
           color="bg"
@@ -87,14 +99,12 @@ export function PhotoPrint({
 
 const styles = StyleSheet.create({
   paper: { flexGrow: 1, backgroundColor: colors.text },
-  photoPrint: { ...PHOTO_PRINT, padding: space[3] },
+  photoPrint: { padding: EDGE, paddingBottom: 0 },
   photo: {
-    width: PHOTO,
-    height: PHOTO,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
     backgroundColor: colors.surfaceInner,
   },
-  name: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  name: { height: STRIP, alignItems: 'center', justifyContent: 'center' },
 });
