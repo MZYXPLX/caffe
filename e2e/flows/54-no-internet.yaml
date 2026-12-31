@@ -1,0 +1,233 @@
+# A journey: the internet goes in the middle of something, three times. (a) While checking in: before the tap
+# nothing is made and nothing is made later either, at the question about friends nobody is told, and "I've left"
+# says that friends may still see her. (b) While a message is on its way: it waits, also when the chat is closed
+# and opened again, and goes once. (c) While the drink is being collected: her phone only hears of it when it is
+# back, and then the drink is gone everywhere.
+# The Connection switch of the preview page stands in for the phone's own connection.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- tapOn: {id: map-card-cafe}
+- extendedWaitUntil:
+    visible: {id: cafe-second-action}
+    timeout: 15000
+- runFlow:
+    file: common/preview-part.yaml
+    env: {PARTS: 'connection'}
+- tapOn: 'No internet'
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: cafe-second-action}
+    timeout: 15000
+- tapOn: {id: cafe-second-action}
+- extendedWaitUntil:
+    visible: {id: check-in-offline}
+    timeout: 15000
+- assertVisible: "No connection, so you're not checked in yet\\."
+- assertNotVisible: {id: check-in-ask}
+- runFlow:
+    file: common/preview-part.yaml
+    env: {PARTS: 'connection'}
+- tapOn: 'Online'
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: cafe-second-action}
+    timeout: 15000
+- assertNotVisible: {id: check-in-ask}
+- assertNotVisible: {id: cafe-here}
+# The same tap again, and now it is one check-in. The internet goes at the question.
+- tapOn: {id: cafe-second-action}
+- extendedWaitUntil:
+    visible: {id: allow-friends}
+    timeout: 15000
+- runFlow:
+    file: common/preview-part.yaml
+    env: {PARTS: 'connection'}
+- tapOn: 'No internet'
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: allow-friends}
+    timeout: 15000
+- tapOn: {id: allow-friends}
+- extendedWaitUntil:
+    visible: "No connection, so friends can't see you yet\\."
+    timeout: 15000
+- assertNotVisible: {id: check-in-seen}
+- runFlow:
+    file: common/preview-part.yaml
+    env: {PARTS: 'connection'}
+- tapOn: 'Online'
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: allow-friends}
+    timeout: 15000
+- tapOn: {id: allow-friends}
+- extendedWaitUntil:
+    visible: {id: check-in-seen}
+    timeout: 15000
+- runFlow:
+    file: common/preview-part.yaml
+    env: {PARTS: 'connection'}
+- tapOn: 'No internet'
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: ive-left}
+    timeout: 15000
+- tapOn: {id: ive-left}
+- extendedWaitUntil:
+    visible: 'No connection, so friends may still see you until .*'
+    timeout: 15000
+- assertVisible: {id: ive-left}
+- runFlow:
+    file: common/preview-part.yaml
+    env: {PARTS: 'connection'}
+- tapOn: 'Online'
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: ive-left}
+    timeout: 15000
+- tapOn: {id: ive-left}
+- extendedWaitUntil:
+    notVisible: {id: ive-left}
+    timeout: 15000
+- assertVisible: {id: cafe-second-action}
+- assertNotVisible: {id: check-in-offline}
+# (b) A message to Hira, who never answers by herself.
+- runFlow: common/home.yaml
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: your-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: profile-friends}
+    centerElement: true
+- tapOn: {id: profile-friends}
+- extendedWaitUntil:
+    visible: {id: friend-message-hira}
+    timeout: 15000
+- tapOn: {id: friend-message-hira}
+- extendedWaitUntil:
+    visible: {id: composer-text}
+    timeout: 15000
+- tapOn: {id: composer-text}
+- inputText: 'I am here'
+- tapOn: {id: composer-send}
+- extendedWaitUntil:
+    visible: {id: meeting-terms-accept}
+    timeout: 15000
+- tapOn: {id: meeting-terms-accept}
+- extendedWaitUntil:
+    visible: '.*I am here.*'
+    timeout: 15000
+- runFlow: common/hide-keyboard.yaml
+- runFlow:
+    file: common/preview-part.yaml
+    env: {PARTS: 'connection'}
+- tapOn: 'No internet'
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: chat-offline}
+    timeout: 15000
+- tapOn: {id: composer-text}
+- inputText: 'Save me a chair'
+- tapOn: {id: composer-send}
+- extendedWaitUntil:
+    visible: '.*Save me a chair.*'
+    timeout: 15000
+- runFlow: common/hide-keyboard.yaml
+# Closed and opened again: it still waits.
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: friend-message-hira}
+    timeout: 15000
+- tapOn: {id: friend-message-hira}
+- extendedWaitUntil:
+    visible: '.*Save me a chair.*'
+    timeout: 15000
+- assertVisible: {id: chat-offline}
+- runFlow:
+    file: common/preview-part.yaml
+    env: {PARTS: 'connection'}
+- tapOn: 'Online'
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    notVisible: {id: chat-offline}
+    timeout: 15000
+- extendedWaitUntil:
+    visible: '.*Save me a chair.*'
+    timeout: 15000
+# Hira has it, and has it once.
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Hira Javed'
+- runFlow: common/home.yaml
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: your-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: profile-friends}
+    centerElement: true
+- tapOn: {id: profile-friends}
+- extendedWaitUntil:
+    visible: {id: friend-message-ayesha}
+    timeout: 15000
+- tapOn: {id: friend-message-ayesha}
+- extendedWaitUntil:
+    visible: {id: 'message-.*', text: '.*Save me a chair.*'}
+    timeout: 15000
+- assertNotVisible: {id: 'message-.*', text: '.*Save me a chair.*', index: 1}
+# (c) The code of her free drink is up, and nobody scans it yet.
+- runFlow: common/preview-barista.yaml
+- tapOn: 'Redeem a reward code that shows'
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Ayesha Rana'
+- runFlow: common/home.yaml
+- scrollUntilVisible:
+    element: {id: home-reward}
+    centerElement: true
+- tapOn: {id: home-reward}
+- extendedWaitUntil:
+    visible: {id: redeem}
+    timeout: 15000
+- tapOn: {id: redeem}
+- extendedWaitUntil:
+    visible: {id: redeem-card}
+    timeout: 15000
+# The internet goes, and then the barista scans it.
+- runFlow:
+    file: common/preview-part.yaml
+    env: {PARTS: 'connection,simulated-barista'}
+- tapOn: 'No internet'
+- scrollUntilVisible:
+    element: 'Redeem a reward code that shows'
+- tapOn: 'Redeem a reward code that shows'
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: 'redeem-card|redeem-off'}
+    timeout: 15000
+- assertNotVisible: {id: reward-used}
+- runFlow:
+    file: common/preview-part.yaml
+    env: {PARTS: 'connection'}
+- tapOn: 'Online'
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: reward-used}
+    timeout: 45000
+- tapOn: {id: reward-used-done}
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- openLink: caffe://
+- extendedWaitUntil:
+    visible: {id: top-ticket}
+    timeout: 15000
+- tapOn: {id: top-ticket}
+- extendedWaitUntil:
+    visible: {id: wallet}
+    timeout: 15000
+- assertNotVisible: '1 free drink at Lantern.*'

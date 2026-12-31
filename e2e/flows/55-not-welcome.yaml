@@ -1,0 +1,271 @@
+# A journey: people the app keeps out of something, and what they meet. (a) Zara blocked Ayesha, so her hangout
+# does not exist for Ayesha, not even by its link. Hira blocks Ayesha while both sit at Grove: each is gone for the
+# other, on the map, among the friends and in the messages. (b) Signed out: every way in says what the account is
+# for. (c) Mina is new and not verified: friends and checking in are hers, meeting people asks for the check, and
+# her check-in stays. (d) She deletes her account, and is gone from her friend's list.
+# Set up with the preview page: only whose phone it is. The links are what somebody would have been sent.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+# (a)
+- extendedWaitUntil:
+    visible: {id: near-line, text: '2 hangouts near you now\.'}
+    timeout: 15000
+- openLink: caffe://hangouts/hangout-zara-now
+- extendedWaitUntil:
+    visible: "This hangout isn't available\\. It may be over\\."
+    timeout: 15000
+- assertNotVisible: '.*Zara.*'
+- openLink: caffe://
+- extendedWaitUntil:
+    visible: {id: map-card-cafe}
+    timeout: 15000
+- tapOn: {id: map-card-cafe}
+- extendedWaitUntil:
+    visible: {id: cafe-second-action}
+    timeout: 15000
+- tapOn: {id: cafe-second-action}
+- extendedWaitUntil:
+    visible: {id: allow-friends}
+    timeout: 15000
+- tapOn: {id: allow-friends}
+- extendedWaitUntil:
+    visible: {id: check-in-seen}
+    timeout: 15000
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Hira Javed'
+- extendedWaitUntil:
+    visible: '.*Ayesha (is|are) here.*'
+    timeout: 15000
+- tapOn: {id: map-card-cafe}
+- extendedWaitUntil:
+    visible: {id: friends-here}
+    timeout: 15000
+- tapOn: {id: friends-here}
+- extendedWaitUntil:
+    visible: {id: person-more}
+    timeout: 15000
+- tapOn: {id: person-more}
+- extendedWaitUntil:
+    visible: {id: menu-block}
+    timeout: 15000
+- tapOn: {id: menu-block}
+- extendedWaitUntil:
+    visible: {id: block-confirm}
+    timeout: 15000
+- tapOn: {id: block-confirm}
+- extendedWaitUntil:
+    notVisible: {id: person-page}
+    timeout: 15000
+- openLink: caffe://
+- extendedWaitUntil:
+    visible: {id: explore}
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible: '.*Ayesha (is|are) here.*'
+    timeout: 15000
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Ayesha Rana'
+- extendedWaitUntil:
+    visible: ".*You're here.*"
+    timeout: 15000
+- assertNotVisible: '.*Hira.*'
+- runFlow: common/home.yaml
+- assertVisible: "You're here · until .*.pm"
+- assertNotVisible: '.*Hira.*'
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: your-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: profile-friends}
+    centerElement: true
+- tapOn: {id: profile-friends}
+- extendedWaitUntil:
+    visible: {id: 'friend-p:omar-farooq'}
+    timeout: 15000
+- assertNotVisible: {id: friend-hira}
+- tapOn: {id: friends-messages}
+- extendedWaitUntil:
+    visible: {id: chat-row-chat-omar}
+    timeout: 15000
+- assertNotVisible: 'Hira.*'
+- openLink: caffe://person/hira
+- extendedWaitUntil:
+    visible: {id: person-page}
+    timeout: 15000
+- assertNotVisible: 'Hira Javed'
+- assertNotVisible: {id: person-message}
+# (b)
+- runFlow: common/signed-out.yaml
+- tapOn: 'Hangouts'
+- extendedWaitUntil:
+    visible: {id: hangouts-sign-in}
+    timeout: 15000
+- openLink: caffe://hangouts/hangout-stranger-now
+- extendedWaitUntil:
+    visible: 'Sign in to see this hangout\.'
+    timeout: 15000
+- assertNotVisible: '.*Bilal.*|.*Larkspur.*'
+- openLink: caffe://
+- extendedWaitUntil:
+    visible: {id: map-card-cafe}
+    timeout: 15000
+- assertNotVisible: ".*You're here.*"
+- tapOn: {id: map-card-cafe}
+- extendedWaitUntil:
+    visible: {id: cafe-main-action}
+    timeout: 15000
+- tapOn: {id: cafe-main-action}
+- extendedWaitUntil:
+    visible: 'Sign in to get your card'
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: cafe-main-action}
+    timeout: 15000
+# (c) Mina signs in from Home, and that is where she lands: her first day.
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible: {id: home-sign-in}
+    timeout: 15000
+- tapOn: {id: home-sign-in}
+- extendedWaitUntil:
+    visible: {id: continue-google}
+    timeout: 15000
+- tapOn: {id: continue-google}
+- runFlow: common/verify-not-now.yaml
+- extendedWaitUntil:
+    visible: {id: home-first-day}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: home-add-friend}
+- tapOn: {id: home-add-friend}
+- extendedWaitUntil:
+    visible: {id: friend-code-scan}
+    timeout: 15000
+- tapOn: {id: friend-code-scan}
+- extendedWaitUntil:
+    visible: {id: friend-simulate}
+    timeout: 15000
+- tapOn: {id: friend-simulate}
+- extendedWaitUntil:
+    visible: {id: 'friend-code-Hira Javed'}
+    timeout: 15000
+- tapOn: {id: 'friend-code-Hira Javed'}
+- extendedWaitUntil:
+    visible: 'Hira is your friend now'
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: home-first-friend}
+    timeout: 15000
+- tapOn: {id: home-first-friend}
+- extendedWaitUntil:
+    visible: {id: cafe-second-action}
+    timeout: 15000
+- tapOn: {id: cafe-second-action}
+- extendedWaitUntil:
+    visible: {id: allow-friends}
+    timeout: 15000
+- tapOn: {id: allow-friends}
+- extendedWaitUntil:
+    visible: 'Start a hangout'
+    timeout: 15000
+- tapOn: 'Start a hangout'
+- extendedWaitUntil:
+    visible: {id: verify-offer}
+    timeout: 15000
+- tapOn: {id: verify-not-now}
+- extendedWaitUntil:
+    visible: {id: ive-left}
+    timeout: 15000
+- assertNotVisible: {id: start-now}
+- tapOn: 'Hangouts'
+- extendedWaitUntil:
+    visible: {id: hangouts-verify}
+    timeout: 15000
+- assertNotVisible: '.*Larkspur.*|.*Fernhouse.*'
+- tapOn: {id: hangouts-start}
+- extendedWaitUntil:
+    visible: {id: verify-offer}
+    timeout: 15000
+- tapOn: {id: verify-not-now}
+- extendedWaitUntil:
+    visible: {id: hangouts-verify}
+    timeout: 15000
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Hira Javed'
+- extendedWaitUntil:
+    visible: '.*Mina (is|are) here.*'
+    timeout: 15000
+# (d)
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Mina.*'
+- runFlow: common/home.yaml
+- runFlow: common/settings.yaml
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: profile-delete}
+- tapOn: {id: profile-delete}
+- extendedWaitUntil:
+    visible: {id: delete-understood}
+    timeout: 15000
+- tapOn: {id: delete-understood}
+- scrollUntilVisible:
+    element: {id: delete-next}
+- tapOn: {id: delete-next}
+- extendedWaitUntil:
+    visible: {id: continue-google}
+    timeout: 15000
+- tapOn: {id: continue-google}
+- extendedWaitUntil:
+    visible: {id: delete-confirmed}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: delete-confirm}
+- tapOn: {id: delete-confirm}
+- extendedWaitUntil:
+    visible: {id: delete-close}
+    timeout: 15000
+- tapOn: {id: delete-close}
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 15000
+- assertNotVisible: '.*Hira.*'
+- assertNotVisible: ".*You're here.*"
+- tapOn: 'Hangouts'
+- extendedWaitUntil:
+    visible: {id: hangouts-sign-in}
+    timeout: 15000
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible: {id: home-signed-out}
+    timeout: 15000
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Hira Javed'
+- assertNotVisible: '.*Mina (is|are) here.*'
+- runFlow: common/home.yaml
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: your-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: profile-friends}
+    centerElement: true
+- tapOn: {id: profile-friends}
+- extendedWaitUntil:
+    visible: {id: friends-add}
+    timeout: 15000
+- assertNotVisible: 'Mina.*|Message Mina'
+- assertNotVisible: 'Ayesha.*|Message Ayesha'
