@@ -599,6 +599,7 @@ async function runFlow(file, quiet, { again = false, leave = false } = {}) {
   if (log) fs.copyFileSync(log, path.join(to, 'maestro.log'));
   // silence.mjs has the pictures and the logs of a silent one.
   if (!silent) keepScreen(dir);
+  const killed = !silent && killedAtStart(path.join(dir, 'logcat.txt'));
   fs.rmSync(scratch, { recursive: true, force: true });
   // The first step Maestro did not complete.
   const lines = output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
@@ -607,8 +608,18 @@ async function runFlow(file, quiet, { again = false, leave = false } = {}) {
   const found = at >= 0 ? lines.slice(at, at + 2).join(' ') : (lines.at(-1) ?? '');
   // What it was doing when it went silent: the last line before the one that says so.
   const doing = lines.filter((line) => /\.\.\.( COMPLETED)?$/.test(line)).at(-1) ?? 'its start';
-  const step = silent ? `silent at: ${doing} (${silent.words})` : found.slice(0, 200);
+  const step = silent ? `silent at: ${doing} (${silent.words})` : `${killed ? `${KILLED}: ` : ''}${found.slice(0, 200)}`;
   return { name, seconds, passed: false, step, retried, cut, stuck, ...(silent && { silent: silent.app }) };
+}
+
+const KILLED = 'Android killed the app as it started, see "When the phone is at fault"';
+/**
+ * Whether the app never came because Android took its new process for the old one's (README.md, "When the
+ * phone is at fault"). The flow has failed all the same: this only says so, and spares the next search.
+ */
+function killedAtStart(file) {
+  const log = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  return /START u0 .*app\.thecommotion[\s\S]*Killing \d+:app\.thecommotion.*: remove task/.test(log);
 }
 
 /**
