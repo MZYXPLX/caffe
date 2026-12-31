@@ -10,6 +10,7 @@ import { countWords } from '../../lib/rankedList';
 import { matchParts } from '../../lib/search';
 import { borderWidth, colors, duration, radii, space, tapTarget, typeScale } from '../../theme';
 import { Body, Icon, Label, PressableScale, Text } from '../ui';
+import { useTightText } from '../ui/textScale';
 import { LONG_LIST, ROW_ICON, rowOf, styles as list, type RowsOf } from './RankedRows';
 
 /** The words on the field, for a screen reader and as its hint while it is empty. */
@@ -32,6 +33,8 @@ export function SearchField({
   onCancel: () => void;
 }) {
   const field = useRef<ComponentRef<typeof TextInput>>(null);
+  // Beside Cancel there is room for all the words at normal text only: larger, they would end in dots.
+  const tight = useTightText();
   useEffect(() => {
     if (!autoFocus) return;
     field.current?.focus();
@@ -52,7 +55,7 @@ export function SearchField({
           ref={field}
           testID="search-field"
           accessibilityLabel={SEARCH_LABEL}
-          placeholder={SEARCH_LABEL}
+          placeholder={tight ? 'Search' : SEARCH_LABEL}
           placeholderTextColor={colors.textMuted}
           value={query}
           onChangeText={onQuery}
@@ -239,7 +242,6 @@ export function SearchResults({
       {...LONG_LIST}
       testID="search-results"
       style={list.scroll}
-      automaticallyAdjustKeyboardInsets
       contentContainerStyle={[list.content, { paddingHorizontal: gutter }]}
       data={items}
       renderItem={renderItem}

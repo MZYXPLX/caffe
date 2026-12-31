@@ -312,7 +312,8 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const sheetMax = view ? Math.round(view.height * size.sheetMaxShare) : window.height;
   const sheetPeek = Math.min(Math.round(window.height * sheet.peekFraction), sheetMax);
   // Everything on the start of a hangout is in view (21.27, 21.45), and the question of a check-in on a low phone
-  // (9.5). Where that would cover the café, what stands over the map makes room for it.
+  // (9.5). Where that would cover the café, what stands over the map makes room for it, and on a short phone so it
+  // does for the café's own sheet, which would show half of its lines (8.26, 8.27).
   // Preview only: open once the sheet it stands on is up.
   const isUp = view !== null && data !== null;
   useEffect(() => {
@@ -561,6 +562,8 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             arriving={waited}
             banner={bannerUp ? bannerEnd : 0}
             buttons={buttonsTop}
+            // Behind a sheet nobody could read which way to swipe.
+            hints={!sheetUp && !listUp}
             onFocus={focused}
             onOpen={openCafe}
             onMark={openMark}

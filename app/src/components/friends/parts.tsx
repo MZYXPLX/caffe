@@ -25,9 +25,12 @@ export const ROW_CIRCLE = 44;
 export function PersonCircle({
   person,
   size = 40,
+  piled = false,
 }: {
   person: Pick<FriendTag, 'initials' | 'photo'>;
   size?: number;
+  /** Another circle covers its edge: the letter keeps its size, so that it stays clear of that. */
+  piled?: boolean;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   const { photo } = person;
@@ -40,7 +43,11 @@ export function PersonCircle({
       {photo && failed !== photo ? (
         <Picture uri={photo} face={size} onGone={() => setFailed(photo)} />
       ) : (
-        <Text variant={size >= ROW_CIRCLE ? 'body' : 'label'} weight="semibold">
+        <Text
+          variant={size >= ROW_CIRCLE ? 'body' : 'label'}
+          weight="semibold"
+          allowFontScaling={!piled}
+        >
           {person.initials.slice(0, 1)}
         </Text>
       )}

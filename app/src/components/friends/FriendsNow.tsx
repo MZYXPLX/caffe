@@ -9,7 +9,8 @@ import { usePageUnder } from '../../lib/backName';
 import { FRIENDS_PATH, namesText } from '../../lib/friends';
 import { haptics } from '../../lib/haptics';
 import { space } from '../../theme';
-import { firstNameOf, MessageScreen, PeopleTop } from '../people/parts';
+import { breakAtHyphen, useFittedTitle } from '../people/fitWords';
+import { firstNameOf, MessageScreen, PeopleTop, useTightScreen } from '../people/parts';
 import { Arrive, Button, Heading, Text } from '../ui';
 import { ownFace } from './parts';
 import { PHOTO_PRINT, PhotoPrint } from './Print';
@@ -32,6 +33,9 @@ export function FriendsNow({
   const one = friends.length === 1;
   const names = namesText(friends.map((f) => f.name));
   const title = one ? `${names} is your friend now` : `${names} are your friends now`;
+  const { words, look } = useFittedTitle(one ? `${names} is\nyour friend now` : title, 'headline');
+  // The button under it shows from the start.
+  const tight = useTightScreen();
   const line = one
     ? `When ${names} checks in at a café and lets friends see it, ${names} shows on your map.`
     : 'When they check in at a café and let friends see it, they show on your map.';
@@ -60,7 +64,8 @@ export function FriendsNow({
           {one ? (
             <Button
               variant="quiet"
-              label={`Open ${newest.name}'s page`}
+              label={`Open ${breakAtHyphen(newest.name)}'s page`}
+              accessibilityLabel={`Open ${newest.name}'s page`}
               onPress={() => router.push(`/person/${encodeURIComponent(newest.id)}` as Href)}
               testID="add-page"
             />
@@ -69,7 +74,7 @@ export function FriendsNow({
       }
     >
       <View
-        style={styles.pair}
+        style={[styles.pair, tight ? styles.pairTight : null]}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
@@ -87,9 +92,14 @@ export function FriendsNow({
           <PhotoPrint turn="5deg" person={newest} />
         </Arrive>
       </View>
-      <View style={styles.words}>
-        <Heading level="headline" style={styles.centred} accessibilityLabel={title}>
-          {one ? `${names} is\nyour friend now` : title}
+      <View style={[styles.words, tight ? styles.wordsTight : null]}>
+        <Heading
+          level="headline"
+          {...look}
+          style={[styles.centred, look.style]}
+          accessibilityLabel={title}
+        >
+          {words}
         </Heading>
         <Text variant="small" style={styles.centred}>
           {line}
@@ -112,8 +122,10 @@ const styles = StyleSheet.create({
     marginVertical: space[6],
     alignSelf: 'center',
   },
+  pairTight: { marginTop: space[2], marginBottom: space[3] },
   mine: { position: 'absolute', left: 0, top: 0 },
   theirs: { position: 'absolute', left: ACROSS, top: DOWN },
   words: { gap: 6, paddingTop: space[6], paddingBottom: space[8] },
+  wordsTight: { paddingTop: space[2], paddingBottom: space[4] },
   centred: { textAlign: 'center' },
 });

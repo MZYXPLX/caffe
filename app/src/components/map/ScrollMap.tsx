@@ -74,6 +74,7 @@ import {
   MARK,
   MARKS_ABOVE,
   marksAt,
+  marksCeiling,
   markStrength,
   namedAmount,
   passesButtons,
@@ -84,6 +85,7 @@ import {
 import { easing, fadeTo, springConfig, timeTo } from '../../lib/motion';
 import { borderWidth, colors, explore, mixColor, radii, space, type ColorToken } from '../../theme';
 import { duration, moments } from '../../theme/motion';
+import { ROOMY_HEIGHT } from '../counter/PinnedActions';
 import { CommunityMark, Icon, Text } from '../ui';
 import {
   cafeIconHeight,
@@ -169,6 +171,8 @@ export type ScrollMapProps = {
   banner?: number;
   /** The top of the two buttons on the map, whose names slide clear of them. -1: no buttons. */
   buttons?: number;
+  /** Whether a swipe the wrong way says which way to go: not while something stands over the map. */
+  hints?: boolean;
   /** The café in focus changed, or there is none. */
   onFocus: (id: string | null) => void;
   /** The café in focus was tapped. */
@@ -308,6 +312,7 @@ export const ScrollMap = memo(
       arriving = false,
       banner = 0,
       buttons = NONE,
+      hints = true,
       onFocus,
       onOpen,
       onMark,
@@ -732,7 +737,7 @@ export const ScrollMap = memo(
           </View>
         </GestureDetector>
 
-        {hint ? <Hint reduceMotion={reduceMotion} under={buttons} /> : null}
+        {hint && hints ? <Hint reduceMotion={reduceMotion} under={buttons} width={width} /> : null}
 
         {line.length > 1 ? (
           <>
@@ -919,6 +924,10 @@ const Row = memo(function Row({
     [measured, row],
   );
   const hasButtons = buttons >= 0;
+  const { fontScale, height: phone } = useWindowDimensions();
+  const { left: marksLeft, rowWidth: marksWide } = marksPlace(row, x, width);
+  const ceiling =
+    phone < ROOMY_HEIGHT ? marksCeiling(marksLeft + marksWide, width, banner, buttons) : banner;
   const aside = asideShift(labelLeft(x, label.width, width), label.width, width, EDGE);
   const beside = useMemo(
     () => besideShift(row, x, width, label, hasButtons),
@@ -930,7 +939,6 @@ const Row = memo(function Row({
     const ground = rowGround(front.value, slot.value, pos.value);
     return { transform: [{ translateX: aside * asideAmount(ground - LABEL_TOP, tall, buttons) }] };
   });
-  const { fontScale } = useWindowDimensions();
   const { people } = row;
   const bubbles = useMemo(() => {
     if (!people) return null;
@@ -947,7 +955,7 @@ const Row = memo(function Row({
   const markLayer = useAnimatedStyle(() => {
     const ground = rowGround(front.value, slot.value, pos.value);
     const side = rowGround(marksFront.value, slot.value, pos.value);
-    const { fall } = marksMove(ground, side, banner, level);
+    const { fall } = marksMove(ground, side, ceiling, level);
     return {
       opacity:
         markStrength(ground, slot.value, pos.value, height, tonight) *
@@ -960,7 +968,7 @@ const Row = memo(function Row({
   const markRow = useAnimatedStyle(() => {
     const ground = rowGround(front.value, slot.value, pos.value);
     const side = rowGround(marksFront.value, slot.value, pos.value);
-    const { across, fall } = marksMove(ground, side, banner, level);
+    const { across, fall } = marksMove(ground, side, ceiling, level);
     if (fall === 0) return { transform: STILL };
     return { transform: [{ translateX: across * beside.dx }, { translateY: fall }] };
   });
@@ -968,7 +976,7 @@ const Row = memo(function Row({
   const stem = useAnimatedStyle(() => {
     const ground = rowGround(front.value, slot.value, pos.value);
     const side = rowGround(marksFront.value, slot.value, pos.value);
-    const { down } = marksMove(ground, side, banner, level);
+    const { down } = marksMove(ground, side, ceiling, level);
     if (down === 0) return { opacity: 1, transform: STEM_WHOLE };
     return {
       opacity: down < STEM ? 1 : 0,
@@ -1485,7 +1493,15 @@ function Rise({
  * "Swipe down for cafés further away", near the top of the map, after swiping the wrong way. Under the
  * two buttons, which it would run into beside them.
  */
-function Hint({ reduceMotion, under }: { reduceMotion: boolean; under: number }) {
+function Hint({
+  reduceMotion,
+  under,
+  width,
+}: {
+  reduceMotion: boolean;
+  under: number;
+  width: number;
+}) {
   const shown = useSharedValue(0);
   useEffect(() => {
     shown.set(reduceMotion ? fadeTo(1) : timeTo(1, duration.standard, easing.out));
@@ -1496,10 +1512,15 @@ function Hint({ reduceMotion, under }: { reduceMotion: boolean; under: number })
       testID="map-hint"
       pointerEvents="none"
       accessibilityLiveRegion="polite"
-      style={[styles.hint, under >= 0 ? { top: under + BUTTONS_TALL + space[1] } : null, style]}
+      style={[
+        styles.hint,
+        { maxWidth: width - 2 * space[4] },
+        under >= 0 ? { top: under + BUTTONS_TALL + space[1] } : null,
+        style,
+      ]}
     >
       <Icon icon={ArrowDown} size="detail" />
-      <Text variant="small" maxFontSizeMultiplier={explore.maxLabelScale}>
+      <Text variant="small" maxFontSizeMultiplier={explore.maxLabelScale} style={styles.hintWords}>
         Swipe down for cafés further away
       </Text>
     </Animated.View>
@@ -1593,6 +1614,9 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     borderRadius: radii.button,
     backgroundColor: colors.surfaceInner,
+  },
+  hintWords: {
+    flexShrink: 1,
   },
   // Nothing is drawn in it. Not `opacity: 0`: Android's screen reader leaves such a view out.
   unseen: {

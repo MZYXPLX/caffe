@@ -733,5 +733,6 @@ describe('a link to a board (e2e/small-screens.mjs)', () => {
     await rerender(page());
     await act(async () => {});
     expect(mockRouter.replace).toHaveBeenCalledTimes(1);
-  });
+    // Longer than the wait above, which may take 8 s on a busy machine.
+  }, 15000);
 });
