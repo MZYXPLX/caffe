@@ -109,9 +109,9 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
                       const other = person.role === 'organiser' ? 'co-host' : 'organiser';
                       return (
                         <tr key={person.user_id}>
-                          <td>{person.display_name}</td>
-                          <td>{COMMUNITY_ROLE_LABELS[person.role]}</td>
-                          <td>
+                          <td data-label="Name shown">{person.display_name}</td>
+                          <td data-label="Role">{COMMUNITY_ROLE_LABELS[person.role]}</td>
+                          <td data-label="Commotion account">
                             <AccountCell
                               userId={person.user_id}
                               name={person.users?.display_name}

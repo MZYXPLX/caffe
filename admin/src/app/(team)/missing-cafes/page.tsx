@@ -64,7 +64,7 @@ export default async function MissingCafesPage() {
                     <tbody>
                       {missing.open.map((cafe) => (
                         <tr key={cafe.key}>
-                          <td>
+                          <td data-label="Café">
                             {cafe.name}
                             {cafe.added_before ? (
                               <p className="muted small">
@@ -81,8 +81,8 @@ export default async function MissingCafesPage() {
                               </p>
                             ) : null}
                           </td>
-                          <td>{areasText(cafe.areas)}</td>
-                          <td>
+                          <td data-label="Neighbourhood">{areasText(cafe.areas)}</td>
+                          <td data-label="Asked by">
                             {peopleText(cafe.people)}
                             <p className="muted small">Last on {formatDate(cafe.last_asked)}</p>
                           </td>
@@ -122,9 +122,9 @@ export default async function MissingCafesPage() {
                     <tbody>
                       {missing.answered.map((cafe) => (
                         <tr key={cafe.key}>
-                          <td>{cafe.name}</td>
-                          <td>{peopleText(cafe.people)}</td>
-                          <td>
+                          <td data-label="Café">{cafe.name}</td>
+                          <td data-label="Asked by">{peopleText(cafe.people)}</td>
+                          <td data-label="Answer">
                             {answerText(cafe)}
                             {cafe.cafe ? (
                               <>

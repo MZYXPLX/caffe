@@ -39,7 +39,13 @@ export default async function DeletedAccountsPage({
       )}
       <section className="card">
         <form action="/deleted-accounts" className="form-actions" role="search">
-          <input type="search" name="find" defaultValue={search} aria-label="Name" />
+          <input
+            type="search"
+            name="find"
+            defaultValue={search}
+            aria-label="Name"
+            placeholder="Search by name"
+          />
           <button type="submit" className="button secondary compact">
             Search
           </button>
@@ -70,15 +76,19 @@ export default async function DeletedAccountsPage({
                 <tbody>
                   {accounts.map((account) => (
                     <tr key={account.id}>
-                      <td>
+                      <td data-label="Person">
                         {account.name ?? <span className="muted">No name</span>}{' '}
                         {account.banned ? <span className="chip banned">Banned</span> : null}
                         <p className="muted small">
                           On Commotion since {formatDate(account.since)}
                         </p>
                       </td>
-                      <td className="small">{formatDateTime(account.deleted_at)}</td>
-                      <td className="small">{formatDate(account.erase_after)}</td>
+                      <td data-label="Deleted" className="small">
+                        {formatDateTime(account.deleted_at)}
+                      </td>
+                      <td data-label="Erased on" className="small">
+                        {formatDate(account.erase_after)}
+                      </td>
                       <td className="actions">
                         <RowAction
                           action={putBack.bind(null, account.id)}

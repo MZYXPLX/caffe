@@ -95,19 +95,19 @@ export default async function FlagsPage() {
                     <tbody>
                       {flags.answered.map((flag) => (
                         <tr key={flag.id}>
-                          <td>
+                          <td data-label="Flag">
                             {FLAG_KINDS[flag.kind]}
                             <p className="muted small">{flagText(flag)}</p>
                           </td>
-                          <td>
+                          <td data-label="Where">
                             <Where flag={flag} />
                             <p className="muted small">{formatDate(flag.created_at)}</p>
                           </td>
-                          <td>
+                          <td data-label="Answer">
                             {flag.status === 'open' ? '' : FLAG_ANSWERS[flag.status]}
                             {flag.note ? <p className="muted small">{flag.note}</p> : null}
                           </td>
-                          <td>
+                          <td data-label="Answered by">
                             {flag.resolved_by ?? 'Name not known'}
                             <p className="muted small">{formatDateTime(flag.resolved_at ?? '')}</p>
                           </td>

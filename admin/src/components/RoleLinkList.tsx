@@ -42,18 +42,20 @@ export function RoleLinkList({
         <tbody>
           {links.map((link) => (
             <tr key={link.id}>
-              <td>
+              <td data-label="Link for">
                 {link.name}
                 <br />
                 <span className="muted small">{LINK_ROLE_LABELS[link.role]}</span>
               </td>
-              <td>
+              <td data-label="Made by">
                 {link.made_by ?? <span className="muted">Name not known</span>}
                 <br />
                 <span className="muted small">{formatDate(link.made_at)}</span>
               </td>
-              <td className="small">{formatDateTime(link.expires_at)}</td>
-              <td>
+              <td data-label="Works until" className="small">
+                {formatDateTime(link.expires_at)}
+              </td>
+              <td data-label="State">
                 <LinkState link={link} />
               </td>
               <td className="actions">

@@ -20,6 +20,7 @@ import {
   signIn,
   sql,
   step,
+  tooWide,
   WIDE,
 } from './lib.mjs';
 import { people } from './people.mjs';
@@ -71,6 +72,22 @@ const page = await open(browser);
 await step('the team signs in', page, async () => {
   await signIn(page, TEAM);
   await page.waitForURL(`${ADMIN}/cafes`);
+});
+
+await step('the menu on a phone', page, async () => {
+  await page.setViewportSize(NARROW);
+  await go(page, '/cafes');
+  const menu = page.getByRole('navigation', { name: 'Main' });
+  check(
+    !(await menu.getByRole('link').count()),
+    'the links are there before the button is pressed',
+  );
+  await menu.getByRole('button', { name: 'Menu' }).click();
+  await shot(page, 'menu-open');
+  await menu.getByRole('link', { name: 'Flags' }).click();
+  await page.waitForURL(/\/flags$/);
+  await menu.getByRole('link').first().waitFor({ state: 'hidden' });
+  await page.setViewportSize(WIDE);
 });
 
 await step('every page with nothing on it yet', page, async () => {
@@ -328,10 +345,8 @@ for (let i = 0; i < paths.length; i += 1) {
       check(!/Could not load|Application error/.test(body), 'the page says it could not load');
       const name = path.replace(/[0-9a-f-]{36}/g, 'one').replace(/\W+/g, '-');
       await shot(page, `${size}${name}`);
-      const over = await page.evaluate(
-        () => document.documentElement.scrollWidth - window.innerWidth,
-      );
-      check(over <= 0, `${size}: the page is ${over}px wider than the window`);
+      const what = await tooWide(page);
+      check(!what, `${size}: ${what}`);
     }
     for (const kind of [
       'brands',

@@ -125,6 +125,17 @@ export async function shot(page, name) {
   await page.screenshot({ path: `${SHOTS}${file}`, fullPage: true });
 }
 
+/** What sticks out at the side, or nothing: the page itself, or a table inside its card. */
+export async function tooWide(page) {
+  const { over, cut } = await page.evaluate(() => ({
+    over: document.documentElement.scrollWidth - window.innerWidth,
+    cut: [...document.querySelectorAll('.table-wrap')].filter((t) => t.scrollWidth > t.clientWidth)
+      .length,
+  }));
+  if (over > 0) return `the page is ${over}px wider than the window`;
+  return cut > 0 ? `${cut} of the tables are cut off at the side` : '';
+}
+
 /** A picture wide and one at 390 px, of the page as it stands. Nothing may be cut off at the side. */
 export async function both(page, name) {
   const wide = [];
@@ -134,10 +145,8 @@ export async function both(page, name) {
   ]) {
     await page.setViewportSize(viewport);
     await shot(page, `${name}-${size}`);
-    const over = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    if (over > 0) wide.push(`${size}: the page is ${over}px wider than the window`);
+    const what = await tooWide(page);
+    if (what) wide.push(`${size}: ${what}`);
   }
   await page.setViewportSize(WIDE);
   check(wide.length === 0, wide.join(', '));

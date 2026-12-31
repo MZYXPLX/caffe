@@ -54,17 +54,17 @@ export default async function CommunityRequestsPage() {
                   <tbody>
                     {requests.waiting.map((request) => (
                       <tr key={request.id}>
-                        <td>
+                        <td data-label="Community">
                           {request.name}
                           <p className="muted small">
                             {request.kind}, {request.people} people, {request.often}
                           </p>
                         </td>
-                        <td>
+                        <td data-label="Sent by">
                           {request.sender ?? 'Name not known'}
                           <p className="muted small">{formatDate(request.sent_at)}</p>
                         </td>
-                        <td>
+                        <td data-label="Time to answer">
                           <span className={request.overdue ? 'chip warn' : 'chip'}>
                             {timeLeft(request.answer_by).label}
                           </span>
@@ -101,7 +101,7 @@ export default async function CommunityRequestsPage() {
                     <tbody>
                       {requests.answered.map((request) => (
                         <tr key={request.id}>
-                          <td>
+                          <td data-label="Community">
                             {request.community_id ? (
                               <Link href={`/communities/${request.community_id}`}>
                                 {request.name}
@@ -110,8 +110,8 @@ export default async function CommunityRequestsPage() {
                               request.name
                             )}
                           </td>
-                          <td>{request.sender ?? 'Name not known'}</td>
-                          <td>
+                          <td data-label="Sent by">{request.sender ?? 'Name not known'}</td>
+                          <td data-label="Answer">
                             {request.status === 'approved' ? 'Approved' : 'Declined'}
                             {request.broke_rules ? ', cannot send again' : ''}
                             {request.reason ? (
@@ -125,7 +125,7 @@ export default async function CommunityRequestsPage() {
                               />
                             ) : null}
                           </td>
-                          <td>
+                          <td data-label="Answered by">
                             {request.answered_by ?? 'Name not known'}
                             <p className="muted small">{formatDateTime(request.answered_at)}</p>
                           </td>
