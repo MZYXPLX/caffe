@@ -2,7 +2,7 @@
 // behind it. A swipe to the side shows the next one; down, a tap outside, Close or the way back puts it
 // back in its pile.
 import { Flag, X } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -49,6 +49,8 @@ const OVER = 76;
 const UNDER = 78;
 /** The page behind it is nearly black. */
 const DIM = 0.94;
+/** The longest that the photos are waited for before it opens, in ms. They are in memory, so two frames do. */
+const WAIT = 150;
 
 export function PhotoViewer({
   pile,
@@ -56,6 +58,7 @@ export function PhotoViewer({
   name,
   side,
   from,
+  onUp,
   onClosed,
   onReport,
   onAdd,
@@ -66,6 +69,8 @@ export function PhotoViewer({
   side: 1 | -1;
   /** Where the small pile is. */
   from: PileSpot;
+  /** Its photos are drawn over the small pile, which can go now. */
+  onUp: () => void;
   /** It is back in its pile. */
   onClosed: () => void;
   /** On somebody else's page only. */
@@ -96,13 +101,25 @@ export function PhotoViewer({
   // 1: this swipe goes to the side. -1: up or down.
   const across = useSharedValue<1 | -1>(1);
   const touched = useSharedValue({ x: 0, y: 0 });
+  // A photo that is put on the screen is an empty box at first. The small pile stays until all are drawn.
+  const [up, setUp] = useState(() => !frames.some((frame) => frame.photo?.uri));
+  const drawn = useRef(new Set<string>());
+  const onDrawn = (key: string) => {
+    drawn.current.add(key);
+    if (frames.every((frame) => !frame.photo?.uri || drawn.current.has(frame.key))) setUp(true);
+  };
   useEffect(() => {
+    if (!up) {
+      const late = setTimeout(() => setUp(true), WAIT);
+      return () => clearTimeout(late);
+    }
+    onUp();
     if (reduced) return;
     opened.set(timeTo(1, duration.standard));
     dark.set(timeTo(1, duration.standard, easing.linear));
     // It opens once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [up]);
 
   /** From wherever it is, also while it is still opening: then it has less far to go, and takes less long. */
   const close = useCallback(() => {
@@ -195,7 +212,11 @@ export function PhotoViewer({
       onRequestClose={close}
     >
       <GestureHandlerRootView style={styles.fill}>
-        <View style={styles.fill} accessibilityViewIsModal testID="photo-viewer">
+        <View
+          style={[styles.fill, up ? null : styles.waits]}
+          accessibilityViewIsModal
+          testID="photo-viewer"
+        >
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, dim]} />
           <Pressable
             // Close says it: once is enough.
@@ -236,6 +257,7 @@ export function PhotoViewer({
                   side={side}
                   width={width}
                   opened={opened}
+                  onDrawn={up ? undefined : onDrawn}
                 />
               </Pressable>
             </Animated.View>
@@ -281,6 +303,7 @@ export function PhotoViewer({
 }
 
 const styles = StyleSheet.create({
+  waits: { opacity: 0 },
   fill: { flex: 1 },
   dim: { backgroundColor: colors.bg },
   pile: { position: 'absolute' },

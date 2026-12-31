@@ -35,6 +35,8 @@ export type PictureProps = {
   fit?: 'cover' | 'contain';
   /** It cannot be had: show what stands in its place. */
   onGone?: () => void;
+  /** It is on the screen now: until then its box is empty. */
+  onDrawn?: () => void;
   style?: StyleProp<ImageStyle>;
   accessibilityLabel?: string;
   testID?: string;
@@ -45,6 +47,7 @@ export function Picture({
   face,
   fit = 'cover',
   onGone,
+  onDrawn,
   style,
   accessibilityLabel,
   testID,
@@ -76,6 +79,7 @@ export function Picture({
     contentFit: fit,
     recyclingKey: key,
     onError: () => void failed(),
+    onDisplay: onDrawn,
     accessibilityIgnoresInvertColors: true,
     testID,
     ...(accessibilityLabel ? { accessible: true, accessibilityLabel } : {}),

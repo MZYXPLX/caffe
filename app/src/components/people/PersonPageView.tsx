@@ -419,7 +419,8 @@ export function PersonPageView({
   const { coffee, activities } = page;
   const ran = (count: number) => (count > 0 ? `hosted ${digits(count)} of them` : null);
   const { width: screen, height: high } = useWindowDimensions();
-  const [opened, setOpened] = useState<{ key: PhotoPile; from: PileSpot } | null>(
+  /** `up`: it is drawn where the small pile is, which can go. */
+  const [opened, setOpened] = useState<{ key: PhotoPile; from: PileSpot; up?: boolean } | null>(
     photoOpen ? { key: 'coffee', from: { x: screen * 0.7, y: high / 2, width: screen / 2 } } : null,
   );
   const both = new Set(page.you ? [] : page.shared.map((c) => c.id));
@@ -451,7 +452,7 @@ export function PersonPageView({
           name={name}
           side={side}
           width={width}
-          hidden={opened?.key === key}
+          hidden={opened?.key === key && Boolean(opened.up)}
           onOpen={(from) => setOpened({ key, from })}
           onAdd={own ? () => own.onAdd(key) : undefined}
         />
@@ -560,6 +561,7 @@ export function PersonPageView({
           name={shown.name}
           side={shown.side}
           from={opened.from}
+          onUp={() => setOpened((now) => now && { ...now, up: true })}
           onClosed={() => setOpened(null)}
           onReport={
             onReport

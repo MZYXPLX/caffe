@@ -100,18 +100,25 @@ export function FramePhoto({
   photo,
   words,
   small = false,
+  onDrawn,
 }: {
   photo: FramedPhoto;
   /** "Coffee photo 1", under the mark of a placeholder. */
   words?: string;
   small?: boolean;
+  /** The photo is on the screen, or cannot be had. */
+  onDrawn?: () => void;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   if (photo.uri) {
     return failed === photo.uri ? null : (
       <Picture
         uri={photo.uri}
-        onGone={() => setFailed(photo.uri)}
+        onGone={() => {
+          setFailed(photo.uri);
+          onDrawn?.();
+        }}
+        onDrawn={onDrawn}
         testID={`photo-${photo.id ?? 'picture'}`}
       />
     );

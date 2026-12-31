@@ -31,7 +31,7 @@ const PAGE: OpenPage = {
   communities: [],
   shared: [],
 };
-function Page() {
+function Page({ page = PAGE }: { page?: OpenPage }) {
   return (
     <SafeAreaProvider
       initialMetrics={{
@@ -39,7 +39,7 @@ function Page() {
         insets: { top: 24, right: 0, bottom: 0, left: 0 },
       }}
     >
-      <PersonPageView page={PAGE} tick={useTickLine()} onCommunity={jest.fn()} />
+      <PersonPageView page={page} tick={useTickLine()} onCommunity={jest.fn()} />
     </SafeAreaProvider>
   );
 }
@@ -277,6 +277,46 @@ describe('how the photos move (19.1, Photo piles)', () => {
     await letGo();
     await settle();
     expect(down()).toBeCloseTo(0, 1);
+  });
+});
+
+describe.each([false, true])('a pile of real photos opens, less motion: %s', (reduced) => {
+  beforeEach(() => start(reduced));
+  afterEach(() => jest.useRealTimers());
+  const photos = PAGE.photos.map((photo) => ({ ...photo, uri: `https://photos.test/${photo.id}` }));
+  const seen = (view: { props: { style?: unknown } }) =>
+    (StyleSheet.flatten(view.props.style as object) as { opacity?: number }).opacity ?? 1;
+  const viewer = () => seen(screen.getByTestId('photo-viewer', { includeHiddenElements: true }));
+  /** The page's own pile: its box is the one that goes. */
+  const pile = () =>
+    seen(screen.getByTestId('pile-Coffee', { includeHiddenElements: true }).parent as never);
+  const open = async () => {
+    await render(<Page page={{ ...PAGE, photos }} />);
+    await fireEvent.press(screen.getByTestId('pile-Coffee'));
+  };
+  const show = (n: number) =>
+    fireEvent(
+      screen.getAllByTestId(`photo-photo-${n}`, { includeHiddenElements: true }).at(-1)!,
+      'display',
+    );
+
+  it('keeps the small pile until every photo is drawn: before that there are empty boxes', async () => {
+    await open();
+    await show(1);
+    await show(2);
+    await settle(50);
+    expect([pile(), viewer()]).toEqual([1, 0]);
+    await show(3);
+    expect([pile(), viewer()]).toEqual([0, 1]);
+    await settle();
+    expect(lies(1, 'opened')).toMatchObject({ x: 0, y: 0, turn: 0 });
+  });
+
+  it('does not wait long for a photo that is slow', async () => {
+    await open();
+    expect([pile(), viewer()]).toEqual([1, 0]);
+    await settle(200);
+    expect([pile(), viewer()]).toEqual([0, 1]);
   });
 });
 
