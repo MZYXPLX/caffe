@@ -2,13 +2,12 @@
 // or its marked placeholder, a prompt, the facts and the grey shapes.
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronLeft, X } from 'lucide-react-native';
-import { useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   Pressable,
   StyleSheet,
   useWindowDimensions,
   View,
-  type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -17,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { drawnSize } from '../../lib/androidTextSize';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget, typeScale } from '../../theme';
 import { AboveKeyboard } from '../AboveKeyboard';
+import { useFootLine } from '../FootLine';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
 import { Heading, Icon, Text } from '../ui';
@@ -86,37 +86,6 @@ export function useTightScreen(): boolean {
   return low && large;
 }
 
-/**
- * Whether a page goes on under what stays at its bottom, with what its scroll container needs to know
- * it. Asked only on a low phone or with large text: elsewhere the boards have no line there.
- */
-export function useMoreUnder() {
-  const low = useLowScreen();
-  const large = useLargeText();
-  const asked = low || large;
-  const sizes = useRef({ room: 0, needs: 0 });
-  const [more, setMore] = useState(false);
-  const look = (next: Partial<typeof sizes.current>) => {
-    Object.assign(sizes.current, next);
-    setMore(sizes.current.needs > sizes.current.room + 1);
-  };
-  return {
-    more: asked && more,
-    measure: asked
-      ? {
-          onLayout: ({ nativeEvent }: LayoutChangeEvent) =>
-            look({ room: nativeEvent.layout.height }),
-          onContentSizeChange: (_: number, needs: number) => look({ needs }),
-        }
-      : null,
-  };
-}
-
-/** The line that says so, along the top of what stays. From edge to edge. */
-export const MoreUnder = () => (
-  <View pointerEvents="none" style={styles.moreUnder} testID="more-under" />
-);
-
 /** A whole screen: the streets, the top row, the content, and what stays at the bottom. */
 export function PeopleScreen({
   top,
@@ -141,7 +110,7 @@ export function PeopleScreen({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const pad = { paddingHorizontal: screenGutter(width) };
-  const { more, measure } = useMoreUnder();
+  const { measure, line } = useFootLine();
   return (
     <AboveKeyboard
       style={styles.screen}
@@ -152,7 +121,7 @@ export function PeopleScreen({
       }}
     >
       <ScreenScroll
-        {...(bottom ? measure : null)}
+        {...measure}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
@@ -167,7 +136,7 @@ export function PeopleScreen({
       {bottom ? (
         <View style={[styles.foot, pad, { paddingBottom: insets.bottom + space[4] }]}>
           {/* Under it, so that a bottom with a line of its own keeps that one. */}
-          {more ? <MoreUnder /> : null}
+          {line}
           {bottom}
         </View>
       ) : null}
@@ -378,14 +347,6 @@ export const styles = StyleSheet.create({
   fill: { flexGrow: 1, justifyContent: 'center' },
   middle: { alignItems: 'center', gap: space[3], paddingVertical: space[6] },
   bare: { paddingVertical: space[2] },
-  moreUnder: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: borderWidth.hairline,
-    backgroundColor: colors.line,
-  },
   tile: {
     width: 72,
     height: 72,

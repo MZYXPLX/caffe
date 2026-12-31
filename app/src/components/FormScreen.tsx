@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, screenGutter, space, tapTarget } from '../theme';
+import { useFootLine } from './FootLine';
 import { BlockTop } from './map/BlockTop';
 import { useSpaceAbove } from './SampleDataFrame';
 import { ScreenScroll } from './ScreenScroll';
@@ -65,6 +66,7 @@ export function FormScreen({
   const spaceAbove = useSpaceAbove();
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
+  const { measure, line } = useFootLine();
 
   return (
     <KeyboardAvoidingView
@@ -74,6 +76,7 @@ export function FormScreen({
       keyboardVerticalOffset={spaceAbove}
     >
       <ScreenScroll
+        {...measure}
         headerHeight={headerHeight}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
@@ -130,6 +133,7 @@ export function FormScreen({
             },
           ]}
         >
+          {line}
           {footer}
         </View>
       ) : null}

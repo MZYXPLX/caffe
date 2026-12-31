@@ -95,7 +95,7 @@ describe('what stays at the bottom', () => {
     await fireEvent(page, 'layout', { nativeEvent: { layout: { height: room } } });
     await fireEvent(page, 'contentSizeChange', 360, needs);
   };
-  const line = () => screen.queryByTestId('more-under');
+  const line = () => screen.queryByTestId('foot-line');
 
   it('has a line over it while the page goes on under it', async () => {
     await show('7.20 Report a person or a photo');

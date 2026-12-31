@@ -53,17 +53,11 @@ import { ReadState } from '../account/parts';
 import { HangoutBar } from '../hangouts/HangoutBar';
 import { ChatOutline } from '../outlines/chats';
 import { PageModal } from '../PageModal';
+import { useLittleRoom } from '../FootLine';
 import { useFriendsAtCafes } from '../friends/useFriendsAtCafes';
 import { useMeetingGate } from '../people/MeetingGate';
 import { breakAtHyphen } from '../people/fitWords';
-import {
-  MessageScreen,
-  Middle,
-  PeopleScreen,
-  PeopleTop,
-  TopIcon,
-  useTightScreen,
-} from '../people/parts';
+import { MessageScreen, Middle, PeopleScreen, PeopleTop, TopIcon } from '../people/parts';
 import { Button, Icon, Text } from '../ui';
 import { ChatMenu, type ChatMenuStep } from './ChatMenu';
 import { ClosedBar, Composer, type Written } from './Composer';
@@ -374,7 +368,7 @@ function Ready({
     at && at.status !== 'cancelled' && (at.status !== 'over' || (at.now && !closed)) ? at : null;
   const ahead = at?.status === 'coming' || at?.status === 'on';
   const gutter = screenGutter(width);
-  const tight = useTightScreen();
+  const little = useLittleRoom();
 
   return (
     <View style={styles.screen} testID="chat">
@@ -449,7 +443,7 @@ function Ready({
               {notice ? <Notice text={notice} /> : null}
               {gate.error ? <Notice text={gate.error} /> : null}
               {!online ? (
-                <View style={tight ? styles.offline : null}>
+                <View style={little ? styles.offline : null}>
                   <Text variant="label" color="textMuted" testID="chat-offline">
                     No internet. What you write waits here and goes when it is back.
                   </Text>

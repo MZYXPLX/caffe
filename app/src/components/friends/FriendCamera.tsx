@@ -27,7 +27,8 @@ import type { SimulatedFriendCode } from '../../data';
 import { getAppEnv } from '../../lib/appEnv';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { AskSheet } from '../communities/parts';
-import { Middle, MoreUnder, PeopleTop, useLowScreen, useMoreUnder } from '../people/parts';
+import { useFootLine } from '../FootLine';
+import { Middle, PeopleTop, useLowScreen } from '../people/parts';
 import { Body, Button, Icon, Text } from '../ui';
 import { ON_PAPER } from './Print';
 
@@ -54,7 +55,7 @@ export function FriendCamera({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const low = useLowScreen();
-  const { more, measure } = useMoreUnder();
+  const { measure, line } = useFootLine();
   const gutter = screenGutter(width);
   const [torch, setTorch] = useState(false);
   const [permission, requestPermission, getPermission] = useCameraPermissions();
@@ -218,7 +219,7 @@ export function FriendCamera({
           { paddingHorizontal: gutter, paddingBottom: insets.bottom + space[4] },
         ]}
       >
-        {more ? <MoreUnder /> : null}
+        {line}
         {action}
         <Button
           variant="secondary"
