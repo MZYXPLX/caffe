@@ -139,8 +139,7 @@ select is(pg_temp.news(1), 'punches | 2 punches at Share Café 1 | 4 more for yo
 select pg_temp.visit(1, 2, 1);
 select is(pg_temp.news(1), 'punches | 1 punch at Share Café 2 | 3 more for your reward. | card', 'one');
 select pg_temp.visit(1, 1, 4);
-select is(pg_temp.news(1), 'punches | 4 punches at Share Café 1 | Your card is full. A free drink is ready. | card'
-  || E'\nreward_ready | Your reward is ready at Share Café 1 | 1 free drink. Get it at the counter. | reward', 'a full card: the punches open the card, the reward opens the reward');
+select is(pg_temp.news(1), 'reward_ready | Your reward is ready at Share Café 1 | 4 punches filled your card. 1 free drink. Get it at the counter. | reward', 'a full card: one notice, which opens the reward');
 select pg_temp.redeem(1);
 select is(pg_temp.news(1), 'reward_used | You used your reward at Share Café 1 | 1 free drink. Your card is at 1 of 6. | card', 'the reward is given');
 select pg_temp.visit(2, 1, 5);
@@ -148,8 +147,7 @@ select pg_temp.news(2);
 select ok(pg_temp.order_for('a', 3, 2, '2:1') like '{%' is not true, 'strangers do not share');
 select pg_temp.befriend(3, 2);
 select ok(pg_temp.share(3, pg_temp.v('a'), '2:1') like '{%', 'friends do');
-select is(pg_temp.news(2), 'punches | P03 sent you 1 punch at Share Café 1 | Your card is full. A free drink is ready. | card'
-  || E'\nreward_ready | Your reward is ready at Share Café 1 | 1 free drink. Get it at the counter. | reward', 'a friend filled the card: the same two');
+select is(pg_temp.news(2), 'reward_ready | P03 sent you 1 punch at Share Café 1 | Your card is full. A free drink is ready. Get it at the counter. | reward', 'a friend filled the card: one too');
 
 -- The switches of 7.3 ---------------------------------------------------------------------------------------------------------
 select is((select string_agg(k.kind || ' ' || coalesce(k.switch, '-'), ', ' order by k.kind) from private.notice_kinds k
@@ -168,8 +166,7 @@ update public.cafes set has_card = false where id = pg_temp.uid(210);
 update public.cafes set has_card = true where id = pg_temp.uid(210);
 select is(pg_temp.news(4), null, 'once');
 select pg_temp.visit(4, 1, 6);
-select is(pg_temp.news(4), 'punches | 6 punches at Share Café 1 | Your card is full. A free drink is ready. | card'
-  || E'\nreward_ready | Your reward is ready at Share Café 1 | 1 free drink. Get it at the counter. | reward | no push', 'a reward is then in the list only');
+select is(pg_temp.news(4), 'reward_ready | Your reward is ready at Share Café 1 | 6 punches filled your card. 1 free drink. Get it at the counter. | reward | no push', 'a reward is then in the list only');
 
 -- A reward ends ------------------------------------------------------------------------------------------------------------------
 select pg_temp.visit(n, 1, 6) from generate_series(7, 10) n;
@@ -193,13 +190,13 @@ $$;
 select pg_temp.visit(13, 1, 6);
 update public.rewards set expires_at = now() + interval '7 days' where user_id = pg_temp.uid(13);
 select private.tell_rewards_ending();
-select is(pg_temp.pushes(13), 'punches waiting, reward_ready waiting, reward_ending waiting', 'three pushes on their way');
+select is(pg_temp.pushes(13), 'reward_ready waiting, reward_ending waiting', 'two pushes on their way');
 select pg_temp.redeem(13);
-select is(pg_temp.pushes(13), 'punches waiting, reward_ready dropped taken back, reward_ending dropped taken back, reward_used waiting', 'one that is used is not ready and does not end');
+select is(pg_temp.pushes(13), 'reward_ready dropped taken back, reward_ending dropped taken back, reward_used waiting', 'one that is used is not ready and does not end');
 select pg_temp.visit(11, 1, 6);
 insert into v select 'c', id from public.visits where user_id = pg_temp.uid(11);
 select pg_temp.undo(pg_temp.v('c'));
-select is(pg_temp.pushes(11), 'punches waiting, reward_ready dropped taken back, visit_undone waiting', 'nor one that was undone');
+select is(pg_temp.pushes(11), 'reward_ready dropped taken back, visit_undone waiting', 'nor one that was undone');
 select is((select count(*)::int from public.notifications where user_id = pg_temp.uid(11) and kind = 'reward_ready'), 0, 'and the list does not say that it is ready, because the undo took it back');
 select is((select body from public.notifications where user_id = pg_temp.uid(11) and kind = 'visit_undone'), '6 punches from that visit were taken off. Your reward went with it.', 'the notice of the undo says that it went');
 select is((select schedule from cron.job where jobname = 'commotion-daily-rewards-ending'), '0 7 * * *', 'told at noon in Lahore');
