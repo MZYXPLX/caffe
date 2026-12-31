@@ -49,9 +49,11 @@ const stops = (...points) => {
 
 const PILE = { board: '7.12 Person page', on: 'pile-Coffee', reads: /^pile-card-photo-/ };
 const OPENED = { ...PILE, first: tap(0), then: 'viewer-photo' };
-const MAP = { board: '5.1 Explore, every café of the city', on: 'map', reads: /^(map-card|explore-filters)$/ };
+const MAP = { board: '5.1 Explore, every café of the city', on: 'map', fixed: true, reads: /^(map-card|explore-filters)$/ };
 const SHEET = { ...MAP, on: 'map-card-cafe', first: tap(0), then: 'cafe-sheet-name', reads: /^cafe-sheet-name$/ };
 const NEAR = { board: '5.18 The list behind the line', on: 'near-list-handle', reads: /^near-list-(handle|title)$/ };
+/** The simulated barista gives two punches: a banner says so. */
+const BANNER = { board: '/preview?part=simulated-barista', steps: ['Ayesha Rana'], on: '2', fixed: true, reads: /none/ };
 const flick = (at, from, to) => stroke(at, 64, [0, from], [0, to]);
 /** `reads`: whose places are read while the finger holds still. `first`, then `then` has to be there. */
 const MOVES = {
@@ -83,6 +85,9 @@ const MOVES = {
   'list flicked up': { ...NEAR, finger: flick(0, 0, -80) },
   'list flicked down': { ...NEAR, finger: flick(0, 0, 80) },
   'list caught': { ...NEAR, finger: [...flick(0, 0, -80), ...line(170, 500, [0, -100], [0, 20]), [900, 'up', 0, 20]] },
+  'banner comes and goes': { ...BANNER, finger: tap(0) },
+  'banner pushed up': { ...BANNER, first: tap(0), then: 'sim-banner', finger: stroke(0, 200, [0, 0], [0, -50]) },
+  'banner held': { ...BANNER, first: tap(0), then: 'sim-banner', reads: /^sim-banner$/, finger: stops([0, 0], [0, 12], [0, -10]), holds: true },
   'filter twice': { ...MAP, on: 'Open now', finger: [...tap(0), ...tap(260)] },
   'tabs quickly': { ...MAP, on: 'Explore', finger: [...tap(0, [90, 0]), ...tap(140, [180, 0]), ...tap(280, [-90, 0]), ...tap(420)] },
   'toggle twice': { board: '7.3 Settings', on: 'toggle-show-name', reads: /none/, finger: [...tap(0), ...tap(700), ...tap(820)] },
@@ -152,6 +157,11 @@ async function one(label, move, { width, height, dp, app }) {
   shell(`am force-stop ${app}`);
   shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${boardLink(move.board)}" ${app}`);
   await sleep(6000);
+  for (const step of move.steps ?? []) {
+    const { x, y } = await find(step);
+    shell(`input tap ${Math.round(x)} ${Math.round(y)}`);
+    await sleep(700);
+  }
   // The phone lists only what is on screen: further down the page it has to be scrolled to.
   let centre = null;
   for (let i = 0; i < 14 && !centre; i += 1) {
@@ -161,7 +171,7 @@ async function one(label, move, { width, height, dp, app }) {
   }
   if (!centre) throw new Error(`${move.on} is not on screen. There is: ${read().map(({ id, words }) => id || words).filter(Boolean).join(', ')}`);
   // Into the middle of the screen, where there is room for a finger on every side.
-  for (let i = 0; i < 6; i += 1) {
+  for (let i = 0; i < 6 && !move.fixed; i += 1) {
     centre = await find(move.on);
     const off = centre.y - height * 0.52;
     if (Math.abs(off) < height * 0.12) break;
