@@ -31,6 +31,7 @@ import {
   type HangoutRefusal,
   type ListScope,
 } from '../../data';
+import { getAppEnv } from '../../lib/appEnv';
 import { useAuthIfAny } from '../../lib/auth';
 import { useOnline } from '../../lib/connection';
 import { hangoutPath, planPath, refusalText, START_PATH } from '../../lib/hangouts';
@@ -42,17 +43,16 @@ const CITY: ListScope = { kind: 'city' };
 
 export default function PlanHangoutScreen() {
   const router = useRouter();
-  const {
-    board,
-    posted: postedBoard,
-    cafe: cafeId,
-  } = useLocalSearchParams<{
+  const params = useLocalSearchParams<{
     /** From a café's sheet or page: that café is filled in. */
     cafe?: string;
     /** Boards: a form filled in, the place step, and one that is posted. */
     board?: 'filled' | 'past' | 'place' | 'long';
     posted?: string;
   }>();
+  const cafeId = params.cafe;
+  const board = getAppEnv() === 'prod' ? undefined : params.board;
+  const postedBoard = getAppEnv() === 'prod' ? undefined : params.posted;
   const toTab = useToHangouts();
   /** Where they came from: the café, the list behind the line, or the tab. */
   const close = () => (router.canGoBack() ? router.back() : toTab());
