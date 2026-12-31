@@ -44,13 +44,15 @@ const BREAK = '\u200b';
 /** Android keeps a double name whole, and breaks it anywhere when it does not fit: here it may. */
 export const breakAtHyphen = (name: string) => name.replace(/-(?=\S)/g, `-${BREAK}`);
 
+/** The width of the longest of these words, in shares of the size it is written at. */
+export const widestOf = (words: string) => Math.max(1, ...words.split(/[\s\u200b]+/).map(widthOf));
+
 /**
  * The size of words in Lora that wrap in a room this wide: `size`, growing with the phone's text up to
  * `most` times that, and only as far as the longest word still fits on one line.
  */
 export function fitWords(words: string, room: number, size: number, most: number) {
-  const longest = Math.max(1, ...words.split(/[\s\u200b]+/).map(widthOf));
-  const fits = room / longest;
+  const fits = room / widestOf(words);
   const fontSize = Math.min(size, Math.floor(fits));
   return { fontSize, most: Math.min(most, Math.max(1, fits / fontSize)) };
 }

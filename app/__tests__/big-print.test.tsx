@@ -85,7 +85,26 @@ describe('the measures of the big polaroid', () => {
     const three = fitBigPrint('Syeda Fatima Chaudhry', true, low);
     expect(three.photo).toBeGreaterThanOrEqual(120);
     expect(three.photo).toBeLessThan(135);
-    expect(three.name.most).toBeGreaterThan(1);
+    expect(three.name.fontSize).toBeGreaterThan(36);
+  });
+});
+
+describe('the name with larger text', () => {
+  const around = { width: 390, height: 844, scale: 1, top: 24, bottom: 24 };
+  it('stays on its line with somewhat larger text, and is as large as the print allows with large', () => {
+    const at = (scale: number, name = 'Omar Farooq') =>
+      fitBigPrint(name, true, { ...around, scale }).name.fontSize;
+    expect(at(1)).toBe(44);
+    expect(at(1.3)).toBeGreaterThanOrEqual(44);
+    expect(at(1.3)).toBeLessThan(48);
+    expect(at(1.3, 'Hira Javed')).toBeGreaterThan(50);
+    // The board has 76 at 360 wide.
+    expect(
+      fitBigPrint('Omar Farooq', true, { ...around, width: 360, scale: 2 }).name,
+    ).toMatchObject({
+      fontSize: 77,
+      lineHeight: 86,
+    });
   });
 });
 
@@ -155,6 +174,26 @@ describe('what is read out of it', () => {
     expect(screen.queryByTestId('page-pin')).toBeNull();
     const pin = screen.getByTestId('page-pin', { includeHiddenElements: true });
     expect(pin.props.pointerEvents).toBe('none');
+  });
+});
+
+describe('how it is drawn', () => {
+  it('has its frame in a bitmap, for smooth edges, and the photo under it as it is: sharp', async () => {
+    const { at } = await lay({ name: 'Omar Farooq' });
+    const inBitmap = (view: ReturnType<typeof screen.getByTestId> | null): boolean =>
+      view !== null &&
+      (Boolean(view.props.renderToHardwareTextureAndroid) || inBitmap(view.parent));
+    const picture = screen.getByLabelText('Profile picture, placeholder');
+    expect(inBitmap(picture)).toBe(false);
+    expect(inBitmap(screen.getByText('Farooq', { includeHiddenElements: true }))).toBe(false);
+    // Its own edges, which would run in steps, are under the white.
+    const hole = at('page-picture');
+    expect(StyleSheet.flatten(picture.props.style)).toMatchObject({
+      top: hole.y - at('page-photo').y - 1,
+      left: hole.x - at('page-photo').x - 1,
+      width: hole.width + 2,
+      height: hole.height + 2,
+    });
   });
 });
 

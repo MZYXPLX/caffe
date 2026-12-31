@@ -22,7 +22,7 @@ import {
 import { Text } from '../ui';
 import { SmoothEdges } from '../ui/SmoothEdges';
 import { LARGE_TEXT, useTextScale } from '../ui/textScale';
-import { breakAtHyphen, fitWords, linesOf, SPACE } from './fitWords';
+import { breakAtHyphen, linesOf, SPACE, widestOf } from './fitWords';
 import { AtFirstLine } from './parts';
 import { FramePhoto } from './Polaroid';
 import { PushPin } from './PushPin';
@@ -41,16 +41,23 @@ const LARGE_LINE = 1.105;
 const ROUNDING = 2;
 /** Before a page is read, the print is as high as with a name of this length. */
 const USUAL_NAME = 'Omar Farooq';
-/** With large text the name is drawn up to this much larger, as far as its words fit the print. */
+/** With large text the name is up to this much larger, as far as its words fit the print. */
 const NAME_MOST = 2;
 
 const TICK = 26;
+/** It stands in the middle of the small letters, so under the middle of the line: in shares of the name's size. */
+const TICK_DOWN = 0.075;
 /** From the last letter to the tick. */
 const TICK_GAP = 5;
-const tickSize = (scale: number) => TICK * Math.min(scale, 1.6);
+/** The board's own icons leave a little more air in their box than ours. */
+const DRAWN = 0.9;
+/** It grows with large text, as the name does. */
+const tickSize = (scale: number) => TICK * (scale >= LARGE_TEXT ? Math.min(scale, 1.6) : 1);
 
 /** Over the print: the top row, and the space under it. */
 const ABOVE = tapTarget.regular + space[3];
+/** How far the photo goes on under the white around it. */
+const UNDER_FRAME = 1;
 /** From the print to the next part. */
 export const UNDER_THE_PRINT = 30;
 /** The photo on a low phone, where the name has to show over what stays at the bottom. */
@@ -58,26 +65,17 @@ const LEAST_PHOTO = 120;
 /** Between the name and what stays at the bottom there, at least. */
 const CLEAR = space[2];
 
-/** How large the name is written: the size, and how far it grows with the phone's text. */
-export function nameLook(name: string, room: number, narrow: boolean, tick = 0, large = false) {
-  const usual = narrow ? NAME_NARROW : NAME;
+/** How large the name is written at the usual text size. */
+export function nameSize(name: string, room: number, narrow: boolean, tick = 0) {
   const words = breakAtHyphen(name.trim());
-  const long = NAME_LONG.find((size) => linesOf(words, room, size.fontSize, tick) <= 2);
-  const size =
-    linesOf(words, room, usual.fontSize, tick) === 1 ? usual : (long ?? NAME_LONG.at(-1)!);
-  const { fontSize, most } = fitWords(words, room, size.fontSize, NAME_MOST);
-  // Large, it still leaves room for the tick beside the last word.
-  const last = words.split(/[\s\u200b]+/).at(-1)!;
-  const beside = tick > 0 ? fitWords(last, room - tick, fontSize, most).most : most;
-  return {
-    words,
-    fontSize,
-    lineHeight:
-      fontSize === size.fontSize && !large
-        ? size.lineHeight
-        : Math.ceil(fontSize * (large ? LARGE_LINE : size.lineHeight / size.fontSize)),
-    most: beside,
-  };
+  const lines = (size: number) => linesOf(words, room, size, tick);
+  const usual = narrow ? NAME_NARROW : NAME;
+  const { fontSize, lineHeight } =
+    lines(usual.fontSize) === 1
+      ? usual
+      : (NAME_LONG.find((size) => lines(size.fontSize) <= 2) ?? NAME_LONG.at(-1)!);
+  const fits = Math.min(fontSize, Math.floor(room / widestOf(words)));
+  return { fontSize: fits, lineHeight: Math.ceil((fits * lineHeight) / fontSize) };
 }
 
 export type Around = {
@@ -93,28 +91,42 @@ export type Around = {
 /**
  * The print's measures on this phone. Where it is too low for all of it, the photo gets less tall, so that
  * the name shows over the buttons at once; only when that is not enough does large text grow less.
+ *
+ * The name does not follow the phone's text size by itself: with large text it is as large as the print
+ * allows (7.32), where Android would hardly make letters of this size any larger.
  */
 export function fitBigPrint(name: string | null, tick: boolean, around: Around) {
   const { width, height, scale } = around;
   const large = scale >= LARGE_TEXT;
   const print = bigPrint(width, large);
-  const drawn = (size: number, most = Infinity) => Math.min(drawnSize(size, scale), size * most);
   const mark = tick ? tickSize(scale) + TICK_GAP : 0;
   const written = print.inside - ROUNDING;
-  const look = nameLook(name ?? USUAL_NAME, written, width <= gutter.narrowMaxWidth, mark, large);
-  const tall = (most: number) =>
-    linesOf(look.words, written, drawn(look.fontSize, most), mark) * drawn(look.lineHeight, most);
+  const words = breakAtHyphen((name ?? USUAL_NAME).trim());
+  const usual = nameSize(words, written, width <= gutter.narrowMaxWidth, mark);
   const room = height - around.top - ABOVE - print.edge - print.over - around.bottom - CLEAR;
-  let { most } = look;
-  while (most > 1 && room - tall(most) < LEAST_PHOTO) most = Math.max(1, most - 0.1);
-  const nameHeight = tall(most);
+
+  const lines = (size: number) => linesOf(words, written, size, mark);
+  const lineHeight = (size: number) =>
+    Math.ceil(size * (large ? LARGE_LINE : usual.lineHeight / usual.fontSize));
+  const last = words.split(/\s+/).at(-1)!;
+  const fits = (size: number) =>
+    // No word is broken, and the tick stays beside the last one.
+    widestOf(words) * size <= written &&
+    widestOf(last) * size + mark <= written &&
+    // Only large text takes more lines than the name has as drawn.
+    (large || lines(size) <= lines(usual.fontSize)) &&
+    room - lines(size) * lineHeight(size) >= LEAST_PHOTO;
+  let size = Math.floor(usual.fontSize * Math.min(scale, NAME_MOST));
+  while (size > usual.fontSize && !fits(size)) size -= 1;
+
+  const nameHeight = lines(size) * lineHeight(size);
   const photo = Math.round(Math.min(print.photo, Math.max(LEAST_PHOTO, room - nameHeight)));
   // Already with somewhat larger text the date is under the place.
-  const where = drawn(typeScale.body.lineHeight) * (scale > 1.1 ? 2 : 1);
+  const where = drawnSize(typeScale.body.lineHeight, scale) * (scale > 1.1 ? 2 : 1);
   return {
     ...print,
     photo,
-    name: { ...look, most },
+    name: { words, fontSize: size, lineHeight: lineHeight(size) },
     /** About how high all of it is. */
     paper: print.edge + photo + print.over + nameHeight + print.between + where + print.foot,
   };
@@ -137,7 +149,7 @@ export function useBigPrint(name: string | null, tick = false, stays = 0) {
 /** The name in full, the tick straight after its last word. It wraps and is never cut. */
 function FullName({
   name,
-  look: { words: whole, fontSize, lineHeight, most },
+  look: { words: whole, fontSize, lineHeight },
   tick,
 }: {
   name: string;
@@ -148,7 +160,9 @@ function FullName({
   const look = {
     variant: 'pageName',
     color: 'ink',
-    maxFontSizeMultiplier: most,
+    // It is fitted to the print, with the phone's text size in it already.
+    allowFontScaling: false,
+    maxFontSizeMultiplier: 1,
     style: { fontSize, lineHeight },
   } as const;
   if (!tick) {
@@ -165,12 +179,7 @@ function FullName({
   const last = words.pop() ?? '';
   const hide = { importantForAccessibility: 'no', accessibilityElementsHidden: true } as const;
   return (
-    <View
-      style={[
-        styles.name,
-        { columnGap: SPACE * Math.min(drawnSize(fontSize, scale), fontSize * most) },
-      ]}
-    >
+    <View style={[styles.name, { columnGap: SPACE * fontSize }]}>
       {words.map((word, i) => (
         <Text key={i} {...look} {...(i === 0 ? { accessibilityLabel: name } : hide)}>
           {word}
@@ -187,15 +196,20 @@ function FullName({
           style={[
             styles.tick,
             // What it takes up is the mark: the rest of what can be tapped lies over its surroundings.
-            { width: target, marginLeft: before, marginRight: TICK_GAP + mark - target - before },
+            {
+              top: fontSize * TICK_DOWN,
+              width: target,
+              marginLeft: before,
+              marginRight: TICK_GAP + mark - target - before,
+            },
           ]}
           testID="page-tick"
         >
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <CircleCheck
-              size={mark}
+              size={mark * DRAWN}
               color={colors.ink}
-              strokeWidth={ICON_STROKE}
+              strokeWidth={(ICON_STROKE * mark) / 24}
               absoluteStrokeWidth
             />
           </View>
@@ -220,9 +234,17 @@ function Where({ area, city, since }: Pick<OpenPage, 'area' | 'city' | 'since'>)
       testID="page-where"
     >
       {place ? (
-        <View style={[styles.place, { gap }]}>
+        // Beside each other they are at least 12 apart, of which the date brings its own part.
+        <View style={[styles.place, { gap, marginRight: space[3] - icon - gap }]}>
           <AtFirstLine line={typeScale.body.lineHeight}>
-            <MapPin size={icon} color={colors.inkMuted} strokeWidth={1.8} absoluteStrokeWidth />
+            <View style={[styles.pin, { width: icon }]}>
+              <MapPin
+                size={icon * DRAWN}
+                color={colors.inkMuted}
+                strokeWidth={(1.8 * icon) / 24}
+                absoluteStrokeWidth
+              />
+            </View>
           </AtFirstLine>
           <Text color="inkMuted" style={styles.shrink}>
             {place}
@@ -263,43 +285,56 @@ export function BigPrint({
       style={[styles.print, { width, transform: [{ rotate: `${-tilt}deg` }] }]}
       testID="page-photo"
     >
-      <SmoothEdges>
-        <View style={[styles.paper, { gap: fit.over, padding: edge, paddingBottom: fit.foot }]}>
-          <View
-            style={[styles.photo, { height: photo }, picture ? null : styles.dark]}
-            testID="page-picture"
+      {/* Not in the bitmap of the frame but under it: resized and turned in one go, it stays as sharp as it
+          is. Its own edges, which would run in steps, are under the white. */}
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={
+          !picture ? 'No profile picture' : `Profile picture${picture.uri ? '' : ', placeholder'}`
+        }
+        style={[
+          styles.photo,
+          picture ? null : styles.dark,
+          {
+            top: edge - UNDER_FRAME,
+            left: edge - UNDER_FRAME,
+            width: inside + 2 * UNDER_FRAME,
+            height: photo + 2 * UNDER_FRAME,
+          },
+        ]}
+      >
+        {picture ? (
+          <FramePhoto photo={picture} words="Profile picture" />
+        ) : (
+          // A drawing in place of a photo: it does not grow with the text setting.
+          <Text
+            variant="headline"
+            allowFontScaling={false}
+            style={{ fontSize: letters, lineHeight: Math.round(letters * 1.23) }}
           >
-            <View
-              accessible
-              accessibilityRole="image"
-              accessibilityLabel={
-                !picture
-                  ? 'No profile picture'
-                  : `Profile picture${picture.uri ? '' : ', placeholder'}`
-              }
-              style={styles.inPhoto}
-            >
-              {picture ? (
-                <FramePhoto photo={picture} words="Profile picture" />
-              ) : (
-                // A drawing in place of a photo: it does not grow with the text setting.
-                <Text
-                  variant="headline"
-                  allowFontScaling={false}
-                  style={{ fontSize: letters, lineHeight: Math.round(letters * 1.23) }}
-                >
-                  {initials}
-                </Text>
-              )}
-            </View>
-            {note ? <View style={styles.note}>{note}</View> : null}
-          </View>
-          <View style={{ gap: fit.between }}>
-            <FullName name={name} look={fit.name} tick={tick} />
-            {from ? <Where {...from} /> : null}
-          </View>
+            {initials}
+          </Text>
+        )}
+      </View>
+      <SmoothEdges style={StyleSheet.absoluteFill}>
+        <View style={styles.frame}>
+          <View style={[styles.paper, styles.across, { top: 0, height: edge }]} />
+          <View style={[styles.paper, styles.down, { left: 0, width: edge }]} />
+          <View style={[styles.paper, styles.down, { right: 0, width: edge }]} />
+          <View style={[styles.paper, styles.across, { top: edge + photo, bottom: 0 }]} />
         </View>
       </SmoothEdges>
+      {/* The words, which make the print as high as it is. */}
+      <View style={{ gap: fit.over, padding: edge, paddingBottom: fit.foot }}>
+        <View style={{ height: photo }} testID="page-picture">
+          {note ? <View style={styles.note}>{note}</View> : null}
+        </View>
+        <View style={{ gap: fit.between }}>
+          <FullName name={name} look={fit.name} tick={tick} />
+          {from ? <Where {...from} /> : null}
+        </View>
+      </View>
       <PushPin at={{ x: edge + inside + 2, y: 66 }} tilt={tilt} />
     </View>
   );
@@ -309,10 +344,18 @@ export const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   // The top row is 12 over it, of which the page gives 8. The next part comes 30 under it: the page gives 32.
   print: { alignSelf: 'center', marginTop: space[1], marginBottom: UNDER_THE_PRINT - space[8] },
-  paper: { flexGrow: 1, backgroundColor: colors.text },
-  photo: { overflow: 'hidden', backgroundColor: colors.surfaceInner },
+  photo: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceInner,
+  },
   dark: { backgroundColor: colors.bg },
-  inPhoto: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  frame: { flexGrow: 1 },
+  paper: { position: 'absolute', backgroundColor: colors.text },
+  across: { left: 0, right: 0 },
+  down: { top: 0, bottom: 0 },
   note: { position: 'absolute', left: space[2], right: space[2], bottom: space[2] },
   name: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   // The tick goes under the last word when there is no room beside it.
@@ -324,5 +367,6 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   where: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  place: { flexShrink: 1, flexDirection: 'row', alignItems: 'flex-start' },
+  pin: { alignItems: 'center' },
+  place: { maxWidth: '100%', flexShrink: 1, flexDirection: 'row', alignItems: 'flex-start' },
 });

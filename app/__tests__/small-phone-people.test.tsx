@@ -75,7 +75,7 @@ describe('a page of a person', () => {
     // The photo gives the room, not the name.
     expect(at('page-picture').height).toBeGreaterThanOrEqual(120);
     const written = StyleSheet.flatten(said('Farooq').node.props.style as TextStyle);
-    expect(written?.fontSize).toBe(40);
+    expect(written?.fontSize).toBeGreaterThanOrEqual(fontScale === 1 ? 40 : 60);
   });
 
   it.each([1, 2])('shows all of the line of the tick, text at %s', async (fontScale) => {

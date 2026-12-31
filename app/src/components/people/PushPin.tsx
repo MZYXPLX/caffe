@@ -10,18 +10,27 @@ const HEIGHT = 84;
 /** Where its point is in the drawing. */
 const POINT = { x: 24, y: 70 };
 
-/** Its shadow on the photo, needle and head. */
-const SHADOW = [
-  'M-1 0L-1 -14L1 -14L1 0Z',
-  'M-14 -14C-14 -19 -7 -20 -6 -24L-6 -36C-8 -38 -12 -38 -12 -42C-12 -47 12 -47 12 -42C12 -38 8 -38 6 -36L6 -24C7 -20 14 -19 14 -14C14 -9 -14 -9 -14 -14Z',
-].join('');
-/** Lines around it, each wider and fainter: a soft edge without a filter, which not every phone draws. */
-const SOFT: readonly (readonly [width: number, opacity: number])[] = [
-  [2, 0.05],
-  [4, 0.05],
-  [6, 0.04],
-  [8, 0.02],
-];
+/** The outline of the head's shadow, with `by` more on every side, or less. */
+const shadow = (by: number) => {
+  const [foot, neck, top] = [14 + by, 6 + by, 12 + by];
+  return [
+    `M${-foot} -14C${-foot} ${-19 - by} ${-neck - 1} ${-20 - by} ${-neck} -24L${-neck} -36`,
+    `C${-neck - 2} -38 ${-top} ${-38 + by} ${-top} -42C${-top} ${-47 - by} ${top} ${-47 - by} ${top} -42`,
+    `C${top} ${-38 + by} ${neck + 2} -38 ${neck} -36L${neck} -24`,
+    `C${neck + 1} ${-20 - by} ${foot} ${-19 - by} ${foot} -14C${foot} ${-9 + by} ${-foot} ${-9 + by} ${-foot} -14Z`,
+  ].join('');
+};
+/** Laid over each other they have a soft edge, without a filter: not every phone draws one. */
+const SOFT = [
+  { by: 3.5, opacity: 0.03 },
+  { by: 2, opacity: 0.06 },
+  { by: 0.7, opacity: 0.09 },
+  { by: -0.7, opacity: 0.09 },
+  { by: -2, opacity: 0.06 },
+  { by: -3.5, opacity: 0.04 },
+].map(({ by, opacity }) => ({ d: shadow(by), opacity }));
+/** The same for the needle, which is thinner than its soft edge. */
+const SOFT_NEEDLE = [1.5, 3.5, 5.5];
 
 /**
  * `at` is where its point goes in the print, which leans `tilt` degrees to the left. The pin itself stands
@@ -48,17 +57,18 @@ export const PushPin = memo(function PushPin({
       <Svg width={WIDTH} height={HEIGHT} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
         <G transform={`translate(${POINT.x} ${POINT.y})`}>
           <G transform="rotate(62) scale(1 0.92)">
-            <Path d={SHADOW} fill={pushPin.shadow} fillOpacity={0.26} />
-            {SOFT.map(([width, opacity]) => (
+            {SOFT_NEEDLE.map((width) => (
               <Path
                 key={width}
-                d={SHADOW}
-                fill="none"
+                d="M0 -2L0 -10"
                 stroke={pushPin.shadow}
                 strokeWidth={width}
-                strokeOpacity={opacity}
-                strokeLinejoin="round"
+                strokeOpacity={0.035}
+                strokeLinecap="round"
               />
+            ))}
+            {SOFT.map(({ d, opacity }) => (
+              <Path key={d} d={d} fill={pushPin.shadow} fillOpacity={opacity} />
             ))}
           </G>
           <G transform="rotate(27)">
