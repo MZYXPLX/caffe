@@ -3,11 +3,12 @@
 // is in front stays in front. Everything that moves is worked out on the UI thread (lib/photoPile.ts):
 // only places, turns and opacities change, never a size.
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
+import { Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -18,7 +19,7 @@ import { easing, settleTo, timeTo } from '../../lib/motion';
 import { cardAt, goesRound, MOVE_MS, nextFront, SWIPE } from '../../lib/photoPile';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { PAPER_BEHIND, FLICK_SPEED, polaroid } from '../../theme';
-import { PressableScale, Text } from '../ui';
+import { Text } from '../ui';
 import { FramePhoto, FramePlus, Polaroid } from './Polaroid';
 
 /** What people read and hear: "Coffee photo 1". */
@@ -184,9 +185,10 @@ function PileCard({
 }) {
   const { count, move } = pile;
   const { front, drag, leaving, from, clock } = move;
-  const card = () => {
-    'worklet';
-    return cardAt(
+  // It names every value it reads, so it runs again when one changes. Inside a function that the styles
+  // call, Reanimated does not see them, and the photo stands still until the page is drawn again.
+  const card = useDerivedValue(() =>
+    cardAt(
       at,
       count,
       {
@@ -197,16 +199,16 @@ function PileCard({
         clock: clock.get(),
       },
       { side, width, opened: opened.get() },
-    );
-  };
+    ),
+  );
   const place = useAnimatedStyle(() => {
-    const { x, y, turn } = card();
+    const { x, y, turn } = card.get();
     return { transform: [{ translateX: x }, { translateY: y }, { rotate: `${turn}deg` }] };
   });
   // By itself: it changes once in a move, and the places change every frame.
-  const depth = useAnimatedStyle(() => ({ zIndex: card().depth }));
-  const shade = useAnimatedStyle(() => ({ opacity: card().shade }));
-  const label = useAnimatedStyle(() => ({ opacity: card().front }));
+  const depth = useAnimatedStyle(() => ({ zIndex: card.get().depth }));
+  const shade = useAnimatedStyle(() => ({ opacity: card.get().shade }));
+  const label = useAnimatedStyle(() => ({ opacity: card.get().front }));
   const { height } = polaroid(width);
   return (
     <Animated.View
@@ -309,7 +311,8 @@ export function PolaroidPile({
           hidden ? styles.gone : null,
         ]}
       >
-        <PressableScale
+        <Pressable
+          // It does not shrink or dim: a swipe starts with a touch too, and the pile would jump.
           accessibilityRole="button"
           accessibilityLabel={
             front?.photo
@@ -332,7 +335,7 @@ export function PolaroidPile({
             width={width}
             opened={closed}
           />
-        </PressableScale>
+        </Pressable>
       </View>
     </GestureDetector>
   );
