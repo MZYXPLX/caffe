@@ -61,7 +61,7 @@ export function FormScreen({
   const { measure, line } = useFootLine();
 
   return (
-    <AboveKeyboard testID={testID} style={styles.screen}>
+    <AboveKeyboard foot={pinFooter && Boolean(footer)} testID={testID} style={styles.screen}>
       <ScreenScroll
         {...measure}
         headerHeight={headerHeight}

@@ -250,7 +250,7 @@ export function AskSheet({
   useFieldInView(scroll, y);
   return (
     <PageModal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <AboveKeyboard inModal style={styles.dim}>
+      <AboveKeyboard inModal foot style={styles.dim}>
         <Pressable
           accessibilityLabel="Close"
           onPress={onClose}

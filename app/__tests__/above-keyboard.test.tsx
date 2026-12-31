@@ -54,27 +54,31 @@ const show = () =>
 describe.each(['ios', 'android'] as const)('a screen with something to write in, on %s', (os) => {
   beforeEach(() => void asPhone(os));
 
-  it('ends above the keyboard, less the room it keeps for the home bar', async () => {
+  it('ends right above the keyboard', async () => {
     await show();
     expect(under()).toBe(0);
-    await openKeyboard();
-    expect(under()).toBe(keyboard.height - HOME_BAR);
-  });
-
-  it('ends right above it in a tab, where the tab bar has taken the room of the home bar', async () => {
-    await render(<AboveKeyboard inTab testID="page" />);
     await openKeyboard();
     expect(under()).toBe(keyboard.height);
   });
 
-  it('is the same for a form', async () => {
+  it('does not add the home bar again to what stays at its bottom', async () => {
+    await render(<AboveKeyboard foot testID="page" />);
+    await openKeyboard();
+    expect(under()).toBe(keyboard.height - HOME_BAR);
+  });
+
+  // With the button at the end of what scrolls, the last field would end behind the keyboard.
+  it.each([
+    ['whose button scrolls along', false, keyboard.height],
+    ['whose button stays', true, keyboard.height - HOME_BAR],
+  ])('is the same for a form %s', async (_which, pinFooter, room) => {
     await render(
-      <FormScreen testID="page">
+      <FormScreen testID="page" pinFooter={pinFooter} footer={<Text>Send</Text>}>
         <Text>Words</Text>
       </FormScreen>,
     );
     await openKeyboard();
-    expect(under()).toBe(keyboard.height - HOME_BAR);
+    expect(under()).toBe(room);
   });
 });
 

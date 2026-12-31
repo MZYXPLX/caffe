@@ -13,16 +13,19 @@ import { useSpaceAbove } from './SampleDataFrame';
 
 type AboveKeyboardProps = ViewProps & {
   inModal?: boolean;
-  /** A page over the tab bar: it ends there, so it has no room for the home bar to give back. */
-  inTab?: boolean;
+  /**
+   * Something stays at its bottom, such as the main button, which keeps clear of the home bar by itself.
+   * The keyboard covers the home bar, so that much is not added again. Not for a page that scrolls to its
+   * very end or stands over the tab bar: the field being written in would end behind the keyboard.
+   */
+  foot?: boolean;
 };
 
 /**
- * A View that ends above the keyboard. What stands at its bottom keeps clear of the home bar by itself,
- * which the keyboard covers, so that much is not added again. It must be on the screen before the
- * keyboard opens: it hears only when the keyboard moves.
+ * A View that ends above the keyboard. It must be on the screen before the keyboard opens: it hears only
+ * when the keyboard moves.
  */
-export function AboveKeyboard({ inModal = false, inTab = false, ...rest }: AboveKeyboardProps) {
+export function AboveKeyboard({ inModal = false, foot = false, ...rest }: AboveKeyboardProps) {
   const { bottom } = useSafeAreaInsets();
   const above = useSpaceAbove();
   // In a browser there is no keyboard to end above.
@@ -35,7 +38,7 @@ export function AboveKeyboard({ inModal = false, inTab = false, ...rest }: Above
       {...rest}
       behavior="padding"
       // A Modal starts at the top of the phone, a screen under the "Sample data" band.
-      keyboardVerticalOffset={(inModal ? 0 : above) - (inTab ? 0 : bottom)}
+      keyboardVerticalOffset={(inModal ? 0 : above) - (foot ? bottom : 0)}
     />
   );
 }

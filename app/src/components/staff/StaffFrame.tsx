@@ -131,7 +131,7 @@ export function StaffPage({
         />
       }
     >
-      <AboveKeyboard style={[styles.under, arrive === 'rise' ? styles.camera : null]}>
+      <AboveKeyboard foot={pinned} style={[styles.under, arrive === 'rise' ? styles.camera : null]}>
         <Animated.View style={[styles.screen, look]}>
           <ScrollView
             ref={scroll}

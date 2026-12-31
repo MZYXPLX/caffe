@@ -64,7 +64,7 @@ export function ReportView({ review, onClose, onSend, sending, error }: ReportVi
   const [note, setNote] = useState('');
 
   return (
-    <AboveKeyboard style={styles.screen} testID="report-review">
+    <AboveKeyboard foot style={styles.screen} testID="report-review">
       <ScreenScroll contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
         <BlockTop />
         <CloseBar title="Report a review" onClose={onClose} />
