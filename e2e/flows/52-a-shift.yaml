@@ -164,7 +164,7 @@ appId: app.thecommotion.staging
     visible: {id: digits-said}
     timeout: 15000
 - assertVisible: 'Nothing was used\..*'
-- tapOn: {id: digits-to-scanner}
+- tapOn: {id: counter-back}
 - extendedWaitUntil:
     visible: {id: counter-end-shift}
     timeout: 15000

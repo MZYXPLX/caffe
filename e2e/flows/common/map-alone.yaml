@@ -1,0 +1,11 @@
+# The map with nothing over it. What was open there stays open, for the next person on this phone too.
+appId: app.thecommotion.staging
+---
+- runFlow:
+    when:
+      visible: 'Back to the map'
+    commands:
+      - tapOn: 'Back to the map'
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 15000

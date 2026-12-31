@@ -86,6 +86,7 @@ appId: app.thecommotion.staging
     file: common/play-as.yaml
     env:
       NAME: 'Hira Javed'
+- runFlow: common/map-alone.yaml
 - extendedWaitUntil:
     visible: {id: near-line, text: '4 hangouts near you now\.'}
     timeout: 15000
@@ -111,6 +112,11 @@ appId: app.thecommotion.staging
     visible: {id: meeting-terms-accept}
     timeout: 15000
 - tapOn: {id: meeting-terms-accept}
+# She has no photo yet, and may go on without one.
+- extendedWaitUntil:
+    visible: {id: nudge-not-now}
+    timeout: 15000
+- tapOn: {id: nudge-not-now}
 - extendedWaitUntil:
     visible: {id: hangout-is-sent}
     timeout: 15000
@@ -119,6 +125,7 @@ appId: app.thecommotion.staging
     file: common/play-as.yaml
     env:
       NAME: 'Ayesha Rana'
+- runFlow: common/map-alone.yaml
 - extendedWaitUntil:
     visible: '.*Your hangout is on.*'
     timeout: 15000
@@ -165,6 +172,7 @@ appId: app.thecommotion.staging
     file: common/play-as.yaml
     env:
       NAME: 'Ayesha Rana'
+- runFlow: common/map-alone.yaml
 - tapOn: {id: map-card-cafe}
 - extendedWaitUntil:
     visible: {id: hangout-now-title, text: 'Zain is coming'}
@@ -209,6 +217,7 @@ appId: app.thecommotion.staging
 - assertNotVisible: {id: chat-route}
 # The other side. Two are on near her again, and one is a stranger's: its café is not said.
 - openLink: caffe://
+- runFlow: common/map-alone.yaml
 - extendedWaitUntil:
     visible: {id: near-line, text: '2 hangouts near you now\.'}
     timeout: 15000

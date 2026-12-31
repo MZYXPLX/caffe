@@ -101,6 +101,10 @@ appId: app.thecommotion.staging
 - assertNotVisible: 'Hira Javed'
 - assertNotVisible: {id: person-message}
 # (b)
+- openLink: caffe://
+- extendedWaitUntil:
+    visible: {id: explore}
+    timeout: 15000
 - runFlow: common/signed-out.yaml
 - tapOn: 'Hangouts'
 - extendedWaitUntil:
@@ -113,8 +117,9 @@ appId: app.thecommotion.staging
 - assertNotVisible: '.*Bilal.*|.*Larkspur.*'
 - openLink: caffe://
 - extendedWaitUntil:
-    visible: {id: map-card-cafe}
+    visible: {id: explore}
     timeout: 15000
+- runFlow: common/map-alone.yaml
 - assertNotVisible: ".*You're here.*"
 - tapOn: {id: map-card-cafe}
 - extendedWaitUntil:

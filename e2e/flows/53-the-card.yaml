@@ -131,6 +131,7 @@ appId: app.thecommotion.staging
     file: common/play-as.yaml
     env:
       NAME: 'Hira Javed'
+- runFlow: common/map-alone.yaml
 - tapOn: {id: top-ticket}
 - extendedWaitUntil:
     visible: {id: wallet}

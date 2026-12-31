@@ -197,5 +197,5 @@ appId: app.thecommotion.staging
     file: common/play-as.yaml
     env:
       NAME: 'Hira Javed'
-- assertVisible: {id: map-card}
+- runFlow: common/map-alone.yaml
 - assertNotVisible: '.*Sana (is|are) here.*'
