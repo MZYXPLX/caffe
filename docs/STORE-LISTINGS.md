@@ -203,7 +203,7 @@ Read on 24 Dec 2026: the App Review Guidelines as last changed on 16 Oct 2026, a
 
 ## 3. Forms
 
-Sources are short names: **privacy** = `web/site/pages/privacy.html` on `origin/web-site`; **terms** = `terms.html` there; **child** = `child-safety.html` there; `docs/contracts/...` and code paths are on `main`.
+Checked against the code on 31 Dec 2026. The facts are in [WHAT-WE-KEEP.md](WHAT-WE-KEEP.md), called **table** here: every answer below rests on a row of it. Other short names: **privacy**, **terms** and **child** are the pages in `web/site/pages/` on `origin/web-site`. Tickets are being built (piece 5b); what they change is in 3.10.
 
 ### 3.1 Google Play: Data safety
 
@@ -211,58 +211,61 @@ Opening questions:
 
 | Question | Answer | Source |
 |---|---|---|
-| Does the app collect or share any user data types? | Yes | privacy, "What we store" |
-| Is all collected data encrypted in transit? | Yes | privacy, "Where it is kept"; Supabase over HTTPS; ML Kit states HTTPS |
+| Does the app collect or share any user data types? | Yes | table |
+| Is all collected data encrypted in transit? | Yes | Supabase, Expo and ML Kit over HTTPS |
 | Do you provide a way to request that data is deleted? | Yes | `docs/contracts/sign-in.md`, "Delete account" |
 | Account creation methods | OAuth (Google, Apple). The password test login is for reviewers only | `docs/contracts/sign-in.md` |
 | Delete account web address | `https://thecommotion.app/delete-account/` | `web/site/README.md` on `origin/web-site` |
-| Can some data be deleted without deleting the account? | Yes: photos on the page and messages (T1) | privacy, "How long we keep it" |
+| Can some data be deleted without deleting the account? | Yes: reviews, messages, friends, communities. Not photos: taken off the page they are only hidden (T1) | table, "Reviews", "Hangouts, friends, chat" |
 
-"Shared" is **No** for every row. Supabase, Expo and Cloudflare act as service providers, and what other people see (names, pages, a host seeing a payment screenshot) is what the person chose to show (T2). Purposes: **F** app functionality, **A** account management, **S** fraud prevention, security and compliance, **D** developer communications, **N** analytics.
+"Shared" is **No** for every row. Supabase, Expo, Google's and Apple's notification services, Cloudflare and the host of the team's pages act as service providers. What other people see (names, pages, friends seeing the café, a host seeing a payment screenshot) is what the person chose to show, after a screen that says so (T2). Purposes: **F** app functionality, **A** account management, **S** fraud prevention, security and compliance, **D** developer communications, **N** analytics.
 
-| Google data type | What it is here | Collected | Optional or required | Purposes | Source |
+| Google data type | What it is here | Collected | Optional or required | Purposes | Table |
 |---|---|---|---|---|---|
-| Name | Name from Google, Apple or typed | Yes | Required | F, A | privacy, "Signing in" |
-| Email address | From Google or Apple (may be Apple's relay) | Yes | Required | A, S | privacy, "Signing in" |
-| User IDs | Account id, sign-in provider id | Yes | Required | F, A, S | privacy; `docs/contracts/sign-in.md` |
-| Address | A hangout place a person types, which may be a home | Yes (T3) | Optional | F | privacy, "Hangouts and friends" |
-| Phone number | A host's JazzCash or Easypaisa number | Yes | Optional | F | `docs/contracts/paid-events.md`, `set_event_price` |
-| Other info | "Are you a woman", neighbourhood, prompt answers, 18+ confirmation | Yes (T4) | Optional, except the 18+ confirmation | F, S | privacy, "Your profile", "Whether you are a woman" |
-| User payment info | A host's account name and bank account number | Yes | Optional | F | `docs/contracts/paid-events.md` |
-| Purchase history | Paid places, price, host's answer, refunds | Yes | Optional | F, S | privacy, "Paid events" |
-| Other in-app messages | Friend and hangout chat | Yes | Optional | F, S | privacy, "Chats" |
-| Photos | Profile, page, community (its photos and mark) and chat photos, payment screenshots | Yes | Optional | F, S | privacy |
-| Videos | Verification video, no sound | Yes | Optional | S, F | `docs/contracts/verification.md` |
-| Contacts | Who your friends are (the list inside the app; the phone's contacts are never read) | Yes (T5) | Optional | F | privacy, "Hangouts and friends" |
-| In-app search history | Café search text, used to answer and not kept | Yes, processed ephemerally (T6) | Optional | F | `app/src/data/live/explore.ts`, `search_cafes` |
-| Other user-generated content | Reviews, replies, community requests, hangout titles, reports | Yes | Optional | F, S | privacy |
-| Other actions | Visits, punches, XP, events joined, communities joined or followed and what they may notify about, blocks, when the app was last used | Yes | Required | F, S | privacy, "Cafés, punches and XP", "Your phone" |
-| Other app performance data and Diagnostics | Sent by Google ML Kit, the face finder that guides the verification video | Yes (T7) | Required | N | ML Kit's own data disclosure page |
-| Device or other IDs | Push address, phone type, ML Kit per-installation id, Firebase installation id | Yes (T7) | Required | F, D, N | privacy, "Your phone"; `app/src/lib/push.ts` |
+| Precise location | **The café somebody checks in at, and when.** Not where the phone is: that never leaves it. A café's address is known, so the careful answer is yes (T8). Not ephemeral: kept 30 days | Yes | Optional: the person taps "Check in" | F, S | Checking in |
+| Name | Name from Google, Apple or typed | Yes | Required | F, A | Signing in |
+| Email address | From Google or Apple (may be Apple's relay) | Yes | Required | A, S | Signing in |
+| User IDs | Account id, sign-in provider id | Yes | Required | F, A, S | Signing in |
+| Address | A hangout place a person types, which may be a home | Yes (T3) | Optional | F | Hangouts, friends, chat |
+| Phone number | A host's JazzCash or Easypaisa number. Nobody else is asked for one | Yes | Optional | F | Paid events |
+| Other info | "Are you a woman", home area, answers on the page, 18 or over | Yes (T4) | Optional, except 18 or over | F, S | Signing in, The person's page, Verification |
+| User payment info | A host's account name and bank account number | Yes | Optional | F | Paid events |
+| Purchase history | The number of drinks at each scan, rewards used; places paid for, the price, the host's answer, refunds | Yes | Optional | F, S | Cafés and punch cards, Paid events |
+| Other in-app messages | Friend and hangout chat | Yes | Optional | F, S | Hangouts, friends, chat |
+| Photos | Profile, page, community (its photos and mark) and chat photos, payment screenshots | Yes | Optional | F, S | by part |
+| Videos | Verification video, no sound | Yes | Optional | S, F | Verification |
+| Contacts | Who your friends are (the list inside the app; the phone's contacts are never read) | Yes (T5) | Optional | F | Hangouts, friends, chat |
+| In-app search history | Café search text, used to answer and not kept | Yes, processed ephemerally (T6) | Optional | F | Cafés and punch cards |
+| Other user-generated content | Reviews, replies, community requests, cafés named as missing, hangout titles, reports | Yes | Optional | F, S | by part |
+| Other actions | Visits, punches, events and whether somebody was there, communities joined or followed, cafés asked for a punch card, blocks, when a sign-in was used | Yes | Required | F, S | by part |
+| Other app performance data and Diagnostics | Sent by Google ML Kit on Android: it reads codes and finds the face for the verification video | Yes (T7) | Required | N | Other companies |
+| Device or other IDs | Address for notifications, iPhone or Android, internet address at sign-in, ML Kit's and Firebase's number for the installation | Yes (T7) | Required | F, S, D, N | The phone, Other companies |
 
-Not collected: approximate and precise location (see 3.7, T3), race, religion, politics, sexual orientation, health, fitness, emails, SMS, audio, files, calendar, web browsing, installed apps, crash logs (Sentry is in the app but switched off, so nothing is sent; switching it on changes this answer to crash logs collected, not linked to a person, see `docs/contracts/native.md`; PostHog is planned and changes it too).
+Not collected: approximate location, race, religion, politics, sexual orientation, health, fitness, credit score, emails, SMS, audio, files, calendar, web browsing, installed apps, crash logs (Sentry is in the app but switched off, so nothing is sent; switching it on changes this answer to crash logs collected, not linked to a person, see `docs/contracts/native.md`; PostHog is planned and changes it too).
 
 ### 3.2 Apple: App Privacy
 
-"Do you or your third-party partners collect data?" **Yes.** **Tracking: No** for every type (no advertising, no data broker; `NSPrivacyTracking: false` in `app/app.config.ts`). All linked to the person, except Diagnostics.
+"Do you or your third-party partners collect data?" **Yes.** **Tracking: No** for every type (no advertising, no data broker; `NSPrivacyTracking: false` in `app/app.config.ts`). Everything is linked to the person.
 
 | Apple data type | Linked | Purposes | Note |
 |---|---|---|---|
+| Location: Precise location | Yes | App functionality | The café of a check-in (T8) |
 | Contact info: Name, Email address | Yes | App functionality | |
-| Contact info: Phone number | Yes | App functionality | Hosts only |
+| Contact info: Phone number | Yes | App functionality | Hosts of paid events only |
 | Contact info: Physical address | Yes | App functionality | Hangout place (T3) |
-| Financial info: Payment info | Yes | App functionality | Host's bank or wallet number |
-| Purchases: Purchase history | Yes | App functionality | Paid events |
+| Financial info: Payment info | Yes | App functionality | A host's bank or wallet number |
+| Purchases: Purchase history | Yes | App functionality | Drinks at a scan, rewards, paid places |
 | Contacts | Yes | App functionality | Friends list (T5) |
 | User content: Emails or text messages | Yes | App functionality | In-app chat |
 | User content: Photos or videos | Yes | App functionality | Includes the verification video |
-| User content: Other user content | Yes | App functionality | Reviews, prompts, hangouts, reports, requests |
-| Identifiers: User ID, Device ID | Yes | App functionality | Account id, push address |
-| Usage data: Product interaction, Other usage data | Yes | App functionality | Visits, punches, XP, attendance |
-| Diagnostics: Performance data, Other diagnostic data | No | Analytics | ML Kit (T7) |
-| Other data types | Yes | App functionality | Woman yes or no, phone type |
+| User content: Other user content | Yes | App functionality | Reviews, answers on the page, hangouts, reports, requests |
+| Identifiers: User ID, Device ID | Yes | App functionality | Account id, address for notifications |
+| Usage data: Product interaction, Other usage data | Yes | App functionality | Visits, punches, events, communities |
+| Other data types | Yes | App functionality | Woman yes or no, iPhone or Android |
 
-Not collected: location (3.7), sensitive info (T4), health, fitness, credit info, browsing history, search history, audio, customer support (help is on WhatsApp, outside the app), advertising data, crash data, surroundings, body.
+Not collected: diagnostics (ML Kit is not in the iPhone app, and crash reports are off, T7), coarse location, sensitive info (T4), health, fitness, credit info, browsing history, search history, audio, customer support (help is on WhatsApp, outside the app), advertising data, surroundings, body.
+
+Before sending: make Xcode's privacy report of the finished build and compare it with this list. It shows what the packages themselves declare, Google's sign-in among them.
 
 ### 3.3 Content rating (Google, IARC) and age rating (Apple)
 
@@ -271,24 +274,27 @@ Google's help page does not list the IARC questions. Pick the category for socia
 | Topic | Answer | Source |
 |---|---|---|
 | Violence, fear, sexual content, bad language by the app, drugs, alcohol, tobacco | None | The app's own content; terms forbid sexual pictures |
-| Gambling, simulated gambling, loot boxes | None | XP "cannot be spent or sold" (terms) |
+| Gambling, simulated gambling, loot boxes | None. A reward comes from counted drinks, never from chance | table, "Cafés and punch cards" |
 | Users can talk to each other | Yes: chat between friends and in hangouts | D129 |
 | Users' content is shown to others | Yes: reviews, photos, pages, communities, events | |
-| Shares the person's current location with others | No (T8) | 3.7 |
+| Shares the person's current location with others | **Yes** (T8): the café, with friends and with people they accept into a hangout, after a yes each time | 3.7 |
 | Digital purchases | No | `docs/ACCOUNTS.md` |
 | Web browser or unrestricted web | No (links open in the phone's browser or Maps) | |
+
+A yes about location can put a line such as "Shares location" on the listing. The app is for people of 18 or over, so it keeps nobody out.
 
 Apple's age rating questionnaire:
 
 | Question | Answer |
 |---|---|
-| Parental controls; Age assurance | No; No (18+ is self-declared, and the video check is not proof of age) |
+| Parental controls; Age assurance | No; No (18 or over is the person's word, and the video check is not proof of age) |
 | Unrestricted web access | No |
 | User-generated content | Yes |
 | Social media (feed that spreads content) | No (T9) |
 | Messaging and chat | Yes |
+| Anything about people seeing each other's place | The same answer as above |
 | Advertising | No |
-| Contests (rankings, rewards) | Frequent |
+| Contests | None: people are not ranked and win nothing. Cafés have a rank from reviews, communities a count of guests |
 | Dating and relationships | No: nothing is for dating or romance |
 | All mature, sexual, violent, medical and chance-based items | None |
 | Age categories and override | **Override to higher age rating: 18+**, because the terms require 18 |
@@ -301,11 +307,13 @@ Apple's age rating questionnaire:
 | Restrict minor access | Yes, tick it | Play help, target audience |
 | Appeals to children | No | |
 | Ads | No ads | privacy, "What we use it for" |
+| Advertising ID | Not used. No package in the app asks for it | the packages' own files, read 31 Dec 2026 |
 | Financial features | None. The app does not move or hold money | D127 |
 | Health, government, news | No to each | |
 | App access | "All or some functionality is restricted": paste section 4 | |
-| Photo and video permissions | Nothing to declare: `READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` are blocked and the system photo picker is used | `app/app.config.ts`, `blockedPermissions` |
-| Permissions the app does ask for | Camera, location while in use, notifications. No microphone, contacts or storage | `app/app.config.ts` |
+| Photo and video permissions | Nothing to declare: `READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` are blocked and the system photo picker is used | `app/app.config.ts`, `UNUSED_PERMISSIONS` |
+| Location permission | Only while the app is open, so there is no form for the background | `app/app.config.ts` |
+| Permissions the app does ask for | Camera, location while in use, notifications. No microphone, contacts or storage | `docs/contracts/native.md`, "Permissions on Android" |
 
 ### 3.5 User content and child safety
 
@@ -313,50 +321,52 @@ Apple's age rating questionnaire:
 |---|---|---|
 | Terms accepted before posting | At sign-in; again before a first review, and before a first hangout, photo or message | D110, D117; `docs/contracts/sign-in.md` |
 | Rules against objectionable content | terms, "What is not allowed" | terms |
-| Report | A person or a photo, a hangout, a chat message, a review, a community or event (T10) | `report_*` functions in `supabase/migrations` |
-| Block | A person (both then see nothing of each other); hide one person's reviews | `block_person`, `hide_review_author` |
-| Filter | A private word list checks names, reviews and replies, community pages, announcements, events, prompt answers, chat, hangout title and place; phone numbers and links are refused in prompts (T11) | `private.check_words`, `private.check_contact` |
-| Photos | Hidden after two different people report one; a reported chat photo is hidden. The team can take a community's photo or mark off its page, and its organisers read why | D117, D129, `docs/contracts/communities.md` |
-| Answer times | Person, photo, hangout, message: 24 hours. Review: 3 days | terms, "Reports, blocks and bans" |
+| Report | A person or a photo, a hangout, a chat message, a review, a community, an event, a payment (T10) | `report_*` functions |
+| Block | A person (both then see nothing of each other, also at cafés); hide one person's reviews | `block_person`, `hide_review_author` |
+| Filter | A private word list checks names, reviews and replies, community pages and requests, announcements, events, answers on the page, chat, hangout title and place; phone numbers and links are refused in answers (T11) | `private.check_words`, `private.check_contact` |
+| Photos | Hidden after two different people report one; a reported chat photo is hidden after one. The team can take a community's photo or mark off its page, and its organisers read why. Photos are not checked by a machine | D117, D129, `docs/contracts/communities.md` |
+| Answer times | Person, photo, hangout, message, payment: 24 hours. Review, community, event: 3 days | terms, "Reports, blocks and bans"; `docs/contracts/people.md` |
 | Published contact | TO FILL (email). Help screen's WhatsApp number: TO FILL | |
 | Child safety standards address | `https://thecommotion.app/child-safety` | child |
 | Child safety contact (name and email, also asked in Play Console) | TO FILL | `web/site/config.json` |
-| Certify an in-app way to report | Yes, once the report screens are in the build | child |
-| Certify action on child abuse material and compliance with child safety law | Yes only after the lawyer fills in who it is reported to | child, `{{authority}}` |
+| Certify an in-app way to report | Yes: the report screens open in the first version | `app/src/lib/firstVersion.ts`, `ROOT_SCREENS` |
+| Certify action on child abuse material and compliance with child safety law | Yes only after the lawyer fills in who it is reported to, and the team has a way to hold what an investigation needs (table, disagreement 9) | child, `{{authority}}` |
 
 ### 3.6 The verification video (face data)
 
 Use this for Apple's questions about face data, and for any "sensitive data" question.
 
-Length: 793 of 4000 characters.
+Length: 1025 of 4000 characters.
 
 ```
-Before joining or starting an event or a hangout, a person gives a profile picture and records a short live video in the app, without sound, looking straight and then left and right. A face finder on the phone (Google ML Kit) only guides the head turns. It does not recognise who the person is, and no face template is made or stored by us. A person on the Commotion team compares the picture with the video and approves or declines. The video is deleted after the decision, whether yes or no; an unfinished try is deleted within the hour. It is not used for advertising, analytics or training, and is not given to anyone outside the team. The database, the file storage and sign-in are run for us by Supabase. An approved profile picture is kept until it is replaced or the account is erased.
+Before joining or starting an event or a hangout, a person gives a profile picture and records a short live video in the app, without sound, looking straight and then left and right. A face finder on the phone (the iPhone's own camera, or Google ML Kit on Android) only guides the head turns. It does not recognise who the person is, and no face template is made or stored. A person on the Commotion team compares the picture with the video and approves or declines; each opening of a video is written down. The video is deleted right after the decision, whether yes or no; one that is not sent is deleted within the hour. It is not used for advertising, analytics or training, and is not given to anyone outside the team. The database, the file storage and sign-in are run for us by Supabase. An approved profile picture is kept until it is replaced or the account is erased, and is shown to people who may open the person's page and to the hosts of events they take a place at. The video is not proof of age or of identity.
 ```
 
-Sources: privacy, "Checking that it is you"; `docs/contracts/verification.md`, "Files, and that they really go".
+Sources: table, "Verification"; `docs/contracts/verification.md`, "Files, and that they really go".
 
 ### 3.7 Location
 
-The position is read while the app is open and used on the phone: nearest first, walking time, the 150 m "Check in". It is not sent to the server and not stored.
+Where the phone is stays on the phone: it is read only while the app is open, for the nearest cafés, the walking time and whether the person is within 150 m of a café when they tap "Check in". The server is told which café, and when. Friends see it only after the person says yes at that check-in, or while a hangout that they start there is on.
 
 | Check | Result |
 |---|---|
-| `app/src/data/location.ts` | Returns the position to the app only. Foreground only |
-| `app/src/data/live/explore.ts` | `explore_cafes` is sent at most a neighbourhood (`p_area`), never coordinates |
-| `app/src/data/live/source.ts` | The position is used to compare distances locally |
-| `app/src/lib/directions.ts` | "Route" opens Google Maps with the café's coordinates, not the person's |
-| Server functions with coordinates | `start_hangout` and `change_hangout` take `p_lat`, `p_lon`: the meeting point the person chooses (T3) |
-| `app/app.config.ts` | No background location |
+| `app/src/data/location.ts` | Returns the position to the app only. Only while the app is open |
+| `check_in` | Gets a café's id. No function of the server takes where a phone is, and no table has it |
+| `friends_at_cafes` | The one place that says who is at a café: friends only, 2 hours, 4 at most with a hangout. The café and the team are not told |
+| `private.delete_old_check_ins` | A check-in goes the night after its day is 30 days back. A number and the names of the cafés stay for the person alone |
+| `app/src/data/live/explore.ts` | `explore_cafes` is sent at most an area, never coordinates |
+| `app/src/lib/directions.ts` | "Route" opens Google Maps with the café's name and coordinates, not the person's |
+| Server functions with coordinates | `start_hangout` and `change_hangout`: the meeting point the person chooses (T3) |
+| `app/app.config.ts` | Nothing in the background |
 
 ### 3.8 Account deletion
 
 | Point | Answer | Source |
 |---|---|---|
-| In the app | Profile, "Delete my account", then a fresh sign-in | `app/src/app/profile.tsx`, `profile/delete/` |
+| In the app | Settings, "Delete my data and account", then a fresh sign-in | `app/src/app/profile.tsx`, `profile/delete/` |
 | On the web | `https://thecommotion.app/delete-account/` (not live yet) | `web/delete-account/` |
-| What happens | Out of sight at once; erased for good after 30 days; the team can restore within that time | D121 |
-| What stays | Visits in café totals without a name; payment amounts, answers and refunds; for a banned person a scrambled sign-in id | privacy, "Deleting your account" |
+| What happens | Out of sight at once; erased for good after 30 days; the team can restore within that time. Copies of the database last some days longer (7 on the planned plan) | D121; `private.archive_account`, `private.erase_archive` |
+| What stays | Visits, punches, rewards and coming to events, under an account without a name; payment amounts, answers and refunds; that a hangout took place; reports they made, without their words; for a banned person a scrambled sign-in | table |
 | Apple sign-in | The link with Apple is ended (needs Apple's keys, T12) | `docs/contracts/sign-in.md` |
 | Blocked case | The only owner of a café or only organiser of a community must hand over first (T13) | terms, "Leaving" |
 
@@ -364,34 +374,38 @@ The position is read while the app is open and used on the phone: nearest first,
 
 | Point | Answer |
 |---|---|
-| Who is paid | The community's organiser, straight, by JazzCash, Easypaisa or bank |
+| Who is paid | The event's host, straight, by JazzCash, Easypaisa or bank |
 | Commotion | Never receives or holds money, takes no fee, cannot refund |
-| What the app stores | Price, the screenshot, the host's answer, refunds owed, when payment details were opened |
+| What the app stores | Price, the screenshot (90 days after the event), the host's answer, refunds owed, when payment details were opened |
 | Store payment systems | Not used: the event is attended in person (Apple 3.1.3(e): goods or services used outside the app must not use in-app purchase) |
 | Sources | D127; terms, "Paid events"; `docs/contracts/paid-events.md` |
 
+### 3.10 When the tickets are on `main` (piece 5b)
+
+No new data type: a ticket's code is a "User ID" in use, and coming to an event is "Other actions" already. Check three things then: that a code is kept no longer than it is good for; that the host sees the picture and full name, and nothing after a block; and that the barista's scan no longer says who has a place at an event. Then take the ticket line out of this section.
+
 ### To check
 
-Not decided here. Each needs the PM, the owner or the lawyer.
+"Closed" means the code answers it. The others need the PM, the owner or the lawyer.
 
 | No. | Question |
 |---|---|
-| T1 | Google's "delete some data without the account" question: confirm which in-app removals count, or answer No. |
-| T2 | "Shared: No" rests on Google's exemptions for service providers and for what the person chooses to show. Names are seen by baristas and hosts; confirm the sign-up wording is clear enough. |
-| T3 | A hangout's meeting point is typed and pinned by the person, not read from the phone. The hangout screens are on `main` and do not offer "use where I am": only `app/src/data/location.ts` reads the phone's place, for cafés. Declare precise location if that changes. |
-| T4 | "Are you a woman" is declared as other personal data, not as sensitive or gender identity data. Lawyer to confirm. |
+| T1 | Closed 31 Dec 2026: yes, with reviews, messages, friends and communities. A photo taken off a page is only hidden until the account is erased; say photos too once that is repaired (table, disagreement 1). |
+| T2 | "Shared: No" rests on Google's exemptions for service providers and for what the person chooses to show. The privacy page, linked under the sign-in buttons, now says who sees what, part by part. **Lawyer** to confirm. |
+| T3 | Closed 31 Dec 2026: a hangout's meeting point is a café, or typed and pinned by the person. No hangout screen reads the phone's place. |
+| T4 | "Are you a woman" is declared as other personal data, not as sensitive or gender identity data; the face video as a video, not as biometric data, since no template is made. **Lawyer** to confirm both. |
 | T5 | Whether a friends list made inside the app counts as "Contacts". Declared, to be safe. |
-| T6 | Search text is not stored by any function. Confirm the database's request logs do not keep it. |
-| T7 | ML Kit sends device, app, performance and per-installation data to Google. The privacy page names Google only for sign-in, pushes and the stores, and says "no tracking by other companies": add a line about ML Kit. Check the iPhone build too, and Firebase's disclosure once the push file is in. |
-| T8 | A hangout shows accepted people a chosen place. Judged not to be sharing the person's location. |
+| T6 | Closed for our own code 31 Dec 2026: the text goes in the body of the call and no function writes it down. **PM**, once, on the live project: look in Supabase's logs that no body is there. |
+| T7 | Closed 31 Dec 2026 for ML Kit: the privacy page names it, and it is not in the iPhone app. Open: on Android Firebase makes its number when the app opens, before anybody allows notifications. Declared as required for that reason; "optional" becomes true after a small change in the one native build (table, disagreement 3). **PM.** |
+| T8 | Answered with yes, the careful way, in 3.1, 3.2 and 3.3: a check-in tells friends which café somebody is at. **Lawyer** to confirm that it is the same in both stores (`docs/PRIVACY-CHECK-IN.md`). |
 | T9 | Whether person pages make Apple or Google see "social media". Judged no: there is no feed. |
 | T10 | Closed on 24 Dec 2026: a community and an event can be reported in a production build too. |
-| T11 | The blocked word list holds only the placeholder `blockedwordexample` until the owner fills it (part C7 of `docs/SETUP-KEYS.md`). Every text strangers read is checked against it; photos are not. Privacy says "a filter checks messages". |
-| T12 | `docs/contracts/sign-in.md` says Apple's keys are not there yet, so Apple access is not revoked on deletion. |
-| T13 | Apple and Google expect deletion to be possible from the app. The hand-over rule for a sole owner or organiser needs a way to ask the team, and there is no published contact yet. |
-| T14 | The privacy page says the person can delete "under Profile" and names the web page; the site's README says the deletion page does not yet mention messages, hangouts or payment screenshots. |
-| T15 | The privacy and terms pages still have gaps (legal name, address, date, region, backup days, rights, law, liability). |
-| T16 | An invite link to a community opens the app. For somebody without the app the page `https://thecommotion.app/i/<code>` has to lead to the store, and it is not there yet: hand out no links or QR codes to the public before it is. |
+| T11 | The word list of the live database holds only the placeholder `blockedwordexample` until the owner's words are loaded (part C7 of `docs/SETUP-KEYS.md`). The privacy page says that a filter checks words, so **the list has to be in before the first person is**. |
+| T12 | `docs/contracts/sign-in.md` says Apple's keys are not there yet, so Apple access is not revoked on deletion. **Owner**, with the Apple account. |
+| T13 | Apple and Google expect deletion to be possible from the app. The hand-over rule for a sole owner or organiser needs a way to ask the team, and there is no published contact yet. **Owner.** |
+| T14 | Closed 31 Dec 2026 on `web-site`: the privacy page says "in Settings", and the deletion page names messages, hangouts and payment screenshots. |
+| T15 | The privacy and terms pages still have gaps: legal name, address, contact, date, days to answer, region, days of copies and logs, host of the team's pages, rights, law, liability. **Owner, PM, lawyer**, by name in `web/site/config.json`. |
+| T16 | An invite link to a community opens the app. The page for somebody without the app is drafted (`/i/`), and not live: hand out no links or QR codes to the public before it is. |
 
 ## 4. Notes for the reviewers
 
