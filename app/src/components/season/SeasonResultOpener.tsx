@@ -8,16 +8,7 @@ import { useEffect, useRef } from 'react';
 import { seasonData, useResultToOpen } from '../../data';
 import { useCounterMode } from '../../lib/counterMode';
 import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
-import { isLinkPath } from '../../lib/signIn';
-
-/** Screens the result never opens over. */
-const WAIT_ON = ['/preview', '/counter', '/sign-in', '/gallery', '/leaderboard/result', '/verify'];
-
-export const resultMayOpenOver = (pathname: string): boolean =>
-  !isLinkPath(pathname) &&
-  !WAIT_ON.some(
-    (p) => pathname === p || pathname.startsWith(`${p}/`) || pathname.startsWith(`${p}-`),
-  );
+import { mayOpenOver } from '../../lib/opensByItself';
 
 export const SeasonResultOpener = () => (LEADERBOARD_SHOWN ? <Opener /> : null);
 
@@ -30,7 +21,7 @@ function Opener() {
   const opened = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!id || opened.current === id || mode !== 'off' || !resultMayOpenOver(pathname)) return;
+    if (!id || opened.current === id || mode !== 'off' || !mayOpenOver(pathname)) return;
     opened.current = id;
     void seasonData().markResultShown(id);
     router.push(`/leaderboard/result/${id}` as Href);

@@ -58,7 +58,7 @@ export default async function TeamPage() {
               <tbody>
                 {members.map((member) => (
                   <tr key={member.user_id}>
-                    <td>
+                    <td data-label="Name">
                       {/* Somebody on the team cannot be banned: the server refuses it. */}
                       <AccountCell
                         userId={member.user_id}
@@ -68,7 +68,9 @@ export default async function TeamPage() {
                       />
                       {member.user_id === user.id ? <span className="muted">(you)</span> : null}
                     </td>
-                    <td className="small">{formatDate(member.created_at)}</td>
+                    <td data-label="Since" className="small">
+                      {formatDate(member.created_at)}
+                    </td>
                     <td className="actions">
                       {members.length > 1 ? (
                         <RowAction
@@ -134,9 +136,13 @@ export default async function TeamPage() {
               <tbody>
                 {roles.reviewers.map((reviewer) => (
                   <tr key={reviewer.person_id}>
-                    <td>{reviewer.name ?? <span className="muted">No name yet</span>}</td>
-                    <td>{REVIEW_SCOPES[reviewer.scope]}</td>
-                    <td className="small">{formatDate(reviewer.since)}</td>
+                    <td data-label="Name">
+                      {reviewer.name ?? <span className="muted">No name yet</span>}
+                    </td>
+                    <td data-label="Checks">{REVIEW_SCOPES[reviewer.scope]}</td>
+                    <td data-label="Since" className="small">
+                      {formatDate(reviewer.since)}
+                    </td>
                     <td className="actions">
                       <RowAction
                         action={removeReviewer.bind(null, reviewer.person_id)}
@@ -169,10 +175,16 @@ export default async function TeamPage() {
               <tbody>
                 {roles.removed.map((entry) => (
                   <tr key={`${entry.at} ${entry.role} ${entry.name}`}>
-                    <td>{entry.name ?? <span className="muted">Name not known</span>}</td>
-                    <td>{REMOVED_ROLES[entry.role]}</td>
-                    <td>{entry.by ?? <span className="muted">Name not known</span>}</td>
-                    <td className="small">{formatDateTime(entry.at)}</td>
+                    <td data-label="Name">
+                      {entry.name ?? <span className="muted">Name not known</span>}
+                    </td>
+                    <td data-label="Role">{REMOVED_ROLES[entry.role]}</td>
+                    <td data-label="By">
+                      {entry.by ?? <span className="muted">Name not known</span>}
+                    </td>
+                    <td data-label="When" className="small">
+                      {formatDateTime(entry.at)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

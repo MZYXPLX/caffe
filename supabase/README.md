@@ -219,7 +219,7 @@ Everybody is asked at their next start of the app. `private.app_terms_acceptance
 An address and a password, for the hidden form in the app. Made by hand in the dashboard: Authentication, Users, Add user, "Auto confirm user". Use an address nobody has, such as `test-owner@example.test`. The passwords stay with the owner, never in this repo.
 
 - **On the test database** they may be owners, baristas, organisers and co-hosts, through a one-time link like anybody. Never on the team.
-- **In the review database** they are customers, and the server refuses them every role. The one exception is written by `review/load.sql`: the first account runs an invented community.
+- **In the review database** they are customers, and the server refuses them every role. The exceptions are written by `review/load.sql`: the first account runs an invented community and owns one invented café.
 - **In production there are none.** Its Email provider is off, and a production build signs this form in to the review database only.
 
 ### The review database
@@ -227,15 +227,19 @@ An address and a password, for the hidden form in the app. Made by hand in the d
 A second Supabase project with invented cafés and people only. **Never the sample data of the test database, which has real names (D105).**
 
 1. Make the project, link it, `npx supabase db push`. Do not run `supabase/seed.sql`.
-2. Email provider on, Phone provider off, the hook set. No team, no Google or Apple keys.
+2. Email provider on, Phone provider off, the hook set. No team, no Google or Apple keys. The two Vault secrets `project_url` and `service_role_key` (without them the face video of a reviewer stays), and the edge functions `delete-account`, `chat-photo`, `payment-proof` and `community-photo`. Not `send-pushes`.
 3. `insert into private.test_database default values;` in the SQL editor. The app then shows its "Sample data" mark.
 4. Under Authentication, Users, "Add user", make `reviewer@example.com` and `second@example.com`, confirmed. The owner keeps the passwords. Other addresses go in the two settings at the top of the file.
-5. Run all of [`review/load.sql`](review/load.sql) in the SQL editor. It fills the project, and sets `phone_codes` false and `test_logins` `customer`.
-6. Put the project's address and publishable key in the production build as `EXPO_PUBLIC_REVIEW_SUPABASE_URL` and `EXPO_PUBLIC_REVIEW_SUPABASE_ANON_KEY`, and the address, password and the seven taps in the review notes of both stores.
+5. Paste all of [`review/load.sql`](review/load.sql) in the SQL editor, type the PIN of the counter phone in the settings at the top (four digits, never in the repo) and run it. It fills the project, sets `phone_codes` false and `test_logins` `customer`, and starts the job `review-keep-fresh`.
+6. Put the project's address and publishable key in the production build as `EXPO_PUBLIC_REVIEW_SUPABASE_URL` and `EXPO_PUBLIC_REVIEW_SUPABASE_ANON_KEY`. The notes for both stores are in `docs/STORE-LISTINGS.md` section 4: the addresses, the passwords and the PIN go into the consoles.
 
 **Run the file again** before each submission and every ten days while a review is open: it empties the project's tables and writes everything with fresh dates. Events run four weeks ahead, hangouts two (the server allows no more), and XP and challenges start again with each month. If a reviewer deleted an account, the file says which one to add again. It refuses a database that is not marked, holds the sample world, or has any other account.
 
-The first account is verified and runs one invented community; the file writes that one role and then closes the door again. The server refuses it every other role. The second account is not verified.
+The first account is verified, runs one invented community and owns one invented café, Ferrow; the file writes those two roles and then closes the door again. The server refuses it every other role. The second account is not verified.
+
+**The job.** Reviewers have one phone, are in another country and try the app at any hour. So `private.review_keep_fresh()` runs every minute, on this project only. It keeps a friend at a café, a hangout and two events "on now", tonight's events tonight, an order whose punches can be shared, a request for the owner to answer, a friend's code (`review/friend-code.png`) and the four digits of a customer at the counter (4827). It lets the two accounts in to the hangouts they ask for, and approves their verification, a minute after they ask. It asks first whether the database is marked and without the sample world. See that it runs: `select status, return_message, start_time from cron.job_run_details where command like '%review_keep_fresh%' order by start_time desc limit 5;`. After the last review: `select cron.unschedule('review-keep-fresh');`.
+
+**When an event or a table changes,** tests 178 and 330 run this very file and then do what the notes for the reviewers say. The file on the project is the copy last pasted: paste it again after a change.
 
 ### Locally
 
@@ -673,7 +677,7 @@ Migration `20261222180000_event_attendance.sql`. `event_attendance` has one row 
 
 ### Requests for a community
 
-A signed-in person asks for a community in the app (`20261224170000_community_requests.sql`): `submit_community_request(name, kind, about, link, people, often)`, `my_community_request()` and `withdraw_community_request()`. Requests are in `private.community_requests` and are never deleted: a withdrawn one keeps its row. The team answers within 7 days with `team_community_requests()`, `team_approve_community_request(...)` and `team_decline_community_request(request_id, reason, broke_rules)`, and the sender gets a notice.
+A signed-in person asks for a community in the app (`20261224170000_community_requests.sql`): `submit_community_request(name, kind, about, link, people, often)`, `my_community_request()` and `withdraw_community_request()`. Requests are in `private.community_requests` and are never deleted: a withdrawn one keeps its row. The team answers within 7 days with `team_community_requests()`, `team_approve_community_request(...)` and `team_decline_community_request(request_id, reason, broke_rules)`, and the sender gets a notice. Approving makes the sender its organiser, with or without a phone number (`20270215110000_approve_request_without_phone.sql`, test 321).
 
 **How often in a day.** The trigger `limit_per_day` (`20270113100000_security_review.sql`, test 170) counts what a person sends, in `private.chat_counts`, and refuses past the limit with `CF122` `day`: 5 requests for a community, 60 requests to cafés (a repeating proposal is up to four), 50 reports of people and 50 of reviews, 100 blocks and 100 hides. `start_payment_proof` allows 30. The numbers are the trigger's arguments. What the server writes itself is not counted, nor what goes back with an account.
 
@@ -1119,7 +1123,7 @@ Migrations `20261223190000_notifications.sql` and `20261223200000_delete_account
 
 **Deleting an account.** `delete_my_account()` works only on a session opened with Google or Apple in the last 5 minutes (the `amr` claim of the token; `private.require_fresh_sign_in()` has the exceptions), and refuses the only owner of a café or the only organiser of a community. Everything of the person goes. Their visits, punches, rewards and attendance stay as figures of the café and the community, on a new account with no name, number or way to sign in (`raw_app_meta_data` has `stands_in`). A staff row of theirs stays as "Former staff".
 
-**Archived accounts (D114).** Migration `20261224160000_archive_account.sql`, test 46. Before anything changes, `delete_my_account()` writes every row it is about to delete or rewrite to `private.archived_accounts`. The rows are found from the foreign keys, so a new table is covered when its key to a person cascades or is set to null; test 46 names one that is not. The app cannot read the archive. To put an account back, in the SQL editor:
+**Archived accounts (D114).** Migration `20261224160000_archive_account.sql`, test 46. Before anything changes, `delete_my_account()` writes every row it is about to delete or rewrite to `private.archived_accounts`. The rows are found from the foreign keys, so a new table is covered when its key to a person cascades or is set to null; test 46 names one that is not. The app cannot read the archive. The team puts an account back in the admin, under Deleted accounts (migration `20270215100000_team_put_back.sql`, test 320). The same in the SQL editor, which also says what could not return:
 
 ```sql
 select id, phone, archived_at, erase_after, restored_at, erased_at from private.archived_accounts order by archived_at desc;

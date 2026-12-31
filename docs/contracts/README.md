@@ -17,6 +17,7 @@ What the server answers, for whoever builds a screen or another server job on it
 | [`communities.md`](communities.md) | Following a community and its alerts, its photos and mark, invite links, where it meets, its past events |
 | [`posting-events.md`](posting-events.md) | Posting an event at any café, moving it, who is asked and who is told |
 | [`events-access.md`](events-access.md) | Who sees an event and who may come: verified people only, women-only events, walk-ins, and a place that stays hidden until then |
+| [`store-build.md`](store-build.md) | What the app in the stores leaves out, how, and what checks it |
 
 Two functions belong to several contracts. `public.my_data()` returns the part of each, in its newest migration. `public.check_request()` runs before every request, and there can be only one.
 

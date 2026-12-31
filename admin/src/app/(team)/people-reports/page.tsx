@@ -308,9 +308,9 @@ export default async function PeopleReportsPage() {
                   <tbody>
                     {reports.suspended.map((row) => (
                       <tr key={row.person_id}>
-                        <td>{row.name}</td>
-                        <td>{row.reason}</td>
-                        <td>
+                        <td data-label="Person">{row.name}</td>
+                        <td data-label="Reason">{row.reason}</td>
+                        <td data-label="Suspended by">
                           {row.by ?? 'Name not known'}
                           <p className="muted small">{formatDate(row.since)}</p>
                         </td>
@@ -352,14 +352,14 @@ export default async function PeopleReportsPage() {
                   <tbody>
                     {bans.map((row) => (
                       <tr key={row.person_id}>
-                        <td>
+                        <td data-label="Person">
                           {row.name}
                           {row.deleted ? (
                             <p className="muted small">Deleted their account</p>
                           ) : null}
                         </td>
-                        <td>{row.reason}</td>
-                        <td>
+                        <td data-label="Reason">{row.reason}</td>
+                        <td data-label="Banned by">
                           {row.by ?? 'Name not known'}
                           <p className="muted small">{formatDate(row.since)}</p>
                         </td>
@@ -397,15 +397,15 @@ export default async function PeopleReportsPage() {
                     <tbody>
                       {reports.answered.map((report) => (
                         <tr key={report.id}>
-                          <td>{report.name}</td>
-                          <td>
+                          <td data-label="About">{report.name}</td>
+                          <td data-label="Report">
                             {REPORT_KINDS[report.kind]}: {report.reason}
                           </td>
-                          <td>
+                          <td data-label="Answer">
                             {PEOPLE_ANSWERS[report.status]}
                             {report.note ? <p className="muted small">{report.note}</p> : null}
                           </td>
-                          <td>
+                          <td data-label="Answered by">
                             {report.answered_by ?? 'Name not known'}
                             <p className="muted small">{formatDateTime(report.answered_at)}</p>
                           </td>

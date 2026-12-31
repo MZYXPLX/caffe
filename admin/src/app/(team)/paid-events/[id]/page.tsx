@@ -174,10 +174,12 @@ export default async function ReportedPaymentPage({ params }: { params: Promise<
               <tbody>
                 {history.map((row) => (
                   <tr key={row.id}>
-                    <td>{row.name ?? 'Deleted their account'}</td>
-                    <td className="num">{rupees(row.rs)}</td>
-                    <td>{stateLabel(row.state)}</td>
-                    <td>{row.refund ? refundLabel(row.refund) : 'None'}</td>
+                    <td data-label="Person">{row.name ?? 'Deleted their account'}</td>
+                    <td data-label="Amount" className="num">
+                      {rupees(row.rs)}
+                    </td>
+                    <td data-label="Payment">{stateLabel(row.state)}</td>
+                    <td data-label="Refund">{row.refund ? refundLabel(row.refund) : 'None'}</td>
                   </tr>
                 ))}
               </tbody>

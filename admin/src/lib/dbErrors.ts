@@ -38,6 +38,12 @@ const REFUSAL_COPY: Record<string, string> = {
   over: 'This hangout is over, so there is nothing to end. Dismiss the report, or answer it another way.',
   on_team: 'This person is on the Commotion team. Take them off the team first.',
   last_on_team: 'This is the only person on the team. Add somebody else first.',
+  restored: 'This account was put back in the meantime. Reload the page.',
+  erased: 'This account was erased for good, so it cannot come back.',
+  phone_in_use:
+    'This person has a new account with the same number, so the old one cannot come back.',
+  sign_in_in_use:
+    'This person has a new account with the same Google or Apple sign-in, so the old one cannot come back.',
   cafe: 'This café is not there any more. Reload the page.',
   no_card: 'This café has no punch card, so it has no staff and no counter phone.',
   has_card: 'Somebody gave one of these cafés a punch card in the meantime. Go back to the list.',
