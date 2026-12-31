@@ -16,6 +16,7 @@ import {
   marksFit,
   STEM,
 } from '../src/lib/map/scroll';
+import { UNSEEN } from '../src/theme';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), canGoBack: () => true }) }));
 jest.mock(
@@ -181,7 +182,7 @@ it('draws no dot where a line of parts breaks, and keeps its words (10.1)', asyn
   await breaks(words);
   expect(screen.queryByText('·')).toBeNull();
   await breaks('6 punches = 1 free drink ', '· Gulberg III');
-  expect(StyleSheet.flatten(screen.getByText('·').props.style).color).toBe('#00000001');
+  expect(StyleSheet.flatten(screen.getByText('·').props.style).color).toBe(UNSEEN);
   expect(said()).toHaveTextContent(words);
   await breaks(words);
   expect(screen.queryByText('·')).toBeNull();

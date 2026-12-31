@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 
 import { looseDots, wholeParts } from '../../lib/wholeParts';
-import { screenGutter, typeScale, type TypeVariant } from '../../theme';
+import { screenGutter, typeScale, UNSEEN, type TypeVariant } from '../../theme';
 import { Text, type TextProps } from './Text';
 import { useTextScalePreview } from './textScale';
 
@@ -66,8 +66,7 @@ export function PartsText({
 }
 
 const styles = StyleSheet.create({
-  // Not 'transparent': inside another text Android takes that for no colour of its own.
   quiet: {
-    color: '#00000001',
+    color: UNSEEN,
   },
 });
