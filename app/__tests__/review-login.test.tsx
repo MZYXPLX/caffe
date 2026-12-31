@@ -3,6 +3,7 @@
 // supabase/review/load.sql, and what the reviewers do with it in supabase/tests/330.
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as Location from 'expo-location';
+import * as PhoneNotifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -20,11 +21,17 @@ import { AuthProvider, useAuth } from '../src/lib/auth';
 import { distanceMetres } from '../src/lib/cafe';
 import { getCounterConfig } from '../src/lib/counter';
 import { CounterProvider, useCounter } from '../src/lib/counterMode';
+import { syncPush } from '../src/lib/push';
 import { forgetReviewServer, onReviewServer } from '../src/lib/reviewServer';
 import { reloadApp } from '../src/lib/updates';
 import { fakeSession, fakeSupabase } from '../testing/fakeSupabase';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn(() => 'prod') }));
+// As once pushes work: the review login has none even then.
+jest.mock('../src/lib/firstVersion', () => ({
+  ...jest.requireActual('../src/lib/firstVersion'),
+  PUSHES_WORK: true,
+}));
 jest.mock('../src/lib/updates', () => ({ reloadApp: jest.fn(async () => {}) }));
 
 const load = readFileSync(join(__dirname, '../../supabase/review/load.sql'), 'utf8');
@@ -93,6 +100,13 @@ describe('where the reviewer is', () => {
     );
     expect(near.map((cafe) => cafe.name)).toEqual(['Grove Coffee', 'Juniper', 'Paper Lane']);
   });
+});
+
+it('gives the review database no address for pushes', async () => {
+  signedInOnReview(true);
+  await syncPush(fakeSupabase({ session: fakeSession('') }).client);
+  expect(PhoneNotifications.getPermissionsAsync).not.toHaveBeenCalled();
+  signedInOnReview(false);
 });
 
 describe('the counter on the reviewer’s one phone', () => {

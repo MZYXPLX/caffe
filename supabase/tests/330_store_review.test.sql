@@ -148,6 +148,10 @@ select set_config('t.phone', (select d.id::text from public.devices d where d.us
 select matches(pg_temp.json(1, format('select public.my_reward_digits(%L, %L)', current_setting('t.reward'), current_setting('t.phone')))
   ->> 'digits', '^[0-9]{4}$', 'a full card, with the code of its reward');
 
+select pg_temp.app(1, format('select public.accept_review_terms(%L)', private.review_terms_version()));
+select isnt(pg_temp.json(1, format('select public.post_review(%L, 5, 5, 4, 5, %L, %L)', private.sample_uuid('review/cafe/1'), '{Quiet}',
+  'A calm place.')) ->> 'id', null, 'the reviewer writes a review');
+
 -- Friends, and sharing punches -------------------------------------------------------------------------------------
 
 select set_config('t.order', pg_temp.json(1, 'select public.my_shareable_orders()') -> 0 ->> 'visit_id', true);

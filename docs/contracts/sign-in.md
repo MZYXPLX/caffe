@@ -182,13 +182,13 @@ Why this counts as proof: Supabase writes in the token how and when a session be
 
 For the people who review the app at Apple and Google, and for our own tests. An address and a password, no Google or Apple account.
 
-**A production build never signs it in to production.** Production has no such account, takes no email sign-ins, and a role link refuses one. The build holds the address of a second Supabase project, the review database, with invented cafés and people only (`supabase/review/load.sql`). Its `test_logins` is `customer`; the one role a test login has there, organiser of an invented community, is written by that file before it closes the setting.
+**A production build never signs it in to production.** Production has no such account, takes no email sign-ins, and a role link refuses one. The build holds the address of a second Supabase project, the review database, with invented cafés and people only (`supabase/review/load.sql`). Its `test_logins` is `customer`; the two roles a test login has there, organiser of an invented community and owner of the invented café Ferrow, are written by that file before it closes the setting. Never on the team.
 
 1. Seven taps on the name "Commotion" on the sign-in screen open a plain form, "Sign in with email". It is not mentioned anywhere else.
 2. In a production build the form always goes to the review database: `EXPO_PUBLIC_REVIEW_SUPABASE_URL` and `EXPO_PUBLIC_REVIEW_SUPABASE_ANON_KEY`. Sign in there with a separate client (`signInWithPassword`).
 3. When that works: keep "review" in secure storage, sign out of production if signed in, clear the saved reads, the check-in secret, the counter secret and kept drafts, and start the app's JavaScript again. The one Supabase client is then made for the review database.
-4. While on it, no push address is sent and no crash report names a person. The "Sample data" mark shows, because the review database says it is a test database (`app_start`).
-5. Signing out removes "review", clears the same things and starts again on production. A wrong password changes nothing.
+4. While on it, the app takes one fixed place in Lahore in place of the phone's, once location is allowed (`REVIEW_PLACE` in `app/src/data/location.ts`): the reviewers are abroad, and checking in works within 150 m of a café. No push address is sent and no crash report names a person. The "Sample data" mark shows, because the review database says it is a test database (`app_start`).
+5. Signing out removes "review", clears the same things and starts again on production. So does deleting the account. When the phone becomes the counter of the invented café, the person is signed out but the app stays on the review database; turning counter mode off is then what goes back to production. A wrong password changes nothing.
 6. When the two values are missing the seven taps do nothing.
 
 In preview and development builds the same form signs in to the build's own database, when `sign_in_options().email` is true. That is how our tests sign in: with test accounts that may be owners, baristas and organisers there, never the team. The passwords are with the owner, never in the repo. The tap-through on the emulator is not touched by this: it runs on simulated services.
