@@ -5,7 +5,7 @@ appId: host.exp.Exponent
 - extendedWaitUntil:
     visible: "The phone's own"
     timeout: 60000
-- tapOn: 'Not started'
+- tapOn: 'Not verified'
 - tapOn: "The phone's own"
 - openLink: ${LINK_VIDEO}
 - extendedWaitUntil:

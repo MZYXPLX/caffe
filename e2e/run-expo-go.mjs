@@ -151,11 +151,33 @@ function linkTo(screen, params = {}) {
 }
 const LINKS = {
   LINK_PREVIEW: linkTo('preview'),
+  LINK_DATA: linkTo('preview', { part: 'data' }),
   LINK_CAMERA: linkTo('preview', { part: 'verification' }),
   LINK_VIDEO: linkTo('verify', { step: 'video' }),
 };
 /** From here on the screen may hold real cafés (D105): nothing that is on it is written down. */
 const quiet = (name) => name === 'real-data';
+
+/** After a quiet flow: which of these are on the screen, yes or no. None of them names a café. */
+function sayWhatIsKnown() {
+  const known = [
+    'sample-data-band',
+    'tab-bar',
+    'map-card',
+    'cafe-page',
+    'preview-data',
+    'home-sign-in',
+    'The screens read the simulated world',
+    'Try again',
+    'There was a problem running the requested project',
+  ];
+  try {
+    const tree = run(MAESTRO, ['--device', id, 'hierarchy', '--compact'], { timeout: 240_000 });
+    for (const one of known) console.log(`  ${tree.includes(one) ? 'yes' : 'no '}  ${one}`);
+  } catch {
+    console.log('The screen could not be read in time.');
+  }
+}
 
 let stuck = false;
 /** One flow with Maestro, its output without the link. */
@@ -178,7 +200,10 @@ async function flow(name) {
     console.log(hush(text.split('\n').slice(-25).join('\n')));
     // Whether the Mac or the app was the slow one.
     console.log(run('sh', ['-c', 'uptime; ps -Aceo %cpu,comm -r | head -8']));
-    if (quiet(name)) return false;
+    if (quiet(name)) {
+      sayWhatIsKnown();
+      return false;
+    }
     if (!published) simctl('io', id, 'screenshot', path.join(OUT, `go-failed-${name}.png`));
     let words = 'not to be read in time';
     try {

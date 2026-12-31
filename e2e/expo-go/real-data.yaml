@@ -3,16 +3,28 @@
 # One picture, of the sign-in screen, which names no café. Nothing else that is on the screen is written down.
 appId: host.exp.Exponent
 ---
-- openLink: ${LINK_PREVIEW}
-- scrollUntilVisible:
-    element: 'Real data'
-    centerElement: true
-    timeout: 60000
-- tapOn: 'Real data'
-# The app starts again.
+- openLink: ${LINK_DATA}
 - extendedWaitUntil:
-    visible: {id: sample-data-band}
-    timeout: 120000
+    visible: 'Real data'
+    timeout: 90000
+- waitForAnimationToEnd: {timeout: 5000}
+- tapOn: 'Real data'
+# The app starts again, which takes minutes on a busy Mac.
+- repeat:
+    times: 5
+    while: {notVisible: {id: sample-data-band}}
+    commands:
+      - extendedWaitUntil:
+          visible: {id: sample-data-band}
+          timeout: 75000
+          optional: true
+      - tapOn: {text: 'Try again', optional: true}
+- assertVisible: {id: sample-data-band}
+# Expo Go may open the page again that it was on.
+- runFlow:
+    when: {visible: {id: preview-data}}
+    commands:
+      - tapOn: 'Back'
 - extendedWaitUntil:
     visible: {id: tab-bar}
     timeout: 60000
