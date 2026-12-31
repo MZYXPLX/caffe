@@ -15,19 +15,22 @@ import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
 import { fadedAtTop } from '../map/streets/fade';
 import { sheetMap } from '../map/streets/sheetMap';
 import type { StreetScene } from '../map/streets/types';
-import { CommunityMark, Icon, PressableScale, Text } from '../ui';
+import { CommunityMark, Icon, PressableScale, Text, useWholeParts } from '../ui';
 
 /** The street of board 3.11, where the café in focus stands. */
 const STREET = { width: 390, ground: { x: 147, y: 242 } };
 const ICON = 96;
 const DOOR = { side: 41, top: -40, size: 1 };
 
+/** On the wallet it stands under a title. */
+const WALLET = { height: 300, ground: 140, zoom: 1.5, words: 226, top: 0.13, door: DOOR };
+
 /**
  * The boards draw the scene 390 wide: how tall it is, where the café stands, how much larger than on the
  * map, where the words may begin, and how strong the street is at the top. `here` has the name alone, `first`
  * is the first day's (7.2). `door`: from where the café stands to the bubble at its door, and how large that is.
- * The two short ones are for a short phone, where the buttons under them have to show without scrolling: less
- * street over the café, and the café a little smaller.
+ * The short ones are for a short phone, where what stands under them has to show without scrolling: less street
+ * over the café, and the café a little smaller.
  */
 const SCENES = {
   here: { height: 316, ground: 168, zoom: 1.5, words: 242, top: 0.4, door: DOOR },
@@ -40,8 +43,10 @@ const SCENES = {
     top: 1,
     door: { side: 49, top: -42, size: 1.16 },
   },
-  // The first of the wallet (10.1): it stands under a title, and rows follow it.
-  wallet: { height: 300, ground: 140, zoom: 1.5, words: 226, top: 0.13, door: DOOR },
+  // The first of the wallet (10.1): rows follow it.
+  wallet: WALLET,
+  // With no card yet (10.2): how a card works stands under it, and the button.
+  empty: WALLET,
   hereShort: {
     height: 232,
     ground: 116,
@@ -50,6 +55,7 @@ const SCENES = {
     top: 0.4,
     door: { side: 36, top: -35, size: 0.9 },
   },
+  emptyShort: { height: 212, ground: 96, zoom: 1.3, words: 156, top: 0.13, door: DOOR },
   firstShort: {
     height: 252,
     ground: 132,
@@ -60,7 +66,7 @@ const SCENES = {
   },
 } as const;
 type Drawn = keyof typeof SCENES;
-export type SceneSize = 'here' | 'out' | 'first' | 'wallet';
+export type SceneSize = 'here' | 'out' | 'first' | 'wallet' | 'empty';
 
 /** A screen this tall has room for the boards' scenes with the buttons under them. */
 const ROOM = 720;
@@ -270,7 +276,8 @@ export function HomeScene({
 
 /** The small line under a scene's title; `pink` is said first, in the colour of rewards. */
 export function SceneLine({ parts, pink }: { parts: (string | null)[]; pink?: string }) {
-  const rest = parts.filter(Boolean).join(' · ');
+  const whole = useWholeParts('small');
+  const rest = whole(parts.filter(Boolean).join(' · '));
   return (
     <Text variant="small" tabular style={styles.centre} testID="home-scene-line">
       {pink ? (

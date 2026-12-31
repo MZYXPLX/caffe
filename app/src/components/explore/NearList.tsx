@@ -26,7 +26,6 @@ import type { NearEvent, NearHangout, NearLine } from '../../data';
 import { haptics } from '../../lib/haptics';
 import { FRONT_HIGHEST_LARGE, FRONT_OVER_SHEET } from '../../lib/map/scroll';
 import { fadeTo, springConfig, stretch } from '../../lib/motion';
-import { useShortPhone } from '../../lib/useShortPhone';
 import {
   nearEventAt,
   nearHangoutAt,
@@ -48,6 +47,7 @@ import {
 } from '../../theme';
 import { FLICK_SPEED, rubberBand, SHEET_GO_ON } from '../../theme/motion';
 import { ErrorLine } from '../ErrorLine';
+import { useLittleRoom } from '../FootLine';
 import { PersonCircle } from '../friends/parts';
 import { Body, Button, CommunityMark, Icon, PressableScale, Text } from '../ui';
 import { useLargeText } from '../ui/textScale';
@@ -149,8 +149,7 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
   const scrolls = isWhole && natural > most.whole;
   // Where there is this little room the rows can end right where the foot begins: a line over it then says
   // that they go on under it.
-  const short = useShortPhone();
-  const goesOn = (short || large) && (isWhole ? scrolls : travel > 0);
+  const goesOn = useLittleRoom() && (isWhole ? scrolls : travel > 0);
 
   /** 0 at its peek, less than that further up, and more on its way out. */
   const y = useSharedValue(reduceMotion ? 0 : away);

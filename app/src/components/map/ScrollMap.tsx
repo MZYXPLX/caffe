@@ -74,6 +74,7 @@ import {
   MARK,
   MARKS_ABOVE,
   marksAt,
+  marksCeiling,
   markStrength,
   namedAmount,
   passesButtons,
@@ -83,6 +84,7 @@ import {
 import { easing, fadeTo, springConfig, timeTo } from '../../lib/motion';
 import { borderWidth, colors, explore, mixColor, radii, space, type ColorToken } from '../../theme';
 import { duration, moments } from '../../theme/motion';
+import { ROOMY_HEIGHT } from '../counter/PinnedActions';
 import { CommunityMark, Icon, Text } from '../ui';
 import {
   cafeIconHeight,
@@ -909,6 +911,10 @@ const Row = memo(function Row({
     [measured, row],
   );
   const hasButtons = buttons >= 0;
+  const { fontScale, height: phone } = useWindowDimensions();
+  const { left: marksLeft, rowWidth: marksWide } = marksPlace(row, x, width);
+  const ceiling =
+    phone < ROOMY_HEIGHT ? marksCeiling(marksLeft + marksWide, width, banner, buttons) : banner;
   const aside = asideShift(labelLeft(x, label.width, width), label.width, width, EDGE);
   const beside = useMemo(
     () => besideShift(row, x, width, label, hasButtons),
@@ -920,7 +926,6 @@ const Row = memo(function Row({
     const ground = rowGround(front.value, slot.value, pos.value);
     return { transform: [{ translateX: aside * asideAmount(ground - LABEL_TOP, tall, buttons) }] };
   });
-  const { fontScale } = useWindowDimensions();
   const { people } = row;
   const bubbles = useMemo(() => {
     if (!people) return null;
@@ -937,7 +942,7 @@ const Row = memo(function Row({
   const markLayer = useAnimatedStyle(() => {
     const ground = rowGround(front.value, slot.value, pos.value);
     const side = rowGround(marksFront.value, slot.value, pos.value);
-    const { fall } = marksMove(ground, side, banner, level);
+    const { fall } = marksMove(ground, side, ceiling, level);
     return {
       opacity:
         markStrength(ground, slot.value, pos.value, height, tonight) *
@@ -950,7 +955,7 @@ const Row = memo(function Row({
   const markRow = useAnimatedStyle(() => {
     const ground = rowGround(front.value, slot.value, pos.value);
     const side = rowGround(marksFront.value, slot.value, pos.value);
-    const { across, fall } = marksMove(ground, side, banner, level);
+    const { across, fall } = marksMove(ground, side, ceiling, level);
     if (fall === 0) return { transform: STILL };
     return { transform: [{ translateX: across * beside.dx }, { translateY: fall }] };
   });
@@ -958,7 +963,7 @@ const Row = memo(function Row({
   const stem = useAnimatedStyle(() => {
     const ground = rowGround(front.value, slot.value, pos.value);
     const side = rowGround(marksFront.value, slot.value, pos.value);
-    const { down } = marksMove(ground, side, banner, level);
+    const { down } = marksMove(ground, side, ceiling, level);
     if (down === 0) return { opacity: 1, transform: STEM_WHOLE };
     return {
       opacity: down < STEM ? 1 : 0,

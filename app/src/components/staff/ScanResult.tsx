@@ -24,7 +24,18 @@ import { ROOMY_HEIGHT } from '../counter/PinnedActions';
 import { useCounterBack } from '../counter/useCounterBack';
 import { PHONE_CODES } from '../../lib/phoneCodes';
 import { ErrorLine } from '../ErrorLine';
-import { Body, Button, Card, Heading, Icon, PunchCups, Sparkle, Stepper, Text } from '../ui';
+import {
+  Body,
+  Button,
+  Card,
+  Heading,
+  Icon,
+  PartsText,
+  PunchCups,
+  Sparkle,
+  Stepper,
+  Text,
+} from '../ui';
 import { FadeIn, NoteBox, StaffPage, type StaffScreen } from './StaffFrame';
 
 /** Why the barista stays on this screen after Add, and the café's limit if that was why. */
@@ -231,9 +242,15 @@ export function ScanResult({
           </View>
         </View>
         <PunchCups {...cups} total={card.slots} tile={32} next={false} />
-        <Text weight="semibold" color="pink" tabular testID="scan-card-line">
+        <PartsText
+          weight="semibold"
+          color="pink"
+          tabular
+          testID="scan-card-line"
+          beside={2 * space[4]}
+        >
           {cardLine(card)}
-        </Text>
+        </PartsText>
       </Card>
 
       {earlier && !used ? (

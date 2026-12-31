@@ -2,7 +2,7 @@
 // show (18.6) and a read that failed (18.9). What shows while something loads is each screen's own
 // outline: components/outlines (18.7, 18.8).
 import { useRouter, type Href } from 'expo-router';
-import { CircleAlert, WifiOff, type LucideIcon } from 'lucide-react-native';
+import { CircleAlert, TriangleAlert, WifiOff, type LucideIcon } from 'lucide-react-native';
 import { useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -201,7 +201,7 @@ export function ReadFailed({
     >
       <View style={styles.words} accessibilityLiveRegion="polite">
         <View style={styles.tile}>
-          <Icon icon={offline ? WifiOff : CircleAlert} size="tile" />
+          <Icon icon={offline ? WifiOff : TriangleAlert} size="tile" />
         </View>
         <Heading level="cafeName" style={styles.centred}>
           {offline ? 'You are offline' : 'This did not load'}

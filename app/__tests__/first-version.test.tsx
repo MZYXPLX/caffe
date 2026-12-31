@@ -1,6 +1,6 @@
 // A3, B3 and D1, opened for the launch (D119, D130): what the store version shows. Everything that works
 // from end to end is open, and no link, typed route or tap opens a screen it leaves out, each of which has
-// its reason in HIDDEN_SCREENS.
+// its reason in storeBuild.js.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
@@ -10,6 +10,7 @@ import { join } from 'path';
 import { Text } from 'react-native';
 
 import TabsLayout from '../src/app/(tabs)/_layout';
+import NotFound from '../src/app/+not-found';
 import Hangouts from '../src/app/(tabs)/hangouts';
 import Home from '../src/app/(tabs)/home';
 import Wallet from '../src/app/(tabs)/wallet';
@@ -22,10 +23,10 @@ import { getAppEnv } from '../src/lib/appEnv';
 import {
   firstVersionOn,
   forgetFirstVersionForTests,
-  HIDDEN_SCREENS,
   inFirstVersion,
   setFirstVersion,
 } from '../src/lib/firstVersion';
+import { isLeftOut } from '../storeBuild';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn(() => 'dev') }));
@@ -269,14 +270,9 @@ describe('routes', () => {
     ]);
   });
 
-  it('says why for each one it leaves out', () => {
-    // A tab's pages go with the tab.
-    const named = HIDDEN.map((route) => route.replace(/^\(tabs\)\/(\w+)\/.+/, '$1'));
-    for (const route of [...named, 'preview', 'gallery']) {
-      expect([route, HIDDEN_SCREENS[route]]).toEqual([route, expect.stringMatching(/\w+ .+\.$/)]);
-    }
-    const open = OPEN.filter((route) => !['preview', 'gallery'].includes(route));
-    expect(Object.keys(HIDDEN_SCREENS).filter((route) => open.includes(route))).toEqual([]);
+  it('is without them in the stores: the same ones, and what only we use (storeBuild.js)', () => {
+    const gone = ROUTES.filter((route) => isLeftOut(`src/app/${route}.tsx`));
+    expect(gone.sort()).toEqual([...HIDDEN, 'gallery', 'preview'].sort());
   });
 
   it.each(OPEN)('opens %s', async (route) => {
@@ -290,6 +286,24 @@ describe('routes', () => {
     expect(screen.getByText('Screen (tabs)/explore/index')).toBeOnTheScreen();
     expect(screen.queryByText(`Screen ${route}`)).toBeNull();
   });
+
+  // The app in the stores: the files are not there, so nothing answers to the address.
+  it.each([...HIDDEN, 'preview', 'gallery'])(
+    'goes to Explore where %s is not there',
+    async (route) => {
+      env.mockReturnValue('prod');
+      const warned = jest.spyOn(console, 'warn');
+      const kept = Object.entries(stubApp).filter(([name]) => !isLeftOut(`src/app/${name}.tsx`));
+      const view = await renderRouter(
+        { ...Object.fromEntries(kept), '+not-found': NotFound },
+        { initialUrl: urlOf(route) },
+      );
+      await waitFor(() => expect(view.getPathname()).toBe('/explore'));
+      expect(screen.getByText('Screen (tabs)/explore/index')).toBeOnTheScreen();
+      // No navigator asks for a screen that is not there.
+      expect(warned).not.toHaveBeenCalled();
+    },
+  );
 
   it('opens them as before with the switch off', async () => {
     setFirstVersion(false);

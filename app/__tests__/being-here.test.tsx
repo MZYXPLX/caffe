@@ -3,7 +3,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import ExploreScreen from '../src/app/(tabs)/explore';
 import CafeScreen from '../src/app/(tabs)/explore/cafe/[id]';
@@ -364,6 +364,47 @@ describe('with the largest text', () => {
     expect(sheet().getAllByTestId('ask-add-friend')).toHaveLength(1);
     expect(sheet().getByTestId('allow-friends')).toBeOnTheScreen();
     expect(sheet().getByTestId('allow-not-now')).toBeOnTheScreen();
+  });
+});
+
+describe('on a low phone', () => {
+  const drawn = { ...mockPhone };
+  afterEach(() => {
+    Object.assign(mockPhone, drawn);
+  });
+  const lay = async (testID: string, height: number) => {
+    await fireEvent(screen.getByTestId(testID, { includeHiddenElements: true }), 'layout', {
+      nativeEvent: { layout: { width: 288, height } },
+    });
+    await settle();
+  };
+  const top = () => screen.getByTestId('explore-top', { includeHiddenElements: true });
+  /** The words of the question need 260, its two answers 120. */
+  const ask = async () => {
+    await board('9.5 You just checked in, no friends yet');
+    await fireEvent(screen.getByTestId('cafe-sheet-details'), 'contentSizeChange', 288, 260);
+    await lay('cafe-sheet-foot', 120);
+    await lay('map-area', 350);
+  };
+
+  it('has the question in view over its two answers, and the map as it was once the sheet is away (9.5)', async () => {
+    Object.assign(mockPhone, { width: 360, height: 640 });
+    await ask();
+    expect(top()).toHaveStyle({ display: 'none' });
+    await lay('map-area', 530);
+    const most = StyleSheet.flatten(screen.getByTestId('cafe-sheet').props.style).maxHeight;
+    expect(most).toBeGreaterThanOrEqual(260 + 120);
+    // The café's own sheet keeps that room (8.26): nothing moves between the two.
+    await tap('allow-not-now');
+    expect(top()).toHaveStyle({ display: 'none' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to the map' }));
+    await settle();
+    expect(top()).toHaveStyle({ display: 'flex' });
+  });
+
+  it('leaves the usual phone as it is', async () => {
+    await ask();
+    expect(top()).toHaveStyle({ display: 'flex' });
   });
 });
 

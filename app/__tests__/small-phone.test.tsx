@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react-native';
 
 import TypeLinkCode from '../src/app/l/index';
 import { BOX_CLOSE, fitBox, WHOLE, type BoxPart } from '../src/lib/map/boxFit';
-import { MARKS_ABOVE, marksAt, STEM } from '../src/lib/map/scroll';
+import { BUTTONS_TALL, MARKS_ABOVE, marksAt, marksCeiling, STEM } from '../src/lib/map/scroll';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), canGoBack: () => true }) }));
 jest.mock(
@@ -86,4 +86,18 @@ describe('the code of a one-time link (6.8)', () => {
     await render(<TypeLinkCode />);
     expect(screen.getByLabelText('Code').props.autoFocus).toBe(up);
   });
+});
+
+it("keeps a community's mark clear of the buttons over it (8.16)", () => {
+  // The search button from 36 to 84 px down, and a mark whose top would stand at 71.
+  const end = 36 + BUTTONS_TALL;
+  const ground = MARKS_ABOVE + end - 5;
+  const under = marksCeiling(292, 360, 0, 36);
+  const { down, across } = marksAt(ground, ground, under);
+  expect(across).toBe(0);
+  expect(down).toBeLessThan(STEM);
+  expect(ground - MARKS_ABOVE + down).toBeGreaterThanOrEqual(end + 4);
+  // Further left, and with no buttons, nothing is over it but the map's edge or "Location is off".
+  expect(marksCeiling(200, 360, 60, 36)).toBe(60);
+  expect(marksCeiling(292, 360, 0, -1)).toBe(0);
 });

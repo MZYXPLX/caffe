@@ -3,7 +3,7 @@
 // and only while no shift is open: a barista is never cut off with a customer in front of them.
 import Constants from 'expo-constants';
 import { usePathname, useRouter, type Href } from 'expo-router';
-import { Download } from 'lucide-react-native';
+import { RotateCw } from 'lucide-react-native';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { getAppEnv } from '../../lib/appEnv';
@@ -30,6 +30,7 @@ export function UpdateNeeded({ onPreview }: { onPreview?: () => void }) {
     <FormScreen
       testID="update-needed"
       street
+      fill
       footer={
         <>
           <Button
@@ -43,7 +44,7 @@ export function UpdateNeeded({ onPreview }: { onPreview?: () => void }) {
     >
       <View style={styles.words}>
         <View style={styles.tile}>
-          <Icon icon={Download} size="tile" />
+          <Icon icon={RotateCw} size="tile" />
         </View>
         <Heading level="cafeName" style={styles.centred}>
           Update Commotion to carry on

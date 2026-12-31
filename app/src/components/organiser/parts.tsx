@@ -42,6 +42,7 @@ import {
 } from '../../theme';
 import { AboveKeyboard } from '../AboveKeyboard';
 import { AskSheet, ScreenTop } from '../communities/parts';
+import { useFootLine } from '../FootLine';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
 import { useSwipeStep } from '../SwipeBack';
@@ -87,12 +88,14 @@ export function OrganiserScreen({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const pad = { paddingHorizontal: screenGutter(width) };
+  const { measure, line } = useFootLine();
   const body = <View style={[styles.body, pad]}>{children}</View>;
   return (
     <AboveKeyboard style={styles.screen} testID={testID}>
       {scroll ? (
         <ScreenScroll
           ref={scrollRef}
+          {...measure}
           contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
           keyboardShouldPersistTaps="handled"
         >
@@ -109,6 +112,7 @@ export function OrganiserScreen({
       )}
       {bottom ? (
         <View style={[styles.bottom, pad, { paddingBottom: insets.bottom + space[4] }]}>
+          {line}
           {bottom}
         </View>
       ) : null}

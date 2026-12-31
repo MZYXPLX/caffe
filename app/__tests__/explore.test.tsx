@@ -1001,12 +1001,12 @@ describe('a small phone, 360 by 640', () => {
   it('leaves the top of a usual phone where it is: there the details scroll under a thin line', async () => {
     mockWindow = { ...mockWindow, fontScale: 2 };
     await renderExplore('8.1 Café sheet, open');
-    expect(screen.getByTestId('cafe-sheet-foot')).not.toHaveStyle({ borderTopWidth: 1 });
+    expect(screen.getByTestId('cafe-sheet-details')).not.toHaveStyle({ borderBottomWidth: 1 });
     await words(400);
     await laid('cafe-sheet-details', 288, 250);
     await laid('cafe-sheet-foot', 320, 66);
     expect(top()).toHaveStyle({ display: 'flex' });
-    expect(screen.getByTestId('cafe-sheet-foot')).toHaveStyle({ borderTopWidth: 1 });
+    expect(screen.getByTestId('cafe-sheet-details')).toHaveStyle({ borderBottomWidth: 1 });
   });
 
   it("shows a bar at the side of an event's box while there is more of it", async () => {

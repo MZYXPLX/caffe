@@ -289,8 +289,9 @@ function useServerAuth(client: TypedSupabaseClient | null): AuthContextValue {
       await client.auth.signOut({ scope: 'local' }).finally(forgetStoredSession);
       setState({ client, session: null, checked: true });
     }
-    // The end of a hidden test login: the app goes back to production.
-    if (onReviewServer()) await startAgainOn('production');
+    // The end of a hidden test login: the app goes back to production. Not when this phone has just become
+    // a counter there: it goes back once that is turned off (counterMode).
+    if (onReviewServer() && !(await getCounterConfig())) await startAgainOn('production');
   }, [client]);
 
   const signOut = useCallback(async () => {

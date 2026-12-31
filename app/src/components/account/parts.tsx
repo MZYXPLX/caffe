@@ -108,17 +108,18 @@ export function useTeamMessage(): { message: (() => void) | null; toast: ReactNo
   const { width } = useWindowDimensions();
   return {
     message: getAppEnv() === 'prod' ? null : () => setShown(true),
-    toast: shown ? (
-      <View
-        pointerEvents="none"
-        style={[
-          styles.toast,
-          { bottom: insets.bottom + space[4], paddingHorizontal: screenGutter(width) },
-        ]}
-      >
-        <Toast message={SIMULATED_MESSAGE} icon={MessageCircle} onDone={() => setShown(false)} />
-      </View>
-    ) : null,
+    toast:
+      getAppEnv() !== 'prod' && shown ? (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.toast,
+            { bottom: insets.bottom + space[4], paddingHorizontal: screenGutter(width) },
+          ]}
+        >
+          <Toast message={SIMULATED_MESSAGE} icon={MessageCircle} onDone={() => setShown(false)} />
+        </View>
+      ) : null,
   };
 }
 

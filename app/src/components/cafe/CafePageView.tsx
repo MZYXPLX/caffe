@@ -19,7 +19,6 @@ import {
 } from '../../lib/cafe';
 import { atTheDoor, type AtCafe } from '../../lib/beingHere';
 import { useReduceMotion } from '../../lib/useReduceMotion';
-import { useShortPhone } from '../../lib/useShortPhone';
 import {
   borderWidth,
   cafePage as size,
@@ -33,6 +32,7 @@ import {
 import { ScreenScroll } from '../ScreenScroll';
 import { Button, Heading, Icon, PressableScale, Text, useLargeText } from '../ui';
 import type { BeingHere } from '../checkIn/useBeingHere';
+import { ROOMY_HEIGHT } from '../counter/PinnedActions';
 import { HereLine } from './BeingHere';
 import { CafeHero, cafeHeroHeight } from './CafeHero';
 import { ReviewBlock } from './ReviewBlock';
@@ -88,11 +88,10 @@ export function CafePageView({
   saved?: ReactNode;
 } & CafePageActions) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const large = useLargeText();
   // All that stands still at the foot would leave a strip of the page: only the two buttons stay there.
-  const short = useShortPhone();
-  const crowded = large && short;
+  const crowded = large && height < ROOMY_HEIGHT;
   const gutter = screenGutter(width);
   const { cafe, clock, position, details } = page;
   const near = at.mine !== null || isHere(position, cafe);
