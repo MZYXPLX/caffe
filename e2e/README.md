@@ -121,7 +121,8 @@ The finger is `device/Finger.java`, which the phone runs itself: `adb shell inpu
 | `maestro.txt` | Every step. Look for `FAILED` or `Exception`. |
 | `screen.txt` | The text and `testID`s on screen at the end. Read this before the picture. |
 | `screen.png` | The picture. |
-| `logcat.txt` | JavaScript errors and native crashes. |
+| `logcat.txt` | The phone's whole log since the flow began, with times. The app's own lines say `ReactNativeJS`, a crash `AndroidRuntime` or `DEBUG`. |
+| `windows.txt` | Which windows the phone had, and whether the app's was drawn. |
 | `maestro.log` | Maestro's own log, with the time of every step. `maestro.txt` has no times: a flow that ran into its 10 minutes looks there as if it had hung at its last step. |
 | `silent/` | Only after a flow went silent: `verdict.txt` first (next section). |
 
