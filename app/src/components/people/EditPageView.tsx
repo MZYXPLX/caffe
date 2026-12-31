@@ -246,7 +246,7 @@ function ProfilePicture({
         }
         style={styles.tilted}
       >
-        <Polaroid width={PICTURE} dark={!picture}>
+        <Polaroid turned width={PICTURE} dark={!picture}>
           {picture ? <FramePhoto photo={picture} small /> : null}
         </Polaroid>
       </View>

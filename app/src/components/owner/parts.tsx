@@ -21,6 +21,7 @@ import {
   typeScale,
 } from '../../theme';
 import { AboveKeyboard } from '../AboveKeyboard';
+import { useFootLine } from '../FootLine';
 import { signInHref } from '../SignInGate';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
@@ -113,9 +114,11 @@ export function OwnerPage({ street = true, top, children, action, testID }: Owne
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const pad = { paddingHorizontal: screenGutter(width) };
+  const { measure, line } = useFootLine();
   return (
     <AboveKeyboard style={styles.screen} testID={testID}>
       <ScreenScroll
+        {...measure}
         contentContainerStyle={[
           styles.content,
           { paddingTop: insets.top, paddingBottom: action ? space[6] : insets.bottom + space[8] },
@@ -128,6 +131,7 @@ export function OwnerPage({ street = true, top, children, action, testID }: Owne
       </ScreenScroll>
       {action ? (
         <View style={[styles.action, pad, { paddingBottom: insets.bottom + space[4] }]}>
+          {line}
           {action}
         </View>
       ) : null}

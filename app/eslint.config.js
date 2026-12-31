@@ -3,6 +3,8 @@ const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 const eslintPluginPrettierRecommended = require('eslint-plugin-prettier/recommended');
 
+const hiddenSharedValue = require('./eslint/hidden-shared-value');
+
 /** What reads the phone's own time zone. */
 const PHONE_TIME = [
   'getHours',
@@ -26,7 +28,9 @@ module.exports = defineConfig([
   {
     // The app's clock is Lahore's, on a phone in any time zone.
     files: ['src/**/*.{ts,tsx}'],
+    plugins: { commotion: { rules: { 'hidden-shared-value': hiddenSharedValue } } },
     rules: {
+      'commotion/hidden-shared-value': 'error',
       'no-restricted-properties': [
         'error',
         ...PHONE_TIME.map((property) => ({

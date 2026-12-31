@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { drawnSize } from '../../lib/androidTextSize';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget, typeScale } from '../../theme';
 import { AboveKeyboard } from '../AboveKeyboard';
+import { useFootLine } from '../FootLine';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
 import { Heading, Icon, Text } from '../ui';
@@ -98,6 +99,7 @@ export function PeopleScreen({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const pad = { paddingHorizontal: screenGutter(width) };
+  const { measure, line } = useFootLine();
   return (
     <AboveKeyboard
       style={styles.screen}
@@ -108,6 +110,7 @@ export function PeopleScreen({
       }}
     >
       <ScreenScroll
+        {...measure}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
@@ -121,6 +124,7 @@ export function PeopleScreen({
       </ScreenScroll>
       {bottom ? (
         <View style={[styles.foot, pad, { paddingBottom: insets.bottom + space[4] }]}>
+          {line}
           {bottom}
         </View>
       ) : null}

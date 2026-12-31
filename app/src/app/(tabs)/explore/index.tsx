@@ -65,7 +65,7 @@ import { atCafe, atTheDoor, type AtCafe, type DoorPeople } from '../../../lib/be
 import { distanceMetres, isRanked } from '../../../lib/cafe';
 import { cafeList } from '../../../lib/cafeList';
 import { hangoutPath, START_PATH } from '../../../lib/hangouts';
-import { openHangoutPath, startAt, useStarting } from '../../../lib/startingHangout';
+import { openHangoutPath, startAt } from '../../../lib/startingHangout';
 import { haptics } from '../../../lib/haptics';
 import { goWayBack, takeAskedCafe, useAskedCafe, useWayBack } from '../../../lib/openCafeOnMap';
 import { setRewardReady } from '../../../lib/rewardDot';
@@ -251,9 +251,9 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const largeText = useLargeText();
   const tightText = useTightText();
   const [view, setView] = useState<{ width: number; height: number } | null>(null);
-  // How tall the map is under what stands over it, and how tall the start of a hangout is (21.27).
+  // How tall the map is under what stands over it, and how tall a sheet that is all in view is (9.5, 21.27).
   const [usualHeight, setUsualHeight] = useState<number | null>(null);
-  const [startHeight, setStartHeight] = useState(0);
+  const [wholeHeight, setWholeHeight] = useState(0);
   // The card's height for each kind of card, kept at the tallest seen: cafés' cards differ by a
   // line, and the front row standing on a changing height would jump during a flick.
   // How tall a café's card usually is, until it is measured: the map does not move as it comes.
@@ -311,17 +311,15 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   // The sheet is about 40% of the screen; large text grows it, up to most of the map.
   const sheetMax = view ? Math.round(view.height * size.sheetMaxShare) : window.height;
   const sheetPeek = Math.min(Math.round(window.height * sheet.peekFraction), sheetMax);
-  // Everything on the start of a hangout is in view (21.27, 21.45). Where that would cover the café, on a short
-  // phone and with large text, what stands over the map makes room for it.
+  // Everything on the start of a hangout is in view (21.27, 21.45), and the question of a check-in on a low phone
+  // (9.5). Where that would cover the café, what stands over the map makes room for it.
   // Preview only: open once the sheet it stands on is up.
   const isUp = view !== null && data !== null;
   useEffect(() => {
     if (state === 'starting' && isUp) startAt(asked ?? PREVIEW_CAFE);
   }, [state, isUp, asked]);
-  const startAsked = useStarting(picked?.id ?? '') !== null;
-  const starting = startAsked && !mine?.hangout;
-  const alone = starting && usualHeight !== null && startHeight > clearHeight(usualHeight);
-  const startMax = view ? view.height - size.sheetGap - sheet.fullTopGap : window.height;
+  const alone = sheetUp && usualHeight !== null && wholeHeight > clearHeight(usualHeight);
+  const wholeMax = view ? view.height - size.sheetGap - sheet.fullTopGap : window.height;
   const card =
     data && !sheetUp && !listUp
       ? cardFor(data, filters, shownList, focus, today, follow, (id) => atCafe(id, mine, friends))
@@ -656,8 +654,8 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             justSaidYes={state === 'seen'}
             peekHeight={sheetPeek}
             maxHeight={sheetMax}
-            startMaxHeight={startMax}
-            onStartHeight={setStartHeight}
+            wholeMaxHeight={wholeMax}
+            onWholeHeight={setWholeHeight}
             mapHeight={view.height}
             rise={selection?.rise ?? 'peek'}
             speed={selection?.speed}

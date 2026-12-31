@@ -27,6 +27,7 @@ import { colors, screenGutter, space, tapTarget } from '../../theme';
 import { CafeOnGround } from '../cafe/CafeHero';
 import { ErrorLine } from '../ErrorLine';
 import { LotStreets } from '../explore/EmptyLot';
+import { ROOMY_HEIGHT } from '../counter/PinnedActions';
 import { ScreenScroll } from '../ScreenScroll';
 import { Button, Heading, Icon, PressableScale, Text } from '../ui';
 import { rewardState } from './rows';
@@ -38,6 +39,8 @@ const UNDER = 340;
 const LEAST = 210;
 /** And the line that says why there is no code now. */
 const WHY = 56;
+/** At a chain, the line that says where else it works: on a low phone the street makes room for it too. */
+const WHERE = 28;
 
 /** Where the café stands on this screen, and where the words begin. */
 export function rewardStreet(width: number, height: number, more = 0) {
@@ -73,7 +76,7 @@ export function RewardPage({
   title: string;
   children: ReactNode;
   footer: ReactNode;
-  /** How much taller than usual the foot is. */
+  /** How much more than usual there is under the street. */
   more?: number;
   onClose: () => void;
 }) {
@@ -157,6 +160,7 @@ export function RewardReady({
   const directions = useWalkingDirections();
   const ends = new Date(reward.expiresAt);
   const anywhere = worksAt(brand);
+  const low = useWindowDimensions().height < ROOMY_HEIGHT;
   // The hours are only what is listed. Somebody who is there can be served.
   const closed = card.open === false && !card.here;
   const label = getLabel(reward.item);
@@ -182,7 +186,7 @@ export function RewardReady({
       title={rewardHeading(reward.item, brand)}
       onClose={onClose}
       // Not while it is only being checked: the café would move when the answer comes.
-      more={(saved ? offline : closed) ? WHY : 0}
+      more={((saved ? offline : closed) ? WHY : 0) + (anywhere && low ? WHERE : 0)}
       footer={
         <>
           {directions.failed ? <ErrorLine text={DIRECTIONS_ERROR} testID="route-error" /> : null}

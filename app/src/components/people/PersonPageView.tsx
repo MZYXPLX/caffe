@@ -168,7 +168,7 @@ function BigPrint({ picture, initials }: { picture: OpenPage['picture']; initial
         }
         style={[styles.tilted, { left: Math.round(screen / 15) }]}
       >
-        <Polaroid width={width} dark={!picture}>
+        <Polaroid turned width={width} dark={!picture}>
           {picture ? (
             <FramePhoto photo={picture} words="Profile picture" />
           ) : (

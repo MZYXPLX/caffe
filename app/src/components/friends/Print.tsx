@@ -10,23 +10,31 @@ import {
 } from 'react-native';
 
 import type { FriendTag } from '../../data';
-import { colors, paperShadow, space, typeScale } from '../../theme';
+import { colors, space, typeScale } from '../../theme';
 import { Picture, Text } from '../ui';
+import { SmoothEdges } from '../ui/SmoothEdges';
 
 /** The paper has a set size, so what is written on it grows only so far. */
 export const ON_PAPER = 1.5;
 
 export function Print({
   turn,
+  place,
   style,
   children,
 }: {
   /** How far it is turned, such as "-2deg". */
   turn: `${number}deg`;
+  /** Where it lies. */
+  place?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
 }) {
-  return <View style={[styles.paper, { transform: [{ rotate: turn }] }, style]}>{children}</View>;
+  return (
+    <SmoothEdges style={[{ transform: [{ rotate: turn }] }, place]}>
+      <View style={[styles.paper, style]}>{children}</View>
+    </SmoothEdges>
+  );
 }
 
 export const PHOTO_PRINT = { width: 172, height: 212 } as const;
@@ -78,7 +86,7 @@ export function PhotoPrint({
 }
 
 const styles = StyleSheet.create({
-  paper: { backgroundColor: colors.text, boxShadow: paperShadow },
+  paper: { flexGrow: 1, backgroundColor: colors.text },
   photoPrint: { ...PHOTO_PRINT, padding: space[3] },
   photo: {
     width: PHOTO,
