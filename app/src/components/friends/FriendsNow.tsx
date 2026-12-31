@@ -10,10 +10,10 @@ import { FRIENDS_PATH, namesText } from '../../lib/friends';
 import { haptics } from '../../lib/haptics';
 import { space } from '../../theme';
 import { breakAtHyphen, useFittedTitle } from '../people/fitWords';
-import { firstNameOf, MessageScreen, PeopleTop, useTightScreen } from '../people/parts';
+import { firstNameOf, MessageScreen, PeopleTop, useLowScreen } from '../people/parts';
 import { Arrive, Button, Heading, Text } from '../ui';
 import { ownFace } from './parts';
-import { PHOTO_PRINT, PhotoPrint } from './Print';
+import { LOW_PRINT, PHOTO_PRINT, PhotoPrint } from './Print';
 
 export function FriendsNow({
   friends,
@@ -34,8 +34,10 @@ export function FriendsNow({
   const names = namesText(friends.map((f) => f.name));
   const title = one ? `${names} is your friend now` : `${names} are your friends now`;
   const { words, look } = useFittedTitle(one ? `${names} is\nyour friend now` : title, 'headline');
-  // The button under it shows from the start.
-  const tight = useTightScreen();
+  // Smaller and closer there: the buttons under it show from the start.
+  const low = useLowScreen();
+  const print = low ? LOW_PRINT : PHOTO_PRINT;
+  const across = print.width - OVERLAP;
   const line = one
     ? `When ${names} checks in at a café and lets friends see it, ${names} shows on your map.`
     : 'When they check in at a café and let friends see it, they show on your map.';
@@ -74,25 +76,31 @@ export function FriendsNow({
       }
     >
       <View
-        style={[styles.pair, tight ? styles.pairTight : null]}
+        style={[
+          styles.pair,
+          { width: print.width + across, height: print.height + DOWN },
+          low ? styles.pairLow : null,
+        ]}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
+        testID="friend-prints"
       >
         <Arrive style={styles.mine}>
           <PhotoPrint
             turn="-6deg"
             covered={COVERED}
+            low={low}
             person={{
               name: me ? firstNameOf(me.name) : 'You',
               ...ownFace(me),
             }}
           />
         </Arrive>
-        <Arrive order={1} style={styles.theirs} key={newest.id}>
-          <PhotoPrint turn="5deg" person={newest} />
+        <Arrive order={1} style={[styles.theirs, { left: across }]} key={newest.id}>
+          <PhotoPrint turn="5deg" low={low} person={newest} />
         </Arrive>
       </View>
-      <View style={[styles.words, tight ? styles.wordsTight : null]}>
+      <View style={[styles.words, low ? styles.wordsLow : null]}>
         <Heading
           level="headline"
           {...look}
@@ -109,23 +117,21 @@ export function FriendsNow({
   );
 }
 
-/** The board's own places: 38 and 182 across, 190 and 208 down. */
-const ACROSS = 144;
+/** The board's own places: 38 and 182 across, so 28 of the first print is covered, 190 and 208 down. */
+const OVERLAP = 28;
 const DOWN = 18;
 /** Of the first print, beside its name: what the second covers, and a little for how both lean. */
-const COVERED = PHOTO_PRINT.width - ACROSS + space[2];
+const COVERED = OVERLAP + space[2];
 const styles = StyleSheet.create({
   actions: { gap: space[1] },
   pair: {
-    width: PHOTO_PRINT.width + ACROSS,
-    height: PHOTO_PRINT.height + DOWN,
     marginVertical: space[6],
     alignSelf: 'center',
   },
-  pairTight: { marginTop: space[2], marginBottom: space[3] },
+  pairLow: { marginTop: space[2], marginBottom: space[3] },
   mine: { position: 'absolute', left: 0, top: 0 },
-  theirs: { position: 'absolute', left: ACROSS, top: DOWN },
+  theirs: { position: 'absolute', top: DOWN },
   words: { gap: 6, paddingTop: space[6], paddingBottom: space[8] },
-  wordsTight: { paddingTop: space[2], paddingBottom: space[4] },
+  wordsLow: { paddingTop: space[2], paddingBottom: space[4] },
   centred: { textAlign: 'center' },
 });
