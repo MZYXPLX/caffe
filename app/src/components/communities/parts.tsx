@@ -2,8 +2,9 @@
 // photo placeholders, the Report link and the sheet that asks one thing (12.10, 12.14).
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronLeft, Flag, Image as ImageIcon, Share as ShareIcon, X } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CommunityPhoto } from '../../data';
@@ -11,6 +12,7 @@ import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { AboveKeyboard } from '../AboveKeyboard';
 import { PageModal } from '../PageModal';
 import { SampleDataBandInModal, useSpaceAbove } from '../SampleDataFrame';
+import { useFieldInView } from '../ScreenScroll';
 import { ReadFailed } from '../states';
 import { Body, Button, Heading, Icon, PartsText, Picture, PressableScale, Text } from '../ui';
 
@@ -243,6 +245,9 @@ export function AskSheet({
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const spaceAbove = useSpaceAbove();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const y = useSharedValue(0);
+  useFieldInView(scroll, y);
   return (
     <PageModal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <AboveKeyboard inModal style={styles.dim}>
@@ -266,8 +271,11 @@ export function AskSheet({
         >
           {/* Scrolls when large text makes it taller than the screen. */}
           <ScrollView
+            ref={scroll}
             contentContainerStyle={styles.sheetContent}
             keyboardShouldPersistTaps="handled"
+            onScroll={({ nativeEvent }) => y.set(nativeEvent.contentOffset.y)}
+            scrollEventThrottle={16}
             bounces={false}
           >
             <View style={styles.handle} />

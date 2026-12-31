@@ -2,8 +2,6 @@ import type { LucideIcon } from 'lucide-react-native';
 import { X } from 'lucide-react-native';
 import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,8 +15,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fadeTo, springTo } from '../../lib/motion';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { AboveKeyboard } from '../AboveKeyboard';
 import { PinnedActions, useOverflow, useSaidInView } from '../counter/PinnedActions';
-import { useSpaceAbove } from '../SampleDataFrame';
 import { Icon, StaffBand, Text } from '../ui';
 import { focusRingStyle, useFocusRing } from '../ui/focus';
 
@@ -100,7 +98,6 @@ export function StaffPage({
   testID,
 }: StaffPageProps) {
   const insets = useSafeAreaInsets();
-  const spaceAbove = useSpaceAbove();
   const { width, height } = useWindowDimensions();
   // 1 is away, 0 is in place. Only the first drawing moves: a later change of the setting cannot
   // send a screen that is already being read away again.
@@ -134,11 +131,7 @@ export function StaffPage({
         />
       }
     >
-      <KeyboardAvoidingView
-        style={[styles.under, arrive === 'rise' ? styles.camera : null]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={spaceAbove}
-      >
+      <AboveKeyboard style={[styles.under, arrive === 'rise' ? styles.camera : null]}>
         <Animated.View style={[styles.screen, look]}>
           <ScrollView
             ref={scroll}
@@ -166,7 +159,7 @@ export function StaffPage({
             </PinnedActions>
           ) : null}
         </Animated.View>
-      </KeyboardAvoidingView>
+      </AboveKeyboard>
     </StaffFrame>
   );
 }

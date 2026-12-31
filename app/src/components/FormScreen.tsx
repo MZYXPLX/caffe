@@ -1,19 +1,12 @@
 import { ChevronLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, screenGutter, space, tapTarget } from '../theme';
+import { AboveKeyboard } from './AboveKeyboard';
 import { useFootLine } from './FootLine';
 import { BlockTop } from './map/BlockTop';
-import { useSpaceAbove } from './SampleDataFrame';
 import { ScreenScroll } from './ScreenScroll';
 import { Icon, Text } from './ui';
 
@@ -63,18 +56,12 @@ export function FormScreen({
   testID,
 }: FormScreenProps) {
   const insets = useSafeAreaInsets();
-  const spaceAbove = useSpaceAbove();
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
   const { measure, line } = useFootLine();
 
   return (
-    <KeyboardAvoidingView
-      testID={testID}
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={spaceAbove}
-    >
+    <AboveKeyboard testID={testID} style={styles.screen}>
       <ScreenScroll
         {...measure}
         headerHeight={headerHeight}
@@ -137,7 +124,7 @@ export function FormScreen({
           {footer}
         </View>
       ) : null}
-    </KeyboardAvoidingView>
+    </AboveKeyboard>
   );
 }
 

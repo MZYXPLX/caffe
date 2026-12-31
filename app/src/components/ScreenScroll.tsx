@@ -19,6 +19,7 @@ import {
   type ScrollView,
   type ScrollViewProps,
 } from 'react-native';
+import { KeyboardEvents } from 'react-native-keyboard-controller';
 import Animated, {
   interpolate,
   useAnimatedScrollHandler,
@@ -39,19 +40,20 @@ export type ScreenScrollProps = Omit<ScrollViewProps, 'style' | 'horizontal' | '
 };
 
 /**
- * An iPhone's keyboard opens over the lower half of a page (AboveKeyboard.tsx makes the page end above
- * it): the field being written in comes back into view. Android does this by itself.
+ * The keyboard opens over the lower half of a page (AboveKeyboard.tsx makes the page end above it):
+ * the field being written in comes back into view. Android moves it just into view by itself, right
+ * against the keyboard; this gives it its room.
  */
 export function useFieldInView(
   scroll: RefObject<ComponentRef<typeof ScrollView> | null>,
   y: SharedValue<number>,
 ) {
   useEffect(() => {
-    if (Platform.OS !== 'ios') return;
-    const open = Keyboard.addListener('keyboardDidShow', () => {
+    if (Platform.OS === 'web') return;
+    const bring = () => {
       const field = TextInput.State.currentlyFocusedInput();
       const page = scroll.current;
-      if (!field || !page) return;
+      if (!field || !page || !holds(page, field)) return;
       page.measureInWindow((_x, top, _w, height) =>
         field.measureInWindow((_fx, fieldTop, _fw, fieldHeight) => {
           const under = fieldTop + fieldHeight + space[4] - (top + height);
@@ -60,9 +62,32 @@ export function useFieldInView(
           if (down > 0) page.scrollTo({ y: y.value + down, animated: true });
         }),
       );
+    };
+    if (Platform.OS === 'ios') {
+      const open = Keyboard.addListener('keyboardDidShow', bring);
+      return () => open.remove();
+    }
+    // On Android the library says it, as Android says nothing in a Modal, and nothing when another
+    // field is tapped while the keyboard is open. The page has its last size a moment after.
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const open = KeyboardEvents.addListener('keyboardDidShow', () => {
+      clearTimeout(later);
+      later = setTimeout(bring, SETTLES_MS);
     });
-    return () => open.remove();
+    return () => {
+      clearTimeout(later);
+      open.remove();
+    };
   }, [scroll, y]);
+}
+
+/** Three frames: the last step of the keyboard has reached the page. */
+const SETTLES_MS = 50;
+
+/** Pages behind this one hear the keyboard too, and stay where they are. */
+function holds(page: object, field: object) {
+  const { contains } = page as { contains?: (other: object) => boolean };
+  return contains ? contains.call(page, field) : true;
 }
 
 /**
