@@ -20,11 +20,12 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Beside piece 5a,** which went to `main` first. Trying the join on a branch before that found five small conflicts early; the real join had none. Its new rule that dates are read in Lahore's time found three places here that read the phone's.
 - **The second look paid off again:** a helper who had not built it found that a name in a shared punch told a person that somebody had hidden them, that a lost answer at the counter could leave the barista not knowing whether a drink was counted, and that a phone with a wrong clock gave codes nobody could scan. All are closed. Still open: see `STATUS.md`, "Known and left".
 - **What the flows found in the app:** on a phone 640 high the line "Adds 2 punches" lay under the Add button, and the PIN pad covered the dots and the message about a wrong PIN.
+- **The last looks** ([#355](https://github.com/MZYXPLX/caffe/pull/355)): about 100 pictures beside their boards. They found one more fault in the app: coming back to "Location is off" with the location on could close the page that a notification had just opened.
 - **The preview page** opens one part by a link (`/preview?part=...`), so most flows take about half the time.
 - **Lost time:** the internet dropped twice and stopped every helper; nothing was lost.
 - **Test database:** `20270128100000` to `20270128160000`; counts the same before and after; the whole loop (first scan, a share on the way, the free drink) tried with two invented people, 24 of 24 steps, rolled back.
-- **Preview:** update group `adaf3552`, from `c1546c57`.
-- **Cost:** about 2,430,000 helper tokens (counter 286,000, cards 349,000, server 238,000, sharing 311,000, notifications and states 277,000, names 272,000, app review and its repairs 183,000, flows 233,000, card pictures 277,000, counter pictures not counted yet), as the tool counted them.
+- **Preview:** update group `ded7206d`, from `86598cf4`, with the last looks. Before it `adaf3552`, from `c1546c57`, right after the merge.
+- **Cost:** about 2,980,000 helper tokens (counter 286,000, cards 349,000, server 238,000, sharing 311,000, notifications and states 277,000, names 272,000, app review and its repairs 183,000, flows 233,000, card pictures 277,000, counter pictures 263,000, last card looks 292,000), as the tool counted them.
 - **Next:** piece 5b (tickets, the door, the ranking), then piece 7.
 
 ## 31 Dec 2026, PM 16 (piece 4: hangouts)
