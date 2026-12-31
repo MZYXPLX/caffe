@@ -290,11 +290,7 @@ describe('launch day, screen by screen', () => {
     expect(screen.getByText('Check in once to join')).toBeOnTheScreen();
   });
 
-  it('ranks no community before an attendance, and has the one challenge or a line for none', async () => {
-    await show(LeaderboardScreen, { show: 'communities' });
-    expect(screen.queryByTestId('community-row-margin-notes')).toBeNull();
-    expect(screen.getByText('The community board has not started yet.')).toBeOnTheScreen();
-    await screen.unmount();
+  it('has the one challenge or a line for none', async () => {
     await show(LeaderboardScreen, { show: 'challenges' });
     expect(screen.getAllByTestId(/^challenge-/)).toHaveLength(1);
     expect(screen.getByText('1 of 3 cafés')).toBeOnTheScreen();

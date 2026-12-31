@@ -169,7 +169,7 @@ describe('Leaderboard', () => {
     expect(screen.getByText('2,480 XP')).toBeOnTheScreen();
   });
 
-  it('switches between People, Communities and Challenges', async () => {
+  it('switches between People and Challenges', async () => {
     const onChange = jest.fn();
     await render(<LeaderboardSwitch value="people" onChange={onChange} />);
     expect(screen.getByRole('tab', { name: 'People' })).toBeSelected();
@@ -177,7 +177,7 @@ describe('Leaderboard', () => {
     expect(onChange).toHaveBeenCalledWith('challenges');
   });
 
-  it.each(['people', 'communities', 'challenges'] as const)(
+  it.each(['people', 'challenges'] as const)(
     'gives each word its own width with large text, so none is cut (%s chosen)',
     async (value) => {
       await render(
@@ -185,23 +185,23 @@ describe('Leaderboard', () => {
           <LeaderboardSwitch value={value} onChange={() => {}} testID="switch" />
         </TextScalePreviewContext.Provider>,
       );
-      for (const key of ['people', 'communities', 'challenges']) {
+      for (const key of ['people', 'challenges']) {
         expect(flat(screen.getByTestId(`switch-${key}`).props.style)).toMatchObject({
           flexGrow: 1,
           flexBasis: 'auto',
         });
       }
-      expect(screen.getByText('Communities')).toBeOnTheScreen();
+      expect(screen.getByText('Challenges')).toBeOnTheScreen();
     },
   );
 
-  it('keeps three equal segments at the usual text size (board 3.3)', async () => {
+  it('keeps equal segments at the usual text size (board 3.3)', async () => {
     // The phone Jest stands in for has its text at 200%.
     const window = Dimensions.get('window');
     Dimensions.set({ window: { ...window, fontScale: 1 } });
     try {
-      await render(<LeaderboardSwitch value="communities" onChange={() => {}} testID="switch" />);
-      for (const key of ['people', 'communities', 'challenges']) {
+      await render(<LeaderboardSwitch value="challenges" onChange={() => {}} testID="switch" />);
+      for (const key of ['people', 'challenges']) {
         expect(flat(screen.getByTestId(`switch-${key}`).props.style).flexBasis).toBe(0);
       }
     } finally {
