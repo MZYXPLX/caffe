@@ -85,6 +85,8 @@ for (const domain of ['com.apple.keyboard.preferences', 'com.apple.Preferences']
 }
 simctl('install', id, home);
 write(EXPO_GO, 'EXDevMenuIsOnboardingFinished', '-bool', 'true');
+// Its round blue button lies over the top right corner until somebody drags it away.
+write(EXPO_GO, 'EXDevMenuShowFloatingActionButton', '-bool', 'false');
 
 let metro = null;
 if (!published) {
@@ -208,7 +210,7 @@ try {
     '--style',
     'compact',
     '--predicate',
-    'subsystem == "com.facebook.react.log"',
+    'process == "Expo Go" AND (subsystem CONTAINS "react" OR messageType == error OR messageType == fault)',
   );
   fs.writeFileSync(path.join(OUT, 'app.log'), hush(log).slice(-300_000));
   metro?.kill();

@@ -82,6 +82,9 @@ appId: host.exp.Exponent
 - runFlow: back.yaml
 - runFlow: back.yaml
 - runFlow: back.yaml
+- scrollUntilVisible:
+    element: {id: your-page-settings}
+    direction: UP
 - tapOn: {id: your-page-settings}
 - extendedWaitUntil:
     visible: {id: profile-name}

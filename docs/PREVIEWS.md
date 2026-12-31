@@ -66,7 +66,7 @@ Until there is a paid Apple account, no iPhone build of ours exists. Expo Go is 
 
 1. Install **Expo Go** from the App Store.
 2. Open it, tap the round picture at the top right and log in with the Expo account that owns this project. Without that it says that the project "is not viewable in Expo Go".
-3. Open the link you were sent: point the iPhone's camera at its square code, or paste the link in Safari's address bar and go. Tap **Open**.
+3. Open the link you were sent: point the iPhone's camera at its square code, or paste the link in Safari's address bar and go. Tap **Open**. No computer has to be on.
 4. Wait for the first opening, up to a minute. Commotion starts with invented people.
 5. For real places and your own account: **Home**, the small **Preview** at the very bottom, **Real data**. "Sample data" then shows at the top.
 6. Tap **Sign in**, **Continue with Google**, and **Continue** when the iPhone asks about supabase.co. Next time Commotion is in Expo Go's own list; opening it there takes the newest version.
@@ -74,6 +74,7 @@ Until there is a paid Apple account, no iPhone build of ours exists. Expo Go is 
 What differs from the real app:
 
 - **Icon and name:** the phone shows Expo Go's, and so do its questions about the camera or your place.
+- **A round blue button** with a gear lies over the top right corner. It is Expo Go's, not ours: drag it down the side, and it stays there.
 - **Links:** an invitation or a friend's link does not open the app here.
 - **Notifications:** none come. Settings says so.
 - **The verification video:** cannot be recorded. The step says so.
