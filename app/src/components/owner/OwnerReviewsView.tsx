@@ -57,7 +57,7 @@ function ReviewItem({
             label={review.reply ? 'Edit reply' : 'Reply'}
             accessibilityLabel={`${review.reply ? 'Edit your reply to' : 'Reply to'} ${review.name}`}
             onPress={onReply}
-            style={styles.button}
+            style={large ? null : styles.button}
             testID={`reply-${review.id}`}
           />
           <Button
@@ -67,7 +67,7 @@ function ReviewItem({
             label="Report"
             accessibilityLabel={`Report the review by ${review.name}`}
             onPress={onReport}
-            style={styles.button}
+            style={large ? null : styles.button}
             testID={`report-${review.id}`}
           />
         </View>
@@ -182,6 +182,7 @@ export const styles = StyleSheet.create({
   },
   stacked: {
     flexDirection: 'column',
+    flexWrap: 'nowrap',
   },
   button: {
     flexGrow: 1,
