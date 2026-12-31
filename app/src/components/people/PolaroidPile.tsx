@@ -6,17 +6,34 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } 
 import { Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
-  cancelAnimation,
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
+  type AnimationCallback,
   type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { PagePhoto } from '../../data';
 import { easing, settleTo, timeTo } from '../../lib/motion';
-import { cardAt, goesRound, MOVE_MS, nextFront, SWIPE } from '../../lib/photoPile';
+import {
+  atRest,
+  FORWARD_MS,
+  goesRound,
+  goingTo,
+  inHand,
+  lies,
+  nextFront,
+  OUT_MS,
+  outTo,
+  paperOn,
+  placeOn,
+  rankOf,
+  shadeAt,
+  spot,
+  SWIPE,
+  type Place,
+} from '../../lib/photoPile';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { PAPER_BEHIND, FLICK_SPEED, polaroid } from '../../theme';
 import { Text } from '../ui';
@@ -27,33 +44,81 @@ export type PileName = 'Coffee' | 'Activities';
 /** A place in the pile: a photo, or on your own page an empty black frame. */
 export type PileFrame = { key: string; photo: PagePhoto | null };
 
-/** Which one is in front, for both the small pile and the opened one. */
+/** One photo's way, and how much of it is behind it: of its place, and in a straight line of its paper. */
+function usePhoto(rank: number) {
+  const way = useSharedValue(atRest(rank));
+  const moved = useSharedValue(1);
+  const faded = useSharedValue(1);
+  return useMemo(() => ({ way, moved, faded }), [way, moved, faded]);
+}
+
+/** Which one is in front, for both the small pile and the opened one, and where each photo is. */
 export function usePile(count: number) {
   // Not known yet: nothing moves by itself.
   const reduced = useReduceMotion() !== false;
   // What is read out and what a tap opens. The shared values are what is drawn.
   const [at, setAt] = useState(0);
   const front = useSharedValue(0);
-  const drag = useSharedValue(0);
-  const leaving = useSharedValue<-1 | 0 | 1>(0);
-  const from = useSharedValue(0);
-  const clock = useSharedValue(0);
+  /** The one in front is on its way out. */
+  const leaving = useSharedValue(false);
+  const held = useSharedValue(false);
   const still = useSharedValue(reduced);
   const many = useSharedValue(count);
+  const [first, second, third] = [usePhoto(0), usePhoto(1), usePhoto(2)];
+  const photos = useMemo(() => [first, second, third] as const, [first, second, third]);
+
+  /** Everything in its place at once, with this one in front. */
+  const lay = useCallback(
+    (inFront: number, of: number) => {
+      'worklet';
+      leaving.set(false);
+      front.set(inFront);
+      for (let i = 0; i < of; i += 1) {
+        const { way, moved, faded } = photos[i]!;
+        moved.set(1);
+        faded.set(1);
+        way.set(atRest(rankOf(i, inFront, of)));
+      }
+    },
+    [front, leaving, photos],
+  );
   useEffect(() => {
     still.set(reduced);
+  }, [still, reduced]);
+  useEffect(() => {
     many.set(count);
-  }, [still, reduced, many, count]);
+    lay(count ? at % count : 0, count);
+    // A photo was added or removed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count]);
 
-  /** A move that is on its way ends now: a new touch does not wait for it. */
+  /** Sends one photo on, from wherever it is. The others go on as they were. */
+  const send = useCallback(
+    (which: number, to: Place, paper: number, ms: number, done?: AnimationCallback) => {
+      'worklet';
+      const { way, moved, faded } = photos[which]!;
+      way.set(goingTo(way.get(), moved.get(), faded.get(), to, paper));
+      moved.set(0);
+      faded.set(0);
+      moved.set(timeTo(1, ms, easing.out, 0, done));
+      faded.set(timeTo(1, FORWARD_MS, easing.linear));
+    },
+    [photos],
+  );
+
+  /**
+   * The one on its way out is out: it is behind the others now and glides to its place there. A new touch
+   * does not wait for that: it takes hold of the next one while this one still glides.
+   */
   const finish = useCallback(() => {
     'worklet';
-    if (leaving.get() === 0) return;
-    front.set(nextFront(front.get(), many.get()));
-    leaving.set(0);
-    cancelAnimation(clock);
-    clock.set(0);
-  }, [clock, front, leaving, many]);
+    if (!leaving.get()) return;
+    leaving.set(false);
+    const was = front.get();
+    const last = many.get() - 1;
+    front.set(nextFront(was, many.get()));
+    send(was, spot(last), shadeAt(last), FORWARD_MS);
+  }, [front, leaving, many, send]);
 
   const show = useCallback(
     (next: number) => {
@@ -65,58 +130,70 @@ export function usePile(count: number) {
 
   /** The one in front goes to the back, out to this side. */
   const goOn = useCallback(
-    (way: -1 | 1) => {
+    (side: -1 | 1) => {
       'worklet';
       finish();
-      const next = nextFront(front.get(), many.get());
-      show(next);
+      const now = front.get();
+      const of = many.get();
+      show(nextFront(now, of));
       if (still.get()) {
-        drag.set(0);
-        front.set(next);
+        lay(nextFront(now, of), of);
         return;
       }
-      from.set(drag.get());
-      drag.set(0);
-      clock.set(0);
-      leaving.set(way);
-      clock.set(
-        timeTo(MOVE_MS, MOVE_MS, easing.linear, 0, (done) => {
-          'worklet';
-          if (done) finish();
-        }),
-      );
+      leaving.set(true);
+      for (let rank = 1; rank < of; rank += 1)
+        send((now + rank) % of, spot(rank - 1), shadeAt(rank - 1), FORWARD_MS);
+      send(now, outTo(side), 0, OUT_MS, (done) => {
+        'worklet';
+        if (done) finish();
+      });
     },
-    [clock, drag, finish, from, front, leaving, many, show, still],
+    [finish, front, lay, leaving, many, send, show, still],
   );
 
-  /** The finger lets go: round it goes, or back on its spring. One photo always springs back. */
+  /** The finger has the front one, this far to the side of where it came down. */
+  const hold = useCallback(
+    (dx: number) => {
+      'worklet';
+      const { way, moved, faded } = photos[front.get()]!;
+      held.set(true);
+      moved.set(1);
+      faded.set(1);
+      way.set(inHand(dx));
+    },
+    [front, held, photos],
+  );
+
+  /** Back on its spring. */
+  const settle = useCallback(() => {
+    'worklet';
+    if (!held.get()) return;
+    held.set(false);
+    const { way, moved } = photos[front.get()]!;
+    way.set(goingTo(way.get(), 1, 1, spot(0), 0));
+    moved.set(0);
+    moved.set(settleTo(1, 'snap', still.get()));
+  }, [front, held, photos, still]);
+
+  /** The finger lets go: round it goes, or back. One photo always springs back. */
   const letGo = useCallback(
     (dx: number, velocityX: number, enough: number) => {
       'worklet';
-      if (many.get() > 1 && goesRound(dx, velocityX, enough, FLICK_SPEED)) goOn(dx < 0 ? -1 : 1);
-      else drag.set(settleTo(0, 'snap', still.get()));
+      if (many.get() < 2 || !goesRound(dx, velocityX, enough, FLICK_SPEED)) return settle();
+      held.set(false);
+      goOn(dx < 0 ? -1 : 1);
     },
-    [drag, goOn, many, still],
+    [goOn, held, many, settle],
   );
-
-  /** A swipe that was taken away, by a call for example: nothing stays hanging. */
-  const settle = useCallback(() => {
-    'worklet';
-    if (leaving.get() === 0 && drag.get() !== 0) drag.set(settleTo(0, 'snap', still.get()));
-  }, [drag, leaving, still]);
 
   /** For a screen reader or a keyboard: another photo comes to the front, with nothing to follow. */
   const step = useCallback(
     (by: 1 | -1) => {
       const next = (at + by + count) % Math.max(1, count);
-      leaving.set(0);
-      cancelAnimation(clock);
-      clock.set(0);
-      drag.set(0);
-      front.set(next);
+      lay(next, count);
       setAt(next);
     },
-    [at, clock, count, drag, front, leaving],
+    [at, count, lay],
   );
 
   return {
@@ -125,9 +202,12 @@ export function usePile(count: number) {
     reduced,
     /** The one in front, from 0. */
     at: count ? at % count : 0,
-    move: { front, drag, leaving, from, clock },
+    front,
+    photos,
     finish,
+    hold,
     letGo,
+    /** Also after a swipe that was taken away, by a call for example: nothing stays hanging. */
     settle,
     step,
   };
@@ -183,32 +263,19 @@ function PileCard({
   width: number;
   opened: SharedValue<number>;
 }) {
-  const { count, move } = pile;
-  const { front, drag, leaving, from, clock } = move;
+  const { count, front } = pile;
+  const { way, moved, faded } = pile.photos[at]!;
   // It names every value it reads, so it runs again when one changes. Inside a function that the styles
   // call, Reanimated does not see them, and the photo stands still until the page is drawn again.
-  const card = useDerivedValue(() =>
-    cardAt(
-      at,
-      count,
-      {
-        front: front.get(),
-        drag: drag.get(),
-        leaving: leaving.get(),
-        from: from.get(),
-        clock: clock.get(),
-      },
-      { side, width, opened: opened.get() },
-    ),
-  );
+  const on = useDerivedValue(() => placeOn(way.get(), moved.get()));
   const place = useAnimatedStyle(() => {
-    const { x, y, turn } = card.get();
+    const { x, y, turn } = lies(on.get(), { side, width, opened: opened.get() });
     return { transform: [{ translateX: x }, { translateY: y }, { rotate: `${turn}deg` }] };
   });
   // By itself: it changes once in a move, and the places change every frame.
-  const depth = useAnimatedStyle(() => ({ zIndex: card.get().depth }));
-  const shade = useAnimatedStyle(() => ({ opacity: card.get().shade }));
-  const label = useAnimatedStyle(() => ({ opacity: card.get().front }));
+  const depth = useAnimatedStyle(() => ({ zIndex: count - rankOf(at, front.get(), count) }));
+  const shade = useAnimatedStyle(() => ({ opacity: paperOn(way.get(), faded.get()) }));
+  const label = useAnimatedStyle(() => ({ opacity: on.get()[0] }));
   const { height } = polaroid(width);
   return (
     <Animated.View
@@ -261,8 +328,8 @@ export function PolaroidPile({
 }) {
   const box = useRef<ComponentRef<typeof View>>(null);
   const closed = useSharedValue(0);
-  const { move, finish, letGo, settle } = pile;
-  const { drag } = move;
+  const { finish, hold, letGo, settle } = pile;
+  const touched = useSharedValue(0);
   // Made once: Gesture Handler sends a new config to the phone each time it changes.
   const config = useMemo(
     () => ({
@@ -270,24 +337,26 @@ export function PolaroidPile({
       activeOffsetX: [-8, 8] as [number, number],
       // Up and down is the page's own scroll.
       failOffsetY: [-8, 8] as [number, number],
-      onBegin: () => {
+      onBegin: (event: { absoluteX: number }) => {
         'worklet';
         finish();
+        touched.set(event.absoluteX);
       },
-      onUpdate: (event: { translationX: number }) => {
+      // From where the finger came down: the translation leaves out what it went before the swipe began.
+      onUpdate: (event: { absoluteX: number }) => {
         'worklet';
-        drag.set(event.translationX);
+        hold(event.absoluteX - touched.get());
       },
-      onDeactivate: (event: { translationX: number; velocityX: number }) => {
+      onDeactivate: (event: { absoluteX: number; velocityX: number }) => {
         'worklet';
-        letGo(event.translationX, event.velocityX, SWIPE.small);
+        letGo(event.absoluteX - touched.get(), event.velocityX, SWIPE.small);
       },
       onFinalize: () => {
         'worklet';
         settle();
       },
     }),
-    [drag, finish, letGo, name, settle],
+    [finish, hold, letGo, name, settle, touched],
   );
   const pan = usePanGesture(config);
 

@@ -836,6 +836,8 @@ select public.team_set_general_hours((select jsonb_object_agg(d, '[["18:00", "03
 
 Events do not use them: an event is checked against the café's own hours, and unknown ones stand in nobody's way.
 
+`private.cafe_day_visits` holds the visits the map counts, by café and day, kept by a trigger on `visits` and one on `private.check_ins`: the 30 days of `visits_30_days` are added up from it. Whoever writes visits with the triggers off fills it too, as `load/fill.sql` does.
+
 `private.cafe_month_check_ins` still counts the visits of every calendar month, by a trigger on `visits`. The map no longer reads it, and the totals the team keeps are in `private.cafe_visit_months`.
 
 ### Groups of neighbourhoods
@@ -1278,9 +1280,13 @@ Migrations `20270105100000_held_places.sql` to `20270105190000_payments_forgotte
 
 A database of its own on GitHub's machine, filled with an invented first year, and the busiest moments played on it through the API. It never touches a hosted project.
 
-- **Run it:** Actions, Load test, Run workflow. About 25 minutes. `scenes` takes any of `rush tonight races open chat jobs`; `small` gives the database 2 processors and 1 GB.
+What it said about a busy Friday evening, and which plan that needs, is in `docs/LOAD.md`.
+
+- **Run it:** Actions, Load test, Run workflow. About 15 minutes for one scene, 45 for all. `scenes` takes any of `rush tonight races open chat friday jobs`; `small` gives the database 2 processors and 1 GB.
+- **Friday evening** (`friday`) is 300 phones with the app open, 40 group chats and 20 counters for five minutes. `friday2` and `friday4` are two and four times as many of everything. A run plays one of the three: `load/friday.sql` puts everybody in place once.
 - **Read it:** the summary of the run has a table for each scene: the time of the middle call, of the slowest 5 in 100 and of the slowest, and the errors. The run fails when an answer was wrong, or when a total the server keeps no longer agrees with its ledger (`load/agree.sql`).
 - **Find the cause:** the artifact `load` has `<scene>-statements.txt`, where the database spent its time, and `plans.txt`, how it found the rows of each screen.
 - **Change it:** the size of the database is at the top of `load/fill.sql`. `load/calls.js` has the requests of each screen, so a screen that asks something new changes there too.
+- **To change with tickets (piece 5b):** the scene `tonight` scans the guests of an event at the counter, which the counter no longer does. It is left as it was until hosts scan tickets.
 - **The times** are for comparing two runs. The database, the API and the callers share 4 processors, and nothing travels over a phone network.
-- **A function that is asked for every row on a screen is written in plpgsql, not sql.** Postgres plans a sql function again each time the statement around it starts, which made the events of the Communities tab about five times slower. Test 185 lists them.
+- **A function that is asked for every row on a screen is written in plpgsql, not sql.** Postgres plans a sql function again each time the statement around it starts, which made the events of the Communities tab about five times slower. Tests 185 and 360 list them.

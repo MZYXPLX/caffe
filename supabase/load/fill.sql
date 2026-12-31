@@ -1,6 +1,7 @@
 -- Fills an empty local database with a good first year, all invented: the load test (supabase/README.md).
 -- Never for a hosted database. agree.sql then checks that what the server caches is what the ledgers say.
 \set cafes 60
+\set map_cafes 300
 \set brands 45
 \set people 20000
 \set days 365
@@ -14,6 +15,9 @@
 \set friendships 5000
 \set messages 200000
 \set hangouts 300
+\set check_ins 20000
+\set crowd 4000
+\set crowd_friendships 16000
 
 \set ON_ERROR_STOP on
 \timing on
@@ -53,9 +57,9 @@ select n, load.id('cafe', n) as id, load.id('brand', 1 + (n - 1) % :brands) as b
        (array['Gulberg III','DHA Phase 5','Model Town','Johar Town','Bahria Town','Garden Town'])[1 + n % 6] as area
   from generate_series(1, :cafes) n;
 
-insert into public.cafes (has_card, id, brand_id, name, location, area, address, hours, status, created_at, live_at,
+insert into public.cafes (has_card, card_since, id, brand_id, name, location, area, address, hours, status, created_at, live_at,
                           building, paint, short_name)
-select true, c.id, c.brand_id, b.name || case when c.n > :brands then ' ' || c.area else '' end,
+select true, now() - (400 - c.n * 6) * interval '1 day', c.id, c.brand_id, b.name || case when c.n > :brands then ' ' || c.area else '' end,
        extensions.st_point(74.24 + random() * 0.2, 31.42 + random() * 0.15, 4326)::extensions.geography,
        c.area, c.n || ' Example Road, ' || c.area,
        (select jsonb_object_agg(d, '[["08:00", "23:30"]]'::jsonb) from unnest(array['mon','tue','wed','thu','fri','sat','sun']) d),
@@ -63,6 +67,22 @@ select true, c.id, c.brand_id, b.name || case when c.n > :brands then ' ' || c.a
        (enum_range(null::public.cafe_building))[1 + c.n % 8], (enum_range(null::public.cafe_paint))[1 + c.n % 6],
        split_part(b.name, ' ', 1)
   from load.cafes c join public.brands b on b.id = c.brand_id;
+
+-- The other cafés of the city, up to 300: on the map and with no punch card, a third with known hours, in 12 neighbourhoods.
+create table load.map_cafes as
+select n, load.id('cafe', n) as id,
+       (array['Gulberg III','DHA Phase 5','Model Town','Johar Town','Bahria Town','Garden Town',
+              'Cantt','DHA Phase 6','Gulberg II','Wapda Town','Faisal Town','Askari 10'])[1 + n % 12] as area
+  from generate_series(:cafes + 1, :map_cafes) n;
+insert into public.cafes (id, name, short_name, location, area, address, hours, status, created_at, live_at, building, paint)
+select c.id, w.name || ' House ' || c.n, w.name, extensions.st_point(74.24 + random() * 0.2, 31.42 + random() * 0.15, 4326)::extensions.geography,
+       c.area, c.n || ' Example Road, ' || c.area,
+       case when c.n % 3 = 0 then (select jsonb_object_agg(d, '[["09:00", "23:30"]]'::jsonb) from unnest(array['mon','tue','wed','thu','fri','sat','sun']) d)
+            else '{}'::jsonb end,
+       'live', now() - interval '200 days', now() - interval '200 days',
+       (enum_range(null::public.cafe_building))[1 + c.n % 8], (enum_range(null::public.cafe_paint))[1 + c.n % 6]
+  from load.map_cafes c
+ cross join lateral (select (array['Olive','Pine','Slate','Cotton','River','Maple','Honey','Stone','Fig','Clay','Moss','Reed'])[1 + c.n % 12] as name) w;
 
 insert into public.cafe_staff (id, cafe_id, user_id, display_name, role, created_at)
 select load.id('staff', c.n * 4 + k), c.id, case k when 0 then load.id('user', :people - 200 + c.n) end,
@@ -220,6 +240,18 @@ select p.id, array['straight', 'left', 'right'], p.since, p.since + interval '1 
   from load.people p where p.verified;
 insert into private.meeting_terms_acceptances (user_id, version, adult)
 select p.id, private.meeting_terms_version(), true from load.people p where p.verified or p.n % 3 = 0;
+-- The file behind each profile picture: a phone asks the storage service for a link to it.
+insert into storage.objects (bucket_id, name) select 'verification-pictures', t.picture_path from private.verification_tries t;
+
+-- The crowd of a Friday evening (friday.sql), by thousands who know each other: two in five verified. The first 200 verified of
+-- each thousand sit in its 40 hangouts, five together; the other 800 come in any order.
+create table load.crowd as
+select c.n, c.id, c.verified, c.part, c.v, case when c.v < 200 then c.part * 40 + c.v / 5 end as hangout, case when c.v < 200 then c.v % 5 end as seat
+  from (select p.*, row_number() over (partition by p.part order by p.first desc, random()) - 1 as v
+          from (select q.*, q.verified and row_number() over (partition by q.part, q.verified order by q.n) <= 200 as first
+                  from (select n, id, verified, (row_number() over (order by n) - 1) / 1000 as part from load.people
+                         where n > 1000 and id not in (select load.id('user', n * :people / 20 + 11) from generate_series(0, 19) n)
+                         order by n limit :crowd) q) p) c;
 
 -- Everything a scan writes.
 insert into public.visits (id, user_id, cafe_id, staff_id, device_id, drinks, code_window, event_id, created_at)
@@ -260,8 +292,25 @@ select v.id, jsonb_build_object('status', 'recorded', 'repeat', false, 'visit_id
          'card', jsonb_build_object('brand_id', v.brand_id, 'brand_name', 'A café', 'slots', v.slots, 'reward_text', v.slots || ' punches = 1 free drink',
                                     'punches', v.total % v.slots, 'rewards_ready', 0, 'rewards', '[]'::jsonb))
   from load.counted v join load.people p on p.id = v.user_id order by v.at, v.id;
+-- "I'm at this café": 30 days of it, all over by now. The first of a day at a café with no card counts as a visit there.
+insert into private.check_ins (user_id, id, cafe_id, created_at, ends_at, left_at, share, answer, counted)
+select k.user_id, gen_random_uuid(), c.id, k.at, k.at + interval '2 hours', k.at + k.stay * interval '2 hours', k.n % 3 = 0, k.n % 2,
+       not c.has_card and k.nth = 1 and k.at > now() - interval '29 days'
+  from (select x.*, row_number() over (partition by x.user_id, x.cafe, (x.at at time zone 'Asia/Karachi')::date order by x.at) as nth
+          from (select n, load.id('user', 1 + floor((:people - 200) * power(random(), 2))::int) as user_id, 1 + floor(random() * :map_cafes)::int as cafe,
+                       now() - interval '3 hours' - random() * interval '31 days' as at, random() as stay from generate_series(1, :check_ins) n) x) k
+  join public.cafes c on c.id = load.id('cafe', k.cafe);
 insert into private.cafe_month_check_ins (cafe_id, month, check_ins)
-select v.cafe_id, date_trunc('month', v.day)::date, count(*) from load.counted v group by 1, 2;
+select x.cafe_id, x.month, count(*) from (
+  select v.cafe_id, date_trunc('month', v.day)::date as month from load.counted v
+  union all
+  select k.cafe_id, date_trunc('month', k.created_at at time zone 'Asia/Karachi')::date from private.check_ins k where k.counted) x group by 1, 2;
+insert into private.cafe_day_visits (cafe_id, day, scanned, visits)
+select x.cafe_id, private.lahore_date(x.created_at), x.scanned, count(*) from (
+  select v.cafe_id, v.created_at, true as scanned from public.visits v where v.drinks > 0 and v.undone_at is null
+  union all
+  select k.cafe_id, k.created_at, false from private.check_ins k where k.counted) x
+ where x.created_at > now() - interval '40 days' group by 1, 2, 3;
 insert into public.flags (kind, cafe_id, user_id, staff_id, visit_id, detail, created_at)
 select 'large_order', v.cafe_id, v.user_id, v.staff_id, v.id, jsonb_build_object('drinks', v.drinks), v.at from load.counted v where v.drinks > 10;
 
@@ -288,14 +337,25 @@ select row_number() over () as n, a, b from (
   select distinct on (least(a, b), greatest(a, b)) least(a, b) as a, greatest(a, b) as b
     from (select load.id('user', 1 + floor(random() * (:people - 200))::int) as a, load.id('user', 1 + floor(random() * (:people - 200))::int) as b
             from generate_series(1, :friendships * 11 / 10)) p
-   where a <> b limit :friendships) f;
+   where a <> b limit :friendships) f
+union
+-- The crowd: eight friends each, on average, in their own thousand.
+select :friendships + row_number() over (), a, b from (
+  select distinct least(a.id, b.id) as a, greatest(a.id, b.id) as b
+    from (select x.part * 1000 + 1 + floor(random() * 1000)::int as a, x.part * 1000 + 1 + floor(random() * 1000)::int as b
+            from (select n % (:crowd / 1000) as part from generate_series(1, :crowd_friendships) n) x) p
+    join (select id, row_number() over (order by n) as k from load.crowd) a on a.k = p.a
+    join (select id, row_number() over (order by n) as k from load.crowd) b on b.k = p.b
+   where p.a <> p.b) f;
+delete from load.friends f using load.friends o where o.a = f.a and o.b = f.b and o.n < f.n;
 insert into private.friends (person_a, person_b, created_at) select a, b, now() - interval '200 days' from load.friends;
 insert into private.meeting_terms_acceptances (user_id, version, adult)
 select u, private.meeting_terms_version(), true from load.friends f, unnest(array[f.a, f.b]) u on conflict do nothing;
 create table load.messages as
 select chat, row_number() over (partition by chat order by at) as seq, side, at
-  from (select 1 + floor(:friendships * power(random(), 2))::int as chat, floor(random() * 2)::int as side, now() - power(random(), 1.5) * 200 * interval '1 day' as at
-          from generate_series(1, :messages)) m;
+  from (select 1 + floor((:friendships + :crowd_friendships) * power(random(), 2))::int as chat, floor(random() * 2)::int as side, now() - power(random(), 1.5) * 200 * interval '1 day' as at
+          from generate_series(1, :messages)) m
+ where m.chat in (select n from load.friends);
 insert into private.chats (id, kind, rev, created_at, active_at)
 select load.id('chat', f.n), 'friends', coalesce(m.last, 0), now() - interval '200 days', coalesce(m.at, now() - interval '200 days')
   from load.friends f left join (select chat, max(seq) as last, max(at) as at from load.messages group by chat) m on m.chat = f.n;

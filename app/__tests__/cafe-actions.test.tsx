@@ -1,6 +1,6 @@
 // What the buttons of a café do, through the real router on the simulated world (docs/LAUNCH-FLOWS.md,
 // flow 5): asking for a punch card, planning a hangout with the café filled in, and the ways back.
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
@@ -192,5 +192,21 @@ describe('on the smallest phone, with the largest text (8.24, 8.25)', () => {
     }
     if (direction === 'row') expect(second.y).toBeCloseTo(main.y);
     else expect(second.y).toBeGreaterThanOrEqual(main.y + main.height);
+  });
+
+  it.each<[string, Phone, boolean]>([
+    ['a small phone with the largest text', { width: 360, height: 640, fontScale: 2 }, true],
+    ['a small phone', { width: 360, height: 640, fontScale: 1 }, false],
+    ['a usual phone with the largest text', { width: 390, height: 844, fontScale: 2 }, false],
+  ])('leaves the page its room: "Turn on location" on %s', async (_, phone, onPage) => {
+    mockPhone = { ...phone, scale: 2 };
+    const view = await show('grove-coffee', PAGE);
+    await view.unmount();
+    await setLocation({ kind: 'off' });
+    await showHere('grove-coffee');
+    // Once: on the page itself, or over the buttons at its foot.
+    expect(screen.getAllByTestId('cafe-turn-on-location')).toHaveLength(1);
+    const page = within(screen.getByTestId('cafe-page-scroll'));
+    expect(page.queryAllByTestId('cafe-turn-on-location')).toHaveLength(onPage ? 1 : 0);
   });
 });

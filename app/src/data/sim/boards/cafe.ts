@@ -165,6 +165,21 @@ export const CAFE_SECTIONS: BoardSection[] = [
         },
         () => explore('selected'),
       ),
+      // The most lines the sheet has, for a small phone.
+      board(
+        '8.26 Café sheet, closing soon, you are here and so is a friend',
+        async () => {
+          await setLocation(AT_GROVE);
+          await setTimeOfDay(minutes(17, 35));
+          await friendsAt(GROVE, 1);
+        },
+        () => explore('selected'),
+      ),
+      board(
+        '8.26 Café sheet, location off',
+        () => setLocation({ kind: 'off' }),
+        () => explore('selected', GROVE),
+      ),
       board(
         '8.17 Café sheet, no punch card, two friends here',
         async () => {

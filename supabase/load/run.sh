@@ -1,17 +1,34 @@
 #!/usr/bin/env bash
-# Plays the scenes against the local stack, one after the other: run.sh rush tonight races open chat jobs
+# Plays the scenes against the local stack, one after the other: run.sh rush tonight races open chat friday jobs
+# friday2 is a Friday with twice as many of everything, friday4 with four times: one of the three in a run.
 # What it measured goes to load-out/. The addresses are those of a local stack and nothing else.
 set -uo pipefail
 cd "$(dirname "$0")"
 export OUT=${OUT:-$PWD/../../load-out}
 export SQL='psql postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres -qX -v ON_ERROR_STOP=1'
 export WORLD=$OUT/world.json K6_CSV_TIME_FORMAT=unix_milli
-eval "$(cd ../.. && supabase status -o env | grep -E '^(API_URL|ANON_KEY|JWT_SECRET)=' | sed 's/^/export /')"
+eval "$(cd ../.. && supabase status -o env | grep -E '^(API_URL|ANON_KEY|JWT_SECRET|SERVICE_ROLE_KEY)=' | sed 's/^/export /')"
 case $API_URL in http://127.0.0.1:*) ;; *) echo "not a local stack: $API_URL"; exit 1 ;; esac
 mkdir -p "$OUT"
 [ -s "$WORLD" ] || $SQL -At -f world.sql > "$WORLD" || exit 1
 
 bad=0
+# How hard each part of the server worked: processor seconds since it started, from the machine itself.
+work() {
+  docker ps --no-trunc --format '{{.Names}} {{.ID}}' | while read -r name id; do
+    echo "$name $(awk '/^usage_usec/ { print $2 }' "/sys/fs/cgroup/system.slice/docker-$id.scope/cpu.stat") $(cat "/sys/fs/cgroup/system.slice/docker-$id.scope/memory.current")"
+  done
+  echo "wal $($SQL -Atc "select pg_wal_lsn_diff(pg_current_wal_lsn(), '0/0')") 0"
+  echo "clock $(date +%s%6N) 0"
+}
+# Every two seconds: the time, processor seconds of the database, connections, those at work, and those that wait for a lock.
+watch() {
+  local db=/sys/fs/cgroup/system.slice/docker-$(docker inspect -f '{{.Id}}' supabase_db_caffe).scope/cpu.stat
+  while sleep 2; do
+    echo -n "$(date +%s%3N)|$(awk '/^usage_usec/ { print $2 }' "$db")|"
+    $SQL -Atc "select count(*), count(*) filter (where state = 'active'), count(*) filter (where wait_event_type = 'Lock') from pg_stat_activity where backend_type = 'client backend' and pid <> pg_backend_pid()"
+  done > "$OUT/$1-connections.txt" 2> /dev/null
+}
 play() {
   k6 run --quiet --summary-mode disabled --out "csv=$OUT/$1.csv" scenes.js 2> "$OUT/$1.log" || bad=1
   grep -v 'level=info' "$OUT/$1.log" | cut -c1-400 | head -20
@@ -36,7 +53,18 @@ for scene in "$@"; do
     wait
     [ -s "$OUT/jobs-failed.txt" ] && bad=1
   else
-    SCENE=$scene play "$scene"
+    if [[ $scene = friday* ]]; then
+      export TIMES=${scene#friday} && TIMES=${TIMES:-1}
+      $SQL -v times="$TIMES" -f friday.sql || { echo "There is one Friday for each database: start another run"; bad=1; continue; }
+    fi
+    work > "$OUT/$scene-before.txt"
+    watch "$scene" &
+    watching=$!
+    SCENE=${scene%%[0-9]*} play "$scene"
+    kill $watching
+    work > "$OUT/$scene-after.txt"
+    # The gateway in front of everything: how many connections it may hold, and what it complained about.
+    { docker exec supabase_kong_caffe sh -c 'ulimit -n'; docker logs supabase_kong_caffe 2>&1 | grep -E '\[(warn|error|alert|crit)\]' | sed -E 's/^.*\[(warn|error|alert|crit)\] [0-9#]*: (\*[0-9]+ )?//' | cut -c1-90 | sort | uniq -c | sort -rn | head -8; } > "$OUT/$scene-gateway.txt"
   fi
   node read.mjs "$OUT" "$scene" | tee -a "$OUT/result.md" "${GITHUB_STEP_SUMMARY:-/dev/null}"
   $SQL -f look.sql > "$OUT/$scene-statements.txt"
