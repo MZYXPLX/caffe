@@ -36,9 +36,7 @@ export function spokenTime(seconds: number): string {
   const minutes = Math.floor(left / 60);
   const rest = left % 60;
   const part = (n: number, word: string) => (n > 0 ? `${n} ${word}${n === 1 ? '' : 's'}` : null);
-  return (
-    [part(minutes, 'minute'), part(rest, 'second')].filter(Boolean).join(' ') || '0 seconds'
-  );
+  return [part(minutes, 'minute'), part(rest, 'second')].filter(Boolean).join(' ') || '0 seconds';
 }
 
 /** Why there is no ticket to show, and where its one button leads. */

@@ -97,7 +97,9 @@ function You({ scale, news }: { scale: number; news: boolean }) {
   const grows = reduced === false;
   const look = useAnimatedStyle(() => ({
     opacity: Math.min(1, value.value),
-    transform: [{ scale: grows ? interpolate(value.value, [0, 1], [moments.sparkleFromScale, 1]) : 1 }],
+    transform: [
+      { scale: grows ? interpolate(value.value, [0, 1], [moments.sparkleFromScale, 1]) : 1 },
+    ],
   }));
   return (
     <View

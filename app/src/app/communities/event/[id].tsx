@@ -232,7 +232,8 @@ export default function EventScreen() {
           />
         </View>
         <Text variant="small" color="textMuted">
-          You can change this in the settings of any community. The hosts see the name on your ticket.
+          You can change this in the settings of any community. The hosts see the name on your
+          ticket.
         </Text>
       </AskSheet>
     </>

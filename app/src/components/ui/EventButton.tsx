@@ -156,10 +156,7 @@ function lookOf(state: EventButtonState): Look {
             : state.there === 'missed'
               ? "We didn't see you there"
               : 'This event is over',
-        note:
-          state.there === 'missed'
-            ? 'If you came, ask the host to mark you.'
-            : undefined,
+        note: state.there === 'missed' ? 'If you came, ask the host to mark you.' : undefined,
         button: {
           label: state.next ? `See the next ${state.community} event` : `See ${state.community}`,
           quiet: true,
@@ -281,15 +278,7 @@ export function EventLine({
   testID?: string;
 }) {
   const large = useLargeText();
-  const {
-    icon,
-    iconColor = 'text',
-    dot,
-    title,
-    titleColor = 'text',
-    note,
-    give,
-  } = lookOf(state);
+  const { icon, iconColor = 'text', dot, title, titleColor = 'text', note, give } = lookOf(state);
   if (!hasEventLine(state)) return null;
   return (
     <View style={styles.line} testID={testID}>

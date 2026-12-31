@@ -70,11 +70,7 @@ export function MostVisitedOutline() {
       {[0, 1, 2, 3].map((i) => (
         <View
           key={i}
-          style={[
-            visited.row,
-            large ? visited.rowLarge : null,
-            i > 0 ? visited.divided : null,
-          ]}
+          style={[visited.row, large ? visited.rowLarge : null, i > 0 ? visited.divided : null]}
         >
           <View style={visited.rank}>
             <Line variant="section" width={26} />

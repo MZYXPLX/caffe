@@ -116,9 +116,7 @@ function WalkInCard({
         size="compact"
         label={inside ? 'Open my ticket' : held ? 'See the event' : 'Walk in'}
         disabled={busy || verify.checking}
-        onPress={
-          inside ? onTicket : held ? onEvent : () => void verify.run(() => void walkIn())
-        }
+        onPress={inside ? onTicket : held ? onEvent : () => void verify.run(() => void walkIn())}
         testID={`walk-in-button-${event.id}`}
       />
       {error || verify.error ? <ErrorLine text={(error ?? verify.error)!} /> : null}

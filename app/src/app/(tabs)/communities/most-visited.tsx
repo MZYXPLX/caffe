@@ -12,9 +12,7 @@ export default function MostVisitedScreen() {
     <MostVisitedView
       loaded={visited}
       backTo={useBackName('Communities')}
-      onBack={() =>
-        router.canGoBack() ? router.back() : router.replace('/communities' as Href)
-      }
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/communities' as Href))}
       onCommunity={(id) =>
         router.push({ pathname: '/communities/[id]', params: { id } } as unknown as Href)
       }
