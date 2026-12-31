@@ -20,19 +20,24 @@ appId: app.thecommotion.staging
 # Take a place, with a ticket, and give it back. A café without a card has no double punch.
 - tapOn: {id: event-button, text: 'Going'}
 - extendedWaitUntil:
-    visible: "You're going"
+    visible: {id: event-button, text: 'Open my ticket'}
     timeout: 15000
-- assertVisible: {id: event-button, text: 'Open my ticket'}
+- scrollUntilVisible:
+    element: "You're going"
 - assertNotVisible: {id: event-perk}
 - scrollUntilVisible:
     element: '7 of 15 going · open to all'
     direction: UP
+- scrollUntilVisible:
+    element: {id: event-give}
 - tapOn: {id: event-give}
 - extendedWaitUntil:
     visible: {id: event-button, text: 'Going'}
     timeout: 15000
 - assertNotVisible: "You're going"
-- assertVisible: '6 of 15 going · open to all'
+- scrollUntilVisible:
+    element: '6 of 15 going · open to all'
+    direction: UP
 # Full: the waitlist, the place in it, and off it again.
 - openLink: caffe://preview?board=12.7%20Event%20button%3A%20join%20waitlist
 - extendedWaitUntil:

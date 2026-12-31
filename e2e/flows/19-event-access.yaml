@@ -76,6 +76,8 @@ appId: app.thecommotion.staging
     visible: {id: event-page}
     timeout: 15000
 - assertVisible: {id: event-button, text: 'Open my ticket'}
+- scrollUntilVisible:
+    element: {id: event-give}
 - tapOn: {id: event-give}
 - extendedWaitUntil:
     visible: 'Walk in'

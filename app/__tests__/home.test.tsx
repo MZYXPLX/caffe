@@ -7,6 +7,7 @@ import { Text } from 'react-native';
 import HomeScreen from '../src/app/(tabs)/home';
 import { dataSource } from '../src/data';
 import { currentWorld } from '../src/data/sim';
+import { MARGIN_NOTES_EVENT } from '../src/data/invented';
 import { checkedIn, friendsAt } from '../src/data/sim/boards/atCafes';
 import { setConnection } from '../src/data/sim/connection';
 import { updateWorld } from '../src/data/sim/store';
@@ -65,6 +66,7 @@ const HERE = '7.1 Home, checked in at a café';
 const SOMEBODY_NEW = '7.2 Home, somebody new';
 const EVENING = '7.35 Home, an ordinary evening';
 const TONIGHT = '7.36 Home, your event is tonight';
+const IN = '7.36 Home, you are in';
 const HOSTING = '7.36 Home, an event you host';
 const FULL = '7.38 Home, after your card is full';
 const NO_CARD = '7.39 Home, at a café without a punch card';
@@ -291,23 +293,43 @@ describe('7.35 Home, a friend is out', () => {
 });
 
 describe('7.36 Home, an event tonight', () => {
-  it("puts the community's mark over the café, and opens the event", async () => {
+  it("puts the community's mark over the café, and opens your ticket", async () => {
     await renderHome(TONIGHT);
     expect(scenes()).toEqual(['home-first-event']);
     expect(screen.getByText(/, tonight$/)).toBeOnTheScreen();
-    expect(screen.getByText('See the event')).toBeOnTheScreen();
-    // Nothing about a ticket until hosts can scan one (piece 5b).
-    expect(screen.queryByText(/ticket/i)).toBeNull();
+    expect(screen.getByText('Open my ticket')).toBeOnTheScreen();
     expect(within(screen.getByTestId('home-street', hidden)).getByText('MN', hidden)).toBeTruthy();
     // It stands above, so it is no row.
     expect(screen.queryByTestId('home-event')).toBeNull();
     await tap('home-first-event');
-    expect(wentTo()).toMatch(/^\/communities\/event\//);
+    expect(wentTo()).toBe(`/communities/ticket/${MARGIN_NOTES_EVENT}`);
+  });
+
+  it('is a row with the ticket beside it while something else comes first', async () => {
+    await renderHome(TONIGHT);
+    await act(() => friendsAt('grove-coffee', 1));
+    await settle();
+    expect(scenes()).toEqual(['home-first-friend']);
+    expect(screen.getByTestId('home-event')).toBeOnTheScreen();
+    await press(/^Open my ticket for /);
+    expect(wentTo()).toBe(`/communities/ticket/${MARGIN_NOTES_EVENT}`);
+    await tap('home-event');
+    expect(wentTo()).toBe(`/communities/event/${MARGIN_NOTES_EVENT}`);
+  });
+
+  it('says that you are in once the host has scanned it, and opens the event', async () => {
+    await renderHome(IN);
+    expect(scenes()).toEqual(['home-first-event']);
+    expect(screen.getByText("You're in")).toBeOnTheScreen();
+    expect(screen.queryByText(/ticket/i)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: /\. You're in\. Opens the event$/ }));
+    expect(wentTo()).toBe(`/communities/event/${MARGIN_NOTES_EVENT}`);
   });
 
   it('opens their own page of it for an organiser', async () => {
     await renderHome(HOSTING);
     expect(screen.getByText('Open your event')).toBeOnTheScreen();
+    expect(screen.queryByText(/ticket/i)).toBeNull();
     await tap('home-first-event');
     expect(wentTo()).toMatch(/^\/organiser\/margin-notes\/event\//);
   });

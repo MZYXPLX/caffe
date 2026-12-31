@@ -83,15 +83,18 @@ appId: app.thecommotion.staging
     visible: 'It is 11:30.pm\.'
     timeout: 15000
 - runFlow: common/back.yaml
-- extendedWaitUntil:
-    visible: 'You were there'
-    timeout: 15000
+# Where you stood is the last line of the page.
+- scrollUntilVisible:
+    element: 'You were there'
 - assertNotVisible: '.*[Tt]icket.*'
 # Somebody the host did not see is told what to do.
 - openLink: caffe://preview?board=12.13%20Event%20page%3A%20over%2C%20not%20scanned
 - extendedWaitUntil:
-    visible: "We didn't see you.there"
+    visible: {id: event-page}
     timeout: 60000
+- scrollUntilVisible:
+    element: "We didn't see you.there"
+- assertVisible: 'If you came, ask the host to mark.you\.'
 # No ticket: the event is cancelled, and the one way on is its page.
 - openLink: caffe://preview?board=11.1%20Your%20ticket%3A%20the%20event%20is%20cancelled
 - extendedWaitUntil:
@@ -108,16 +111,12 @@ appId: app.thecommotion.staging
     visible: {id: no-ticket-title, text: 'Your place is.held'}
     timeout: 60000
 - assertNotVisible: {id: ticket-qr}
-# Home on the night: the ticket is one tap away.
-- openLink: caffe://preview?board=7.36
+# Home once you are in: that, and the way to the event (28-home.yaml has the ticket from Home).
+- openLink: caffe://preview?board=7.36%20Home%2C%20you%20are%20in
 - extendedWaitUntil:
-    visible: {id: home-first-event}
+    visible: {id: home-first-event, text: ".*You're in.*"}
     timeout: 60000
-- tapOn: 'Open my ticket'
+- tapOn: {id: home-first-event}
 - extendedWaitUntil:
-    visible: {id: ticket-qr}
-    timeout: 15000
-- tapOn: {id: ticket-close}
-- extendedWaitUntil:
-    visible: {id: home-first-event}
+    visible: {id: event-page}
     timeout: 15000

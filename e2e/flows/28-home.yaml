@@ -98,14 +98,18 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: friend-cafe-hira}
     timeout: 15000
-# Her event is tonight, with her ticket in the scene and the way to the event, then one she hosts: no ticket.
+# Her event is tonight, and leads to her ticket. Then one she hosts: her own page of it, and no ticket.
 - openLink: caffe://preview?board=7.36
 - extendedWaitUntil:
     visible: {id: home-first-event}
     timeout: 60000
 - tapOn: {id: home-first-event}
 - extendedWaitUntil:
-    visible: {id: event-page}
+    visible: {id: ticket}
+    timeout: 15000
+- tapOn: {id: ticket-close}
+- extendedWaitUntil:
+    visible: {id: home-first-event}
     timeout: 15000
 - openLink: caffe://preview?board=7.36%20Home%2C%20an%20event%20you%20host
 - extendedWaitUntil:
