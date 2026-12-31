@@ -77,7 +77,7 @@ A `CF` code has one meaning. A new job takes numbers that are not in this table 
 | `CF113` | `not_friends` | One of them is not a friend | `friends.md` |
 | `CF114` | `cannot_receive` | Not answered since `20270128150000_share_names.sql`: it is `CF113` now | `friends.md` |
 | `CF121` | `closed` | Nobody can write in this chat any more | `chat.md` |
-| `CF122` | `minute`, `day`, `photos` | Too many messages, reactions or photos at once, or too much in a day: hangouts and what is asked for them, requests for a community, requests to cafés, postings of a community, reports, blocks, hides, proofs of payment, follows and pictures of a community; `hint` has the time from which it works again | `chat.md`, `hangouts.md`, `people.md`, `communities.md`, `posting-events.md` |
+| `CF122` | `minute`, `day`, `photos` | Too many messages, reactions or photos at once, or too much in a day: hangouts and what is asked for them, requests for a community, requests to cafés, postings of a community, reports, blocks, hides, the review of one café, phones signed in (100), proofs of payment, follows and pictures of a community; `hint` has the time from which it works again | `chat.md`, `hangouts.md`, `people.md`, `communities.md`, `posting-events.md` |
 | `CF123` | `deleted` | The message was deleted, so it takes no reply and no reaction | `chat.md` |
 | `CF160` | `waiting` | A verification is waiting for its answer | `verification.md` |
 | `CF161` | `limit` | Too many tries to be verified | `verification.md` |
@@ -100,6 +100,7 @@ A `CF` code has one meaning. A new job takes numbers that are not in this table 
 | `CF212` | `not_in` | No alerts without joining or following | `communities.md` |
 | `CF213` | `removed` | The team took this picture off the page | `communities.md` |
 | `CF220` | `day_limit`, `too_often` | Five other cafés, or twenty check-ins, today already | `check-in.md` |
+| `CF241` | `own` | A reviewer's own request to be verified, which another reviewer answers | `verification.md` |
 
 These codes are Postgres's own, so many functions share them:
 

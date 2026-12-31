@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet, Text as RNText } from 'react-native';
 
 import {
@@ -152,10 +152,19 @@ describe('CommunityMark', () => {
       width: communityMarkSize.list,
       height: communityMarkSize.list,
       borderRadius: communityMarkSize.list / 2,
-      borderWidth: borderWidth.strong,
-      borderColor: colors.text,
       backgroundColor: colors.bg,
       opacity: 1,
+    });
+    // Over the whole mark, and so over the edge of a picture in it.
+    expect(within(mark).getByTestId('ring-round-mark')).toHaveStyle({
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      borderRadius: communityMarkSize.list / 2,
+      borderWidth: borderWidth.strong,
+      borderColor: colors.text,
     });
     expect(screen.getByText('MN')).toHaveStyle({ fontFamily: 'Lora_500Medium' });
     expect(screen.getByRole('image', { name: 'Margin Notes' })).toBeOnTheScreen();

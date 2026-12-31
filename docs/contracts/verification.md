@@ -104,7 +104,7 @@ A change of picture is the same four steps. The approved picture stays in use, a
 
 ### `count_verification_step(p_step text)`
 
-Nothing back. Call it with `seen` when the screen "Verify it's you" comes up, and `not_now` when "Not now" is tapped. Once for each time it opens, not for each redraw. Started and finished are counted by the server. Only a number for the day is kept, never who. `22023 step`.
+Nothing back. Call it with `seen` when the screen "Verify it's you" comes up, and `not_now` when "Not now" is tapped. Once for each time it opens, not for each redraw. Started and finished are counted by the server. Only a number for the day is kept, never who. One person counts up to 20 times a day for each of the two: more is not refused and not counted, and that counter goes after two days. `22023 step`.
 
 ### Notices
 
@@ -129,6 +129,8 @@ A reviewer is not the same as an admin. The team gives the role in the SQL edito
 | `verification_files_to_delete()` | reviewer or admin | `[{"id", "bucket", "path"}]`: every file that has to go and is still there. |
 | `verification_files_checked(p_ids bigint[], p_error text default null)` | reviewer or admin | Call it after trying. The server looks for itself whether each file is gone, and gives how many are still there. |
 
+**Nobody answers their own request while another reviewer can** (`20270220120000_own_verification.sql`, test 372). It is not in their queue and they get no notice of it; `verification_request`, `open_verification_video` and `decide_verification` answer `CF241 own`. Another reviewer is one who is not banned and whose scope has this request. When there is none, the only reviewer answers their own, with `p_woman` as they sent it once somebody else could answer the other kind. `own` in `earlier`, in `changes` and in `verification_people` says that an approval or an answer was given by the person themselves, and the team's page says so.
+
 `verification_request`:
 
 ```json
@@ -143,7 +145,7 @@ A reviewer is not the same as an admin. The team gives the role in the SQL edito
   "picture": { "path": "...", "there": true },
   "picture_in_use": null,
   "views": [{ "by": "Example Reviewer", "at": "2026-12-29T09:30:00+00:00" }],
-  "earlier": [{ "id": "uuid", "sent_at": "...", "state": "declined", "turns": ["straight", "left", "right"], "says_woman": true, "woman": null, "reason": "The turns do not match what was asked", "note": "", "decided_at": "...", "decided_by": "Example Reviewer", "views": [] }],
+  "earlier": [{ "id": "uuid", "sent_at": "...", "state": "declined", "turns": ["straight", "left", "right"], "says_woman": true, "woman": null, "reason": "The turns do not match what was asked", "note": "", "decided_at": "...", "decided_by": "Example Reviewer", "own": false, "views": [] }],
   "reasons": [{ "key": "turns", "text": "The turns do not match what was asked" }]
 }
 ```

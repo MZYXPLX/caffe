@@ -11,6 +11,7 @@ import { ReadFailed } from '../../components/states';
 import { Body } from '../../components/ui';
 import { reviewsData, useReviewDraft, type ReviewInput } from '../../data';
 import { noInternet } from '../../lib/connection';
+import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
 import { haptics } from '../../lib/haptics';
 import { keepReview, keptReview } from '../../lib/keptReview';
 import { WORDS_REFUSED } from '../../lib/pageRefusal';
@@ -41,9 +42,9 @@ export default function WriteReviewScreen() {
     setError(null);
     try {
       const { ok, reason } = await reviewsData().postReview(id, input, accept);
-      if (reason === 'words') {
+      if (reason === 'words' || reason === 'day') {
         void keepReview(id, input);
-        setError(WORDS_REFUSED);
+        setError(reason === 'words' ? WORDS_REFUSED : ENOUGH_FOR_TODAY);
         setPosting(false);
         return;
       }
