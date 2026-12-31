@@ -8,7 +8,7 @@ import {
 } from '../src/components/communities/SubmitCommunityView';
 import { refusalText } from '../src/components/organiser/copy';
 import { refusal } from '../src/data/live/eventLife';
-import { pageRefusal, WORDS_REFUSED } from '../src/lib/pageRefusal';
+import { CONTACT_REFUSED, pageRefusal, WORDS_REFUSED } from '../src/lib/pageRefusal';
 
 jest.mock(
   'react-native-safe-area-context',
@@ -39,4 +39,18 @@ it('shows over the button of a request for a community', async () => {
   );
   expect(screen.getByText(WORDS_REFUSED)).toBeOnTheScreen();
   expect(screen.getByTestId('ask-name').props.value).toBe('Test Sair Circle');
+});
+
+it('and that its name has no number and no link', async () => {
+  await render(
+    <SubmitCommunityView
+      start={{ ...EMPTY_REQUEST, name: 'Test Sair 0300 0000001' }}
+      sending={false}
+      error={refusal({ code: 'CF074', details: 'contact' }).reason}
+      onChange={jest.fn()}
+      onClose={jest.fn()}
+      onSend={jest.fn()}
+    />,
+  );
+  expect(screen.getByText(CONTACT_REFUSED)).toBeOnTheScreen();
 });

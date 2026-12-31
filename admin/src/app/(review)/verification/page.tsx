@@ -5,6 +5,7 @@ import { RowAction } from '@/components/RowAction';
 import { requireReviewerOrAdmin } from '@/lib/auth';
 import { formatDate, formatDateTime } from '@/lib/format';
 import {
+  answeredBy,
   changeLabel,
   waitedFor,
   womanFilter,
@@ -105,7 +106,7 @@ function Verified({ people, search }: { people: VerifiedPerson[] | null; search:
               </p>
               <p className="muted small">
                 Approved {formatDateTime(person.approved_at)} by{' '}
-                {person.approved_by ?? 'a former reviewer'}
+                {answeredBy(person.approved_by, person.own)}
               </p>
               {person.changes.map((change) => (
                 <p key={change.at} className="small">
