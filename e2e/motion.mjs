@@ -52,8 +52,14 @@ const OPENED = { ...PILE, first: tap(0), then: 'viewer-photo' };
 const MAP = { board: '5.1 Explore, every café of the city', on: 'map', fixed: true, reads: /^(map-card|explore-filters)$/ };
 const SHEET = { ...MAP, on: 'map-card-cafe', first: tap(0), then: 'cafe-sheet-name', reads: /^cafe-sheet-name$/ };
 const NEAR = { board: '5.18 The list behind the line', on: 'near-list-handle', reads: /^near-list-(handle|title)$/ };
-/** The simulated barista gives two punches: a banner says so. */
-const BANNER = { board: '/preview?part=simulated-barista', steps: ['Ayesha Rana'], on: '2', fixed: true, reads: /none/ };
+/** The simulated barista takes the last order back: a banner says so. `next`: a page opened after the board. */
+const BANNER = {
+  board: '10.3 Card, punches to share',
+  next: '/preview?part=simulated-barista',
+  on: 'Undo the last visit',
+  fixed: true,
+  reads: /none/,
+};
 const flick = (at, from, to) => stroke(at, 64, [0, from], [0, to]);
 /** `reads`: whose places are read while the finger holds still. `first`, then `then` has to be there. */
 const MOVES = {
@@ -157,10 +163,9 @@ async function one(label, move, { width, height, dp, app }) {
   shell(`am force-stop ${app}`);
   shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${boardLink(move.board)}" ${app}`);
   await sleep(6000);
-  for (const step of move.steps ?? []) {
-    const { x, y } = await find(step);
-    shell(`input tap ${Math.round(x)} ${Math.round(y)}`);
-    await sleep(700);
+  if (move.next) {
+    shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${move.next}" ${app}`);
+    await sleep(5000);
   }
   // The phone lists only what is on screen: further down the page it has to be scrolled to.
   let centre = null;
