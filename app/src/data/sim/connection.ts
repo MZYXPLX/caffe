@@ -127,6 +127,7 @@ export function withConnection(world: DataSource): DataSource {
     cardAsks: switched(world.cardAsks),
     chats: switched(world.chats, ['listen', 'photoFile', 'personPicture']),
     hangouts: switched(world.hangouts, ['refresh']),
+    checkIn: switched(world.checkIn),
     payments: switched(world.payments),
     watch(topics, onChange) {
       // A world left offline is still offline when the app starts again.

@@ -7,7 +7,7 @@ appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - runFlow: common/counter-shift.yaml
-- assertVisible: 'Bilal on shift'
+- assertVisible: 'Bilal Ahmed on shift'
 - tapOn: {id: scanner-simulate}
 - extendedWaitUntil:
     visible: {id: simulated-scan}
@@ -130,7 +130,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: scanner}
     timeout: 15000
-- assertVisible: 'Sana on shift'
+- assertVisible: 'Sana Javed on shift'
 - tapOn: {id: scanner-digits}
 - extendedWaitUntil:
     visible: {id: digits-pad}

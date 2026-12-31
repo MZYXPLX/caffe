@@ -1,7 +1,7 @@
 // "Check in", what friends see of it, and who is at a café (docs/LAUNCH-FLOWS.md, flows 5 and 7; boards
 // 5.16, 8.5, 8.17, 8.22, 8.23 and 9.5 to 9.11), on the map and on a café's page through the real router.
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
+import { router, Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
@@ -395,6 +395,26 @@ describe('on the page of a café', () => {
     const back = await show('/explore/cafe/fernhouse?then=checkIn');
     expect(mine()).toMatchObject([{ cafeId: 'fernhouse', share: null }]);
     expect(back.getPathname()).toBe('/explore');
+  });
+
+  it('leaves the check of somebody new open when the answer comes after it', async () => {
+    await openBoard(AT_FERNHOUSE);
+    const source = dataSource().checkIn;
+    const { checkIn } = source;
+    const slow = jest.spyOn(source, 'checkIn').mockImplementation(async (...asked) => {
+      await new Promise((done) => setTimeout(done, 3000));
+      return checkIn.apply(source, asked);
+    });
+    const view = await show('/explore/cafe/fernhouse?then=checkIn');
+    await act(async () => router.push('/verify'));
+    await settle(5000);
+    expect(mine()).toMatchObject([{ cafeId: 'fernhouse', share: null }]);
+    expect(view.getPathname()).toBe('/verify');
+    // "Not now": the question they came for.
+    await act(async () => router.back());
+    await settle();
+    expect(view.getPathname()).toBe('/explore');
+    slow.mockRestore();
   });
 
   it('does not check in somebody who has walked on while signing in', async () => {

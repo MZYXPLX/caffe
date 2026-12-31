@@ -1,8 +1,8 @@
 // The full café page (8.6), opened from the café sheet, a list or a link. Back returns to the map with
 // the café still picked. What its buttons do is in useCafeActions, as on the sheet.
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -91,12 +91,19 @@ function Loaded({
   const { select } = useExploreState();
   const { checkIn } = here;
   /** Checked in: the question about friends is asked over the map, at this café (8.22, then 9.5). */
+  const [toMap, setToMap] = useState(false);
   const onCheckIn = useCallback(async () => {
     const made = await checkIn(cafe);
-    if (made?.share !== null) return;
+    if (made?.share === null) setToMap(true);
+  }, [checkIn, cafe]);
+  // Somebody new may have "Verify it's you" over this page by the time the answer comes: it stays, and the
+  // map comes after it.
+  const inFront = useIsFocused();
+  useEffect(() => {
+    if (!toMap || !inFront) return;
     select({ id: cafe.id, show: 'sheet', bring: true });
     router.dismissTo('/explore' as Href);
-  }, [checkIn, cafe, select, router]);
+  }, [toMap, inFront, cafe.id, select, router]);
 
   // Back from sign-in: what was tapped goes on, once. A check-in only while they are still there.
   const goOn = useRef(then);

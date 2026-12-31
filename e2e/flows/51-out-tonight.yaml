@@ -98,9 +98,10 @@ appId: app.thecommotion.staging
       visible: 'Show the whole list'
     commands:
       - tapOn: 'Show the whole list'
-- extendedWaitUntil:
-    visible: 'The corner table, Now, .*Grove Coffee.*'
-    timeout: 15000
+# The last of the four, under the list's button on a small phone.
+- scrollUntilVisible:
+    element: 'The corner table, Now, .*Grove Coffee.*'
+    centerElement: true
 - tapOn: 'The corner table, Now, .*Grove Coffee.*'
 - extendedWaitUntil:
     visible: {id: hangout-ask}

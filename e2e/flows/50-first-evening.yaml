@@ -78,13 +78,9 @@ appId: app.thecommotion.staging
     visible: {id: your-page}
     timeout: 15000
 - scrollUntilVisible:
-    element: {id: profile-friends}
+    element: {id: to-add-friend}
     centerElement: true
-- tapOn: {id: profile-friends}
-- extendedWaitUntil:
-    visible: {id: friends-none}
-    timeout: 15000
-- tapOn: {id: friends-add}
+- tapOn: {id: to-add-friend}
 - extendedWaitUntil:
     visible: {id: friend-code-scan}
     timeout: 15000

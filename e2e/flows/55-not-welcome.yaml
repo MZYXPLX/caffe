@@ -39,7 +39,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: '.*Ayesha (is|are) here.*'
     timeout: 15000
-- tapOn: {id: map-card-cafe}
+# The sheet of the café is still up from the person before.
 - extendedWaitUntil:
     visible: {id: friends-here}
     timeout: 15000

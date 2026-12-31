@@ -24,9 +24,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - assertVisible: {id: cafe-main-action, text: 'Show my card'}
 - tapOn: {id: cafe-main-action}
-- extendedWaitUntil:
-    visible: {id: pass-qr}
-    timeout: 15000
+# The barista may have scanned the code before the flow can look at it: 03-check-in.yaml looks at the code.
 - extendedWaitUntil:
     visible: {id: check-in-success}
     timeout: 45000
