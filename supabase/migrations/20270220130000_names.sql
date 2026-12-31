@@ -1,5 +1,6 @@
 -- The name a person types for themselves, or for a community they ask for (docs/contracts/people.md, sign-in.md and
--- communities.md): no phone number and no link, no word from the list, and nothing that reads as the Commotion team.
+-- communities.md): no phone number and no link, no word from the list, and nothing that reads as the Commotion team. For a
+-- community that is only the name Commotion: the team reads every request, and "Support circle" is a real kind of community.
 --
 --   private.clean_name     a name on one line, without the signs that turn writing round or cannot be seen
 --   private.plain_letters  how a name reads: small Latin letters for the look-alikes of other alphabets and for digits
@@ -41,7 +42,8 @@ as $$
          '[^a-z\u0430-\u04ff\u0561-\u0587\u0620-\u064a\u0671-\u06d5]+', ' ', 'g'))
 $$;
 
-create function private.name_refusal(p_name text)
+-- p_person: the name of a person, who is not called admin or support either.
+create function private.name_refusal(p_name text, p_person boolean default true)
 returns text
 language plpgsql
 stable
@@ -53,7 +55,9 @@ declare
     || '([ck]+ ?)+(o+ ?)+((m|rn|nn)+ ?)+(o+ ?)+(t+ ?)+([il]+ ?)+(o+ ?)+n';
   c_office constant text := '^((the|team|official|our|app|your|customer) ?)*'
     || '((a ?)+(d ?)+((m|rn) ?)+([il] ?)+n+( ?[il] ?s ?t ?r ?a ?t ?([o0] ?r|[il] ?o ?n))?( ?s)?|(s ?)+([uv] ?)+(p ?)+(o ?)+(r ?)+t+)( |$)';
-  c_urdu constant text := '(^| )ک ?و? ?م+ ?و? ?ش ?ن|^(ا ?ی ?ڈ ?م ?ن|س ?پ ?و ?ر ?ٹ)( |$)';
+  -- The same two in Urdu letters.
+  c_team_urdu constant text := '(^| )ک ?و? ?م+ ?و? ?ش ?ن';
+  c_office_urdu constant text := '^(ا ?ی ?ڈ ?م ?ن|س ?پ ?و ?ر ?ٹ)( |$)';
   v_name constant text := normalize(coalesce(p_name, ''), nfkc);
   v_plain text;
 begin
@@ -67,7 +71,7 @@ begin
   end if;
   -- A digit stands for a letter, or comes after the word.
   foreach v_plain in array array[private.plain_letters(v_name), private.plain_letters(translate(v_name, '0123456789', '          '))] loop
-    if v_plain ~ c_team or v_plain ~ c_office or v_plain ~ c_urdu then
+    if v_plain ~ c_team or v_plain ~ c_team_urdu or (p_person and (v_plain ~ c_office or v_plain ~ c_office_urdu)) then
       return 'words';
     end if;
   end loop;
@@ -75,14 +79,14 @@ begin
 end;
 $$;
 
-create function private.check_name(p_name text)
+create function private.check_name(p_name text, p_person boolean default true)
 returns void
 language plpgsql
 stable
 set search_path = ''
 as $$
 declare
-  v_why constant text := private.name_refusal(p_name);
+  v_why constant text := private.name_refusal(p_name, p_person);
 begin
   if v_why = 'contact' then
     perform private.refuse_event('CF074', 'contact', 'no phone numbers and no links');
@@ -91,7 +95,7 @@ begin
   end if;
 end;
 $$;
-revoke all on function private.clean_name(text), private.plain_letters(text), private.name_refusal(text), private.check_name(text)
+revoke all on function private.clean_name(text), private.plain_letters(text), private.name_refusal(text, boolean), private.check_name(text, boolean)
   from public, anon, authenticated;
 
 create or replace function private.check_own_name()
@@ -199,7 +203,7 @@ begin
   if char_length(v_often) not between 1 and 40 then
     perform private.refuse_event('22023', 'often', 'often has 1 to 40 characters');
   end if;
-  perform private.check_name(v_name);
+  perform private.check_name(v_name, false);
   perform private.check_words(v_about);
   perform private.check_words(v_people);
   perform private.check_words(v_often);

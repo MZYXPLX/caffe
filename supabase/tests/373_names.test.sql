@@ -81,10 +81,19 @@ create function pg_temp.ask(p_name text) returns text language sql as $$
   select case when r like '{%' then 'sent' else r end
     from pg_temp.act(4, format('select public.submit_community_request(%L, ''Running'', ''We run and have breakfast.'', ''instagram.com/example'', ''10 to 20'', ''Every week'')', p_name)) r
 $$;
-select is(pg_temp.ask('Commotion Lahore'), 'CF073 words', 'a community is not called after the team');
-select is(pg_temp.ask('Admin circle'), 'CF073 words', 'in no way');
+select is(pg_temp.ask(x), 'CF073 words', 'not a community: ' || x) from unnest(array['Commotion Lahore', 'Readers of Commotion', 'C0mm0t10n', 'کموشن لاہور', 'Zzbadword readers']) x;
 select is(pg_temp.ask('Runners 0300 1234567'), 'CF074 contact', 'and has no number in its name');
-select is(pg_temp.ask('Locomotion run crew'), 'sent', 'a name that only holds the letters is fine');
+-- One request at a time, so each goes before the next.
+create function pg_temp.ask_alone(p_name text) returns text language plpgsql as $$
+declare
+  r text := pg_temp.ask(p_name);
+begin
+  delete from private.community_requests q where q.user_id = pg_temp.uid(4);
+  delete from private.chat_counts c where c.user_id = pg_temp.uid(4);
+  return r;
+end $$;
+select is(pg_temp.ask_alone(x), 'sent', 'a community: ' || x)
+  from unnest(array['Locomotion run crew', 'Support circle', 'Support', 'The support team', 'Team Lahore', 'Admin circle', 'سپورٹ سرکل']) x;
 
 select is((select string_agg(p.proname, ', ' order by p.proname) from pg_catalog.pg_proc p join pg_catalog.pg_namespace s on s.oid = p.pronamespace
             where s.nspname = 'private' and p.proname in ('clean_name', 'plain_letters', 'name_refusal', 'check_name')
