@@ -103,6 +103,7 @@ const ROOT_SCREENS = [
   'l/[code]',
   'communities/event/[id]',
   'communities/pay/[id]',
+  'communities/ticket/[id]',
   'communities/report',
   'communities/[id]/settings',
   'communities/submit',

@@ -72,8 +72,8 @@ it('has its tab, its screens and its boards', async () => {
     expect(await screen.findByText(words)).toBeOnTheScreen();
     await screen.unmount();
   }
-  const boards = BOARD_SECTIONS.flatMap((section) => section.boards);
-  expect(boards.filter((board) => /^11\./.test(board.number)).length).toBeGreaterThan(5);
+  const shown = BOARD_SECTIONS.find(({ title }) => title === 'Leaderboard and challenges');
+  expect(shown?.boards.length).toBeGreaterThan(5);
 });
 
 it('an event pays no XP, with the Leaderboard on either: being there stands by itself', async () => {
