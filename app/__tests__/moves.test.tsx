@@ -19,6 +19,11 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 const pass = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
 
+type Look = { opacity: number; transform: { translateY: number }[] };
+/** The animated style of the view round this one. */
+const lookRound = (view: unknown) =>
+  (getAnimatedStyle as unknown as (view: unknown) => Look)((view as { parent: unknown }).parent);
+
 describe('a sheet under the finger', () => {
   const ends = { low: -400, high: 0 };
   const at = (from: number, moved: number, share = 0.3) =>
@@ -71,11 +76,7 @@ describe('a banner', () => {
     );
   beforeEach(() => gone.mockClear());
   const place = () => {
-    type Seen = Parameters<typeof getAnimatedStyle>[0] & { parent: Seen };
-    const look = getAnimatedStyle((screen.getByTestId('banner') as unknown as Seen).parent) as {
-      opacity: number;
-      transform: { translateY: number }[];
-    };
+    const look = lookRound(screen.getByTestId('banner'));
     return { y: look.transform[0]!.translateY, opacity: look.opacity };
   };
 
@@ -122,13 +123,7 @@ describe('a banner', () => {
 });
 
 describe('the number of a stepper', () => {
-  const place = (words: string) => {
-    type Seen = Parameters<typeof getAnimatedStyle>[0] & { parent: Seen };
-    return getAnimatedStyle((screen.getByText(words) as unknown as Seen).parent) as {
-      opacity: number;
-      transform: { translateY: number }[];
-    };
-  };
+  const place = (words: string) => lookRound(screen.getByText(words));
 
   it('comes from below as it goes up, in a form', async () => {
     const view = await render(<Stepper plain value={4} onChange={() => {}} testID="n" />);
