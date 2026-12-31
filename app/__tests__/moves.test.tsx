@@ -123,12 +123,17 @@ describe('a banner', () => {
 });
 
 describe('the number of a stepper', () => {
-  const place = (words: string) => lookRound(screen.getByText(words));
+  // The number that leaves is hidden from a screen reader.
+  const place = (words: string) =>
+    lookRound(screen.getByText(words, { includeHiddenElements: true }));
 
   it('comes from below as it goes up, in a form', async () => {
     const view = await render(<Stepper plain value={4} onChange={() => {}} testID="n" />);
     await fireEvent.press(screen.getByTestId('n-more'));
     await view.rerender(<Stepper plain value={5} onChange={() => {}} testID="n" />);
+    // Never in full before it has come: not in the frame that brings it either.
+    expect(place('5').opacity).toBe(0);
+    expect(place('4')).toMatchObject({ opacity: 1, transform: [{ translateY: 0 }] });
     await pass(32);
     expect(place('5').opacity).toBeLessThan(1);
     expect(place('5').transform[0]!.translateY).toBeGreaterThan(0);
@@ -136,11 +141,18 @@ describe('the number of a stepper', () => {
     expect(place('5')).toMatchObject({ opacity: 1, transform: [{ translateY: 0 }] });
   });
 
+  it('is simply there when the screen puts it there itself', async () => {
+    const view = await render(<Stepper plain value={4} onChange={() => {}} testID="n" />);
+    await view.rerender(<Stepper plain value={7} onChange={() => {}} testID="n" />);
+    expect(place('7')).toMatchObject({ opacity: 1 });
+    expect(screen.queryByText('4', { includeHiddenElements: true })).toBeNull();
+  });
+
   it('changes in place in staff mode', async () => {
     const view = await render(<Stepper value={4} onChange={() => {}} testID="n" />);
     await fireEvent.press(screen.getByTestId('n-more'));
     await view.rerender(<Stepper value={5} onChange={() => {}} testID="n" />);
     expect(place('5')).toMatchObject({ opacity: 1 });
-    expect(screen.queryByText('4')).toBeNull();
+    expect(screen.queryByText('4', { includeHiddenElements: true })).toBeNull();
   });
 });
