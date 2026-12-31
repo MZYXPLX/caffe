@@ -1,11 +1,11 @@
 // The Hangouts tab with nothing open (21.2): an empty street with the person's own bubble on it, and what a
 // hangout is. The street goes on behind the button, down to the tabs. Where the words need more room the bubble
-// goes up; with the largest text the page scrolls, under a button that then stands on bg.
+// goes up; with the largest text the page scrolls, under a button that then stands on bg, with a line over it.
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, screenGutter, space } from '../../theme';
+import { borderWidth, colors, screenGutter, space } from '../../theme';
 import { ScreenScroll } from '../ScreenScroll';
 import { Heading, Text } from '../ui';
 import { useTextScale } from '../ui/textScale';
@@ -92,5 +92,10 @@ const styles = StyleSheet.create({
     paddingBottom: space[5],
     gap: space[2],
   },
-  solid: { backgroundColor: colors.bg },
+  solid: {
+    marginTop: -borderWidth.hairline,
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
+    backgroundColor: colors.bg,
+  },
 });

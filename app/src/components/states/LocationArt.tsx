@@ -13,8 +13,11 @@ import { CafeIcon } from '../ui';
 
 /** On the board, 390 wide: the nearest café stands here, on a street this much larger than the map. */
 const BOARD = { width: 390, height: 330, left: 150, ground: 242, street: 1.15, icon: 96 };
-/** On a low phone everything is smaller, so that the words under it stay in view. */
+/** On a low phone everything is smaller, so that the words under it stay in view: they and the buttons take this. */
 const MOST = 0.34;
+const BELOW = 494;
+/** Its lower edge goes down into the dark over this much of the street, gone before the part that is cut off. */
+const FADE = { below: 96, gone: 30 };
 /** How far down its icon a café stands. */
 const GROUND = 88 / 118;
 
@@ -28,7 +31,9 @@ const CAFES: { look: CafeLook; right: number; up: number; opacity: number }[] = 
 /** `fromTop` is how far below the top of the screen the page's own content starts: this reaches up to it. */
 export function LocationArt({ fromTop }: { fromTop: number }) {
   const { width, height: screen } = useWindowDimensions();
-  const height = Math.round(Math.min((width * BOARD.height) / BOARD.width, screen * MOST));
+  const height = Math.round(
+    Math.min((width * BOARD.height) / BOARD.width, screen * MOST, screen - BELOW),
+  );
   const size = height / BOARD.height;
   const zoom = BOARD.street * size;
   const [left, ground] = [(width * BOARD.left) / BOARD.width, BOARD.ground * size];
@@ -40,10 +45,10 @@ export function LocationArt({ fromTop }: { fromTop: number }) {
     const { bands } = streetMap(mapWidth, CAFES.length, Math.ceil(height / zoom));
     return fadedAtTop(
       {
-        view: [lot - left / zoom, -ground / zoom, width / zoom, height / zoom],
+        view: [lot - left / zoom, -ground / zoom, width / zoom, height / zoom - FADE.gone],
         shapes: bands.flatMap((band) => [...band.scene.shapes]),
       },
-      { below: 48 },
+      { below: FADE.below },
     );
   }, [mapWidth, height, zoom, left, ground, width]);
   const icon = BOARD.icon * zoom;
