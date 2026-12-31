@@ -135,7 +135,9 @@ try {
     readFileSync(join(appDir, 'node_modules', 'expo', 'package.json'), 'utf8'),
   );
   const write = (name, value) => writeFileSync(join(stage, name), JSON.stringify(value, null, 2));
-  write('app.json', { expo: { ...config, runtimeVersion } });
+  // The plugins only change native code, and are not in this folder to be found.
+  const { plugins: _plugins, ...plain } = config;
+  write('app.json', { expo: { ...plain, runtimeVersion } });
   write('package.json', {
     name: 'commotion-in-expo-go',
     private: true,
