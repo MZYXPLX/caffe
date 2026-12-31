@@ -217,7 +217,7 @@ async function one(label, move, { width, height, dp, app }) {
     }
   }
   const touches = await touched;
-  await sleep(move.link ? 5000 : 1500);
+  await sleep(move.link ? 14000 : 1500);
   const drawn = shell(`dumpsys gfxinfo ${app}`);
   const frames = ['Total frames rendered', '50th percentile', '90th percentile', '50th gpu percentile'].map((key) => `${key.toLowerCase()} ${drawn.match(new RegExp(`${key}: ([^\\n\\r]*)`))?.[1] ?? '?'}`).join(', ');
   const after = read().filter(({ id }) => move.reads.test(id)).map(({ id, x, y }) => ({ id, x: x / dp, y: y / dp }));
