@@ -8,6 +8,7 @@ import { useExplore, type Friend } from '../../data';
 import { openCafeOnMap } from '../../lib/openCafeOnMap';
 import { borderWidth, circle, colors, space } from '../../theme';
 import { MessageButton } from '../chats/MessageButton';
+import { breakAtHyphen } from '../people/fitWords';
 import { styles as people, TopIcon } from '../people/parts';
 import { CafeIcon, PressableScale, Text } from '../ui';
 import { PersonCircle, ROW_CIRCLE } from './parts';
@@ -46,7 +47,7 @@ export function FriendRow({
           </View>
         )}
         <View style={people.flex}>
-          <Text weight="semibold">{friend.name}</Text>
+          <Text weight="semibold">{breakAtHyphen(friend.name)}</Text>
           {where ? (
             <Text variant="small" testID={`friend-at-${friend.id}`}>
               {where}

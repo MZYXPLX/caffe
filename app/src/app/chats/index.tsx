@@ -11,6 +11,7 @@ import { ChatCircle, GroupCircle } from '../../components/chats/parts';
 import { ErrorLine } from '../../components/ErrorLine';
 import { BackTo, NewDot, ROW_CIRCLE, ScreenTitle } from '../../components/friends/parts';
 import { ChatsOutline } from '../../components/outlines/chats';
+import { breakAtHyphen } from '../../components/people/fitWords';
 import { PeopleScreen } from '../../components/people/parts';
 import { SignInGate } from '../../components/SignInGate';
 import {
@@ -206,7 +207,7 @@ function ChatInListRow({
       <View style={styles.words}>
         <View style={styles.line}>
           <Text weight="semibold" style={styles.flex}>
-            {title}
+            {breakAtHyphen(title)}
           </Text>
           {large ? null : time}
         </View>

@@ -15,12 +15,13 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: cafe-page}
     timeout: 15000
+# An iPhone reads what a tap does with the names, and the café with a button.
 - extendedWaitUntil:
-    visible: 'Omar is here'
+    visible: "Omar is here(\\. Opens Omar's page)?"
     timeout: 15000
 # A hangout for later can be planned from anywhere; one now is started once checked in.
-- assertVisible: 'Plan a hangout'
-- assertNotVisible: 'Start a hangout'
+- assertVisible: 'Plan a hangout( at Fernhouse)?'
+- assertNotVisible: 'Start a hangout.*'
 # The question comes over the map, with nobody told yet.
 - tapOn: {id: cafe-main-action}
 - extendedWaitUntil:
@@ -38,7 +39,7 @@ appId: app.thecommotion.staging
     visible: {id: check-in-seen}
     timeout: 15000
 - assertVisible: {id: check-in-until, text: 'Until .*.[ap]m'}
-- assertVisible: 'Start a hangout'
+- assertVisible: 'Start a hangout( at Fernhouse)?'
 - tapOn: {id: ive-left}
 - extendedWaitUntil:
     visible: {id: cafe-main-action}
@@ -83,10 +84,10 @@ appId: app.thecommotion.staging
 # Its page says who is there with her.
 - openLink: caffe://explore/cafe/grove-coffee
 - extendedWaitUntil:
-    visible: 'You and Hira are here'
+    visible: "You and Hira are here(\\. Opens Hira's page)?"
     timeout: 15000
 - assertVisible: 'Friends can see you until .*'
 - tapOn: {id: ive-left}
 - extendedWaitUntil:
-    visible: 'Hira is here'
+    visible: "Hira is here(\\. Opens Hira's page)?"
     timeout: 15000

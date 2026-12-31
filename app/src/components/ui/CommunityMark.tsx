@@ -98,7 +98,7 @@ export function CommunityMark({
       <View
         style={[styles.ring, { borderRadius: circle(px) }]}
         pointerEvents="none"
-        testID="mark-ring"
+        testID="ring-round-mark"
       />
     </View>
   );

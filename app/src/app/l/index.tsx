@@ -3,6 +3,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
+import { useLittleRoom } from '../../components/FootLine';
 import { FormScreen } from '../../components/FormScreen';
 import { Body, Button, Heading, TextField } from '../../components/ui';
 import { LINK_CODE_LENGTH, linkCodeIn } from '../../data';
@@ -12,6 +13,9 @@ export default function TypeLinkCodeScreen() {
   const router = useRouter();
   const [code, setCode] = useState('');
   const whole = code.length === LINK_CODE_LENGTH;
+  // On a short phone, or with large text, the words over the field fill what the keyboard leaves of the
+  // screen: they are read first, and the keyboard comes with a tap on the field.
+  const little = useLittleRoom();
 
   const open = () => {
     if (whole) router.push({ pathname: '/l/[code]', params: { code } } as unknown as Href);
@@ -36,7 +40,7 @@ export default function TypeLinkCodeScreen() {
         onChangeText={(text) => setCode(linkCodeIn(text))}
         helper="12 letters and numbers, like K7P4-8QMX-2RTN."
         tabular
-        autoFocus
+        autoFocus={!little}
         autoCapitalize="characters"
         autoCorrect={false}
         autoComplete="off"

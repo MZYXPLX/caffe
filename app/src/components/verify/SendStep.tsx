@@ -1,7 +1,6 @@
 // Look at it once, then send it: progress in words and a bar, and a retry that goes on from what did
 // not arrive.
 import { useEffect, useRef, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
 
 import { verificationData, type MyVerification } from '../../data';
 import { failedText } from '../../lib/connection';
@@ -9,7 +8,7 @@ import { sendParcel, type Arrived, type Parcel } from '../../lib/verify/send';
 import { traceFailure } from '../../lib/verify/trace';
 import { Body, Button, Label } from '../ui';
 import { ErrorLine } from '../ErrorLine';
-import { Bar, say, VerifyScreen } from './parts';
+import { Bar, say, useVideoHeight, VerifyScreen } from './parts';
 import { playsVideo, VideoPlayer } from './VideoPlayer';
 
 export function LookStep({
@@ -22,7 +21,7 @@ export function LookStep({
   onAgain: () => void;
   onSend: () => void;
 }) {
-  const { height } = useWindowDimensions();
+  const height = useVideoHeight();
   return (
     <VerifyScreen
       testID="verify-look"
@@ -40,7 +39,7 @@ export function LookStep({
         </>
       }
     >
-      <VideoPlayer video={parcel.video} height={Math.max(200, Math.round(height * 0.42))} />
+      <VideoPlayer video={parcel.video} height={height} />
       <Body>
         {playsVideo()
           ? 'Is your face clear in every turn? You see the video this once: it leaves your phone when it is sent.'

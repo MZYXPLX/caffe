@@ -5,6 +5,7 @@ import type { CameraScene, ReadyPhoto } from '../../data';
 import { cropPhoto } from '../../lib/cropPhoto';
 import { largeEnough, middleOf, SQUARE, type Crop } from '../../lib/photoCrop';
 import { pickPhoto, takePhoto, type PickedPhoto } from '../../lib/pickPhoto';
+import { useTightScreen } from '../people/parts';
 import { PhotoFrame } from '../people/PhotoFrame';
 import { ErrorLine } from '../ErrorLine';
 import { Body, Button, Text } from '../ui';
@@ -88,6 +89,8 @@ export function PictureStep({
       testID="verify-choose-picture"
     />
   );
+  // Three tall buttons would leave the picture no room there: the two for another one go on the page.
+  const onPage = useTightScreen() && chosen !== null;
   return (
     <VerifyScreen
       testID="verify-picture-step"
@@ -105,8 +108,8 @@ export function PictureStep({
               testID="verify-use-picture"
             />
           ) : null}
-          {camera}
-          {gallery}
+          {onPage ? null : camera}
+          {onPage ? null : gallery}
         </>
       }
     >
@@ -117,6 +120,8 @@ export function PictureStep({
           <Text variant="small" color="textMuted">
             Drag to move it and pinch to make it bigger.
           </Text>
+          {onPage ? camera : null}
+          {onPage ? gallery : null}
         </>
       ) : null}
     </VerifyScreen>

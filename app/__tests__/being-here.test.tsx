@@ -387,14 +387,18 @@ describe('on a low phone', () => {
     await lay('map-area', 350);
   };
 
-  it('has the question in view over its two answers, and the map as it was after it (9.5)', async () => {
+  it('has the question in view over its two answers, and the map as it was once the sheet is away (9.5)', async () => {
     Object.assign(mockPhone, { width: 360, height: 640 });
     await ask();
     expect(top()).toHaveStyle({ display: 'none' });
     await lay('map-area', 530);
     const most = StyleSheet.flatten(screen.getByTestId('cafe-sheet').props.style).maxHeight;
     expect(most).toBeGreaterThanOrEqual(260 + 120);
+    // The café's own sheet keeps that room (8.26): nothing moves between the two.
     await tap('allow-not-now');
+    expect(top()).toHaveStyle({ display: 'none' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to the map' }));
+    await settle();
     expect(top()).toHaveStyle({ display: 'flex' });
   });
 

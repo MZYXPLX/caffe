@@ -17,6 +17,7 @@ import {
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AboveKeyboard } from '../../../components/AboveKeyboard';
 import { ListTop, SearchBox } from '../../../components/explore/ListTop';
 import { MissingSent, TellUs, type Missing } from '../../../components/explore/MissingCafe';
 import {
@@ -259,7 +260,11 @@ function CafeList({ params }: { params: Params }) {
       [cafe.name, cafe.shortName, cafe.area].some((name) => nameMatches(name, typed)),
     );
     return (
-      <View testID="cafe-search" style={[styles.screen, { paddingTop: insets.top + space[2] }]}>
+      <AboveKeyboard
+        inTab
+        testID="cafe-search"
+        style={[styles.screen, { paddingTop: insets.top + space[2] }]}
+      >
         <Arrive style={styles.search}>
           <View style={{ paddingHorizontal: gutter }}>
             <SearchField
@@ -316,7 +321,7 @@ function CafeList({ params }: { params: Params }) {
             />
           )}
         </Arrive>
-      </View>
+      </AboveKeyboard>
     );
   }
 
