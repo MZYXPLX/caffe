@@ -1,19 +1,50 @@
 // The profile picture: taken now or picked, then placed in a square with the frame the person page has.
 import { useState } from 'react';
+import { useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CameraScene, ReadyPhoto } from '../../data';
 import { cropPhoto } from '../../lib/cropPhoto';
 import { largeEnough, middleOf, SQUARE, type Crop } from '../../lib/photoCrop';
 import { pickPhoto, takePhoto, type PickedPhoto } from '../../lib/pickPhoto';
-import { useTightScreen } from '../people/parts';
+import { screenGutter, space, tapTarget, typeScale } from '../../theme';
 import { PhotoFrame } from '../people/PhotoFrame';
 import { ErrorLine } from '../ErrorLine';
 import { Body, Button, Text } from '../ui';
+import { useLargeText, useTextScale } from '../ui/textScale';
 import { VerifyScreen } from './parts';
 
 /** The simulated camera takes a marked placeholder. */
 const SAMPLE = 'sample';
 type Chosen = PickedPhoto | typeof SAMPLE | null;
+
+/** What stays at the bottom with one button, and what the two for another picture add to it. */
+const FOOT = space[3] + 56 + space[4];
+const OTHERS = 2 * (10 + 50);
+/** The title and two lines, from under the top row, until they have been measured. */
+const WORDS = 2 * space[4] + typeScale.headline.lineHeight + 2 * typeScale.body.lineHeight;
+/** Smaller than this a face is hard to place: the page scrolls instead. */
+const LEAST = 240;
+
+/**
+ * How wide the picture is, and whether the two buttons for another one stand under it. What the screen
+ * asks is a clear face, so all of the picture shows over what stays at the bottom.
+ */
+function useRoom() {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const scale = useTextScale();
+  const large = useLargeText();
+  const [words, setWords] = useState<number | null>(null);
+  const full = width - 2 * screenGutter(width);
+  const above = insets.top + tapTarget.regular + (words ?? WORDS * scale) + space[4];
+  const room = Math.floor(height - above - FOOT - insets.bottom);
+  return {
+    setWords,
+    size: large ? full : Math.min(full, Math.max(LEAST, room)),
+    othersUnder: room - OTHERS < full,
+  };
+}
 
 export function PictureStep({
   scene,
@@ -89,8 +120,8 @@ export function PictureStep({
       testID="verify-choose-picture"
     />
   );
-  // Three tall buttons would leave the picture no room there: the two for another one go on the page.
-  const onPage = useTightScreen() && chosen !== null;
+  const { setWords, size, othersUnder } = useRoom();
+  const onPage = othersUnder && chosen !== null;
   return (
     <VerifyScreen
       testID="verify-picture-step"
@@ -113,10 +144,14 @@ export function PictureStep({
         </>
       }
     >
-      <Body>Your face should be clear, with nobody else in the picture.</Body>
+      <View onLayout={({ nativeEvent: { layout } }) => setWords(layout.y + layout.height)}>
+        <Body>Your face should be clear, with nobody else in the picture.</Body>
+      </View>
       {chosen ? (
         <>
-          <PhotoFrame photo={photo} shape={SQUARE} onCrop={setCrop} />
+          <View style={{ width: size, alignSelf: 'center' }}>
+            <PhotoFrame photo={photo} shape={SQUARE} onCrop={setCrop} />
+          </View>
           <Text variant="small" color="textMuted">
             Drag to move it and pinch to make it bigger.
           </Text>
