@@ -130,6 +130,7 @@ create function pg_temp.given() returns table (name text, n integer, v text) lan
     ('p_request_id', 1, (select r.id::text from private.community_requests r limit 1)), ('p_client_id', 1, pg_temp.id('test/client')::text), ('p_device_id', 1, pg_temp.id('test/phone')::text),
     ('p_counter_device_id', 1, pg_temp.id('test/counter/2')::text), ('p_staff_id', 1, pg_temp.id('barista/1')::text), ('p_cafe_staff_id', 1, pg_temp.id('barista/2')::text),
     ('p_reward_id', 1, pg_temp.id('test/none')::text), ('p_digits', 1, '4821'), ('p_flag_id', 1, pg_temp.id('test/none')::text), ('p_archive_id', 1, pg_temp.id('test/none')::text), ('p_link_id', 1, (select l.id::text from private.role_links l limit 1)),
+    ('p_try', 1, pg_temp.id('test/none')::text), ('p_let_in', 1, 'true'), ('p_came', 1, 'true'), ('p_key:uuid', 1, pg_temp.id('test/none')::text),
     ('p_try_id', 1, pg_temp.id('test/none')::text), ('p_announcement_id', 1, (select a.id::text from public.announcements a limit 1)),
     ('p_accept', 1, 'true'), ('p_active', 1, 'true'), ('p_adult', 1, 'true'), ('p_check_in_id', 1, pg_temp.id('test/check-in')::text), ('p_end_hangout', 1, 'true'), ('p_allowed', 1, 'true'), ('p_approve', 1, 'true'), ('p_everyone', 1, 'true'),
     ('p_hidden', 1, 'true'), ('p_last_ok', 1, 'true'), ('p_muted', 1, 'true'), ('p_on', 1, 'true'), ('p_open', 1, 'true'), ('p_received', 1, 'true'),
@@ -162,13 +163,14 @@ select n, r.why from (values
   ('there is no such reply, report, flag, ban, picture or role to take away', array['owner_delete_reply', 'team_answer_community_reports', 'team_answer_flag', 'team_clear_page_prompt',
          'team_close_report', 'team_dismiss_reports', 'team_lift_ban', 'team_lift_suspension', 'team_remove_community_picture', 'team_remove_member', 'team_remove_organiser', 'team_remove_reviewer']),
   ('it works by phone number, which is switched off', array['team_add_organiser']),
+  ('the event is later, and its door is not open yet: test 298 asks while one is on', array['mark_guest', 'scan_ticket']),
   ('nobody has deleted their account', array['team_put_back_account']),
   ('a role goes with one place, and here it is given two', array['team_make_role_link'])
 ) r(why, names), unnest(r.names) n;
 -- What differs each time it is asked, with nothing having happened. All of it is the caller's own, just made.
 create temporary table by_chance (place text primary key);
 insert into by_chance
-select p from unnest(array['create_challenge', 'make_counter_code.code', 'owner_report_review.id', 'propose_event.event_ids', 'register_counter_device.counter_device_id',
+select p from unnest(array['create_challenge', 'event_door.now', 'make_counter_code.code', 'open_ticket.code', 'open_ticket.now', 'owner_report_review.id', 'propose_event.event_ids', 'register_counter_device.counter_device_id',
   'register_counter_device.counter_secret', 'send_chat_message.at', 'send_chat_message.id', 'start_community_picture.path', 'submit_community_request.id',
   'team_open_chat_report.opened.at', 'my_friend_code.code', 'my_friend_code.link', 'post_announcement.id', 'post_review.id', 'register_device.device_id', 'register_device.totp_secret',
   'register_device_on_sign_in.device_id', 'register_device_on_sign_in.totp_secret', 'report_chat_message.id', 'report_community.id', 'report_event.id', 'report_from_hangout.id',

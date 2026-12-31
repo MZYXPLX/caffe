@@ -857,27 +857,21 @@ describe('the screens', () => {
     expect(screen.queryByRole('button', { name: /Check in|Route|Walk in/ })).toBeNull();
   });
 
-  it('over says how many came, the XP, and what is next', async () => {
+  it('over says how many came, and what is next', async () => {
     Object.assign(tables.events![0]!, { starts_at: hours(-3), ends_at: hours(-1) });
     tables.event_rsvps!.push({ event_id: EVENT, user_id: ME, status: 'going' });
-    after = {
-      here: { xp: 30 },
-      attended: 2,
-      staff: false,
-      next: eventItem(tables, tables.events![1]!),
-    };
+    after = { there: 'yes', attended: 2, next: eventItem(tables, tables.events![1]!) };
     expect(await data().event(EVENT)).toMatchObject({
       attended: 2,
-      myAttendance: { xp: 30, noXp: null },
+      wasThere: true,
       missed: false,
       next: { id: LATER },
     });
     await show(EventScreen, { id: EVENT });
     expect(screen.getByText('This event is over')).toBeOnTheScreen();
     expect(screen.getByText('2 people came')).toBeOnTheScreen();
-    expect(screen.getByText('+30 XP')).toBeOnTheScreen();
-    after = { here: { xp: 0 }, attended: 2, staff: true, next: null };
-    expect(await data().event(EVENT)).toMatchObject({ myAttendance: { xp: 0, noXp: 'staff' } });
+    after = { there: 'missed', attended: 2, next: null };
+    expect(await data().event(EVENT)).toMatchObject({ wasThere: false, missed: true });
   });
 
   it('over and not scanned: nothing about being seen, until hosts can scan at the door', async () => {

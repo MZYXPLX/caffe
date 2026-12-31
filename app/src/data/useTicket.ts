@@ -49,6 +49,8 @@ export function useTicket(eventId: string | undefined): MyTicket {
     let unsure = false;
     let run = 0;
     let asking = false;
+    /** How far the server's clock is ahead of the phone's. */
+    let ahead = 0;
     let next: ReturnType<typeof setTimeout> | undefined;
 
     const inFront = () => AppState.currentState !== 'background' && (screen?.isFocused() ?? true);
@@ -135,6 +137,7 @@ export function useTicket(eventId: string | undefined): MyTicket {
         shown = ticket;
         refused = false;
         until = running() + ticket.freshFor * 1000;
+        ahead = ticket.serverNow ? Date.parse(ticket.serverNow) - now().getTime() : 0;
         showTicket();
         later(ticket.freshFor * 1000);
         if (who) void keepTicket(who, ticket, now().getTime()).catch(() => {});
@@ -145,21 +148,26 @@ export function useTicket(eventId: string | undefined): MyTicket {
 
     /** Whether a host has scanned or marked them. A lost answer is made up for by the next one. */
     const ask = async () => {
-      if (asking || shown?.state !== 'ready' || !isOnline()) return;
+      if (asking || !shown || !isOnline()) return;
       asking = true;
       try {
         const is = await door.ticketState(eventId);
-        if (stopped || !is.in || shown?.state !== 'ready') return;
-        comeIn({ state: 'in', at: is.at ?? now().toISOString(), event: shown.event });
+        if (stopped || !shown || is.in === (shown.state === 'in')) return;
+        if (is.in)
+          return comeIn({ state: 'in', at: is.at ?? now().toISOString(), event: shown.event });
+        // A host took the mark back: the ticket works again.
+        shown = null;
+        void open();
       } catch {
         // Asked again in 3 seconds.
       } finally {
         asking = false;
       }
     };
+    /** By the server's clock, where it said what that is. */
     const canBeScanned = () => {
       if (shown?.state !== 'ready') return false;
-      const at = now().getTime();
+      const at = now().getTime() + ahead;
       return at >= Date.parse(shown.opensAt) && at < Date.parse(shown.event.endsAt);
     };
 

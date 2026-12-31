@@ -22,6 +22,8 @@ export type Ticket =
       event: KnownEvent;
       /** From when the host can scan it. */
       opensAt: string;
+      /** The server's clock when the code came: the phone's may be wrong. */
+      serverNow?: string;
       /** From the phone, without internet: it may be too old to scan. */
       saved?: boolean;
     }
@@ -100,6 +102,8 @@ export type MostVisited = {
 export type StaffEvent = {
   id: string;
   title: string;
+  /** For its mark (ui/CommunityMark); the initials show where there is none, or nobody is signed in. */
+  communityId?: string;
   communityName: string;
   initials: string;
   /** How many more of their drinks get 2 punches. */

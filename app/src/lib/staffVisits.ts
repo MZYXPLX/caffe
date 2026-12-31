@@ -219,9 +219,17 @@ function lately(data: Json): Pick<ScanOk, 'lastVisit' | 'redeemed'> {
 function staffEvent(value: unknown): StaffEvent | null {
   if (!isObject(value)) return null;
   const [id, title, communityName] = [value.id, value.title, value.community_name].map(text);
+  const communityId = text(value.community_id);
   const doubledLeft = whole(value.doubled_left);
   return id && title && communityName && doubledLeft
-    ? { id, title, communityName, initials: initials(communityName), doubledLeft }
+    ? {
+        id,
+        title,
+        ...(communityId ? { communityId } : null),
+        communityName,
+        initials: initials(communityName),
+        doubledLeft,
+      }
     : null;
 }
 

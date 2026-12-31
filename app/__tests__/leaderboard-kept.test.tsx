@@ -76,6 +76,12 @@ it('has its tab, its screens and its boards', async () => {
   expect(boards.filter((board) => /^11\./.test(board.number)).length).toBeGreaterThan(5);
 });
 
+it('an event pays no XP, with the Leaderboard on either: being there stands by itself', async () => {
+  await open('12.13 Event page: over');
+  await screen.findByText('Margin Notes');
+  expect(screen.queryByText(/\bXP\b/)).toBeNull();
+});
+
 it('Profile can hide a person from it', async () => {
   await open('7.3 Settings');
   await fireEvent.press(await screen.findByTestId('toggle-hide-boards'));

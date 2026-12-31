@@ -30,7 +30,7 @@ The first six are needed. Use names for the rest: `p_push_body => 'Open the app 
 
 - **Locked screen.** Anyone can read a push over someone's shoulder. If the title or the line says where an event or a hangout is, repeats what a person wrote, or says anything about verification, payment or a suspension, give `p_push_title` or `p_push_body` without it. Keep it short: over 140 characters is cut. Words that never change can be a row in `private.push_words` instead, by the first part of the source key. An empty `p_push_title` means the list only: nothing is sent.
 - **An event's title.** With an `eventId` in the target, a push that repeats the list has the title as somebody reads it who may not know the café (`events-access.md`, "What a title gives away"). Words you give for the push yourself are sent as they are, so give them `private.shown_title(event, 'locked')`.
-- **The two about events that say a café**, to who may know it: `event_soon` ("Margin Notes at Juniper, 9 pm") and a café's answer to the hosts ("Juniper accepted October read", or that it did not answer). `private.event_notice_stands` looks again when they go out: with the place given back, the event cancelled, or the person no host or not verified any more, nothing is sent.
+- **The two about events that say a café**, to who may know it: `event_soon` ("Margin Notes at Juniper, 9 pm") and a café's answer to the hosts ("Juniper accepted October read", or that it did not answer). `private.event_notice_stands` looks again when they go out: with the place given back, the event cancelled, or the person no host or not verified any more, nothing is sent. It looks again at the hosts' two reminders too: `scan_now` until the end, `not_scanned` while somebody is missing (`door.md`).
 - **`p_about`.** When one of the two has hidden or blocked the other, nothing is written and nothing is sent. Leave it out where the person must hear it anyway, such as a host who has to answer.
 - **Taking it back.** Delete the row from `public.notifications` by its `source_key`. A push that has not gone yet does not go.
 - A push that was read in the app before it went does not go either, and somebody banned (`private.is_banned`) gets none.
@@ -138,14 +138,14 @@ A reward that is used or gone while its push waits: the push is dropped (`privat
 | Host: the café accepted, declined, or did not answer | `tell_event_answer`, `tell_event_lapsed` | `community` | none | The café accepted October read, or declined. The request for October read has lapsed. | `organiser`, 13.6 |
 | Host: somebody wants to join | `tell_rsvp`, `asked:` | `organiser` | none | Someone wants to join October read. | `joinRequests`, 13.10 |
 | Host: a walk-in | `tell_walk_in`, `walk_in:` | `walk_in` | none | Hira is walking in. | `event` |
+| Host: the event starts | `tell_hosts_scan`, `scan_now:` | `organiser` | none | You can scan tickets now. October read. | `scanTickets`, 11.4 |
+| Host: it is over, and somebody with a place was not recorded. Once, within an hour of the end | `tell_hosts_missed`, `not_scanned:` | `organiser` | none | 2 guests weren't scanned. October read. You can mark who came until Fri 1 Jan, 11 pm. Never a name | `markGuests`, 11.7 |
 | Host: a payment waits | `tell_hosts`, `pay_proof:`, `pay_wait:` | `organiser` | none | Something is waiting for your answer. Open the app to read it. | `eventPayments` |
 | Host: the payment details changed, or guests are owed money | `tell_hosts`, `pay_details:`, `pay_refunds:` | `organiser` | none | About one of your events. Open the app to read it. | `eventPayments` |
 | Café owner: an event request | `tell_event_request`, `request:` | `owner` | none | An event request is waiting. Margin Notes: October read, and the time. | `ownerRequest`, 14.3 |
 | Café owner: the team looked at their report | `tell_report`, `report:` | `owner` | none | The Commotion team checked your report. The review was removed, or stays up. | `ownerReviews`, 14.4 |
 | Asked for a community: yes | `tell_community_request`, `community_request:` | `community` | none | Gulberg Chess Nights is approved. | `community`, 13.13 |
 | The same: no | the same | `community` | none | Gulberg Chess Nights was not approved. | `communityRequest`, 12.21 |
-
-Not sent yet: the host's two reminders, "You can scan tickets now" and "2 guests weren't scanned". They come with the tickets.
 
 ### Hangouts
 

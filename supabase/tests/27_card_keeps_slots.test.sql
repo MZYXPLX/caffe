@@ -45,9 +45,9 @@ create function pg_temp.pass(n integer, step integer) returns text language sql 
     from private.device_secrets s
    where s.device_id = pg_temp.dev(n)
 $$;
-create function pg_temp.rec(tok text, n integer, drinks integer, step integer, e integer default null)
+create function pg_temp.rec(tok text, n integer, drinks integer, step integer)
 returns jsonb language sql as $$
-  select public.staff_record_visit(tok, pg_temp.pass(n, step), drinks, pg_temp.ev(e))
+  select public.staff_record_visit(tok, pg_temp.pass(n, step), drinks)
 $$;
 create function pg_temp.undo(k text, tok text default 'tok-27-1') returns jsonb language sql as $$
   select public.staff_undo_visit(tok, (pg_temp.j(k) ->> 'visit_id')::uuid)
@@ -176,18 +176,16 @@ select is(pg_temp.of(pg_temp.add(21, 6, 2)), '1/6', 'add by phone: it fills at 9
 select is(pg_temp.filled(21), array[9], 'add by phone: the ledger has 9');
 select is(pg_temp.of(pg_temp.add(21, 6, 2)) || ' ' || pg_temp.held(21), '1/6 1/6', 'add by phone: a repeat changes nothing');
 
--- Attendance (brand at 6) ------------------------------------------------------------
+-- A double punch (brand at 6) ------------------------------------------------------------
 select pg_temp.rec('tok-27-1', 6, 4, -1);
-select pg_temp.rec('tok-27-1', 7, 2, -1);
 select pg_temp.set_slots(12);
-select pg_temp.keep('e1', pg_temp.rec('tok-27-1', 6, 3, 0, 1));
-select is(pg_temp.of(pg_temp.j('e1')) || ' ' || (pg_temp.j('e1') -> 'event' ->> 'attendance'), '1/12 true',
-  'attendance with drinks: the card of 6 fills and the next has 12');
+insert into private.event_perks (event_id, cafe_id, perk) select e.id, e.cafe_id, 'double_punch' from public.events e where e.id = pg_temp.ev(1);
+insert into public.event_attendance (event_id, user_id) values (pg_temp.ev(1), pg_temp.uid(6));
+select pg_temp.keep('e1', pg_temp.rec('tok-27-1', 6, 3, 0));
+select is(pg_temp.of(pg_temp.j('e1')) || ' ' || (pg_temp.j('e1') ->> 'punches_added'), '4/12 6',
+  '3 drinks at an event, 6 punches: the card of 6 fills and the next has 12');
 select is(pg_temp.of(pg_temp.undo('e1')), '4/6', 'its undo restores the card of 6');
-select is_empty($$ select 1 from public.event_attendance where user_id = pg_temp.uid(6) $$, 'and takes back the attendance');
-select pg_temp.keep('e2', pg_temp.rec('tok-27-1', 7, 0, 0, 1));
-select is(pg_temp.of(pg_temp.j('e2')), '2/6', 'attendance without a drink leaves the card alone');
-select is(pg_temp.of(pg_temp.undo('e2')), '2/6', 'and so does its undo');
+select is((select count(*) from public.event_attendance where user_id = pg_temp.uid(6)), 1::bigint, 'and leaves who was at the event');
 
 -- What the app reads (brand at 12) ----------------------------------------------------
 select pg_temp.login(2);

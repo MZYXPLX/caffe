@@ -38,15 +38,28 @@ const watchCounts = (call: () => void) => {
 
 /** How long to wait before asking again, when no answer came. */
 export const AGAIN_MS = [600, 1500];
+/** A guest is standing there: an answer that takes longer than this is asked for again. */
+export const ANSWER_MS = 5000;
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-/** Asks up to three times. Null when no answer came at all. */
+function inTime<T>(answer: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('No answer in time')), ANSWER_MS);
+  });
+  return Promise.race([answer, late]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * Asks up to three times. Null when no answer came at all. Asking twice does nothing twice: a scan has its id,
+ * and a mark says what is to be.
+ */
 async function asked<T>(ask: () => Promise<T>): Promise<T | null> {
   for (const pause of [0, ...AGAIN_MS]) {
     if (pause) await wait(pause);
     try {
-      return await ask();
+      return await inTime(ask());
     } catch {
       if (!isOnline()) return null;
     }

@@ -36,8 +36,10 @@ declare
 begin
   select * into c from public.cafes where id = pg_temp.uid(200 + p_cafe);
   select * into b from public.brands where id = c.brand_id;
+  -- With an event: a host scanned their ticket there before.
+  insert into public.event_attendance (event_id, user_id, how) select p_event, pg_temp.uid(p_n), 'scan' where p_event is not null;
   r := private.record_visit_core(c, b, pg_temp.uid(300 + p_cafe), pg_temp.uid(p_n), 'pass', null,
-                                 nextval('pg_temp.windows'), p_drinks, p_event);
+                                 nextval('pg_temp.windows'), p_drinks);
   insert into private.visit_results (visit_id, result) values ((r ->> 'visit_id')::uuid, r);
   return (r ->> 'visit_id')::uuid;
 end $$;
