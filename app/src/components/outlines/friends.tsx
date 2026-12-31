@@ -8,7 +8,7 @@ import { EDGE, styles as mine, usePrintWidth } from '../friends/FriendCodeView';
 import { styles as list } from '../friends/FriendRow';
 import { ROW_CIRCLE } from '../friends/parts';
 import { SHARE_CUPS, styles as share } from '../friends/ShareView';
-import { MessageScreen, styles as people } from '../people/parts';
+import { MessageScreen, styles as people, useTightScreen } from '../people/parts';
 import { Heading } from '../ui';
 import { styles as code } from '../ui/QrCode';
 import { Block, ButtonPlace, CupGrid, IconPlace, Line, Outline, Round } from './parts';
@@ -45,8 +45,12 @@ const paper = { backgroundColor: colors.surface, transform: [{ rotate: '-2deg' }
 /** The print of your friend code, and its time. What is said around it is real. */
 export function FriendCodeOutline() {
   const width = usePrintWidth();
+  const tight = useTightScreen();
   return (
-    <Outline name="your friend code" style={[mine.stage, { width }]}>
+    <Outline
+      name="your friend code"
+      style={[mine.stage, tight ? mine.stageTight : null, { width }]}
+    >
       <View style={[mine.print, paper]}>
         <Block width={width - 2 * EDGE} height={width - 2 * EDGE} />
         <View style={mine.me}>

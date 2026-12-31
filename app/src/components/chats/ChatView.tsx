@@ -55,7 +55,15 @@ import { ChatOutline } from '../outlines/chats';
 import { PageModal } from '../PageModal';
 import { useFriendsAtCafes } from '../friends/useFriendsAtCafes';
 import { useMeetingGate } from '../people/MeetingGate';
-import { MessageScreen, Middle, PeopleScreen, PeopleTop, TopIcon } from '../people/parts';
+import { breakAtHyphen } from '../people/fitWords';
+import {
+  MessageScreen,
+  Middle,
+  PeopleScreen,
+  PeopleTop,
+  TopIcon,
+  useTightScreen,
+} from '../people/parts';
 import { Button, Icon, Text } from '../ui';
 import { ChatMenu, type ChatMenuStep } from './ChatMenu';
 import { ClosedBar, Composer, type Written } from './Composer';
@@ -366,6 +374,7 @@ function Ready({
     at && at.status !== 'cancelled' && (at.status !== 'over' || (at.now && !closed)) ? at : null;
   const ahead = at?.status === 'coming' || at?.status === 'on';
   const gutter = screenGutter(width);
+  const tight = useTightScreen();
 
   return (
     <View style={styles.screen} testID="chat">
@@ -440,9 +449,11 @@ function Ready({
               {notice ? <Notice text={notice} /> : null}
               {gate.error ? <Notice text={gate.error} /> : null}
               {!online ? (
-                <Text variant="label" color="textMuted" testID="chat-offline">
-                  No internet. What you write waits here and goes when it is back.
-                </Text>
+                <View style={tight ? styles.offline : null}>
+                  <Text variant="label" color="textMuted" testID="chat-offline">
+                    No internet. What you write waits here and goes when it is back.
+                  </Text>
+                </View>
               ) : null}
               {why ? (
                 <ClosedBar {...why} />
@@ -629,7 +640,7 @@ function Top({
         <View style={styles.names} pointerEvents="box-none">
           <View pointerEvents="none">
             <Text weight="semibold" numberOfLines={2} accessible={false}>
-              {title}
+              {breakAtHyphen(title)}
             </Text>
           </View>
           {under ? (
@@ -775,6 +786,13 @@ const styles = StyleSheet.create({
   nothing: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[1] },
   centred: { textAlign: 'center' },
   older: { textAlign: 'center', paddingVertical: space[2] },
+  // On a low phone with large text the messages end right above these words.
+  offline: {
+    marginTop: space[1],
+    paddingTop: space[2],
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
+  },
   toNewest: {
     alignItems: 'center',
     justifyContent: 'center',

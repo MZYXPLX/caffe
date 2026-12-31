@@ -2,12 +2,13 @@
 // or its marked placeholder, a prompt, the facts and the grey shapes.
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronLeft, X } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
   StyleSheet,
   useWindowDimensions,
   View,
+  type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -19,7 +20,8 @@ import { AboveKeyboard } from '../AboveKeyboard';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
 import { Heading, Icon, Text } from '../ui';
-import { useTextScale } from '../ui/textScale';
+import { useLargeText, useTextScale } from '../ui/textScale';
+import { useFittedTitle } from './fitWords';
 
 export const firstNameOf = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
 
@@ -74,6 +76,47 @@ export function TopIcon({
   );
 }
 
+/** Under this height a phone is low: what is drawn on these screens is smaller there. */
+const LOW_SCREEN = 720;
+export const useLowScreen = () => useWindowDimensions().height < LOW_SCREEN;
+/** Low, and with large text: only what says something keeps its place. */
+export function useTightScreen(): boolean {
+  const low = useLowScreen();
+  const large = useLargeText();
+  return low && large;
+}
+
+/**
+ * Whether a page goes on under what stays at its bottom, with what its scroll container needs to know
+ * it. Asked only on a low phone or with large text: elsewhere the boards have no line there.
+ */
+export function useMoreUnder() {
+  const low = useLowScreen();
+  const large = useLargeText();
+  const asked = low || large;
+  const sizes = useRef({ room: 0, needs: 0 });
+  const [more, setMore] = useState(false);
+  const look = (next: Partial<typeof sizes.current>) => {
+    Object.assign(sizes.current, next);
+    setMore(sizes.current.needs > sizes.current.room + 1);
+  };
+  return {
+    more: asked && more,
+    measure: asked
+      ? {
+          onLayout: ({ nativeEvent }: LayoutChangeEvent) =>
+            look({ room: nativeEvent.layout.height }),
+          onContentSizeChange: (_: number, needs: number) => look({ needs }),
+        }
+      : null,
+  };
+}
+
+/** The line that says so, along the top of what stays. From edge to edge. */
+export const MoreUnder = () => (
+  <View pointerEvents="none" style={styles.moreUnder} testID="more-under" />
+);
+
 /** A whole screen: the streets, the top row, the content, and what stays at the bottom. */
 export function PeopleScreen({
   top,
@@ -98,6 +141,7 @@ export function PeopleScreen({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const pad = { paddingHorizontal: screenGutter(width) };
+  const { more, measure } = useMoreUnder();
   return (
     <AboveKeyboard
       style={styles.screen}
@@ -108,6 +152,7 @@ export function PeopleScreen({
       }}
     >
       <ScreenScroll
+        {...(bottom ? measure : null)}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
@@ -121,6 +166,8 @@ export function PeopleScreen({
       </ScreenScroll>
       {bottom ? (
         <View style={[styles.foot, pad, { paddingBottom: insets.bottom + space[4] }]}>
+          {/* Under it, so that a bottom with a line of its own keeps that one. */}
+          {more ? <MoreUnder /> : null}
           {bottom}
         </View>
       ) : null}
@@ -132,19 +179,26 @@ export function PeopleScreen({
 export function Middle({
   icon,
   title,
+  wordsFirst = false,
   children,
 }: {
   icon: LucideIcon;
   title: string;
+  /** Over tall buttons that stay: on a low phone with large text the words take the icon's room. */
+  wordsFirst?: boolean;
   children?: string;
 }) {
+  const bare = useTightScreen() && wordsFirst;
+  const { words, look } = useFittedTitle(title, 'cafeName');
   return (
-    <View style={styles.middle}>
-      <View style={styles.tile}>
-        <Icon icon={icon} size="tile" />
-      </View>
-      <Heading level="cafeName" style={styles.centred}>
-        {title}
+    <View style={[styles.middle, bare ? styles.bare : null]}>
+      {bare ? null : (
+        <View style={styles.tile}>
+          <Icon icon={icon} size="tile" />
+        </View>
+      )}
+      <Heading level="cafeName" {...look} style={[styles.centred, look.style]}>
+        {words}
       </Heading>
       {children ? (
         <Text color="textMuted" style={styles.centred}>
@@ -323,6 +377,15 @@ export const styles = StyleSheet.create({
   message: { flexGrow: 1 },
   fill: { flexGrow: 1, justifyContent: 'center' },
   middle: { alignItems: 'center', gap: space[3], paddingVertical: space[6] },
+  bare: { paddingVertical: space[2] },
+  moreUnder: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: borderWidth.hairline,
+    backgroundColor: colors.line,
+  },
   tile: {
     width: 72,
     height: 72,
