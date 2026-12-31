@@ -137,16 +137,12 @@ function PushesOn() {
   const isThere = useIsAskedThere(banner?.target);
   if (banner && isThere) setBanner(null);
 
-  const key = banner?.key;
-  useEffect(() => {
-    if (!key) return;
-    const timer = setTimeout(() => setBanner(null), PUSH_BANNER_MS);
-    return () => clearTimeout(timer);
-  }, [key]);
-
   if (!banner) return null;
   return (
     <TopBanner
+      key={banner.key}
+      stays={PUSH_BANNER_MS}
+      onGone={() => setBanner(null)}
       testID="push-banner"
       title={banner.title}
       text={banner.text}

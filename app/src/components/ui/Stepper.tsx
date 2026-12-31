@@ -1,10 +1,13 @@
 import { Minus, Plus } from 'lucide-react-native';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import {
   borderWidth,
   buttonHeight,
   colors,
+  duration,
   opacity,
   PRESSED_SCALE,
   radii,
@@ -12,6 +15,8 @@ import {
   tapTarget,
 } from '../../theme';
 import { haptics } from '../../lib/haptics';
+import { timeTo } from '../../lib/motion';
+import { useReduceMotion } from '../../lib/useReduceMotion';
 import { focusRingStyle, useFocusRing } from './focus';
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -41,6 +46,9 @@ export type StepperProps = {
   testID?: string;
 };
 
+/** How far the number moves as it changes. */
+const ROLL = 8;
+
 const NUMBER = { small: 'body', regular: 'stepper', large: 'headline' } as const;
 
 /**
@@ -64,7 +72,28 @@ export function Stepper({
   const shown = clamp(value);
   const atMin = shown <= min;
   const atMax = shown >= max;
+  // In a form the number leaves on one side and the new one comes from the other. Staff mode is plainer:
+  // it changes in place (canvas Motion, "Stepper" and "Drinks stepper").
+  const moves = useReduceMotion() === false;
+  const rolls = moves && plain;
+  const [left, setLeft] = useState<number | null>(null);
+  const rolled = useSharedValue({ way: 1 });
+  const come = useSharedValue(1);
+  const arriving = useAnimatedStyle(() => ({
+    opacity: come.value,
+    transform: [{ translateY: rolled.value.way * ROLL * (1 - come.value) }],
+  }));
+  const going = useAnimatedStyle(() => ({
+    opacity: 1 - come.value,
+    transform: [{ translateY: -rolled.value.way * ROLL * come.value }],
+  }));
   const step = (by: 1 | -1) => {
+    if (rolls) {
+      setLeft(shown);
+      rolled.set({ way: by });
+      come.set(0);
+      come.set(timeTo(1, duration.fast));
+    }
     haptics.light();
     onChange(clamp(shown + by));
   };
@@ -83,26 +112,42 @@ export function Stepper({
         onPress={() => step(-1)}
         testID={testID ? `${testID}-less` : undefined}
       />
-      {/* The number is also the adjustable control for screen readers: swipe up or down. */}
-      <Text
-        variant={NUMBER[size]}
-        weight={plain ? 'semibold' : undefined}
-        tabular
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel={label}
-        accessibilityValue={{ min, max, now: shown, text: String(shown) }}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={(e) => {
-          if (e.nativeEvent.actionName === 'increment' && !atMax) step(1);
-          if (e.nativeEvent.actionName === 'decrement' && !atMin) step(-1);
-        }}
-        accessibilityLiveRegion="polite"
-        style={[styles.value, plain ? styles.middle : null]}
-        testID={testID ? `${testID}-value` : undefined}
-      >
-        {String(shown)}
-      </Text>
+      <View style={[styles.value, plain ? styles.middle : null]}>
+        {rolls && left !== null ? (
+          <Animated.View
+            style={[styles.left, going]}
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Text variant={NUMBER[size]} weight="semibold" tabular style={styles.number}>
+              {String(left)}
+            </Text>
+          </Animated.View>
+        ) : null}
+        {/* The number is also the adjustable control for screen readers: swipe up or down. */}
+        <Animated.View style={arriving}>
+          <Text
+            variant={NUMBER[size]}
+            weight={plain ? 'semibold' : undefined}
+            tabular
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel={label}
+            accessibilityValue={{ min, max, now: shown, text: String(shown) }}
+            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+            onAccessibilityAction={(e) => {
+              if (e.nativeEvent.actionName === 'increment' && !atMax) step(1);
+              if (e.nativeEvent.actionName === 'decrement' && !atMin) step(-1);
+            }}
+            accessibilityLiveRegion="polite"
+            style={styles.number}
+            testID={testID ? `${testID}-value` : undefined}
+          >
+            {String(shown)}
+          </Text>
+        </Animated.View>
+      </View>
       <StepButton
         icon="plus"
         label={increaseLabel}
@@ -209,6 +254,11 @@ const styles = StyleSheet.create({
   },
   value: {
     flexShrink: 1,
+  },
+  number: {
     textAlign: 'center',
+  },
+  left: {
+    ...StyleSheet.absoluteFill,
   },
 });
