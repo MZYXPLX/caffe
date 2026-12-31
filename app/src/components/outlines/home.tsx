@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
+import { EVENT_TICKETS } from '../../lib/eventTickets';
 import { screenGutter, space } from '../../theme';
 import { sceneAt, StreetOf, styles as scene } from '../home/HomeScene';
 import { styles as rows } from '../home/rows';
@@ -75,7 +76,7 @@ export function HomeOutline() {
             key={String(event)}
             first={!event}
             picture={event ? <Mark size="card" /> : <Building width={60} />}
-            ticket={event}
+            ticket={EVENT_TICKETS && event}
           >
             <Line width="84%" large={2} />
             <Line variant="small" width="64%" />

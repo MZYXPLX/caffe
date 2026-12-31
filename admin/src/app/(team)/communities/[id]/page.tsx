@@ -76,8 +76,7 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
       <section className="card" aria-labelledby="organisers-title">
         <h2 id="organisers-title">Organisers</h2>
         <p className="muted small">
-          One to three people. They edit the community&apos;s page and propose its events in the
-          app.
+          One to three people. They edit the community&apos;s page and post its events in the app.
         </p>
         <BansNotLoaded banned={banned} />
         {error || !organisers ? (

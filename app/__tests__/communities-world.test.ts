@@ -35,7 +35,7 @@ import {
   needsNameAsk,
   openRequestsAt,
   placesLeft,
-  proposeEvent,
+  postEvent,
   rsvp,
   setAlerts,
   setShowName,
@@ -48,11 +48,11 @@ import { mayAttend } from '../src/data/sim/rules/eventAccess';
 import { passPayload } from '../src/data/sim/rules/loyalty';
 import { HOUR_MS, MINUTE_MS, windowOf } from '../src/data/sim/time';
 import type { CommunitiesPart, World } from '../src/data/sim/types';
+import { lahore, lahoreMoment } from '../src/lib/lahore';
 import { wholeEvent } from '../testing/wholeEvent';
 import { BOARD_START, homeView } from '../testing/world';
 
-const at = (hour: number, minute = 0, days = 0) =>
-  new Date(2026, 11, 15 + days, hour, minute).getTime();
+const at = (hour: number, minute = 0, days = 0) => lahoreMoment(2026, 11, 15 + days, hour, minute);
 
 const MN = 'margin-notes';
 const TONIGHT = 'margin-notes';
@@ -70,14 +70,20 @@ const reasonOf = (done: { result: { ok: boolean } }) =>
   done.result.ok ? 'ok' : (done.result as unknown as { reason: string }).reason;
 
 describe('the seed matches the boards', () => {
-  test('12.1: three communities, Margin Notes tonight first; this week has two events', () => {
+  test('12.1: Margin Notes tonight on top, three communities, and the rest of the week of everyone', () => {
     const tab = communitiesTabOf(view);
     expect(tab.mine.map((r) => r.community.name)).toEqual([
       'Margin Notes',
       'Night Shift Runners',
       'Open Verse',
     ]);
-    expect(tab.week.map((e) => e.community.name)).toEqual(['Margin Notes', 'Tuesday Boards']);
+    expect(tab.top!.id).toBe(TONIGHT);
+    expect(tab.week.map((e) => e.id)).toEqual([
+      'night-sketch-tonight',
+      'tuesday-boards',
+      'womens-drawing',
+      'garden-writing-1',
+    ]);
     const boards = tab.week[1]!;
     expect(boards.mine).toEqual({ status: 'waitlist', position: 2 });
     expect(tab.mine[1]!.next!.going).toBe(31);
@@ -99,16 +105,23 @@ describe('the seed matches the boards', () => {
 
   test('12.6: who is going shows only names chosen, the double punch, and Ayesha going', () => {
     const page = wholeEvent(eventPageOf(view, TONIGHT));
+    // Zara and Omar run it: hosts take no place.
     expect(page.shown.map((p) => p.name)).toEqual([
-      'Zara Iqbal',
-      'Omar Siddiqui',
       'Fatima Malik',
       'Saad Chaudhry',
+      'Haris Javed',
+      'Mahnoor Khan',
     ]);
     expect(page.hiddenGoing).toBe(10);
     expect(page.perk).toBe('double_punch');
     expect(page.button).toEqual({ kind: 'youAreGoing' });
     expect(page.askName).toBe(false);
+  });
+
+  test('a place can be given back until the start, also in the half hour before it', () => {
+    const buttonAt = (now: number) => wholeEvent(eventPageOf({ ...view, now }, TONIGHT)).button;
+    expect(buttonAt(at(20, 45))).toEqual({ kind: 'youAreGoing' });
+    expect(buttonAt(at(21))).toBeNull();
   });
 
   test('Home and the map read the same events', () => {
@@ -214,7 +227,7 @@ describe('RSVP and the waitlist', () => {
       repeat: 'none',
       note: '',
     };
-    const proposed = ok(proposeEvent(part, input, 'p:zara', BOARD_START));
+    const proposed = ok(postEvent(part, input, 'p:zara', BOARD_START));
     const id = proposed.result.ok ? proposed.result.eventIds[0]! : '';
     const accepted = ok(
       answerEvent(
@@ -325,27 +338,27 @@ describe('proposing, answering, changing and cancelling', () => {
   };
 
   test('4 to 60 places, partner cafés only, inside their hours, organisers only', () => {
-    expect(reasonOf(proposeEvent(part0, { ...base, capacity: 3 }, 'p:zara', BOARD_START))).toBe(
+    expect(reasonOf(postEvent(part0, { ...base, capacity: 3 }, 'p:zara', BOARD_START))).toBe(
       'capacity',
     );
-    expect(reasonOf(proposeEvent(part0, { ...base, capacity: 61 }, 'p:zara', BOARD_START))).toBe(
+    expect(reasonOf(postEvent(part0, { ...base, capacity: 61 }, 'p:zara', BOARD_START))).toBe(
       'capacity',
     );
     expect(
-      reasonOf(proposeEvent(part0, { ...base, cafeId: 'not-a-partner' }, 'p:zara', BOARD_START)),
+      reasonOf(postEvent(part0, { ...base, cafeId: 'not-a-partner' }, 'p:zara', BOARD_START)),
     ).toBe('not_partner');
     // Juniper opens at 9 am.
     expect(
-      reasonOf(proposeEvent(part0, { ...base, startsAt: at(7, 0, 3) }, 'p:zara', BOARD_START)),
+      reasonOf(postEvent(part0, { ...base, startsAt: at(7, 0, 3) }, 'p:zara', BOARD_START)),
     ).toBe('cafe_closed');
-    expect(reasonOf(proposeEvent(part0, base, 'ayesha', BOARD_START))).toBe('not_organiser');
-    expect(
-      ok(proposeEvent(part0, { ...base, capacity: 60 }, 'p:zara', BOARD_START)).result.ok,
-    ).toBe(true);
+    expect(reasonOf(postEvent(part0, base, 'ayesha', BOARD_START))).toBe('not_organiser');
+    expect(ok(postEvent(part0, { ...base, capacity: 60 }, 'p:zara', BOARD_START)).result.ok).toBe(
+      true,
+    );
   });
 
   test('no answer in 48 hours lapses; the first answer counts', () => {
-    const proposed = ok(proposeEvent(part0, base, 'p:zara', BOARD_START));
+    const proposed = ok(postEvent(part0, base, 'p:zara', BOARD_START));
     const id = (proposed.result as { eventIds: string[] }).eventIds[0]!;
     const event = eventOf(proposed.part, id)!;
     expect(eventState(event, BOARD_START + 47 * HOUR_MS)).toBe('requested');
@@ -388,7 +401,7 @@ describe('proposing, answering, changing and cancelling', () => {
   });
 
   test('a repeating event is one request for the run', () => {
-    const proposed = ok(proposeEvent(part0, { ...base, repeat: 'weekly' }, 'p:zara', BOARD_START));
+    const proposed = ok(postEvent(part0, { ...base, repeat: 'weekly' }, 'p:zara', BOARD_START));
     const ids = (proposed.result as { eventIds: string[] }).eventIds;
     expect(ids).toHaveLength(4);
     expect(
@@ -481,7 +494,7 @@ describe('proposing, answering, changing and cancelling', () => {
 
   test('only an owner of the café asked may answer, for a request and for a new time', () => {
     const inbox = view.world.inbox;
-    const proposed = ok(proposeEvent(part0, base, 'p:zara', BOARD_START));
+    const proposed = ok(postEvent(part0, base, 'p:zara', BOARD_START));
     const id = (proposed.result as { eventIds: string[] }).eventIds[0]!;
     const yes = { accept: true, perk: 'none' } as const;
     for (const staff of ['juniper-barista', 'hina', 'tariq', 'p:zara', 'nobody']) {
@@ -515,7 +528,7 @@ describe('proposing, answering, changing and cancelling', () => {
     const inbox = view.world.inbox;
     // Proposed at 5 pm for 6 pm tomorrow: 25 hours, under 48.
     const soon = { ...base, startsAt: at(18, 0, 1), endsAt: at(20, 0, 1) };
-    const proposed = ok(proposeEvent(part0, soon, 'p:zara', BOARD_START));
+    const proposed = ok(postEvent(part0, soon, 'p:zara', BOARD_START));
     const id = (proposed.result as { eventIds: string[] }).eventIds[0]!;
     const event = eventOf(proposed.part, id)!;
     const start = at(18, 0, 1);
@@ -864,12 +877,12 @@ describe('events fall on their weekday', () => {
     for (let offset = 0; offset < 7; offset++) {
       const start = new Date(BOARD_START + offset * 24 * HOUR_MS);
       const day = (id: string) => planDay(WORLD_EVENTS.find((e) => e.id === id)!.day, start);
-      const weekday = (id: string) => new Date(start.getTime() + day(id) * 24 * HOUR_MS).getDay();
+      const weekday = (id: string) => lahore(start.getTime() + day(id) * 24 * HOUR_MS).day;
       expect(weekday('runners-saturday')).toBe(6);
       expect(weekday('second-draft-sunday')).toBe(0);
       expect(weekday('open-verse-friday')).toBe(5);
       expect(
-        new Date(start.getTime() + day('open-verse-friday') * 24 * HOUR_MS).getDate(),
+        lahore(start.getTime() + day('open-verse-friday') * 24 * HOUR_MS).date,
       ).toBeLessThanOrEqual(7);
       // After this week, so the map's Events board (5.6) keeps its two cafés.
       expect(day('runners-saturday')).toBeGreaterThanOrEqual(7);
@@ -880,12 +893,12 @@ describe('events fall on their weekday', () => {
   test('Tuesday Boards on the next Tuesday, except from a Tuesday start, when it stays this week', () => {
     const tuesdayBoards = WORLD_EVENTS.find((e) => e.id === 'tuesday-boards')!.day;
     // A Tuesday start (the tests' and pictures'): day 3, so 5.6 keeps it later this week.
-    expect(new Date(BOARD_START).getDay()).toBe(2);
+    expect(lahore(BOARD_START).day).toBe(2);
     expect(planDay(tuesdayBoards, new Date(BOARD_START))).toBe(3);
     // A Thursday start: the Tuesday five days on.
     const thursday = new Date(BOARD_START + 2 * 24 * HOUR_MS);
     const day = planDay(tuesdayBoards, thursday);
     expect(day).toBe(5);
-    expect(new Date(thursday.getTime() + day * 24 * HOUR_MS).getDay()).toBe(2);
+    expect(lahore(thursday.getTime() + day * 24 * HOUR_MS).day).toBe(2);
   });
 });

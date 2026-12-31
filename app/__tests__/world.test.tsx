@@ -42,6 +42,7 @@ import { forgetWorldForTests } from '../src/data/sim/store';
 import { liveSource } from '../src/data/live/source';
 import { getAppEnv } from '../src/lib/appEnv';
 import { AuthProvider, useAuth } from '../src/lib/auth';
+import { lahore, lahoreMidnight } from '../src/lib/lahore';
 import { punchesOf } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
@@ -117,8 +118,8 @@ describe('the store', () => {
     expect(world.place.location).toEqual({ kind: 'cafe', cafeId: 'grove-coffee' });
     const now = new Date(Date.now() + world.clock.offsetMs);
     const real = new Date();
-    expect(now.getHours()).toBe(17);
-    expect(now.toDateString()).toBe(real.toDateString());
+    expect(lahore(now).hour).toBe(17);
+    expect(lahoreMidnight(now)).toBe(lahoreMidnight(real));
     // The pass's 30-second beat stays the phone's.
     expect(Math.abs(world.clock.offsetMs % 30_000)).toBe(0);
   });

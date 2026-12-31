@@ -135,7 +135,7 @@ export function CommunityPageScreen({
 
 // The organiser's tools (page 13), each a screen of the organiser's area.
 const ORGANISER_TOOLS = {
-  propose: '/organiser/[communityId]/propose',
+  post: '/organiser/[communityId]/post',
   edit: '/organiser/[communityId]/edit',
   announce: '/organiser/[communityId]/announce',
   events: '/organiser/[communityId]',

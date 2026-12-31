@@ -20,6 +20,7 @@ import { HIRA } from '../src/data/invented';
 import { currentWorld, playAsCustomer, playSignedOut, simSignInWith } from '../src/data/sim';
 import { targetOf } from '../src/data/sim/read/notifications';
 import { AuthProvider } from '../src/lib/auth';
+import { lahoreMoment } from '../src/lib/lahore';
 import { openBoard } from '../testing/world';
 
 let mockEnv = 'dev';
@@ -374,8 +375,8 @@ describe('Notifications (7.8)', () => {
   });
 
   it('groups by day and names a route for every target', () => {
-    const now = new Date(2026, 11, 23, 17, 0);
-    const at = (day: number) => new Date(2026, 11, day, 9, 0).toISOString();
+    const now = new Date(lahoreMoment(2026, 11, 23, 17, 0));
+    const at = (day: number) => new Date(lahoreMoment(2026, 11, day, 9, 0)).toISOString();
     const notice = (day: number): Notice => ({
       id: String(day),
       kind: 'event',
@@ -397,6 +398,8 @@ describe('Notifications (7.8)', () => {
       '/wallet/grove-coffee/reward',
       '/communities/event/e1',
       '/communities/margin-notes',
+      '/organiser/margin-notes/event/e1',
+      '/organiser/margin-notes/event/e1/payments',
       '/explore/reviews/lantern',
       '/explore/cafe/lantern',
       '/leaderboard',

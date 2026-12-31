@@ -141,9 +141,9 @@ select is((d #>> '{friends,0,name}') || ' ' || (d #>> '{shared_punches,0,way}') 
 select is((d #>> '{verification,0,woman}') || ' ' || (d #>> '{shared_punches,0,way}'), 'true received', 'export: 2 has their own') from exported where n = 2;
 select ok(d ? 'page' and d ? 'visits' and d ? 'community_requests' and d ? 'suspensions', 'export: and all that was in it before') from exported where n = 1;
 select is(jsonb_typeof(d #> '{chat,chats}') || ' ' || jsonb_typeof(d #> '{chat,reactions}') || ' ' || (d -> 'chat' ? 'show_read'), 'array array true', 'export: their chats, messages and reactions') from exported where n = 1;
-select is((select string_agg(d #>> '{events,0,title}', ' | ' order by n) from exported), 'Joined Circle | Books at Joined Café',
+select is((select string_agg(d #>> '{events,0,title}', ' | ' order by n) from exported), 'An event by Joined Circle | Books at Joined Café',
   'export: an event''s title does not say where it is to somebody who is not verified');
-select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(d #> '{events,1}') k), case n when 1 then 'answered_at' else 'answer answered_at attended starts_at title' end,
+select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(d #> '{events,1}') k), case n when 1 then 'answered_at' else 'answer answered_at attended day starts_at title' end,
   'export: ' || case n when 1 then 'of an event that is not available to them any more, only that they answered it, and when' else 'and all of it for a verified woman' end)
   from exported order by n;
 select ok(d::text !~ 'example\.com|google-140|b1400000|P7', 'export: no address, no id, and not who judged') from exported;

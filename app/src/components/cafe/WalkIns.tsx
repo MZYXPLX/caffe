@@ -83,7 +83,7 @@ function WalkInCard({ event, onEvent }: { event: MapEvent; onEvent: () => void }
         <View style={styles.inside} accessible accessibilityRole="text">
           <Icon icon={Check} size="inline" />
           <Text variant="small" style={styles.words}>
-            You have a place. Show your card to the barista to be counted.
+            You have a place.
           </Text>
         </View>
       ) : held ? (

@@ -1,9 +1,10 @@
-// What the organiser's screens say about an event (13.5 to 13.12), and what a refusal from the
+// What the organiser's screens say about an event (13.5 to 13.18), and what a refusal from the
 // data layer means in words.
 import { failedText } from '../../lib/connection';
 import { WORDS_REFUSED } from '../../lib/pageRefusal';
 import type { OrganiserEvent } from '../../data';
-import { dayMonth, daysBetween } from '../../lib/dates';
+import { clock, daysBetween, shortDay as dayOf } from '../../lib/dates';
+import { lahore } from '../../lib/lahore';
 import { timeRange } from '../communities/format';
 
 /** A community's mark (13.2). */
@@ -13,20 +14,15 @@ export const MARK_HELP =
 export const MARK_TOO_SMALL =
   'This picture is too small for a mark. Pick one of at least 512 by 512 px.';
 
-const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
 /** "Sat 14 Nov". */
-export const shortDay = (at: string | number) => {
-  const d = new Date(at);
-  return `${SHORT_DAYS[d.getDay()]} ${dayMonth(d)}`;
-};
+export const shortDay = (at: string | number) => dayOf(new Date(at));
 
 /** "Tonight 9 to 11 pm", "Tomorrow 7 to 9 pm", "Sat 14 Nov, 5 to 7 pm". */
 export function whenText(event: { startsAt: string; endsAt: string }, now: number): string {
   const start = new Date(event.startsAt);
   const range = timeRange(start, new Date(event.endsAt));
   const days = daysBetween(new Date(now), start);
-  if (days === 0) return `${start.getHours() >= 17 ? 'Tonight' : 'Today'} ${range}`;
+  if (days === 0) return `${lahore(start).hour >= 17 ? 'Tonight' : 'Today'} ${range}`;
   if (days === 1) return `Tomorrow ${range}`;
   return `${shortDay(event.startsAt)}, ${range}`;
 }
@@ -35,60 +31,78 @@ export function whenText(event: { startsAt: string; endsAt: string }, now: numbe
 export const hostName = (event: Pick<OrganiserEvent, 'cafe' | 'verification'>): string =>
   event.verification ? 'the café' : event.cafe.name;
 
+/** "Sat 31 Oct, 9 pm": until when the café can answer. */
+export const untilText = (answerBy: string): string =>
+  `${shortDay(answerBy)}, ${clock(new Date(answerBy))}`;
+
+/** Its state at this moment: a request nobody answered in time has lapsed, also while the host looks at it. */
+export const stateAt = (
+  event: Pick<OrganiserEvent, 'state' | 'answerBy'>,
+  now: number,
+): OrganiserEvent['state'] =>
+  event.state === 'requested' && event.answerBy !== null && Date.parse(event.answerBy) <= now
+    ? 'lapsed'
+    : event.state;
+
 export type Tone = 'text' | 'caution' | 'danger' | 'textMuted';
 
-/** The first line under an event in Your events (13.6): its day, and the café. */
-export function eventMeta(event: OrganiserEvent, now: number): string {
-  const closed = ['declined', 'lapsed', 'cancelled'].includes(event.state);
-  const when = closed ? shortDay(event.startsAt) : whenText(event, now);
-  return `${when} · ${event.cafe.name}`;
-}
+/** The first line under an event in Your events (13.6): when, and the café. */
+export const eventMeta = (event: OrganiserEvent, now: number): string =>
+  `${whenText(event, now)} · ${event.cafe.name}`;
 
-/** Its state (13.6): amber is waiting on the café, red is declined. */
-export function eventStatus(event: OrganiserEvent): { text: string; tone: Tone } {
+type Times = { startsAt: string; endsAt: string };
+const sameTime = (a: Times, b: Times) =>
+  Date.parse(a.startsAt) === Date.parse(b.startsAt) &&
+  Date.parse(a.endsAt) === Date.parse(b.endsAt);
+
+export type EventStatus = {
+  text: string;
+  tone: Tone;
+  /** Who waits for the host: said in amber after it. */
+  people?: string;
+  /** A new time or café the café has not answered. */
+  change?: string;
+};
+
+/**
+ * Where it stands (13.6): amber waits on the café, red is a no. "Posted" is live without anybody having
+ * been asked, "Accepted" is the café's yes.
+ */
+export function eventStatus(event: OrganiserEvent, now: number): EventStatus {
   const cafe = hostName(event);
-  switch (event.state) {
+  switch (stateAt(event, now)) {
     case 'requested':
-      return { text: `Waiting for ${cafe}, until ${shortDay(event.answerBy)}`, tone: 'caution' };
-    case 'declined':
       return {
-        text: `Declined by ${cafe}${event.declineReason ? `. ${event.declineReason}` : ''}`,
-        tone: 'danger',
+        text: `Waiting for ${cafe}${event.answerBy ? `, until ${untilText(event.answerBy)}` : ''}`,
+        tone: 'caution',
       };
+    case 'declined':
+      return { text: `Declined by ${cafe}`, tone: 'danger' };
     case 'lapsed':
       return { text: `No answer from ${cafe}`, tone: 'danger' };
     case 'cancelled':
       return { text: 'Cancelled', tone: 'textMuted' };
     case 'done':
-      return { text: `Done · ${event.attended} came`, tone: 'textMuted' };
-    case 'confirmed':
-      if (event.change) {
-        return {
-          text: `New time waiting for ${event.verification ? cafe : event.change.cafe.name}`,
-          tone: 'caution',
-        };
-      }
-      if (event.pending > 0) {
-        const people = event.pending === 1 ? '1 person wants' : `${event.pending} people want`;
-        return { text: `Accepted · ${people} to join`, tone: 'text' };
-      }
-      return { text: `Accepted · ${event.going} of ${event.capacity} going`, tone: 'text' };
-  }
-}
-
-/** The short state on Your requests (13.5). */
-export function requestChip(event: OrganiserEvent): { text: string; tone: Tone } {
-  switch (event.state) {
-    case 'requested':
-      return { text: `Waiting for ${hostName(event)}`, tone: 'caution' };
-    case 'declined':
-      return { text: 'Declined', tone: 'danger' };
-    case 'lapsed':
-      return { text: 'No answer', tone: 'danger' };
-    case 'cancelled':
-      return { text: 'Cancelled', tone: 'textMuted' };
-    default:
-      return { text: 'Accepted', tone: 'text' };
+      return {
+        text: event.attended > 0 ? `Over · ${event.attended} came` : 'Over',
+        tone: 'textMuted',
+      };
+    case 'confirmed': {
+      const said = event.asked ? 'Accepted' : 'Posted';
+      const { change, pending } = event;
+      const to = change && (event.verification ? cafe : change.cafe.name);
+      return {
+        text: pending > 0 ? said : `${said} · ${event.going} of ${event.capacity} going`,
+        tone: 'text',
+        people:
+          pending > 0
+            ? `${pending === 1 ? '1 person wants' : `${pending} people want`} to join`
+            : undefined,
+        change: change
+          ? `${sameTime(event, change) ? 'New café' : 'New time'}: waiting for ${to}, until ${untilText(change.answerBy)}`
+          : undefined,
+      };
+    }
   }
 }
 
@@ -102,7 +116,8 @@ export function refusalText(reason: string, ctx: { cafe?: string; going?: number
     case 'ends_before_start':
       return 'The end is before the start. Pick a later end.';
     case 'not_partner':
-      return 'Events are at cafés with a punch card only.';
+    case 'no_cafe':
+      return 'That café cannot be picked any more. Pick another one.';
     case 'capacity':
       return 'Places are 4 to 60.';
     case 'below_going':
@@ -113,6 +128,12 @@ export function refusalText(reason: string, ctx: { cafe?: string; going?: number
       return 'This event can no longer be changed.';
     case 'no_title':
       return 'Give the event a title.';
+    case 'title':
+      return 'A title is up to 60 characters.';
+    case 'description':
+      return 'A description is up to 400 characters.';
+    case 'note':
+      return 'A note is up to 300 characters.';
     case 'words':
       return WORDS_REFUSED;
     case 'about':
@@ -148,6 +169,11 @@ export function refusalText(reason: string, ctx: { cafe?: string; going?: number
       return 'The event has started. Requests are closed.';
     case 'no_request':
       return 'Someone already answered this request.';
+    case 'paused':
+      return 'You cannot take payments right now, so nobody can get a place. Write to us.';
+    case 'not_found':
+    case 'event':
+      return 'This event is not there any more.';
     case 'signed_out':
       return 'Sign in again to do this.';
     case 'not_organiser':

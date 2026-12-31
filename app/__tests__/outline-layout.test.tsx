@@ -128,9 +128,6 @@ const HIGH_AS_DATA = new Map<string, string>(
     'components/wallet/RewardReady content': 'as the section',
     'components/cafe/ReviewBlock box': 'tags, the words and a reply of the café are all optional',
     'components/cafe/ReviewBlock bordered': 'as the box',
-    'components/communities/CommunityPageView card': 'the café can give a perk',
-    'components/communities/CommunityPageView placesRow': 'the café can give a perk',
-    'components/communities/CommunityPageView placesStack': 'the café can give a perk',
     'components/season/ChallengeView steps': 'as many as the challenge asks for',
     'components/season/ChallengeView box': 'as its steps',
     'components/season/parts content': 'as the challenge in it',
@@ -160,7 +157,6 @@ const HIGH_WHEN_LARGE = new Map<string, string>(
 /** Parts that only some people or events have: no outline can know, and what is under them moves down. */
 const ONLY_SOMETIMES = new Map<string, string>(
   Object.entries({
-    'components/communities/EventPageView perk': 'the café gives a perk',
     'components/people/PersonPageView prompt': 'they answered a prompt',
   }),
 );

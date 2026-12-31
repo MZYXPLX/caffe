@@ -22,6 +22,7 @@ import type {
   ReportTarget,
   SeasonId,
 } from './types';
+import type { PriceTerms } from './types/payments';
 
 export type CommunityResult<T = object> = ({ ok: true } & T) | { ok: false; reason: string };
 
@@ -39,8 +40,13 @@ export const COMMUNITY_REPORT_NOTE_MAX = 300;
 
 export type CommunityReportReason = (typeof COMMUNITY_REPORT_REASONS)[number];
 
-/** What an organiser proposes (13.5). Times are milliseconds since 1970. */
-export type ProposeInput = {
+/** An event an organiser posts (13.5). Times are milliseconds since 1970. */
+export type PostInput = {
+  /**
+   * A uuid, made once for each opened form (`uuid.v4()` of expo): trying again after a lost answer with
+   * the same one gives the same event.
+   */
+  id: string;
   communityId: string;
   cafeId: string;
   title: string;
@@ -49,17 +55,29 @@ export type ProposeInput = {
   endsAt: number;
   capacity: number;
   audience: EventAudience;
-  /** The organisers answer each person. Fixed once it is proposed. */
+  /** The organisers answer each person. Fixed once it is posted. */
   approval: boolean;
   walkIns: boolean;
   repeat: 'none' | 'weekly' | 'monthly';
+  /** To the café, where it is asked. */
   note: string;
+  /** For the whole run; null is free. Posted with it or not at all. */
+  price: PriceTerms | null;
+};
+
+/** What came of it. A repeating event is several. */
+export type Posted = {
+  eventIds: string[];
+  /** The café has no card, so nobody was asked: people can see it now. */
+  live: boolean;
+  /** Until when the café may answer; null where it was not asked. */
+  answerBy: string | null;
 };
 
 /** What in an organiser's words says where an event is. A warning, never a refusal. */
 export type TextWarning = 'cafe' | 'street';
 
-/** What an organiser changes (13.8). A new time or café goes to the café as a new request. */
+/** What an organiser changes (13.8). A new time or café is asked of a café with a card. */
 export type ChangeInput = {
   capacity?: number;
   description?: string;
@@ -119,7 +137,10 @@ export type CommunitiesSource = {
   setShowName(show: boolean): Promise<CommunityResult>;
   /** The answer to 12.14; closing it is false. */
   answerNameAsk(show: boolean): Promise<CommunityResult>;
-  /** Going, Join waitlist or Request to join, by the event. `held` at a paid event: now they pay. */
+  /**
+   * Going, Join waitlist or Request to join, by the event. `held` at a paid event: now they pay.
+   * Refused as host for who runs it, as walking in is.
+   */
   rsvp(eventId: string): Promise<CommunityResult<{ status: string; position: number | null }>>;
   /** Cancel, Leave waitlist, take back a request, or give back a place taken by walking in. */
   cancelRsvp(eventId: string): Promise<CommunityResult>;
@@ -158,7 +179,15 @@ export type CommunitiesSource = {
     text: string,
     about?: { cafeId?: string; eventId?: string },
   ): Promise<TextWarning[]>;
-  propose(input: ProposeInput): Promise<CommunityResult<{ eventIds: string[] }>>;
+  /**
+   * All of it or nothing, and never twice. Refusals: signed_out, not_organiser, verify; of the form
+   * no_title, title, description, note (too long), capacity, words; of the café and the time
+   * not_partner (no longer there), ends_before_start, in_the_past, cafe_closed; of the price
+   * not_approved, price, refund_rule, refund_text, method, account_name, account_number, bank; day for
+   * the eleventh in 24 hours; not_saved when the answer did not come: send the same form again.
+   */
+  post(input: PostInput): Promise<CommunityResult<Posted>>;
+  /** `requested`: a new time or café waits for the café's answer. False: all of it is so now. */
   change(eventId: string, input: ChangeInput): Promise<CommunityResult<{ requested: boolean }>>;
   cancelEvent(eventId: string, reason: string, scope: 'one' | 'rest'): Promise<CommunityResult>;
   answerJoin(
@@ -227,7 +256,7 @@ export const emptyCommunities: CommunitiesSource = {
   organiser: no,
   joinRequests: no,
   textWarnings: async () => [],
-  propose: refused,
+  post: refused,
   change: refused,
   cancelEvent: refused,
   answerJoin: refused,

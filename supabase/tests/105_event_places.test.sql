@@ -92,7 +92,7 @@ select is(left(pg_temp.go(0, e), 5), '42501', 'signed out: nothing') from unnest
 select is(pg_temp.go(w.n, 1), w.got, 'Going at an open event: ' || w.who)
   from (values (1, 'CF164 verify', 'not verified'), (5, 'CF164 verify', 'the co-host, not verified'),
                (6, 'CF164 verify', 'staff, not verified'), (7, 'CF164 verify', 'banned'), (2, 'going', 'a verified man'), (3, 'going', 'a verified woman'),
-               (4, 'going', 'the organiser')) w(n, got, who);
+               (4, 'CF225 host', 'the organiser')) w(n, got, who);
 select is(pg_temp.go(w.n, 2), w.got, 'asking at one for women: ' || w.who)
   from (values (1, 'P0002 not_found', 'not verified'), (2, 'P0002 not_found', 'a verified man'),
                (4, 'P0002 not_found', 'the organiser, a man'), (5, 'CF164 verify', 'the co-host, not verified'), (7, 'P0002 not_found', 'a banned woman'),

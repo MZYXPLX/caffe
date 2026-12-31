@@ -949,6 +949,7 @@ export type Database = {
       events: {
         Row: {
           approval: boolean
+          asked: boolean
           audience: string
           cafe_id: string
           cancel_reason: string | null
@@ -960,6 +961,7 @@ export type Database = {
           description: string
           ends_at: string
           id: string
+          moved_at: string | null
           repeats: string
           series_id: string | null
           starts_at: string
@@ -973,6 +975,7 @@ export type Database = {
         }
         Insert: {
           approval?: boolean
+          asked?: boolean
           audience?: string
           cafe_id: string
           cancel_reason?: string | null
@@ -984,6 +987,7 @@ export type Database = {
           description?: string
           ends_at: string
           id?: string
+          moved_at?: string | null
           repeats?: string
           series_id?: string | null
           starts_at: string
@@ -994,6 +998,7 @@ export type Database = {
         }
         Update: {
           approval?: boolean
+          asked?: boolean
           audience?: string
           cafe_id?: string
           cancel_reason?: string | null
@@ -1005,6 +1010,7 @@ export type Database = {
           description?: string
           ends_at?: string
           id?: string
+          moved_at?: string | null
           repeats?: string
           series_id?: string | null
           starts_at?: string
@@ -2356,6 +2362,25 @@ export type Database = {
         Args: { p_community_id: string; p_event_id?: string; p_text: string }
         Returns: Json
       }
+      post_event: {
+        Args: {
+          p_approval?: boolean
+          p_audience?: string
+          p_cafe_id: string
+          p_capacity: number
+          p_community_id: string
+          p_description?: string
+          p_ends_at: string
+          p_id: string
+          p_note?: string
+          p_price?: Json
+          p_repeat?: string
+          p_starts_at: string
+          p_title: string
+          p_walk_ins?: boolean
+        }
+        Returns: Json
+      }
       post_review: {
         Args: {
           p_atmosphere?: number
@@ -2740,6 +2765,10 @@ export type Database = {
         }
         Returns: Json
       }
+      team_cancel_event: {
+        Args: { p_event_id: string; p_reason: string; p_whole_run?: boolean }
+        Returns: Json
+      }
       team_card_asks: {
         Args: { p_cafe_ids?: string[]; p_limit?: number; p_offset?: number }
         Returns: Json
@@ -2783,6 +2812,11 @@ export type Database = {
           p_report_ids?: string[]
         }
         Returns: undefined
+      }
+      team_event: { Args: { p_event_id: string }; Returns: Json }
+      team_events: {
+        Args: { p_offset?: number; p_query?: string; p_without_card?: boolean }
+        Returns: Json
       }
       team_flags: { Args: never; Returns: Json }
       team_general_hours: { Args: never; Returns: Json }

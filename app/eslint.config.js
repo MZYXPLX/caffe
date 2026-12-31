@@ -3,9 +3,46 @@ const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 const eslintPluginPrettierRecommended = require('eslint-plugin-prettier/recommended');
 
+/** What reads the phone's own time zone. */
+const PHONE_TIME = [
+  'getHours',
+  'getMinutes',
+  'getDate',
+  'getDay',
+  'getMonth',
+  'getFullYear',
+  'setHours',
+  'setDate',
+  'setMonth',
+  'setFullYear',
+  'toDateString',
+  'toLocaleDateString',
+  'toLocaleTimeString',
+];
+
 module.exports = defineConfig([
   expoConfig,
   eslintPluginPrettierRecommended,
+  {
+    // The app's clock is Lahore's, on a phone in any time zone.
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        ...PHONE_TIME.map((property) => ({
+          property,
+          message: 'Read the day and the hour in Lahore: src/lib/lahore.ts.',
+        })),
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "NewExpression[callee.name='Date'][arguments.length>1]",
+          message: "Make a moment from Lahore's clock: lahoreMoment in src/lib/lahore.ts.",
+        },
+      ],
+    },
+  },
   {
     ignores: [
       'dist/*',

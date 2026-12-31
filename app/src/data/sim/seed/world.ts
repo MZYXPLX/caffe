@@ -1,4 +1,5 @@
 // The world at its start: accounts, Ayesha's cards, the season's field, Hira at the counter.
+import { lahore, lahoreMoment } from '../../../lib/lahore';
 import {
   AYESHA,
   CITY_CAFES,
@@ -32,13 +33,13 @@ import { seedPayments } from './payments';
 import { seedVerification } from './verification';
 import { seedSeason } from './season';
 
-/** The offset that starts the world at 5 pm on the phone's today. */
+/** The offset that starts the world at 5 pm on Lahore's today. */
 export const startOffset = (realNow: number) => offsetForTimeOfDay(realNow, 0, START_MINUTES);
 
 /** A moment so many calendar days before `start`, at a time of day. */
 export function daysBefore(start: number, days: number, hour: number, minute: number): number {
-  const d = new Date(start);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - days, hour, minute).getTime();
+  const { year, month, date } = lahore(start);
+  return lahoreMoment(year, month, date - days, hour, minute);
 }
 
 /** Invented phones for the invented people: fixed, so a pass reads the same after a reset. */

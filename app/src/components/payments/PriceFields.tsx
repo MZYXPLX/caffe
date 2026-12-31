@@ -1,5 +1,5 @@
 // The price of an event, what happens when somebody cancels, and where people pay (D127): the same
-// fields when it is proposed and when it is changed.
+// fields before it is posted and when it is changed.
 import { useState } from 'react';
 import { View } from 'react-native';
 

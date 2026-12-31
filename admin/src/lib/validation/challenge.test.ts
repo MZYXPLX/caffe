@@ -103,7 +103,7 @@ describe('words', () => {
       short_title: 'Visit cafés in 3 neighbourhoods',
     });
     expect(suggestTitles({ kind: 'new_cafes', goal: '1' }).title).toBe(
-      'Try 1 partner café you have not visited',
+      'Try 1 new café with a punch card',
     );
     expect(suggestTitles({ kind: 'early', goal: '4', before: '09:00' }).title).toBe(
       'Check in before 9 am 4 times',

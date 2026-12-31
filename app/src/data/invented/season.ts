@@ -1,11 +1,13 @@
 // Invented seasons and challenges (page 11): the challenges every season has, the names on the
 // board around Ayesha, the field of later seasons, and the history from before the world began.
 // The names are made up; none is a real person.
+import { lahore, lahoreMoment } from '../../lib/lahore';
 import type { ChallengeSuggestion } from '../types';
 
 /** Midnight at the end of the month `now` is in. */
 export function endOfMonth(now: Date): string {
-  return new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59).toISOString();
+  const { year, month } = lahore(now);
+  return new Date(lahoreMoment(year, month + 1, 0, 23, 59)).toISOString();
 }
 
 /** What a challenge counts, from the visits of one person in one season. */
@@ -46,8 +48,8 @@ export const CHALLENGES: readonly ChallengeTemplate[] = [
   {
     id: 'three-cafes',
     kind: 'newCafes',
-    title: 'Try 3 partner cafés you have not visited',
-    shortTitle: 'Try 3 partner cafés you have not visited',
+    title: 'Try 3 new cafés with a punch card',
+    shortTitle: 'Try 3 new cafés with a punch card',
     xp: 100,
     goal: 3,
     unit: 'cafés',
@@ -71,7 +73,7 @@ export const challengeTemplate = (id: string) => CHALLENGES.find((c) => c.id ===
 /** A challenge to start, for anyone with none under way (board 7.2). */
 export const SUGGESTION: ChallengeSuggestion = {
   id: 'three-cafes',
-  title: 'Try 3 partner cafés this month',
+  title: 'Try 3 cafés with a punch card this month',
   note: 'Juniper and Lantern are both within a 10 min walk.',
   xp: 100,
 };
@@ -139,7 +141,7 @@ const monthOf = (season: string) => season.slice(season.indexOf(':') + 1);
 
 function monthBounds(season: string): [number, number] {
   const [year, month] = monthOf(season).split('-').map(Number) as [number, number];
-  return [new Date(year, month - 1, 1).getTime(), new Date(year, month, 1).getTime()];
+  return [lahoreMoment(year, month - 1, 1), lahoreMoment(year, month, 1)];
 }
 
 /** 0.85 to 1.15, fixed for a person in a season, so each month's order differs a little. */

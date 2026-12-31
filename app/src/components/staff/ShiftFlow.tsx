@@ -196,7 +196,7 @@ export function ShiftFlow({
     return {
       message:
         reason === 'lapsed'
-          ? 'This request lapsed: 48 hours went by, or the event was about to start.'
+          ? 'This request lapsed: 48 hours went by, or the event was about to start. No answer means no.'
           : reason === 'not_owner'
             ? 'Only an owner of this café can answer event requests.'
             : reason === 'taken_back'

@@ -8,7 +8,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MyPayment, PaymentProblem } from '../../data';
 import { screenGutter, space } from '../../theme';
 import { AskSheet, LinkLine, ScreenTop } from '../communities/parts';
-import { styles as page } from '../communities/EventPageView';
 import { ErrorLine } from '../ErrorLine';
 import { shortDay, whenText } from '../organiser/copy';
 import { ScreenScroll } from '../ScreenScroll';
@@ -33,11 +32,11 @@ export function PayFrame({ onBack, children }: { onBack: () => void; children: R
   return (
     <ScreenScroll
       testID="pay"
-      contentContainerStyle={[page.content, { paddingTop: insets.top }]}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
       keyboardShouldPersistTaps="handled"
     >
       <ScreenTop title="Your payment" onBack={onBack} />
-      <View style={[page.body, { paddingHorizontal: screenGutter(width), paddingTop: space[3] }]}>
+      <View style={[styles.body, { paddingHorizontal: screenGutter(width), paddingTop: space[3] }]}>
         {children}
       </View>
     </ScreenScroll>

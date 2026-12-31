@@ -343,6 +343,7 @@ const paths = [
   '/communities',
   '/communities/new',
   '/community-requests',
+  '/events',
   '/paid-events',
   '/verification',
   '/people-reports',
@@ -377,6 +378,7 @@ for (let i = 0; i < paths.length; i += 1) {
       'brands',
       'communities',
       'community-requests',
+      'events',
       'paid-events',
       'verification',
     ]) {

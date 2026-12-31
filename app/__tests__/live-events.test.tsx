@@ -8,12 +8,14 @@ import EventScreen from '../src/app/communities/event/[id]';
 import OrganiserEventsScreen from '../src/app/organiser/[communityId]';
 import ManageEventScreen from '../src/app/organiser/[communityId]/event/[eventId]';
 import ApproveScreen from '../src/app/organiser/[communityId]/event/[eventId]/requests';
-import ProposeEventScreen from '../src/app/organiser/[communityId]/propose';
+import PostEventScreen from '../src/app/organiser/[communityId]/post';
 import { EventRequest } from '../src/components/staff/EventRequest';
 import { communitiesData, dataSource } from '../src/data';
 import { weekHoursOf } from '../src/data/live/eventLife';
 import { liveSource } from '../src/data/live/source';
+import { hasCard } from '../src/lib/cafe';
 import { insideHours } from '../src/lib/eventHours';
+import { lahoreMoment } from '../src/lib/lahore';
 import { selected, type InnerFilter } from '../testing/embeds';
 import { eventItem, lockedItem } from '../testing/eventItems';
 import { wholeEvent } from '../testing/wholeEvent';
@@ -24,6 +26,7 @@ const ME = mockMe;
 const OTHER = id(2);
 const CAFE = id(3);
 const BRAND = id(4);
+const OTHER_CAFE = id(6);
 const ROOM = id(5);
 const EVENT = id(7);
 const WAITING = id(8);
@@ -90,6 +93,7 @@ const mockRouter = {
   push: jest.fn(),
   back: jest.fn(),
   replace: jest.fn(),
+  dismissTo: jest.fn(),
   canGoBack: () => true,
 };
 let mockParams: Record<string, string> = {};
@@ -252,12 +256,12 @@ async function tap(testID: string) {
 describe('the button', () => {
   it.each([
     ['going', { kind: 'going', places_left: 3 }, 'none', 'Going'],
-    ['youAreGoing', { kind: 'youAreGoing' }, 'going', 'You are going'],
-    ['joinWaitlist', { kind: 'joinWaitlist' }, 'none', 'Join waitlist'],
+    ['youAreGoing', { kind: 'youAreGoing' }, 'going', "You're going"],
+    ['joinWaitlist', { kind: 'joinWaitlist' }, 'none', 'Join the waitlist'],
     ['onWaitlist', { kind: 'onWaitlist', position: 3 }, 'waitlist', /3rd on the waitlist/],
     ['request', { kind: 'request' }, 'none', 'Request to join'],
     ['requestSent', { kind: 'requestSent' }, 'pending', 'Request sent'],
-    ['cancelled', { kind: 'cancelled' }, 'none', 'Event cancelled'],
+    ['cancelled', { kind: 'cancelled' }, 'none', 'This event is cancelled'],
   ])('shows %s as the server says', async (kind, from, status, words) => {
     button = { audience: 'open', mine: { status, position: 3 }, button: from };
     if (kind === 'cancelled') {
@@ -290,9 +294,11 @@ describe('the button', () => {
     await tap('event-button');
     expect(screen.getByText(/2nd on the waitlist/)).toBeOnTheScreen();
     expect(screen.queryByText(/full/)).toBeNull();
+    // They asked for a place, so it says where that place went.
+    expect(screen.getByText(/went to somebody else just before you/)).toBeOnTheScreen();
     // They are not going, so nothing says they are.
-    expect(screen.queryByText(/You are going to/)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Leave waitlist' }));
+    expect(screen.queryByText(/You're going/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Leave the waitlist' }));
     await settle();
     expect(called('rsvp_cancel')).toEqual([{ p_event_id: EVENT }]);
   });
@@ -317,11 +323,11 @@ describe('walking in', () => {
       return ok({ status: 'going' });
     };
     await show(EventScreen, { id: EVENT });
-    expect(screen.getByText(/^2 places left/)).toBeOnTheScreen();
+    expect(screen.getByText('Walk-ins welcome. 2 places left.')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Walk in' }));
     await settle();
     expect(called('walk_in')).toEqual([{ p_event_id: EVENT }]);
-    await fireEvent.press(screen.getByRole('button', { name: 'Give the place back' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Cancel my place/ }));
     await settle();
     expect(called('rsvp_cancel')).toEqual([{ p_event_id: EVENT }]);
   });
@@ -337,24 +343,20 @@ describe('walking in', () => {
 });
 
 describe('the café’s perk', () => {
-  const LINE = /Each drink you order at this event adds 2 punches to your Grove Coffee card/;
-
-  it('shows on the event, the community’s page and the organiser’s event', async () => {
-    await show(EventScreen, { id: EVENT });
-    expect(screen.queryByTestId('event-perk')).toBeNull();
-    await screen.unmount();
-
+  it('shows to nobody until hosts can scan, not on the organiser’s event either', async () => {
     tables.events![0]!.perk = 'double_punch';
     await show(EventScreen, { id: EVENT });
-    expect(screen.getByText(LINE)).toBeOnTheScreen();
+    expect(screen.getByTestId('event-page')).toBeOnTheScreen();
+    expect(screen.queryByText(/double punch/i)).toBeNull();
     await screen.unmount();
     await show(CommunityScreen, { id: ROOM });
-    expect(screen.getAllByText('Double punch').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/double punch/i)).toBeNull();
     await screen.unmount();
 
     answers.organiser_events = () => ok([item({ perk: 'double_punch' })]);
     await show(ManageEventScreen, { communityId: ROOM, eventId: EVENT });
-    expect(screen.getByText(/gives a double punch at this event/)).toBeOnTheScreen();
+    expect(screen.getByTestId('manage-event')).toBeOnTheScreen();
+    expect(screen.queryByText(/double punch/i)).toBeNull();
   });
 
   it('is in what a scan at the event gave', async () => {
@@ -413,19 +415,21 @@ describe('somebody who is not verified', () => {
 });
 
 describe('my places', () => {
-  it('are on the cards, and a place on a waitlist counts for This week', async () => {
-    // Neither a member nor an organiser: only the place itself can bring it in.
+  it('are on the cards, also for somebody who is in no community', async () => {
     tables.community_members = [];
     tables.community_roles = [];
     const standing = (mine: Row) => () => ok([eventItem(tables, tables.events![0]!, { mine })]);
     answers.community_events = standing({ status: 'waitlist', position: 2 });
-    expect((await data().tab())!.week).toMatchObject([
-      { id: EVENT, mine: { status: 'waitlist', position: 2 } },
-    ]);
+    expect((await data().tab())!.top).toMatchObject({
+      id: EVENT,
+      mine: { status: 'waitlist', position: 2 },
+    });
     expect((await data().settings(ROOM))!.stillGoing).toHaveLength(1);
     answers.community_events = standing({ status: 'declined' });
-    expect((await data().tab())!.week).toEqual([]);
-    expect(called('community_events')).toHaveLength(3);
+    // Still to come, and no longer one they are waiting for.
+    expect((await data().tab())!.top).toMatchObject({ id: EVENT, mine: { status: 'declined' } });
+    expect((await data().settings(ROOM))!.stillGoing).toEqual([]);
+    expect(called('community_events')).toHaveLength(4);
   });
 
   it('put the next event on Home', async () => {
@@ -474,9 +478,43 @@ describe('the organiser', () => {
     expect(await data().organiser(ROOM)).toBeNull();
   });
 
+  it('has every café to choose from, with what each is, and what became of an event', async () => {
+    const garden = { id: OTHER_CAFE, name: 'Fernhouse', area: 'Gulberg III', city: 'Lahore' };
+    const [grove] = answers.explore_map!({}).data as Row[];
+    answers.explore_map = () =>
+      ok([
+        grove,
+        { ...grove, ...garden, has_card: false, slots: null, hours: null, hours_confirmed: false },
+      ]);
+    const cafe = { ...garden, building: 'garden', paint: 'olive', has_card: false };
+    const posted = { cafe_id: garden.id, cafe, asked: false, answer_by: null };
+    const reason = 'The café objected.';
+    answers.organiser_events = () =>
+      ok([
+        item({ ...posted, starts_at: hours(48) }),
+        item({ ...posted, id: WAITING, state: 'cancelled', cancel_reason: reason }),
+      ]);
+    const view = (await data().organiser(ROOM))!;
+    expect(view.cafes.map((c) => [c.name, hasCard(c), c.hoursConfirmed])).toEqual([
+      ['Grove Coffee', true, true],
+      ['Fernhouse', false, false],
+    ]);
+    // Nobody said when it is open, so no time is outside its hours.
+    expect(insideHours(view.cafes[1]!, Date.parse(hours(1)), Date.parse(hours(3)))).toBe(true);
+    expect(view.events).toMatchObject([
+      { asked: false, answerBy: null, cafe: { name: 'Fernhouse' }, cafeHasCard: false },
+      { state: 'cancelled', cancelReason: reason },
+    ]);
+  });
+
+  it('has no button at an event they run, whatever the server says', async () => {
+    button = { ...button, organiser: true };
+    expect(await data().event(EVENT)).toMatchObject({ organiser: true, button: null });
+  });
+
   it('has the organiser’s tools on the community page', async () => {
     await show(CommunityScreen, { id: ROOM });
-    for (const name of ['Propose an event', 'Edit page', 'Announce', 'Manage your events']) {
+    for (const name of ['Post an event', 'Edit page', 'Announce', 'Manage your events']) {
       expect(screen.getByRole('button', { name })).toBeOnTheScreen();
     }
   });
@@ -485,11 +523,16 @@ describe('the organiser', () => {
     answers.organiser_events = () =>
       ok([item({ state: 'declined', decline_reason: 'We are closed then' })]);
     await show(OrganiserEventsScreen, { communityId: ROOM });
-    expect(screen.getByText('Declined by Grove Coffee. We are closed then')).toBeOnTheScreen();
+    expect(screen.getByText('Declined by Grove Coffee')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /^Pick another café for/ })).toBeOnTheScreen();
+    await show(ManageEventScreen, { communityId: ROOM, eventId: EVENT });
+    expect(screen.getByTestId('manage-state')).toHaveTextContent('Declined by Grove Coffee');
+    expect(screen.getByText('We are closed then')).toBeOnTheScreen();
   });
 
-  it('sends a proposal, and says a refusal in the screen’s words', async () => {
+  it('posts an event with its price in one call, and says a refusal in the screen’s words', async () => {
     const input = {
+      id: '0b8f0c1e-6a55-4d0e-9a54-000000000001',
       communityId: ROOM,
       cafeId: CAFE,
       title: 'Poems',
@@ -502,20 +545,59 @@ describe('the organiser', () => {
       walkIns: false,
       repeat: 'weekly' as const,
       note: '',
+      price: {
+        rs: 800,
+        refundRule: 'until_24h' as const,
+        refundText: '',
+        details: {
+          method: 'jazzcash' as const,
+          bank: null,
+          name: 'Ayesha Khan',
+          number: '0300 0000000',
+        },
+      },
     };
-    answers.propose_event = () => ok({ event_ids: [EVENT, WAITING], answer_by: hours(48) });
-    expect(await data().propose(input)).toEqual({ ok: true, eventIds: [EVENT, WAITING] });
-    expect(called('propose_event')[0]).toMatchObject({
+    const answerBy = hours(48);
+    answers.post_event = () =>
+      ok({ event_ids: [EVENT, WAITING], live: false, answer_by: answerBy, warnings: [] });
+    expect(await data().post(input)).toEqual({
+      ok: true,
+      eventIds: [EVENT, WAITING],
+      live: false,
+      answerBy,
+    });
+    expect(called('set_event_price')).toEqual([]);
+    expect(called('post_event')[0]).toMatchObject({
+      p_id: input.id,
+      p_price: {
+        price: 800,
+        refund_rule: 'until_24h',
+        refund_text: '',
+        method: 'jazzcash',
+        account_name: 'Ayesha Khan',
+        account_number: '0300 0000000',
+        bank: null,
+      },
       p_starts_at: '2027-01-04T14:00:00.000Z',
       p_capacity: 12,
       p_approval: true,
       p_walk_ins: false,
       p_repeat: 'weekly',
     });
-    answers.propose_event = () => no('22023', 'cafe_closed');
-    await show(ProposeEventScreen, { communityId: ROOM, title: 'Poems' });
+    // Free, at a café without a card: nobody is asked.
+    answers.post_event = () =>
+      ok({ event_ids: [EVENT], live: true, answer_by: null, warnings: [] });
+    expect(await data().post({ ...input, price: null })).toEqual({
+      ok: true,
+      eventIds: [EVENT],
+      live: true,
+      answerBy: null,
+    });
+    expect(called('post_event')[1]).toMatchObject({ p_price: null });
+    answers.post_event = () => no('22023', 'cafe_closed');
+    await show(PostEventScreen, { communityId: ROOM, title: 'Poems', cafe: CAFE });
     expect(screen.queryByText(/push/)).toBeNull();
-    await tap('propose-send');
+    await tap('post-send');
     expect(
       screen.getByText('Grove Coffee is closed then. Pick a time inside its hours.'),
     ).toBeOnTheScreen();
@@ -533,7 +615,8 @@ describe('the organiser', () => {
 
     await show(ManageEventScreen, { communityId: ROOM, eventId: EVENT, cancel: '1' });
     expect(screen.getByTestId('manage-qr')).toBeOnTheScreen();
-    expect(screen.getByText('Grove Coffee has not set an event perk.')).toBeOnTheScreen();
+    // No perk, no word about it.
+    expect(screen.queryByText(/perk|double punch/)).toBeNull();
     expect(screen.queryByText(/push/)).toBeNull();
     await fireEvent.press(screen.getByText('All that are left'));
     await tap('cancel-confirm');
@@ -642,7 +725,7 @@ it('tells every screen after a write, and not when nothing was saved', async () 
 });
 
 it('keeps an event inside the hours of its own day', () => {
-  const at = (day: number, hour: number) => new Date(2027, 0, day, hour).getTime();
+  const at = (day: number, hour: number) => lahoreMoment(2027, 0, day, hour);
   // Monday 4 January 2027, with Friday night running past midnight.
   const week = weekHoursOf({ mon: [['09:00', '17:00']], fri: [['18:00', '02:00']] });
   const cafe = { opens: 0, closes: 0, week };

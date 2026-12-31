@@ -2,6 +2,7 @@
 // XP starts again at 0 with each. Totals come from the XP ledger (seasonBoard in loyalty.ts):
 // the most XP first, and on a tie whoever reached it first. A finished season's result is worked
 // out from the ledger too, except for seasons from before the world began, which are history.
+import { lahoreMoment } from '../../../lib/lahore';
 import { CHALLENGES, fieldHidden, fieldName, isFieldPerson } from '../../invented';
 import type { LoyaltyPart, SeasonHistory, SeasonPart, SimAccount, World } from '../types';
 import { paidRow, seasonVisitsOf } from './challenges';
@@ -10,8 +11,6 @@ import { seasonKey } from '../time';
 
 /** What others see for a person who hides from public boards (board 11.1, Caffe as Commotion). */
 export const HIDDEN_NAME = 'A Commotion member';
-
-const two = (n: number) => String(n).padStart(2, '0');
 
 /** "Lahore:2026-12" is the city Lahore, month 2026-12. */
 export const cityOfSeason = (season: string) => season.slice(0, season.indexOf(':'));
@@ -27,20 +26,19 @@ function monthOf(season: string): [number, number] {
 /** The first moment of a season. */
 export function seasonStart(season: string): number {
   const [year, month] = monthOf(season);
-  return new Date(year, month, 1).getTime();
+  return lahoreMoment(year, month, 1);
 }
 
 /** The first moment after a season: midnight starting the next month. */
 export function seasonEnd(season: string): number {
   const [year, month] = monthOf(season);
-  return new Date(year, month + 1, 1).getTime();
+  return lahoreMoment(year, month + 1, 1);
 }
 
 /** The season so many months on (or back, with a negative `by`). */
 export function shiftSeason(season: string, by: number): string {
   const [year, month] = monthOf(season);
-  const d = new Date(year, month + by, 1);
-  return `${cityOfSeason(season)}:${d.getFullYear()}-${two(d.getMonth() + 1)}`;
+  return seasonKey(cityOfSeason(season), lahoreMoment(year, month + by, 1));
 }
 
 /** A valid season id: "2026-12". */

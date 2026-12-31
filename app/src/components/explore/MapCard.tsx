@@ -16,7 +16,7 @@ import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import type { MapCafe, MapEvent } from '../../data';
+import { useCommunitiesTab, type MapCafe, type MapEvent } from '../../data';
 import { hangoutOf, type AtCafe } from '../../lib/beingHere';
 import {
   eventDay,
@@ -47,18 +47,8 @@ import {
 import { FLICK_SPEED } from '../../theme/motion';
 import { HereNote, spokenHere } from '../cafe/BeingHere';
 import { HANGOUT_FROM_MAP } from '../../lib/startingHangout';
-import {
-  Button,
-  CommunityMark,
-  Cup,
-  EventButton,
-  Heading,
-  Icon,
-  NotYet,
-  punchCounts,
-  Text,
-} from '../ui';
-import type { EventButtonState } from '../ui/EventButton';
+import { Button, CommunityMark, Cup, Heading, Icon, NotYet, punchCounts, Text } from '../ui';
+import { EventAction, EventLine, type EventButtonState } from '../ui/EventButton';
 import { useLargeText } from '../ui/textScale';
 
 /** A swipe up this far on the café's card opens its full page. */
@@ -169,7 +159,7 @@ function Body({
           body={`Nothing is planned at a café near you. ${
             content.follow
               ? 'Follow a community and you hear when it plans one.'
-              : 'New events show here once a café has said yes.'
+              : 'New ones show here.'
           }`}
           action="See communities"
           onPress={onCommunities}
@@ -379,18 +369,31 @@ function Notice({
 const where = (cafe: MapCafe) =>
   [cafe.name, walkText(cafe.walkMinutes)].filter(Boolean).join(' · ');
 
-/** What the card's button says; the event's page does it. */
+/** Where the person stands with it already; null before that. */
+function yourPlace({ mine }: MapEvent): EventButtonState | null {
+  switch (mine?.status) {
+    case 'going':
+      return { kind: 'going' };
+    case 'held':
+      return { kind: 'pay', deadline: null };
+    case 'waitlist':
+      return { kind: 'waitlisted', position: mine.position };
+    case 'pending':
+      return { kind: 'requested' };
+    case 'declined':
+      return { kind: 'declined' };
+    default:
+      return null;
+  }
+}
+
+/** What the card's button says before that; the event's page does it, where a price would be read first. */
 function mapButton(event: MapEvent, going: number): EventButtonState {
-  const { capacity, mine, placesLeft = capacity - going } = event;
-  // Their place shows on the event's page: the card says Going for everybody (5.6).
-  if (mine?.status === 'going' || mine?.status === 'held') return { kind: 'open' };
-  if (mine?.status === 'waitlist') return { kind: 'waitlisted', position: mine.position };
-  if (event.walkInOpen && placesLeft && mine?.status !== 'declined') {
+  const { capacity, placesLeft = capacity - going } = event;
+  if (event.walkInOpen && placesLeft) {
     return { kind: 'walkIn', placesLeft, until: timeOfDay(event.ends) };
   }
-  if (event.approval) {
-    return { kind: 'approval', note: 'The organisers approve each request before you are added.' };
-  }
+  if (event.approval) return { kind: 'approval' };
   return placesLeft === 0 ? { kind: 'full', capacity } : { kind: 'open' };
 }
 
@@ -409,6 +412,12 @@ function OneEvent({
   const title = `${event.community.name} at ${cafe.shortName}`;
   const when = `${event.community.kind} · ${eventDay(event, today)} ${eventHours(event)}`;
   const { going, capacity } = event;
+  const place = yourPlace(event);
+  // Whoever runs it takes no place at it: they manage it from its page.
+  const tab = useCommunitiesTab();
+  const hosts =
+    tab.status === 'ready' &&
+    tab.data?.managed?.some(({ community }) => community.id === event.community.id) === true;
   return (
     <>
       <Pressable
@@ -456,9 +465,19 @@ function OneEvent({
               ]}
             />
           </View>
-          {/* Going, or Join waitlist when full (12.7). Until N7's RSVP reaches the data layer, the
-              event page takes the answer. */}
-          <EventButton state={mapButton(event, going)} onPress={() => onEvent(event)} />
+          {/* Going, or Join the waitlist when it is full (12.7). */}
+          {place ? <EventLine state={place} /> : null}
+          {place || hosts ? (
+            <Button
+              variant="secondary"
+              size="compact"
+              label="See the event"
+              onPress={() => onEvent(event)}
+              testID="map-card-see-event"
+            />
+          ) : (
+            <EventAction state={mapButton(event, going)} onPress={() => onEvent(event)} />
+          )}
         </>
       )}
     </>
