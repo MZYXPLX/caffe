@@ -2,7 +2,7 @@
 // shows with no internet, with the server down and while it loads, and what comes back.
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import * as Location from 'expo-location';
-import { Stack } from 'expo-router';
+import { router, Stack, type Href } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { AppState, Dimensions, Linking } from 'react-native';
 
@@ -332,6 +332,19 @@ describe('location (18.1, 18.2)', () => {
     await act(async () => listen.mock.calls.forEach(([, call]) => call('active' as never)));
     await settle();
     expect(view.getPathname()).toBe('/explore');
+  });
+
+  it('leaves what a link or a tapped push opened over it, also when it brings the app back', async () => {
+    const listen = jest.mocked(AppState.addEventListener).mockClear();
+    const view = await open('/ask-location?blocked=1');
+    await act(async () => router.push('/check-in?own=1' as Href));
+    await settle();
+    expect(view.getPathname()).toBe('/check-in');
+    phone({ status: 'granted', granted: true, canAskAgain: true });
+    await setLocation({ kind: 'phone' });
+    await act(async () => listen.mock.calls.forEach(([, call]) => call('active' as never)));
+    await settle();
+    expect(view.getPathname()).toBe('/check-in');
   });
 });
 
