@@ -34,6 +34,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: start-title-field}
     timeout: 15000
+- eraseText: 30
 - inputText: 'Chai and a book'
 - assertVisible: {id: start-title-field}
 - assertVisible: {id: start-title-done}
