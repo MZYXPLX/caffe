@@ -972,6 +972,67 @@ describe('large text', () => {
   });
 });
 
+describe('a small phone, 360 by 640', () => {
+  const laid = (testID: string, width: number, height: number) =>
+    fireEvent(screen.getByTestId(testID, { includeHiddenElements: true }), 'layout', {
+      nativeEvent: { layout: { width, height } },
+    });
+  const words = (height: number) =>
+    fireEvent(screen.getByTestId('cafe-sheet-details'), 'contentSizeChange', 288, height);
+  const top = () => screen.getByTestId('explore-top', { includeHiddenElements: true });
+  const mostOf = () => StyleSheet.flatten(styleOf('cafe-sheet')).maxHeight as number;
+
+  it('has the whole sheet of a café in view, and gives it the room of what stands over the map', async () => {
+    mockWindow = { ...mockWindow, width: 360, height: 640 };
+    await renderExplore('8.1 Café sheet, open', 360, 365);
+    expect(mostOf()).toBe(274);
+    expect(top()).toHaveStyle({ display: 'flex' });
+    await words(184);
+    await laid('cafe-sheet-foot', 320, 56);
+    expect(top()).toHaveStyle({ display: 'none' });
+    await laid('map-area', 360, 530);
+    expect(top()).toHaveStyle({ display: 'none' });
+    expect(mostOf()).toBeGreaterThan(184 + 56 + 66);
+    // Away again, the map has its top back.
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to the map' }));
+    expect(top()).toHaveStyle({ display: 'flex' });
+  });
+
+  it('leaves the top of a usual phone where it is: there the details scroll under a thin line', async () => {
+    mockWindow = { ...mockWindow, fontScale: 2 };
+    await renderExplore('8.1 Café sheet, open');
+    expect(screen.getByTestId('cafe-sheet-foot')).not.toHaveStyle({ borderTopWidth: 1 });
+    await words(400);
+    await laid('cafe-sheet-details', 288, 250);
+    await laid('cafe-sheet-foot', 320, 66);
+    expect(top()).toHaveStyle({ display: 'flex' });
+    expect(screen.getByTestId('cafe-sheet-foot')).toHaveStyle({ borderTopWidth: 1 });
+  });
+
+  it('leaves out whole lines of the box with the largest text, and still says them', async () => {
+    mockWindow = { ...mockWindow, width: 360, height: 640, fontScale: 2 };
+    await renderExplore('5.1 Explore, the map', 360, 333);
+    const name = screen.getByTestId('map-card-cafe').props.accessibilityLabel as string;
+    const line = (text: string, height: number) =>
+      fireEvent(card().getByText(text), 'layout', {
+        nativeEvent: { layout: { width: 288, height } },
+      });
+    await fireEvent(card().getByTestId('map-card-name'), 'layout', {
+      nativeEvent: { layout: { width: 288, height: 72 } },
+    });
+    await line('4 min walk', 34);
+    await line('Open until 6\u00a0pm', 34);
+    await line('2 more for your reward', 32);
+    await laid('map-card-note', 288, 50);
+    expect(card().queryByText('4 min walk')).toBeNull();
+    expect(card().getByText('Open until 6\u00a0pm')).toBeOnTheScreen();
+    expect(card().getByText('2 more for your reward')).toBeOnTheScreen();
+    expect(card().queryByTestId('map-card-cups')).toBeNull();
+    expect(screen.getByTestId('map-card-cafe').props.accessibilityLabel).toBe(name);
+    expect(name).toContain('4 min walk');
+  });
+});
+
 describe('a production build', () => {
   it('has no cafés, card or preview state on the map', async () => {
     mockGetAppEnv.mockReturnValue('prod');

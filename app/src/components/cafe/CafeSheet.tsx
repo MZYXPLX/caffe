@@ -87,6 +87,8 @@ export type CafeSheetProps = {
   /** The most it may take while a hangout is started on it (21.27, 21.45), and how tall that would be whole. */
   startMaxHeight?: number;
   onStartHeight?: (height: number) => void;
+  /** How tall the café's sheet would be with everything on it in view. */
+  onWhole?: (height: number) => void;
   /** The map's height: the full page is the sheet's top reaching the top of the map. */
   mapHeight: number;
   /** Rise to peek, or straight on to the full page (a swipe up on the card). */
@@ -128,6 +130,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
     maxHeight,
     startMaxHeight = maxHeight,
     onStartHeight,
+    onWhole,
     mapHeight,
     rise = 'peek',
     reduceMotion,
@@ -265,6 +268,12 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
   const [sizes, setSizes] = useState({ view: 0, content: 0 });
   const scrolls = sizes.content > sizes.view + 1;
 
+  const [buttonsTall, setButtonsTall] = useState(0);
+  useEffect(() => {
+    if (starting || sizes.content === 0 || buttonsTall === 0) return;
+    onWhole?.(Math.ceil(AROUND + sizes.content + buttonsTall));
+  }, [starting, sizes.content, buttonsTall, onWhole]);
+
   // The start of a hangout is as tall as what is in it, whatever room there is: the map makes that room.
   const [startParts, setStartParts] = useState({ details: 0, foot: 0 });
   const measureStart = (part: 'details' | 'foot') => (event: LayoutChangeEvent) => {
@@ -349,8 +358,8 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
   // With the largest text the sheet keeps to what fits without hiding the café: the name, the rating,
   // the card and one button. The rest is one tap away, on the page (8.27).
   const large = useLargeText();
-  // On a short phone the line that turns location on is one of the details, not one more over the button.
-  const short = useShortPhone();
+  // There, on a short phone, the line that turns location on is one of the details, not one more over the button.
+  const crowded = useShortPhone() && large;
   const status = hoursStatus(cafe, now);
   const openLabel = `Open the full page for ${cafe.name}`;
 
@@ -387,6 +396,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
           </GestureDetector>
 
           <ScrollView
+            testID="cafe-sheet-details"
             scrollEnabled={scrolls}
             showsVerticalScrollIndicator={scrolls}
             bounces={false}
@@ -449,7 +459,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
                   <AskForCard cafe={cafe} actions={actions} />
                 )}
 
-                {short && asksForLocation(position, at.mine !== null) ? (
+                {crowded && asksForLocation(position, at.mine !== null) ? (
                   <LocationLine onTurnOn={onTurnOnLocation} />
                 ) : null}
               </>
@@ -459,7 +469,10 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
           {/* Where the details scroll, a thin line over the buttons says that they go on under it. */}
           <View
             style={scrolls ? styles.line : null}
-            testID={scrolls ? 'cafe-sheet-line' : undefined}
+            onLayout={(event) =>
+              setButtonsTall(event.nativeEvent.layout.height - (scrolls ? GAP : 0))
+            }
+            testID="cafe-sheet-foot"
           >
             {starting ? (
               <View onLayout={measureStart('foot')} testID="start-foot">
@@ -476,7 +489,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
                 onCheckIn={() => void here.checkIn(cafe)}
                 onTurnOnLocation={onTurnOnLocation}
                 one={large}
-                asks={!short}
+                asks={!crowded}
                 only={justSeen ? 'start' : undefined}
               />
             )}

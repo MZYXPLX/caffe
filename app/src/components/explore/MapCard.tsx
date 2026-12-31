@@ -429,7 +429,7 @@ function CafeInFocus({
         onPress={onCafe}
         style={[styles.cafe, fit.close ? styles.cafeClose : null]}
       >
-        <View style={styles.nameRow} onLayout={measure?.(nameKey(cafe))}>
+        <View style={styles.nameRow} onLayout={measure?.(nameKey(cafe))} testID="map-card-name">
           <Heading level="cafeName" style={styles.shrink} numberOfLines={2}>
             {cafe.name}
           </Heading>
@@ -449,7 +449,11 @@ function CafeInFocus({
           </Text>
         ))}
         {note && shows(note.text) ? (
-          <View style={styles.noteRow} onLayout={cups ? measure?.(rowKey(note.text)) : undefined}>
+          <View
+            style={styles.noteRow}
+            onLayout={cups ? measure?.(rowKey(note.text)) : undefined}
+            testID="map-card-note"
+          >
             {cups ? <Cups punches={cups.punches} slots={cups.slots} /> : null}
             {/* Where they are, the line that says so is the strong one (9.10, 21.29). */}
             {at.mine && note.tone === 'white' ? (

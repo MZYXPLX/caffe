@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CafeSheet, type CafeSheetHandle } from '../../../components/cafe/CafeSheet';
+import { useShortPhone } from '../../../components/cafe/parts';
 import { NOT_CHECKED_IN, useBeingHere } from '../../../components/checkIn/useBeingHere';
 import { ExploreTop, MapButtons, mapButtonsTop } from '../../../components/explore/ExploreTop';
 import { LocationOffBanner, USUAL_BANNER_END } from '../../../components/explore/LocationOffBanner';
@@ -254,6 +255,9 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   // How tall the map is under what stands over it, and how tall the start of a hangout is (21.27).
   const [usualHeight, setUsualHeight] = useState<number | null>(null);
   const [startHeight, setStartHeight] = useState(0);
+  // And how tall the café's sheet is with all of it in view.
+  const [sheetWhole, setSheetWhole] = useState(0);
+  const short = useShortPhone();
   // The card's height for each kind of card, kept at the tallest seen: cafés' cards differ by a
   // line, and the front row standing on a changing height would jump during a flick.
   // How tall a café's card usually is, until it is measured: the map does not move as it comes.
@@ -320,7 +324,12 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   }, [state, isUp, asked]);
   const startAsked = useStarting(picked?.id ?? '') !== null;
   const starting = startAsked && !mine?.hangout;
-  const alone = starting && usualHeight !== null && startHeight > clearHeight(usualHeight);
+  // On a short phone the café's own sheet has that room too, where it would show half of its lines (8.26, 8.27).
+  const alone =
+    usualHeight !== null &&
+    (starting
+      ? startHeight > clearHeight(usualHeight)
+      : short && sheetUp && sheetWhole > Math.round(usualHeight * size.sheetMaxShare));
   const startMax = view ? view.height - size.sheetGap - sheet.fullTopGap : window.height;
   const card =
     data && !sheetUp && !listUp
@@ -658,6 +667,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             maxHeight={sheetMax}
             startMaxHeight={startMax}
             onStartHeight={setStartHeight}
+            onWhole={setSheetWhole}
             mapHeight={view.height}
             rise={selection?.rise ?? 'peek'}
             reduceMotion={reduceMotion}
