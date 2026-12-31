@@ -163,6 +163,7 @@ select n, r.why from (values
   ('there is no such reply, report, flag, ban, picture or role to take away', array['owner_delete_reply', 'team_answer_community_reports', 'team_answer_flag', 'team_clear_page_prompt',
          'team_close_report', 'team_dismiss_reports', 'team_lift_ban', 'team_lift_suspension', 'team_remove_community_picture', 'team_remove_member', 'team_remove_organiser', 'team_remove_reviewer']),
   ('it works by phone number, which is switched off', array['team_add_organiser']),
+  ('the event is later, and its door is not open yet: test 298 asks while one is on', array['mark_guest', 'scan_ticket']),
   ('nobody has deleted their account', array['team_put_back_account']),
   ('a role goes with one place, and here it is given two', array['team_make_role_link'])
 ) r(why, names), unnest(r.names) n;

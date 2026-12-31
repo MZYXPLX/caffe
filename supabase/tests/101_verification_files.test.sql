@@ -189,7 +189,9 @@ insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at,
 values (pg_temp.uid(63), pg_temp.uid(62), pg_temp.uid(61), 'Evening', now() + interval '1 day', now() + interval '26 hours', 20, 'confirmed');
 select is(pg_temp.sees(3, (select picture from f)), '0', 'a host has nothing to do with somebody who is not coming');
 insert into public.event_rsvps (event_id, user_id, status) values (pg_temp.uid(63), pg_temp.uid(1), 'going');
-select is(pg_temp.sees(3, (select picture from f)) || pg_temp.sees(4, (select picture from f)), '10', 'with a place at their event the host has it at the door, and nobody else');
+select is(pg_temp.sees(3, (select picture from f)) || pg_temp.sees(4, (select picture from f)), '00', 'with a place at their event tomorrow the host has no use for it yet');
+update public.events set starts_at = now() + interval '20 minutes', ends_at = now() + interval '2 hours' where id = pg_temp.uid(63);
+select is(pg_temp.sees(3, (select picture from f)) || pg_temp.sees(4, (select picture from f)), '10', 'at the door the host has it, and nobody else');
 insert into private.person_blocks (user_id, blocked_user_id) values (pg_temp.uid(1), pg_temp.uid(3));
 select is(pg_temp.sees(3, (select picture from f)), '0', 'not after a block');
 delete from auth.users where id = pg_temp.uid(1);
