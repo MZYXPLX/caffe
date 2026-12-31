@@ -7,13 +7,15 @@ import { FormScreen } from '../../components/FormScreen';
 import { Body, Button, Heading, TextField, useLargeText } from '../../components/ui';
 import { LINK_CODE_LENGTH, linkCodeIn } from '../../data';
 import { groupShortCode } from '../../lib/shortCode';
+import { useShortPhone } from '../../lib/useShortPhone';
 
 export default function TypeLinkCodeScreen() {
   const router = useRouter();
   const [code, setCode] = useState('');
   const whole = code.length === LINK_CODE_LENGTH;
-  // With large text the words over the field fill what the keyboard leaves of a small phone: they are read
-  // first, and a tap on the field brings it into view.
+  // On a short phone, or with large text, the words over the field fill what the keyboard leaves of the
+  // screen: they are read first, and the keyboard comes with a tap on the field.
+  const short = useShortPhone();
   const large = useLargeText();
 
   const open = () => {
@@ -39,7 +41,7 @@ export default function TypeLinkCodeScreen() {
         onChangeText={(text) => setCode(linkCodeIn(text))}
         helper="12 letters and numbers, like K7P4-8QMX-2RTN."
         tabular
-        autoFocus={!large}
+        autoFocus={!short && !large}
         autoCapitalize="characters"
         autoCorrect={false}
         autoComplete="off"

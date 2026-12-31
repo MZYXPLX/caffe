@@ -39,6 +39,7 @@ import { hasCard, hoursLine, hoursStatus } from '../../lib/cafe';
 import { isSeen, type AtCafe } from '../../lib/beingHere';
 import { haptics } from '../../lib/haptics';
 import { fadeTo, springConfig, stretch } from '../../lib/motion';
+import { useShortPhone } from '../../lib/useShortPhone';
 import {
   borderWidth,
   colors,
@@ -65,7 +66,6 @@ import {
   DetailLine,
   LocationLine,
   RatingLine,
-  useShortPhone,
 } from './parts';
 import { cafePath } from './cafePath';
 import { useCafeActions } from './useCafeActions';

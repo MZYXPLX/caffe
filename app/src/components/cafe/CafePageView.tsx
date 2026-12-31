@@ -19,6 +19,7 @@ import {
 } from '../../lib/cafe';
 import { atTheDoor, type AtCafe } from '../../lib/beingHere';
 import { useReduceMotion } from '../../lib/useReduceMotion';
+import { useShortPhone } from '../../lib/useShortPhone';
 import {
   borderWidth,
   cafePage as size,
@@ -45,7 +46,6 @@ import {
   DetailLine,
   LocationLine,
   RatingLine,
-  useShortPhone,
 } from './parts';
 import type { CafeActions } from './useCafeActions';
 

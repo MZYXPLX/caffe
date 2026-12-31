@@ -1,6 +1,20 @@
 // A very small phone and the largest text: what gives way so that no line is cut and nothing is covered.
+import { render, screen } from '@testing-library/react-native';
+
+import TypeLinkCode from '../src/app/l/index';
 import { BOX_CLOSE, fitBox, WHOLE, type BoxPart } from '../src/lib/map/boxFit';
 import { MARKS_ABOVE, marksAt, STEM } from '../src/lib/map/scroll';
+
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), canGoBack: () => true }) }));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+let mockWindow = { width: 390, height: 844, scale: 2, fontScale: 1 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => mockWindow,
+}));
 
 /** Grove's box at 200% on a phone of 360 by 640, as the phone measured it. */
 const GROVE: BoxPart[] = [
@@ -59,5 +73,17 @@ describe('a community mark near the top of the map', () => {
       expect(across).toBe(0);
       expect(ground - MARKS_ABOVE + down).toBeGreaterThanOrEqual(8);
     }
+  });
+});
+
+describe('the code of a one-time link (6.8)', () => {
+  it.each([
+    ['a usual phone', { width: 390, height: 844, fontScale: 1 }, true],
+    ['a usual phone with the largest text', { width: 390, height: 844, fontScale: 2 }, false],
+    ['a small phone', { width: 360, height: 640, fontScale: 1 }, false],
+  ])('has the keyboard up at once only where the field stays in view: %s', async (_, phone, up) => {
+    mockWindow = { ...phone, scale: 2 };
+    await render(<TypeLinkCode />);
+    expect(screen.getByLabelText('Code').props.autoFocus).toBe(up);
   });
 });

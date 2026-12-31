@@ -15,7 +15,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CafeSheet, type CafeSheetHandle } from '../../../components/cafe/CafeSheet';
-import { useShortPhone } from '../../../components/cafe/parts';
 import { NOT_CHECKED_IN, useBeingHere } from '../../../components/checkIn/useBeingHere';
 import { ExploreTop, MapButtons, mapButtonsTop } from '../../../components/explore/ExploreTop';
 import { LocationOffBanner, USUAL_BANNER_END } from '../../../components/explore/LocationOffBanner';
@@ -104,6 +103,7 @@ import { nearText } from '../../../lib/nearWords';
 import { previewExplore, type ExplorePreview } from '../../../lib/preview';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { VERIFY } from '../../../lib/verify/gate';
+import { useShortPhone } from '../../../lib/useShortPhone';
 import { colors, explore as size, screenGutter, sheet } from '../../../theme';
 
 /** The café the preview page opens the sheet on, unless it names another. */
