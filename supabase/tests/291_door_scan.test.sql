@@ -25,6 +25,24 @@ select is((pg_temp.scan(4, pg_temp.of(13), 3)::jsonb ->> 'at')::timestamptz, (se
 select is(pg_temp.status(pg_temp.scan(5, pg_temp.of(13), 4)), 'used 1 of 7', 'so does the other host');
 select is(pg_temp.status(pg_temp.scan(5, pg_temp.of(13), 1)), 'used 1 of 7', 'whose phone cannot ask for the answer of somebody else');
 select is((select count(*) from public.event_attendance), 1::bigint, 'and there is one row still');
+-- What the phone of the guest is told at once, on their own line, and nobody else's.
+create function pg_temp.live() returns setof text language plpgsql as $$
+begin
+  if to_regclass('realtime.messages') is null then
+    return next extensions.skip('no Realtime here', 1);
+    return;
+  end if;
+  perform realtime.send('{"what": "test"}', 'chat', 'test', true);
+  if not exists (select 1 from realtime.messages m where m.topic = 'test') then
+    -- The service makes a partition for each day; without it running there may be none.
+    return next extensions.skip('no partition for today', 1);
+    return;
+  end if;
+  return next extensions.is((select jsonb_agg(jsonb_build_array(m.topic, m.event, m.private, m.payload - 'id')) from realtime.messages m where m.topic <> 'test' and m.payload ->> 'what' = 'ticket'),
+    jsonb_build_array(jsonb_build_array('chat:' || pg_temp.uid(13), 'chat', true, jsonb_build_object('what', 'ticket', 'event_id', pg_temp.id('e', 1)))),
+    'the guest''s phone is told once, with nothing but which event');
+end $$;
+select * from pg_temp.live();
 update private.event_tickets set expires_at = clock_timestamp() - interval '1 second' where user_id = pg_temp.uid(13);
 select is(pg_temp.scan(4, pg_temp.of(13), 1)::jsonb, (select j from first), 'the lost answer is given also when the code has run out by then');
 select is(pg_temp.status(pg_temp.scan(4, pg_temp.of(13), 5)), 'out_of_date', 'which a new reading is told');

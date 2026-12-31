@@ -78,7 +78,7 @@ Somebody's page as the caller may see it. `state` says which board to show.
 | `coffee.visits` | Scans, check-ins and events, at most one a person, café and Lahore day. An event is a visit on the day of its scan, or, marked by hand, on the day it began; there need be no visit at the counter. A scan that was taken back and a visit added by phone number do not count. |
 | `coffee.cafes` | The different cafés of those. |
 | `coffee.new_this_month` | Those whose first visit was in this calendar month. |
-| `activities.events` | Events that are over where a host scanned the person or marked them by hand, and those they hosted, each once. |
+| `activities.events` | Events that are over, and were not cancelled, where a host scanned the person or marked them by hand, and those they hosted, each once. |
 | `activities.events_hosted` | Events that took place of a community they were an organiser or co-host of when it ended. |
 | `activities.hangouts` | Hangouts they started or were going to when it began, and to which at least one person was accepted. One that was ended after it began counts. One that was cancelled before, or that the team ended, does not. For one that was on now: everybody who was accepted, also when they left before the end. |
 | `activities.hangouts_hosted` | Those of them that they started. |
