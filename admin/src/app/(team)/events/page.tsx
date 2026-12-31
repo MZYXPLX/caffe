@@ -13,23 +13,23 @@ export const metadata: Metadata = { title: 'Events · Commotion admin' };
 function Row({ event }: { event: TeamEvent }) {
   return (
     <tr>
-      <td>
+      <td data-label="Event">
         <Link href={`/events/${event.id}`}>{event.title}</Link>
         <div className="chip-row">
           {event.run_left !== null ? <span className="chip">Part of a run</span> : null}
           {event.price !== null ? <span className="chip">Paid</span> : null}
         </div>
       </td>
-      <td>{event.community.name}</td>
-      <td>{formatDateTime(event.starts_at)}</td>
-      <td>
+      <td data-label="Community">{event.community.name}</td>
+      <td data-label="Day and time">{formatDateTime(event.starts_at)}</td>
+      <td data-label="Café">
         {event.cafe.name}, {event.cafe.area}
         {event.cafe.has_card ? null : <div className="muted small">No punch card</div>}
       </td>
-      <td className="num">
+      <td data-label="Going" className="num">
         {event.going} of {event.capacity}
       </td>
-      <td>{eventStateLabel(event.state)}</td>
+      <td data-label="State">{eventStateLabel(event.state)}</td>
     </tr>
   );
 }
@@ -66,6 +66,7 @@ export default async function EventsPage({
             name="find"
             defaultValue={find}
             aria-label="Title, community or café"
+            placeholder="Title, community or café"
           />
           <label>
             <input type="checkbox" name="without" value="card" defaultChecked={without} /> Only

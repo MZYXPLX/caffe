@@ -13,7 +13,7 @@ import {
 } from '../src/components/season/CommunitiesBoard';
 import { PastSeasonsView } from '../src/components/season/PastSeasonsView';
 import { PeopleBoard, XP_FOOTNOTE } from '../src/components/season/PeopleBoard';
-import { resultMayOpenOver } from '../src/components/season/SeasonResultOpener';
+import { mayOpenOver } from '../src/lib/opensByItself';
 import {
   compareLine,
   RESULT_FOOTNOTE,
@@ -150,23 +150,23 @@ describe('11.6 the season is over', () => {
   });
 
   test('never opens over the counter, the preview, sign-in or itself', () => {
-    expect(resultMayOpenOver('/')).toBe(true);
-    expect(resultMayOpenOver('/wallet')).toBe(true);
-    expect(resultMayOpenOver('/preview')).toBe(false);
-    expect(resultMayOpenOver('/counter')).toBe(false);
-    expect(resultMayOpenOver('/counter-setup')).toBe(false);
-    expect(resultMayOpenOver('/sign-in/code')).toBe(false);
-    expect(resultMayOpenOver('/leaderboard/result/2026-12')).toBe(false);
+    expect(mayOpenOver('/')).toBe(true);
+    expect(mayOpenOver('/wallet')).toBe(true);
+    expect(mayOpenOver('/preview')).toBe(false);
+    expect(mayOpenOver('/counter')).toBe(false);
+    expect(mayOpenOver('/counter-setup')).toBe(false);
+    expect(mayOpenOver('/sign-in/code')).toBe(false);
+    expect(mayOpenOver('/leaderboard/result/2026-12')).toBe(false);
   });
 
   test('never opens over a web link being opened, of any kind', () => {
     for (const path of ['/f/FRND2345', '/i/margin-notes', '/l/K7P4-8QMX-2RTN']) {
-      expect(resultMayOpenOver(path)).toBe(false);
+      expect(mayOpenOver(path)).toBe(false);
     }
-    expect(resultMayOpenOver('/go/event/EVNT2345')).toBe(false);
+    expect(mayOpenOver('/go/event/EVNT2345')).toBe(false);
     // Screens whose names only start with the same letter are not links.
-    expect(resultMayOpenOver('/communities')).toBe(true);
-    expect(resultMayOpenOver('/leaderboard')).toBe(true);
-    expect(resultMayOpenOver('/friends')).toBe(true);
+    expect(mayOpenOver('/communities')).toBe(true);
+    expect(mayOpenOver('/leaderboard')).toBe(true);
+    expect(mayOpenOver('/friends')).toBe(true);
   });
 });

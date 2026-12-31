@@ -117,16 +117,16 @@ export default async function ReportsPage() {
                     <tbody>
                       {reports.answered.map((report) => (
                         <tr key={report.id}>
-                          <td>{report.cafe}</td>
-                          <td>
+                          <td data-label="Café">{report.cafe}</td>
+                          <td data-label="Review">
                             {starsLabel(report.stars)} from {report.writer}
                             {report.body ? <p className="muted small">{report.body}</p> : null}
                           </td>
-                          <td>
+                          <td data-label="Report">
                             {REPORT_SOURCES[report.source]}: {report.reason}
                           </td>
-                          <td>{REPORT_ANSWERS[report.status]}</td>
-                          <td>
+                          <td data-label="Answer">{REPORT_ANSWERS[report.status]}</td>
+                          <td data-label="Answered by">
                             {report.resolved_by ?? 'Name not known'}
                             <p className="muted small">{formatDateTime(report.resolved_at)}</p>
                           </td>

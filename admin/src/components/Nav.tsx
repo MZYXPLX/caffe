@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 
 /**
  * The app shows no challenges for now (LEADERBOARD_SHOWN in app/src/lib/firstVersion.ts), so there is no
@@ -23,23 +24,40 @@ const LINKS = [
   { href: '/reports', label: 'Review reports' },
   { href: '/flags', label: 'Flags' },
   ...(CHALLENGES_SHOWN ? [{ href: '/challenges', label: 'Challenges' }] : []),
+  { href: '/deleted-accounts', label: 'Deleted accounts' },
   { href: '/team', label: 'Team' },
 ];
 
 /** `only`: the one link for somebody who is not on the team. */
 export function Nav({ only }: { only?: string }) {
   const pathname = usePathname();
+  // On a narrow window the links wait behind a button. The page they were opened on: another page closes them.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+  const links = LINKS.filter(({ href }) => !only || href === only);
   return (
-    <nav aria-label="Main">
-      {LINKS.filter(({ href }) => !only || href === only).map(({ href, label }) => (
-        <Link
-          key={href}
-          href={href}
-          aria-current={pathname === href || pathname.startsWith(`${href}/`) ? 'page' : undefined}
+    <nav aria-label="Main" className={open || links.length < 2 ? 'open' : undefined}>
+      {links.length > 1 ? (
+        <button
+          type="button"
+          className="button secondary compact menu"
+          aria-expanded={open}
+          onClick={() => setOpenOn(open ? null : pathname)}
         >
-          {label}
-        </Link>
-      ))}
+          Menu
+        </button>
+      ) : null}
+      <div className="links">
+        {links.map(({ href, label }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={pathname === href || pathname.startsWith(`${href}/`) ? 'page' : undefined}
+          >
+            {label}
+          </Link>
+        ))}
+      </div>
     </nav>
   );
 }

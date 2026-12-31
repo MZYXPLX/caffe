@@ -7,7 +7,17 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { OrganiserEvent, OrganiserView, PaymentsWaiting } from '../../data';
 import { borderWidth, colors, space, tapTarget } from '../../theme';
 import { waitingText } from '../payments/copy';
-import { Body, Button, CafeIcon, Heading, Icon, PressableScale, Text } from '../ui';
+import {
+  Body,
+  Button,
+  CafeIcon,
+  Heading,
+  Icon,
+  PartsText,
+  PressableScale,
+  Text,
+  useWholeParts,
+} from '../ui';
 import { eventMeta, eventStatus, stateAt } from './copy';
 import { OrganiserScreen } from './parts';
 
@@ -154,14 +164,14 @@ function EventRow({
           testID={`organiser-event-${event.id}`}
         >
           <Text weight="semibold">{event.title}</Text>
-          <Text variant="small" color="textMuted" tabular>
+          <PartsText beside={74} variant="small" color="textMuted" tabular>
             {meta}
-          </Text>
+          </PartsText>
           {/* With people waiting it stands in the line that leads to them. */}
           {status.people ? null : (
-            <Text variant="small" weight="semibold" color={status.tone} tabular>
+            <PartsText beside={74} variant="small" weight="semibold" color={status.tone} tabular>
               {status.text}
-            </Text>
+            </PartsText>
           )}
           {status.change ? (
             <Text variant="small" weight="semibold" color="caution" tabular>
@@ -211,6 +221,7 @@ function RowLink({
   onPress: () => void;
   testID: string;
 }) {
+  const whole = useWholeParts('small', 98);
   return (
     <Pressable
       accessibilityRole="button"
@@ -226,7 +237,7 @@ function RowLink({
       <Text variant="small" weight="semibold" tabular style={styles.linkWords}>
         {before}
         <Text variant="small" weight="semibold" color={before ? 'caution' : 'text'} tabular>
-          {words}
+          {whole(words)}
         </Text>
       </Text>
       <Icon icon={ChevronRight} size="small" color={before ? 'caution' : 'text'} />

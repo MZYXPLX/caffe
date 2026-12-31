@@ -16,6 +16,8 @@ import { useAuth } from './auth';
 import { setUpCounter, type CounterConfig, type SetUpProblem } from './counter';
 import { useCounterShift, type CounterShift } from './counterShift';
 import { useCounterSource, type CounterSource } from './counterSource';
+import { onReviewServer } from './reviewServer';
+import { startAgainOn } from './testLogin';
 
 // Counter mode: whether this phone is a café's counter. The phone opens in counter mode on
 // launch while a counter set-up is stored, and nothing but the counter screen can be reached: no
@@ -170,6 +172,8 @@ export function CounterProvider({ children }: { children: ReactNode }) {
     async (to?: string) => {
       if (!source) return;
       await source.clearSetUp();
+      // Nobody is signed in now, so the hidden test login is over too: back to production.
+      if (onReviewServer()) return startAgainOn('production');
       forget();
       setLeftTo(to);
       keep(source, null);

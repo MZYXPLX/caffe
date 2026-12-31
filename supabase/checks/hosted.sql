@@ -34,8 +34,9 @@ expected as (
     array[
       'commotion-chat-clean', 'commotion-community-pictures', 'commotion-daily-cafe-scores', 'commotion-daily-close-seasons',
       'commotion-daily-erase-accounts', 'commotion-daily-erase-files', 'commotion-daily-find-check-in-flags',
-      'commotion-daily-find-flags',
-      'commotion-daily-old-check-ins', 'commotion-daily-old-notifications', 'commotion-daily-open-month',
+      'commotion-daily-find-flags', 'commotion-daily-former-staff',
+      'commotion-daily-old-check-ins', 'commotion-daily-old-notifications', 'commotion-daily-old-reports',
+      'commotion-daily-open-month', 'commotion-daily-removed-page-parts',
       'commotion-daily-rewards-ending', 'commotion-daily-season-ending', 'commotion-pushes',
       'commotion-quarter-hour', 'commotion-reward-digits', 'commotion-share-flags', 'hangouts-cleanup', 'paid-events',
       'paid-events-forget', 'verification-cleanup'

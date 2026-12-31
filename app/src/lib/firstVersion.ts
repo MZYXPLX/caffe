@@ -1,8 +1,8 @@
 // What the store version leaves out (D110; opened for the launch by D119 and D130). Everything that
-// works from end to end is in it. Only what has no working end yet stays hidden, each with its reason
-// in HIDDEN_SCREENS or beside its setting. This file is the one switch: it is always on in a
-// production build; dev and staging builds turn it on from the preview page, and it is remembered
-// across restarts.
+// works from end to end is in it. Only what has no working end yet stays out, each with its reason in
+// app/storeBuild.js or beside its setting. This file is the one switch: it is always on in a production
+// build, which does not even have the screens it closes (storeBuild.js); dev and staging builds turn it
+// on from the preview page to see the app as the stores have it, and it is remembered across restarts.
 import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
@@ -45,34 +45,6 @@ const PHONE_SCREENS = [
 export const switchedOff = (route: string): boolean =>
   (!PHONE_CODES && PHONE_SCREENS.includes(route)) ||
   (!LEADERBOARD_SHOWN && LEADERBOARD_SCREENS.includes(route));
-
-/**
- * What no link, typed route or tap opens in the first version, and why. Everything else is open. Parts
- * of a screen that wait for the same thing are left out with it.
- */
-export const HIDDEN_SCREENS: Record<string, string> = {
-  'profile/help': 'Help is answered on WhatsApp (D132), and there is no number yet.',
-  ...(PUSHES_WORK ? {} : { 'ask-notifications': 'Pushes do not reach a phone yet (PUSHES_WORK).' }),
-  ...(PHONE_CODES
-    ? {}
-    : Object.fromEntries(
-        PHONE_SCREENS.map((route) => [
-          route,
-          'Signing in with a phone number is switched off (D120).',
-        ]),
-      )),
-  ...(LEADERBOARD_SHOWN
-    ? {}
-    : Object.fromEntries(
-        LEADERBOARD_SCREENS.map((route) => [
-          route,
-          'The leaderboard waits until after the launch (LEADERBOARD_SHOWN).',
-        ]),
-      )),
-  'not-built': 'It stands for a screen that is not there yet.',
-  gallery: 'For the people who build the app: hidden in production alone.',
-  preview: 'For the people who build the app: hidden in production alone.',
-};
 
 /**
  * The root screens the first version opens. Any other route goes to Explore instead, so that a new screen

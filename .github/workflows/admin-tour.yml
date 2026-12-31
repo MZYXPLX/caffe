@@ -15,9 +15,9 @@ concurrency:
 jobs:
   tour:
     name: Click through the admin
-    # Pinned: Playwright 1.57 has no browser for the newer runner.
+    # Pinned: it comes with Chrome, which the tour uses as the team does.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -42,11 +42,13 @@ jobs:
         run: |
           npm ci
           npm run build
-      - name: Install the browser
+      # Chrome is on the machine already. ffmpeg makes the video of an invented person.
+      - name: Get the browser and ffmpeg ready
         working-directory: admin/tour
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          google-chrome --version
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
       # Every key here is the local stack's own, made on this machine and gone with it.
       - name: Start the admin and take the tour
         run: |

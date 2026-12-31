@@ -13,7 +13,7 @@ import { borderWidth, colors, screenGutter, space, tapTarget } from '../../theme
 import { MissingSent, TellUs } from '../explore/MissingCafe';
 import { LONG_LIST } from '../explore/RankedRows';
 import { SearchField, TELL_US } from '../explore/SearchPanel';
-import { CafeIcon, Heading, Label, PressableScale, Text } from '../ui';
+import { CafeIcon, Heading, Label, PartsText, PressableScale, Text } from '../ui';
 import { Radio, useStepBack } from './parts';
 
 /** The cafés the community has met at, in the order given, then the rest, nearest first. */
@@ -96,9 +96,9 @@ function CafeRow({
       <CafeIcon cafe={cafe} tone={hutTone(cafe)} width={60} />
       <View style={styles.words}>
         <Heading level="section">{cafe.name}</Heading>
-        <Text variant="small" color="textMuted" tabular>
+        <PartsText beside={80} variant="small" color="textMuted" tabular>
           {line}
-        </Text>
+        </PartsText>
       </View>
       <Radio on={on} />
     </PressableScale>

@@ -47,7 +47,17 @@ import {
 import { FLICK_SPEED } from '../../theme/motion';
 import { HereNote, spokenHere } from '../cafe/BeingHere';
 import { HANGOUT_FROM_MAP } from '../../lib/startingHangout';
-import { Button, CommunityMark, Cup, Heading, Icon, NotYet, punchCounts, Text } from '../ui';
+import {
+  Button,
+  CommunityMark,
+  Cup,
+  Heading,
+  Icon,
+  NotYet,
+  PartsText,
+  punchCounts,
+  Text,
+} from '../ui';
 import { EventAction, EventLine, type EventButtonState } from '../ui/EventButton';
 import { useLargeText } from '../ui/textScale';
 
@@ -443,9 +453,9 @@ function OneEvent({
         <CommunityMark id={event.community.id} name={event.community.name} size="list" />
         <View style={styles.shrink}>
           <Heading level="section">{title}</Heading>
-          <Text variant="small" color="textMuted" tabular>
+          <PartsText beside={110} variant="small" color="textMuted" tabular>
             {when}
-          </Text>
+          </PartsText>
         </View>
       </Pressable>
       {(large || tight) && place ? null : (
@@ -563,9 +573,14 @@ function SeveralEvents({
               <CommunityMark id={event.community.id} name={event.community.name} size="list" />
               <View style={styles.shrink}>
                 <Text weight="semibold">{event.community.name}</Text>
-                <Text variant="small" color={event.day === 0 ? 'text' : 'textMuted'} tabular>
+                <PartsText
+                  beside={110}
+                  variant="small"
+                  color={event.day === 0 ? 'text' : 'textMuted'}
+                  tabular
+                >
                   {when}
-                </Text>
+                </PartsText>
                 {large ? count : null}
               </View>
               {large ? null : count}
