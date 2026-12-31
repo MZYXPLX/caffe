@@ -3,7 +3,7 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronLeft, Flag, Image as ImageIcon, Share as ShareIcon, X } from 'lucide-react-native';
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CommunityPhoto } from '../../data';
@@ -243,6 +243,7 @@ export function AskSheet({
 }) {
   const insets = useSafeAreaInsets();
   const spaceAbove = useSpaceAbove();
+  const { height } = useWindowDimensions();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const inView = useFieldInView(scroll);
   const onShow = useKeyboardOnShow(scroll);
@@ -254,7 +255,7 @@ export function AskSheet({
       onRequestClose={onClose}
       onShow={onShow}
     >
-      {/* Clear of the island and of the home bar, with 16 at each end, also above a keyboard. */}
+      {/* Clear of the island above a keyboard too. */}
       <AboveKeyboard
         inModal
         foot
@@ -267,7 +268,14 @@ export function AskSheet({
           testID={testID ? `${testID}-outside` : undefined}
         />
         <View
-          style={[styles.sheet, { marginBottom: insets.bottom + space[4] }]}
+          style={[
+            styles.sheet,
+            {
+              marginBottom: insets.bottom + space[4],
+              // Clear of the island and of the home bar, with 16 at each end.
+              maxHeight: height - spaceAbove - insets.top - insets.bottom - space[8],
+            },
+          ]}
           accessibilityViewIsModal
           testID={testID}
         >
@@ -392,7 +400,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.scrim,
   },
   sheet: {
-    // With large text or a keyboard open there may be less room than the sheet is tall.
+    // With a keyboard open there may be less room than the sheet is tall.
     flexShrink: 1,
     marginHorizontal: space[4],
     borderRadius: radii.card,
