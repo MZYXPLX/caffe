@@ -1,6 +1,6 @@
 -- People who are kept out of something, through the server's functions, in the middle of an evening: a friend blocks somebody
 -- they sit in a hangout with, somebody is not verified, somebody is signed out, and somebody deletes their account while they
--- are in the café (e2e/flows/55-not-welcome.yaml plays them one at a time). Names are invented.
+-- are in the café. Names are invented.
 begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
