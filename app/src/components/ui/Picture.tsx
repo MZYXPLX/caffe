@@ -65,6 +65,7 @@ export function Picture(props: PictureProps) {
 function LargePicture({
   uri,
   fit,
+  keepTop,
   onGone,
   onDrawn,
   style,
@@ -92,11 +93,18 @@ function LargePicture({
         ? { accessible: true, accessibilityLabel, accessibilityRole: 'image' }
         : {})}
     >
-      <OnePicture uri={uri} fit={fit} onDrawn={onDrawn} onGone={() => !full && onGone?.()} />
+      <OnePicture
+        uri={uri}
+        fit={fit}
+        keepTop={keepTop}
+        onDrawn={onDrawn}
+        onGone={() => !full && onGone?.()}
+      />
       {full ? (
         <OnePicture
           uri={full}
           fit={fit}
+          keepTop={keepTop}
           onDrawn={onDrawn}
           onGone={() => setGot({ small, full: null })}
         />
