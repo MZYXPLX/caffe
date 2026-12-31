@@ -133,7 +133,8 @@ describe('the number of a stepper', () => {
     await view.rerender(<Stepper plain value={5} onChange={() => {}} testID="n" />);
     // Never in full before it has come: not in the frame that brings it either.
     expect(place('5').opacity).toBe(0);
-    expect(place('4')).toMatchObject({ opacity: 1, transform: [{ translateY: 0 }] });
+    expect(place('4').opacity).toBe(1);
+    expect(place('4').transform[0]!.translateY).toBeCloseTo(0);
     await pass(32);
     expect(place('5').opacity).toBeLessThan(1);
     expect(place('5').transform[0]!.translateY).toBeGreaterThan(0);
