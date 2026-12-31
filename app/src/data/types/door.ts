@@ -102,6 +102,8 @@ export type MostVisited = {
 export type StaffEvent = {
   id: string;
   title: string;
+  /** For its mark (ui/CommunityMark); the initials show where there is none, or nobody is signed in. */
+  communityId?: string;
   communityName: string;
   initials: string;
   /** How many more of their drinks get 2 punches. */

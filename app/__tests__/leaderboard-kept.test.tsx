@@ -76,9 +76,10 @@ it('has its tab, its screens and its boards', async () => {
   expect(boards.filter((board) => /^11\./.test(board.number)).length).toBeGreaterThan(5);
 });
 
-it('an event that is over says what being there paid', async () => {
+it('an event pays no XP, with the Leaderboard on either: being there stands by itself', async () => {
   await open('12.13 Event page: over');
-  expect(await screen.findByText('+30 XP')).toBeOnTheScreen();
+  await screen.findByText('Margin Notes');
+  expect(screen.queryByText(/\bXP\b/)).toBeNull();
 });
 
 it('Profile can hide a person from it', async () => {
