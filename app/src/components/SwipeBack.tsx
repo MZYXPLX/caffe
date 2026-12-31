@@ -20,7 +20,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { springConfig } from '../lib/motion';
+import { handOverSpring, springConfig } from '../lib/motion';
 import { useReduceMotion } from '../lib/useReduceMotion';
 import { FLICK_SPEED } from '../theme/motion';
 import { TrackScreen } from './states';
@@ -84,6 +84,7 @@ function EdgePage({
   const still = useReduceMotion() !== false;
   const { width } = useWindowDimensions();
   const x = useSharedValue(0);
+  const grab = useSharedValue(0);
   const now = useSharedValue({ width, still });
   const job = useRef(() => {});
   useEffect(() => {
@@ -110,20 +111,26 @@ function EdgePage({
       hitSlop: { left: 0, width: EDGE },
       activeOffsetX: 10,
       failOffsetY: [-20, 20] as [number, number],
+      // Caught on its way, it goes on from there.
+      onActivate: () => {
+        'worklet';
+        grab.set(x.value);
+      },
       onUpdate: (event: { translationX: number }) => {
         'worklet';
-        if (!now.value.still) x.set(Math.max(0, event.translationX));
+        if (!now.value.still) x.set(Math.max(0, grab.value + event.translationX));
       },
       onDeactivate: (event: { translationX: number; velocityX: number; canceled: boolean }) => {
         'worklet';
         const v = event.velocityX;
-        const far = event.translationX > now.value.width * FAR_ENOUGH && v > -FLICK_SPEED;
+        const moved = grab.value + event.translationX;
+        const far = moved > now.value.width * FAR_ENOUGH && v > -FLICK_SPEED;
         const goes = !event.canceled && (far || v > FLICK_SPEED);
         if (now.value.still) {
           if (goes) scheduleOnRN(leave);
         } else if (goes) {
           x.set(
-            withSpring(now.value.width, springConfig('page', v), (done) => {
+            withSpring(now.value.width, handOverSpring('page', v), (done) => {
               if (done) scheduleOnRN(leave);
             }),
           );
@@ -132,7 +139,7 @@ function EdgePage({
         }
       },
     };
-  }, [x, now, name]);
+  }, [x, grab, now, name]);
   const on = Boolean(back?.go) && (step || first);
   const swipe = usePanGesture(useMemo(() => ({ ...drag, enabled: on }), [drag, on]));
   const move = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));

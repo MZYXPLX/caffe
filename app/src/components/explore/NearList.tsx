@@ -25,7 +25,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { NearEvent, NearHangout, NearLine } from '../../data';
 import { haptics } from '../../lib/haptics';
 import { FRONT_HIGHEST_LARGE, FRONT_OVER_SHEET } from '../../lib/map/scroll';
-import { fadeTo, springConfig, stretch } from '../../lib/motion';
+import { fadeTo, handOverSpring, springConfig, underFinger } from '../../lib/motion';
 import {
   nearEventAt,
   nearHangoutAt,
@@ -187,15 +187,18 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
   const hasMore = !footStays && parts.body !== undefined && (isWhole ? scrolls : travel > 0);
 
   /** 0 at its peek, less than that further up, and more on its way out. */
-  const y = useSharedValue(reduceMotion ? 0 : away);
+  const y = useSharedValue(startsWhole ? -travel : reduceMotion ? 0 : away);
   const seen = useSharedValue(reduceMotion ? 0 : 1);
   const grab = useSharedValue(0);
   const ends = useSharedValue({ whole: -travel, away });
   useEffect(() => {
     ends.set({ whole: -travel, away });
   }, [travel, away, ends]);
-  // What is in it may change while somebody looks: whole stays whole.
+  // What is in it may change while somebody looks: whole stays whole. On its way there the spring takes it.
+  const travelled = useRef(travel);
   useEffect(() => {
+    if (travelled.current === travel) return;
+    travelled.current = travel;
     if (stop === 'whole') y.set(-travel);
   }, [stop, travel, y]);
   useEffect(() => onPeek(peek), [onPeek, peek]);
@@ -217,7 +220,7 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
         return;
       }
       y.set(
-        withSpring(ends.value.away, springConfig('sheet', velocity), (done) => {
+        withSpring(ends.value.away, handOverSpring('sheet', velocity), (done) => {
           if (done) scheduleOnRN(onClose);
         }),
       );
@@ -247,18 +250,17 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
     const settle = (next: Stop, velocity: number) => jobs.current.goTo(next, velocity);
     return {
       activeOffsetY: [-8, 8] as [number, number],
-      onBegin: () => {
+      // Caught once it is a drag, not at the first touch: a tap while it moves would leave it hanging.
+      onActivate: () => {
         'worklet';
         cancelAnimation(y);
         grab.set(y.value);
       },
       onUpdate: (event: { translationY: number }) => {
         'worklet';
-        const raw = grab.value + event.translationY;
-        const top = ends.value.whole;
-        if (raw < top) y.set(reduced.value ? top : top - stretch(top - raw, rubberBand.sheet));
-        else if (raw > 0) y.set(reduced.value ? 0 : stretch(raw, rubberBand.sheet));
-        else y.set(raw);
+        const range = { low: ends.value.whole, high: 0 };
+        const drag = { from: grab.value, moved: event.translationY };
+        y.set(underFinger(drag, range, reduced.value ? 0 : rubberBand.sheet));
       },
       onDeactivate: (event: { translationY: number; velocityY: number }) => {
         'worklet';

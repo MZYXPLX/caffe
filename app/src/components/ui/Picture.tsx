@@ -45,6 +45,8 @@ export type PictureProps = {
   keepTop?: boolean;
   /** It cannot be had: show what stands in its place. */
   onGone?: () => void;
+  /** It is on the screen now: until then its box is empty. */
+  onDrawn?: () => void;
   style?: StyleProp<ImageStyle>;
   accessibilityLabel?: string;
   testID?: string;
@@ -57,9 +59,18 @@ export function Picture(props: PictureProps) {
 
 /**
  * A profile picture shown large, of which the server gave the small copy. That one is there at once, from
- * memory where a list showed it, and the full one comes over it. When that cannot be had, it stays.
+ * memory where a list showed it, and the full one comes over it. When that cannot be had, it stays. It is
+ * drawn with whichever comes first: `onDrawn` may be called for each.
  */
-function LargePicture({ uri, fit, onGone, style, accessibilityLabel, testID }: PictureProps) {
+function LargePicture({
+  uri,
+  fit,
+  onGone,
+  onDrawn,
+  style,
+  accessibilityLabel,
+  testID,
+}: PictureProps) {
   const small = storedFile(uri)!.key;
   const known = () => knownAddress(fullOf(storedFile(uri))!);
   const [got, setGot] = useState(() => ({ small, full: known() }));
@@ -81,9 +92,14 @@ function LargePicture({ uri, fit, onGone, style, accessibilityLabel, testID }: P
         ? { accessible: true, accessibilityLabel, accessibilityRole: 'image' }
         : {})}
     >
-      <OnePicture uri={uri} fit={fit} onGone={() => !full && onGone?.()} />
+      <OnePicture uri={uri} fit={fit} onDrawn={onDrawn} onGone={() => !full && onGone?.()} />
       {full ? (
-        <OnePicture uri={full} fit={fit} onGone={() => setGot({ small, full: null })} />
+        <OnePicture
+          uri={full}
+          fit={fit}
+          onDrawn={onDrawn}
+          onGone={() => setGot({ small, full: null })}
+        />
       ) : null}
     </View>
   );
@@ -95,6 +111,7 @@ function OnePicture({
   fit = 'cover',
   keepTop = false,
   onGone,
+  onDrawn,
   style,
   accessibilityLabel,
   testID,
@@ -128,6 +145,7 @@ function OnePicture({
     contentPosition: keepTop ? 'top center' : 'center',
     recyclingKey: key,
     onError: () => void failed(),
+    onDisplay: onDrawn,
     accessibilityIgnoresInvertColors: true,
     testID,
     ...(accessibilityLabel ? { accessible: true, accessibilityLabel } : {}),

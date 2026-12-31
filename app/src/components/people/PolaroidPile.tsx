@@ -222,6 +222,7 @@ export function PileCards({
   side,
   width,
   opened,
+  onDrawn,
 }: {
   pile: Pile;
   frames: PileFrame[];
@@ -231,6 +232,8 @@ export function PileCards({
   width: number;
   /** 0 on the page, 1 opened, and on its way in between. */
   opened: SharedValue<number>;
+  /** The photo of this frame is on the screen. */
+  onDrawn?: (key: string) => void;
 }) {
   return frames.map((frame, i) => (
     <PileCard
@@ -242,6 +245,7 @@ export function PileCards({
       side={side}
       width={width}
       opened={opened}
+      onDrawn={onDrawn}
     />
   ));
 }
@@ -254,6 +258,7 @@ function PileCard({
   side,
   width,
   opened,
+  onDrawn,
 }: {
   at: number;
   pile: Pile;
@@ -262,6 +267,7 @@ function PileCard({
   side: 1 | -1;
   width: number;
   opened: SharedValue<number>;
+  onDrawn?: (key: string) => void;
 }) {
   const { count, front } = pile;
   const { way, moved, faded } = pile.photos[at]!;
@@ -297,7 +303,11 @@ function PileCard({
           )
         }
       >
-        {frame.photo ? <FramePhoto photo={frame.photo} words={words} /> : <FramePlus />}
+        {frame.photo ? (
+          <FramePhoto photo={frame.photo} words={words} onDrawn={() => onDrawn?.(frame.key)} />
+        ) : (
+          <FramePlus />
+        )}
       </Polaroid>
     </Animated.View>
   );
@@ -321,7 +331,7 @@ export function PolaroidPile({
   name: PileName;
   side: 1 | -1;
   width: number;
-  /** While it is opened there is nothing here. */
+  /** While it is open there is nothing here. */
   hidden: boolean;
   onOpen: (from: PileSpot) => void;
   /** A black frame in front was tapped. */
