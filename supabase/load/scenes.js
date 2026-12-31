@@ -238,6 +238,10 @@ function appOpen(me, seconds, steps, hear) {
         if (payload.status !== 'ok') calls.wrong.add(1, { name: `own line: ${JSON.stringify(payload.response)}` });
         else calls.whole.add(Date.now() - from, { name: 'line opens' });
       }
+      // A line that the server closes hears nothing any more. The app opens it again.
+      if (event === 'phx_close' || event === 'phx_error' || (event === 'system' && payload.status !== 'ok')) {
+        calls.wrong.add(1, { name: `line: ${event} ${(payload && payload.message) || ''}`.slice(0, 90) });
+      }
       if (event !== 'broadcast') return;
       calls.counted.add(1, { name: 'signals heard' });
       const { what } = payload.payload;
@@ -286,8 +290,10 @@ function inTheChat([id], group, starter) {
     rev = said.chat.rev;
     const theirs = said.messages.filter((m) => !m.mine);
     for (const message of theirs) {
+      const took = Date.now() - Date.parse(message.at);
       calls.counted.add(1, { name: 'messages heard' });
-      calls.whole.add(Date.now() - Date.parse(message.at), { name: 'message to screen' });
+      calls.whole.add(took, { name: 'message to screen' });
+      if (took > 5000) console.info(`late ${JSON.stringify({ group, starter, took, seq: message.seq, rev, by: message.by || message.member, all: said.messages.length, at: Math.round(exec.instance.currentTestRunDuration / 1000) })}`);
     }
     if (theirs.length) calls.ask(calls.rpc('mark_chat_read', { p_chat_id: chat, p_seq: Math.max(...theirs.map((m) => m.seq)) }, id));
   };
