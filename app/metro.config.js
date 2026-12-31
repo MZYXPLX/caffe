@@ -1,5 +1,4 @@
 // The bundler, as Expo sets it up. A production build also leaves out what storeBuild.js lists.
-/* global __dirname */
 const { getDefaultConfig } = require('expo/metro-config');
 const { createHash } = require('crypto');
 const fs = require('fs');

@@ -6,16 +6,18 @@ import { Tabs } from 'expo-router/js-tabs';
 
 import { AppTabBar } from '../../components/AppTabBar';
 import { gateTabScreen } from '../../components/FirstVersionGate';
+import { getAppEnv } from '../../lib/appEnv';
 import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { useTellsWhere } from '../../lib/openCafeOnMap';
 import { colors } from '../../theme';
 
-const SCREENS = [
+const screens = () => [
   'home',
   'explore',
   'communities',
   'hangouts',
-  ...(LEADERBOARD_SHOWN ? ['leaderboard'] : []),
+  // The app in the stores does not have its pages while it is hidden (storeBuild.js).
+  ...(LEADERBOARD_SHOWN || getAppEnv() !== 'prod' ? ['leaderboard'] : []),
   'wallet',
   'index',
 ];
@@ -31,7 +33,7 @@ export default function TabsLayout() {
       tabBar={(props) => <AppTabBar {...props} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
     >
-      {SCREENS.map((name) => (
+      {screens().map((name) => (
         <Tabs.Screen key={name} name={name} />
       ))}
     </Tabs>

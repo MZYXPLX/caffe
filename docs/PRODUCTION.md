@@ -138,7 +138,7 @@ It worked when a team member signs in and sees the team's pages, and another Goo
 | PM | The site serves `apple-app-site-association` and `assetlinks.json` with the production ids [domain] ([native.md](contracts/native.md), "Ids and links") | a `/c/` link opens the app |
 | PM | `npx eas-cli build --platform android --profile production`, and iOS [Apple] [Play] ([PREVIEWS.md](PREVIEWS.md)) | an app bundle and an iPhone build |
 
-**Staging app against store app:** `app.thecommotion.staging` against `app.thecommotion`; the test project against production; takes preview updates against none (every change to the store app is a new build and a review); test logins against none; "Sample data" possible against never; the parts listed in `app/src/lib/firstVersion.ts` are hidden in the store version until opened.
+**Staging app against store app:** `app.thecommotion.staging` against `app.thecommotion`; the test project against production; takes preview updates against none (every change to the store app is a new build and a review); test logins against none; "Sample data" possible against never; the parts listed in `app/storeBuild.js` are not in the store version at all, until they are switched on ([store-build.md](contracts/store-build.md)).
 
 ## 13. Launch day
 
