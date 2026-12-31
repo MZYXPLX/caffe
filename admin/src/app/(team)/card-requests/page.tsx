@@ -51,12 +51,16 @@ export default async function CardRequestsPage({ searchParams }: PageProps<'/car
               <tbody>
                 {asks.cafes.map((cafe) => (
                   <tr key={cafe.id}>
-                    <td>
+                    <td data-label="Café">
                       <Link href={`/cafes/${cafe.id}`}>{cafe.name}</Link>
                     </td>
-                    <td>{cafe.area}</td>
-                    <td className="num">{cafe.asked}</td>
-                    <td className="small">{monthsLine(cafe.months)}</td>
+                    <td data-label="Area">{cafe.area}</td>
+                    <td data-label="Asked" className="num">
+                      {cafe.asked}
+                    </td>
+                    <td data-label="By month" className="small">
+                      {monthsLine(cafe.months)}
+                    </td>
                     <td className="actions">
                       {cafe.has_card ? (
                         <span className="chip">Has a card</span>

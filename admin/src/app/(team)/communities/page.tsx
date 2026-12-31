@@ -53,16 +53,18 @@ export default async function CommunitiesPage() {
               <tbody>
                 {communities.map((community) => (
                   <tr key={community.id}>
-                    <td>
+                    <td data-label="Community">
                       {community.name}{' '}
                       {community.hidden_at ? <span className="chip warn">Hidden</span> : null}
                       <p className="muted small">
                         {community.kind}, under {community.tag}
                       </p>
                     </td>
-                    <td>{community.area}</td>
-                    <td className="num">{community.member_count ?? 0}</td>
-                    <td>
+                    <td data-label="Area">{community.area}</td>
+                    <td data-label="Members" className="num">
+                      {community.member_count ?? 0}
+                    </td>
+                    <td data-label="Run by">
                       {community.community_roles.length === 0 ? (
                         <span className="chip warn">Nobody</span>
                       ) : (

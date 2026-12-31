@@ -76,12 +76,14 @@ export default async function GiveCardPage({ searchParams }: PageProps<'/cafes/g
                 <tbody>
                   {cafes.map((cafe) => (
                     <tr key={cafe.id}>
-                      <td>{cafe.name}</td>
-                      <td>{cafe.area}</td>
-                      <td>
+                      <td data-label="Café">{cafe.name}</td>
+                      <td data-label="Area">{cafe.area}</td>
+                      <td data-label="Status">
                         <StatusChip status={cafe.status} />
                       </td>
-                      <td className="num">{cafe.waiting}</td>
+                      <td data-label="Will be told" className="num">
+                        {cafe.waiting}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

@@ -1,100 +1,41 @@
 // A click through the team's admin in a real browser, against a local stack with the seed.
 // Everything in here is invented. Started by .github/workflows/admin-tour.yml (admin/README.md).
-import { execFileSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
-const {
-  SUPABASE_URL: API,
-  SUPABASE_ANON_KEY: ANON,
-  SERVICE_ROLE_KEY: SERVICE,
-  DB_URL,
-} = process.env;
-const ADMIN = 'http://localhost:3000';
-const SHOTS = new URL('./shots/', import.meta.url).pathname;
+import { PAGES, waysIn } from './doors.mjs';
+import {
+  ADMIN,
+  both,
+  check,
+  failures,
+  faults,
+  go,
+  NARROW,
+  open,
+  pictures,
+  rest,
+  row,
+  sees,
+  shot,
+  signIn,
+  sql,
+  step,
+  tooWide,
+  WIDE,
+} from './lib.mjs';
+import { people } from './people.mjs';
+import { hideCommunity, notices, places } from './places.mjs';
+import { makePeople, makeReports } from './world.mjs';
+
 // The test numbers and codes of supabase/config.toml.
 const TEAM = { phone: '3000000001', code: '604218' };
 const OUTSIDER = { phone: '3000000002', code: '731950' };
 const ASKER = { phone: '3000000003', code: '295846' };
-const WIDE = { width: 1280, height: 900 };
-const NARROW = { width: 390, height: 844 };
-
-if (!API?.startsWith('http://127.0.0.1')) throw new Error('The tour runs on a local stack only.');
-mkdirSync(SHOTS, { recursive: true });
-
-const failures = [];
-const faults = [];
-let number = 0;
-
-function check(truth, what) {
-  if (!truth) throw new Error(what);
-}
-
-async function rest(path, { token = ANON, key = ANON, body } = {}) {
-  const res = await fetch(`${API}${path}`, {
-    method: body ? 'POST' : 'GET',
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const text = await res.text();
-  if (!res.ok) throw new Error(`${path} answered ${res.status}: ${text}`);
-  return text ? JSON.parse(text) : null;
-}
-
-const sql = (query) =>
-  execFileSync('psql', [DB_URL, '-v', 'ON_ERROR_STOP=1', '-tAc', query], {
-    encoding: 'utf8',
-  }).trim();
-
-function watch(page) {
-  const at = () => page.url().replace(ADMIN, '');
-  page.on('pageerror', (error) => faults.push(`${at()}: ${error.message}`));
-  page.on('console', (message) => {
-    if (message.type() === 'error') faults.push(`${at()}: console: ${message.text()}`);
-  });
-  page.on('response', (response) => {
-    if (response.status() >= 500) faults.push(`${response.url()} answered ${response.status()}`);
-  });
-}
-
-async function shot(page, name) {
-  number += 1;
-  const file = `${String(number).padStart(2, '0')}-${name}.png`;
-  await page.screenshot({ path: `${SHOTS}${file}`, fullPage: true });
-}
-
-async function step(name, page, run) {
-  try {
-    await run();
-    console.log(`ok    ${name}`);
-  } catch (error) {
-    failures.push(`${name}: ${error.message.split('\n').slice(0, 6).join(' | ')}`);
-    console.log(`FAIL  ${name}`);
-    await shot(page, `fail-${name.replace(/\W+/g, '-')}`).catch(() => {});
-  }
-}
-
-const go = (page, path) => page.goto(`${ADMIN}${path}`, { waitUntil: 'networkidle' });
-const sees = (page, text) => page.getByText(text).first().waitFor({ timeout: 15000 });
-const row = (page, name) => page.locator('tbody tr', { hasText: name });
-
-async function signIn(page, who) {
-  await go(page, '/sign-in');
-  await page.getByLabel('Mobile number').fill(who.phone);
-  await page.getByRole('button', { name: 'Send code' }).click();
-  await page.getByLabel('Code', { exact: true }).fill(who.code);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-}
 
 // Accounts: a member of the team, somebody who is not, and somebody who uses the app.
 for (const who of [TEAM, OUTSIDER, ASKER]) {
   await rest('/auth/v1/admin/users', {
-    key: SERVICE,
-    token: SERVICE,
+    team: true,
     body: { phone: `+92${who.phone}`, phone_confirm: true },
   });
 }
@@ -109,21 +50,9 @@ const asker = (
 const fernhouse = sql(`select id from public.cafes where name = 'Fernhouse'`);
 const cafePage = (id) => rest('/rest/v1/rpc/cafe_page', { token: asker, body: { p_cafe_id: id } });
 
-const browser = await chromium.launch();
-const open = async () => {
-  const context = await browser.newContext({ viewport: WIDE });
-  const page = await context.newPage();
-  page.setDefaultTimeout(15000);
-  page.on('dialog', (dialog) => {
-    console.log(`      asked: ${dialog.message()}`);
-    page.lastQuestion = dialog.message();
-    dialog.accept();
-  });
-  watch(page);
-  return page;
-};
-
-const visitor = await open();
+// Chrome itself, as the team has it: unlike the browser of Playwright it plays the video a phone records.
+const browser = await chromium.launch({ channel: 'chrome' });
+const visitor = await open(browser);
 await step('signed out cannot get in', visitor, async () => {
   for (const path of ['/cafes', '/card-requests', '/missing-cafes', '/cafes/hours', '/team']) {
     await go(visitor, path);
@@ -139,10 +68,43 @@ await step('not on the team cannot get in', visitor, async () => {
   check(!(await visitor.getByRole('heading', { name: 'Cafés' }).count()), 'cafés opened');
 });
 
-const page = await open();
+const page = await open(browser);
 await step('the team signs in', page, async () => {
   await signIn(page, TEAM);
   await page.waitForURL(`${ADMIN}/cafes`);
+});
+
+await step('the menu on a phone', page, async () => {
+  await page.setViewportSize(NARROW);
+  await go(page, '/cafes');
+  const menu = page.getByRole('navigation', { name: 'Main' });
+  check(
+    !(await menu.getByRole('link').count()),
+    'the links are there before the button is pressed',
+  );
+  await menu.getByRole('button', { name: 'Menu' }).click();
+  await shot(page, 'menu-open');
+  await menu.getByRole('link', { name: 'Flags' }).click();
+  await page.waitForURL(/\/flags$/);
+  await menu.getByRole('link').first().waitFor({ state: 'hidden' });
+  await page.setViewportSize(WIDE);
+});
+
+await step('every page with nothing on it yet', page, async () => {
+  // The seed has cafés, brands, a community and an event. The rest has nothing yet.
+  for (const path of PAGES) {
+    await go(page, path);
+    check(await page.locator('main').innerText(), `${path} is blank`);
+    check(!(await page.locator('main .error').count()), `${path} shows an error`);
+    if (!['/brands', '/cafes', '/communities', '/events', '/team'].includes(path)) {
+      check(await page.locator('main .empty').count(), `${path} does not say that it is empty`);
+    }
+    await both(page, `empty${path.replace('/', '-')}`);
+  }
+  for (const path of ['/events?find=nothinglikeit', '/verification?find=nothinglikeit']) {
+    await go(page, path);
+    await page.locator('main .empty').first().waitFor();
+  }
 });
 
 await step('the list of cafés, filter and search', page, async () => {
@@ -311,6 +273,19 @@ await step('missing cafés', page, async () => {
   await page.locator('section').first().locator('tr', { hasText: 'Copper Spoon Test' }).waitFor();
 });
 
+let world;
+await step('the invented people, and what they send', page, async () => {
+  makePeople(TEAM.phone);
+  world = await makeReports(browser);
+});
+if (world) {
+  await people(browser, page, world);
+  await places(browser, page, world, asker);
+  await hideCommunity(page);
+  await waysIn(browser, page);
+  await notices(page);
+}
+
 await step('the next page of cafés', page, async () => {
   sql(`insert into public.cafes (brand_id, name, location, area, city, address, hours, status,
          building, paint, has_card)
@@ -349,6 +324,7 @@ const paths = [
   '/people-reports',
   '/reports',
   '/flags',
+  '/deleted-accounts',
   '/challenges',
   '/challenges/new',
   '/team',
@@ -369,10 +345,8 @@ for (let i = 0; i < paths.length; i += 1) {
       check(!/Could not load|Application error/.test(body), 'the page says it could not load');
       const name = path.replace(/[0-9a-f-]{36}/g, 'one').replace(/\W+/g, '-');
       await shot(page, `${size}${name}`);
-      const over = await page.evaluate(
-        () => document.documentElement.scrollWidth - window.innerWidth,
-      );
-      check(over <= 0, `${size}: the page is ${over}px wider than the window`);
+      const what = await tooWide(page);
+      check(!what, `${size}: ${what}`);
     }
     for (const kind of [
       'brands',
@@ -400,5 +374,5 @@ await browser.close();
 
 if (faults.length) console.log(`\nErrors in the browser:\n${[...new Set(faults)].join('\n')}`);
 if (failures.length) console.log(`\nFailed:\n${failures.join('\n')}`);
-console.log(`\n${number} pictures, ${failures.length} failed steps, ${faults.length} errors`);
+console.log(`\n${pictures()} pictures, ${failures.length} failed steps, ${faults.length} errors`);
 process.exit(failures.length || faults.length ? 1 : 0);

@@ -72,7 +72,8 @@ function MadeLinkBox({ link }: { link: MadeLink }) {
     <div className="made-link stack" role="status">
       <p>
         <strong>
-          {link.name}, {LINK_ROLE_LABELS[link.role].toLowerCase()}.
+          {link.name},{' '}
+          {LINK_ROLE_LABELS[link.role].replace(/^(?!Commotion)./, (c) => c.toLowerCase())}.
         </strong>{' '}
         Copy it now: it is shown this once. It works for one person, until{' '}
         {formatDateTime(link.expires_at)}.
@@ -82,7 +83,10 @@ function MadeLinkBox({ link }: { link: MadeLink }) {
       <p className="hint">
         Send it only to them. Whoever uses it first gets the role. They open the link on their
         phone, or type the code
-        {link.role === 'team' ? ' on the sign-in page of this admin' : ' in Profile in the app'}.
+        {link.role === 'team'
+          ? ' on the sign-in page of this admin'
+          : ' in Settings in the app, at Type a code from the Commotion team'}
+        .
       </p>
     </div>
   );

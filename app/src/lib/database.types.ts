@@ -2816,6 +2816,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      team_deleted_accounts: { Args: { p_search?: string }; Returns: Json }
       team_dismiss_people_reports: {
         Args: { p_report_ids: string[] }
         Returns: number
@@ -2875,6 +2876,7 @@ export type Database = {
       team_paid_stops: { Args: never; Returns: Json }
       team_payment: { Args: { p_payment_id: string }; Returns: Json }
       team_people_reports: { Args: never; Returns: Json }
+      team_put_back_account: { Args: { p_archive_id: string }; Returns: Json }
       team_remove_chat_message: {
         Args: {
           p_message_id: string
