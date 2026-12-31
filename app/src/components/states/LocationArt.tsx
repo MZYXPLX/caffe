@@ -21,7 +21,7 @@ const GROUND = 88 / 118;
 /** From the nearest: how many of the map's columns to its right, how many rows up, and how much it shows. */
 const CAFES: { look: CafeLook; right: number; up: number; opacity: number }[] = [
   { look: { building: 'cornerShop', paint: 'brick' }, right: -1, up: 2, opacity: 0.2 },
-  { look: { building: 'round', paint: 'mustard' }, right: 1, up: 1, opacity: 0.55 },
+  { look: { building: 'roundCafe', paint: 'mustard' }, right: 1, up: 1, opacity: 0.55 },
   { look: { building: 'cornerShop', paint: 'bottle' }, right: 0, up: 0, opacity: 1 },
 ];
 
