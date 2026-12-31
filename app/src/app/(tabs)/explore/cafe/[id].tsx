@@ -65,6 +65,18 @@ export default function CafeScreen() {
   return <CafeLoaded page={loaded.data} loaded={loaded} at={at} then={then} onBack={back} />;
 }
 
+/**
+ * Somebody new may have "Verify it's you" over this page by the time their check-in is made: it stays, and
+ * the map comes after it.
+ */
+function OnceInFront({ go }: { go: () => void }) {
+  const inFront = useIsFocused();
+  useEffect(() => {
+    if (inFront) go();
+  }, [inFront, go]);
+  return null;
+}
+
 function CafeLoaded({
   page,
   loaded,
@@ -99,14 +111,10 @@ function CafeLoaded({
     const made = await checkIn(cafe);
     if (made?.share === null) setToMap(true);
   }, [checkIn, cafe]);
-  // Somebody new may have "Verify it's you" over this page by the time the answer comes: it stays, and the
-  // map comes after it.
-  const inFront = useIsFocused();
-  useEffect(() => {
-    if (!toMap || !inFront) return;
+  const goToMap = useCallback(() => {
     select({ id: cafe.id, show: 'sheet', bring: true });
     router.dismissTo('/explore' as Href);
-  }, [toMap, inFront, cafe.id, select, router]);
+  }, [cafe.id, select, router]);
 
   // Back from sign-in: what was tapped goes on, once. A check-in only while they are still there.
   const goOn = useRef(then);
@@ -124,6 +132,7 @@ function CafeLoaded({
 
   return (
     <>
+      {toMap ? <OnceInFront go={goToMap} /> : null}
       <CafePageView
         page={page}
         cafeActions={actions}

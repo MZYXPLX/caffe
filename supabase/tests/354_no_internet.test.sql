@@ -24,8 +24,7 @@ select is((select count(*) from private.check_ins k where k.user_id = pg_temp.ui
 select pg_temp.leaves(1, 1);
 select pg_temp.leaves(1, 1);
 select is(pg_temp.mine(1) || ', ' || pg_temp.friends(2), 'nowhere, nobody', 'she leaves, and that is sent twice too');
-select pg_temp.go(1, 2, 1);
-select is(pg_temp.mine(1) || ', ' || pg_temp.friends(2), 'nowhere, nobody', 'the first tap arrives once more, late: she is not back');
+select is(pg_temp.go(1, 2, 1) || ', ' || pg_temp.mine(1) || ', ' || pg_temp.friends(2), 'ok, nowhere, nobody', 'the first tap arrives once more, late: she is not back');
 select is(pg_temp.act(1, format('select public.share_check_in(%L, true, 2)', pg_temp.uid(3001))), '55000 over', 'nor can friends see her by a late yes');
 select is(pg_temp.go(1, 2, 2, true), 'ok', 'a new tap is a new check-in');
 select pg_temp.leaves(1, 1);
@@ -43,7 +42,7 @@ select is(pg_temp.write(1, pg_temp.with_(1, 2), 1, 'Save me a chair') || ' ' || 
 select is(pg_temp.words(2, pg_temp.with_(1, 2)), 'Save me a chair, Which one', 'it is there once, where it was');
 
 -- The counter -----------------------------------------------------------------------------------------------------------
-select pg_temp.starts(1, '2222');
+select is(pg_temp.starts(1, '2222'), 'ok', 'a barista starts their shift');
 select is(pg_temp.add(1, 7) || ', ' || pg_temp.add(1, 7) || ', ' || pg_temp.wallet(1), 'recorded 1/6 +1, recorded 1/6 +1, 1/6, 1 waiting', 'an Add with no answer is tapped again: the punches are on the card once');
 select is(pg_temp.scan(1), 'ok 1/6 +1 again', 'and the next scan of that code says that they are');
 create temporary table waits as select pg_temp.drink(1) as id;

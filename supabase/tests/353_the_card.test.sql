@@ -15,7 +15,7 @@ create function pg_temp.shares(punches integer, k integer) returns text language
             jsonb_build_array(jsonb_build_object('person_id', pg_temp.uid(2), 'punches', punches)), pg_temp.uid(8000 + k))) as r) x
 $$;
 
-select pg_temp.starts(1, '2222');
+select is(pg_temp.starts(1, '2222'), 'ok', 'a barista starts their shift');
 select is(pg_temp.wallet(3), 'no card, 0 waiting', 'she has no card here');
 select is(pg_temp.add(3, 2) || ', ' || pg_temp.wallet(3), 'recorded 2/6, 2/6, 0 waiting', 'the first order starts one');
 select pg_temp.next_code();

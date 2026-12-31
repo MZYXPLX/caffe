@@ -18,7 +18,8 @@ create function pg_temp.chats(n integer) returns text language sql as $$
   select coalesce(string_agg(coalesce(c #>> '{person,name}', c ->> 'title'), ', ' order by c ->> 'kind', c #>> '{person,name}'), 'none') from jsonb_array_elements(pg_temp.act(n, 'select public.my_chats()')::jsonb -> 'chats') c
 $$;
 create function pg_temp.lists(n integer) returns text language sql as $$ select pg_temp.near(n) || ' / ' || pg_temp.tab(n) $$;
-select pg_temp.go(1, 1, 1, true), pg_temp.go(2, 1, 2, true), pg_temp.go(4, 1, 4, true), pg_temp.start(1, 1, 1, 'Corner table', 4), pg_temp.let_in(1, pg_temp.h(1), 2, 4);
+-- Printed, an "ok" would count as a test.
+create temporary table evening as select concat_ws(' ', pg_temp.go(1, 1, 1, true), pg_temp.go(2, 1, 2, true), pg_temp.go(4, 1, 4, true), pg_temp.start(1, 1, 1, 'Corner table', 4), pg_temp.let_in(1, pg_temp.h(1), 2, 4)) as went;
 create temporary table talk as select pg_temp.with_(1, 2)::uuid as with_2, pg_temp.with_(1, 4)::uuid as with_4;
 select pg_temp.act(1, format('select public.send_chat_message(%L, %L, ''Hello'')', with_2, pg_temp.uid(7001))), pg_temp.act(1, format('select public.send_chat_message(%L, %L, ''Hello'')', with_4, pg_temp.uid(7002))),
   pg_temp.act(1, format('select public.send_chat_message(%L, %L, ''At the back'')', private.hangout_chat(pg_temp.h(1)), pg_temp.uid(7003))) from talk;
