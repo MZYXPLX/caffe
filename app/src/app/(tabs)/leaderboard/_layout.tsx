@@ -5,6 +5,7 @@ import { Stack } from 'expo-router';
 
 import { tabPage } from '../../../components/SwipeBack';
 
+import { openOnce } from '../../../lib/openOnce';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { colors } from '../../../theme';
 
@@ -14,6 +15,7 @@ export default function LeaderboardLayout() {
   const reduceMotion = useReduceMotion();
   return (
     <Stack
+      UNSTABLE_router={openOnce}
       screenLayout={tabPage}
       screenOptions={{
         headerShown: false,
