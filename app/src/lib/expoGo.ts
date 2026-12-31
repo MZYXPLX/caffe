@@ -6,3 +6,9 @@ import { isRunningInExpoGo } from 'expo';
 
 /** Constants.executionEnvironment does not tell a development build and Expo Go apart; this does. */
 export const inExpoGo = (): boolean => isRunningInExpoGo();
+
+/**
+ * Where the browser hands back after Google's page (providerSignIn.ts): Expo Go has no link of ours.
+ * The test server knows it, letter for letter, and no other (docs/PREVIEWS.md).
+ */
+export const EXPO_GO_RETURN_LINK = 'exp://sign-in/return';

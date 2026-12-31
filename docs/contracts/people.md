@@ -143,12 +143,12 @@ Each saves at once and returns `my_page()` as it is afterwards.
 | Function | Notes | Refusals |
 |---|---|---|
 | `set_page_visibility(p_visibility text)` | `everyone` (the default), `hangouts` (only people in your hangouts) or `private` (nobody). The boards draw the first two; the third is there if it is wanted. | `22023 visibility` |
-| `add_page_photo(p_path text, p_pile text default null)` | After the upload. Goes last in its pile. Without a pile, as from the app installed before 3b, the first with room: coffee, then activities. For Undo within a minute of a removal, call it with the same path and no pile: the photo is back in its place, or in the other pile when its own filled up meanwhile. | `CF070`, `CF071`, `CF072 six_photos`, `CF072 pile_full`, `CF075`, `22023 path`, `22023 pile`, `55000 removed` (the team removed this one) |
+| `add_page_photo(p_path text, p_pile text default null)` | After the upload. Goes last in its pile. Without a pile, as from the app installed before 3b, the first with room: coffee, then activities. For Undo within a minute of a removal, call it with the same path and no pile: the photo is back in its place, or in the other pile when its own filled up meanwhile. A photo that was erased, or whose file is about to go, is `CF075`: it has to be uploaded again. | `CF070`, `CF071`, `CF072 six_photos`, `CF072 pile_full`, `CF075`, `22023 path`, `22023 pile`, `55000 removed` (the team removed this one) |
 | `arrange_page_photos(p_coffee uuid[], p_activities uuid[])` | Every photo of the page once, in its pile and in the new order. | `55000 changed`, `CF072 pile_full` |
 | `order_page_photos(p_photo_ids uuid[])` | For the app installed before 3b, which knows one list. The answer has the order it sent: the first ones are the coffee pile, as many as it had. | `55000 changed` |
-| `remove_page_photo(p_photo_id uuid)` | The file is kept, and nobody can read it any more. | `P0002` |
+| `remove_page_photo(p_photo_id uuid)` | At once nobody but the team can read the file. Erased 30 days later (see How long things are kept). | `P0002` |
 | `set_page_prompt(p_prompt text, p_answer text)` | `p_prompt` is the key. Adds or changes. Undo works as for a photo. One line, 1 to 80 characters. | `CF071`, `CF072`, `CF073`, `CF074`, `22023 prompt`, `22023 answer` |
-| `remove_page_prompt(p_prompt text)` | | `P0002` |
+| `remove_page_prompt(p_prompt text)` | Erased 30 days later. | `P0002` |
 
 ### Photos
 
@@ -192,6 +192,15 @@ All return `{"id", "status": "open", "answer_by"}`. The team answers within 24 h
 The reasons, word for word: `Not their own photo`, `It is not a real plan to meet`, `Rude or hateful`, `Asks for money or sells something`, `Makes me feel unsafe`, `Something else`. 7.20 shows all but the second, 21.19 all but the first. For a community and an event (12.11): `Someone made me feel unsafe`, `Rude, hateful or threatening`, `Not what it says it is`, `Selling or spam`, `Something else`.
 
 A report of a community or an event (`20270114110000_community_reports.sql`, test 172) hides nothing by itself, however many there are, and the organisers are told nothing. All reports here share one limit, 50 in 24 hours: `CF122` with `day`.
+
+### How long things are kept
+
+Since `20270217100000_taken_off_is_erased.sql` (tests 340 and 341), by nightly steps of `private.daily_step`:
+
+- **Taken off by the person:** a photo (row and file) and an answer are erased 30 days later. Not while a report about them is open, and after its answer not for another 30 days. A report about the person counts for every photo and answer in its copy of the page.
+- **Taken off by the team:** kept until the account is erased.
+- **A report,** of whatever kind (person, photo, hangout, message, payment, community, event), is deleted a year after its answer, with its copy of what was reported. One about a person goes earlier with their account. An open one waits. A report that keeps a photo hidden (`photo_held`, `chat_photo_held`) stays as long as that photo is there, or the photo would show again.
+- **A warning** in `public.flags` is deleted a year after its answer too.
 
 ### The data export
 

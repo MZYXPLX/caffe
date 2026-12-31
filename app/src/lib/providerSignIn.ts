@@ -5,15 +5,13 @@ import type { Session } from '@supabase/supabase-js';
 import * as WebBrowser from 'expo-web-browser';
 
 import { phoneConnected } from './connection';
-import { inExpoGo } from './expoGo';
+import { EXPO_GO_RETURN_LINK, inExpoGo } from './expoGo';
 import { appleSheet, googleSheet, HAS_APPLE_SHEET, type SheetAnswer } from './nativeSheets';
 import { reasonOf, SignInProblem, type Provider } from './signInProblem';
 import type { TypedSupabaseClient } from './supabase';
 
 /** Where the browser hands back. The app opens no screen for it (app/+native-intent.tsx). */
 export const RETURN_LINK = 'caffe://sign-in/return';
-/** The same in Expo Go, which has no link of ours. The browser that was opened hands it over itself. */
-export const EXPO_GO_RETURN_LINK = 'exp://sign-in/return';
 
 export type FreshSession = {
   session: Session;

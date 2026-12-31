@@ -10,6 +10,7 @@ Decide by the code and by `details`, never by the message.
 |---|---|---|
 | `CF100` | `banned` | The caller's account is banned. Every request to the API gets it, reads too, until their token ends (an hour at most). Sign them out. |
 | `CF051` | `only_owner`, `only_organiser` | `archive_account`: somebody else has to run the café or community first. As before. |
+| `CF052` | `restored` | `restore_account`: this account was put back before. |
 | `CF053` | `phone_in_use`, `sign_in_in_use` | `restore_account`: the number, or the Google or Apple account, has a new account now. |
 | `CF054` | `erased` | `restore_account`: this account was erased for good and cannot be put back. |
 | `55000` | `already_banned`, `not_banned`, `on_team` | The team's ban functions. |
@@ -70,6 +71,8 @@ What an owner wrote for their café and an organiser for their community stays: 
 |---|---|
 | `team_ban_person(p_person_id uuid, p_reason text, p_report_ids uuid[] default '{}')` | nothing. The reason, 1 to 300 characters, is a note for the team; the person does not read it. Answers the reports given with `banned`. |
 | `team_lift_ban(p_person_id uuid)` | nothing |
+| `team_deleted_accounts(p_search text default '')` | `[{id, name, since, deleted_at, erase_after, banned}]`, the newest 50 whose name has the words: accounts deleted in the last 30 days and not back. `id` is the archive's, not the person's. |
+| `team_put_back_account(p_archive_id uuid)` | `{left}`: how many things could not come back. `private.restore_account` does it and refuses (`CF052` to `CF054`, `P0002`). Nobody is told. In the admin: Deleted accounts. |
 | `team_bans()` | `[{person_id, name, reason, since, by, deleted}]`, newest first. `deleted`: they deleted their account, and it is not erased yet. |
 
 A ban signs the person out everywhere, stops their check-in code, gives up their places at events to come and refuses their sign-in. It does not take down their reviews or their page: the team has its own tools for those. It also reaches somebody who deleted their account in the last 30 days, and an account they made since with the same sign-in.

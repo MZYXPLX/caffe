@@ -11,8 +11,8 @@ import Profile from '../src/app/profile';
 import VerifyScreen from '../src/app/verify';
 import { currentWorld } from '../src/data/sim';
 import { AuthProvider } from '../src/lib/auth';
-import { inExpoGo } from '../src/lib/expoGo';
-import { EXPO_GO_RETURN_LINK, linkProvider, signInWithProvider } from '../src/lib/providerSignIn';
+import { EXPO_GO_RETURN_LINK, inExpoGo } from '../src/lib/expoGo';
+import { linkProvider, signInWithProvider } from '../src/lib/providerSignIn';
 import { reasonOf } from '../src/lib/signInProblem';
 import { cameraAllowed } from '../src/lib/verify/cameraAllowed';
 import { fakeSession, fakeSupabase } from '../testing/fakeSupabase';
@@ -27,7 +27,10 @@ jest.mock('react-native-nitro-google-signin', () => {
     statusCodes: {},
   };
 });
-jest.mock('../src/lib/expoGo', () => ({ inExpoGo: jest.fn(() => true) }));
+jest.mock('../src/lib/expoGo', () => ({
+  inExpoGo: jest.fn(() => true),
+  EXPO_GO_RETURN_LINK: 'exp://sign-in/return',
+}));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'staging' }));
 jest.mock('../src/lib/useReduceMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('../src/lib/counterMode', () => ({ useCounterMode: () => 'off' }));

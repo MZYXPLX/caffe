@@ -46,6 +46,13 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test -- --ci
+      # The app in the stores: nothing that app/storeBuild.js leaves out is in the finished bundle.
+      - name: Nothing is asleep in the store bundle
+        env:
+          APP_ENV: prod
+        run: |
+          npx expo export --platform android --no-bytecode --source-maps --output-dir dist/store
+          node scripts/check-store-bundle.mjs dist/store
 
   android-debug:
     name: Android debug APK

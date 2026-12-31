@@ -45,7 +45,11 @@ export function NoCard({
       testID="no-card"
       style={[
         styles.screen,
-        { paddingTop: insets.top + space[2], paddingHorizontal: screenGutter(width) },
+        {
+          paddingTop: insets.top + space[2],
+          paddingBottom: insets.bottom,
+          paddingHorizontal: screenGutter(width),
+        },
       ]}
     >
       <BackToWallet onPress={onBack} />

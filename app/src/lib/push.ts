@@ -10,6 +10,7 @@ import { Platform } from 'react-native';
 import { devicePlatform, ensureDeviceRegistered, getStoredDevice } from './device';
 import { inExpoGo } from './expoGo';
 import { LEADERBOARD_SHOWN, PUSHES_WORK } from './firstVersion';
+import { onReviewServer } from './reviewServer';
 import type { TypedSupabaseClient } from './supabase';
 
 /**
@@ -65,7 +66,10 @@ export async function makeChannels(): Promise<void> {
  * which `native` is then. It never fails: the next call tries again.
  */
 export function syncPush(client: TypedSupabaseClient, native?: DevicePushToken): Promise<void> {
-  if (!PUSHES_WORK || !devicePlatform() || inExpoGo()) return Promise.resolve();
+  // The review database sends none (docs/contracts/sign-in.md).
+  if (!PUSHES_WORK || !devicePlatform() || onReviewServer() || inExpoGo()) {
+    return Promise.resolve();
+  }
   return next(async () => {
     if (!(await Notifications.getPermissionsAsync()).granted) return;
     const userId = (await client.auth.getSession()).data.session?.user.id;

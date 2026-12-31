@@ -16,7 +16,7 @@ import { gateRootScreen } from '../src/components/FirstVersionGate';
 import { TABS } from '../src/components/ui';
 import { BOARD_SECTIONS, currentWorld } from '../src/data/sim';
 import { AuthProvider } from '../src/lib/auth';
-import { HIDDEN_SCREENS, inFirstVersion, setFirstVersion } from '../src/lib/firstVersion';
+import { inFirstVersion, setFirstVersion } from '../src/lib/firstVersion';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
@@ -64,7 +64,6 @@ it('has its tab, its screens and its boards', async () => {
   setFirstVersion(true);
   expect(inFirstVersion('tabs', 'leaderboard')).toBe(true);
   expect(inFirstVersion('root', 'leaderboard/result/[id]')).toBe(true);
-  expect(Object.keys(HIDDEN_SCREENS).join(' ')).not.toMatch(/leaderboard/);
   for (const [url, words] of [
     ['/leaderboard', 'Leaderboard screen'],
     ['/leaderboard/result/2026-11', 'Result screen'],

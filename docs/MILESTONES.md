@@ -25,7 +25,7 @@ Two or three beside each other since 30 Dec. What each holds and when it is done
 - [x] 3a Check in and friends at a café (30 Dec 2026; the check with two real phones is on the owner's final list)
 - [x] 3b Home, Your page, Settings (30 Dec 2026)
 - [x] 4 Hangouts (31 Dec 2026; the check with two real phones is on the owner's final list)
-- [ ] 5a Posting events at any café
+- [x] 5a Posting events at any café (31 Dec 2026)
 - [ ] 5b Tickets and the door
 - [x] 6 Punch card screens, notifications, staff (31 Dec 2026; the scan with two real phones is on the owner's final list)
 - [ ] 7 Everything together, then the owner's one audit

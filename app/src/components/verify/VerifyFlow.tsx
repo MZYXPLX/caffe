@@ -19,12 +19,12 @@ import { afterVerify } from '../../lib/verify/gate';
 import { deleteRecording } from '../../lib/verify/recordings';
 import type { Parcel } from '../../lib/verify/send';
 import { endTrace, forgetTrace, lastTrace, trace } from '../../lib/verify/trace';
+import { NoVideoHere } from '../ExpoGoNotes';
 import { VerifyOutline } from '../outlines/verify';
 import { PeopleScreen, PeopleTop } from '../people/parts';
 import { ReadFailed } from '../states';
 import { useSwipeStep } from '../SwipeBack';
-import { Body } from '../ui';
-import { say, VerifyScreen } from './parts';
+import { say } from './parts';
 import { PictureStep } from './PictureStep';
 import { ChangeScreen, OfferScreen, StandingScreen, WomanStep } from './screens';
 import { LookStep, SendStep } from './SendStep';
@@ -217,17 +217,7 @@ export function VerifyFlow({
         );
       }
       if (step === 'video') {
-        // The camera that watches for the turns is not in Expo Go, and opening it would stop the app.
-        if (scene === 'phone' && inExpoGo()) {
-          return (
-            <VerifyScreen testID="verify-expo-go" title="Record your video" onBack={back} close>
-              <Body>
-                The video needs the real app. It cannot be recorded in Expo Go, so nothing is sent
-                from here.
-              </Body>
-            </VerifyScreen>
-          );
-        }
+        if (scene === 'phone' && inExpoGo()) return <NoVideoHere onBack={back} />;
         return (
           <VideoStep
             scene={scene}

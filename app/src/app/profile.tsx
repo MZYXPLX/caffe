@@ -23,6 +23,7 @@ import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { Group, LinkRow, ReadState } from '../components/account/parts';
 import { AskSheet } from '../components/communities/parts';
 import { ErrorLine } from '../components/ErrorLine';
+import { NoPushesHere } from '../components/ExpoGoNotes';
 import { FormScreen } from '../components/FormScreen';
 import { openLegal } from '../components/LegalLine';
 import {
@@ -329,15 +330,6 @@ const shownSwitches = () =>
   NOTICE_SWITCHES.filter(
     (which) => LEADERBOARD_SHOWN || (which !== 'challenges' && which !== 'season'),
   );
-
-/** On an iPhone in Expo Go, for testing only (expoGo.ts). */
-const NoPushesHere = () => (
-  <Group title="Notifications" testID="notices-expo-go">
-    <Body color="textMuted" style={styles.unready}>
-      Notifications need the real app. None come to this phone from Expo Go.
-    </Body>
-  </Group>
-);
 
 /** Which notifications come. With the phone's own switch off they are grey, and a line opens it. */
 function Notifications({ loaded, retry }: Retryable<AccountSettings | null>) {

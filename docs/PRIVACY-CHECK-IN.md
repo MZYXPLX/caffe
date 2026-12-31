@@ -101,4 +101,4 @@ A yes can add a line such as "Shares location" to the listing. The app is for pe
 
 1. Whether the lawyer agrees that a check-in is precise location in both forms. If one form is answered and the other is not, they contradict each other.
 2. The questions above are in this file's words. Read each form's own words while filling it in, because the stores change them.
-3. `docs/STORE-LISTINGS.md`, sections 3.7, T3 and T8, is rewritten when this is approved. It was not changed here.
+3. Since 31 Dec 2026 section 3 of `docs/STORE-LISTINGS.md` gives these answers, still as a draft, and the privacy page on `web-site` has these texts. Everything else that is kept is in `docs/WHAT-WE-KEEP.md`.

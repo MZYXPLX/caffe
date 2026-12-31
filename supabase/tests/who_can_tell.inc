@@ -12,9 +12,21 @@ insert into auth.users (instance_id, id, aud, role, email, created_at, updated_a
 select '00000000-0000-0000-0000-000000000000', a.id::uuid, 'authenticated', 'authenticated', a.email, now(), now(),
        '{"provider": "email"}', '{}', '', '', '', '', '', '', '', ''
   from (values ('22200000-0000-0000-0000-000000000001', 'reviewer@example.com'), ('22200000-0000-0000-0000-000000000002', 'second@example.com')) a(id, email);
+-- The PIN is typed in the console and is not in the file.
+select set_config('review.pin', '2220', true);
 \o /dev/null
 \ir review_load.inc
 \o
+-- What the review database keeps on for its reviewers is not in this world, or these tests would find it beside her: only
+-- what the tests put on themselves is on now.
+delete from private.chats c using private.hangouts h where h.id = c.hangout_id and h.start_key = pg_temp.id('hangout/now');
+delete from private.hangouts h where h.start_key = pg_temp.id('hangout/now');
+delete from private.check_ins;
+delete from public.events e where e.id in (pg_temp.id('event/now'), pg_temp.id('event/tonight-host')) or e.status = 'requested';
+update public.events e set starts_at = t.starts_at, ends_at = t.ends_at from public.events t
+ where e.id = pg_temp.id('event/now-host') and t.id = pg_temp.id('event/tonight');
+delete from public.cafe_staff f where f.id = pg_temp.id('owner/reviewer');
+delete from public.cafes c where c.id in (pg_temp.id('cafe/13'), pg_temp.id('cafe/14'));
 -- Tonight's event starts in an hour and a half, at whatever hour this runs. now() stands still in a test, but answers about an
 -- event go by the wall clock too: 3 hours before the start it cannot be changed any more, 30 minutes before people walk in,
 -- and at the start nobody answers. The loader starts it at 8 pm, or at the next full hour: a test that ran over one of those
@@ -117,7 +129,7 @@ create function pg_temp.given() returns table (name text, n integer, v text) lan
     -- The rest is for the functions that write. Each of them is asked too, and what it did is taken back.
     ('p_request_id', 1, (select r.id::text from private.community_requests r limit 1)), ('p_client_id', 1, pg_temp.id('test/client')::text), ('p_device_id', 1, pg_temp.id('test/phone')::text),
     ('p_counter_device_id', 1, pg_temp.id('test/counter/2')::text), ('p_staff_id', 1, pg_temp.id('barista/1')::text), ('p_cafe_staff_id', 1, pg_temp.id('barista/2')::text),
-    ('p_reward_id', 1, pg_temp.id('test/none')::text), ('p_digits', 1, '4821'), ('p_flag_id', 1, pg_temp.id('test/none')::text), ('p_link_id', 1, (select l.id::text from private.role_links l limit 1)),
+    ('p_reward_id', 1, pg_temp.id('test/none')::text), ('p_digits', 1, '4821'), ('p_flag_id', 1, pg_temp.id('test/none')::text), ('p_archive_id', 1, pg_temp.id('test/none')::text), ('p_link_id', 1, (select l.id::text from private.role_links l limit 1)),
     ('p_try_id', 1, pg_temp.id('test/none')::text), ('p_announcement_id', 1, (select a.id::text from public.announcements a limit 1)),
     ('p_accept', 1, 'true'), ('p_active', 1, 'true'), ('p_adult', 1, 'true'), ('p_check_in_id', 1, pg_temp.id('test/check-in')::text), ('p_end_hangout', 1, 'true'), ('p_allowed', 1, 'true'), ('p_approve', 1, 'true'), ('p_everyone', 1, 'true'),
     ('p_hidden', 1, 'true'), ('p_last_ok', 1, 'true'), ('p_muted', 1, 'true'), ('p_on', 1, 'true'), ('p_open', 1, 'true'), ('p_received', 1, 'true'),
@@ -149,7 +161,8 @@ select n, r.why from (values
   ('nobody waits to be verified', array['correct_verified_woman', 'decide_verification', 'open_verification_video', 'send_verification', 'verification_request']),
   ('there is no such reply, report, flag, ban, picture or role to take away', array['owner_delete_reply', 'team_answer_community_reports', 'team_answer_flag', 'team_clear_page_prompt',
          'team_close_report', 'team_dismiss_reports', 'team_lift_ban', 'team_lift_suspension', 'team_remove_community_picture', 'team_remove_member', 'team_remove_organiser', 'team_remove_reviewer']),
-  ('it works by phone number, which is switched off', array['team_add_organiser', 'team_approve_community_request']),
+  ('it works by phone number, which is switched off', array['team_add_organiser']),
+  ('nobody has deleted their account', array['team_put_back_account']),
   ('a role goes with one place, and here it is given two', array['team_make_role_link'])
 ) r(why, names), unnest(r.names) n;
 -- What differs each time it is asked, with nothing having happened. All of it is the caller's own, just made.
@@ -161,7 +174,7 @@ select p from unnest(array['create_challenge', 'make_counter_code.code', 'owner_
   'register_device_on_sign_in.device_id', 'register_device_on_sign_in.totp_secret', 'report_chat_message.id', 'report_community.id', 'report_event.id', 'report_from_hangout.id',
   'report_hangout.id', 'report_page_photo.id', 'report_person.id', 'report_review.id', 'rsvp_going.payment.id', 'rsvp_going.payment.now', 'rsvp_going.payment.until',
   'staff_record_visit.visit_id', 'start_chat_photo.id', 'start_chat_photo.path', 'start_hangout.chat_id', 'start_hangout.id', 'start_verification.id',
-  'start_verification.picture.path', 'start_verification.video.path']) p;
+  'start_verification.picture.path', 'start_verification.video.path', 'team_approve_community_request']) p;
 
 -- Every question a role may ask: the functions with up to three sets of values, and the tables with what the role may read.
 create function pg_temp.calls() returns table (role text, name text, variant integer, q text, missing text) language plpgsql as $$

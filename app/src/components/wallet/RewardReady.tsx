@@ -1,7 +1,7 @@
 // A reward that waits (10.4): what it is and where, in warm light on its street, until when it is kept, Route
 // when they are not there, and the way to its code. Nothing here uses it up: only the barista's scan does.
 import { Navigation, X } from 'lucide-react-native';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -81,22 +81,28 @@ export function RewardPage({
   const { width, height } = useWindowDimensions();
   const at = rewardStreet(width, height, more);
   const closed = card.open === false;
+  // The street goes on to the end of the page: under the phone's bottom edge, and below words that need more
+  // room than the screen has.
+  const [page, setPage] = useState(0);
+  const tall = Math.max(height, page);
   return (
     <View style={styles.screen} testID={testID}>
       <ScreenScroll
+        onContentSizeChange={(_, end) => setPage(Math.floor(end))}
+        testID="reward-scroll"
         contentContainerStyle={[
           styles.content,
-          styles.page,
-          { paddingHorizontal: screenGutter(width) },
+          { paddingHorizontal: screenGutter(width), paddingBottom: space[6] + insets.bottom },
         ]}
       >
         <View
           pointerEvents="none"
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={[styles.street, { height }]}
+          style={[styles.street, { height: tall }]}
+          testID="reward-street"
         >
-          <LotStreets width={width} height={height} lotY={at.ground} scale={at.scale} quiet />
+          <LotStreets width={width} height={tall} lotY={at.ground} scale={at.scale} quiet />
           <CafeOnGround
             cafe={card.brand.cafes[0] ?? card.brand}
             tone="pink"
@@ -301,9 +307,6 @@ export const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
-  },
-  page: {
-    paddingBottom: space[6],
   },
   street: {
     position: 'absolute',

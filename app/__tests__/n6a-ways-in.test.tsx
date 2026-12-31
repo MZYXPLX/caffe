@@ -209,3 +209,15 @@ it('opens no screen for the way back from the browser, and every other link as i
     expect(redirectSystemPath({ path, initial: true })).toBe(path);
   }
 });
+
+it('takes no more than the address from a link in the stores: a board is for test builds', () => {
+  const env = jest.mocked(getAppEnv);
+  const board = 'caffe://communities/submit?name=x&refused=Call this number';
+  expect(redirectSystemPath({ path: board, initial: false })).toBe(board);
+  env.mockReturnValue('prod');
+  expect(redirectSystemPath({ path: board, initial: false })).toBe('caffe://communities/submit');
+  for (const path of ['https://thecommotion.app/i/margin-notes?fbclid=1', '/i/margin-notes#x']) {
+    expect(redirectSystemPath({ path, initial: true })).toMatch(/\/i\/margin-notes$/);
+  }
+  expect(redirectSystemPath({ path: 'caffe://sign-in/return?code=x', initial: false })).toBeNull();
+});
