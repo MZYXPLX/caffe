@@ -207,6 +207,8 @@ select throws_ok(f, '55000', 'the sample world is not loaded', f || ' refuses be
   from unnest(array['select private.sample_announcements()', 'select private.sample_month_events()']) f;
 
 select private.refresh_cafe_scores();
+-- Loading closes the months that are over and opens this one in every city with a café: here it is open already.
+select private.season_for(c, now()) from unnest(array['Boardton', 'Elseton']) c;
 create temp table before as select * from pg_temp.snap();
 create temp table loaded as select private.sample_load((
     select jsonb_agg(jsonb_build_object('osm_type', 'node', 'osm_id', n, 'name', 'Test Room ' || n, 'lat', 31.40 + n * 0.005, 'lon', 74.25 + n * 0.005,

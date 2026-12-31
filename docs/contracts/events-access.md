@@ -71,7 +71,7 @@ Somebody who is not verified reads the title, the community, the day and the are
 - `mine` has no `position` and is never `closed`. `my_rsvps` has no position either, and `rsvp_cancel` answers only `{"status": "cancelled"}`, with `refund` where there is one.
 - Going, asking and walking in answer `CF164` before anything that the time decides. Giving a place back works until the end of the day.
 - An announcement about an event that says a time ("doors at 7", "7-9", "7ish", "7 baje", "1900 hrs") waits for the verification, as one that says where. `private.says_time` decides, and `saysTime` in the app's `eventDay.ts` has the same ways to say it. "Chapters 7 to 9" is no time.
-- `community_board` counts up to yesterday, because a scan says that an event is on. The export has `day`, and `starts_at` null.
+- `most_visited` counts a guest from the next morning, 6 am, and those of a women-only event from Monday (`communities.md`), because a guest that counts at once says that an event is on. The export has `day`, and `starts_at` null.
 - A title that has a time in it stays as it was written, and an organiser who is not verified reads the times of their own events in `organiser_events`.
 
 `private.shown_state`, `private.shown_place` and `private.event_over`, each with what `event_access` said, are what a new function asks in place of `event_state`, `my_place` and `ends_at <= now()`.
@@ -143,15 +143,11 @@ What only an owner or an organiser may ask answers `42501` for no event and for 
 
 `community_announcements` leaves out those about a women-only event for whom it is not available. For somebody who is not verified, an announcement that gives away the café of any of the community's events, or one that is asked to take an event over (its name, its street, or more of its neighbourhood than `area` says), or that is about an event and says a time, has `"text": null, "verify": true`. Say "It says where or when an event is" there. Who wrote it reads it as it is.
 
-### The community board
-
-`community_board` answers each person with the events they may know of. A verified woman's board counts every attendance. Everybody else's is counted, and ranked, without women-only events. For a person who is not verified `cafes` is empty and today is not counted yet. A closed season keeps both.
-
 `going_count(events)`, `places_left(events)` and `perk(events)` are the server's alone: the app reads these numbers in `event_page` and the lists.
 
 ## At the counter
 
-An event has no check-in, no walk-in and no attendance there: the hosts scan tickets on their own phones (`door.md`). What the counter shows and gives at a café with a double punch is in `supabase/README.md`.
+An event has no check-in, no walk-in and no attendance there: the hosts scan tickets on their own phones (`door.md`). What the counter shows and gives at a café with a double punch is in `supabase/README.md`, "The double punch".
 
 ## For the team
 
@@ -177,7 +173,7 @@ Admins only (`42501` otherwise).
 | `team_event(p_event_id uuid)` | One, with more. `P0002 not_found`. |
 | `team_cancel_event(p_event_id uuid, p_reason text, p_whole_run boolean default false)` | `{"cancelled": ["uuid", ...]}`. With `p_whole_run` all of the run that are not over, also ones before this one. |
 
-An item: `id`, `title`, `state` (`requested`, `confirmed`, `done`, `cancelled`, `declined`, `lapsed`), `community` (`id`, `name`), `cafe` (`id`, `name`, `area`, `city`, `has_card`), `starts_at`, `ends_at`, `going`, `capacity`, `price` in rupees or null, `run_left` (null for an event on its own, else how many of the run can still be cancelled), `hosts` (`id`, `name`, `role`) and `by_team`. `team_event` adds `description`, `audience`, `approval`, `walk_ins`, `address`, `waitlist`, `asking`, `paying`, `run` (`id`, `starts_at`, `state`, `going`) and `cancelled` (`at`, `by_team`, `by_id`, `by`, `reason`) or null.
+An item: `id`, `title`, `state` (`requested`, `confirmed`, `done`, `cancelled`, `declined`, `lapsed`), `community` (`id`, `name`), `cafe` (`id`, `name`, `area`, `city`, `has_card`), `starts_at`, `ends_at`, `going`, `capacity`, `price` in rupees or null, `run_left` (null for an event on its own, else how many of the run can still be cancelled), `hosts` (`id`, `name`, `role`), `by_team`, and who came: `came` (guests recorded, without the hosts), `by_hand` (how many of them a host marked without a scan) and `marked_by`, `[{"id", "name", "people"}]`, which host marked how many, the most first. A host who left the community is still named; `id` and `name` are null once the account is erased. `team_event` adds `description`, `audience`, `approval`, `walk_ins`, `address`, `waitlist`, `asking`, `paying`, `run` (`id`, `starts_at`, `state`, `going`) and `cancelled` (`at`, `by_team`, `by_id`, `by`, `reason`) or null.
 
 **Cancelling.** The reason has 1 to 300 characters (`22023 reason`). Guests get the notice they get when a host cancels, with "Commotion cancelled this event." in the list, in the push and as `cancel_reason`; so do guests of a community that the team hides. Places that somebody is paying for end at once, and who paid is owed the money as when a host cancels (`paid-events.md`). The hosts are told once, with the reason. On the page `cancelled.by` is "Commotion", and `cancelled.reason` is for the hosts only: it can name the café, or who complained. `55000 no_change`: it is cancelled already, by whoever. `CF011 not_open`: it is over. Who did it and why is in `private.team_cancellations`; `team_hide_community` writes there too.
 
@@ -192,7 +188,7 @@ An item: `id`, `title`, `state` (`requested`, `confirmed`, `done`, `cancelled`, 
 | `rsvp_going`, `rsvp_cancel` and the organiser's functions | their refusals said whether an event exists | `P0002` for what is not available |
 | `organiser_events` | the café's id, and what other organisers wrote | null for an organiser who is not verified, and no text that names it |
 | `community_announcements` | every text | see "Announcements" |
-| `community_board` | the names of the cafés | verified only |
+| `community_board`, now `most_visited` | the names of the cafés | no café, no event and no person: a community and two numbers |
 | Notices: a new event, moved, a place, an announcement, a café's answer | the café's name in most | the neighbourhood or the city for who is not verified, nothing for whom it is not available |
 | The notice that an event starts soon | the café's name | verified only: it says the time |
 | Notices that were there already | with the café's name | deleted, for who is not verified |

@@ -1,6 +1,6 @@
 -- "Most visited this month" on the Communities tab, in place of the communities' ranking by season (piece 5b, D149).
 -- It counts guests: everybody recorded at an event, scanned or marked by hand, once for each event, never its hosts.
--- docs/contracts/communities.md, tests 310 to 312.
+-- docs/contracts/communities.md, test 310.
 
 -- When a guest counts: from the first 6 in the morning, Lahore, after both the event has ended and the guest was
 -- recorded. For an event for women only it is the first Monday 6 in the morning after that, the moment the numbers of

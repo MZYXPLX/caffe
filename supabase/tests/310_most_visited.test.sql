@@ -47,7 +47,7 @@ select pg_temp.uid(600 + n), 'Community ' || n, 'community-310-' || n, 'Book cir
 insert into public.community_roles (community_id, user_id, role, display_name, created_at) values
   (pg_temp.uid(601), pg_temp.uid(50), 'organiser', 'Host', pg_temp.t('01 12:00')),
   -- Became a co-host in the middle of the month.
-  (pg_temp.uid(601), pg_temp.uid(49), 'cohost', 'Later host', pg_temp.t('20 12:00'));
+  (pg_temp.uid(601), pg_temp.uid(49), 'co-host', 'Later host', pg_temp.t('20 12:00'));
 
 -- From which morning -------------------------------------------------------------------------------------------------
 select pg_temp.event(1, '13 19:00', '13 21:00', '{1,2}', '13 19:10');

@@ -76,11 +76,9 @@ select pg_temp.id('e', n), pg_temp.id('a', 1), pg_temp.id('c', c), 'Evening ' ||
     (5, 1, -1, 'confirmed', 'open'), (6, 1, 48, 'confirmed', 'women'), (7, 1, 72, 'confirmed', 'open'), (8, 2, -30, 'requested', 'open'), (9, 2, -20, 'cancelled', 'open')) x(n, c, d, s, au);
 insert into public.event_rsvps (event_id, user_id, status)
 select pg_temp.id('e', e), pg_temp.uid(n), 'going' from (values (1, 2), (1, 3), (5, 2), (5, 3)) x(e, n);
-insert into public.visits (id, user_id, cafe_id, staff_id, drinks, code_window, event_id)
-select pg_temp.id('d', e * 10 + n), pg_temp.uid(n), pg_temp.id('c', 1), pg_temp.id('f', 1), 1, 750000 + e * 10 + n, pg_temp.id('e', e) from (values (1, 3), (1, 6), (5, 3)) x(e, n);
-insert into public.event_attendance (event_id, user_id, visit_id)
-select pg_temp.id('e', e), pg_temp.uid(n), pg_temp.id('d', e * 10 + n) from (values (1, 3), (1, 6), (5, 3)) x(e, n);
-insert into public.xp_ledger (user_id, season_id, city, delta, source, source_id, cafe_id, visit_id)
+insert into public.event_attendance (event_id, user_id)
+select pg_temp.id('e', e), pg_temp.uid(n) from (values (1, 3), (1, 6), (5, 3)) x(e, n);
+
 values (pg_temp.uid(3), private.season_for('Testville', now()), 'Testville', 30, 'event', 'test-1750', pg_temp.id('c', 1), pg_temp.id('d', 13));
 
 -- Where it meets, and what is behind it -----------------------------------------------------------------------
@@ -94,16 +92,16 @@ select is(pg_temp.act(2, format('select public.communities_meet_at() -> %L ->> '
 select is(pg_temp.act(1, 'select public.communities_meet_at()'), '{}', 'and none for somebody who is not verified');
 
 -- An event that is over ------------------------------------------------------------------------------------------
-select is(pg_temp.event(3, 1, '{attended}') || ' ' || pg_temp.event(3, 1, '{here,xp}'), '2 30', 'how many came, and what being there gave');
-select is(pg_temp.event(2, 1, '{here}'), null, 'going and not scanned');
+select is(pg_temp.event(3, 1, '{attended}') || ' ' || pg_temp.event(3, 1, '{in}'), '2 true', 'how many came, and that they did');
+select is(pg_temp.event(2, 1, '{in}'), 'false', 'going and not scanned');
 select is(pg_temp.event(2, 1, '{next,title}'), 'Evening 7', 'what is next, and not the one for women');
 select is(pg_temp.event(3, 1, '{next,title}'), 'Evening 6', 'which a verified woman sees');
 select is(pg_temp.event(1, 1, '{attended}'), null, 'not verified: none of it');
-select is(pg_temp.act(1, format('select (public.event_page(%L) ?| array[''attended'', ''here'', ''next'', ''staff''])::text', pg_temp.id('e', 1))), 'false', 'not even that it is left out');
+select is(pg_temp.act(1, format('select (public.event_page(%L) ?| array[''attended'', ''in'', ''there'', ''next'', ''staff''])::text', pg_temp.id('e', 1))), 'false', 'not even that it is left out');
 
 -- One that is on now ------------------------------------------------------------------------------------------------
-select is(pg_temp.event(3, 5, '{here,xp}'), '0', 'scanned in');
-select is(pg_temp.event(2, 5, '{here}'), null, 'not yet');
+select is(pg_temp.event(3, 5, '{in}'), 'true', 'scanned in');
+select is(pg_temp.event(2, 5, '{in}'), 'false', 'not yet');
 select is(coalesce(pg_temp.event(3, 5, '{attended}'), pg_temp.event(3, 5, '{next}')), null, 'nobody is told how many came before it is over');
 select is(pg_temp.event(2, 7, '{description}') is not null, true, 'the page is otherwise as it was');
 

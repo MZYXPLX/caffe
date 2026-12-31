@@ -60,10 +60,10 @@ select pg_temp.uid(200 + n), pg_temp.uid(200), 'Example ' || n, extensions.st_po
   from generate_series(1, 6) n;
 insert into public.cafe_staff (id, cafe_id, display_name, role) select pg_temp.uid(210 + n), pg_temp.uid(200 + n), 'Barista', 'barista' from unnest(array[1, 2, 3, 5, 6]) n;
 create sequence pg_temp.windows;
-create function pg_temp.scan(cafe integer, p_at timestamptz, p_method text default 'pass', p_undone boolean default false, p_event integer default null) returns uuid language sql as $$
-  insert into public.visits (user_id, cafe_id, staff_id, drinks, method, code_window, created_at, undone_at, undone_staff_id, event_id)
+create function pg_temp.scan(cafe integer, p_at timestamptz, p_method text default 'pass', p_undone boolean default false) returns uuid language sql as $$
+  insert into public.visits (user_id, cafe_id, staff_id, drinks, method, code_window, created_at, undone_at, undone_staff_id)
   values (pg_temp.uid(1), pg_temp.uid(200 + cafe), pg_temp.uid(210 + cafe), 1, p_method, case when p_method = 'pass' then nextval('pg_temp.windows') end, p_at,
-          case when p_undone then p_at + interval '1 minute' end, case when p_undone then pg_temp.uid(210 + cafe) end, pg_temp.uid(p_event))
+          case when p_undone then p_at + interval '1 minute' end, case when p_undone then pg_temp.uid(210 + cafe) end)
   returning id
 $$;
 create function pg_temp.checked_in(cafe integer, p_at timestamptz) returns void language sql as $$
@@ -127,9 +127,8 @@ insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at,
   (pg_temp.uid(506), pg_temp.uid(402), pg_temp.uid(201), 'Before she organised it', pg_temp.day(25, '20 hours'), pg_temp.day(25, '22 hours'), 20, 'open', 'confirmed'),
   (pg_temp.uid(507), pg_temp.uid(402), pg_temp.uid(201), 'Hers, and scanned', pg_temp.day(2, '20 hours'), pg_temp.day(2, '22 hours'), 20, 'open', 'confirmed'),
   (pg_temp.uid(508), pg_temp.uid(401), pg_temp.uid(203), 'Written down late', pg_temp.day(1, '20 hours'), pg_temp.day(1, '22 hours'), 20, 'open', 'confirmed');
-insert into public.event_attendance (event_id, user_id, visit_id, created_at)
-select pg_temp.uid(e.id), pg_temp.uid(1), pg_temp.scan(e.cafe, pg_temp.day(e.ago, '21 hours'), p_event => e.id), pg_temp.day(e.ago, '21 hours')
-  from (values (501, 2, 5), (502, 2, 4), (507, 1, 2)) e(id, cafe, ago);
+insert into public.event_attendance (event_id, user_id, created_at)
+select pg_temp.uid(e.id), pg_temp.uid(1), pg_temp.day(e.ago, '21 hours') from (values (501, 5), (502, 4), (507, 2)) e(id, ago);
 select is(pg_temp.n(3), format('11 4 %s | 4 2 | 0 0', pg_temp.m()), 'the events she was scanned in at and those of her community since she organises it, each once');
 select is(pg_temp.n(1), pg_temp.n(3), 'her own page has the same numbers');
 select is(pg_temp.n(2), format('11 4 %s | 3 2 | 0 0', pg_temp.m()), 'one for women is in no number a man reads');
@@ -158,7 +157,7 @@ select pg_temp.act(1, 'select public.leave_cafe()');
 select is(pg_temp.pages(), (select pages from was), '"I''ve left": as it was');
 select pg_temp.scan(3, now());
 select is(pg_temp.pages(), (select pages from was), 'a barista scans her at a café she had never been to: as it was');
-insert into public.event_attendance (event_id, user_id, visit_id, created_at) values (pg_temp.uid(508), pg_temp.uid(1), pg_temp.scan(3, now(), p_event => 508), now());
+insert into public.event_attendance (event_id, user_id, how, created_at) values (pg_temp.uid(508), pg_temp.uid(1), 'hand', now());
 select is(pg_temp.pages(), (select pages from was), 'and yesterday''s event is written down only now: as it was');
 select pg_temp.act(1, $$select public.set_page_visibility('private')$$);
 select is(pg_temp.page(2), '{"state": "private", "name": "Person 1", "initials": "P1"}'::jsonb, 'a private page says her name and no more');
@@ -193,8 +192,8 @@ $$;
 select pg_temp.checked_in(4, pg_temp.on_day(monday, '12 hours')) from week;
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status)
 select pg_temp.uid(509), pg_temp.uid(401), pg_temp.uid(206), 'This week', pg_temp.on_day(monday, '1 hour'), pg_temp.on_day(monday, '2 hours'), 20, 'confirmed' from week;
-insert into public.event_attendance (event_id, user_id, visit_id, created_at)
-select pg_temp.uid(509), pg_temp.uid(1), pg_temp.scan(6, pg_temp.on_day(monday, '1 hour'), p_event => 509), pg_temp.on_day(monday, '1 hour') from week;
+insert into public.event_attendance (event_id, user_id, created_at)
+select pg_temp.uid(509), pg_temp.uid(1), pg_temp.on_day(monday, '1 hour') from week;
 insert into private.hangouts (id, starter_id, title, starts_at, people, city) select pg_temp.uid(604), pg_temp.uid(3), 'This week', pg_temp.on_day(monday, '3 hours'), 4, 'Lahore' from week;
 -- Let in before it began, also when it is a week earlier below: only who was going at the start is counted.
 insert into private.hangout_people (hangout_id, user_id, state, accepted_at) select pg_temp.uid(604), pg_temp.uid(1), 'accepted', pg_temp.on_day(monday - 8, '12 hours') from week;

@@ -99,9 +99,7 @@ select is(coalesce(pg_temp.at(20, 7), 'none') || ' ' || pg_temp.at(20, 1), 'canc
 
 -- How many came is without the hosts of then -----------------------------------------------------------------------------
 select pg_temp.event(9, 1, 1, 'Evening 9', now() - interval '3 days', now() - interval '3 days' + interval '2 hours');
-insert into public.visits (id, user_id, cafe_id, staff_id, code_window, drinks, event_id, created_at)
-select pg_temp.id('9', n), pg_temp.uid(n), pg_temp.id('c', 1), pg_temp.id('f', 1), 257000 + n, 1, pg_temp.id('e', 9), now() - interval '3 days' from unnest(array[2, 4, 13, 16]) n;
-insert into public.event_attendance (event_id, user_id, visit_id, created_at) select pg_temp.id('e', 9), pg_temp.uid(n), pg_temp.id('9', n), now() - interval '3 days' from unnest(array[2, 4, 13, 16]) n;
+insert into public.event_attendance (event_id, user_id, created_at) select pg_temp.id('e', 9), pg_temp.uid(n), now() - interval '3 days' from unnest(array[2, 4, 13, 16]) n;
 update public.community_roles set created_at = now() - interval '90 days' where user_id = pg_temp.uid(4);
 select is(pg_temp.as_person(2, format('select public.event_page(%L) ->> ''attended''', pg_temp.id('e', 9))), '3', 'who became a host later was a guest then');
 

@@ -206,8 +206,8 @@ select is_empty($$ select 1 from public.visits v where v.event_id is not null an
 -- Who came is the server's to write and nobody's to read: a row would say which event it is.
 select pg_temp.login(1);
 select is((select count(*) from public.event_attendance), 0::bigint, 'a guest reads no row, not even their own');
-select throws_ok($ insert into public.event_attendance (event_id, user_id) values (pg_temp.uid(502), pg_temp.uid(1)) $, '42501', null, 'nor adds one');
-select throws_ok($ delete from public.event_attendance $, '42501', null, 'nor takes one away');
+select throws_ok($$ insert into public.event_attendance (event_id, user_id) values (pg_temp.uid(502), pg_temp.uid(1)) $$, '42501', null, 'nor adds one');
+select throws_ok($$ delete from public.event_attendance $$, '42501', null, 'nor takes one away');
 reset role;
 select ok(not has_function_privilege(r, f, 'execute'), r || ' cannot call ' || f)
   from unnest(array['anon', 'authenticated']) r, unnest(array['private.double_punch(uuid, uuid)', 'private.doubled_left(uuid, uuid)']) f;

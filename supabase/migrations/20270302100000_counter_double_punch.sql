@@ -5,7 +5,7 @@
 --   and fewer than 3 of the guest's drinks at that event were doubled so far.
 -- 5 drinks at once are 8 punches, 2 and then 2 are 4 and 3. visits.event_id is the event whose double punch the order
 -- used, and punch_ledger holds its second punches as 'event_perk', so an undone order gives its drinks back by itself.
--- docs/contracts/counter.md, tests 305 to 309.
+-- supabase/README.md, tests 305 and 306.
 
 -- How many drinks of a person at an event still count double. The caller holds the customer's lock when it writes.
 create function private.doubled_left(p_event_id uuid, p_user uuid)
@@ -601,8 +601,43 @@ begin
 end;
 $$;
 
--- What the customer read of a barista's check-in at an event. The ticket says it now.
-drop function if exists public.event_check_in(uuid);
+-- What the customer reads of an undo. Nobody is checked in without a drink any more, so an order has punches.
+create or replace function private.undone_words(p_punches integer)
+returns text
+language sql
+stable
+set search_path = ''
+as $$
+  select private.punches_text(p_punches) || case
+    when private.leaderboard_shown() then ' and the XP from that visit were taken off.'
+    else ' from that visit ' || case p_punches when 1 then 'was' else 'were' end || ' taken off.' end
+$$;
+
+create or replace function private.tell_undone()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_punches integer;
+  v_went uuid[];
+begin
+  select coalesce(sum(p.delta), 0)::integer into v_punches
+    from public.punch_ledger p
+   where p.visit_id = new.id and p.reason in ('visit', 'event_perk');
+  select coalesce(array_agg(p.reward_id), '{}') into v_went
+    from public.punch_ledger p
+   where p.user_id = new.user_id and p.reason = 'undo' and p.reward_id is not null
+     and p.id > (select min(o.id) from public.punch_ledger o where o.visit_id = new.id and o.reason = 'undo');
+  perform private.tell(new.user_id, 'visit_undone',
+    'A visit was undone at ' || (select c.name from public.cafes c where c.id = new.cafe_id),
+    private.undone_words(v_punches) || private.rewards_went(new.user_id, v_went),
+    jsonb_build_object('screen', 'card', 'cafeId', new.cafe_id),
+    'undone:' || new.id, new.undone_at);
+  return null;
+end;
+$$;
 
 revoke all on function private.doubled_left(uuid, uuid), private.double_punch(uuid, uuid),
   private.punch_card(uuid, public.brands, uuid, uuid, uuid, integer, timestamptz, text, integer),

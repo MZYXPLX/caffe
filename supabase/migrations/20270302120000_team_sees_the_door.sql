@@ -1,6 +1,6 @@
 -- What the team sees of the door (piece 5b, D148): how many came to an event, how many of them a host marked by hand
 -- and which host, so that misuse shows. And the flags: nobody at a counter checks people in any more, so the flag for a
--- barista who did it at the last minute goes. docs/contracts/events-access.md, tests 313 and 314.
+-- barista who did it at the last minute goes. docs/contracts/events-access.md, tests 50 and 313.
 
 create or replace function private.team_event_item(p_event public.events)
 returns jsonb

@@ -100,9 +100,7 @@ insert into public.announcements (community_id, author_id, event_id, text, creat
   (pg_temp.id('a', 1), pg_temp.uid(4), null, 'We start at eight sharp.', now() - interval '1 day'),
   (pg_temp.id('a', 1), pg_temp.uid(4), pg_temp.id('e', 1), 'See you on Copperfield Road.', now() - interval '2 days'),
   (pg_temp.id('a', 1), pg_temp.uid(4), pg_temp.id('e', 2), 'Her stories needs a reader.', now() - interval '3 days');
-insert into public.visits (id, user_id, cafe_id, staff_id, code_window, drinks, event_id, created_at)
-select pg_temp.id('d', 1), pg_temp.uid(3), pg_temp.id('c', 1), pg_temp.id('f', 1), 1, 1, pg_temp.id('e', 5), now();
-insert into public.event_attendance (event_id, user_id, visit_id) values (pg_temp.id('e', 5), pg_temp.uid(3), pg_temp.id('d', 1));
+insert into public.event_attendance (event_id, user_id) values (pg_temp.id('e', 5), pg_temp.uid(3));
 
 -- Every way in, for everybody who may not know where it is ------------------------------------------
 create temp table ways (way text, q text);
@@ -120,7 +118,7 @@ insert into ways values
   ('my answers', 'select jsonb_agg(m)::text from public.my_rsvps() m'),
   ('the map', 'select jsonb_agg(m.events)::text from public.explore_cafes(''Lahore'') m'),
   ('announcements', 'select public.community_announcements(pg_temp.id(''a'', 1))::text'),
-  ('the board', 'select public.community_board(''Lahore'')::text'),
+  ('most visited', 'select public.most_visited(''Lahore'')::text'),
   ('the organiser''s list', 'select public.organiser_events(pg_temp.id(''a'', 1))::text'),
   ('the table', 'select jsonb_agg(e)::text from public.events e'),
   ('answers with their event', 'select jsonb_agg(e)::text from public.event_rsvps r join public.events e on e.id = r.event_id'),
@@ -198,8 +196,6 @@ select is(pg_temp.as_person(11, $$select public.event_page(pg_temp.id('e', 1)) -
 -- The owner's run and one's own check-in ---------------------------------------------------------------------
 select is(pg_temp.as_person(8, $$select public.owner_event_run(pg_temp.id('e', 1))::text$$), '{' || pg_temp.id('e', 1) || '}', 'the owner reads the run of an event at their café');
 select is(pg_temp.as_person(w.n, $$select public.owner_event_run(pg_temp.id('e', 1))::text$$), null, 'nobody else does: ' || w.n) from (values (3), (4), (6)) w(n);
-select is(pg_temp.as_person(3, $$select public.event_check_in(pg_temp.id('d', 1)) -> 'event' ->> 'title'$$), 'November read', 'what the scan gave, to the person who was there');
-select is(pg_temp.as_person(2, $$select public.event_check_in(pg_temp.id('d', 1))::text$$), null, 'and to nobody else');
 select is(pg_temp.as_person(0, $$select public.my_events()::text$$) ~ '^42501', true, 'signed out: no events of one''s own');
 
 -- The old kind is gone ------------------------------------------------------------------------------------------

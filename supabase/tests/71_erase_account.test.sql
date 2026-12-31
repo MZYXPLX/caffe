@@ -70,8 +70,9 @@ insert into public.community_members (community_id, user_id) values (pg_temp.id(
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status) values
   (pg_temp.id('e1', 1), pg_temp.id('a1', 1), pg_temp.id('c1', 1), 'Evening', now() - interval '1 hour', now() + interval '2 hours', 10, 'confirmed');
 -- 1: a full card and 2 punches, at the event. 2: one drink.
-select public.staff_record_visit('tok-71', pg_temp.pass(1, 0), 8, pg_temp.id('e1', 1));
-select public.staff_record_visit('tok-71', pg_temp.pass(2, 0), 1, null);
+insert into public.event_attendance (event_id, user_id) values (pg_temp.id('e1', 1), pg_temp.uid(1));
+select public.staff_record_visit('tok-71', pg_temp.pass(1, 0), 8);
+select public.staff_record_visit('tok-71', pg_temp.pass(2, 0), 1);
 insert into public.reviews (id, cafe_id, user_id, visit_id, visited_at, stars, body)
 select pg_temp.id('1e', n), pg_temp.id('c1', 1), pg_temp.uid(n), (select v.id from public.visits v where v.user_id = pg_temp.uid(n)), now(), 4, 'Good coffee.'
   from generate_series(1, 2) n;

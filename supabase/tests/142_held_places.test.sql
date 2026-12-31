@@ -206,9 +206,7 @@ update public.events set starts_at = now() + interval '10 minutes', ends_at = no
 select is(pg_temp.walk(16, 6), 'held holding', 'walking in keeps the place they hold');
 select is(pg_temp.walk(14, 6), 'CF192 hold_limit', 'no fourth hold by walking in either');
 select is(pg_temp.walk(4, 6), 'CF225 host', 'the organiser takes no place');
-insert into public.visits (id, user_id, cafe_id, staff_id, code_window, drinks, event_id, created_at)
-select pg_temp.id('9', n), pg_temp.uid(n), pg_temp.id('c', 1), pg_temp.id('f', 2), 142000 + n, 1, pg_temp.id('e', 6), now() from unnest(array[14, 16]) n;
-insert into public.event_attendance (event_id, user_id, visit_id) select pg_temp.id('e', 6), pg_temp.uid(n), pg_temp.id('9', n) from unnest(array[14, 16]) n;
+insert into public.event_attendance (event_id, user_id) select pg_temp.id('e', 6), pg_temp.uid(n) from unnest(array[14, 16]) n;
 select private.paid_events_job();
 select is(pg_temp.is_now(16, 6), 'released gone walked_in', 'a hold ends when they are scanned in');
 select is(pg_temp.as_person(4, format('select jsonb_array_length(x -> ''walk_ins'') || '' '' || (x -> ''walk_ins'' -> 0 ->> ''checked_in'') from public.event_payments(%L) x', pg_temp.id('e', 6))), '2 true', 'the host sees who pays at the door');

@@ -14,12 +14,15 @@ What the server answers, for whoever builds a screen or another server job on it
 | [`home.md`](home.md) | What Home asks: the next event, and whether it is somebody's first day |
 | [`chat.md`](chat.md) | Chats between two friends and in a hangout: messages, photos, reactions, reports, and what is kept for how long |
 | [`hangouts.md`](hangouts.md) | Hangouts: starting, asking and answering, who gets the place, leaving, reports, and the group chat |
-| [`communities.md`](communities.md) | Following a community and its alerts, its photos and mark, invite links, where it meets, its past events |
+| [`communities.md`](communities.md) | Following a community and its alerts, its photos and mark, invite links, where it meets, its past events, and "Most visited this month" |
 | [`posting-events.md`](posting-events.md) | Posting an event at any café, moving it, who is asked and who is told |
 | [`events-access.md`](events-access.md) | Who sees an event and who may come: verified people only, women-only events, walk-ins, and a place that stays hidden until then |
+| [`door.md`](door.md) | An event's ticket, the scan at the door, guests marked by hand, and the hosts' list |
 | [`store-build.md`](store-build.md) | What the app in the stores leaves out, how, and what checks it |
 
 Two functions belong to several contracts. `public.my_data()` returns the part of each, in its newest migration. `public.check_request()` runs before every request, and there can be only one.
+
+The counter's functions (the scan, an order, its undo, rewards, the double punch at an event) are in [`supabase/README.md`](../../supabase/README.md), under Counter functions.
 
 ## Error codes
 
@@ -101,6 +104,12 @@ A `CF` code has one meaning. A new job takes numbers that are not in this table 
 | `CF213` | `removed` | The team took this picture off the page | `communities.md` |
 | `CF220` | `day_limit`, `too_often` | Five other cafés, or twenty check-ins, today already | `check-in.md` |
 | `CF241` | `own` | A reviewer's own request to be verified, which another reviewer answers | `verification.md` |
+| `CF250` | `no_ticket` | No place at this event | `door.md` |
+| `CF251` | `not_yet`, `over`, `cancelled` | The door is not open yet, or not any more | `door.md` |
+| `CF252` | `marks_closed` | Marks change until 24 hours after the end | `door.md` |
+| `CF253` | `scanned` | A scan is not taken back by hand, and a place is not given back after it | `door.md` |
+| `CF254` | `no_place` | Nobody with a place has this key | `door.md` |
+| `CF255` | `too_often` | Too many live codes for one ticket | `door.md` |
 
 These codes are Postgres's own, so many functions share them:
 
