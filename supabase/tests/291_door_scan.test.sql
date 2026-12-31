@@ -10,13 +10,15 @@ select * from no_plan();
 create temporary table c as select n, pg_temp.code(n) as code from unnest(array[13, 14, 15, 16, 17, 18]) n;
 grant select on c to authenticated;
 create function pg_temp.of(n integer) returns text language sql as $$ select code from c where c.n = $1 $$;
+-- The seeded people have visits and XP of their own, so the counts from before the scan are what must stay.
+create temporary table counted as select (select count(*) from public.visits) + (select count(*) from public.xp_ledger) + (select count(*) from public.punch_ledger) + (select count(*) from public.challenge_progress) as n;
 create temporary table first as select pg_temp.scan(4, pg_temp.of(13), 1)::jsonb as j;
 select is((select j - 'guest' from first), '{"status": "in", "payment": null, "here": 1, "guests": 7}', 'a good ticket: in, one of seven, the hosts not counted');
 select is((select j -> 'guest' from first), (select jsonb_build_object('name', 'Person13 Example', 'picture', v.picture_path) from private.verification_tries v where v.user_id = pg_temp.uid(13)), 'with the full name and the picture');
 select is((select to_jsonb(a) - 'created_at' from public.event_attendance a), jsonb_build_object('event_id', pg_temp.id('e', 1), 'user_id', pg_temp.uid(13), 'how', 'scan',
   'set_by', pg_temp.uid(4), 'try_id', pg_temp.id('7', 1)) || coalesce((select jsonb_build_object('visit_id', null) from pg_attribute where attrelid = 'public.event_attendance'::regclass and attname = 'visit_id'), '{}'),
   'one row says who, how and by whom');
-select is((select count(*) from public.visits) + (select count(*) from public.xp_ledger) + (select count(*) from public.punch_ledger) + (select count(*) from public.challenge_progress), 0::bigint, 'and there is no visit, no XP, no punch and no challenge');
+select is((select count(*) from public.visits) + (select count(*) from public.xp_ledger) + (select count(*) from public.punch_ledger) + (select count(*) from public.challenge_progress), (select n from counted), 'and there is no visit, no XP, no punch and no challenge');
 
 -- An answer that got lost.
 select is(pg_temp.scan(4, pg_temp.of(13), 1)::jsonb, (select j from first), 'the same reading again gets the first answer again');
