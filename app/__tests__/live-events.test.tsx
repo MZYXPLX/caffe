@@ -355,7 +355,7 @@ describe('the café’s perk', () => {
     answers.organiser_events = () => ok([item({ perk: 'double_punch' })]);
     await show(ManageEventScreen, { communityId: ROOM, eventId: EVENT });
     expect(screen.getByTestId('manage-event')).toBeOnTheScreen();
-    expect(screen.queryByText(/double punch/i)).toBeNull();
+    expect(screen.getByText(/gives a double punch at this event\.$/)).toBeOnTheScreen();
   });
 });
 
