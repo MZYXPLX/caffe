@@ -2,15 +2,15 @@
 
 Measured on 31 Dec 2026 with the load test (`supabase/README.md`, "Load test"). Prices and limits were read the same day.
 
-**The answer.** A Friday evening with 300 phones open at once fits on the smallest server Supabase sells, and people hardly wait. The free plan does not carry it, not even the pilot. At 600 phones at once the processors of the database are full and everything becomes slow, so that is the first thing to buy.
+**The answer.** A Friday evening with 300 phones open at once fits on a database of 2 processors and 1 GB, about the smallest one of the paid plan, and people hardly wait once everybody is in. The free plan does not carry even the pilot: by our reckoning its traffic runs out first. At 600 phones at once the processors of the database are full and everything becomes slow, so more processor is the first thing to buy.
 
 | | People | Open at once | Plan | A month | What is reached first |
 |---|---|---|---|---|---|
 | Pilot | 200 | 60 | Pro with Micro | US$25 | Nothing near |
-| Launch | 1,000 | 300 | Pro with Small | US$30 | The processors, at about 500 phones at once |
+| Launch | 1,000 | 300 | Pro with Small | US$30 | The processors, somewhere between 300 and 600 phones at once |
 | Growth | 10,000 | 3,000 | Pro with 2XL, 8 processors | about US$500 | The processors, then the open lines |
 
-For the launch days, Large (two processors of our own instead of shared ones) costs about US$3.60 a day more. Changing the size stops the server for a minute or two.
+For the launch days, Large (two processors of our own instead of shared ones) costs about US$3 a day more than Small. Changing the size stops the server for up to two minutes. That Large holds 600 phones was not tried.
 
 ## What was played
 
@@ -36,12 +36,13 @@ After the first two minutes, in milliseconds at the server. The phone network co
 | Hangouts | 29 | 122 | 153 |
 | A scan at the counter | 12 | 61 | 216 |
 
-The database was busy with 0.7 of its 2 processors. While all 300 opened within 45 seconds both were full: half still had the map in 0.1 seconds, 1 in 20 waited 5 seconds, the slowest 10. On an evening with no hangouts on, 300 people opening within a minute wait 0.05 seconds, the slowest 0.1.
+The database was busy with 0.7 of its 2 processors. While all 300 opened within 45 seconds both were full: half still had the map in 0.1 seconds, 1 in 20 waited 5 seconds, the slowest 10. Without the Friday on top, 300 people opening within a minute wait 0.05 seconds, the slowest 0.1.
 
 ## What broke first
 
-- **600 phones on 2 processors:** both full from the first to the last minute. Typical waits of 3 to 8 seconds, and 9 in 100 requests failed because they had waited 10 seconds for their turn. With more processors (the four of the test machine, shared with the 600 callers) the same evening recovers after the opening: the map in 0.2 seconds, 1 in 20 waits 2.3.
+- **600 phones on 2 processors:** both full from the first to the last minute. The map typically took 7.5 seconds, a café 3.4, and 9 in 100 requests failed because they had waited 10 seconds for their turn. With more processors (the four of the test machine, shared with the 600 callers) the same evening recovers after the opening: the map in 0.2 seconds, 1 in 20 waits 2.3.
 - **1,200 phones:** half of the requests failed.
+- **Live lines were closed** too: 76 at 600 phones, more than 1,000 at 1,200, none at 300. Why is not known.
 - Nothing else was near its end: memory, disk, connections (32 of 60), Realtime, storage.
 - No number was wrong afterwards: punches, places, chats and visits still added up, also at 1,200.
 
@@ -69,11 +70,18 @@ Read on 31 Dec 2026: [prices](https://supabase.com/pricing), [server sizes](http
 
 ## What was repaired
 
-BEFORE_AFTER
+The same evening of 300 phones, played once on the server as it was and once as it is now, on 2 processors. The waits are those after the first two minutes.
+
+| | Before | After |
+|---|---|---|
+| Processors busy, of 2 | 2.0, the whole time | 0.7 |
+| The map, typical and 1 in 20 | 12.4 and 17.7 seconds | 0.07 and 0.17 seconds |
+| A scan at the counter, typical and 1 in 20 | 4.7 and 11.1 seconds | 0.01 and 0.06 seconds |
+| Requests that failed | 5,637 of 27,120 | 5 of 34,127 |
 
 - **Who looks is asked once.** The hangouts asked nine times for each hangout who the person is.
 - **Visits are counted by the day** (`private.cafe_day_visits`). Every map that opened counted a month of visits again.
-- **The app does not ask for challenges** while they are hidden: three requests fewer when the app opens, and a café page asks two things instead of six.
+- **The app does not ask for challenges** while they are hidden: two requests fewer when the app opens, and a café page that is opened first asks two things instead of six.
 - 18,026 answers of 101 people, with blocks, bans, private pages and women-only hangouts among them, were compared before and after: all the same.
 
 ## What grows for ever
