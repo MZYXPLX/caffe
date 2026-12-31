@@ -2,7 +2,7 @@
 
 Measured on 31 Dec 2026 with the load test (`supabase/README.md`, "Load test"). Prices and limits were read the same day.
 
-**The answer.** A Friday evening with 300 phones open at once fits on a database of 2 processors and 1 GB, about the smallest one of the paid plan, and people hardly wait once everybody is in. The free plan does not carry even the pilot: by our reckoning its traffic runs out first. At 600 phones at once the processors of the database are full and everything becomes slow, so more processor is the first thing to buy.
+**The answer.** A Friday evening with 300 phones open at once fits on a database of 2 processors and 1 GB, about the smallest one of the paid plan, and people hardly wait once everybody is in. The free plan does not carry even the pilot: by our reckoning its traffic runs out first, and on a busy evening it throws chat signals away. At 600 phones at once the processors of the database are full and everything becomes slow, so more processor is the first thing to buy.
 
 | | People | Open at once | Plan | A month | What is reached first |
 |---|---|---|---|---|---|
@@ -35,15 +35,17 @@ After the first two minutes, in milliseconds at the server. The phone network co
 | A café | 7 | 18 | 74 |
 | Hangouts | 29 | 122 | 153 |
 | A scan at the counter | 12 | 61 | 216 |
+| A chat message reaches the others (limit of Pro) | 11 | 24 | 110 |
 
-The database was busy with 0.7 of its 2 processors. While all 300 opened within 45 seconds both were full: half still had the map in 0.1 seconds, 1 in 20 waited 5 seconds, the slowest 10. Without the Friday on top, 300 people opening within a minute wait 0.05 seconds, the slowest 0.1.
+The database was busy with 0.7 of its 2 processors. While all 300 opened within 45 seconds both were nearly full: half still had the map in 0.1 seconds, 1 in 20 waited 5 seconds, the slowest 10. Without the Friday on top, 300 people opening within a minute wait 0.05 seconds, the slowest 0.1.
 
 ## What broke first
 
 - **600 phones on 2 processors:** both full from the first to the last minute. The map typically took 7.5 seconds, a café 3.4, and 9 in 100 requests failed because they had waited 10 seconds for their turn. With more processors (the four of the test machine, shared with the 600 callers) the same evening recovers after the opening: the map in 0.2 seconds, 1 in 20 waits 2.3.
 - **1,200 phones:** half of the requests failed.
-- **Live lines were closed** too: 76 at 600 phones, more than 1,000 at 1,200, none at 300. Why is not known.
-- Nothing else was near its end: memory, disk, connections (32 of 60), Realtime, storage.
+- **Live messages, with the limit of the free plan** (100 a second): the chats of this Friday write 70 signals a second and up to 182, and Realtime threw away what was over. More than a third of the chat messages then came only with the next one, 24 seconds later or more. With the limit of Pro (2,500 a second) none of 2,800 came late.
+- **Live lines were closed** at 600 phones (76) and at 1,200 (more than 1,000), none at 300. Supabase closes lines when a project is over its messages a second, so this is probably the same limit. Not tried again with the limit of Pro.
+- Nothing else was near its end: memory, disk, connections (32 of 60), storage.
 - No number was wrong afterwards: punches, places, chats and visits still added up, also at 1,200.
 
 ## What the plans allow
@@ -64,7 +66,7 @@ Expo sends up to 600 pushes a second and asks nothing for it; the Friday made 5 
 
 **The use of 1,000 people is reckoned, not measured:** each opens the app 25 times a month, sees 8 pictures of about 220 KB each time, is scanned 6 times and writes 60 messages. One message in a group of five became 18 live messages in the test, with typing and reading. The lower number for traffic is with answers packed small on the way, the higher one without: whether Supabase packs them was not checked.
 
-**10,000 people:** ten times the Friday is about 7 processors, so 2XL (US$410). With it come three packages of open lines (US$30), 220 to 380 GB of traffic over the 250 (US$20 to 34) and about 6 million live messages (US$18). If the real evenings are half as busy as the one played, XL does it and the sum is about US$300.
+**10,000 people:** ten times the Friday is about 7 processors, so 2XL (US$410). With it come three packages of open lines (US$30), 220 to 380 GB of traffic over the 250 (US$20 to 34) and about 6 million live messages (US$18). Live messages would come to about 1,200 a second on average, with peaks near the 2,500 that Pro allows: Supabase raises that limit when asked. If the real evenings are half as busy as the one played, XL does it and the sum is about US$300.
 
 Read on 31 Dec 2026: [prices](https://supabase.com/pricing), [server sizes](https://supabase.com/docs/guides/platform/compute-and-disk), [Realtime limits](https://supabase.com/docs/guides/realtime/limits) and [prices](https://supabase.com/docs/guides/realtime/pricing), [traffic](https://supabase.com/docs/guides/platform/manage-your-usage/egress), [edge functions](https://supabase.com/docs/guides/functions/pricing), [Expo](https://docs.expo.dev/push-notifications/sending-notifications/). `docs/PRODUCTION.md` has the same plan for the pilot.
 
@@ -104,6 +106,7 @@ Check-ins and notices go after 30 days, sent pushes and live messages after 3, v
 
 ## What would help next, in this order
 
-1. **A small copy of each profile picture.** Rows and the map load the full 1,080 pixels for a circle of 40. Nearly all of the traffic is that.
-2. **The events of the Communities tab** (`community_events`, `communities_meet_at`): a sixth of the work of the evening, read each time the app opens. Left alone here, because piece 5b is changing them.
-3. **Links to pictures** hold for one minute and are asked for again each minute: a tenth of the work. Five minutes would do, if a picture that is taken away may stay visible that long.
+1. **An open chat that reads itself again now and then.** The app reads a chat when a signal comes or the line comes back. A signal that is lost leaves a message unseen until the next one. Reading every 30 seconds while the chat is open would close that hole.
+2. **A small copy of each profile picture.** Rows and the map load the full 1,080 pixels for a circle of 40. Nearly all of the traffic is that.
+3. **The events of the Communities tab** (`community_events`, `communities_meet_at`): a sixth of the work of the evening, read each time the app opens. Left alone here, because piece 5b is changing them.
+4. **Links to pictures** hold for one minute and are asked for again each minute: a tenth of the work. Five minutes would do, if a picture that is taken away may stay visible that long.
