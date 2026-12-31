@@ -61,7 +61,7 @@ appId: app.thecommotion.staging
     element: {id: later-this-week}
 - assertNotVisible: '.*, [0-9]+.(am|pm).*'
 - scrollUntilVisible:
-    element: 'Next: today'
+    element: '(.*, )?Next: today'
 - assertNotVisible: '.*, [0-9]+.(am|pm).*'
 - scrollUntilVisible:
     element: {id: top-event}

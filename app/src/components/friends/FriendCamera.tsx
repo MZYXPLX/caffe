@@ -27,7 +27,8 @@ import type { SimulatedFriendCode } from '../../data';
 import { getAppEnv } from '../../lib/appEnv';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { AskSheet } from '../communities/parts';
-import { Middle, PeopleTop } from '../people/parts';
+import { useFootLine } from '../FootLine';
+import { Middle, PeopleTop, useLowScreen } from '../people/parts';
 import { Body, Button, Icon, Text } from '../ui';
 import { ON_PAPER } from './Print';
 
@@ -52,7 +53,9 @@ export function FriendCamera({
   codes?: () => Promise<SimulatedFriendCode[]>;
 }) {
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
+  const low = useLowScreen();
+  const { measure, line } = useFootLine();
   const gutter = screenGutter(width);
   const [torch, setTorch] = useState(false);
   const [permission, requestPermission, getPermission] = useCameraPermissions();
@@ -88,7 +91,7 @@ export function FriendCamera({
     middle = <ActivityIndicator color={colors.text} accessibilityLabel="Starting the camera" />;
   } else if (granted) {
     middle = (
-      <Middle icon={CameraOff} title="The camera could not start">
+      <Middle wordsFirst icon={CameraOff} title="The camera could not start">
         Close other apps that use the camera, then try again.
       </Middle>
     );
@@ -97,7 +100,7 @@ export function FriendCamera({
     );
   } else if (canAsk) {
     middle = (
-      <Middle icon={CameraOff} title="Commotion needs the camera to scan">
+      <Middle wordsFirst icon={CameraOff} title="Commotion needs the camera to scan">
         {WHY}
       </Middle>
     );
@@ -113,7 +116,7 @@ export function FriendCamera({
     );
   } else {
     middle = (
-      <Middle icon={CameraOff} title="The camera is off for Commotion">
+      <Middle wordsFirst icon={CameraOff} title="The camera is off for Commotion">
         {OFF}
       </Middle>
     );
@@ -131,7 +134,7 @@ export function FriendCamera({
     getAppEnv() !== 'prod' && codes ? <Simulated codes={codes} onPick={handle} /> : null;
   if (running) {
     // As wide as the board's, and smaller on a short phone, so that all of the frame shows.
-    const frame = height < 720 ? 232 : 296;
+    const frame = low ? 232 : 296;
     const shade = { paddingHorizontal: gutter, backgroundColor: colors.scrim };
     return (
       <View style={styles.screen} testID="friend-scan">
@@ -204,7 +207,10 @@ export function FriendCamera({
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]} testID="friend-scan-off">
       <PeopleTop close onBack={onBack} />
-      <ScrollView contentContainerStyle={[styles.middle, { paddingHorizontal: gutter }]}>
+      <ScrollView
+        {...measure}
+        contentContainerStyle={[styles.middle, { paddingHorizontal: gutter }]}
+      >
         {middle}
       </ScrollView>
       <View
@@ -213,6 +219,7 @@ export function FriendCamera({
           { paddingHorizontal: gutter, paddingBottom: insets.bottom + space[4] },
         ]}
       >
+        {line}
         {action}
         <Button
           variant="secondary"

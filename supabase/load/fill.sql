@@ -301,10 +301,7 @@ select k.user_id, gen_random_uuid(), c.id, k.at, k.at + interval '2 hours', k.at
                        now() - interval '3 hours' - random() * interval '31 days' as at, random() as stay from generate_series(1, :check_ins) n) x) k
   join public.cafes c on c.id = load.id('cafe', k.cafe);
 insert into private.cafe_month_check_ins (cafe_id, month, check_ins)
-select x.cafe_id, x.month, count(*) from (
-  select v.cafe_id, date_trunc('month', v.day)::date as month from load.counted v
-  union all
-  select k.cafe_id, date_trunc('month', k.created_at at time zone 'Asia/Karachi')::date from private.check_ins k where k.counted) x group by 1, 2;
+select v.cafe_id, date_trunc('month', v.day)::date, count(*) from load.counted v group by 1, 2;
 insert into private.cafe_day_visits (cafe_id, day, scanned, visits)
 select x.cafe_id, private.lahore_date(x.created_at), x.scanned, count(*) from (
   select v.cafe_id, v.created_at, true as scanned from public.visits v where v.drinks > 0 and v.undone_at is null

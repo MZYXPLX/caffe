@@ -283,6 +283,7 @@ function PileCard({
       testID={`pile-card-${frame.key}`}
     >
       <Polaroid
+        turned
         width={width}
         dark={frame.photo === null}
         paper={<Animated.View style={[StyleSheet.absoluteFill, styles.shade, shade]} />}

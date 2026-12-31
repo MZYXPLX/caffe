@@ -6,11 +6,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSpaceAbove } from './SampleDataFrame';
 
+type AboveKeyboardProps = ViewProps & {
+  inModal?: boolean;
+  /** A page over the tab bar: it ends there, so it has no room for the home bar to give back. */
+  inTab?: boolean;
+};
+
 /**
  * A View that ends above an iPhone's keyboard, and a plain View elsewhere. What stands at its bottom
  * keeps clear of the home bar by itself, which the keyboard covers, so that much is not added again.
+ * It must be on the screen before the keyboard opens: it hears only when the keyboard moves.
  */
-export function AboveKeyboard({ inModal = false, ...rest }: ViewProps & { inModal?: boolean }) {
+export function AboveKeyboard({ inModal = false, inTab = false, ...rest }: AboveKeyboardProps) {
   const { bottom } = useSafeAreaInsets();
   const above = useSpaceAbove();
   if (Platform.OS !== 'ios') return <View {...rest} />;
@@ -19,7 +26,7 @@ export function AboveKeyboard({ inModal = false, ...rest }: ViewProps & { inModa
       {...rest}
       behavior="padding"
       // A Modal starts at the top of the phone, a screen under the "Sample data" band.
-      keyboardVerticalOffset={(inModal ? 0 : above) - bottom}
+      keyboardVerticalOffset={(inModal ? 0 : above) - (inTab ? 0 : bottom)}
     />
   );
 }

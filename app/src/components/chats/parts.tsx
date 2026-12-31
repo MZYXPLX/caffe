@@ -45,9 +45,9 @@ export function GroupCircle({ people }: { people: readonly FaceOf[] }) {
     >
       {first && second ? (
         <>
-          <PersonCircle person={first} size={PAIR} />
+          <PersonCircle person={first} size={PAIR} piled />
           <View style={styles.second}>
-            <PersonCircle person={second} size={PAIR} />
+            <PersonCircle person={second} size={PAIR} piled />
           </View>
         </>
       ) : first ? (

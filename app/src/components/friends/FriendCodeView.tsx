@@ -2,8 +2,8 @@
 // nobody holds it up at the counter: a photo print with your picture and name under it, a white timer,
 // never a pink one, and a line that says what it is not.
 import { ScanLine } from 'lucide-react-native';
-import { useContext, useEffect, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { cancelAnimation, useSharedValue } from 'react-native-reanimated';
 
 import type { PersonPage } from '../../data';
@@ -13,7 +13,7 @@ import { OnScreen } from '../../lib/onScreen';
 import { colors, space } from '../../theme';
 import { ChangingCode } from '../checkIn/PassCode';
 import { FriendCodeOutline } from '../outlines/friends';
-import { firstNameOf, PeopleScreen } from '../people/parts';
+import { firstNameOf, PeopleScreen, useLowScreen, useTightScreen } from '../people/parts';
 import { ReadFailed } from '../states';
 import { Button, CodeTimer, Heading, PressableScale, QrCode, Text } from '../ui';
 import { FriendsNow } from './FriendsNow';
@@ -21,17 +21,31 @@ import { BackTo, ownFace, PersonCircle } from './parts';
 import { ON_PAPER, Print } from './Print';
 import { SHOWN_MS, useFriendCode, useJustAdded } from './useFriendCode';
 
-export const CodeWords = () => (
-  <View style={styles.words}>
-    <Heading level="cafeName">Let a friend scan this</Heading>
+/**
+ * What the code is for, over it. On a low phone with large text the second part goes under the code:
+ * all of the code has to show at once, or no camera reads it.
+ */
+export function CodeWords({ children }: { children: ReactNode }) {
+  const tight = useTightScreen();
+  const what = (
     <Text variant="small">
       You become friends at once. No app yet? The code shows where to get it.
     </Text>
-  </View>
-);
+  );
+  return (
+    <>
+      <View style={styles.words}>
+        <Heading level="cafeName">Let a friend scan this</Heading>
+        {tight ? null : what}
+      </View>
+      {children}
+      {tight ? what : null}
+    </>
+  );
+}
 
-/** As wide as the board's, and smaller on a short phone, so that all of the code shows at once. */
-export const usePrintWidth = (): number => (useWindowDimensions().height < 720 ? 248 : 298);
+/** As wide as the board's, and smaller on a low phone, so that all of the code shows at once. */
+export const usePrintWidth = (): number => (useLowScreen() ? 248 : 298);
 const NOT_THE_PASS = 'Not for the counter. The barista scans your card, not this.';
 
 export function FriendCodeView({
@@ -50,6 +64,7 @@ export function FriendCodeView({
   startExpired?: boolean;
 }) {
   const width = usePrintWidth();
+  const tight = useTightScreen();
   const code = useFriendCode(startExpired);
   const { shown, expired } = code;
   const added = useJustAdded();
@@ -94,45 +109,46 @@ export function FriendCodeView({
         <ReadFailed needs="A friend code needs" plain code={false} onRetry={code.renew} />
       ) : (
         <>
-          <CodeWords />
-          {shown && link ? (
-            <View style={[styles.stage, { width }]}>
-              <View>
-                <Print turn="5deg" style={styles.under} />
-                <Print turn="-2deg" style={[styles.print, styles.white]}>
-                  {expired ? (
-                    <RunOut value={link} size={size} onRenew={code.renew} />
-                  ) : (
-                    <ChangingCode
-                      codeFor={(turn) => shown.links[turn] ?? link}
-                      window={shown.turn}
-                      size={size}
-                      name="friend"
-                      label="Your friend code"
-                    />
-                  )}
-                  <View style={styles.me} testID={open ? 'friend-code-me' : undefined}>
-                    {open ? (
-                      <>
-                        <PersonCircle person={ownFace(open)} size={48} />
-                        <Text
-                          variant="code"
-                          color="bg"
-                          maxFontSizeMultiplier={ON_PAPER}
-                          style={styles.name}
-                        >
-                          {firstNameOf(open.name)}
-                        </Text>
-                      </>
-                    ) : null}
-                  </View>
-                </Print>
+          <CodeWords>
+            {shown && link ? (
+              <View style={[styles.stage, tight ? styles.stageTight : null, { width }]}>
+                <View>
+                  <Print turn="5deg" place={styles.under} />
+                  <Print turn="-2deg" style={[styles.print, styles.white]}>
+                    {expired ? (
+                      <RunOut value={link} size={size} onRenew={code.renew} />
+                    ) : (
+                      <ChangingCode
+                        codeFor={(turn) => shown.links[turn] ?? link}
+                        window={shown.turn}
+                        size={size}
+                        name="friend"
+                        label="Your friend code"
+                      />
+                    )}
+                    <View style={styles.me} testID={open ? 'friend-code-me' : undefined}>
+                      {open ? (
+                        <>
+                          <PersonCircle person={ownFace(open)} size={48} />
+                          <Text
+                            variant="code"
+                            color="bg"
+                            maxFontSizeMultiplier={ON_PAPER}
+                            style={styles.name}
+                          >
+                            {firstNameOf(open.name)}
+                          </Text>
+                        </>
+                      ) : null}
+                    </View>
+                  </Print>
+                </View>
+                <Timer key={shown.nextAt} code={code} />
               </View>
-              <Timer key={shown.nextAt} code={code} />
-            </View>
-          ) : (
-            <FriendCodeOutline />
-          )}
+            ) : (
+              <FriendCodeOutline />
+            )}
+          </CodeWords>
           {code.failed ? (
             <Text
               variant="small"
@@ -229,6 +245,7 @@ export const styles = StyleSheet.create({
   words: { gap: 6 },
   centred: { textAlign: 'center' },
   stage: { alignSelf: 'center', paddingTop: 28, paddingBottom: space[3], gap: 34 },
+  stageTight: { paddingTop: space[2] },
   print: { padding: EDGE },
   // As white as the code itself, so that a camera reads it to its edge.
   white: { backgroundColor: colors.qrLight },
