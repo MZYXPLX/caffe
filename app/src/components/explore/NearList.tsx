@@ -26,6 +26,7 @@ import type { NearEvent, NearHangout, NearLine } from '../../data';
 import { haptics } from '../../lib/haptics';
 import { FRONT_HIGHEST_LARGE, FRONT_OVER_SHEET } from '../../lib/map/scroll';
 import { fadeTo, springConfig, stretch } from '../../lib/motion';
+import { useShortPhone } from '../../lib/useShortPhone';
 import {
   nearEventAt,
   nearHangoutAt,
@@ -146,6 +147,10 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
   const isWhole = stop === 'whole' && travel > 0;
   // Then its rows scroll, and it moves from its head alone, so that the two drags never fight.
   const scrolls = isWhole && natural > most.whole;
+  // Where there is this little room the rows can end right where the foot begins: a line over it then says
+  // that they go on under it.
+  const short = useShortPhone();
+  const goesOn = (short || large) && (isWhole ? scrolls : travel > 0);
 
   /** 0 at its peek, less than that further up, and more on its way out. */
   const y = useSharedValue(reduceMotion ? 0 : away);
@@ -380,7 +385,12 @@ export const NearList = forwardRef<NearListHandle, NearListProps>(function NearL
               {plan ? footStays ? null : plan : <View style={styles.end} />}
             </ScrollView>
             {plan && footStays ? (
-              <Animated.View style={[styles.stays, still]}>{plan}</Animated.View>
+              <Animated.View
+                style={[styles.stays, goesOn ? styles.line : null, still]}
+                testID="near-list-foot"
+              >
+                {plan}
+              </Animated.View>
             ) : null}
           </Animated.View>
         </GestureDetector>
@@ -641,9 +651,14 @@ const styles = StyleSheet.create({
   },
   stays: {
     position: 'absolute',
-    left: space[5],
-    right: space[5],
+    left: 0,
+    right: 0,
     bottom: 0,
+    paddingHorizontal: space[5],
+  },
+  line: {
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
   },
   end: {
     height: space[4],
