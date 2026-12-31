@@ -1,6 +1,7 @@
 -- Somebody is recorded at the door of an event that is on (docs/contracts/door.md): nobody but its hosts can tell, from any
--- answer. Every function and every table that the app's roles may use is asked before and after, as everybody the person may
--- know, as in 222. The world is that of the store review. Names are invented.
+-- answer. The team reads how many came, on its page of events, to see misuse. Every function and every table that the app's
+-- roles may use is asked before and after, as everybody the person may know, as in 222. The world is that of the store
+-- review. Names are invented.
 begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
@@ -36,7 +37,8 @@ select pg_temp.act_as((select id from host));
 select is((select public.scan_ticket(ev.id, code.c, gen_random_uuid()) ->> 'status' from ev, code), 'in', 'the host scans her ticket');
 select pg_temp.act_as(null);
 select pg_temp.look('in');
-select is((select string_agg(distinct c.who, ', ') from pg_temp.changes('before', 'in') c where c.who not in (select h.who from hosts h)), null, 'nobody but the hosts can tell');
+select is((select string_agg(distinct c.who, ', ') from pg_temp.changes('before', 'in') c where c.who not in (select h.who from hosts h)
+             and not (c.who = 'the team' and c.name in ('team_event', 'team_events'))), null, 'nobody but the hosts can tell');
 select ok(exists (select 1 from pg_temp.changes('before', 'in') c join hosts h using (who) where c.name = 'event_door_count'), 'who can');
 select is(pg_temp.as_her(format('select public.ticket_state(%L) ->> ''in''', ev.id)), 'true', 'and she herself') from ev;
 
@@ -47,7 +49,8 @@ select is((select public.mark_guest(ev.id, (p ->> 'key')::uuid, true) ->> 'how' 
             where p ->> 'name' = (select u.display_name from public.users u where u.id = pg_temp.her())), 'hand', 'the host marks her by hand');
 select pg_temp.act_as(null);
 select pg_temp.look('marked');
-select is((select string_agg(distinct c.who || ' ' || c.name, ', ') from pg_temp.changes('before', 'marked') c where c.who not in (select h.who from hosts h)), null, 'nobody but the hosts can tell that either');
+select is((select string_agg(distinct c.who || ' ' || c.name, ', ') from pg_temp.changes('before', 'marked') c where c.who not in (select h.who from hosts h)
+             and not (c.who = 'the team' and c.name in ('team_event', 'team_events'))), null, 'nobody but the hosts can tell that either');
 
 select * from finish();
 rollback;

@@ -39,11 +39,11 @@ select is(pg_temp.scan(4, (select code from c where n = 13), 13)::jsonb -> 'paym
 select is(pg_temp.scan(4, (select code from c where n = 14), 14)::jsonb - array['guest', 'here', 'guests'], jsonb_build_object('status', 'in', 'payment', jsonb_build_object('id', pg_temp.pay(14))), 'one without an answer: in, and the host can look at the proof');
 select is(pg_temp.answer(4, 14, false), 'not_received going', '"Not received" after the scan is only written down');
 select is(pg_temp.scan(4, (select code from c where n = 14), 14)::jsonb -> 'payment' ->> 'id', pg_temp.pay(14)::text, 'and stays to be settled with them');
--- Not received before the scan: the place is held again, and the code from before is worth nothing.
-select is(pg_temp.answer(4, 15, false), 'again held', '"Not received" before the scan');
-select is(pg_temp.scan(4, (select code from c where n = 15), 15), '{"status": "out_of_date"}', 'the ticket they still show is out of date');
+-- Before the scan it is the same once the door is open: nobody can tell from it who is in (test 300).
+select is(pg_temp.answer(4, 15, false), 'not_received going', '"Not received" before the scan is only written down too');
+select is(pg_temp.scan(4, (select code from c where n = 15), 15)::jsonb -> 'payment' ->> 'id', pg_temp.pay(15)::text, 'the ticket works, and the host settles it with them');
 select is(pg_temp.answer(4, 15, true), 'received going', 'found after all');
-select is(pg_temp.status(pg_temp.scan(4, (select code from c where n = 15), 16)), 'in Person15 Example 3 of 3', 'it works');
+select is(pg_temp.status(pg_temp.scan(4, (select code from c where n = 15), 16)), 'used 3 of 3', 'and they are in');
 
 -- A place that was given up is not given back at the door: it would have to be paid.
 select is(pg_temp.go(16), 'held', 'the fourth');
@@ -61,8 +61,8 @@ select is(pg_temp.scan(4, pg_temp.code(17), 18)::jsonb -> 'payment' ->> 'id', pg
 select is(pg_temp.as_person(7, format('select public.walk_in(%L) ->> ''status''', pg_temp.id('e', 1))) || ' ' || pg_temp.send(7), 'held sent', 'somebody the host blocked walks in and pays');
 select is(pg_temp.scan(4, pg_temp.code(7), 19)::jsonb, '{"status": "in", "guest": null, "payment": null, "here": 5, "guests": 5}', 'the host reads "Guest with a ticket", and nothing of a payment');
 select is((select string_agg(coalesce(p #>> '{person,name}', 'gone') || ' ' || (p ->> 'checked_in'), ', ' order by p #>> '{person,name}')
-             from jsonb_array_elements(pg_temp.as_person(4, format('select public.event_payments(%L)', pg_temp.id('e', 1)))::jsonb -> 'payments') p where (p #>> '{person,id}')::uuid in (pg_temp.uid(7), pg_temp.uid(17))),
-  'Person07 false, Person17 true', 'the list of payments does not say of them that they are here');
+             from jsonb_array_elements(pg_temp.as_person(4, format('select public.event_payments(%L)', pg_temp.id('e', 1)))::jsonb -> 'payments') p where p ->> 'id' in (pg_temp.pay(7)::text, pg_temp.pay(17)::text)),
+  'Guest with a ticket false, Person17 true', 'the list of payments does not say who they are, or that they are here');
 
 select * from finish();
 rollback;
