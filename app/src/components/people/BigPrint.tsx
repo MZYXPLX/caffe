@@ -65,6 +65,8 @@ const UNDER_FRAME = 1;
 export const UNDER_THE_PRINT = 30;
 /** The photo on a low phone, where the name has to show over what stays at the bottom. */
 const LEAST_PHOTO = 120;
+/** So much of its width shows a head down to the chin. Large text grows only as far as the photo keeps it. */
+const HEAD = 0.62;
 /** Between the name and what stays at the bottom there, at least. */
 const CLEAR = space[2];
 /** How far the tail of a letter such as q comes under its line, in shares of the size. */
@@ -123,7 +125,7 @@ export function fitBigPrint(name: string | null, tick: boolean, around: Around) 
     widestOf(last) * size + mark <= written &&
     // Only large text takes more lines than the name has as drawn.
     (large || lines(size) <= lines(usual.fontSize)) &&
-    photoOver(size) >= LEAST_PHOTO;
+    photoOver(size) >= print.inside * HEAD;
   let size = Math.floor(usual.fontSize * Math.min(scale, NAME_MOST));
   while (size > usual.fontSize && !fits(size)) size -= 1;
 

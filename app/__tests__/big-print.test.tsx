@@ -93,11 +93,13 @@ describe('the measures of the big polaroid', () => {
     const usual = fitBigPrint('Omar Farooq', true, { ...low, height: 1200 });
     const short = fitBigPrint('Omar Farooq', true, low);
     expect(short.photo).toBeLessThan(usual.photo);
-    expect(short.name).toEqual(usual.name);
-    const three = fitBigPrint('Syeda Fatima Chaudhry', true, low);
-    expect(three.photo).toBeGreaterThanOrEqual(120);
-    expect(three.photo).toBeLessThan(135);
-    expect(three.name.fontSize).toBeGreaterThan(36);
+    // The photo keeps the head in it, and the name stays larger than at the usual text size.
+    for (const name of ['Omar Farooq', 'Syeda Fatima Chaudhry']) {
+      const short = fitBigPrint(name, true, low);
+      expect(short.photo).toBeGreaterThanOrEqual(0.62 * short.inside);
+      expect(short.photo).toBeLessThan(0.62 * short.inside + 12);
+      expect(short.name.fontSize).toBeGreaterThan(44);
+    }
   });
 });
 
@@ -109,7 +111,7 @@ describe('the name with larger text', () => {
     const foot = low.top + 60 + edge + photo + over + 2 * name.lineHeight;
     // The q of Lora comes 0.08 of its size under its line.
     expect(foot + name.fontSize * 0.08).toBeLessThanOrEqual(low.height - low.bottom - 8);
-    expect(photo).toBeGreaterThanOrEqual(120);
+    expect(photo).toBeGreaterThanOrEqual(0.62 * 300);
   });
 
   const around = { width: 390, height: 844, scale: 1, top: 24, bottom: 24 };
