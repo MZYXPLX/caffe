@@ -140,7 +140,7 @@ describe('opened over the app once', () => {
   });
 
   test('the share sheet and a web page, which say they are open before they are', async () => {
-    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
     await openShare({ message: 'One' });
     await openShare({ message: 'One' });
     expect(share).toHaveBeenCalledTimes(1);

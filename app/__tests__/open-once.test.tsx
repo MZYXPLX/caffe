@@ -100,6 +100,15 @@ describe('a second tap while the page is opening', () => {
     expect(open()).toEqual(['notifications', 'person/[id]/index ali']);
   });
 
+  test('also for the bell and the notifications, which ask with navigate', async () => {
+    await start();
+    const bell = () => router.navigate('/notifications' as Href);
+    await together(bell, bell);
+    const row = () => router.navigate('/person/ali' as Href);
+    await together(row, row);
+    expect(open()).toEqual(['index', 'notifications', 'person/[id]/index ali']);
+  });
+
   test('for a page of a stack inside a tab, and inside the organiser pages', async () => {
     await start('/communities');
     await together(
