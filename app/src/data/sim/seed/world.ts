@@ -1,13 +1,6 @@
 // The world at its start: accounts, Ayesha's cards, the season's field, Hira at the counter.
 import { lahore, lahoreMoment } from '../../../lib/lahore';
-import {
-  AYESHA,
-  HINA,
-  HIRA,
-  HIRA_ADDED_MINUTES_AGO,
-  PAST_VISITS,
-  PEOPLE,
-} from '../../invented';
+import { AYESHA, HINA, HIRA, HIRA_ADDED_MINUTES_AGO, PAST_VISITS, PEOPLE } from '../../invented';
 import { registerDevice, signInAs } from '../rules/auth';
 import { startCounter } from '../rules/counter';
 import {

@@ -1,7 +1,7 @@
 // What the preview page's controls and the simulated sign-in do to the world (D63). Each changes
 // the world through the store, so every screen reading the parts it changes reads again.
 import { lahore, lahoreMoment } from '../../lib/lahore';
-import { CITY_CAFES, counterStaffAt, STAFF } from '../invented';
+import { CITY_CAFES, STAFF } from '../invented';
 import { worldNow } from './counter';
 import type { Provider } from '../../lib/signInProblem';
 import { cafeById } from './read';

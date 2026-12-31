@@ -1,7 +1,7 @@
 // What the staff screens (canvas 12 to 15, 21 to 24) work out and say. All pure, so it is tested.
 // The server decides everything; these previews only describe what it will do or did.
 import { dayMonth } from './dates';
-import { lahore } from './lahore';
+import { lahore, lahoreMidnight } from './lahore';
 import type {
   Added,
   CardReward,
@@ -239,7 +239,7 @@ export function redeemProblem(
 /** "on 3 Sep", and "today at 5:14 pm" when it was just now. */
 function usedOn(iso: string, now = new Date()): string {
   const at = new Date(iso);
-  return at.toDateString() === now.toDateString()
+  return lahoreMidnight(at) === lahoreMidnight(now)
     ? `today at ${formatTime(at.getTime())}`
     : `on ${formatDay(iso, now)}`;
 }
