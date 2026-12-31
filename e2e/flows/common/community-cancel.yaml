@@ -7,5 +7,5 @@ appId: app.thecommotion.staging
     timeout: 15000
 - assertNotVisible: "You're going"
 - scrollUntilVisible:
-    element: '5 of 12 going · open to all'
+    element: '4 of 12 going · open to all'
     direction: UP

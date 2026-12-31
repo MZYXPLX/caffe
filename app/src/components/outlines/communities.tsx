@@ -70,21 +70,25 @@ export function CommunityOutline() {
     <Outline name="the community" fill>
       <Page>
         <View style={[page.body, pad]}>
-          <View style={[page.head, page.headGap]}>
-            <Mark size="page" />
-            <Line variant="headline" width="78%" large={2} />
-            <Line variant="small" width="52%" />
-          </View>
-          <Line lines={3} large={5} />
-          <View style={page.actions}>
-            <View style={large ? page.stack : page.pair}>
-              <ButtonPlace size="compact" words={36} style={half} />
-              <ButtonPlace kind="secondary" size="compact" words={50} style={half} />
+          <View style={page.intro}>
+            <View style={[page.head, page.headGap]}>
+              <Mark size="page" />
+              <View style={page.names}>
+                <Line variant="headline" width="78%" large={2} />
+                <Line variant="small" width="52%" />
+              </View>
             </View>
-            <ButtonPlace kind="secondary" size="compact" words={128} />
-            <Line variant="small" lines={2} large={3} />
+            <Line lines={3} large={5} />
+            <View style={page.actions}>
+              <View style={large ? page.stack : page.pair}>
+                <ButtonPlace size="compact" words={36} style={half} />
+                <ButtonPlace kind="secondary" size="compact" words={50} style={half} />
+              </View>
+              <ButtonPlace kind="secondary" size="compact" words={128} />
+              <Line variant="small" lines={2} large={3} />
+            </View>
+            <Line variant="small" width="80%" large={2} />
           </View>
-          <Line variant="small" width="80%" large={2} />
           <View>
             <SectionTitle>Next event</SectionTitle>
             <View style={page.card}>

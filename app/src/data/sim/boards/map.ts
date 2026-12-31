@@ -18,7 +18,7 @@ async function events(set: EventSet) {
 }
 
 /** Every café of the city on the map, as the real one has it, and not only the ten of its board. */
-async function wholeCity() {
+export async function wholeCity() {
   await setLocation(SPOT);
   updateWorld((world) => ({ catalogue: { ...world.catalogue, wholeCity: true } }));
 }

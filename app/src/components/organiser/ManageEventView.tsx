@@ -20,7 +20,7 @@ import type { OrganiserEvent } from '../../data';
 import { clock, daysBetween } from '../../lib/dates';
 import { EVENT_TICKETS } from '../../lib/eventTickets';
 import { lahore } from '../../lib/lahore';
-import { borderWidth, colors, space, tapTarget } from '../../theme';
+import { borderWidth, circle, colors, space, tapTarget } from '../../theme';
 import { AskSheet } from '../communities/parts';
 import { timeRange } from '../communities/format';
 import { Button, Heading, Icon, PressableScale, QrCode, Text } from '../ui';
@@ -284,9 +284,12 @@ export function ManageEventView({
         {live ? (
           <>
             {on ? (
-              <Text weight="semibold" testID="manage-on">
-                {`On now, until ${clock(new Date(event.endsAt))}`}
-              </Text>
+              <View style={styles.on}>
+                <View style={styles.dot} />
+                <Text weight="semibold" style={styles.onWords} testID="manage-on">
+                  {`On now, until ${clock(new Date(event.endsAt))}`}
+                </Text>
+              </View>
             ) : null}
             <Text weight="semibold" tabular testID="manage-going">
               {`${event.going} of ${event.capacity} going`}
@@ -437,12 +440,28 @@ export function ManageEventView({
   );
 }
 
+const DOT = 10;
+
 export const styles = StyleSheet.create({
   head: {
     gap: 6,
   },
   stands: {
     gap: space[1],
+  },
+  on: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+  },
+  onWords: {
+    flexShrink: 1,
+  },
+  dot: {
+    width: DOT,
+    height: DOT,
+    borderRadius: circle(DOT),
+    backgroundColor: colors.text,
   },
   verify: {
     gap: space[3],

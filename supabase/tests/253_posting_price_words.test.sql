@@ -64,7 +64,8 @@ update public.event_rsvps set updated_at = now() - interval '2 days' where event
 alter table public.event_rsvps enable trigger user;
 select private.tell_events_soon();
 select is(split_part(pg_temp.told('event_soon'), ' + ', 1), format('8: Margin Example at Paper Lantern, %s / You have a place at Small talk.', split_part(private.when_text(now() + interval '2 hours'), ', ', 2)), 'it starts soon: no counter, no code, no ticket');
-select is(pg_temp.pushed(9, 'event_soon'), format('Margin Example, %s / You have a place at Small talk.', split_part(private.when_text(now() + interval '2 hours'), ', ', 2)), 'on a locked screen not where');
+select is(pg_temp.pushed(9, 'event_soon'), format('Margin Example at Paper Lantern, %s / You have a place at Small talk.', split_part(private.when_text(now() + interval '2 hours'), ', ', 2)),
+  'on a locked screen too, to who is on the way there (docs/contracts/pushes.md)');
 insert into read select x.title, x.body from public.notifications x;
 select pg_temp.quiet();
 select is(pg_temp.act(1, format('select jsonb_array_length(public.cancel_event(%L) -> ''cancelled'')', pg_temp.e(5))), '1', 'it is cancelled');

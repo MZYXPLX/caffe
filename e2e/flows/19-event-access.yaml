@@ -42,11 +42,13 @@ appId: app.thecommotion.staging
 # A place taken before: kept, and what it needs.
 - openLink: caffe://preview?board=A3
 - extendedWaitUntil:
-    visible: {id: locked-place}
+    visible: {id: locked-verify}
     timeout: 60000
-- assertVisible: 'You have a place.*'
+# Under the day and the area, so below the fold on a small phone.
 - scrollUntilVisible:
     element: {id: locked-cancel}
+- assertVisible: {id: locked-place}
+- assertVisible: 'You have a place.*'
 # A women-only event: its label for a woman, and nothing of it for anybody else.
 - openLink: caffe://preview?board=A8
 - extendedWaitUntil:

@@ -17,15 +17,18 @@ import { ErrorLine } from '../../ErrorLine';
 import type { SceneCafe } from '../../home/HomeScene';
 import { ReadFailed } from '../../states';
 import { PersonCircle } from '../../friends/parts';
-import { Arrive, Button, Heading, Icon, PressableScale, Text } from '../../ui';
+import { Arrive, Button, Heading, Icon, PressableScale, Text, useLargeText } from '../../ui';
 import { HANGOUT_SCENE, HangoutScene, sceneGround, type SceneBubble } from './HangoutScene';
 
 /** From where the café stands to a card under it, at the least. */
 const OVER_CARD = 110;
 /** On the board the café stands this much higher while somebody asks. */
 const ASK_HIGHER = 56;
+/** Where there is little room, as with large text, the café stands this high and the words come closer to it. */
+const HIGH = 150;
+const CLOSE = 76;
 /** However little room there is, the café is still a café. */
-const LEAST = 150;
+const LEAST = 124;
 /** What the words and the buttons take at normal text, until they are measured. */
 const USUAL = { words: 116, buttons: 144, card: 232 };
 /** Between the words and the buttons, at the least. */
@@ -77,6 +80,7 @@ export function HangoutNowView(props: HangoutNowProps) {
   const { state, cafe, tone, closed, waiting, guests, full, busy, error, putAway = false } = props;
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
+  const large = useLargeText();
   const [height, setHeight] = useState(window.height);
   const [size, setSize] = useState(USUAL);
   const measure =
@@ -95,14 +99,15 @@ export function HangoutNowView(props: HangoutNowProps) {
   const base = sceneGround(window.width);
   const scale = window.width / 390;
   const bottom = Math.max(insets.bottom + space[4], space[8]);
+  const far = HANGOUT_SCENE.words * scale;
+  /** For the café, and the way from it to the words. */
+  const room = height - bottom - size.buttons - APART - size.words;
+  const near = Math.min(far, Math.max(CLOSE * scale, room - HIGH));
   const ground = Math.max(
     LEAST,
     asking
       ? Math.min(base - ASK_HIGHER * scale, height - bottom - size.card - OVER_CARD)
-      : Math.min(
-          base,
-          height - bottom - size.buttons - APART - size.words - HANGOUT_SCENE.words * scale,
-        ),
+      : Math.min(base, room - near),
   );
 
   const you: SceneBubble = { name: null, look: 'here' };
@@ -143,7 +148,7 @@ export function HangoutNowView(props: HangoutNowProps) {
         ) : state === 'loading' ? (
           <View
             style={{
-              paddingTop: ground + HANGOUT_SCENE.words * scale,
+              paddingTop: ground + near,
               paddingHorizontal: screenGutter(window.width),
             }}
           >
@@ -152,7 +157,7 @@ export function HangoutNowView(props: HangoutNowProps) {
         ) : asking ? null : (
           <Words
             {...props}
-            top={ground + HANGOUT_SCENE.words * scale}
+            top={ground + near}
             onWords={measure('words')}
             onButtons={measure('buttons')}
             onAnswerNow={() => {
@@ -193,25 +198,30 @@ export function HangoutNowView(props: HangoutNowProps) {
                   waiting.length > 1 ? `. 1 of ${waiting.length}` : ''
                 }. Opens ${asking.name}'s page`}
                 onPress={() => props.onPerson(asking)}
-                style={styles.person}
+                style={styles.asker}
                 testID="ask-person"
               >
-                <PersonCircle person={asking} size={72} />
-                <View style={styles.about}>
-                  <Text variant="code">{asking.name}</Text>
-                  <Text>would like to join you</Text>
-                  <Text variant="small" color="textMuted">
-                    {sinceText(asking.since)}
-                  </Text>
+                <View style={styles.person}>
+                  <PersonCircle person={asking} size={72} />
+                  <View style={styles.about}>
+                    <View style={styles.nameRow}>
+                      <Text variant="code" style={styles.name}>
+                        {asking.name}
+                      </Text>
+                      <View style={styles.end}>
+                        {waiting.length > 1 ? (
+                          <Text variant="small" color="textMuted" tabular testID="ask-count">
+                            {`1 of ${waiting.length}`}
+                          </Text>
+                        ) : null}
+                        <Icon icon={ChevronRight} size="inline" />
+                      </View>
+                    </View>
+                    {large ? null : <Wish since={asking.since} />}
+                  </View>
                 </View>
-                <View style={styles.end}>
-                  {waiting.length > 1 ? (
-                    <Text variant="small" color="textMuted" tabular testID="ask-count">
-                      {`1 of ${waiting.length}`}
-                    </Text>
-                  ) : null}
-                  <Icon icon={ChevronRight} size="inline" />
-                </View>
+                {/* Beside the picture large words would be cut in two. */}
+                {large ? <Wish since={asking.since} /> : null}
               </PressableScale>
               {error ? (
                 <ErrorLine text={error} testID="ask-error" />
@@ -251,6 +261,18 @@ export function HangoutNowView(props: HangoutNowProps) {
       >
         <Icon icon={X} />
       </PressableScale>
+    </View>
+  );
+}
+
+/** What they ask, and since when they are here. */
+function Wish({ since }: { since: string }) {
+  return (
+    <View>
+      <Text>would like to join you</Text>
+      <Text variant="small" color="textMuted">
+        {sinceText(since)}
+      </Text>
     </View>
   );
 }
@@ -434,11 +456,25 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[4],
   },
+  asker: {
+    gap: space[2],
+  },
   about: {
     flex: 1,
   },
+  nameRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: space[2],
+  },
+  name: {
+    flexShrink: 1,
+  },
   end: {
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: space[1],
   },
   answers: {

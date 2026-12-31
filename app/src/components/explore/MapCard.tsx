@@ -287,9 +287,16 @@ function CafeInFocus({
             {punches !== null && cafe.slots !== null && !rewardReady(cafe) ? (
               <Cups punches={punches} slots={cafe.slots} />
             ) : null}
-            <Text variant="label" weight="semibold" color={TONE[note.tone]} tabular>
-              {note.text}
-            </Text>
+            {/* Where they are, the line that says so is the strong one (9.10, 21.29). */}
+            {at.mine && note.tone === 'white' ? (
+              <Text variant="small" color="textMuted" tabular>
+                {note.text}
+              </Text>
+            ) : (
+              <Text variant="label" weight="semibold" color={TONE[note.tone]} tabular>
+                {note.text}
+              </Text>
+            )}
           </View>
         ) : null}
         {offer && !large ? <Text variant="small">{offer}</Text> : null}

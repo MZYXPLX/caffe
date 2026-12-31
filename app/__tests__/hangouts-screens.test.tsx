@@ -32,7 +32,9 @@ import {
 } from '../src/data/sim/seed/hangouts';
 import { hangoutById, tell } from '../src/data/sim/rules/hangouts';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
+import { trackScreen } from '../src/components/states';
 import { lahoreMoment } from '../src/lib/lahore';
+import { colors } from '../src/theme';
 import { find, layOut, type Json, type Phone } from '../testing/layout';
 import { openBoard } from '../testing/world';
 
@@ -63,7 +65,7 @@ function Stub() {
 const app = {
   _layout: () => (
     <View testID="page" style={{ flex: 1 }}>
-      <Stack screenOptions={{ headerShown: false, animation: 'none' }} />
+      <Stack screenLayout={trackScreen} screenOptions={{ headerShown: false, animation: 'none' }} />
     </View>
   ),
   index: Stub,
@@ -256,9 +258,35 @@ describe('the tab', () => {
     on('hangouts-start');
   });
 
+  it('has the street behind Plan, and bg where the words run under it', async () => {
+    mockPhone = { width: 360, height: 640, scale: 2, fontScale: 1 };
+    await show('21.2 Hangouts tab, nothing open');
+    const laid = (testID: string, height: number) =>
+      fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout: { height } } });
+    await laid('hangouts', 556);
+    await laid('hangouts-none', 126);
+    await laid('hangouts-foot', 84);
+    expect(screen.getByTestId('hangouts-foot')).not.toHaveStyle({ backgroundColor: colors.bg });
+    await laid('hangouts-none', 300);
+    expect(screen.getByTestId('hangouts-foot')).toHaveStyle({ backgroundColor: colors.bg });
+  });
+
   it('does not say that there is none while it cannot know', async () => {
     await show('21.2 Hangouts tab, nothing open and no internet');
     off('hangouts-none');
+    on('offline-full');
+    // Nothing of an older answer shows, so nothing says how old it is.
+    off('saved-line');
+  });
+
+  it('says that hangouts need the internet when the last answer had none', async () => {
+    await show('21.2 Hangouts tab, nothing open');
+    on('hangouts-none');
+    await act(async () => setConnection('offline'));
+    await settle();
+    off('hangouts-none');
+    expect(screen.getByText(/^Hangouts need the internet\./)).toBeOnTheScreen();
+    off('saved-line');
   });
 
   it('asks somebody signed out to sign in, and brings them back', async () => {
@@ -344,6 +372,20 @@ describe('going', () => {
     on('hangout-place');
     // Another place is words alone: there is no point to send anybody to.
     off('hangout-route');
+  });
+
+  it('scrolls "You are going" and Leave with the page, and keeps the foot of the others', async () => {
+    const scrolls = (testID: string) => {
+      let at = screen.getByTestId(testID).parent;
+      while (at && at.type !== 'RCTScrollView') at = at.parent;
+      return at !== null;
+    };
+    await show('21.9 You are going, at a café');
+    expect(scrolls('hangout-is-going')).toBe(true);
+    expect(scrolls('hangout-leave')).toBe(true);
+    await show('21.6 Hangout page');
+    expect(scrolls('hangout-area')).toBe(true);
+    expect(scrolls('hangout-ask')).toBe(false);
   });
 
   it('is left after a question, and the place is gone', async () => {
@@ -484,6 +526,15 @@ describe('planning one', () => {
 });
 
 describe('your own', () => {
+  it('says "You started it" on the middle line of the arrow back', async () => {
+    await show('21.10 Your hangout, two people wait');
+    const mark = screen.getByTestId('hangout-yours');
+    expect(mark).toHaveTextContent('You started it');
+    expect(mark).not.toHaveStyle({ alignSelf: 'flex-start' });
+    expect(mark.parent).toContainElement(screen.getByTestId('top-back'));
+    expect(mark.parent).toHaveStyle({ alignItems: 'center' });
+  });
+
   it('answers from the page of who asked, and goes back', async () => {
     const view = await show('21.11 Requests');
     await tap(`person-${OMAR_PAGE}`);

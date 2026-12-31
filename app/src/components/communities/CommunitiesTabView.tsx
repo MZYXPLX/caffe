@@ -53,6 +53,8 @@ export type CommunitiesTabViewProps = {
   onVerify: () => void;
   /** Not verified, and the team is looking at the video. */
   checking?: boolean;
+  /** Whether the person has a punch card at this café: it is pink then, as on the map. */
+  holdsCard?: (cafeId: string) => boolean;
   /** The bell. Left out: no bell. */
   onNotifications?: () => void;
   /** Nobody is signed in: the way to sign in. */
@@ -61,6 +63,8 @@ export type CommunitiesTabViewProps = {
 
 /** The bar's title grows this far and no more, so the three icons beside it keep their room at 360. */
 const BAR_TITLE_MAX = 1.35;
+/** With large text it has the room of the icon before it (12.28). */
+const BAR_TITLE_ALONE_MAX = 1.75;
 
 export function CommunitiesTabView({
   loaded,
@@ -72,6 +76,7 @@ export function CommunitiesTabView({
   needs = null,
   onVerify,
   checking = false,
+  holdsCard,
   onNotifications,
   onSignIn,
 }: CommunitiesTabViewProps) {
@@ -79,6 +84,7 @@ export function CommunitiesTabView({
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
   const pad = { paddingHorizontal: gutter };
+  const large = useLargeText();
   const [tag, setTag] = useState<(typeof CHIPS)[number]>(ALL);
   const tab = loaded.status === 'ready' ? loaded.data : null;
   const signedOut = tab?.signedIn === false || (loaded.status === 'ready' && !tab);
@@ -119,13 +125,13 @@ export function CommunitiesTabView({
       contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
     >
       <View style={[styles.topBar, pad]}>
-        <Icon icon={Users} />
+        {large ? null : <Icon icon={Users} />}
         <Text
           variant="topBar"
           weight="regular"
           accessibilityRole="header"
           style={styles.flex}
-          maxFontSizeMultiplier={BAR_TITLE_MAX}
+          maxFontSizeMultiplier={large ? BAR_TITLE_ALONE_MAX : BAR_TITLE_MAX}
         >
           Communities
         </Text>
@@ -169,7 +175,13 @@ export function CommunitiesTabView({
         {top ? (
           // To the screen's edges, past the gutters.
           <View style={{ marginHorizontal: -gutter }}>
-            <TopEvent event={top} now={now} where={where(top)} onPress={() => onEvent(top.id)} />
+            <TopEvent
+              event={top}
+              now={now}
+              where={where(top)}
+              yourCard={holdsCard?.(top.cafe.id)}
+              onPress={() => onEvent(top.id)}
+            />
           </View>
         ) : null}
 
@@ -372,7 +384,12 @@ function TabRow({
       <View style={styles.words}>
         <Text weight="semibold">{mark.name}</Text>
         {line === null ? null : (
-          <Text variant="small" color={waits ? 'caution' : 'textMuted'} tabular>
+          <Text
+            variant="small"
+            weight={waits ? 'semibold' : undefined}
+            color={waits ? 'caution' : 'textMuted'}
+            tabular
+          >
             {line}
           </Text>
         )}
@@ -461,7 +478,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   none: {
-    gap: space[1],
+    gap: 6,
   },
   title: {
     marginBottom: space[1],

@@ -5,7 +5,7 @@ import { StyleSheet } from 'react-native';
 
 import type { MapCafe } from '../../data';
 import { eventScene } from '../communities/EventStreet';
-import { SceneFrame } from '../hangouts/SceneFrame';
+import { onStreet, SceneFrame } from '../hangouts/SceneFrame';
 import { PeopleTop } from '../people/parts';
 import { Button, Heading, Text } from '../ui';
 import { untilText, whenText } from './copy';
@@ -75,6 +75,7 @@ export function EventPostedView({
             label="See your events"
             variant="secondary"
             onPress={onEvents}
+            style={onStreet}
             testID="posted-events"
           />
         )

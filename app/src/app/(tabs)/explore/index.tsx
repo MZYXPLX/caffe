@@ -64,7 +64,7 @@ import { atCafe, atTheDoor, type AtCafe, type DoorPeople } from '../../../lib/be
 import { distanceMetres, isRanked } from '../../../lib/cafe';
 import { cafeList } from '../../../lib/cafeList';
 import { hangoutPath, START_PATH } from '../../../lib/hangouts';
-import { openHangoutPath } from '../../../lib/startingHangout';
+import { openHangoutPath, startAt, useStarting } from '../../../lib/startingHangout';
 import { haptics } from '../../../lib/haptics';
 import { goWayBack, takeAskedCafe, useAskedCafe, useWayBack } from '../../../lib/openCafeOnMap';
 import { setRewardReady } from '../../../lib/rewardDot';
@@ -91,7 +91,13 @@ import {
   type Filters,
 } from '../../../lib/map/cafes';
 import { cafeAdditions } from '../../../lib/map/additions';
-import { frontRow, LABEL_TOP } from '../../../lib/map/scroll';
+import {
+  BUTTONS_TALL,
+  FRONT_HIGHEST_LARGE,
+  FRONT_OVER_SHEET,
+  frontRow,
+  LABEL_TOP,
+} from '../../../lib/map/scroll';
 import { nearText } from '../../../lib/nearWords';
 import { previewExplore, type ExplorePreview } from '../../../lib/preview';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
@@ -144,6 +150,7 @@ function startOf(state: ExplorePreview, asked: string | null): Start {
     case 'selected':
     case 'page':
     case 'seen':
+    case 'starting':
     case 'notIn':
       return { ...plain, selection: { id: asked ?? PREVIEW_CAFE, show: 'sheet' } };
     default:
@@ -220,13 +227,17 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const checking = checked.status === 'ready' && checked.data?.state === 'waiting';
   const nearLine =
     near && data ? nearText(near.line, { access: near.access, city: data.city, checking }) : null;
-  const [listOpen, setListOpen] = useState(state === 'near' || state === 'nearAll');
+  const startsOpen = state === 'near' || state === 'nearAll';
+  const [listOpen, setListOpen] = useState(startsOpen);
   const [nearKnown, setNearKnown] = useState(false);
   if (nearKnown !== (near !== null)) {
     setNearKnown(near !== null);
-    if (nearKnown) setListOpen(false);
+    // Preview only: another moment is being set up, and the list is there again with its answer.
+    if (nearKnown && !startsOpen) setListOpen(false);
   }
-  if (listOpen && selection) setListOpen(false);
+  // A café still picked from the board before this one is put away a moment later (preview only).
+  const [before] = useState(selection);
+  if (listOpen && selection && selection !== before) setListOpen(false);
   const listUp = listOpen && near !== null && data !== null;
   const listRef = useRef<NearListHandle>(null);
   const [listPeek, setListPeek] = useState<number | null>(null);
@@ -239,6 +250,9 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const largeText = useLargeText();
   const tightText = useTightText();
   const [view, setView] = useState<{ width: number; height: number } | null>(null);
+  // How tall the map is under what stands over it, and how tall the start of a hangout is (21.27).
+  const [usualHeight, setUsualHeight] = useState<number | null>(null);
+  const [startHeight, setStartHeight] = useState(0);
   // The card's height for each kind of card, kept at the tallest seen: cafés' cards differ by a
   // line, and the front row standing on a changing height would jump during a flick.
   // How tall a café's card usually is, until it is measured: the map does not move as it comes.
@@ -296,6 +310,17 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   // The sheet is about 40% of the screen; large text grows it, up to most of the map.
   const sheetMax = view ? Math.round(view.height * size.sheetMaxShare) : window.height;
   const sheetPeek = Math.min(Math.round(window.height * sheet.peekFraction), sheetMax);
+  // Everything on the start of a hangout is in view (21.27, 21.45). Where that would cover the café, on a short
+  // phone and with large text, what stands over the map makes room for it.
+  // Preview only: open once the sheet it stands on is up.
+  const isUp = view !== null && data !== null;
+  useEffect(() => {
+    if (state === 'starting' && isUp) startAt(asked ?? PREVIEW_CAFE);
+  }, [state, isUp, asked]);
+  const startAsked = useStarting(picked?.id ?? '') !== null;
+  const starting = startAsked && !mine?.hangout;
+  const alone = starting && usualHeight !== null && startHeight > clearHeight(usualHeight);
+  const startMax = view ? view.height - size.sheetGap - sheet.fullTopGap : window.height;
   const card =
     data && !sheetUp && !listUp
       ? cardFor(data, filters, shownList, focus, today, follow, (id) => atCafe(id, mine, friends))
@@ -456,37 +481,41 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
         state === 'narrow' ? { width, alignSelf: 'center' } : null,
       ]}
     >
-      <ExploreTop
-        sub={data ? subLine(data, filters, shownList, tightText) : loading ? FINDING : null}
-        gutter={screenGutter(width)}
-        filters={filters}
-        located={data ? data.position !== null : true}
-        events={verified}
-        onFilters={changeFilters}
-        onLocate={() => (data?.position ? map.current?.goTo(0) : turnOn())}
-        onNotifications={() => router.navigate('/notifications' as Href)}
-      />
-      {nearLine ? (
-        <NearLine
-          {...nearLine}
+      <View style={{ display: alone ? 'none' : 'flex' }} testID="explore-top">
+        <ExploreTop
+          sub={data ? subLine(data, filters, shownList, tightText) : loading ? FINDING : null}
           gutter={screenGutter(width)}
-          open={listUp}
-          onPress={() => {
-            if (listUp) return listRef.current?.dismiss();
-            select(null);
-            setListOpen(true);
-          }}
+          filters={filters}
+          located={data ? data.position !== null : true}
+          events={verified}
+          onFilters={changeFilters}
+          onLocate={() => (data?.position ? map.current?.goTo(0) : turnOn())}
+          onNotifications={() => router.navigate('/notifications' as Href)}
         />
-      ) : null}
-      <View style={{ paddingHorizontal: screenGutter(width) }}>
-        <SavedLine loaded={loaded} what="the map" />
+        {nearLine ? (
+          <NearLine
+            {...nearLine}
+            gutter={screenGutter(width)}
+            open={listUp}
+            onPress={() => {
+              if (listUp) return listRef.current?.dismiss();
+              select(null);
+              setListOpen(true);
+            }}
+          />
+        ) : null}
+        <View style={{ paddingHorizontal: screenGutter(width) }}>
+          <SavedLine loaded={loaded} what="the map" />
+        </View>
       </View>
       <View
         testID="map-area"
         style={styles.map}
         onLayout={(event) => {
           const { width: w, height } = event.nativeEvent.layout;
-          if (w > 0 && height > 0) setView({ width: w, height });
+          if (w <= 0 || height <= 0) return;
+          setView({ width: w, height });
+          if (!alone) setUsualHeight(height);
         }}
       >
         {loaded.status === 'error' ? (
@@ -557,7 +586,9 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
         ) : null}
 
         {/* Over the map and under the card, whose words it never covers. */}
-        <MapButtons top={buttonsTop} onSearch={openSearch} onList={openList} />
+        {alone && view && view.height - covered < buttonsTop + BUTTONS_TALL ? null : (
+          <MapButtons top={buttonsTop} onSearch={openSearch} onList={openList} />
+        )}
 
         {card && view ? (
           <MapCard
@@ -620,6 +651,8 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             justSaidYes={state === 'seen'}
             peekHeight={sheetPeek}
             maxHeight={sheetMax}
+            startMaxHeight={startMax}
+            onStartHeight={setStartHeight}
             mapHeight={view.height}
             rise={selection?.rise ?? 'peek'}
             reduceMotion={reduceMotion}
@@ -667,6 +700,11 @@ const NearHere = forwardRef<
     </>
   );
 });
+
+/** The tallest a sheet may be with the café in front clear over it. The café has some room to spare. */
+const clearHeight = (height: number) =>
+  height - size.sheetGap - FRONT_HIGHEST_LARGE - FRONT_OVER_SHEET + SPARE;
+const SPARE = 16;
 
 /** Whether the café in front, over its box, still has its name clear of "Location is off". */
 function bannerFits(height: number, end: number, box: number, large: boolean): boolean {

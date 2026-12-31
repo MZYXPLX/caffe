@@ -1,5 +1,9 @@
 -- Events at cafés with a card and without one, and everybody who can look at them, for tests 255, 256, 258 and 259. Names are
 -- invented.
+-- A database made with supabase/seed.sql, as on GitHub, has events and cafés of its own: out of the way, so that every count
+-- and every neighbourhood here is of what follows.
+delete from public.events;
+update public.cafes set status = 'paused' where status = 'live';
 create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
   select ('05500000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
 $$;

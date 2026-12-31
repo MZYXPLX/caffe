@@ -6,10 +6,12 @@ import { Pressable, StyleSheet } from 'react-native';
 import { colors, explore, space, tapTarget } from '../../theme';
 import { Icon, Text } from '../ui';
 import { useLargeText } from '../ui/textScale';
+import { NowDot } from './NearList';
 
 export function NearLine({
   text,
   then,
+  now,
   gutter,
   open,
   onPress,
@@ -17,6 +19,8 @@ export function NearLine({
   text: string;
   /** "Verify to join." With large text it is only spoken: the list says it first. */
   then: string | null;
+  /** It says what is on now: the dot of the list stands before it, and is not spoken. */
+  now: boolean;
   gutter: number;
   /** The list is up: a tap puts it away. */
   open: boolean;
@@ -37,6 +41,7 @@ export function NearLine({
         pressed ? styles.pressed : null,
       ]}
     >
+      {now ? <NowDot /> : null}
       <Text
         variant="small"
         tabular
@@ -59,7 +64,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[1],
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[3],
+    gap: space[2],
   },
   words: {
     flex: 1,

@@ -3,7 +3,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { StyleSheet, Text } from 'react-native';
+import { createRef, type ComponentRef } from 'react';
+import { Platform, StyleSheet, Text, type ScrollView } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 
 import { ScreenScroll } from '../src/components/ScreenScroll';
@@ -46,6 +47,49 @@ function covered() {
   const { transform } = styleNow(screen.getByTestId('clock-strip-fill'));
   return mockTop - transform[0]!.translateY;
 }
+
+describe('a page that got shorter', () => {
+  const page = createRef<ComponentRef<typeof ScrollView>>();
+  const open = async (os: 'android' | 'ios') => {
+    jest.replaceProperty(Platform, 'OS', os);
+    await render(
+      <ScreenScroll ref={page} testID="page">
+        <Text>Words</Text>
+      </ScreenScroll>,
+    );
+    await fireEvent(screen.getByTestId('page'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 500 } },
+    });
+    await scrollTo(900);
+    // React Native's own stand-in for it is one for all pages.
+    const back = jest.mocked(page.current!.scrollTo);
+    back.mockClear();
+    return back;
+  };
+  const holds = (height: number) =>
+    fireEvent(screen.getByTestId('page'), 'contentSizeChange', 360, height);
+  afterEach(() => jest.restoreAllMocks());
+
+  it('goes back to its end, and to its top when all of it fits', async () => {
+    const back = await open('android');
+    await holds(1200);
+    expect(back).toHaveBeenLastCalledWith({ y: 700, animated: false });
+    await holds(300);
+    expect(back).toHaveBeenLastCalledWith({ y: 0, animated: false });
+  });
+
+  it('stays where it is while there is more under it', async () => {
+    const back = await open('android');
+    await holds(1500);
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it('is left to the iPhone, which does it by itself', async () => {
+    const back = await open('ios');
+    await holds(300);
+    expect(back).not.toHaveBeenCalled();
+  });
+});
 
 describe('the strip behind the clock', () => {
   it('is as tall as the top inset, in bg, and lets touches through', async () => {
