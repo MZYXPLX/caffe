@@ -177,12 +177,16 @@ async function flow(name) {
 
 let passed = false;
 try {
-  try {
-    simctl('openurl', id, published || LOCAL);
-  } catch {
-    // A busy Mac is sometimes late with the first one.
-    await sleep(10_000);
-    simctl('openurl', id, published || LOCAL);
+  // A Mac that has just started a phone is often late with the first link.
+  for (let left = 6; ; left -= 1) {
+    try {
+      simctl('openurl', id, published || LOCAL);
+      break;
+    } catch (error) {
+      if (!left) throw error;
+      console.log('The link did not open in time. Once more.');
+      await sleep(15_000);
+    }
   }
   const wanted = published ? ['tour'] : ['tour', 'video', 'sign-in'];
   const results = [];
