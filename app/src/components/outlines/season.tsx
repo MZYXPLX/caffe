@@ -11,7 +11,7 @@ import { styles as result } from '../season/SeasonResultView';
 import { Heading, Text } from '../ui';
 import { styles as boardRow } from '../ui/LeaderboardRow';
 import { useLargeText, useTextScale } from '../ui/textScale';
-import { Building, ChipPlace, Line, Mark, Outline, Page, Round } from './parts';
+import { Building, ChipPlace, Line, Outline, Page, Round } from './parts';
 
 const border = { borderColor: colors.line };
 

@@ -18,7 +18,6 @@ import type {
   ManagedNeed,
   OrganiserView,
   ReportTarget,
-  SeasonId,
 } from './types';
 import type { PriceTerms } from './types/payments';
 

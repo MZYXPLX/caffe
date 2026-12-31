@@ -31,7 +31,6 @@ import {
   leave,
   needsNameAsk,
   openRequestsAt,
-  placesLeft,
   postEvent,
   rsvp,
   setAlerts,
@@ -41,8 +40,8 @@ import {
   welcomeShown,
   type EventInput,
 } from '../src/data/sim/rules/communities';
-import { HOUR_MS, MINUTE_MS, windowOf } from '../src/data/sim/time';
-import type { CommunitiesPart, World } from '../src/data/sim/types';
+import { HOUR_MS } from '../src/data/sim/time';
+import type { CommunitiesPart } from '../src/data/sim/types';
 import { lahore, lahoreMoment } from '../src/lib/lahore';
 import { wholeEvent } from '../testing/wholeEvent';
 import { BOARD_START, homeView } from '../testing/world';

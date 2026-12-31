@@ -21,7 +21,6 @@ import type {
   ManagedNeed,
   OrganiserView,
   ReportTarget,
-  SeasonId,
 } from './types';
 import { useData, type Loaded } from './useData';
 
