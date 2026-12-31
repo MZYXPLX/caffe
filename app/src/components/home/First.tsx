@@ -1,9 +1,10 @@
 // The one thing Home shows first (lib/homeFirst.ts), with its words and what a tap on it does.
+import { Check } from 'lucide-react-native';
+
 import type { Explore, FriendAtCafe, HomeEvent, MapCafe } from '../../data';
 import { atCafe, atTheDoor, hangoutOf, isSeen, untilText } from '../../lib/beingHere';
 import { hoursLine, hoursStatus, rankText, walkText } from '../../lib/cafe';
-import { EVENT_TICKETS } from '../../lib/eventTickets';
-import { lastFirst, type HomeFirst } from '../../lib/homeFirst';
+import { hasTicket, lastFirst, type HomeFirst } from '../../lib/homeFirst';
 import { hutTone, rewardReady } from '../../lib/map/cafes';
 import { daysBetween } from '../../lib/dates';
 import { lahore } from '../../lib/lahore';
@@ -11,7 +12,7 @@ import { timeRange } from '../communities/format';
 import type { BeingHere } from '../checkIn/useBeingHere';
 import { FirstDay } from './FirstDay';
 import { HereSection } from './HereSection';
-import { HomeScene, SceneAction, SceneLine } from './HomeScene';
+import { HomeScene, SceneAction, SceneLine, SceneState } from './HomeScene';
 import type { HomeLinks } from './links';
 
 /** "tonight", "today" for one before the evening, "on now" once it began. */
@@ -107,6 +108,7 @@ export function First({
       const { event } = first;
       const when = timeRange(new Date(event.startsAt), new Date(event.endsAt));
       const title = `${event.title}, ${tonightWord(event, now)}`;
+      const ticket = hasTicket(event);
       return (
         <HomeScene
           key={`event ${event.id}`}
@@ -119,19 +121,23 @@ export function First({
           label={`${title}, ${event.community.name}, at ${event.cafe.name}, ${when}. ${
             event.hosting
               ? 'Opens your event'
-              : EVENT_TICKETS
+              : ticket
                 ? 'Opens your ticket'
-                : 'Opens the event'
+                : `${event.in ? "You're in. " : ''}Opens the event`
           }`}
-          onPress={() => links.event(event)}
+          onPress={() => (ticket ? links.ticket(event.id) : links.event(event))}
           testID="home-first-event"
         >
           <SceneLine parts={[event.cafe.shortName, when]} />
-          <SceneAction
-            words={
-              event.hosting ? 'Open your event' : EVENT_TICKETS ? 'Open my ticket' : 'See the event'
-            }
-          />
+          {event.in && !event.hosting ? (
+            <SceneState icon={Check} words="You're in" />
+          ) : (
+            <SceneAction
+              words={
+                event.hosting ? 'Open your event' : ticket ? 'Open my ticket' : 'See the event'
+              }
+            />
+          )}
         </HomeScene>
       );
     }

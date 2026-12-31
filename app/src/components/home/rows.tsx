@@ -7,8 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import type { HomeEvent, PunchCard } from '../../data';
 import { walkText } from '../../lib/cafe';
 import { clock, daysBetween, shortDay } from '../../lib/dates';
-import { EVENT_TICKETS } from '../../lib/eventTickets';
-import type { HomeReward } from '../../lib/homeFirst';
+import { hasTicket, type HomeReward } from '../../lib/homeFirst';
 import { lahore } from '../../lib/lahore';
 import { borderWidth, colors, space, tapTarget } from '../../theme';
 import { shortWhen } from '../communities/format';
@@ -126,17 +125,18 @@ function EventRow({
   now,
   first,
   onOpen,
+  onTicket,
 }: {
   event: HomeEvent;
   now: Date;
   first: boolean;
   onOpen: () => void;
+  onTicket: () => void;
 }) {
   const large = useLargeText();
   const when = whenText(event, now);
   const where = event.verification ? 'Verify to see where' : event.cafe.shortName;
-  const part = event.hosting ? "You're hosting" : "You're going";
-  const ticket = EVENT_TICKETS && !event.hosting && !event.verification;
+  const part = event.hosting ? "You're hosting" : event.in ? "You're in" : "You're going";
   return (
     <Row
       first={first}
@@ -146,11 +146,11 @@ function EventRow({
       }. ${part}`}
       onPress={onOpen}
       end={
-        ticket ? (
+        hasTicket(event) ? (
           <PressableScale
             accessibilityRole="button"
             accessibilityLabel={`Open my ticket for ${event.title}`}
-            onPress={onOpen}
+            onPress={onTicket}
             style={[styles.ticket, large ? styles.ticketUnder : null]}
             testID="home-event-ticket"
           >
@@ -179,12 +179,14 @@ export function ComingUp({
   now,
   onReward,
   onEvent,
+  onTicket,
 }: {
   rewards: HomeReward[] | null;
   event: HomeEvent | null;
   now: Date;
   onReward: (reward: HomeReward) => void;
   onEvent: (event: HomeEvent) => void;
+  onTicket: (eventId: string) => void;
 }) {
   if (rewards?.length === 0 && !event) return null;
   return (
@@ -207,6 +209,7 @@ export function ComingUp({
           now={now}
           first={rewards?.length === 0}
           onOpen={() => onEvent(event)}
+          onTicket={() => onTicket(event.id)}
         />
       ) : null}
     </View>

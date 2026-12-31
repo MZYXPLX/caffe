@@ -4,6 +4,7 @@ import { screenGutter } from '../../theme';
 import { styles as page } from '../communities/CommunityPageView';
 import { styles as tab } from '../communities/CommunitiesTabView';
 import { EventStreet, eventStreetAt } from '../communities/EventStreet';
+import { styles as visited } from '../communities/MostVisited';
 import { SectionTitle } from '../communities/parts';
 import { styles as top } from '../communities/TopEvent';
 import { useLargeText } from '../ui/textScale';
@@ -57,6 +58,36 @@ export function CommunitiesOutline() {
           </View>
         ))}
       </View>
+    </Outline>
+  );
+}
+
+/** The most visited communities (12.24), under the page's title. */
+export function MostVisitedOutline() {
+  const large = useLargeText();
+  return (
+    <Outline name="the most visited communities">
+      {[0, 1, 2, 3].map((i) => (
+        <View
+          key={i}
+          style={[
+            visited.row,
+            large ? visited.rowLarge : null,
+            i > 0 ? visited.divided : null,
+          ]}
+        >
+          <View style={visited.rank}>
+            <Line variant="section" width={26} />
+          </View>
+          <Mark size="list" />
+          <View style={visited.words}>
+            <Line width="66%" />
+            <Line variant="small" width="48%" />
+            {large ? <Line variant="small" width={72} /> : null}
+          </View>
+          {large ? null : <Line variant="small" width={72} />}
+        </View>
+      ))}
     </Outline>
   );
 }

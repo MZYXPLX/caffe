@@ -10,6 +10,7 @@ import {
   dataNow,
   useCommunitiesTab,
   useManagedNeeds,
+  useMostVisited,
   useVerification,
   useWallet,
 } from '../../../data';
@@ -21,6 +22,7 @@ import { VERIFY } from '../../../lib/verify/gate';
 function CommunitiesScreen() {
   const router = useRouter();
   const loaded = useCommunitiesTab();
+  const visited = useMostVisited();
   const mine = useVerification();
   const wallet = useWallet();
   const cards = (wallet.status === 'ready' && wallet.data?.cards) || [];
@@ -41,6 +43,8 @@ function CommunitiesScreen() {
       onCommunity={(id) =>
         router.push({ pathname: '/communities/[id]', params: { id } } as unknown as Href)
       }
+      visited={visited.status === 'ready' ? visited.data : null}
+      onMostVisited={() => router.push('/communities/most-visited' as Href)}
       onSubmit={() => router.push('/communities/submit' as Href)}
       onRequest={() => router.push('/communities/request' as Href)}
       needs={needs.status === 'ready' ? needs.data : null}

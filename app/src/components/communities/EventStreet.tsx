@@ -2,6 +2,7 @@
 // community's mark over it (12.1, 12.23, 13.16, 13.17). Somebody who may not know the café gets the street
 // alone with the mark on it (12.22, 12.26): it is the same street for every café, so it gives nothing away.
 // Decorative: the words beside it say it all.
+import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { cafeIconHeight, type CafeTone } from '../../lib/cafeIcon';
@@ -159,6 +160,8 @@ export type EventStreetProps = {
   /** Null while it loads: the street and nothing on it. */
   community: { id: string; name: string } | null;
   size?: EventStreetSize;
+  /** Whoever is at the door (11.2), from where the café stands and drawn at this scale. */
+  atDoor?: (scale: number) => ReactNode;
   /** Sent, and not answered yet (13.17): the mark is faint and the light is low. */
   dim?: boolean;
   /** Defaults to the screen's width. */
@@ -175,6 +178,7 @@ export function EventStreet({
   closed = false,
   community,
   size = 'tab',
+  atDoor,
   dim = false,
   width: given,
   ground: moved,
@@ -246,6 +250,9 @@ export function EventStreet({
               <CommunityMark id={community.id} name={community.name} size={board.mark.size} />
             </View>
           </View>
+        ) : null}
+        {atDoor ? (
+          <View style={[styles.at, { left: width / 2, top: ground }]}>{atDoor(scale)}</View>
         ) : null}
       </Appears>
     </View>

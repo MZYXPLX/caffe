@@ -6,7 +6,6 @@ import { StyleSheet, View } from 'react-native';
 
 import type { EventPage } from '../../data';
 import { walkText } from '../../lib/cafe';
-import { EVENT_TICKETS } from '../../lib/eventTickets';
 import { circle, colors, radii, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { PriceCard } from '../payments/PriceCard';
@@ -109,14 +108,14 @@ export function EventPageView({
         places={placesLine(page, waitlist)}
       />
       {page.description ? <Body>{page.description}</Body> : null}
-      {EVENT_TICKETS && live && page.perk === 'double_punch' ? (
+      {live && page.perk === 'double_punch' && page.cafeHasCard !== false ? (
         <View style={styles.perk} testID="event-perk">
           <Sparkle size={20} />
           <Text variant="small" color="pink" style={styles.flex}>
             <Text variant="small" weight="semibold" color="pink">
               {`Double punch at ${cafe.shortName}. `}
             </Text>
-            {`Once the host has scanned your ticket, each drink adds 2 punches to your ${cafe.shortName} card.`}
+            Once the host has scanned your ticket, your first 3 drinks get 2 punches each.
           </Text>
         </View>
       ) : null}

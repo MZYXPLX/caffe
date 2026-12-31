@@ -149,6 +149,12 @@ function CafeLoaded({
             params: { id: eventId },
           } as unknown as Href)
         }
+        onTicket={(eventId) =>
+          router.push({
+            pathname: '/communities/ticket/[id]',
+            params: { id: eventId },
+          } as unknown as Href)
+        }
         onTurnOnLocation={turnOn}
         onIsYours={help ? message : null}
       />
