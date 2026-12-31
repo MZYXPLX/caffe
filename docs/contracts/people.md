@@ -109,7 +109,7 @@ No answer the app reads for a page, a hangout, a friend or a chat has XP or a ra
 | Function | Whose |
 |---|---|
 | `season_board` | People's, by name: the leaderboard, whose code is kept and hidden. Closed: nobody signed in may call it. |
-| `community_board` | Communities, not people |
+| `most_visited` | Communities, not people |
 | `my_past_seasons`, `season_result_to_open`, `my_challenges`, `my_data` | The caller's own |
 | `staff_scan` and `staff_undo_visit` | What one scan gave, for the barista who made it |
 | `ranked_cafes`, `cafe_reviews`, `owner_cafe`, `owner_reviews` | The rank of a café |

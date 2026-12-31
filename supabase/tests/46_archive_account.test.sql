@@ -33,9 +33,12 @@ create function pg_temp.pass(n integer, step integer) returns text language sql 
   select 'caffe1:' || s.device_id::text || ':' || private.totp_code(s.totp_secret, private.code_window(now()) + step)
     from private.device_secrets s where s.device_id = pg_temp.id('d1', n)
 $$;
-create function pg_temp.rec(tok text, n integer, drinks integer, step integer, e integer default null) returns jsonb language sql as $$
-  select public.staff_record_visit(tok, pg_temp.pass(n, step), drinks, pg_temp.id('e1', e))
-$$;
+-- An order; with an event, of somebody whose ticket its host has scanned.
+create function pg_temp.rec(tok text, n integer, drinks integer, step integer, e integer default null) returns jsonb language plpgsql as $$
+begin
+  insert into public.event_attendance (event_id, user_id, how) select pg_temp.id('e1', e), pg_temp.uid(n), 'scan' where e is not null on conflict do nothing;
+  return public.staff_record_visit(tok, pg_temp.pass(n, step), drinks);
+end $$;
 
 create function pg_temp.leave(n integer) returns text language sql as $$
   select pg_temp.act(n, 'select public.delete_my_account()', '1 minute')

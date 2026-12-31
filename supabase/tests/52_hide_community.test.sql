@@ -2,7 +2,7 @@
 -- Nothing is deleted. All cafés, communities and people are invented.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(48);
+select plan(45);
 
 create function pg_temp.id(kind text, n integer) returns uuid language sql immutable as $$
   select (kind || '520000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
@@ -25,10 +25,6 @@ exception when others then
 end $$;
 create function pg_temp.seen() returns text language sql stable as $$
   select string_agg(c.name, ', ' order by c.name) from public.communities c where c.name like 'Hide Circle%'
-$$;
-create function pg_temp.board() returns text language sql stable as $$
-  select string_agg((r ->> 'rank') || ' ' || (r -> 'community' ->> 'name') || ' ' || (r ->> 'attended'), ', ' order by (r ->> 'rank')::integer)
-    from jsonb_array_elements(public.community_board('Hidetown') -> 'rows') r
 $$;
 create function pg_temp.on_map() returns integer language sql stable as $$
   select sum(jsonb_array_length(x.events))::integer from public.explore_cafes('Hidetown') x
@@ -74,14 +70,9 @@ insert into public.event_requests (event_id, kind, cafe_id, starts_at, ends_at, 
 select e.id, 'new', e.cafe_id, e.starts_at, e.ends_at, pg_temp.uid(8), now() + interval '2 days'
   from public.events e where e.id = pg_temp.id('e1', 4);
 insert into public.event_rsvps (event_id, user_id, status) values (pg_temp.id('e1', 3), pg_temp.uid(1), 'going'), (pg_temp.id('e1', 5), pg_temp.uid(1), 'going');
--- Two people were at circle 1's events this month, one at circle 2's.
-with v as (
-  insert into public.visits (user_id, cafe_id, staff_id, drinks, code_window, event_id)
-  select pg_temp.uid(p), pg_temp.id('c1', 1), pg_temp.id('f1', 1), 1, 520000 + p * 10 + e, pg_temp.id('e1', e)
-    from (values (1, 1), (2, 1), (1, 5)) t(p, e)
-  returning id, user_id, event_id
-)
-insert into public.event_attendance (event_id, user_id, visit_id) select event_id, user_id, id from v;
+-- Two people were at circle 1's event, one at circle 2's.
+insert into public.event_attendance (event_id, user_id)
+select pg_temp.id('e1', e), pg_temp.uid(p) from (values (1, 1), (2, 1), (1, 5)) t(p, e);
 
 -- Who may -------------------------------------------------------------------------------------------
 select ok(not has_function_privilege('anon', 'public.team_hide_community(uuid)', 'execute')
@@ -95,7 +86,6 @@ select is(pg_temp.refusal(format('select public.team_allow_community_request(%L)
 -- Before ----------------------------------------------------------------------------------------------
 select pg_temp.login(1);
 select is(pg_temp.seen(), 'Hide Circle 1, Hide Circle 2', 'both are in the lists');
-select is(pg_temp.board(), '1 Hide Circle 1 2, 2 Hide Circle 2 1', 'and on the board');
 select is(pg_temp.on_map(), 3, 'three events on the map');
 reset role;
 select is(private.only_one_running(pg_temp.uid(8)) ->> 'name', 'Hide Circle 1', 'its organiser cannot delete the account yet');
@@ -108,7 +98,6 @@ select is((select c.hidden_by from public.communities c where c.id = pg_temp.id(
 select is(public.team_hide_community(pg_temp.id('a1', 1)), 0, 'hiding it again changes nothing');
 select pg_temp.login(1);
 select is(pg_temp.seen(), 'Hide Circle 2', 'gone from the lists, and its page');
-select is(pg_temp.board(), '1 Hide Circle 2 1', 'gone from the board, with no gap');
 select is(pg_temp.on_map(), 1, 'gone from the map');
 select is(public.community_announcements(pg_temp.id('a1', 1)), '[]'::jsonb, 'no announcements');
 select is_empty(format('select * from public.community_shown_members(%L)', pg_temp.id('a1', 1)), 'no names');
@@ -143,7 +132,6 @@ select is(pg_temp.refusal(format('select public.team_show_community(%L)', pg_tem
 select is(pg_temp.refusal(format('select public.team_show_community(%L)', pg_temp.id('a1', 1))), 'none', 'shown again');
 select pg_temp.login(1);
 select is(pg_temp.seen(), 'Hide Circle 1, Hide Circle 2', 'back in the lists');
-select is(pg_temp.board(), '1 Hide Circle 1 2, 2 Hide Circle 2 1', 'back in its place on the board');
 select is(jsonb_array_length(public.community_announcements(pg_temp.id('a1', 1))), 1, 'with its announcement');
 select is(pg_temp.on_map(), 1, 'no event comes back');
 select pg_temp.login(8);

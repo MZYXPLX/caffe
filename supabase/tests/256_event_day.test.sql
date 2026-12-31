@@ -35,7 +35,7 @@ create function pg_temp.put(p_title text, s timestamptz, e timestamptz) returns 
   update public.events v set starts_at = s, ends_at = e where v.title = p_title
 $$;
 create function pg_temp.scan() returns void language sql as $$
-  insert into public.event_attendance (event_id, user_id, visit_id) select e.id, pg_temp.id('person/4'), (select v.id from public.visits v where v.user_id = pg_temp.id('person/4') limit 1) from public.events e where e.title = 'Tonight at the long table'
+  insert into public.event_attendance (event_id, user_id) select e.id, pg_temp.id('person/4') from public.events e where e.title = 'Tonight at the long table'
 $$;
 
 select pg_temp.put('Tonight at the long table', pg_temp.later(0.6), pg_temp.later(0.8));

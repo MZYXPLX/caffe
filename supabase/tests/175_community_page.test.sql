@@ -76,11 +76,9 @@ select pg_temp.id('e', n), pg_temp.id('a', 1), pg_temp.id('c', c), 'Evening ' ||
     (5, 1, -1, 'confirmed', 'open'), (6, 1, 48, 'confirmed', 'women'), (7, 1, 72, 'confirmed', 'open'), (8, 2, -30, 'requested', 'open'), (9, 2, -20, 'cancelled', 'open')) x(n, c, d, s, au);
 insert into public.event_rsvps (event_id, user_id, status)
 select pg_temp.id('e', e), pg_temp.uid(n), 'going' from (values (1, 2), (1, 3), (5, 2), (5, 3)) x(e, n);
-insert into public.visits (id, user_id, cafe_id, staff_id, drinks, code_window, event_id)
-select pg_temp.id('d', e * 10 + n), pg_temp.uid(n), pg_temp.id('c', 1), pg_temp.id('f', 1), 1, 750000 + e * 10 + n, pg_temp.id('e', e) from (values (1, 3), (1, 6), (5, 3)) x(e, n);
-insert into public.event_attendance (event_id, user_id, visit_id)
-select pg_temp.id('e', e), pg_temp.uid(n), pg_temp.id('d', e * 10 + n) from (values (1, 3), (1, 6), (5, 3)) x(e, n);
-insert into public.xp_ledger (user_id, season_id, city, delta, source, source_id, cafe_id, visit_id)
+insert into public.event_attendance (event_id, user_id)
+select pg_temp.id('e', e), pg_temp.uid(n) from (values (1, 3), (1, 6), (5, 3)) x(e, n);
+
 values (pg_temp.uid(3), private.season_for('Testville', now()), 'Testville', 30, 'event', 'test-1750', pg_temp.id('c', 1), pg_temp.id('d', 13));
 
 -- Where it meets, and what is behind it -----------------------------------------------------------------------

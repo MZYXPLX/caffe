@@ -1,7 +1,6 @@
--- The event perk at the scan: every drink of the scan that marks someone at an event with a double
--- punch is punched twice. Perk on and off, not marked, 0 drinks, a card that fills in the middle
--- with another number of slots, undo, a repeat, XP and limits by drinks, who reads the perk, and the
--- owner's numbers.
+-- The double punch a café gives at an event, beside what 305 tests of it: who reads it, the owner who sets it before the
+-- start, a card that fills in the middle with another number of slots, undo over many cards, limits and flags by drinks,
+-- and the owner's numbers.
 begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
@@ -45,10 +44,14 @@ create function pg_temp.pass(n integer, step integer) returns text language sql 
     from private.device_secrets s
    where s.device_id = pg_temp.dev(n)
 $$;
+-- An order; with an event, of somebody whose ticket its host has scanned by then.
 create function pg_temp.rec(tok text, n integer, drinks integer, step integer, e integer default null)
-returns jsonb language sql as $$
-  select public.staff_record_visit(tok, pg_temp.pass(n, step), drinks, pg_temp.ev(e))
-$$;
+returns jsonb language plpgsql as $$
+begin
+  insert into public.event_attendance (event_id, user_id, how)
+  select pg_temp.ev(e), pg_temp.uid(n), 'scan' where e is not null on conflict do nothing;
+  return public.staff_record_visit(tok, pg_temp.pass(n, step), drinks);
+end $$;
 create function pg_temp.undo(k text, tok text default 'tok-29-1') returns jsonb language sql as $$
   select public.staff_undo_visit(tok, (pg_temp.j(k) ->> 'visit_id')::uuid)
 $$;
@@ -84,10 +87,6 @@ $$;
 create function pg_temp.rows(k text) returns text language sql as $$
   select coalesce(string_agg(p.reason || ' ' || p.delta, ', ' order by p.id), 'none')
     from public.punch_ledger p where p.visit_id = (pg_temp.j(k) ->> 'visit_id')::uuid
-$$;
-create function pg_temp.scan_perk(n integer, e integer) returns text language sql as $$
-  select x ->> 'perk' from jsonb_array_elements(public.staff_scan('tok-29-1', pg_temp.pass(n, 1)) -> 'events') x
-   where x ->> 'id' = pg_temp.ev(e)::text
 $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 
@@ -144,45 +143,24 @@ select is((select string_agg(x ->> 'perk', ',' order by x ->> 'title')
   'double_punch,none,none,none', 'the organiser reads it on their events');
 reset role;
 select ok(not has_function_privilege('anon', 'public.perk(public.events)', 'execute'), 'nobody reads it signed out');
-select is(pg_temp.scan_perk(1, 1) || ' ' || pg_temp.scan_perk(1, 2), 'double_punch none', 'the counter reads it with each event on now');
 
--- Perk on -----------------------------------------------------------------------------
+-- The rows of an order ------------------------------------------------------------------
 select pg_temp.keep('a1', pg_temp.rec('tok-29-1', 1, 2, -1, 1));
 select is(pg_temp.added(pg_temp.j('a1')) || ' ' || pg_temp.of(pg_temp.j('a1')), '2 4 2 4/6', '2 drinks at the event are 4 punches');
-select is(pg_temp.rows('a1'), 'visit 2, event_perk 2', 'the ledger keeps the perk''s punches on their own row');
-select is(pg_temp.j('a1') -> 'xp', '{"drinks": 20, "first_visit": 40, "event": 30}'::jsonb, 'XP is per drink, not doubled');
-select is((select t.xp from public.season_totals t where t.user_id = pg_temp.uid(1)), 90, 'nor in the season''s total');
-select is(pg_temp.rec('tok-29-1', 1, 2, -1, 1), pg_temp.j('a1') || '{"repeat": true}', 'the same code again: the first result');
-select is(pg_temp.held(1) || ' ' || pg_temp.rows('a1'), '4/6 visit 2, event_perk 2', 'and nothing more is punched');
-select pg_temp.keep('a2', pg_temp.rec('tok-29-1', 1, 1, 0, 1));
-select is(pg_temp.added(pg_temp.j('a2')) || ' ' || pg_temp.of(pg_temp.j('a2')), '1 1 0 5/6', 'a later scan at the event is an ordinary visit');
-
--- Undo
-select is(pg_temp.undo('a2') ->> 'punches_removed', '1', 'undo of the later visit takes 1');
+select is(pg_temp.rows('a1'), 'visit 2, event_perk 2', 'the ledger keeps the second punches on their own row');
+select is(pg_temp.j('a1') -> 'xp', '{"drinks": 20, "first_visit": 40}'::jsonb, 'XP is per drink, not doubled');
+select is((select t.xp from public.season_totals t where t.user_id = pg_temp.uid(1)), 60, 'nor in the season''s total');
 select pg_temp.keep('u1', pg_temp.undo('a1'));
-select is((pg_temp.j('u1') ->> 'punches_removed') || ' ' || pg_temp.of(pg_temp.j('u1')) || ' ' || pg_temp.held(1), '4 0/6 0/-',
-  'undo of the check-in takes the perk''s punches too');
+select is((pg_temp.j('u1') ->> 'punches_removed') || ' ' || pg_temp.of(pg_temp.j('u1')) || ' ' || pg_temp.held(1), '4 0/6 0/-', 'undo takes the second punches too');
 select is(pg_temp.rows('a1'), 'visit 2, event_perk 2, undo -2, undo -2', 'each row is reversed');
-select is(pg_temp.added(pg_temp.rec('tok-29-1', 1, 1, 1, 1)) || ' ' || pg_temp.held(1), '1 2 1 2/6',
-  'checked in again after the undo: the perk again');
-
--- Perk off, not marked, no drinks -------------------------------------------------------
-select pg_temp.keep('b1', pg_temp.rec('tok-29-1', 2, 2, -1, 2));
-select is(pg_temp.added(pg_temp.j('b1')) || ' ' || pg_temp.rows('b1'), '2 2 0 visit 2', 'an event with no perk: one punch per drink');
-select pg_temp.keep('b2', pg_temp.rec('tok-29-1', 3, 2, -1));
-select is(pg_temp.added(pg_temp.j('b2')) || ' ' || pg_temp.rows('b2'), '2 2 - visit 2', 'not checked in while the event is on: one punch per drink');
 select pg_temp.keep('b3', pg_temp.rec('tok-29-2', 4, 2, -1, 4));
-select is(pg_temp.added(pg_temp.j('b3')), '2 2 0', 'the event has moved: the new café gives nothing yet');
-select pg_temp.keep('b4', pg_temp.rec('tok-29-1', 5, 0, -1, 1));
-select is(pg_temp.added(pg_temp.j('b4')) || ' ' || pg_temp.rows('b4') || ' ' || pg_temp.held(5), '0 0 0 none none',
-  'checked in with no drink: no punches and no card');
-select is(pg_temp.undo('b4') ->> 'punches_removed', '0', 'and its undo takes none');
+select is(pg_temp.added(pg_temp.j('b3')), '2 2 -', 'the event has moved: the new café gives nothing yet');
 
 -- The owner sets it before the start --------------------------------------------------------
 select pg_temp.login(20);
 select is(public.owner_set_event_perk(pg_temp.ev(3), 'double_punch'), 'double_punch', 'the owner gives a double punch');
 reset role;
-select is(pg_temp.added(pg_temp.rec('tok-29-1', 6, 1, -1, 3)), '1 2 1', 'and the next check-in has it');
+select is(pg_temp.added(pg_temp.rec('tok-29-1', 6, 1, -1, 3)), '1 2 1', 'and whoever is let in then has it');
 
 -- A card that fills in the middle ------------------------------------------------------------
 select pg_temp.rec('tok-29-1', 7, 4, -1);
@@ -200,11 +178,11 @@ select is(pg_temp.of(pg_temp.undo('c1')) || ' ' || pg_temp.held(7) || ' ' || pg_
 -- Limits and the flag go by drinks ------------------------------------------------------------
 select pg_temp.set_slots(6);
 select pg_temp.keep('d1', pg_temp.rec('tok-29-1', 8, 6, -1, 1));
-select is(pg_temp.added(pg_temp.j('d1')) || ' ' || pg_temp.held(8) || ' ' || pg_temp.ready(8), '6 12 6 0/- 2', '6 drinks fill two cards of 6');
-select is_empty($$ select 1 from public.flags f where f.user_id = pg_temp.uid(8) $$, '12 punches from 6 drinks raise no flag');
+select is(pg_temp.added(pg_temp.j('d1')) || ' ' || pg_temp.held(8) || ' ' || pg_temp.ready(8), '6 9 3 3/6 1', '6 drinks are 9 punches: a card of 6 and 3 more');
+select is_empty($$ select 1 from public.flags f where f.user_id = pg_temp.uid(8) $$, '9 punches from 6 drinks raise no flag');
 select is(pg_temp.rec('tok-29-1', 9, 21, -1, 1) ->> 'status', 'too_many_drinks', '21 drinks are too many');
 select pg_temp.keep('d2', pg_temp.rec('tok-29-1', 9, 20, -1, 1));
-select is(pg_temp.added(pg_temp.j('d2')) || ' ' || pg_temp.held(9) || ' ' || pg_temp.ready(9), '20 40 20 4/6 6', '20 drinks are allowed: 40 punches');
+select is(pg_temp.added(pg_temp.j('d2')) || ' ' || pg_temp.held(9) || ' ' || pg_temp.ready(9), '20 23 3 5/6 3', '20 drinks are allowed: 23 punches');
 select is((select f.detail ->> 'drinks' from public.flags f where f.user_id = pg_temp.uid(9)), '20', 'and the flag counts drinks');
 select is(pg_temp.j('d2') -> 'xp' ->> 'drinks', '30', 'and the day''s 3 drinks earn XP');
 select is(pg_temp.of(pg_temp.undo('d2')) || ' ' || pg_temp.ready(9), '0/6 0', 'undo over many cards');

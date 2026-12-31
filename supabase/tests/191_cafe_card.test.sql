@@ -107,7 +107,6 @@ select is((select id from made where city = 'Nocardville'), '22023', 'no challen
 select results_eq($$select private.challenge_cafes_left((select c from public.challenges c where c.id::text = (select id from made where city = 'Cardville')), pg_temp.uid(2))$$,
   $$select pg_temp.uid(201)$$, 'a challenge asks for cafés with a card only');
 select is(pg_temp.act(2, $$select public.season_board('Nocardville')$$), null, 'and there is no leaderboard there');
-select is(pg_temp.act(2, $$select public.community_board('Nocardville')$$), null, 'of communities neither');
 do $$ begin perform private.open_month(); end $$;
 select is((select count(*) from public.seasons where city = 'Nocardville'), 0::bigint, 'nor a season');
 
