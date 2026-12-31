@@ -35,7 +35,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 **How fast it starts:** after [PR #316](https://github.com/MZYXPLX/caffe/pull/316) the longest standstill at the first start is 550 ms on an emulator. Not measured on a real phone.
 
-**A small job for later:** flow `26-find-a-cafe` is unsteady on the simulated iPhone. It failed at three different places, also on `main` before PR #316 ([run 52699812375](https://github.com/MZYXPLX/caffe/actions/runs/52699812375)), and passed one time in three on that branch. Settle it before piece 7, which checks everything on both phones.
+**A small job for piece 7:** flow `26-find-a-cafe` is unsteady on the simulated iPhone. It failed at three different places, also on `main` before PR #316 ([run 52699812375](https://github.com/MZYXPLX/caffe/actions/runs/52699812375)), and passed one time in three on that branch. It failed again after piece 4, see "iPhone, piece 4" below.
 
 **A new PM starts here.** Besides this page, the note `pm-16-handover.md` in Brainstorm's shared notes folder says how the work ran, and `pm-tools/side-by-side.md` there says who owns which numbers and files.
 
@@ -179,7 +179,15 @@ Everything of piece 1 is merged and on the owner's phone ([PR #275](https://gith
 | The phone's own first picture (6.17) | design | [PR #279](https://github.com/MZYXPLX/caffe/pull/279), draft; changes the native part, so it goes in with the next build (**piece 7**, unless one is needed sooner) |
 | Website drafts, printed QR card and counter sign | 9 | [PR #213](https://github.com/MZYXPLX/caffe/pull/213), clashes with `main`; not live, not printed. The owner reads them, then a lawyer. **Piece 7:** take out one-time cards and XP, and say what check in shares |
 
-**iPhone, piece 4:** the simulator had been skipped since piece 3a. It runs on `9049baec` now, [run 52839645206](https://github.com/MZYXPLX/caffe/actions/runs/52839645206); which flows fail there and why is added here when it ends.
+**iPhone, piece 4:** the simulator had been skipped since piece 3a. It ran on `9049baec`: 27 of 31 flows passed ([run 52839645206](https://github.com/MZYXPLX/caffe/actions/runs/52839645206)). The four that failed ran again with repairs on the branch `p4-iphone`, on top of `a88dc715`, with the whole of piece 4 ([run 52869919502](https://github.com/MZYXPLX/caffe/actions/runs/52869919502)):
+
+| Flow | Why it failed | Second run |
+|---|---|---|
+| `27-check-in`, `29-start-hangout` | Only the flows were wrong: on an iPhone a button is read by its spoken label | Passed |
+| `21-full-loop` | The simulator itself cancelled the tap on Write a review, its own log says so | Passed, flow unchanged |
+| `26-find-a-cafe` | In the app: with the keyboard open, Send in the form for a missing café lies under it | Failed earlier, at the swipe back from a café; cause not proved |
+
+The repairs are not on `main`. The one for the keyboard is proved by unit tests only. Piece 7 took over the branch on 31 Dec with what is proved and what is open. Nothing of pieces 5a and 6 had run on an iPhone by then, and piece 6 changed flows 21 and 27.
 
 **iPhone, before that:** all 25 flows had passed on a simulated iPhone on the app of `24d02e98` (14 with the corrected script of [PR #272](https://github.com/MZYXPLX/caffe/pull/272)). On Android all 25 passed on that version, none at a second try.
 
