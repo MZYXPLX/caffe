@@ -68,7 +68,7 @@ What the person may know about themselves. Never show it from a saved copy as if
 - `verified` says whether they get in. `state` says how the last request stands: `not_started`, `waiting`, `approved` or `declined`. A verified person who sent a new picture has `verified` true and `state` `waiting`; when it is declined, `verified` true and `state` `declined`.
 - `woman` is `is_verified_woman`: true only once a reviewer confirmed it. `says_woman` is what the person said last, null before a first request. Both are private: show them to nobody else.
 - `declined` is null in any other state. Show `text`, and `note` under it when it is not empty: the reviewer wrote it for this person.
-- `picture` is the path of the approved picture, `new_picture` the one that waits. Both in the bucket `verification-pictures`.
+- `picture` is the path of the approved picture, or of its small copy ("The small copy" below), `new_picture` the picture that waits. Both in the bucket `verification-pictures`.
 - `can_start` false: `blocked_by` is `waiting`, `limit` (with `again_at`) or `suspended`.
 - `answer_hours`: when requests are looked at, every day, in Lahore.
 
@@ -82,7 +82,7 @@ What the person may know about themselves. Never show it from a saved copy as if
      "turns": ["straight", "right", "left"],
      "expires_at": "2026-12-29T09:15:00+00:00",
      "video": { "bucket": "verification-videos", "path": "<person>/<try>/video", "max_bytes": 20971520, "types": ["video/mp4", "video/quicktime"], "min_seconds": 2, "max_seconds": 20 },
-     "picture": { "bucket": "verification-pictures", "path": "<person>/<try>/picture", "max_bytes": 5242880, "types": ["image/jpeg", "image/png", "image/webp"] }
+     "picture": { "bucket": "verification-pictures", "path": "<person>/<try>/picture", "small": "<person>/<try>/small", "max_bytes": 5242880, "types": ["image/jpeg", "image/png", "image/webp"] }
    }
    ```
 
@@ -90,7 +90,7 @@ What the person may know about themselves. Never show it from a saved copy as if
 
 2. **Record** in the app, live. The gallery is not offered for the video. Stop at `max_seconds`. Record **without sound**, so no microphone permission is asked for. Record at 480p and in H.264 on both platforms (on iPhone `codec: 'avc1'`), so every browser plays it and it stays far under the limit. Do not mirror the file (the preview may be mirrored): the reviewer is told that the person's left is on the right side of the video.
 
-3. **Upload** both files to exactly these paths, with the right `contentType` and without `upsert`: `supabase.storage.from(video.bucket).upload(video.path, file, { contentType: 'video/mp4' })`. There is no file ending in the path. Each path takes one file, once, while the try is open: an upload that broke off can be sent again, a finished one cannot be replaced, so let the person look at the picture and the recording before the upload. `403` from storage means the try is no longer open. Nobody can read, list or delete a video, not even the person.
+3. **Upload** both files, and the small copy of the picture ("The small copy" below), to exactly these paths, with the right `contentType` and without `upsert`: `supabase.storage.from(video.bucket).upload(video.path, file, { contentType: 'video/mp4' })`. There is no file ending in the path. Each path takes one file, once, while the try is open: an upload that broke off can be sent again, a finished one cannot be replaced, so let the person look at the picture and the recording before the upload. `403` from storage means the try is no longer open. Nobody can read, list or delete a video, not even the person.
 
 4. **`send_verification(p_try_id uuid, p_woman boolean, p_seconds numeric)`** sends the request and returns `my_verification()`. `p_woman`: the person's answer to whether they are a woman, and one of the two has to be chosen (`22023 woman`). `p_seconds`: how long the recording is, 2 to 20 (`22023 seconds`). Refusals: `CF162`, `CF163`, `CF071`, `P0002`. Sending the same try twice is safe: after a lost answer the second call says how it stands.
 
@@ -142,7 +142,7 @@ A reviewer is not the same as an admin. The team gives the role in the SQL edito
   "turns": ["straight", "right", "left"],
   "seconds": 8.4,
   "video": { "there": true },
-  "picture": { "path": "...", "there": true },
+  "picture": { "path": "...", "small": "...", "there": true },
   "picture_in_use": null,
   "views": [{ "by": "Example Reviewer", "at": "2026-12-29T09:30:00+00:00" }],
   "earlier": [{ "id": "uuid", "sent_at": "...", "state": "declined", "turns": ["straight", "left", "right"], "says_woman": true, "woman": null, "reason": "The turns do not match what was asked", "note": "", "decided_at": "...", "decided_by": "Example Reviewer", "own": false, "views": [] }],
@@ -159,7 +159,7 @@ The reasons are in `private.verification_reasons`: `face_not_clear`, `turns`, `p
 | Bucket | Takes | Who reads |
 |---|---|---|
 | `verification-videos` | mp4 and mov, 20 MB, one per try | A reviewer in whose scope it is, while the request waits, in the two minutes after `open_verification_video`. Nobody else, ever. |
-| `verification-pictures` | jpeg, png and webp, 5 MB, one per try | The person. A reviewer, while it waits or is in use. An approved picture: whoever may open the person's page at that moment, and the hosts of an event they have a place at (`people.md`, "The picture"). Knowing the path is not enough. |
+| `verification-pictures` | jpeg, png and webp, 5 MB, a picture and its small copy per try | The person. A reviewer, while it waits or is in use. An approved picture: whoever may open the person's page at that moment, and the hosts of an event they have a place at (`people.md`, "The picture"). Knowing the path is not enough. |
 
 - Nobody can list a folder, change a file, or make a signed upload link. The only files a reviewer or an admin can delete are the ones that have to go.
 - **What has to go:** the video once a request is decided; the picture too when it is declined; the old picture once a new one is approved; everything of a try that ran out or was replaced; the video and an unapproved picture of an account that is deleted. The row for it is written in the same transaction, in `private.verification_deletions`.
@@ -170,9 +170,18 @@ The reasons are in `private.verification_reasons`: `face_not_clear`, `turns`, `p
 ### When an account is deleted, and when it is erased
 
 - **Deleted (archived):** the video and any picture that was not approved are asked away at once, in the transaction that deletes the account. The approved picture stays, readable by nobody, so that the account can be put back whole.
-- **Erased for good, 30 days later:** nothing has to be called. Every file here is `<person>/<try>/video` or `<person>/<try>/picture`, in the person's own folder, so `private.erase_archive` finds it in any bucket. The job above would find the picture as well, because by then it belongs to nothing.
+- **Erased for good, 30 days later:** nothing has to be called. Every file here is `<person>/<try>/video`, `<person>/<try>/picture` or `<person>/<try>/small`, in the person's own folder, so `private.erase_archive` finds it in any bucket. The job above would find the picture as well, because by then it belongs to nothing.
 - The rows cascade from `public.users`, and are in the archive like every other table. No row that outlives the person says anything about them.
 - `private.verification_data(p_user uuid) returns jsonb` is `verification` in `my_data()`: the person's requests, without files and without who decided.
+
+### The small copy
+
+A circle of 40 does not need 1,080 pixels, and pictures were nearly all of the app's traffic. So the phone makes a second copy of the picture, 216 pixels wide (about a tenth of the size), and sends it beside the picture (`20270221100000_small_pictures.sql`, test 380). Supabase could make it too, but only on the paid plan, for a price a picture, and with a request of its own for each link instead of one for a whole list.
+
+- **Its name follows from the picture's:** `<person>/<try>/small` beside `<person>/<try>/picture`, once, while the try is open. The app sends the request also when the small copy did not arrive.
+- **What answers give:** every `picture` of a person in an answer (rows, chats, hangouts, notices, pages, `my_verification`) is the path of the small copy where it had arrived when the request was sent, and else of the picture, as for every picture from before 31 Dec 2026. The app shows circles from that path as it is. Where it shows somebody large it shows the small copy at once and asks for a link to the full one: the same path with `picture` in place of `small` (`fullOf` in `app/src/lib/pictures.ts`).
+- **It has no life of its own.** Who may read it is answered for its picture, by the same lines of the same function. It goes when the picture goes: declined, replaced, taken back, never sent, the account deleted before an approval, and at the erase, where it is in the person's folder.
+- **The reviewer sees both,** because the phone makes it: somebody who changed the app could send another picture as the small copy, and that is the one everybody sees. One that arrives after the request is never shown. A provider in place of the reviewer has to look at both, or make the small copy itself.
 
 ## Where an outside provider plugs in
 

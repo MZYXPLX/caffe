@@ -120,7 +120,8 @@ select is((select v - 'turns' from kept where k = 'b'), jsonb_build_object(
   'id', pg_temp.try_in(1, 'open'), 'expires_at', now() + interval '15 minutes',
   'video', jsonb_build_object('bucket', 'verification-videos', 'path', pg_temp.path(pg_temp.try_in(1, 'open'), 'video'), 'max_bytes', 20971520,
     'types', '["video/mp4", "video/quicktime"]'::jsonb, 'min_seconds', 2, 'max_seconds', 20),
-  'picture', jsonb_build_object('bucket', 'verification-pictures', 'path', pg_temp.path(pg_temp.try_in(1, 'open'), 'picture'), 'max_bytes', 5242880,
+  'picture', jsonb_build_object('bucket', 'verification-pictures', 'path', pg_temp.path(pg_temp.try_in(1, 'open'), 'picture'),
+    'small', pg_temp.path(pg_temp.try_in(1, 'open'), 'small'), 'max_bytes', 5242880,
     'types', '["image/jpeg", "image/png", "image/webp"]'::jsonb)), 'where the files go, and for how long');
 select is((select t.turns from private.verification_tries t where t.id = pg_temp.try_in(1, 'open')),
   (select array(select jsonb_array_elements_text(v -> 'turns')) from kept where k = 'b'), 'the order is kept for the reviewer');

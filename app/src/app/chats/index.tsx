@@ -1,9 +1,9 @@
 // Messages (7.46): all chats, the last active first: with friends and in the groups of hangouts, which
 // leave the list when they close. "Read" can be switched off here, for both sides, as people know it
 // from other chat apps.
-import { useRouter, type Href } from 'expo-router';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { BellOff, MessageCircle } from 'lucide-react-native';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ReadState } from '../../components/account/parts';
@@ -81,6 +81,7 @@ function Chats() {
   const status = useChatState((state) => state.listStatus);
   const waiting = useChatState((state) => state.waiting);
   const [error, setError] = useState<string | null>(null);
+  useFocusEffect(useCallback(() => chatEngine.showList(), []));
   // Once for all the groups together: every row reads again each time one asks.
   useLookAgain(list?.chats.some(({ kind }) => kind === 'group') ?? false, NOW_AGAIN_MS);
   if (!list) {
