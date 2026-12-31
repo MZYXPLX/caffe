@@ -177,6 +177,15 @@ export const card = (page, text) => page.locator('main .card', { hasText: text }
 export const press = (within, name) => within.getByRole('button', { name, exact: true }).click();
 export const gone = (locator) => locator.waitFor({ state: 'detached', timeout: 15000 });
 
+/** Waits until it is so on the server: a button that was pressed takes a moment. */
+export async function until(isSo, message) {
+  for (let i = 0; i < 40; i += 1) {
+    if (isSo()) return;
+    await new Promise((done) => setTimeout(done, 250));
+  }
+  throw new Error(message);
+}
+
 /** Every picture in there has loaded: a link that does not work shows as an empty box. */
 export async function loaded(within, least = 1) {
   const images = within.locator('img');
@@ -218,14 +227,21 @@ export async function withGoogle(page, person, { code } = {}) {
       const back = new URL(asked.get('redirect_to'));
       if (person === 'cancels') {
         back.searchParams.set('error', 'access_denied');
+      } else if (
+        sql(`select banned_until > now() from auth.users where id = '${person}'`) === 't'
+      ) {
+        // Supabase looks at this before it makes a code.
+        back.searchParams.set('error', 'access_denied');
+        back.searchParams.set('error_code', 'user_banned');
+        back.searchParams.set('error_description', 'User is banned');
       } else {
         const answer = randomUUID();
         psql(
           AUTH_DB,
           `insert into auth.flow_state (id, user_id, auth_code, code_challenge_method, code_challenge,
-             provider_type, authentication_method, created_at, updated_at, auth_code_issued_at)
+             provider_access_token, provider_refresh_token, provider_type, authentication_method, created_at, updated_at, auth_code_issued_at)
            values (gen_random_uuid(), '${person}', '${answer}', 's256', ${quoted(asked.get('code_challenge'))},
-             'google', 'oauth', now(), now(), now())`,
+             '', '', 'google', 'oauth', now(), now(), now())`,
         );
         back.searchParams.set('code', answer);
       }

@@ -15,6 +15,7 @@ import {
   sql,
   step,
   stored,
+  until,
   withGoogle,
 } from './lib.mjs';
 import { READERS, makePayment, SHORT_STORIES, WHO } from './world.mjs';
@@ -167,12 +168,12 @@ export async function people(browser, page, world) {
   });
 
   await step('a hangout ended', page, async () => {
-    const hangout = card(page, 'He sells tickets.');
-    await hangout.locator('summary', { hasText: 'End hangout' }).click();
-    await press(hangout, 'End hangout');
-    await page.locator('[aria-invalid="true"]').first().waitFor();
-    await hangout.getByLabel('Reason').fill('Hangouts are not for selling.');
-    await press(hangout, 'End hangout');
+    const end = card(page, 'He sells tickets.').locator('details', { hasText: 'End hangout' });
+    await end.locator('summary').click();
+    await press(end, 'End hangout');
+    await end.locator('[aria-invalid="true"]').waitFor();
+    await end.getByLabel('Reason').fill('Hangouts are not for selling.');
+    await press(end, 'End hangout');
     await gone(page.getByText('He sells tickets.'));
     check(
       count(`private.hangouts where id = '${world.hangout}' and cancelled_at is not null`) === 1,
@@ -210,11 +211,12 @@ export async function people(browser, page, world) {
         'the report closed',
       );
       await both(page, 'people-reports-later');
-      await danyal.locator('summary', { hasText: 'Suspend person' }).click();
-      await press(danyal, 'Suspend person');
-      await page.locator('[aria-invalid="true"]').first().waitFor();
-      await danyal.getByLabel('Reason').first().fill('He keeps writing to people who said no.');
-      await press(danyal, 'Suspend person');
+      const suspend = danyal.locator('details', { hasText: 'Suspend person' });
+      await suspend.locator('summary').click();
+      await press(suspend, 'Suspend person');
+      await suspend.locator('[aria-invalid="true"]').waitFor();
+      await suspend.getByLabel('Reason').fill('He keeps writing to people who said no.');
+      await press(suspend, 'Suspend person');
       await row(page, 'He keeps writing to people who said no.').waitFor();
       check(
         count(
@@ -235,7 +237,7 @@ export async function people(browser, page, world) {
   );
 
   await step('a message opened, its writer banned, the message removed', page, async () => {
-    const message = card(page, 'Open the message');
+    const message = card(page, 'Faris Latif');
     check(
       !(await message.innerText()).includes('not welcome'),
       'the message shows before it is opened',
@@ -251,11 +253,9 @@ export async function people(browser, page, world) {
       sql(`select banned_until > now() from auth.users where id = '${WHO.faris}'`) === 't',
       'Faris can still sign in',
     );
-    const again = card(page, 'Rude or hateful');
-    await reason(again, 'Remove message', 'This is a threat.');
-    await gone(page.getByRole('button', { name: 'Open the message' }));
-    check(
-      count(`private.chat_messages where id = '${world.message}' and removed_by_team`) === 1,
+    await reason(card(page, 'Rude or hateful'), 'Remove message', 'This is a threat.');
+    await until(
+      () => count(`private.chat_messages where id = '${world.message}' and removed_by_team`) === 1,
       'the message is still there',
     );
     await both(page, 'people-banned');
@@ -380,11 +380,12 @@ export async function people(browser, page, world) {
     await sees(page, 'I paid on Monday evening.');
     await both(page, 'reported-payment');
     await press(page, 'Close the reports');
-    await gone(page.getByRole('button', { name: 'Close the reports' }));
-    check(
-      count(`private.people_reports where kind = 'payment' and status = 'open'`) === 0,
+    await until(
+      () => count(`private.people_reports where kind = 'payment' and status = 'open'`) === 0,
       'still open',
     );
+    await gone(page.getByText('One moment'));
+    await shot(page, 'reported-payment-closed');
   });
 
   await step('somebody stopped from paid events let back', page, async () => {

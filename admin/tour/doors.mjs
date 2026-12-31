@@ -187,7 +187,7 @@ export async function waysIn(browser, page) {
 
   await step('a banned account cannot sign in', other, async () => {
     await withGoogle(other, WHO.faris);
-    await other.waitForURL(/sign-in\?why/);
+    await sees(other, 'This account cannot use Commotion. You are signed out.');
     await shot(other, 'sign-in-banned');
     check(!(await other.getByRole('link', { name: 'Cafés' }).count()), 'the menu is there');
   });

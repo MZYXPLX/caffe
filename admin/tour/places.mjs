@@ -221,6 +221,10 @@ export async function places(browser, page, world, asker) {
     );
     // Said by the server once the file is there, for the organiser who added it.
     sql(`update private.community_pictures set stored_at = now() where path = '${path}'`);
+    as(
+      WHO.zara,
+      `select public.save_community_page('${READERS}', p_photos => array['${path}'], p_had => '{}')`,
+    );
     await go(page, `/communities/${READERS}`);
     await loaded(card(page, 'Mark and photos'));
     await page.locator('summary', { hasText: 'Remove photo' }).click();
