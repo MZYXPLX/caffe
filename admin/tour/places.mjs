@@ -20,7 +20,7 @@ import {
   step,
   upload,
 } from './lib.mjs';
-import { GROVE, picture, READERS, SHORT_STORIES, WALNUT, WHO } from './world.mjs';
+import { GROVE, inDays, picture, READERS, SHORT_STORIES, WALNUT, WHO } from './world.mjs';
 
 const count = (query) => Number(sql(`select count(*) from ${query}`));
 const refuses = (run) => {
@@ -346,7 +346,7 @@ export async function places(browser, page, world, asker) {
       as(
         WHO.zara,
         `select public.post_event(gen_random_uuid(), '${READERS}', '${WALNUT}',
-           'One quiet hour', now() + interval '3 days', now() + interval '3 days 1 hour', 6)`,
+           'One quiet hour', ${inDays(3)}, ${inDays(3, 1)}, 6)`,
       ),
     ).event_ids;
     await go(page, `/events/${alone}`);

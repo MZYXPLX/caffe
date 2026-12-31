@@ -114,8 +114,11 @@ export function makePeople(teamPhone) {
        update public.users set display_name = 'Tour Lead' where phone in ('+92${teamPhone}', '92${teamPhone}')`);
 }
 
-const inDays = (days, hours = 0) =>
-  quoted(new Date(Date.now() + days * 86_400_000 + hours * 3_600_000).toISOString());
+/** That many days from now at 6 pm in Lahore, when every café here is open, and so many hours later. */
+export function inDays(days, hours = 0) {
+  const day = new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  return quoted(new Date(Date.parse(`${day}T13:00:00Z`) + hours * 3_600_000).toISOString());
+}
 
 /** Everything that waits for the team. What it gives back is what the steps look for afterwards. */
 export async function makeReports(browser) {
