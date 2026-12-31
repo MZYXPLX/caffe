@@ -873,6 +873,43 @@ describe('8.1 the café sheet', () => {
     expect(await goBack()).toBe(false);
   });
 
+  it('has the page laid out before anybody asks, and reads it only then', async () => {
+    jest.useFakeTimers();
+    const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
+    try {
+      const read = jest.spyOn(dataSource(), 'cafePage');
+      await renderExplore();
+      expect(screen.queryByTestId('cafe-page', hidden)).toBeNull();
+      await pass(1000);
+      expect(screen.getByTestId('cafe-page', hidden)).toBeOnTheScreen();
+      // Out of the way of every finger and every screen reader, and of what is on the map.
+      expect(screen.queryByTestId('cafe-page')).toBeNull();
+      expect(styleNow('cafe-surface-moving')).toMatchObject({
+        opacity: 0,
+        transform: [{ translateX: 10_000 }],
+      });
+      expect(read).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByTestId('map-card-cafe'));
+      await pass(300);
+      expect(read).toHaveBeenCalledWith('grove-coffee');
+      await fireEvent.press(sheet().getByTestId('cafe-sheet-handle'));
+      await pass(300);
+      onThePage();
+      expect(screen.getByText('Rating and rank')).toBeOnTheScreen();
+      // The way back finds the sheet as it was, and a page that is opened again later is read again.
+      await press('Back');
+      await press('Back to the map');
+      await pass(2000);
+      read.mockClear();
+      await fireEvent.press(screen.getByTestId('map-card-cafe'));
+      await pass(300);
+      expect(read).toHaveBeenCalledTimes(1);
+      read.mockRestore();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('turns round with the back button on its way up, and goes on with motion on', async () => {
     jest.useFakeTimers();
     const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));

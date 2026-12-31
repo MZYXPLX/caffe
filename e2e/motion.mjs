@@ -232,7 +232,7 @@ async function one(label, move, { width, height, dp, app }) {
   const touches = await touched;
   await sleep(move.waits ?? (move.link ? 14000 : 1500));
   const drawn = shell(`dumpsys gfxinfo ${app}`);
-  const frames = ['Total frames rendered', '50th percentile', '90th percentile', '50th gpu percentile'].map((key) => `${key.toLowerCase()} ${drawn.match(new RegExp(`${key}: ([^\\n\\r]*)`))?.[1] ?? '?'}`).join(', ');
+  const frames = ['Total frames rendered', 'Janky frames', '50th percentile', '90th percentile', '95th percentile'].map((key) => `${key.toLowerCase()} ${drawn.match(new RegExp(`${key}: ([^\\n\\r]*)`))?.[1] ?? '?'}`).join(', ');
   const after = read().filter(({ id }) => move.reads.test(id)).map(({ id, x, y }) => ({ id, x: x / dp, y: y / dp }));
   shell('pkill -INT screenrecord || true');
   await new Promise((done) => camera.on('close', done));

@@ -184,6 +184,8 @@ const SLICE = 2 * radii.card;
 const OVER = 2;
 /** What the surface leaves of the map at its sides, at the box and at the sheet. */
 export const SIDE = space[4];
+/** Off the screen, in points. */
+const AWAY = 10_000;
 /** The middle is one plain box, drawn this tall and stretched. */
 const MIDDLE = 100;
 
@@ -193,9 +195,11 @@ const MIDDLE = 100;
  */
 export function MovingGround({ stage }: { stage: Stage }) {
   const { place, grounds } = stage;
+  // A finger on it stops it. At rest it is out of the way of every finger.
   const shows = useAnimatedStyle(() => {
     const at = place.value;
-    return { opacity: at <= 0 || at === 1 || at >= 2 ? 0 : 1 };
+    const rests = at <= 0 || at === 1 || at >= 2;
+    return { opacity: rests ? 0 : 1, transform: [{ translateX: rests ? AWAY : 0 }] };
   });
   const shade = useAnimatedStyle(() => {
     const { top } = groundAt(place.value, grounds.value);
@@ -240,7 +244,11 @@ export function MovingGround({ stage }: { stage: Stage }) {
     };
   });
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, shows]} testID="cafe-surface-moving">
+    <Animated.View
+      pointerEvents="box-none"
+      style={[StyleSheet.absoluteFill, shows]}
+      testID="cafe-surface-moving"
+    >
       <Animated.View pointerEvents="none" style={[styles.slice, styles.shade, tall, shade]} />
       <Animated.View style={[styles.slice, upper]} />
       <Animated.View style={[styles.slice, lower]} />

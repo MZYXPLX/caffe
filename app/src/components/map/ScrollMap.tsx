@@ -166,6 +166,8 @@ export type MapSurface = {
   marksFront: number;
   /** How far over its own top the map then reaches: a short phone gives it the header's room. */
   roof: number;
+  /** The most that can be: what is drawn for it never changes, as streets drawn anew leave a gap for a moment. */
+  over: number;
   /** Told where the bubbles at the café in front begin: across the map, and down from where it stands. */
   bubble: SharedValue<{ x: number; y: number } | null>;
 };
@@ -399,7 +401,8 @@ export const ScrollMap = memo(
       front: sheetFront,
       marksFront,
       roof,
-    } = surface ?? { front, marksFront: front, roof: 0 };
+      over,
+    } = surface ?? { front, marksFront: front, roof: 0, over: 0 };
     const boxFrontAt = useSharedValue(front);
     const sheetFrontAt = useSharedValue(sheetFront);
     const sheetMarksAt = useSharedValue(marksFront);
@@ -711,7 +714,7 @@ export const ScrollMap = memo(
       return () => clearTimeout(done);
     }, [lighting]);
 
-    const near = around(line, step, height + roof);
+    const near = around(line, step, height);
     const stretches = before ? [near, before] : [near];
     const isOpening = !opened && version === 0;
     const spans = spansOf(
@@ -719,8 +722,8 @@ export const ScrollMap = memo(
         // Under the sheet the map reaches further up, and the picture of the page further still.
         streetWindow(
           from,
-          to + (surface ? 1 + Math.ceil(roof / ROW) : 0),
-          Math.min(front, sheetFront - roof),
+          to + (surface ? 1 + Math.ceil(over / ROW) : 0),
+          Math.min(front, height * 0.4) - over,
           height,
           line.length,
         ),

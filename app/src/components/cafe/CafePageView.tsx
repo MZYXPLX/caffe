@@ -76,6 +76,7 @@ export function CafePageView({
   startAt,
   saved,
   waits = null,
+  brief = false,
   scroller,
   ...actions
 }: {
@@ -92,6 +93,8 @@ export function CafePageView({
   saved?: ReactNode;
   /** The café is known from the map and the rest is still being read, or could not be: this stands for it. */
   waits?: ReactNode;
+  /** On its way over the map: only what the screen shows of it, and the rest once it is there. */
+  brief?: boolean;
   /** To scroll it back to its top. */
   scroller?: RefObject<ComponentRef<typeof ScrollView> | null>;
 } & CafePageActions) {
@@ -135,7 +138,10 @@ export function CafePageView({
   useEffect(() => {
     if (asked.current === startAt) return;
     asked.current = startAt;
-    if (startAt === 'rating') toRating(!still);
+    if (startAt !== 'rating') return;
+    // Still to come: then it begins there.
+    if (rating.current === null) start.current = startAt;
+    else toRating(!still);
   });
 
   return (
@@ -210,7 +216,7 @@ export function CafePageView({
             </>
           )}
         </View>
-        {waits ? null : (
+        {waits || brief ? null : (
           <>
             {walkInsOf(page.events ?? []).length ? (
               <Part group={5} style={[styles.section, pad]}>
