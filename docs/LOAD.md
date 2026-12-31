@@ -120,7 +120,7 @@ Check-ins and notices go after 30 days, sent pushes and live messages after 3, v
 
 - **GitHub's machine is not Supabase's.** Database, gateway and callers share four processors there, without a phone network. The waits are good for comparing. How much a shared processor of Supabase gives for three hours on end is not on its pages.
 - The limits of the plans were read, not reached, except the live messages of the free plan. The size of the pictures (220 KB) is a guess, and the traffic hangs on it.
-- The scene `tonight` still scans the guests of an event at the counter. It has to change with tickets (piece 5b).
+- **The door of an event was not played yet with tickets.** The scene `tonight` has it since piece 5b: two events of 40 at once, four hosts who scan, every guest with the ticket in front (a live line, and a question every 3 seconds), the two counters, and 40 people on the Communities tab and the events' pages. Run it once before launch: Actions, Load test, scenes `tonight races`.
 
 ## What would help next, in this order
 

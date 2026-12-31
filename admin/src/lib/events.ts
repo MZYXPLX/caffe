@@ -16,6 +16,12 @@ export type TeamEvent = {
   ends_at: string;
   going: number;
   capacity: number;
+  /** Guests a host recorded at the door. Hosts are not counted. */
+  came: number;
+  /** How many of them were marked by hand, without their ticket. */
+  by_hand: number;
+  /** Which host marked how many. The name is null when the account is gone. */
+  marked_by: { id: string | null; name: string | null; people: number }[];
   /** In rupees; null for a free event. */
   price: number | null;
   /** Null for an event on its own, else how many of the run can still be cancelled. */
@@ -63,6 +69,28 @@ export const isOpen = (state: EventState): boolean =>
   state === 'confirmed' || state === 'requested';
 
 const people = (n: number) => (n === 1 ? '1 person' : `${n} people`);
+
+/** Whether the door says anything yet: once it is over, or as soon as somebody was recorded. */
+export const doorKnown = ({ state, came }: Pick<TeamEvent, 'state' | 'came'>): boolean =>
+  state === 'done' || came > 0;
+
+/** "11 people came. 3 of them were marked by hand, the others had their ticket scanned." */
+export function cameLine({ came, by_hand: byHand }: Pick<TeamEvent, 'came' | 'by_hand'>): string {
+  if (came === 0) return 'Nobody was recorded at the door.';
+  const start = `${people(came)} came.`;
+  if (byHand === 0) {
+    return `${start} ${came === 1 ? 'Their ticket was' : 'All of their tickets were'} scanned.`;
+  }
+  if (byHand === came) {
+    return `${start} ${came === 1 ? 'They were' : 'All of them were'} marked by hand.`;
+  }
+  const others = came - byHand === 1 ? 'the other one' : 'the others';
+  return `${start} ${byHand} of them ${byHand === 1 ? 'was' : 'were'} marked by hand, ${others} had their ticket scanned.`;
+}
+
+/** "Zara Iqbal marked 2 people". */
+export const markedLine = ({ name, people: n }: TeamEvent['marked_by'][number]): string =>
+  `${name ?? 'Somebody whose account is gone'} marked ${people(n)}`;
 
 /** What the team is asked before it cancels: it says what will happen. */
 export function cancelConfirm(event: TeamEventDetail, wholeRun: boolean): string {

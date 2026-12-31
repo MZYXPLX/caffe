@@ -102,7 +102,7 @@ appId: app.thecommotion.staging
 - tapOn: {id: perk-none}
 - tapOn: {id: perk-double_punch}
 - scrollUntilVisible:
-    element: 'Each drink ordered at the event adds 2 punches to the Grove card\.'
+    element: "Each guest's first 3 drinks at the event get 2 punches\\."
 - tapOn: {id: request-accept}
 - extendedWaitUntil:
     visible: 'Events\. 1 request waiting, answer by .*'

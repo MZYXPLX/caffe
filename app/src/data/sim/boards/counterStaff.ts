@@ -3,7 +3,7 @@ import { PHONE_CODES } from '../../../lib/phoneCodes';
 import type { StaffPreview } from '../../../lib/preview';
 import { lastVisitFrom, type LastVisit } from '../../../lib/staffCopy';
 import { parseRecord } from '../../../lib/staffVisits';
-import { AYESHA, BOOK_SWAP_EVENT, HINA, HIRA, STAFF } from '../../invented';
+import { AYESHA, BOOK_SWAP_EVENT, HINA, HIRA, MARGIN_NOTES_EVENT, STAFF } from '../../invented';
 import {
   playAsCounter,
   playAsCustomer,
@@ -17,6 +17,7 @@ import { beforeNext } from '../meanwhile';
 import { newSecret, newUuid } from '../rules/auth';
 import { answerEvent } from '../rules/communities';
 import { MAX_CODE_TRIES, makeCounterCode } from '../rules/counter';
+import { openTicket, scanTicket } from '../rules/door';
 import { NOT_STARTED } from '../seed/verification';
 import { passPayload, readyRewardsOf, type Shift } from '../rules/loyalty';
 import { giveDigits, MAX_DIGIT_TRIES } from '../rules/rewardDigits';
@@ -36,6 +37,7 @@ import {
   type BoardRoute,
   type BoardSection,
 } from './kit';
+import { ZARA } from './organiser';
 
 /** Grove's counter phone, as these params open it. */
 const counter = (params: Record<string, string> = {}): BoardRoute => ({
@@ -308,6 +310,47 @@ function duringEventBoard(label: string, who: string, set?: (world: World) => Pa
   } satisfies Board;
 }
 
+/** Ayesha's ticket at the October read, scanned by its host half an hour ago. */
+const hostScanned = () =>
+  actOnWorld((world) => {
+    const at = worldNow(world) - 30 * MINUTE_MS;
+    const { patch, result } = openTicket(world, MARGIN_NOTES_EVENT, AYESHA.id, at, newUuid());
+    if (!result.ok || result.state !== 'ready') throw new Error('No ticket for the board');
+    const shown = { ...world, ...patch };
+    const reading = { code: result.code, tryId: newUuid() };
+    const scan = scanTicket(shown, MARGIN_NOTES_EVENT, ZARA, reading, at);
+    return { patch: { ...patch, ...scan.patch }, result: scan.result.kind };
+  });
+
+/** An order of Ayesha's at Juniper, some minutes ago. */
+const orderedAt = (minutesAgo: number, drinks: number) =>
+  actOnWorld((world) => {
+    const at = worldNow(world) - minutesAgo * MINUTE_MS;
+    const shift = { cafeId: JUNIPER, staffId: JUNIPER_BARISTA.staff };
+    const { patch } = forLater(world, recordAt(world, shift, ayeshaCode(world, at), drinks, at));
+    return { patch, result: null };
+  });
+
+/** Juniper's counter at 9.40 pm: Ayesha is scanned, and the host has scanned her ticket before (17.2). */
+function guestBoard(
+  label: string,
+  start: StaffPreview = {},
+  before: () => Promise<unknown> = hostScanned,
+) {
+  return {
+    number: numberOf(label),
+    label,
+    open: async () => {
+      await resetWorld();
+      await playAsCounter(JUNIPER);
+      await setTimeOfDay(minutes(21, 40));
+      await before();
+      const scan = await codeFor(AYESHA.name);
+      return counter({ ...JUNIPER_BARISTA, shift: JSON.stringify({ scan, ...start }) });
+    },
+  } satisfies Board;
+}
+
 /** Adding a customer by number: switched off with phone codes (lib/phoneCodes). */
 const ADD_CUSTOMER_BOARDS: Board[] = [
   shiftBoard('16.12 Add a customer', () => ({ add: NEW_NUMBER })),
@@ -426,6 +469,9 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
     note: 'Grove\'s counter phone with Bilal on shift; his PIN is typed for you. "Simulated scan" on the scanner stands in for a second phone.',
     boards: [
       shiftBoard('16.1 Scanner', async () => ({ last: (await visitAgo(3, 2)).last })),
+      shiftBoard('16.1 Scanner, an event ticket', async () => ({
+        scan: await codeFor('An event ticket'),
+      })),
       shiftBoard('16.2 Scanner, camera off', () => ({ cameraOff: true })),
       shiftBoard('16.3 Scan result', async () => ({ scan: await codeFor(AYESHA.name), drinks: 2 })),
       shiftBoard('16.3 Scan result, past the end of the card', async () => ({
@@ -575,7 +621,7 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
   },
   {
     title: 'Staff events',
-    note: "Juniper's counter phone. 17.1: its owner Nadia Karim (PIN 9999) on shift, with Margin Notes asking to hold Book swap evening. 16.3: 9.40 pm, Margin Notes on upstairs, and the barista (PIN 8888) on shift.",
+    note: "Juniper's counter phone. 17.1: its owner Nadia Karim (PIN 9999) on shift, with Margin Notes asking to hold Book swap evening. 17.2 and 16.3: 9.40 pm, Margin Notes on upstairs, and the barista (PIN 8888) on shift. 17.2 is a guest whose ticket the host has scanned, 16.3 anybody else.",
     boards: [
       requestBoard('17.1 Event request'),
       requestBoard('17.1 Event request, already answered', (world) => {
@@ -595,6 +641,17 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
       }),
       // The scanner of an owner on shift, with the request waiting above it.
       requestBoard('17.1 Event request on the scanner', undefined, {}),
+      guestBoard('17.2 Scan, somebody at the event'),
+      guestBoard('17.2 Scan, somebody at the event: 5 drinks', { drinks: 5 }),
+      guestBoard('17.2 Scan, somebody at the event: 1 drink left', { drinks: 2 }, async () => {
+        await hostScanned();
+        await orderedAt(10, 2);
+      }),
+      guestBoard('17.2 Scan, somebody at the event: reward ready', {}, async () => {
+        await orderedAt(60, 8);
+        await hostScanned();
+      }),
+      guestBoard('16.9 Punches added, somebody at the event', { drinks: 5, then: 'add' }),
       duringEventBoard('16.3 Scan result, while an event is on', AYESHA.name),
       // The barista reads nothing of the event, nor that this person is not verified.
       duringEventBoard('16.3 Scan during an event, not verified', HIRA.name, hiraNotVerified),

@@ -345,6 +345,28 @@ export async function places(browser, page, world, asker) {
     );
   });
 
+  await step('who came to an event, and who was marked by hand', page, async () => {
+    const over = sql(`with e as (
+        insert into public.events (community_id, cafe_id, title, description, starts_at, ends_at, capacity, status, audience)
+        values ('${READERS}', '${WALNUT}', 'Two chapters aloud', 'Bring a mug.', now() - interval '3 hours', now() - interval '1 hour', 8, 'confirmed', 'open')
+        returning id)
+      select id from e`);
+    sql(`insert into public.event_attendance (event_id, user_id, how, set_by) values
+      ('${over}', '${WHO.amna}', 'scan', '${WHO.zara}'), ('${over}', '${WHO.bilal}', 'scan', '${WHO.zara}'),
+      ('${over}', '${WHO.kiran}', 'hand', '${WHO.zara}')`);
+    await go(page, '/events?find=two+chapters');
+    const listed = await row(page, 'Two chapters aloud').innerText();
+    check(listed.includes('1 by hand'), `the list says: ${listed}`);
+    await go(page, `/events/${over}`);
+    await sees(
+      page,
+      '3 people came. 1 of them was marked by hand, the others had their ticket scanned.',
+    );
+    await sees(page, 'marked 1 person');
+    await both(page, 'event-over');
+    sql(`delete from public.events where id = '${over}'`);
+  });
+
   await step('cancel an event that stands alone', page, async () => {
     const [alone] = JSON.parse(
       as(

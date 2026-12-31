@@ -674,7 +674,6 @@ describe('the café', () => {
         onActivity={() => {}}
         moves={false}
         request={(await data().request(EVENT))!}
-        brandName="Grove"
         onAnswer={onAnswer}
         onClose={() => {}}
       />,

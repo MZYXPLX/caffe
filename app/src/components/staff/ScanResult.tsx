@@ -1,7 +1,8 @@
 // What the barista sees after a scan (16.3, 16.4, and 16.6 when a reward cannot be used): who it is,
 // their card with this order previewed on it, the drinks stepper and one button that adds the
 // punches. Two taps: the number of drinks, then Add. With a reward ready the main button redeems it,
-// and the order's drinks can be added instead, which keeps the reward.
+// and the order's drinks can be added instead, which keeps the reward. For a guest whose ticket the host
+// scanned at an event here a line says what counts double (17.2): the barista does nothing more.
 import { Check, CircleAlert, Info } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -10,15 +11,17 @@ import {
   cardCups,
   cardLine,
   customerLine,
+  eventLine,
   previewLine,
   punchCount,
+  punchesFor,
   redeemLabel,
   rewardLine,
   type RewardProblem,
   type Settled,
 } from '../../lib/staffCopy';
 import type { CardReward, CardState, ScanOk } from '../../lib/staffVisits';
-import { colors, radii, space } from '../../theme';
+import { borderWidth, colors, radii, space } from '../../theme';
 import { InitialsCircle } from '../counter/InitialsCircle';
 import { ROOMY_HEIGHT } from '../counter/PinnedActions';
 import { useCounterBack } from '../counter/useCounterBack';
@@ -28,6 +31,7 @@ import {
   Body,
   Button,
   Card,
+  CommunityMark,
   Heading,
   Icon,
   PartsText,
@@ -105,7 +109,9 @@ export function ScanResult({
   const [used, setUsed] = useState((startSaid && 'redeemed' in startSaid && first) || null);
   const busy = useRef(false);
   const reward = used ? undefined : card.rewards[0];
-  const cups = cardCups(card, used ? 0 : drinks);
+  const { event } = scan;
+  const punches = punchesFor(drinks, event);
+  const cups = cardCups(card, used ? 0 : punches);
   // On a low phone the line that says what will be added has to stand above Add, not under it. Cancel
   // makes the room: the cross in the band does the same.
   const roomy = useWindowDimensions().height >= ROOMY_HEIGHT;
@@ -145,7 +151,7 @@ export function ScanResult({
     if ('redeemed' in outcome) setUsed(which);
   }
 
-  const addLabel = working === 'add' ? 'Adding' : `Add ${punchCount(drinks)}`;
+  const addLabel = working === 'add' ? 'Adding' : `Add ${punchCount(punches)}`;
 
   return (
     <StaffPage
@@ -231,7 +237,7 @@ export function ScanResult({
         )
       }
     >
-      <Card bordered padding="compact" style={styles.customer}>
+      <Card bordered padding="compact" style={[styles.customer, roomy ? null : styles.close]}>
         <View style={styles.who}>
           <InitialsCircle name={scan.customerName} size={56} />
           <View style={styles.flex}>
@@ -251,6 +257,19 @@ export function ScanResult({
         >
           {cardLine(card)}
         </PartsText>
+        {event ? (
+          <View
+            style={styles.event}
+            accessible
+            accessibilityLabel={`${event.communityName}. ${eventLine(event, used ? 1 : drinks)}`}
+            testID="scan-event"
+          >
+            <CommunityMark id={event.communityId} name={event.communityName} size="counter" />
+            <Text weight="semibold" tabular style={styles.flex}>
+              {eventLine(event, used ? 1 : drinks)}
+            </Text>
+          </View>
+        ) : null}
       </Card>
 
       {earlier && !used ? (
@@ -290,7 +309,7 @@ export function ScanResult({
               }}
             />
             <Body small color="textMuted" tabular testID="scan-preview">
-              {previewLine(card, drinks)}
+              {previewLine(card, punches)}
             </Body>
           </View>
         </>
@@ -305,6 +324,18 @@ const styles = StyleSheet.create({
   },
   customer: {
     gap: 14,
+  },
+  // A low phone has to hold the line of 17.2 as well.
+  close: {
+    gap: 10,
+  },
+  event: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingTop: space[3],
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
   },
   who: {
     flexDirection: 'row',

@@ -44,8 +44,6 @@ export type EventRequestViewProps = {
   /** Every request waiting at the café, this one too, when there is more than one. */
   waiting?: Pick<EventRequest, 'eventId' | 'title'>[];
   onOpen?: (eventId: string) => void;
-  /** The card's name for the perk line: "Grove". */
-  cardName: string;
   /**
    * Already answered (here or on the counter phone), or lapsed: what to say, and no buttons.
    * `onRetry` sends the perk of an accepted event again.
@@ -65,7 +63,6 @@ export function EventRequestView({
   cafeName,
   waiting = [],
   onOpen,
-  cardName,
   closed,
   busy,
   error,
@@ -253,7 +250,7 @@ export function EventRequestView({
             })}
           </View>
           <Body small color="textMuted">
-            {perkHelp(perk, cardName)}
+            {perkHelp(perk)}
           </Body>
         </View>
       )}
