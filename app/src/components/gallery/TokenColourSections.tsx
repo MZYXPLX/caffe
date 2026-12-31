@@ -30,6 +30,8 @@ export const SWATCHES: { token: ColorToken; use: string }[] = [
   { token: 'white', use: 'Cafés, ratings, reviews' },
   { token: 'cyan', use: 'XP, leaderboard, challenges' },
   { token: 'action', use: 'Primary button, staff band' },
+  { token: 'ink', use: 'Name and tick on the big polaroid' },
+  { token: 'inkMuted', use: 'Place and date on the big polaroid' },
   { token: 'caution', use: 'Closing soon' },
   { token: 'danger', use: 'Errors, destructive' },
   { token: 'open', use: 'Kept for the old Open chip; board 3.1 draws Open plain' },

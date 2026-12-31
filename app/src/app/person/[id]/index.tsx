@@ -12,6 +12,7 @@ import { useHangoutAct } from '../../../components/hangouts/useHangoutAct';
 import { useHidePerson } from '../../../components/hangouts/useHidePerson';
 import { PersonOutline } from '../../../components/outlines/people';
 import {
+  BETWEEN_BUTTONS,
   BottomBar,
   firstNameOf,
   MessageScreen,
@@ -20,6 +21,7 @@ import {
   PeopleTop,
   StandsBox,
   TopIcon,
+  useBarHeight,
 } from '../../../components/people/parts';
 import { PersonMenu, type MenuStep } from '../../../components/people/PersonMenu';
 import {
@@ -47,6 +49,7 @@ import { NOT_WAITING, personPath } from '../../../lib/hangouts';
 import { space } from '../../../theme';
 
 const NOT_SAVED = 'Could not save. Try again.';
+const FULL = 'Your hangout is full. You can still answer no.';
 
 /** Everybody signed in can open one, verified or not. From a push, it can be opened signed out. */
 export default function PersonScreen() {
@@ -96,6 +99,17 @@ function Person({ onBack: back }: { onBack: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const joinAsk = joinAskOf(requests.status === 'ready' ? requests.data : null, id);
+  // Without the list there is no button: the friends screen says what is wrong.
+  const isFriend = friends.status === 'ready' && (friends.data ?? []).some((f) => f.id === id);
+  // The same before the request is read and after the answer, so that the photo does not change its height.
+  const askHeight = useBarHeight(
+    useLargeText() ? 2 : 1,
+    joinAsk?.state !== 'gone' && joinAsk?.full ? FULL : '',
+  );
+  const messageHeight = useBarHeight(1);
+  const stays = asks ? askHeight : isFriend ? messageHeight : 0;
+
   const top = <PeopleTop onBack={back} />;
   const page = loaded.status === 'ready' ? loaded.data : null;
   const name = page?.state === 'open' ? page.name : '';
@@ -109,7 +123,7 @@ function Person({ onBack: back }: { onBack: () => void }) {
   if (loaded.status === 'loading' || show === 'loading') {
     return (
       <PeopleScreen top={top} testID="person-page" streets={false} gap={space[2]}>
-        <PersonOutline />
+        <PersonOutline stays={stays} />
       </PeopleScreen>
     );
   }
@@ -205,12 +219,9 @@ function Person({ onBack: back }: { onBack: () => void }) {
       {hiding.sheet}
     </>
   );
-  const joinAsk = joinAskOf(requests.status === 'ready' ? requests.data : null, id);
   const askBar = joinAsk ? (
     <AskBar ask={joinAsk} personId={id} name={firstNameOf(page.name)} onDone={back} />
   ) : undefined;
-  // Without the list there is no button: the friends screen says what is wrong.
-  const isFriend = friends.status === 'ready' && (friends.data ?? []).some((f) => f.id === id);
   return (
     <>
       <PeopleScreen
@@ -230,6 +241,7 @@ function Person({ onBack: back }: { onBack: () => void }) {
           tick={tick}
           onCommunity={(community) => router.push(`/communities/${community}` as Href)}
           onReport={page.you ? undefined : report}
+          stays={stays}
           photoOpen={show === 'photo'}
         />
       </PeopleScreen>
@@ -273,7 +285,7 @@ function AskBar({
     <BottomBar testID="ask-bar">
       {ask.full ? (
         <Text variant="small" color="textMuted">
-          Your hangout is full. You can still answer no.
+          {FULL}
         </Text>
       ) : null}
       {error ? <ErrorLine text={error} testID="ask-error" /> : null}
@@ -300,7 +312,7 @@ function AskBar({
 }
 
 const styles = StyleSheet.create({
-  answers: { flexDirection: 'row', gap: 10 },
-  stacked: { gap: 10 },
+  answers: { flexDirection: 'row', gap: BETWEEN_BUTTONS },
+  stacked: { gap: BETWEEN_BUTTONS },
   half: { flex: 1, minWidth: 0 },
 });

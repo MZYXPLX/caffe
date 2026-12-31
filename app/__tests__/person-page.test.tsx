@@ -17,7 +17,7 @@ import PhotoScreen from '../src/app/profile/page/photo';
 import PromptScreen from '../src/app/profile/page/prompt';
 import { ownFace } from '../src/components/friends/parts';
 import { nearestReward } from '../src/components/people/OwnPageParts';
-import { nameSize } from '../src/components/people/PersonPageView';
+import { nameSize } from '../src/components/people/BigPrint';
 import { moved, placeAfter } from '../src/components/people/PhotoGrid';
 import { peopleData, type OpenPage, type PagePhoto, type WalletCard } from '../src/data';
 import { AYESHA, OMAR_PAGE } from '../src/data/invented';
@@ -151,7 +151,9 @@ describe("somebody's page", () => {
   it('shows their page, and never a phone number', async () => {
     await show('7.12 Person page');
     expect(screen.getByLabelText('Omar Farooq')).toBeOnTheScreen();
-    expect(screen.getByText('Gulberg, Lahore, since June 2026')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Gulberg, Lahore, since June 2026')).toBeOnTheScreen();
+    expect(screen.getByText('Gulberg, Lahore')).toBeOnTheScreen();
+    expect(screen.getByText('Since Jun 2026')).toBeOnTheScreen();
     expect(screen.getByLabelText('71 visits')).toBeOnTheScreen();
     expect(screen.getByLabelText('11 cafés, 4 new this month')).toBeOnTheScreen();
     expect(screen.getByLabelText('14 events, hosted 6 of them')).toBeOnTheScreen();
@@ -637,12 +639,14 @@ it('works out where a dragged photo lands, and never in a full pile', () => {
   expect(moved(photos, from, from)).toBeNull();
 });
 
-it('makes a long name smaller only as far as its longest word needs', () => {
-  expect(nameSize('Omar Farooq', 350, false)).toMatchObject({ fontSize: 46 });
-  expect(nameSize('Omar Farooq', 328, true)).toMatchObject({ fontSize: 42 });
-  const long = nameSize('Abdulrahman Chaudhryshahbaz', 328, true);
-  expect(long.fontSize).toBeLessThan(42);
-  expect(long.most).toBeCloseTo(1, 1);
+it('writes a long name on two lines, and smaller only as far as its longest word needs', () => {
+  const tick = 31;
+  expect(nameSize('Omar Farooq', 310, false, tick)).toEqual({ fontSize: 44, lineHeight: 48 });
+  expect(nameSize('Omar Farooq', 286, true, tick)).toEqual({ fontSize: 40, lineHeight: 46 });
+  expect(nameSize('Fatima Chaudhry', 310, false)).toEqual({ fontSize: 36, lineHeight: 42 });
+  const { fontSize } = nameSize('Abdulrahman Chaudhryshahbaz', 286, true);
+  expect(fontSize).toBeLessThan(36);
+  expect(fontSize).toBeGreaterThanOrEqual(28);
 });
 
 it('finds the reward that is nearest, and not one that is ready', () => {

@@ -14,7 +14,16 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { drawnSize } from '../../lib/androidTextSize';
-import { borderWidth, colors, radii, screenGutter, space, tapTarget, typeScale } from '../../theme';
+import {
+  borderWidth,
+  buttonHeight,
+  colors,
+  radii,
+  screenGutter,
+  space,
+  tapTarget,
+  typeScale,
+} from '../../theme';
 import { AboveKeyboard } from '../AboveKeyboard';
 import { useFootLine } from '../FootLine';
 import { BlockTop } from '../map/BlockTop';
@@ -201,6 +210,31 @@ export function BottomBar({ children, testID }: { children: ReactNode; testID?: 
     </View>
   );
 }
+
+/**
+ * About how high such a bar is with `buttons` over each other and `note` above them, before it is laid out:
+ * the page over it fits what matters in what is left.
+ */
+export function useBarHeight(buttons: number, note = ''): number {
+  const { bottom } = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const scale = useTextScale();
+  const button = Math.max(
+    buttonHeight.regular,
+    drawnSize(typeScale.body.lineHeight, scale) + 2 * space[3],
+  );
+  const lines = Math.ceil((note.length * 6.6 * scale) / (width - 2 * screenGutter(width)));
+  return (
+    borderWidth.hairline +
+    styles.bottomBar.paddingTop +
+    (lines > 0 ? lines * drawnSize(typeScale.small.lineHeight, scale) + space[3] : 0) +
+    buttons * button +
+    (buttons - 1) * BETWEEN_BUTTONS +
+    space[6] +
+    bottom
+  );
+}
+export const BETWEEN_BUTTONS = 10;
 
 /** From this text size on, words at the end of a row leave no room for the ones before them. */
 const WIDE_TEXT = 1.3;
