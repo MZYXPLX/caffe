@@ -113,7 +113,7 @@ export function FriendCodeView({
             {shown && link ? (
               <View style={[styles.stage, tight ? styles.stageTight : null, { width }]}>
                 <View>
-                  <Print turn="5deg" style={styles.under} />
+                  <Print turn="5deg" place={styles.under} />
                   <Print turn="-2deg" style={[styles.print, styles.white]}>
                     {expired ? (
                       <RunOut value={link} size={size} onRenew={code.renew} />

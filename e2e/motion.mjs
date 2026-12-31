@@ -60,6 +60,8 @@ const MOVES = {
   'opened held': { ...OPENED, finger: stops([60, 0], [20, 0], [-60, 0]), holds: true },
   'opened two quick swipes': { ...OPENED, finger: [...stroke(0, 72, [70, 0], [-70, 0]), ...stroke(200, 72, [70, 0], [-70, 0])] },
   'opened held down': { ...OPENED, reads: /^(pile-card-photo-|viewer-print)/, finger: stops([0, -40], [2, 0], [4, 70]), holds: true },
+  'pile rests': { ...PILE, finger: [], shots: 1 },
+  'pile moves': { ...PILE, finger: [0, 1, 2, 3, 4, 5].flatMap((i) => stroke(i * 700, 500, [70, 0], [-70, 3])), shots: 5 },
   'opened swiped down': { ...OPENED, finger: stroke(0, 500, [0, -20], [6, 170]) },
 };
 
@@ -152,10 +154,14 @@ async function one(label, move, { width, height, dp, app }) {
   const camera = spawn(ADB, ['-s', SERIAL, 'shell', `screenrecord --bugreport --size ${width / 2}x${height / 2} --bit-rate 4000000 --time-limit 60 ${film}`], { stdio: 'ignore' });
   await sleep(1500);
   const places = [];
+  shell(`dumpsys gfxinfo ${app} reset`);
   let over = false;
   const touched = play(name, move.finger, centre, dp).then((all) => ((over = true), all));
+  if (move.shots) for (let i = 0; i < move.shots; i += 1) fs.writeFileSync(path.join(OUT, `${name}-shot-${i}.png`), adb('exec-out', 'screencap', '-p'));
   if (move.holds) {
     while (!over) {
+      // What the screen really shows, point for point: a film is squeezed.
+      if (places.length % 2 === 0 && places.length < 12) fs.writeFileSync(path.join(OUT, `${name}-${uptime() % 1_000_000}.png`), adb('exec-out', 'screencap', '-p'));
       const from = uptime();
       const seen = read().filter(({ id }) => move.reads.test(id));
       places.push({ from, to: uptime(), seen: seen.map(({ id, x, y, width: w, height: h }) => ({ id, x: x / dp, y: y / dp, width: w / dp, height: h / dp })) });
@@ -164,6 +170,8 @@ async function one(label, move, { width, height, dp, app }) {
   }
   const touches = await touched;
   await sleep(1500);
+  const drawn = shell(`dumpsys gfxinfo ${app}`);
+  const frames = ['Total frames rendered', '50th percentile', '90th percentile', '50th gpu percentile'].map((key) => `${key.toLowerCase()} ${drawn.match(new RegExp(`${key}: ([^\\n\\r]*)`))?.[1] ?? '?'}`).join(', ');
   const after = read().filter(({ id }) => move.reads.test(id)).map(({ id, x, y }) => ({ id, x: x / dp, y: y / dp }));
   shell('pkill -INT screenrecord || true');
   await new Promise((done) => camera.on('close', done));
@@ -186,19 +194,33 @@ async function one(label, move, { width, height, dp, app }) {
   };
   fs.writeFileSync(path.join(OUT, `${name}.json`), JSON.stringify(result, null, 1));
   console.log(`${label}: ${touches.length} touches in ${(touches.at(-1)?.t ?? 0) - start} ms`);
+  console.log(`   ${frames}`);
   for (const { ms, finger, seen } of result.places)
     console.log(`   ${ms} ms, finger ${finger.map(Math.round).join(', ')}: ${seen.map(({ id, x, y }) => `${id} ${x.toFixed(1)}, ${y.toFixed(1)}`).join('; ')}`);
   console.log(`   at rest: ${after.map(({ id, x, y }) => `${id} ${x.toFixed(1)}, ${y.toFixed(1)}`).join('; ') || 'gone'}`);
 }
 
-const wanted = process.argv.slice(2).filter((word) => word !== 'all');
+/** `--phone 1080x2400x420`: the size and the density of another phone, for edges and what fits. */
+const phoneAt = process.argv.indexOf('--phone');
+const other = phoneAt > 0 ? process.argv[phoneAt + 1].split('x') : null;
+const still = process.argv.includes('--still');
+const wanted = process.argv.slice(2).filter((word, i) => word !== 'all' && word !== '--still' && (phoneAt < 0 || i + 2 < phoneAt || i + 2 > phoneAt + 1));
 const chosen = Object.entries(MOVES).filter(([label]) => !wanted.length || wanted.some((word) => label.includes(word)));
 if (!chosen.length) throw new Error(`No movement matches ${wanted.join(', ')}. There are: ${Object.keys(MOVES).join(', ')}`);
 fs.mkdirSync(OUT, { recursive: true });
 makeFinger();
+if (other) {
+  shell(`wm size ${other[0]}x${other[1]}`);
+  shell(`wm density ${other[2]}`);
+}
 const [width, height] = shell('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).map(Number);
 const dp = Number(shell('wm density').match(/(\d+)\s*$/)[1]) / 160;
 const app = shell(`cat ${PHONE}/e2e-app-id`);
+// The flows run with the phone's animations off, and with those off the app thinks that somebody asked for
+// less motion: it cuts. `--still` plays that.
+const scales = ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale'];
+const animate = (scale) => scales.forEach((key) => shell(`settings put global ${key} ${scale}`));
+animate(still ? 0 : 1);
 // A cross under the finger, in the film.
 shell('settings put system pointer_location 1');
 let failed = 0;
@@ -213,5 +235,7 @@ try {
   }
 } finally {
   shell('settings put system pointer_location 0');
+  animate(0);
+  if (other) shell('wm size reset; wm density reset');
 }
 process.exitCode = failed ? 1 : 0;
