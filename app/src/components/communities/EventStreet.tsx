@@ -26,9 +26,10 @@ type Drawn = {
   /** How much larger than on the map, and how far down the café stands, or would stand. */
   zoom: number;
   ground: number;
-  /** How strong the street is, there and at its very top. */
+  /** How strong the street is, there and at its very top, and over how many of its units it comes up. */
   street: number;
   top: number;
+  over: number;
   /** From where the café stands to the top of the mark, and to the foot of its pole. */
   mark: { size: CommunityMarkSize; top: number; pole?: number };
 };
@@ -42,7 +43,8 @@ const STREETS: Record<EventStreetSize, { withCafe: Drawn; alone: Drawn }> = {
       zoom: 1.5,
       ground: 196,
       street: 0.6,
-      top: 0.05,
+      top: 0.42,
+      over: 62,
       mark: { size: 'street', top: -174, pole: -102 },
     },
     alone: {
@@ -52,7 +54,8 @@ const STREETS: Record<EventStreetSize, { withCafe: Drawn; alone: Drawn }> = {
       zoom: 1.5,
       ground: 220,
       street: 0.55,
-      top: 0.2,
+      top: 0.42,
+      over: 62,
       mark: { size: 'scene', top: -102 },
     },
   },
@@ -65,6 +68,7 @@ const STREETS: Record<EventStreetSize, { withCafe: Drawn; alone: Drawn }> = {
       ground: 372,
       street: 0.6,
       top: 0.2,
+      over: 96,
       mark: { size: 'scene', top: -218, pole: -134 },
     },
     alone: {
@@ -75,6 +79,7 @@ const STREETS: Record<EventStreetSize, { withCafe: Drawn; alone: Drawn }> = {
       ground: 372,
       street: 0.55,
       top: 0.2,
+      over: 96,
       mark: { size: 'scene', top: -102 },
     },
   },
@@ -87,6 +92,7 @@ const STREETS: Record<EventStreetSize, { withCafe: Drawn; alone: Drawn }> = {
       ground: 130,
       street: 0.6,
       top: 0.4,
+      over: 64,
       mark: { size: 'near', top: -118, pole: -70 },
     },
     alone: {
@@ -97,6 +103,7 @@ const STREETS: Record<EventStreetSize, { withCafe: Drawn; alone: Drawn }> = {
       ground: 90,
       street: 0.6,
       top: 0.4,
+      over: 64,
       mark: { size: 'card', top: -32 },
     },
   },
@@ -134,7 +141,7 @@ function streetOf(size: EventStreetSize, board: Drawn): StreetScene {
       view: [GROUND.x - across / 2, top, across, sheetMap.view[3] - top],
       shapes: sheetMap.shapes,
     },
-    { from: board.top, over: 96, below: 60 },
+    { from: board.top, over: board.over, below: 60 },
   );
   streets.set(board, street);
   return street;

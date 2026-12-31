@@ -70,12 +70,16 @@ const noNameAnswer = () =>
     return { nameAnswer };
   });
 
-const tab = (): BoardRoute => ({ pathname: '/communities', params: { at: fresh() }, tab: true });
-const community = (params: Record<string, string> = {}): BoardRoute => ({
-  pathname: '/communities/[id]',
-  params: { id: MARGIN_NOTES, ...params, at: fresh() },
+const tab = (): BoardRoute => ({
+  pathname: '/communities',
+  params: { afresh: fresh() },
   tab: true,
 });
+let opened = '';
+const community = (afresh = fresh()): BoardRoute => {
+  opened = afresh;
+  return { pathname: '/communities/[id]', params: { id: MARGIN_NOTES, afresh }, tab: true };
+};
 // The event page, settings and Report are drawn without the tab bar: they open over the tabs.
 const event = (id = MARGIN_NOTES_EVENT, params: Record<string, string> = {}): BoardRoute => ({
   pathname: '/communities/event/[id]',
@@ -167,7 +171,7 @@ const form = (params: Record<string, string> = {}): BoardRoute => ({
 const request = (): BoardRoute => ({ pathname: '/communities/request', params: { at: fresh() } });
 const sent = () => simCommunities.sendCommunityRequest(CHESS);
 
-/** Ayesha sent it, and the Commotion team answered. */
+/** Ayesha sent it, and the Commotion team answered. Its push was seen then. */
 async function answered(answer: Parameters<typeof answerAsTeam>[3]) {
   await sent();
   await loadWorld();
@@ -179,7 +183,10 @@ async function answered(answer: Parameters<typeof answerAsTeam>[3]) {
       answer,
       worldNow(world),
     );
-    return { communities: part, inbox };
+    return {
+      communities: part,
+      inbox: { ...inbox, pushes: inbox.pushes.map((p) => ({ ...p, bannered: true })) },
+    };
   });
 }
 const declined = (brokeRules = false) =>
@@ -199,6 +206,14 @@ export const COMMUNITIES_SECTIONS: BoardSection[] = [
       board('12.1 Communities tab', none, tab),
       board('12.2 Communities tab: nothing joined', joinedNothing, tab),
       board('12.3 Community page', notInMarginNotes, () => community()),
+      board(
+        '12.3 Community page: not verified',
+        async () => {
+          await notInMarginNotes();
+          await setMyVerification({});
+        },
+        () => community(),
+      ),
       board('12.4 Community page: joined', notGoingTonight, () => community()),
       board(
         '12.5 Community page: from an invite',
@@ -218,7 +233,8 @@ export const COMMUNITIES_SECTIONS: BoardSection[] = [
             welcome: { ...p.welcome, [ME]: [...(p.welcome[ME] ?? []), MARGIN_NOTES] },
           }));
         },
-        () => community(),
+        // A page of it that is open already stays: closing it would take the welcome line with it.
+        () => community(opened || fresh()),
       ),
       board(
         '12.8 Community page: following',
