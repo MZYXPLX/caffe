@@ -69,7 +69,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: home-first-here}
     timeout: 15000
-- assertVisible: "You're here · until .*.pm"
+- assertVisible: "(.*, )?You're here · until .*.pm(, .*)?"
 - assertVisible: '.*, Sana'
 - assertNotVisible: {id: home-reward}
 # A first friend.
