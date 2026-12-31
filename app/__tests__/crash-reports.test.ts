@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 
 import { getAppEnv } from '../src/lib/appEnv';
 import { reportError, setReportScreen, startCrashReports } from '../src/lib/crashReports';
+import { inExpoGo } from '../src/lib/expoGo';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 
@@ -17,6 +18,7 @@ const mockSentry = {
   addBreadcrumb: jest.fn(),
   captureException: jest.fn(),
 };
+jest.mock('../src/lib/expoGo', () => ({ inExpoGo: jest.fn(() => false) }));
 jest.mock('@sentry/react-native', () => {
   mockLoaded();
   return mockSentry;
@@ -35,6 +37,7 @@ const realOs = Platform.OS;
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(getAppEnv).mockReturnValue('staging');
+  jest.mocked(inExpoGo).mockReturnValue(false);
   process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
   setAddress(ADDRESS);
   setDev(false);
@@ -54,6 +57,10 @@ describe('switched off', () => {
     ['in a development build', () => jest.mocked(getAppEnv).mockReturnValue('dev')],
     ['on the dev server and in tests', () => setDev(true)],
     ['on the web', () => (Platform.OS = 'web')],
+    [
+      'in Expo Go, which has another Sentry or none',
+      () => jest.mocked(inExpoGo).mockReturnValue(true),
+    ],
     [
       'in the flows, which have no real server',
       () => (process.env.EXPO_PUBLIC_SUPABASE_URL = 'http://127.0.0.1:9'),

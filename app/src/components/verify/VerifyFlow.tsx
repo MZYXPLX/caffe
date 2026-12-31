@@ -13,11 +13,13 @@ import {
   type Recording,
   type VerificationTry,
 } from '../../data';
+import { inExpoGo } from '../../lib/expoGo';
 import { haptics } from '../../lib/haptics';
 import { afterVerify } from '../../lib/verify/gate';
 import { deleteRecording } from '../../lib/verify/recordings';
 import type { Parcel } from '../../lib/verify/send';
 import { endTrace, forgetTrace, lastTrace, trace } from '../../lib/verify/trace';
+import { NoVideoHere } from '../ExpoGoNotes';
 import { VerifyOutline } from '../outlines/verify';
 import { PeopleScreen, PeopleTop } from '../people/parts';
 import { ReadFailed } from '../states';
@@ -215,6 +217,7 @@ export function VerifyFlow({
         );
       }
       if (step === 'video') {
+        if (scene === 'phone' && inExpoGo()) return <NoVideoHere onBack={back} />;
         return (
           <VideoStep
             scene={scene}

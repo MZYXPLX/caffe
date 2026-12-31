@@ -12,6 +12,7 @@ import type { NoticeTarget } from '../data';
 import { useAuth } from '../lib/auth';
 import { useCounterMode } from '../lib/counterMode';
 import { devicePlatform } from '../lib/device';
+import { inExpoGo } from '../lib/expoGo';
 import { PUSHES_WORK } from '../lib/firstVersion';
 import { isAskedThere, useIsAskedThere } from '../lib/hangoutOnScreen';
 import { haptics } from '../lib/haptics';
@@ -48,7 +49,7 @@ function read({ request }: Notifications.Notification): Arrived {
 }
 
 export function Pushes() {
-  return PUSHES_WORK && devicePlatform() ? <PushesOn /> : null;
+  return PUSHES_WORK && devicePlatform() && !inExpoGo() ? <PushesOn /> : null;
 }
 
 function PushesOn() {

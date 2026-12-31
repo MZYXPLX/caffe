@@ -1,0 +1,96 @@
+# Commotion inside Expo Go on an iPhone, with invented people: every tab, a café, the wallet, a chat and
+# Settings, with a picture of each. run-expo-go.mjs has opened the app already.
+appId: host.exp.Exponent
+---
+- runFlow: opened.yaml
+- assertVisible: {id: tab-bar}
+- waitForAnimationToEnd: {timeout: 5000}
+- takeScreenshot: go-01-explore
+- tapOn: {id: map-card}
+- waitForAnimationToEnd: {timeout: 5000}
+- takeScreenshot: go-02-cafe
+- swipe: {start: '50%, 70%', end: '50%, 15%', duration: 300}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 90000
+- waitForAnimationToEnd: {timeout: 5000}
+- takeScreenshot: go-03-cafe-page
+- runFlow: back.yaml
+- runFlow:
+    when: {notVisible: {id: tab-bar}}
+    commands:
+      - runFlow: back.yaml
+- tapOn: 'Communities'
+- extendedWaitUntil:
+    visible: {id: communities}
+    timeout: 90000
+- waitForAnimationToEnd: {timeout: 5000}
+- takeScreenshot: go-04-communities
+- tapOn: 'Hangouts'
+- extendedWaitUntil:
+    visible: {id: hangouts}
+    timeout: 90000
+- waitForAnimationToEnd: {timeout: 5000}
+- takeScreenshot: go-05-hangouts
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible: {id: 'home-first-.*'}
+    timeout: 90000
+- waitForAnimationToEnd: {timeout: 5000}
+- takeScreenshot: go-06-home
+- tapOn: {id: home-ticket}
+- extendedWaitUntil:
+    visible: {id: wallet}
+    timeout: 90000
+- waitForAnimationToEnd: {timeout: 5000}
+- takeScreenshot: go-07-wallet
+- runFlow: back.yaml
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: your-page}
+    timeout: 90000
+- takeScreenshot: go-08-your-page
+- scrollUntilVisible:
+    element: {id: profile-friends}
+    centerElement: true
+- tapOn: {id: profile-friends}
+- extendedWaitUntil:
+    visible: {id: friends-messages}
+    timeout: 90000
+- tapOn: {id: friends-messages}
+- extendedWaitUntil:
+    visible: {id: chat-row-chat-omar}
+    timeout: 90000
+- tapOn: {id: chat-row-chat-omar}
+- extendedWaitUntil:
+    visible: '.*I can keep a table by the window.*'
+    timeout: 90000
+- tapOn: {id: composer-text}
+- inputText: 'Five is good'
+- waitForAnimationToEnd: {timeout: 5000}
+- takeScreenshot: go-09-chat
+- tapOn: {id: composer-send}
+- extendedWaitUntil:
+    visible: {id: meeting-terms-accept}
+    timeout: 90000
+- tapOn: {id: meeting-terms-accept}
+- extendedWaitUntil:
+    visible: '.*Five is good.*'
+    timeout: 90000
+- runFlow: back.yaml
+- runFlow: back.yaml
+- runFlow: back.yaml
+- scrollUntilVisible:
+    element: {id: your-page-settings}
+    direction: UP
+- tapOn: {id: your-page-settings}
+- extendedWaitUntil:
+    visible: {id: profile-name}
+    timeout: 90000
+- takeScreenshot: go-10-settings
+# What Expo Go cannot do says so where it would have been.
+- scrollUntilVisible:
+    element: {id: notices-expo-go}
+    centerElement: true
+- assertVisible: 'Notifications need the real app\..*'
+- takeScreenshot: go-11-settings-notifications

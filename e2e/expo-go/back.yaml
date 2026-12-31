@@ -1,0 +1,5 @@
+# Back one screen: a swipe from the left edge.
+appId: host.exp.Exponent
+---
+- swipe: {start: '1%, 50%', end: '90%, 50%', duration: 300}
+- waitForAnimationToEnd: {timeout: 3000}
