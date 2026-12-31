@@ -85,7 +85,7 @@ describe('the punch card while an event is on', () => {
   it('fills the card with the doubled punches: the cups land, then the headline, then the drink and its buttons', async () => {
     mockParams = (await openBoard('9.4 A double punch fills the card (5 drinks)')).params ?? {};
     const punches = () => punchesOf(currentWorld()!, 'ayesha', 'juniper');
-    const before = punches();
+    const before = punches()!;
     await render(<CheckInScreen />);
     await pass(0);
     await pass(COUNTER_DELAY_MS);
