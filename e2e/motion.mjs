@@ -51,6 +51,8 @@ const PILE = { board: '7.12 Person page', on: 'pile-Coffee', reads: /^pile-card-
 const OPENED = { ...PILE, first: tap(0), then: 'viewer-photo' };
 const MAP = { board: '5.1 Explore, every café of the city', on: 'map', fixed: true, reads: /^(map-card|explore-filters)$/ };
 const SHEET = { ...MAP, on: 'map-card-cafe', first: tap(0), then: 'cafe-sheet-name', reads: /^cafe-sheet-name$/ };
+/** The café's full page over the map; the finger's places count from the middle of the screen. */
+const PAGE = { board: '8.6 Full café page', on: 'cafe-page', fixed: true, reads: /^(cafe-sheet-name|map-card-cafe)$/ };
 const NEAR = { board: '5.18 The list behind the line', on: 'near-list-handle', reads: /^near-list-(handle|title)$/ };
 /** The simulated barista takes the last order back: a banner says so. `next`: a page opened after the board. */
 const BANNER = {
@@ -89,6 +91,16 @@ const MOVES = {
   'sheet flicked up': { ...SHEET, finger: flick(0, 0, -80) },
   'sheet flicked down': { ...SHEET, finger: flick(0, 0, 80) },
   'sheet caught': { ...SHEET, finger: [...flick(0, 0, -80), ...line(170, 500, [0, -100], [0, 20]), [900, 'up', 0, 20]] },
+  // The café's surface: the box, the sheet and the full page. A finger that comes down on its way stops it.
+  'surface to the page': { ...SHEET, finger: tap(0) },
+  'surface back by the arrow': { ...PAGE, on: 'Back', finger: tap(0) },
+  'surface closed': { ...SHEET, then: 'Back to the map', reads: /^map-card-cafe$/, finger: tap(0) },
+  'surface pulled slowly': { ...MAP, on: 'map-card-cafe', finger: stroke(0, 2400, [0, 0], [0, -330]) },
+  'surface flicked': { ...MAP, on: 'map-card-cafe', finger: flick(0, 0, -90) },
+  'surface stopped': { ...MAP, on: 'map-card-cafe', finger: [...tap(0), ...line(190, 700, [0, -40], [0, -40]), ...line(890, 500, [0, -40], [0, -90], false), [1400, 'up', 0, -90]] },
+  'surface pulled back': { ...PAGE, finger: stroke(0, 1200, [0, -60], [0, 190]) },
+  'surface flicked back': { ...PAGE, finger: flick(0, -60, 30) },
+  'surface closed by a flick': { ...SHEET, reads: /^map-card-cafe$/, finger: flick(0, 0, 80) },
   'list held': { ...NEAR, finger: stops([0, 0], [0, -60], [0, -200], [0, 50]), holds: true },
   'list flicked up': { ...NEAR, finger: flick(0, 0, -80) },
   'list flicked down': { ...NEAR, finger: flick(0, 0, 80) },

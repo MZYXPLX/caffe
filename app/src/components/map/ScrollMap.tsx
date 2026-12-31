@@ -412,7 +412,7 @@ export const ScrollMap = memo(
     );
     const roofAt = useDerivedValue(() => roofTo.value * Math.min(1, mapAt.value));
     const groundAt = useDerivedValue(() => frontAt.value - roofAt.value);
-    const bannerAt = useDerivedValue(() => banner * (1 - Math.min(1, mapAt.value)), [banner]);
+    const bannerAt = useDerivedValue(() => banner * (1 - Math.min(1, mapAt.value)));
     // On the way to the full page the names leave early.
     const named = useDerivedValue(() => 1 - comes(mapAt.value - 1, cafeSurface.toPage.namesOut));
     // On a short phone a mark touches the name of its own café: right on it, or right beside it where the

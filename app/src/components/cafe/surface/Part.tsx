@@ -110,7 +110,12 @@ function Moving({
 }: PartProps & { stage: Stage; end: End; group: Group }) {
   const { place, lines, spots, grounds, pairs, hold, laidOut } = stage;
   const key = name === undefined ? null : `${end} ${name}`;
-  const held = useCallback((view: Host | null) => key && hold(key, view), [key, hold]);
+  const held = useCallback(
+    (view: Host | null) => {
+      if (key) hold(key, view);
+    },
+    [key, hold],
+  );
   const part = useMemo(() => ({ end, name, wider }), [end, name, wider]);
   const first = lines[0]!;
   const own = lines[group - 1]!;

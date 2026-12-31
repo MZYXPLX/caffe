@@ -42,9 +42,9 @@ const WAY = [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95];
 describe('a part that is at two of the three', () => {
   it('has its two copies on each other all the way', () => {
     for (const on of WAY) {
-      const low = drawn(spots['box handle']!, look('box', 'handle', on));
-      const high = drawn(spots['sheet handle']!, look('sheet', 'handle', on));
-      expect([on, high.top]).toEqual([on, expect.closeTo(low.top)]);
+      const handle = look('sheet', 'handle', on);
+      expect(handle.opacity + look('box', 'handle', on).opacity).toBe(1);
+      expect(drawn(spots['sheet handle']!, handle).top).toBeCloseTo(570 - 130 * on);
       for (const name of ['name', 'rating', 'main']) {
         const wider = name === 'main';
         const sheet = look('sheet', name, 1 + on, wider);
@@ -86,8 +86,9 @@ describe('a part that is at two of the three', () => {
 
 describe('a part that is at one of them', () => {
   it('leaves in the first half of the way and comes in the second, with the name', () => {
-    expect(look('box', undefined, 0.5).opacity).toBeLessThan(0.3);
-    expect(look('box', undefined, 0.5).transform[1].translateY).toBeCloseTo(-65);
+    expect(look('box', undefined, 0.3).opacity).toBeLessThan(0.3);
+    expect(look('box', undefined, 0.3).transform[1].translateY).toBeCloseTo(-39);
+    expect(look('box', undefined, 0.5).opacity).toBe(0);
     expect(look('sheet', undefined, 0.2).opacity).toBe(0);
     expect(look('sheet', undefined, 0.95).opacity).toBeGreaterThan(0.8);
   });
