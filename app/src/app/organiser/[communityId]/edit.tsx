@@ -19,11 +19,12 @@ import {
   type PageInput,
 } from '../../../data';
 import { cropPhoto } from '../../../lib/cropPhoto';
+import { openedOnce } from '../../../lib/overTheApp';
 import { middleOf, SQUARE } from '../../../lib/photoCrop';
 import { smallPhoto } from '../../../lib/smallPhoto';
 
 /** The phone's own photo picker: no storage permission is needed for it. */
-async function pickImage(square: boolean): Promise<PickedPicture | null> {
+const pickImage = openedOnce(async (square: boolean): Promise<PickedPicture | null> => {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     allowsEditing: square,
@@ -32,7 +33,7 @@ async function pickImage(square: boolean): Promise<PickedPicture | null> {
   });
   const picked = result.canceled ? undefined : result.assets[0];
   return picked ? { uri: picked.uri, width: picked.width, height: picked.height } : null;
-}
+}, null);
 
 /** A mark is 72 at its largest: sharp on any phone, and small to load. */
 const MARK_PX = 512;
