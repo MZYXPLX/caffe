@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Plays the scenes against the local stack, one after the other: run.sh rush tonight races open chat friday jobs
-# friday2 is a Friday with twice as many of everything, friday4 with four times.
+# friday2 is a Friday with twice as many of everything, friday4 with four times: one of the three in a run.
 # What it measured goes to load-out/. The addresses are those of a local stack and nothing else.
 set -uo pipefail
 cd "$(dirname "$0")"
@@ -21,9 +21,11 @@ work() {
   echo "wal $($SQL -Atc "select pg_wal_lsn_diff(pg_current_wal_lsn(), '0/0')") 0"
   echo "clock $(date +%s%6N) 0"
 }
-# Every two seconds: connections, those at work, and those that wait for a lock.
+# Every two seconds: the time, processor seconds of the database, connections, those at work, and those that wait for a lock.
 watch() {
+  local db=/sys/fs/cgroup/system.slice/docker-$(docker inspect -f '{{.Id}}' supabase_db_caffe).scope/cpu.stat
   while sleep 2; do
+    echo -n "$(date +%s%3N)|$(awk '/^usage_usec/ { print $2 }' "$db")|"
     $SQL -Atc "select count(*), count(*) filter (where state = 'active'), count(*) filter (where wait_event_type = 'Lock') from pg_stat_activity where backend_type = 'client backend' and pid <> pg_backend_pid()"
   done > "$OUT/$1-connections.txt" 2> /dev/null
 }
@@ -51,13 +53,18 @@ for scene in "$@"; do
     wait
     [ -s "$OUT/jobs-failed.txt" ] && bad=1
   else
-    [[ $scene = friday* ]] && export TIMES=${scene#friday} && TIMES=${TIMES:-1} && $SQL -v times="$TIMES" -f friday.sql
+    if [[ $scene = friday* ]]; then
+      export TIMES=${scene#friday} && TIMES=${TIMES:-1}
+      $SQL -v times="$TIMES" -f friday.sql || { echo "There is one Friday for each database: start another run"; bad=1; continue; }
+    fi
     work > "$OUT/$scene-before.txt"
     watch "$scene" &
     watching=$!
     SCENE=${scene%%[0-9]*} play "$scene"
     kill $watching
     work > "$OUT/$scene-after.txt"
+    # The gateway in front of everything: how many connections it may hold, and what it complained about.
+    { docker exec supabase_kong_caffe sh -c 'ulimit -n'; docker logs supabase_kong_caffe 2>&1 | grep -E '\[(warn|error|alert|crit)\]' | sed -E 's/^.*\[(warn|error|alert|crit)\] [0-9#]*: (\*[0-9]+ )?//' | cut -c1-90 | sort | uniq -c | sort -rn | head -8; } > "$OUT/$scene-gateway.txt"
   fi
   node read.mjs "$OUT" "$scene" | tee -a "$OUT/result.md" "${GITHUB_STEP_SUMMARY:-/dev/null}"
   $SQL -f look.sql > "$OUT/$scene-statements.txt"

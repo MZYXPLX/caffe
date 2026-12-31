@@ -7,7 +7,7 @@ create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
 -- Every row of every table in public and private, and of auth.users, as text. Leaves out only
--- what can never repeat: the running numbers of the ledgers and the month's counts, and the salted
+-- what can never repeat: the running numbers of the ledgers and of the counts by month and day, and the salted
 -- PIN hashes.
 create function pg_temp.snap() returns table (tbl text, line jsonb) language plpgsql as $$
 declare
@@ -19,7 +19,7 @@ begin
   loop
     return query execute format('select %L::text, to_jsonb(x) - %L::text from %I.%I x',
       t.nspname || '.' || t.relname,
-      case when t.relname in ('punch_ledger', 'xp_ledger', 'cafe_month_check_ins') then 'id' when t.relname = 'staff_pins' then 'pin_hash' else '' end,
+      case when t.relname in ('punch_ledger', 'xp_ledger', 'cafe_month_check_ins', 'cafe_day_visits') then 'id' when t.relname = 'staff_pins' then 'pin_hash' else '' end,
       t.nspname, t.relname);
   end loop;
 end $$;

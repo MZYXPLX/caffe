@@ -33,6 +33,12 @@ insert into wrong select 'check-ins of a month', count(*)
                 union all select cafe_id, created_at from private.check_ins where counted) x group by 1, 2) v
   full join (select cafe_id, month, sum(check_ins) as n from private.cafe_month_check_ins group by 1, 2) k using (cafe_id, month)
  where coalesce(v.n, 0) <> coalesce(k.n, 0);
+insert into wrong select 'visits of a day', count(*)
+  from (select cafe_id, private.lahore_date(created_at) as day, scanned, count(*) as n
+          from (select cafe_id, created_at, true as scanned from public.visits where drinks > 0 and undone_at is null
+                union all select cafe_id, created_at, false from private.check_ins where counted) x group by 1, 2, 3) v
+  full join (select cafe_id, day, scanned, sum(visits) as n from private.cafe_day_visits group by 1, 2, 3) k using (cafe_id, day, scanned)
+ where day > private.lahore_date(now()) - 35 and coalesce(v.n, 0) <> coalesce(k.n, 0);
 insert into wrong select 'reviews and scores', count(*)
   from (select cafe_id, count(*) as n from public.reviews where removed_at is null group by 1) r
   full join public.cafe_scores s using (cafe_id) where r.n is distinct from s.reviews;

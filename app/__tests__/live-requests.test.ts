@@ -245,9 +245,9 @@ type Read = (s: Source) => Promise<unknown>;
 const explore: Read = (s) => s.explore();
 
 it.each<[string, Read, Read | undefined, number, number]>([
-  ['Home', (s) => s.home(), undefined, 7, 1],
-  ['Explore, opened first', explore, undefined, 4, 1],
-  ['Explore, after Home', explore, (s) => s.home(), 3, 1],
+  ['Home', (s) => s.home(), undefined, 6, 1],
+  ['Explore, opened first', explore, undefined, 2, 1],
+  ['Explore, after Home', explore, (s) => s.home(), 2, 1],
   ['Communities', (s) => s.communities.tab(), undefined, 4, 1],
   [
     'what waits at a community they run',
@@ -259,8 +259,8 @@ it.each<[string, Read, Read | undefined, number, number]>([
   ['Leaderboard, people', (s) => s.season.people(), undefined, 1, 1],
   ['Leaderboard, communities', (s) => s.communities.board(), undefined, 1, 1],
   ['Leaderboard, challenges', (s) => s.season.challenges(), undefined, 1, 1],
-  ['a café page, after Explore', (s) => s.cafePage(CAFE), explore, 3, 1],
-  ['a café page, opened first', (s) => s.cafePage(CAFE), undefined, 6, 1],
+  ['a café page, after Explore', (s) => s.cafePage(CAFE), explore, 2, 1],
+  ['a café page, opened first', (s) => s.cafePage(CAFE), undefined, 2, 1],
   ['a community page', (s) => s.communities.community(ROOM), undefined, 5, 1],
   ['an event page', (s) => s.communities.event(EVENT), undefined, 1, 1],
   ['the wallet', (s) => s.wallet(), undefined, 4, 1],

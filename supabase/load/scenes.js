@@ -277,8 +277,10 @@ export function phone() {
 function inTheChat([id], group, starter) {
   const [hangout, chat] = [hangoutIds[group], chatIds[group]];
   let rev = 0;
-  let typed = false;
+  let [typed, listSoon] = [false, false];
   const change = () => {
+    // The chat is not on screen yet: it is read when it opens.
+    if (!rev) return;
     const [{ said }] = calls.ask(calls.rpc('chat_changes', { p_chat_id: chat, p_since: rev }, id));
     if (!said) return;
     rev = said.chat.rev;
@@ -308,8 +310,10 @@ function inTheChat([id], group, starter) {
   ];
   if (starter) steps.push([10 + Math.random() * 10, () => calls.answerFirst(id, hangout), 20]);
   appOpen(id, left(), steps, ({ what, chat_id: about }) => {
-    if (about !== chat) return calls.wrong.add(1, { name: 'a signal for somebody else' });
-    if (what === 'messages') change();
+    if (about === chat) return what === 'messages' && change();
+    // Another of their chats: the list of chats is read again, as in lookAround.
+    if (!listSoon) calls.ask(calls.rpc('my_chats', {}, id));
+    listSoon = true;
     return undefined;
   });
 }

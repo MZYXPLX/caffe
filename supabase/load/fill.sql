@@ -305,6 +305,12 @@ select x.cafe_id, x.month, count(*) from (
   select v.cafe_id, date_trunc('month', v.day)::date as month from load.counted v
   union all
   select k.cafe_id, date_trunc('month', k.created_at at time zone 'Asia/Karachi')::date from private.check_ins k where k.counted) x group by 1, 2;
+insert into private.cafe_day_visits (cafe_id, day, scanned, visits)
+select x.cafe_id, private.lahore_date(x.created_at), x.scanned, count(*) from (
+  select v.cafe_id, v.created_at, true as scanned from public.visits v where v.drinks > 0 and v.undone_at is null
+  union all
+  select k.cafe_id, k.created_at, false from private.check_ins k where k.counted) x
+ where x.created_at > now() - interval '40 days' group by 1, 2, 3;
 insert into public.flags (kind, cafe_id, user_id, staff_id, visit_id, detail, created_at)
 select 'large_order', v.cafe_id, v.user_id, v.staff_id, v.id, jsonb_build_object('drinks', v.drinks), v.at from load.counted v where v.drinks > 10;
 

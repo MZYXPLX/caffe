@@ -19,6 +19,8 @@ export const wrong = new Counter('wrong');
 /** Things that are counted, such as who was told that they came. */
 export const counted = new Counter('counted');
 
+/** Requests of this phone that failed so far. */
+let failed = 0;
 const tokens = {};
 /** A session of that person, as Supabase Auth would sign it. */
 export function tokenOf(id) {
@@ -65,6 +67,7 @@ export function ask(...requests) {
     if (answer.status >= 400 || answer.status === 0) {
       if (!said || !refusals.includes(said.code)) {
         wrong.add(1, params.tags);
+        failed += 1;
         console.error(`${params.tags.name}: ${answer.status} ${answer.body || answer.error}`);
       }
       return { refused: said ? said.code : 'none', ms: answer.timings.duration };
@@ -72,10 +75,11 @@ export function ask(...requests) {
     return { said, ms: answer.timings.duration };
   });
 }
+/** A screen counts only when everything it asked was answered: one that fails at once is not a fast one. */
 export function timed(name, run) {
-  const from = Date.now();
+  const [from, before] = [Date.now(), failed];
   const answer = run();
-  whole.add(Date.now() - from, { name });
+  if (failed === before) whole.add(Date.now() - from, { name });
   return answer;
 }
 
@@ -94,7 +98,7 @@ export function scan(token, person, drinks, event) {
   const code = { p_shift_token: token, p_payload: passOf(person) };
   const [seen] = ask(rpc('staff_scan', code));
   const [done] = ask(rpc('staff_record_visit', { ...code, p_drinks: drinks, ...(event ? { p_event_id: event } : {}) }));
-  whole.add(seen.ms + done.ms, { name: 'scan to done' });
+  if (seen.said && done.said) whole.add(seen.ms + done.ms, { name: 'scan to done' });
   return done.said || {};
 }
 
@@ -161,7 +165,6 @@ export const start = (id) =>
 const cafesOnTheMap = (id) => [
   rpc('explore_map', {}, id),
   read('cafe_scores', 'select=cafe_id,reviews,rating,coffee,atmosphere,service,rank_in_area,rank_in_city', id),
-  rpc('my_challenge_cafes', CITY, id),
 ];
 /** What is true for a minute only: asked again every minute while the screen shows. */
 export const friendsOut = (id) => timed('friends at a café, each minute', () => links(id, ask(rpc('friends_at_cafes', {}, id))[0].said));
@@ -175,7 +178,7 @@ export const near = (id) =>
 /** The app opens here. The line above the map and the friends come with it. */
 export const map = (id) =>
   timed('Map', () => {
-    ask(...cafesOnTheMap(id), rpc('my_challenges', CITY, id), rpc('my_check_in', {}, id));
+    ask(...cafesOnTheMap(id), rpc('my_check_in', {}, id));
     return near(id);
   });
 /** With what the map shows too: Home draws the nearest café from it. */
@@ -185,7 +188,6 @@ export const home = (id) =>
       read('users', `select=display_name&id=eq.${id}`, id),
       ...cards(id),
       read('cafes', `select=${CAFE},location,status&has_card=eq.true`, id),
-      rpc('my_challenges', CITY, id),
       rpc('my_home', {}, id),
       ...cafesOnTheMap(id),
       rpc('my_page', {}, id),

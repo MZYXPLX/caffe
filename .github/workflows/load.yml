@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       scenes:
-        description: Which scenes, in this order
+        description: Which scenes, in this order. A Friday twice or four times as busy is friday2 or friday4, one of them in a run
         default: rush tonight races open chat friday jobs
       small:
         description: Give the database 2 processors and 1 GB, about what the smallest hosted project has
@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: load-${{ github.ref }}
+  group: load-${{ github.ref }}-${{ inputs.scenes }}
   cancel-in-progress: true
 
 jobs:
@@ -43,6 +43,12 @@ jobs:
           sed -i "s|^SEND_SMS_HOOK_SECRET=.*|SEND_SMS_HOOK_SECRET=v1,whsec_$(openssl rand -base64 32)|" supabase/.env
       # Without the seed: the fill makes everybody.
       - run: sed -i '/^\[db.seed\]/,/^enabled/s/^enabled = true/enabled = false/' supabase/config.toml
+      # Docker lets each part hold 1,024 connections here. 300 phones with an open line need more than that at the gateway alone.
+      - name: Room for connections
+        run: |
+          { sudo cat /etc/docker/daemon.json 2> /dev/null || echo '{}'; } \
+            | jq '. + {"default-ulimits": {"nofile": {"Name": "nofile", "Soft": 65536, "Hard": 65536}}}' > /tmp/daemon.json
+          sudo cp /tmp/daemon.json /etc/docker/daemon.json && sudo systemctl restart docker
       - run: supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,postgres-meta,supavisor
       # Every statement is counted, inside functions too. The local Realtime lets fewer in than a paid project.
       - name: Settings of this machine
