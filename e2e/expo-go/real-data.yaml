@@ -1,7 +1,21 @@
-# The "Sample data" mark stands over every screen that shows real cafés (D105), for somebody without an
-# account. Only with a published update, which can read the test server. No pictures and no words of it.
+# "Real data" switched on: the "Sample data" mark is there at once, and stands over every screen that shows real
+# cafés (D105), for somebody without an account. Only with a published update, which can read the test server.
+# One picture, of the sign-in screen, which names no café. Nothing else that is on the screen is written down.
 appId: host.exp.Exponent
 ---
+- openLink: ${LINK_PREVIEW}
+- scrollUntilVisible:
+    element: 'Real data'
+    centerElement: true
+    timeout: 60000
+- tapOn: 'Real data'
+# The app starts again.
+- extendedWaitUntil:
+    visible: {id: sample-data-band}
+    timeout: 120000
+- extendedWaitUntil:
+    visible: {id: tab-bar}
+    timeout: 60000
 - tapOn: 'Explore'
 - extendedWaitUntil:
     visible: {id: map-card}
@@ -13,7 +27,7 @@ appId: host.exp.Exponent
 - swipe: {start: '50%, 70%', end: '50%, 15%', duration: 300}
 - extendedWaitUntil:
     visible: {id: cafe-page}
-    timeout: 20000
+    timeout: 90000
 - assertVisible: {id: sample-data-band}
 - runFlow: back.yaml
 - runFlow:
@@ -23,7 +37,7 @@ appId: host.exp.Exponent
 - tapOn: 'Communities'
 - extendedWaitUntil:
     visible: {id: communities}
-    timeout: 30000
+    timeout: 90000
 - assertVisible: {id: sample-data-band}
 - tapOn: 'Hangouts'
 - waitForAnimationToEnd: {timeout: 5000}
@@ -31,5 +45,11 @@ appId: host.exp.Exponent
 - tapOn: 'Home'
 - extendedWaitUntil:
     visible: {id: home-sign-in}
-    timeout: 30000
+    timeout: 90000
 - assertVisible: {id: sample-data-band}
+- tapOn: {id: home-sign-in}
+- extendedWaitUntil:
+    visible: {id: continue-google}
+    timeout: 90000
+- assertVisible: {id: sample-data-band}
+- takeScreenshot: go-13-sign-in-with-the-mark

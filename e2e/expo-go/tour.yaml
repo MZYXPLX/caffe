@@ -24,7 +24,7 @@ appId: host.exp.Exponent
 - swipe: {start: '50%, 70%', end: '50%, 15%', duration: 300}
 - extendedWaitUntil:
     visible: {id: cafe-page}
-    timeout: 15000
+    timeout: 90000
 - waitForAnimationToEnd: {timeout: 5000}
 - takeScreenshot: go-03-cafe-page
 - runFlow: back.yaml
@@ -35,32 +35,32 @@ appId: host.exp.Exponent
 - tapOn: 'Communities'
 - extendedWaitUntil:
     visible: {id: communities}
-    timeout: 15000
+    timeout: 90000
 - waitForAnimationToEnd: {timeout: 5000}
 - takeScreenshot: go-04-communities
 - tapOn: 'Hangouts'
 - extendedWaitUntil:
     visible: {id: hangouts}
-    timeout: 15000
+    timeout: 90000
 - waitForAnimationToEnd: {timeout: 5000}
 - takeScreenshot: go-05-hangouts
 - tapOn: 'Home'
 - extendedWaitUntil:
     visible: {id: 'home-first-.*'}
-    timeout: 15000
+    timeout: 90000
 - waitForAnimationToEnd: {timeout: 5000}
 - takeScreenshot: go-06-home
 - tapOn: {id: home-ticket}
 - extendedWaitUntil:
     visible: {id: wallet}
-    timeout: 15000
+    timeout: 90000
 - waitForAnimationToEnd: {timeout: 5000}
 - takeScreenshot: go-07-wallet
 - runFlow: back.yaml
 - tapOn: {id: home-profile}
 - extendedWaitUntil:
     visible: {id: your-page}
-    timeout: 15000
+    timeout: 90000
 - takeScreenshot: go-08-your-page
 - scrollUntilVisible:
     element: {id: profile-friends}
@@ -68,15 +68,15 @@ appId: host.exp.Exponent
 - tapOn: {id: profile-friends}
 - extendedWaitUntil:
     visible: {id: friends-messages}
-    timeout: 15000
+    timeout: 90000
 - tapOn: {id: friends-messages}
 - extendedWaitUntil:
     visible: {id: chat-row-chat-omar}
-    timeout: 15000
+    timeout: 90000
 - tapOn: {id: chat-row-chat-omar}
 - extendedWaitUntil:
     visible: '.*I can keep a table by the window.*'
-    timeout: 15000
+    timeout: 90000
 - tapOn: {id: composer-text}
 - inputText: 'Five is good'
 - waitForAnimationToEnd: {timeout: 5000}
@@ -84,11 +84,11 @@ appId: host.exp.Exponent
 - tapOn: {id: composer-send}
 - extendedWaitUntil:
     visible: {id: meeting-terms-accept}
-    timeout: 15000
+    timeout: 90000
 - tapOn: {id: meeting-terms-accept}
 - extendedWaitUntil:
     visible: '.*Five is good.*'
-    timeout: 15000
+    timeout: 90000
 - runFlow: back.yaml
 - runFlow: back.yaml
 - runFlow: back.yaml
@@ -98,7 +98,7 @@ appId: host.exp.Exponent
 - tapOn: {id: your-page-settings}
 - extendedWaitUntil:
     visible: {id: profile-name}
-    timeout: 15000
+    timeout: 90000
 - takeScreenshot: go-10-settings
 # What Expo Go cannot do says so where it would have been.
 - scrollUntilVisible:

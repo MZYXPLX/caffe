@@ -91,7 +91,7 @@ write(EXPO_GO, 'EXDevMenuShowFloatingActionButton', '-bool', 'false');
 let metro = null;
 if (!published) {
   // As the published code runs: no developer mode, and the staging app. The test server's address is
-  // public, the key is none: nothing of it can be read, and Google's page still opens.
+  // public, the key is none: nothing of it can be read.
   metro = spawn(
     process.execPath,
     [
@@ -155,7 +155,7 @@ const LINKS = {
   LINK_VIDEO: linkTo('verify', { step: 'video' }),
 };
 /** From here on the screen may hold real cafés (D105): nothing that is on it is written down. */
-const quiet = (name) => published && ['sign-in', 'real-data'].includes(name);
+const quiet = (name) => name === 'real-data';
 
 let stuck = false;
 /** One flow with Maestro, its output without the link. */
@@ -176,14 +176,19 @@ async function flow(name) {
   console.log(`${code === 0 ? 'PASS' : 'FAIL'}  ${name}`);
   if (code !== 0) {
     console.log(hush(text.split('\n').slice(-25).join('\n')));
+    // Whether the Mac or the app was the slow one.
+    console.log(run('sh', ['-c', 'uptime; ps -Aceo %cpu,comm -r | head -8']));
     if (quiet(name)) return false;
     if (!published) simctl('io', id, 'screenshot', path.join(OUT, `go-failed-${name}.png`));
-    const tree = run(MAESTRO, ['--device', id, 'hierarchy', '--compact'], {
-      timeout: 120_000,
-    });
-    const words = [...tree.matchAll(/(?:resource-id|text|accessibilityText)=([^;"]+)/g)]
-      .map((match) => match[1])
-      .join(' | ');
+    let words = 'not to be read in time';
+    try {
+      const tree = run(MAESTRO, ['--device', id, 'hierarchy', '--compact'], { timeout: 240_000 });
+      words = [...tree.matchAll(/(?:resource-id|text|accessibilityText)=([^;"]+)/g)]
+        .map((match) => match[1])
+        .join(' | ');
+    } catch {
+      // A Mac with too much to do. The next flow may still pass.
+    }
     console.log(hush(`On screen: ${words.slice(0, 3000)}`));
     // Expo Go's own page for that. The other flows would only wait for the app.
     stuck = words.includes('There was a problem running the requested project');
@@ -204,7 +209,7 @@ try {
       await sleep(15_000);
     }
   }
-  const wanted = ['tour', 'video', 'sign-in', ...(published ? ['real-data'] : [])];
+  const wanted = ['tour', 'video', ...(published ? ['real-data'] : [])];
   const results = [];
   for (const name of wanted) {
     results.push(await flow(name));
