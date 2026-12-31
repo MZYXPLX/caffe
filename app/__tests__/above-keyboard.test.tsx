@@ -4,9 +4,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef, type ComponentRef } from 'react';
 import { Keyboard, Platform, StyleSheet, Text, TextInput, type ScrollView } from 'react-native';
 
-import { KeyboardEvents } from 'react-native-keyboard-controller';
+import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller';
 
 import { AboveKeyboard, WithKeyboard } from '../src/components/AboveKeyboard';
+import { AskSheet } from '../src/components/communities/parts';
 import { FormScreen } from '../src/components/FormScreen';
 import { ScreenScroll } from '../src/components/ScreenScroll';
 
@@ -114,15 +115,20 @@ describe('what follows the keyboard', () => {
 });
 
 describe('the field being written in', () => {
-  // The page ends at 508, above the keyboard.
-  async function writeIn(field: { top: number; height: number }, behind = false) {
-    const android = Platform.OS === 'android';
-    if (android) {
-      jest.mocked(KeyboardEvents.addListener).mockImplementation((name, heard) => {
-        listeners[name] = heard as (event: unknown) => void;
-        return { remove: () => {} } as ReturnType<typeof KeyboardEvents.addListener>;
-      });
-    }
+  function heardByTheLibrary() {
+    jest.mocked(KeyboardEvents.addListener).mockImplementation((name, heard) => {
+      listeners[name] = heard as (event: unknown) => void;
+      return { remove: () => {} } as ReturnType<typeof KeyboardEvents.addListener>;
+    });
+  }
+
+  // The page ends at 508, above the keyboard. `top` is the field's place in it, and `scrolled` how far
+  // the page has gone up.
+  async function writeIn(
+    field: { top: number; height: number },
+    { scrolled = 0, behind = false, says = 'keyboardDidShow' } = {},
+  ) {
+    if (Platform.OS === 'android') heardByTheLibrary();
     const page = createRef<ComponentRef<typeof ScrollView>>();
     await render(
       <ScreenScroll ref={page} testID="scroll">
@@ -130,17 +136,29 @@ describe('the field being written in', () => {
       </ScreenScroll>,
     );
     const scrollTo = jest.fn();
+    const at = (top: number, height: number) => ({
+      measureInWindow: (told: (...at: number[]) => void) => told(0, top, 390, height),
+    });
     Object.assign(page.current!, {
-      measureInWindow: (told: (...at: number[]) => void) => told(0, 0, 390, 508),
+      ...at(0, 508),
+      getInnerViewRef: () => at(-scrolled, 1200),
       contains: () => !behind,
       scrollTo,
     });
-    jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue({
-      measureInWindow: (told: (...at: number[]) => void) => told(20, field.top, 350, field.height),
-    } as unknown as ReturnType<typeof TextInput.State.currentlyFocusedInput>);
+    jest
+      .spyOn(TextInput.State, 'currentlyFocusedInput')
+      .mockReturnValue(
+        at(field.top - scrolled, field.height) as unknown as ReturnType<
+          typeof TextInput.State.currentlyFocusedInput
+        >,
+      );
     jest.useFakeTimers();
     await act(async () => {
-      listeners.keyboardDidShow?.({ endCoordinates: keyboard });
+      if (says === 'layout') {
+        fireEvent(screen.getByTestId('scroll'), 'layout', {
+          nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 508 } },
+        });
+      } else listeners[says]?.({ endCoordinates: keyboard });
       jest.runAllTimers();
     });
     jest.useRealTimers();
@@ -153,11 +171,65 @@ describe('the field being written in', () => {
     expect(scrollTo).toHaveBeenCalledWith({ y: 600 + 56 + 16 - 508, animated: true });
   });
 
+  // Android brings it right against the keyboard by itself, sometimes before this and sometimes after.
+  it.each([0, 100, 600 + 56 - 508])('goes to the same place from %i', async (scrolled) => {
+    asPhone('android');
+    const scrollTo = await writeIn({ top: 600, height: 56 }, { scrolled });
+    expect(scrollTo).toHaveBeenCalledWith({ y: 600 + 56 + 16 - 508, animated: true });
+  });
+
+  it('shows its top when it is taller than the room there is', async () => {
+    const scrollTo = await writeIn({ top: 600, height: 700 });
+    expect(scrollTo).toHaveBeenCalledWith({ y: 600 - 16, animated: true });
+  });
+
   it('stays where it is when it is in view', async () => {
     expect(await writeIn({ top: 200, height: 56 })).not.toHaveBeenCalled();
+    expect(await writeIn({ top: 600, height: 56 }, { scrolled: 300 })).not.toHaveBeenCalled();
   });
 
   it('does not move a page behind the one it is on', async () => {
-    expect(await writeIn({ top: 600, height: 56 }, true)).not.toHaveBeenCalled();
+    expect(await writeIn({ top: 600, height: 56 }, { behind: true })).not.toHaveBeenCalled();
   });
+
+  // A slow phone gives the page its shorter size only after the keyboard has come.
+  it('comes up when the page gets shorter after the keyboard has come', async () => {
+    asPhone('android');
+    expect(await writeIn({ top: 600, height: 56 }, { says: 'layout' })).not.toHaveBeenCalled();
+    jest.spyOn(KeyboardController, 'isVisible').mockReturnValue(true);
+    expect(await writeIn({ top: 600, height: 56 }, { says: 'layout' })).toHaveBeenCalled();
+  });
+
+  // Android gives no keyboard to a field in a window that is still coming in.
+  it.each([
+    ['android', false, 1],
+    ['android', true, 0],
+    ['ios', false, 0],
+  ] as const)(
+    'asks for the keyboard again in a sheet that opens with it, on %s with it open: %s',
+    async (os, open, times) => {
+      asPhone(os);
+      if (os === 'android') heardByTheLibrary();
+      jest.spyOn(KeyboardController, 'isVisible').mockReturnValue(open);
+      await render(
+        <AskSheet visible title="Change the title" onClose={() => {}} testID="sheet">
+          <Text>Words</Text>
+        </AskSheet>,
+      );
+      const field = { blur: jest.fn(), focus: jest.fn() };
+      jest
+        .spyOn(TextInput.State, 'currentlyFocusedInput')
+        .mockReturnValue(
+          field as unknown as ReturnType<typeof TextInput.State.currentlyFocusedInput>,
+        );
+      jest.useFakeTimers();
+      await act(async () => {
+        fireEvent(screen.getByTestId('sheet'), 'show');
+        jest.runAllTimers();
+      });
+      jest.useRealTimers();
+      expect(field.blur).toHaveBeenCalledTimes(times);
+      expect(field.focus).toHaveBeenCalledTimes(times);
+    },
+  );
 });

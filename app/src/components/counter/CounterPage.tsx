@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fadeTo } from '../../lib/motion';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
-import { useFieldInView } from '../ScreenScroll';
+import { useFieldInView } from '../fieldInView';
 import { Icon, StaffBand, Text } from '../ui';
 import { focusRingStyle, useFocusRing } from '../ui/focus';
 import { PinnedActions, useOverflow, useSaidInView } from './PinnedActions';
@@ -60,8 +60,7 @@ export function CounterPage({
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { room, needs, over, measure } = useOverflow();
   useSaidInView(scroll, saying, { room, needs });
-  const y = useSharedValue(0);
-  useFieldInView(scroll, y);
+  const inView = useFieldInView(scroll);
 
   return (
     <View style={styles.screen} onTouchStart={onActivity} testID={testID}>
@@ -88,8 +87,10 @@ export function CounterPage({
           ref={scroll}
           keyboardShouldPersistTaps="handled"
           {...measure}
-          onScroll={({ nativeEvent }) => y.set(nativeEvent.contentOffset.y)}
-          scrollEventThrottle={16}
+          onLayout={(event) => {
+            measure.onLayout(event);
+            inView();
+          }}
           contentContainerStyle={[
             styles.content,
             {

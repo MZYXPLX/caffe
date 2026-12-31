@@ -308,6 +308,7 @@ jest.mock('react-native-keyboard-controller', () => {
     // Around the whole app on Android, and there the page that ends above the keyboard.
     KeyboardProvider: ({ children }) => children,
     KeyboardAvoidingView,
+    KeyboardController: { isVisible: jest.fn(() => false) },
     KeyboardEvents: { addListener: jest.fn(() => ({ remove: jest.fn() })) },
   };
 });

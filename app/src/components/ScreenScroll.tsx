@@ -3,23 +3,19 @@
 import {
   forwardRef,
   useCallback,
-  useEffect,
   useImperativeHandle,
   useRef,
   type ComponentRef,
   type RefObject,
 } from 'react';
 import {
-  Keyboard,
   Platform,
   StyleSheet,
-  TextInput,
   View,
   type LayoutChangeEvent,
   type ScrollView,
   type ScrollViewProps,
 } from 'react-native';
-import { KeyboardEvents } from 'react-native-keyboard-controller';
 import Animated, {
   interpolate,
   useAnimatedScrollHandler,
@@ -29,7 +25,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, space } from '../theme';
+import { colors } from '../theme';
+import { useFieldInView } from './fieldInView';
 
 export type ScreenScrollProps = Omit<ScrollViewProps, 'style' | 'horizontal' | 'onScroll'> & {
   /**
@@ -40,57 +37,6 @@ export type ScreenScrollProps = Omit<ScrollViewProps, 'style' | 'horizontal' | '
 };
 
 /**
- * The keyboard opens over the lower half of a page (AboveKeyboard.tsx makes the page end above it):
- * the field being written in comes back into view. Android moves it just into view by itself, right
- * against the keyboard; this gives it its room.
- */
-export function useFieldInView(
-  scroll: RefObject<ComponentRef<typeof ScrollView> | null>,
-  y: SharedValue<number>,
-) {
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
-    const bring = () => {
-      const field = TextInput.State.currentlyFocusedInput();
-      const page = scroll.current;
-      if (!field || !page || !holds(page, field)) return;
-      page.measureInWindow((_x, top, _w, height) =>
-        field.measureInWindow((_fx, fieldTop, _fw, fieldHeight) => {
-          const under = fieldTop + fieldHeight + space[4] - (top + height);
-          // A field taller than the room there is shows its top.
-          const down = Math.min(under, fieldTop - top - space[4]);
-          if (down > 0) page.scrollTo({ y: y.value + down, animated: true });
-        }),
-      );
-    };
-    if (Platform.OS === 'ios') {
-      const open = Keyboard.addListener('keyboardDidShow', bring);
-      return () => open.remove();
-    }
-    // On Android the library says it, as Android says nothing in a Modal, and nothing when another
-    // field is tapped while the keyboard is open. The page has its last size a moment after.
-    let later: ReturnType<typeof setTimeout> | undefined;
-    const open = KeyboardEvents.addListener('keyboardDidShow', () => {
-      clearTimeout(later);
-      later = setTimeout(bring, SETTLES_MS);
-    });
-    return () => {
-      clearTimeout(later);
-      open.remove();
-    };
-  }, [scroll, y]);
-}
-
-/** Three frames: the last step of the keyboard has reached the page. */
-const SETTLES_MS = 50;
-
-/** Pages behind this one hear the keyboard too, and stay where they are. */
-function holds(page: object, field: object) {
-  const { contains } = page as { contains?: (other: object) => boolean };
-  return contains ? contains.call(page, field) : true;
-}
-
-/**
  * A page that got shorter goes back to its end. Android does that only while the page shows: a tab
  * that got shorter behind another screen came back empty, scrolled past its last line.
  */
@@ -98,12 +44,14 @@ function useNotPastTheEnd(
   scroll: RefObject<ComponentRef<typeof ScrollView> | null>,
   y: SharedValue<number>,
   own: Pick<ScrollViewProps, 'onLayout' | 'onContentSizeChange'>,
+  onResized: () => void,
 ) {
   const room = useRef(0);
   return {
     onLayout: (event: LayoutChangeEvent) => {
       room.current = event.nativeEvent.layout.height;
       own.onLayout?.(event);
+      onResized();
     },
     onContentSizeChange: (width: number, height: number) => {
       own.onContentSizeChange?.(width, height);
@@ -126,8 +74,8 @@ export const ScreenScroll = forwardRef<ComponentRef<typeof ScrollView>, ScreenSc
       scroll.current = page;
     }, []);
     useImperativeHandle(ref, () => scroll.current!);
-    useFieldInView(scroll, y);
-    const kept = useNotPastTheEnd(scroll, y, rest);
+    const inView = useFieldInView(scroll);
+    const kept = useNotPastTheEnd(scroll, y, rest, inView);
     const onScroll = useAnimatedScrollHandler((event) => {
       y.set(event.contentOffset.y);
     });
