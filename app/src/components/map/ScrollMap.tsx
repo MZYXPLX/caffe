@@ -210,6 +210,8 @@ const ROWS_IN_VIEW = 6;
  */
 const STEP = 4;
 const WHOLE = 16;
+/** This near its place, in rows, a café counts as at the front. */
+const THERE = 0.02;
 /**
  * A move further than this goes straight to near where it ends, and arrives from LAND cafés away: on
  * the way to the 500th there is nothing to see, and every café and street would have to be drawn.
@@ -408,7 +410,8 @@ export const ScrollMap = memo(
       return Math.min(last.value, Math.max(0, at));
     });
 
-    // The screen hears of it once the map is at rest: no finger down and no settling.
+    // The screen hears of it once the map is there: no finger down, and less than a point or two to go.
+    // The last of those takes the spring a quarter of a second more, with the card on the wrong café.
     const told = useSharedValue(focusPlace);
     const lineAt = useSharedValue(version);
     const arrived = useCallback((place: number, of: number) => {
@@ -419,7 +422,7 @@ export const ScrollMap = memo(
     }, []);
     useAnimatedReaction(
       () => {
-        if (drag.value.down || Math.abs(pos.value - target.value) > 0.001) return MOVING;
+        if (drag.value.down || Math.abs(pos.value - target.value) > THERE) return MOVING;
         return last.value < 0 ? NONE : target.value;
       },
       (place) => {

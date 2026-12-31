@@ -52,8 +52,8 @@ export function handOverSpring(name: SpringName, velocity = 0) {
   'worklet';
   return { ...springConfig(name, velocity), energyThreshold: ARRIVED };
 }
-/** Of the spring's whole energy: a thousandth of the way. */
-const ARRIVED = 1e-6;
+/** Of the spring's whole energy: about three thousandths of the way, a point or so. */
+const ARRIVED = 1e-5;
 
 /** A named spring to `to`, carrying the speed the finger left it with. */
 export function springTo(to: number, name: SpringName, velocity = 0) {
