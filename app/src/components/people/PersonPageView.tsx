@@ -3,7 +3,7 @@
 // photos, and the communities they show. A part with nothing in it is left out. Your own page is this
 // one too, with the parts only you see (`own`).
 import { CircleCheck, MapPin } from 'lucide-react-native';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { PAGE_LIMITS, type OpenPage, type PagePrompt, type PhotoPile } from '../../data';
@@ -419,10 +419,16 @@ export function PersonPageView({
   const { coffee, activities } = page;
   const ran = (count: number) => (count > 0 ? `hosted ${digits(count)} of them` : null);
   const { width: screen, height: high } = useWindowDimensions();
-  /** `up`: it is drawn where the small pile is, which can go. */
-  const [opened, setOpened] = useState<{ key: PhotoPile; from: PileSpot; up?: boolean } | null>(
+  /** `covers`: it lies over the small pile, which is not drawn then. */
+  const [opened, setOpened] = useState<{ key: PhotoPile; from: PileSpot; covers?: boolean } | null>(
     photoOpen ? { key: 'coffee', from: { x: screen * 0.7, y: high / 2, width: screen / 2 } } : null,
   );
+  // Both stay the same: the viewer's drag is made from them.
+  const covers = useCallback(
+    (covers: boolean) => setOpened((now) => now && { ...now, covers }),
+    [],
+  );
+  const closed = useCallback(() => setOpened(null), []);
   const both = new Set(page.you ? [] : page.shared.map((c) => c.id));
 
   const framesOf = (key: PhotoPile): PileFrame[] => {
@@ -452,7 +458,7 @@ export function PersonPageView({
           name={name}
           side={side}
           width={width}
-          hidden={opened?.key === key && Boolean(opened.up)}
+          hidden={opened?.key === key && Boolean(opened.covers)}
           onOpen={(from) => setOpened({ key, from })}
           onAdd={own ? () => own.onAdd(key) : undefined}
         />
@@ -561,8 +567,8 @@ export function PersonPageView({
           name={shown.name}
           side={shown.side}
           from={opened.from}
-          onUp={() => setOpened((now) => now && { ...now, up: true })}
-          onClosed={() => setOpened(null)}
+          onCovers={covers}
+          onClosed={closed}
           onReport={
             onReport
               ? (photoId) => {

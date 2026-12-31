@@ -312,6 +312,21 @@ describe.each([false, true])('a pile of real photos opens, less motion: %s', (re
     expect(lies(1, 'opened')).toMatchObject({ x: 0, y: 0, turn: 0 });
   });
 
+  it('is back in the small pile before the opened one goes: between the two there is no empty frame', async () => {
+    await open();
+    await settle();
+    expect([pile(), viewer()]).toEqual([0, 1]);
+    await fireEvent.press(screen.getByTestId('viewer-close'));
+    const seenOnTheWay: string[] = [];
+    // One timer at a time: the test's frames take no time at all.
+    for (let i = 0; i < 200 && jest.getTimerCount(); i += 1) {
+      await act(async () => jest.advanceTimersToNextTimerAsync());
+      const viewer = screen.queryByTestId('photo-viewer', { includeHiddenElements: true });
+      seenOnTheWay.push(`${pile() ? 'pile' : ''}${viewer ? 'viewer' : ''}`);
+    }
+    expect([...new Set(seenOnTheWay)]).toEqual(['pileviewer', 'pile']);
+  });
+
   it('does not wait long for a photo that is slow', async () => {
     await open();
     expect([pile(), viewer()]).toEqual([1, 0]);

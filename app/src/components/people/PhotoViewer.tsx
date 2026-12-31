@@ -58,7 +58,7 @@ export function PhotoViewer({
   name,
   side,
   from,
-  onUp,
+  onCovers,
   onClosed,
   onReport,
   onAdd,
@@ -69,8 +69,8 @@ export function PhotoViewer({
   side: 1 | -1;
   /** Where the small pile is. */
   from: PileSpot;
-  /** Its photos are drawn over the small pile, which can go now. */
-  onUp: () => void;
+  /** Its photos lie over the small pile, which can go. False just before it leaves: the pile is back. */
+  onCovers: (covers: boolean) => void;
   /** It is back in its pile. */
   onClosed: () => void;
   /** On somebody else's page only. */
@@ -113,7 +113,7 @@ export function PhotoViewer({
       const late = setTimeout(() => setUp(true), WAIT);
       return () => clearTimeout(late);
     }
-    onUp();
+    onCovers(true);
     if (reduced) return;
     opened.set(timeTo(1, duration.standard));
     dark.set(timeTo(1, duration.standard, easing.linear));
@@ -121,10 +121,15 @@ export function PhotoViewer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [up]);
 
+  // The small pile is drawn again before this one goes: both at once left a frame with neither.
+  const back = useCallback(() => {
+    onCovers(false);
+    requestAnimationFrame(() => requestAnimationFrame(onClosed));
+  }, [onCovers, onClosed]);
   /** From wherever it is, also while it is still opening: then it has less far to go, and takes less long. */
   const close = useCallback(() => {
     'worklet';
-    if (reduced) return scheduleOnRN(onClosed);
+    if (reduced) return scheduleOnRN(back);
     const ms = duration.standard * opened.get();
     pull.set(timeTo(0, ms));
     shrink.set(timeTo(0, ms));
@@ -132,10 +137,10 @@ export function PhotoViewer({
     opened.set(
       timeTo(0, ms, easing.out, 0, (done) => {
         'worklet';
-        if (done) scheduleOnRN(onClosed);
+        if (done) scheduleOnRN(back);
       }),
     );
-  }, [dark, onClosed, opened, pull, reduced, shrink]);
+  }, [back, dark, opened, pull, reduced, shrink]);
 
   const config = useMemo(
     () => ({
