@@ -8,6 +8,7 @@ import MyFriendCodeScreen from '../src/app/friends/code';
 import ScanFriendScreen from '../src/app/friends/scan';
 import PersonScreen from '../src/app/person/[id]';
 import ReportScreen from '../src/app/person/[id]/report';
+import VerifyScreen from '../src/app/verify';
 import { nameSize } from '../src/components/people/PersonPageView';
 import { fitWords } from '../src/components/people/fitWords';
 import { find, layOut, type Box, type Json } from '../testing/layout';
@@ -37,6 +38,7 @@ const app = {
   'person/[id]/report': ReportScreen,
   'friends/code': MyFriendCodeScreen,
   'friends/scan': ScanFriendScreen,
+  verify: VerifyScreen,
 };
 
 const settle = (ms = 600) => act(async () => jest.advanceTimersByTimeAsync(ms));
@@ -129,6 +131,24 @@ describe('the friend code and its camera', () => {
     const { said, at } = lay('friend-scan-off');
     expect(said('The camera is off for Commotion').y).toBeLessThan(120);
     expect(at('friend-scan-mine')).toBeTruthy();
+  });
+});
+
+describe('the verification', () => {
+  it('leaves the picture its room: only the one button stays at the bottom', async () => {
+    await show('V3 The picture in its square');
+    const { at } = lay('verify-picture-step');
+    expect(at('verify-use-picture').y).toBeGreaterThan(SMALL.height - 120);
+    expect(at('verify-choose-picture').y).toBeGreaterThan(SMALL.height);
+  });
+
+  it('says what is wrong right under your own picture', async () => {
+    await show('V7 The video, no face or poor light');
+    // It says so once there has been no face for a while.
+    await settle(5000);
+    const { at } = lay('verify-video');
+    expect(at('verify-frame').height).toBe(200);
+    expect(at('verify-hint').y).toBeLessThan(at('verify-record').y - 80);
   });
 });
 

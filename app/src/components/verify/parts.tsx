@@ -1,10 +1,10 @@
 // Pieces the verification screens share: a screen whose heading stays readable above its buttons, a
 // bar for time and progress, and announcing to a screen reader.
 import { useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { colors, tapTarget } from '../../theme';
-import { PeopleScreen, PeopleTop } from '../people/parts';
+import { PeopleScreen, PeopleTop, useTightScreen } from '../people/parts';
 import { Heading } from '../ui';
 
 export function VerifyScreen({
@@ -33,6 +33,14 @@ export function VerifyScreen({
       {children}
     </PeopleScreen>
   );
+}
+
+/** How tall your own picture is while filming and after. On a low phone with large text the words under it
+ * need the room: nobody scrolls with their head turned. */
+export function useVideoHeight(): number {
+  const { height } = useWindowDimensions();
+  const tight = useTightScreen();
+  return tight ? 200 : Math.max(200, Math.round(height * 0.42));
 }
 
 /** A plain bar. The words beside it say the same, so it is hidden from a screen reader. */
