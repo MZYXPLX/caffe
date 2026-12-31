@@ -7,6 +7,7 @@ import { Text } from 'react-native';
 import CounterScreen from '../src/app/counter';
 import CounterSetupScreen from '../src/app/counter-setup';
 import OwnerCounterScreen from '../src/app/owner/[cafeId]/counter';
+import PreviewScreen from '../src/app/preview';
 import { WithPreviewBar } from '../src/components/PreviewBar';
 import { SimBanner } from '../src/components/SimBanner';
 import { dataSource, ownerData } from '../src/data';
@@ -689,5 +690,64 @@ describe('the boards on the preview page', () => {
       </App>,
     );
     expect(await screen.findByText(words)).toBeOnTheScreen();
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('a link to a board (e2e/small-screens.mjs)', () => {
+  const opened = (shows: string) =>
+    waitFor(
+      () => {
+        const { pathname, params } = mockRouter.replace.mock.calls.at(-1)?.[0] ?? {};
+        expect(pathname).toBe('/counter');
+        expect(params.shift).toContain(shows);
+      },
+      { timeout: 8000 },
+    );
+
+  // The phone was a counter when the app closed, and the board starts the world again as it opens.
+  // Read from two worlds, the phone was a counter with a customer signed in on it, and signing her
+  // out took the phone whose code the board scans.
+  it('opens on an app that was a counter when it closed', async () => {
+    await playAsCounter(GROVE);
+    await flushWorld();
+    forgetWorldForTests();
+    // A phone takes a moment to write the new world, and the app draws meanwhile.
+    const write = jest.mocked(SecureStore.setItemAsync);
+    const atOnce = write.getMockImplementation()!;
+    write.mockImplementation(async (key, value) => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return atOnce(key, value);
+    });
+    mockPathname = '/preview';
+    mockParams = { board: '16.3 Scan result' };
+    await render(
+      <App>
+        <PreviewScreen />
+      </App>,
+    );
+    await opened('scan');
+    expect(live().auth.session).not.toBeNull();
+    write.mockImplementation(atOnce);
+  });
+
+  it('opens while the preview page is in front, also after a board that did not open', async () => {
+    mockPathname = '/preview';
+    mockParams = { board: '16.2 Scanner, camera off' };
+    const page = () => (
+      <App>
+        <PreviewScreen />
+      </App>
+    );
+    const { rerender } = await render(page());
+    await opened('cameraOff');
+    mockParams = { board: '16.3 Scan result' };
+    await rerender(page());
+    await opened('scan');
+    // Once each, however often the page draws again.
+    const times = mockRouter.replace.mock.calls.length;
+    await rerender(page());
+    await act(async () => {});
+    expect(mockRouter.replace).toHaveBeenCalledTimes(times);
   });
 });

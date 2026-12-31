@@ -184,7 +184,9 @@ export const simCounterSource: CounterSource = counterWithConnection({
   },
   watchClock: (onChange) => watchWorld(['clock'], onChange),
 
-  loadSetUp: async () => setUpOf(await loadWorld()),
+  // As the world is once it has loaded, which may be a new one: the preview page starts it again as
+  // the app opens. Taken from the old one, the phone would be a counter with somebody signed in.
+  loadSetUp: () => loadWorld().then(() => setUpOf(currentWorld())),
   watchSetUp: (onChange) =>
     watchWorld(['settings', 'counter'], () => onChange(setUpOf(currentWorld()))),
 
