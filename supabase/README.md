@@ -632,6 +632,7 @@ To answer, update both columns. Changing `show_name` alone also counts as an ans
 Migrations `20261230100000` to `20261230150000`. The whole of it is in `docs/contracts/events-access.md`; read it before you write a function that touches events.
 
 - **Never say where an event is to somebody who is not verified.** Ask `private.event_access(user, event)`: `full`, `locked` (title, community, day and `private.shown_area(event, access)`: the neighbourhood where it can mean three active cafés or more, else its group, else the city) or `none` (as if there were no such event). Ask `private.may_attend(user, event)` before you give anybody a place.
+- **For a list, ask once who looks:** `private.event_viewer_of(user)`, then `private.audience_access_of(viewer, event)` for each event that is not withdrawn and whose community is not hidden, and `private.event_item_of(viewer, event, access)`. The functions that take a person's id are these underneath, and ask again for every row (migration `20270302130000_lighter_events.sql`, test 315).
 - Read events with `community_events`, `event_page` and `my_events`. Take a walk-in place with `walk_in`.
 - An event is `open` or for `women`. `approval` and `walk_ins` are apart from that.
 
