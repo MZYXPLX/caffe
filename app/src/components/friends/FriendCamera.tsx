@@ -24,6 +24,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SimulatedFriendCode } from '../../data';
+import { getAppEnv } from '../../lib/appEnv';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { AskSheet } from '../communities/parts';
 import { Middle, MoreUnder, PeopleTop, useLowScreen, useMoreUnder } from '../people/parts';
@@ -128,7 +129,8 @@ export function FriendCamera({
       );
   }
 
-  const simulated = codes ? <Simulated codes={codes} onPick={handle} /> : null;
+  const simulated =
+    getAppEnv() !== 'prod' && codes ? <Simulated codes={codes} onPick={handle} /> : null;
   if (running) {
     // As wide as the board's, and smaller on a short phone, so that all of the frame shows.
     const frame = low ? 232 : 296;

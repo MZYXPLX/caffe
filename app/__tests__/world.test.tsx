@@ -629,7 +629,7 @@ describe('a production build', () => {
       .sort();
     // Each checks the build first: sign-in, the profile and the counter phone (simulated sign-in
     // only), the banner, the preview page and its parts about verifying and
-    // paid events.
+    // paid events. The last one stands in for the world in a store build and takes only its types.
     expect(users).toEqual([
       'app/preview.tsx',
       'components/SimBanner.tsx',
@@ -638,7 +638,10 @@ describe('a production build', () => {
       'lib/auth.tsx',
       'lib/counterSource.ts',
       'lib/profile.ts',
+      'storeBuild/sim.ts',
     ]);
+    const standIn = readFileSync(join(src, 'storeBuild/sim.ts'), 'utf8');
+    expect(standIn.match(/^import (?!type ).*\/data\/sim'/gm)).toBeNull();
   });
 });
 

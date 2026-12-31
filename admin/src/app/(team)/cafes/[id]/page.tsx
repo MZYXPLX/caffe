@@ -166,9 +166,9 @@ export default async function CafePage({ params, searchParams }: PageProps<'/caf
                       const setAt = pinSetAt.get(member.id);
                       return (
                         <tr key={member.id}>
-                          <td>{member.display_name}</td>
-                          <td>{STAFF_ROLE_LABELS[member.role]}</td>
-                          <td>
+                          <td data-label="Name">{member.display_name}</td>
+                          <td data-label="Role">{STAFF_ROLE_LABELS[member.role]}</td>
+                          <td data-label="Commotion account">
                             <AccountCell
                               userId={member.user_id}
                               name={member.users?.display_name}
@@ -176,7 +176,7 @@ export default async function CafePage({ params, searchParams }: PageProps<'/caf
                               none="None, counter phone only"
                             />
                           </td>
-                          <td>
+                          <td data-label="PIN">
                             {pinsError ? (
                               <span className="muted small">Unknown</span>
                             ) : setAt ? (
@@ -255,15 +255,17 @@ export default async function CafePage({ params, searchParams }: PageProps<'/caf
                     <tbody>
                       {removed.map((member) => (
                         <tr key={member.id}>
-                          <td>
+                          <td data-label="Name">
                             {member.display_name}{' '}
                             {deleted(member) ? <span className="chip">Name erased</span> : null}
                             {member.user_id && banned?.has(member.user_id) ? (
                               <span className="chip banned">Banned</span>
                             ) : null}
                           </td>
-                          <td>{STAFF_ROLE_LABELS[member.role]}</td>
-                          <td className="small">{formatDate(member.removed_at ?? '')}</td>
+                          <td data-label="Role">{STAFF_ROLE_LABELS[member.role]}</td>
+                          <td data-label="Removed" className="small">
+                            {formatDate(member.removed_at ?? '')}
+                          </td>
                           <td className="actions">
                             {deleted(member) ? null : (
                               <RowAction
@@ -311,11 +313,13 @@ export default async function CafePage({ params, searchParams }: PageProps<'/caf
                   <tbody>
                     {activeCounters.map((device) => (
                       <tr key={device.id}>
-                        <td className="small">{formatDate(device.created_at)}</td>
-                        <td>
+                        <td data-label="Set up" className="small">
+                          {formatDate(device.created_at)}
+                        </td>
+                        <td data-label="Set up by">
                           {(device.created_by && staffName.get(device.created_by)) ?? 'Unknown'}
                         </td>
-                        <td className="small">
+                        <td data-label="Last used" className="small">
                           {device.last_used_at ? formatDate(device.last_used_at) : 'Not yet'}
                         </td>
                         <td className="actions">

@@ -114,19 +114,23 @@ function Cafes({ cafes }: { cafes: TeamCafe[] }) {
                     />
                   )}
                 </td>
-                <td>
+                <td data-label="Name">
                   <Link href={`/cafes/${cafe.id}`}>{cafe.name}</Link>
                 </td>
-                <td>{cafe.has_card ? cafe.brand : <span className="chip">None</span>}</td>
-                <td className="num">{cafe.asked}</td>
-                <td>
+                <td data-label="Punch card">
+                  {cafe.has_card ? cafe.brand : <span className="chip">None</span>}
+                </td>
+                <td data-label="Asked for one" className="num">
+                  {cafe.asked}
+                </td>
+                <td data-label="Area">
                   {cafe.area}
                   {cafe.city !== 'Lahore' ? `, ${cafe.city}` : ''}
                 </td>
-                <td>
+                <td data-label="Status">
                   <StatusChip status={cafe.status} />
                 </td>
-                <td className="num">
+                <td data-label="Staff" className="num">
                   {cafe.staff}{' '}
                   {cafe.has_card && !cafe.has_owner ? (
                     <span className="chip warn">No owner</span>

@@ -109,9 +109,9 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
                       const other = person.role === 'organiser' ? 'co-host' : 'organiser';
                       return (
                         <tr key={person.user_id}>
-                          <td>{person.display_name}</td>
-                          <td>{COMMUNITY_ROLE_LABELS[person.role]}</td>
-                          <td>
+                          <td data-label="Name shown">{person.display_name}</td>
+                          <td data-label="Role">{COMMUNITY_ROLE_LABELS[person.role]}</td>
+                          <td data-label="Commotion account">
                             <AccountCell
                               userId={person.user_id}
                               name={person.users?.display_name}
@@ -216,9 +216,9 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
         ) : (
           <>
             <p className="muted small">
-              It leaves every list, the leaderboard and the map, and its page is no longer
-              available. Its coming events are cancelled, and everybody going is told. Its members
-              and history are kept, and you can show it again.
+              It leaves every list, the ranking and the map, and its page is no longer available.
+              Its coming events are cancelled, and everybody going is told. Its members and history
+              are kept, and you can show it again.
             </p>
             <RowAction
               action={hideCommunity.bind(null, community.id)}

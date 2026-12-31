@@ -42,7 +42,7 @@ function Queue({ waiting }: { waiting: WaitingRequest[] }) {
         <tbody>
           {waiting.map((item) => (
             <tr key={item.id}>
-              <td>
+              <td data-label="Person">
                 {/* No prefetch: opening a request writes down that its video was looked at. */}
                 <Link href={`/verification/${item.id}`} prefetch={false}>
                   {item.name}
@@ -52,12 +52,14 @@ function Queue({ waiting }: { waiting: WaitingRequest[] }) {
                   {item.video_there ? null : <span className="chip warn">Video missing</span>}
                 </div>
               </td>
-              <td>
+              <td data-label="Waiting for">
                 {waitedFor(item.sent_at)}
                 <p className="muted small">{formatDateTime(item.sent_at)}</p>
               </td>
-              <td>{item.says_woman ? 'Yes' : 'No'}</td>
-              <td className="num">{item.earlier}</td>
+              <td data-label="Says they are a woman">{item.says_woman ? 'Yes' : 'No'}</td>
+              <td data-label="Earlier requests" className="num">
+                {item.earlier}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -77,7 +79,13 @@ function Verified({ people, search }: { people: VerifiedPerson[] | null; search:
         </p>
       </div>
       <form action="/verification" className="form-actions" role="search">
-        <input type="search" name="find" defaultValue={search} aria-label="Name" />
+        <input
+          type="search"
+          name="find"
+          defaultValue={search}
+          aria-label="Name"
+          placeholder="Search by name"
+        />
         <button type="submit" className="button secondary compact">
           Search
         </button>
@@ -178,11 +186,11 @@ function Numbers({ days }: { days: VerificationNumbers['days'] }) {
           <tbody>
             {days.map((row) => (
               <tr key={row.day} className="num">
-                <td>{formatDate(row.day)}</td>
-                <td>{row.seen}</td>
-                <td>{row.not_now}</td>
-                <td>{row.started}</td>
-                <td>{row.finished}</td>
+                <td data-label="Day">{formatDate(row.day)}</td>
+                <td data-label="Saw it">{row.seen}</td>
+                <td data-label="Not now">{row.not_now}</td>
+                <td data-label="Started">{row.started}</td>
+                <td data-label="Finished">{row.finished}</td>
               </tr>
             ))}
           </tbody>

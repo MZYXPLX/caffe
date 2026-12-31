@@ -48,11 +48,17 @@ export default async function BrandsPage() {
               <tbody>
                 {brands.map((brand) => (
                   <tr key={brand.id}>
-                    <td>{brand.name}</td>
-                    <td className="num">{brand.card_slots}</td>
-                    <td>{brand.reward_text}</td>
-                    <td className="num">{brand.max_drinks_per_scan}</td>
-                    <td className="num">{brand.cafes[0]?.count ?? 0}</td>
+                    <td data-label="Name">{brand.name}</td>
+                    <td data-label="Card slots" className="num">
+                      {brand.card_slots}
+                    </td>
+                    <td data-label="Reward">{brand.reward_text}</td>
+                    <td data-label="Max drinks per scan" className="num">
+                      {brand.max_drinks_per_scan}
+                    </td>
+                    <td data-label="Cafés" className="num">
+                      {brand.cafes[0]?.count ?? 0}
+                    </td>
                     <td className="actions">
                       <Link href={`/brands/${brand.id}`}>Edit</Link>
                     </td>

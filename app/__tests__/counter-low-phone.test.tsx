@@ -7,6 +7,7 @@ import { ScrollView } from 'react-native';
 import { PinStep, type PinAnswer } from '../src/components/counter/PinStep';
 import { RewardDigits } from '../src/components/staff/RewardDigits';
 import { ScanResult } from '../src/components/staff/ScanResult';
+import { digitsCopy } from '../src/lib/staffCopy';
 import { turnOffCopy } from '../src/lib/counter';
 import type { CounterSource } from '../src/lib/counterSource';
 
@@ -32,7 +33,11 @@ const pinned = (testID = 'counter-actions') => within(screen.getByTestId(testID)
 const toEnd = (ScrollView as unknown as { prototype: { scrollToEnd: jest.Mock } }).prototype
   .scrollToEnd;
 
-async function pin(turnsOff: boolean, answer: PinAnswer = { status: 'ok' }) {
+async function pin(
+  turnsOff: boolean,
+  answer: PinAnswer = { status: 'ok' },
+  blockedUntil: number | null = null,
+) {
   await render(
     <PinStep
       source={{ now: () => 0 } as CounterSource}
@@ -40,7 +45,7 @@ async function pin(turnsOff: boolean, answer: PinAnswer = { status: 'ok' }) {
       member={{ id: 'h', displayName: 'Hina Saleem', role: 'owner' }}
       turnsOff={turnsOff}
       check={async () => answer}
-      blockedUntil={null}
+      blockedUntil={blockedUntil}
       onBlocked={nothing}
       onActivity={nothing}
       onBack={nothing}
@@ -114,17 +119,73 @@ describe('turning counter mode off', () => {
 });
 
 describe('the start of a shift', () => {
-  it('keeps the picture, and brings a wrong PIN into view with the largest text', async () => {
+  it('gives the picture’s room to the dots with the largest text, and brings a wrong PIN into view', async () => {
+    await pin(false);
+    expect(picture()).not.toBeNull();
+    await screen.unmount();
     mockWindow = { ...low, fontScale: 2 };
     await pin(false, { status: 'wrongPin', attemptsLeft: 4 });
-    expect(picture()).not.toBeNull();
+    expect(picture()).toBeNull();
+    expect(screen.getByTestId('pin-pad-dots')).toBeOnTheScreen();
     for (let i = 0; i < 4; i++) await fireEvent.press(screen.getByTestId('pin-pad-2'));
     expect(await screen.findByTestId('counter-pin-error')).toBeOnTheScreen();
     expect(toEnd).toHaveBeenCalled();
   });
+
+  it('dims the pad of somebody who is blocked, and gives the reason its room with the largest text', async () => {
+    await pin(false, undefined, 4 * 60_000);
+    expect(screen.getByTestId('counter-pin-blocked')).toBeOnTheScreen();
+    expect(pinned().getByTestId('pin-pad')).toBeOnTheScreen();
+    await screen.unmount();
+    mockWindow = { ...low, fontScale: 2 };
+    await pin(false, undefined, 4 * 60_000);
+    expect(screen.getByTestId('counter-pin-blocked')).toBeOnTheScreen();
+    expect(screen.queryByTestId('pin-pad')).toBeNull();
+    expect(pinned().getByTestId('counter-back-to-names')).toBeOnTheScreen();
+  });
 });
 
 describe('the digits of a reward', () => {
+  /** The words and the digits above the pad, from the top. */
+  const above = () =>
+    screen
+      .getAllByTestId(/^digits-(typed|lead)$/)
+      .map((node) => (node.props as { testID: string }).testID);
+  const digits = (waits?: number) =>
+    render(
+      <RewardDigits
+        cafeName="Larkspur Coffee"
+        now={() => 0}
+        onActivity={nothing}
+        onTyped={async () => ({ tone: 'caution', text: digitsCopy.wrong.text, waits })}
+        onBack={nothing}
+      />,
+    );
+
+  it('stand first where there is little room, and as they were where there is more', async () => {
+    await digits();
+    expect(above()).toEqual(['digits-typed', 'digits-lead']);
+    await screen.unmount();
+    mockWindow = drawn;
+    await digits();
+    expect(above()).toEqual(['digits-lead', 'digits-typed']);
+  });
+
+  it('go while they cannot be typed, and with the largest text the pad as well', async () => {
+    await digits(240);
+    for (let i = 0; i < 4; i++) await fireEvent.press(screen.getByTestId('digits-pad-1'));
+    expect(await screen.findByTestId('digits-said')).toHaveTextContent(/^Too many wrong codes\./);
+    expect(screen.queryByTestId('digits-typed')).toBeNull();
+    expect(screen.getByTestId('digits-pad')).toBeOnTheScreen();
+    await screen.unmount();
+    mockWindow = { ...low, fontScale: 2 };
+    await digits(240);
+    for (let i = 0; i < 4; i++) await fireEvent.press(screen.getByTestId('digits-pad-1'));
+    expect(await screen.findByTestId('digits-said')).toHaveTextContent(/^Too many wrong codes\./);
+    expect(screen.queryByTestId('digits-pad')).toBeNull();
+    expect(pinned().getByTestId('digits-to-scanner')).toBeOnTheScreen();
+  });
+
   it('brings what was said about them into view', async () => {
     await render(
       <RewardDigits

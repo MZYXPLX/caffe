@@ -6,15 +6,14 @@ import { useEffect, useRef } from 'react';
 import { verificationData } from '../../data';
 import { useAuth } from '../../lib/auth';
 import { useCounterMode } from '../../lib/counterMode';
+import { mayOpenOver } from '../../lib/opensByItself';
 import { VERIFY } from '../../lib/verify/gate';
 import { offerIsDone, offerIsDue } from '../../lib/verify/offered';
 import { clearRecordings } from '../../lib/verify/recordings';
-import { resultMayOpenOver } from '../season/SeasonResultOpener';
 
 const isSignIn = (path: string) => path === '/sign-in' || path.startsWith('/sign-in/');
 /** Not over sign-in, the counter, the preview page, a question about the phone, or a link on its way. */
-const mayOfferOver = (path: string): boolean =>
-  resultMayOpenOver(path) && !path.startsWith('/ask-');
+const mayOfferOver = (path: string): boolean => mayOpenOver(path) && !path.startsWith('/ask-');
 
 export function VerifyOffer() {
   const { status, userId } = useAuth();

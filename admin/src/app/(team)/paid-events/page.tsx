@@ -114,7 +114,13 @@ export default async function PaidEventsPage({
       <section className="card">
         <h2>Organisers</h2>
         <form action="/paid-events" className="form-actions" role="search">
-          <input type="search" name="find" defaultValue={search} aria-label="Name or community" />
+          <input
+            type="search"
+            name="find"
+            defaultValue={search}
+            aria-label="Name or community"
+            placeholder="Name or community"
+          />
           <button type="submit" className="button secondary compact">
             Search
           </button>
