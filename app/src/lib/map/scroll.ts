@@ -61,6 +61,9 @@ export function columnBetween(slot: number, cols: number[]): number {
  */
 export const FRONT_HIGHEST_LARGE = 112;
 
+/** Where the box leaves the room, it comes down this far for its marks: they then stand right on the name. */
+const FRONT_WITH_MARKS = 140;
+
 /**
  * Where the front row stands: above the card, or just above the sheet while it is up. With large
  * text the card is taller, so the café sits just above it as it does over the sheet (5.11). On a short map
@@ -80,7 +83,8 @@ export function frontRow(
   const highest = largeText
     ? FRONT_HIGHEST_LARGE
     : Math.max(FRONT_HIGHEST_LARGE, Math.min(FRONT_HIGHEST, clear));
-  return Math.max(highest, Math.round(front));
+  const marks = sheetUp ? 0 : Math.min(FRONT_WITH_MARKS, clear);
+  return Math.max(highest, marks, Math.round(front));
 }
 
 /** The ground of the row in `slot` when the map is at `pos`: further rows sit higher. */
@@ -110,6 +114,8 @@ export const MARK = 32;
 export const MARKS_ABOVE = LABEL_TOP + STEM + MARK;
 /** Marks closer than this to the top of the map give way, and go beside the name over this many px. */
 const MARKS_ROOM = 8;
+/** On a short phone they stay over the name for as long as they fit there at all. */
+export const MARKS_ROOM_SHORT = 2;
 const BESIDE_OVER = 24;
 /** They are all the way across by this much of it, and only then drop to the name's level. */
 const ACROSS_BY = 0.25;
@@ -122,19 +128,24 @@ const ACROSS_BY = 0.25;
  *
  * `side` is where the café stood as the sheet came up, and `ground` where it stands now: a sheet that
  * only gets taller or shorter does not send them to the other side (8.16).
+ *
+ * `room` is what they keep free over them. `beside` is 1 where those of the front row have no room over
+ * their name (`marksFit`): then they are beside it wherever the front row rests, and never half way.
  */
 export function marksAt(
   ground: number,
   side: number,
   banner: number,
+  room = MARKS_ROOM,
+  beside = 0,
 ): { down: number; across: number; drop: number } {
   'worklet';
   const amount = Math.min(
     1,
-    Math.max(0, (MARKS_ROOM - STEM - (side - MARKS_ABOVE - banner)) / BESIDE_OVER),
+    Math.max(0, (room - STEM - (side - MARKS_ABOVE - banner)) / BESIDE_OVER + beside),
   );
   if (amount === 0) {
-    const short = MARKS_ROOM - (ground - MARKS_ABOVE - banner);
+    const short = room - (ground - MARKS_ABOVE - banner);
     return { down: Math.min(STEM, Math.max(0, short)), across: 0, drop: 0 };
   }
   return {
@@ -143,6 +154,10 @@ export function marksAt(
     drop: Math.max(0, (amount - ACROSS_BY) / (1 - ACROSS_BY)),
   };
 }
+
+/** Whether the marks of a café that stands at `ground` fit over its name on a short phone, right on it. */
+export const marksFit = (ground: number, banner: number) =>
+  ground - MARKS_ABOVE - banner + STEM >= MARKS_ROOM_SHORT;
 
 /** A name fades out over this many px as it goes under "Location is off". */
 const UNDER_BANNER = 12;
@@ -164,19 +179,7 @@ const BUTTONS_CLEAR = 12;
 const SLIDE_OVER = 24;
 
 /** From the middle of a café to the side of the widest building. */
-const CAFE_HALF = 40;
-
-/** With `MARKS_ROOM` this leaves 4px between a mark and the buttons over it, and a stem where one fits. */
-const UNDER_BUTTONS = 4;
-
-/**
- * How far down the map marks that reach `right` px across have to stay clear of: the end of "Location is
- * off", or on a short phone, where a café in front stands that high, the end of the buttons over them (8.16).
- */
-export const marksCeiling = (right: number, width: number, banner: number, buttons: number) =>
-  buttons >= 0 && right > width - BUTTONS_WIDE
-    ? Math.max(banner, buttons + BUTTONS_TALL - UNDER_BUTTONS)
-    : banner;
+export const CAFE_HALF = 40;
 
 /** Whether a café that stands `x` px across the map passes behind the two buttons. */
 export const passesButtons = (x: number, width: number) => x + CAFE_HALF > width - BUTTONS_WIDE;
@@ -211,30 +214,27 @@ export function asideShift(left: number, wide: number, width: number, edge: numb
   return over <= 0 ? 0 : -Math.max(0, Math.min(over, left - edge));
 }
 
-/** Where a name begins across the map: over its café, and inside the map's edges. */
+/** Where a name, or the marks over it, begins across the map: over its café, and inside the map's edges. */
 export function nameLeft(x: number, wide: number, width: number, edge: number): number {
   'worklet';
   return Math.min(Math.max(x - wide / 2, edge), width - edge - wide);
 }
 
 /**
- * How far a name stands from where it was drawn, while its café slides from `here` to its new column `x`:
- * `kept` holds it inside the map's edges on the way, `aside` is how far it goes for the buttons from there.
- * With the new column's numbers from the start, the name jumped away from its café as a filter went on.
+ * How far a name is from where it was drawn, over its café's new column `x`, while the café slides there and
+ * stands at `here`: inside the map's edges all the way. With the new column's place from the start, the name
+ * jumped away from its café as a filter went on.
  */
-export function nameOnTheWay(
+export function keptInside(
   here: number,
   x: number,
   wide: number,
   width: number,
   edge: number,
-): { kept: number; aside: number } {
+): number {
   'worklet';
-  const left = nameLeft(here, wide, width, edge);
-  return {
-    kept: left - here - (nameLeft(x, wide, width, edge) - x),
-    aside: asideShift(left, wide, width, edge),
-  };
+  if (here === x) return 0;
+  return nameLeft(here, wide, width, edge) - here - (nameLeft(x, wide, width, edge) - x);
 }
 
 /**

@@ -326,14 +326,12 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
       ? cardFor(data, filters, shownList, focus, today, follow, (id) => atCafe(id, mine, friends))
       : null;
   // 5.9: the banner over the top of the map, which the card never reaches. On a short map with the line over
-  // it there is no room for both above the name of the café in front. Then it goes: the line of the area
-  // says the same, and the button beside the filters turns location on.
-  const bannerUp =
-    data !== null &&
-    !data.position &&
-    !sheetUp &&
-    !listUp &&
-    !(nearLine && view && !bannerFits(view.height, bannerEnd, cardSize.height, largeText));
+  // it there is no room for both above the name of the café in front. Then the line of the area says it, with
+  // the way to turn location on.
+  const noBanner =
+    nearLine && view && !bannerFits(view.height, bannerEnd, cardSize.height, largeText);
+  const isOff = data !== null && !data.position;
+  const bannerUp = isOff && !sheetUp && !listUp && !noBanner;
   const buttonsTop = mapButtonsTop(bannerUp ? bannerEnd : 0);
   const cardMax = view ? cardMaxHeight(view.height, largeText, bannerUp ? bannerEnd : 0) : 0;
   // Never more than it may be now: the banner may have come since the tallest was seen.
@@ -493,6 +491,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
           onFilters={changeFilters}
           onLocate={() => (data?.position ? map.current?.goTo(0) : turnOn())}
           onNotifications={() => router.navigate('/notifications' as Href)}
+          onTurnOn={isOff && noBanner ? turnOn : undefined}
         />
         {nearLine ? (
           <NearLine

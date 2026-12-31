@@ -26,6 +26,7 @@ import {
   PartsText,
   spokenCount,
   Text,
+  useQuietDots,
   useWholeParts,
 } from '../ui';
 import { SignInForCards, useSignedOut } from './NoCard';
@@ -188,6 +189,7 @@ function FirstReward({
   const where = whereText(card);
   const title = rewardTitle(reward, card.brand);
   const whole = useWholeParts('small');
+  const { quiet, onTextLayout } = useQuietDots({ variant: 'small', tabular: true });
   return (
     <HomeScene
       key={reward.id}
@@ -201,11 +203,11 @@ function FirstReward({
       onPress={onPress}
       testID="wallet-first-reward"
     >
-      <Text variant="small" tabular style={styles.centred}>
+      <Text variant="small" tabular style={styles.centred} onTextLayout={onTextLayout}>
         <Text variant="small" weight="semibold" color={state.color} testID="wallet-first-state">
           {whole(state.text)}
         </Text>
-        {where ? ` · ${whole(where)}` : ''}
+        {where ? quiet(` · ${whole(where)}`, dotsIn(state.text)) : ''}
       </Text>
     </HomeScene>
   );
@@ -216,6 +218,8 @@ function FirstCard({ card, onPress }: { card: PlacedCard; onPress: () => void })
   const where = whereText(card);
   const area = brandAreas(brand);
   const whole = useWholeParts('small');
+  const line = rewardLine(punches, slots);
+  const { quiet, onTextLayout } = useQuietDots({ variant: 'small', tabular: true });
   return (
     <HomeScene
       key={brand.id}
@@ -228,11 +232,11 @@ function FirstCard({ card, onPress }: { card: PlacedCard; onPress: () => void })
       onPress={onPress}
       testID="wallet-first-card"
     >
-      <Text variant="small" tabular style={styles.centred}>
+      <Text variant="small" tabular style={styles.centred} onTextLayout={onTextLayout}>
         <Text variant="small" weight="semibold" color="pink">
-          {whole(rewardLine(punches, slots))}
+          {whole(line)}
         </Text>
-        {where ? ` · ${whole(where)}` : ''}
+        {where ? quiet(` · ${whole(where)}`, dotsIn(line)) : ''}
       </Text>
       <MiniPunchRow punches={punches} slots={slots} />
       <PartsText variant="small" color="textMuted" tabular style={styles.centred}>
@@ -241,6 +245,8 @@ function FirstCard({ card, onPress }: { card: PlacedCard; onPress: () => void })
     </HomeScene>
   );
 }
+
+const dotsIn = (line: string) => line.split('·').length - 1;
 
 const styles = StyleSheet.create({
   screen: {

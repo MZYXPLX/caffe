@@ -1,4 +1,4 @@
-import { wholeParts } from '../src/lib/wholeParts';
+import { looseDots, wholeParts } from '../src/lib/wholeParts';
 
 /** A space where the line may break is a space; one where it may not is shown as "_". */
 const shown = (line: string, most: number) => wholeParts(line, most).replaceAll('\u00a0', '_');
@@ -22,5 +22,16 @@ describe('a line of parts', () => {
   it('leaves a single word and an empty line alone', () => {
     expect(shown('Waitlist', 22)).toBe('Waitlist');
     expect(shown('', 22)).toBe('');
+  });
+});
+
+describe('the dots of a line that breaks', () => {
+  it('stand loose at the end of a line and at the start of the next, and nowhere else', () => {
+    expect(looseDots(['4.6 · #2 in Gulberg · 128 reviews'])).toEqual([]);
+    expect(looseDots(['4.6 · #2 in Gulberg · ', '128 reviews'])).toEqual([1]);
+    expect(looseDots(['6 punches = 1 free drink ', '· Gulberg III'])).toEqual([0]);
+    expect(looseDots(['a ·', '·', 'b · c ·', 'd'])).toEqual([0, 1, 3]);
+    expect(looseDots(['no dot', 'here'])).toEqual([]);
+    expect(looseDots([])).toEqual([]);
   });
 });
