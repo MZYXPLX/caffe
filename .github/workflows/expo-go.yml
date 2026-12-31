@@ -3,7 +3,7 @@ name: Expo Go on an iPhone
 # Opens the app in Expo Go on an iPhone simulator, as somebody without a build of ours does
 # (docs/PREVIEWS.md, "On an iPhone, with Expo Go"), and goes through it: e2e/run-expo-go.mjs.
 # By hand (Actions, "Run workflow"), or on a pull request with the label "expo-go", which opens that branch,
-# or "expo-go-published", which opens the update that was published last. Never on every push.
+# or "expo-go-published", which opens the update that was published last, once each time it is put on.
 on:
   workflow_dispatch:
     inputs:
@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: expo-go-${{ github.head_ref || github.ref_name }}${{ github.event.action == 'labeled' && !startsWith(github.event.label.name, 'expo-go') && github.run_id || '' }}
+  group: expo-go-${{ github.head_ref || github.ref_name }}${{ github.event.action == 'labeled' && github.event.label.name != 'expo-go' && github.run_id || '' }}
   cancel-in-progress: true
 
 env:
@@ -29,13 +29,12 @@ jobs:
     name: Expo Go
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.action == 'labeled' && startsWith(github.event.label.name, 'expo-go')) ||
-      (github.event.action != 'labeled' && (contains(github.event.pull_request.labels.*.name, 'expo-go') ||
-      contains(github.event.pull_request.labels.*.name, 'expo-go-published')))
+      startsWith(github.event.label.name, 'expo-go') ||
+      (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'expo-go'))
     runs-on: macos-26
     timeout-minutes: 90
     env:
-      PUBLISHED: ${{ inputs.published || contains(github.event.pull_request.labels.*.name, 'expo-go-published') }}
+      PUBLISHED: ${{ inputs.published || github.event.label.name == 'expo-go-published' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

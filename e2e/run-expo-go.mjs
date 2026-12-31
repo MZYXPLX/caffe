@@ -125,8 +125,20 @@ if (!published) {
     if (!left) fail('The project is not served.');
     await sleep(2000);
   }
+  // Expo Go waits a minute for the code, and a busy Mac needs longer to make it the first time.
+  const asked = Date.now();
+  const manifest = await fetch('http://127.0.0.1:8081/', {
+    headers: { accept: 'application/expo+json', 'expo-platform': 'ios' },
+  }).then((r) => r.json());
+  const code = await fetch(manifest.launchAsset.url);
+  const size = (await code.arrayBuffer()).byteLength;
+  if (!code.ok) fail(`The code could not be made: ${code.status}.`);
+  console.log(
+    `The code is made: ${Math.round(size / 1e6)} MB, ${Math.round((Date.now() - asked) / 1000)} s`,
+  );
 }
 
+let stuck = false;
 /** One flow with Maestro, its output without the link. */
 async function flow(name) {
   const scratch = path.join(OUT, name);
@@ -138,7 +150,7 @@ async function flow(name) {
   let text = '';
   child.stdout.on('data', (chunk) => (text += chunk));
   child.stderr.on('data', (chunk) => (text += chunk));
-  const limit = setTimeout(() => child.kill('SIGKILL'), 20 * 60_000);
+  const limit = setTimeout(() => child.kill('SIGKILL'), 15 * 60_000);
   const code = await new Promise((resolve) => child.on('close', resolve));
   clearTimeout(limit);
   console.log(`${code === 0 ? 'PASS' : 'FAIL'}  ${name}`);
@@ -148,15 +160,12 @@ async function flow(name) {
     const tree = run(MAESTRO, ['--device', id, 'hierarchy', '--compact'], {
       timeout: 120_000,
     });
-    const words = [...tree.matchAll(/(?:resource-id|text|accessibilityText)=([^;"]+)/g)];
-    console.log(
-      hush(
-        `On screen: ${words
-          .map((match) => match[1])
-          .join(' | ')
-          .slice(0, 3000)}`,
-      ),
-    );
+    const words = [...tree.matchAll(/(?:resource-id|text|accessibilityText)=([^;"]+)/g)]
+      .map((match) => match[1])
+      .join(' | ');
+    console.log(hush(`On screen: ${words.slice(0, 3000)}`));
+    // Expo Go's own page for that. The other flows would only wait for the app.
+    stuck = words.includes('There was a problem running the requested project');
   }
   return code === 0;
 }
@@ -172,7 +181,10 @@ try {
   }
   const wanted = published ? ['tour'] : ['tour', 'video', 'sign-in'];
   const results = [];
-  for (const name of wanted) results.push(await flow(name));
+  for (const name of wanted) {
+    results.push(await flow(name));
+    if (stuck) break;
+  }
   passed = results.every(Boolean);
 } catch (error) {
   console.error(hush(String(error?.message ?? error)));
