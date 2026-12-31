@@ -14,7 +14,7 @@ import {
   sendMessage,
   undonePush,
   undoneWords,
-  visitPushes,
+  visitPush,
 } from './rules/inbox';
 import { punchesOf } from './rules/cards';
 import { doublePunchAt } from './rules/door';
@@ -154,7 +154,7 @@ export function recordAt(
       ? loyalty.visits.find((v) => v.id === result.visit_id)
       : undefined;
   const punches = visit ? (cardOf(loyalty, visit.userId, visit.brandId)?.punches ?? 0) : 0;
-  const inbox = visit ? visitPushes(world.inbox, visit, punches, now) : world.inbox;
+  const inbox = visit ? visitPush(world.inbox, visit, punches, now) : world.inbox;
   return { patch: { loyalty, inbox }, result };
 }
 

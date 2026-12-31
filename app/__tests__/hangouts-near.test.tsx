@@ -1,7 +1,7 @@
 // The line above the map and the list behind it (5.18 to 5.21, 21.29, 21.33, 21.34; docs/LAUNCH-FLOWS.md, flow 3),
 // as the simulated city answers.
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { BackHandler, StyleSheet } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet } from 'react-native';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 
 import ExploreScreen from '../src/app/(tabs)/explore';
@@ -213,6 +213,30 @@ describe('5.18 the list behind the line', () => {
     expect(list()).toBeOnTheScreen();
     await swipe(120);
     expect(list()).toBeNull();
+  });
+
+  it('never stands past its end: not when rows go, and not back at its peek', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+    await show('5.18 The list behind the line');
+    await measure(900);
+    await press(screen.getByRole('button', { name: 'Show the whole list' }));
+    const whole = heightOf();
+    await fireEvent.scroll(screen.getByTestId('near-list-rows'), {
+      nativeEvent: { contentOffset: { x: 0, y: 330 } },
+    });
+    // Some rows go: the last one ends where the list does.
+    await measure(700);
+    expect(heightOf()).toBe(whole);
+    const [{ y }] = scrollTo.mock.lastCall as unknown as [{ y: number }];
+    expect(y).toBeGreaterThan(0);
+    expect(y).toBeLessThan(330);
+    // One more comes: it stays where it is.
+    await measure(760);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    // All that is left fits, or it goes back to its peek: from the first row.
+    await measure(200);
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+    scrollTo.mockRestore();
   });
 
   it('says with a line over its foot that its rows go on, on a small phone', async () => {

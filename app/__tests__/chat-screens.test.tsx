@@ -1,6 +1,6 @@
 // The chat screens through the real router on the simulated world: the list, a chat, the rules before a
 // first message, what waits and what was refused, the closed states, a report and the way in.
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { router, Stack, usePathname } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { AppState, Text } from 'react-native';
@@ -165,7 +165,10 @@ describe('a chat', () => {
     await settle();
     await act(async () => setConnection('offline'));
     await tap(`friend-message-${OMAR_PAGE}`);
-    expect(screen.getByTestId('friends-error')).toBeOnTheScreen();
+    // By the button that stands at the foot, and not under a list that may be long.
+    expect(
+      within(screen.getByTestId('friends-foot')).getByTestId('friends-error'),
+    ).toBeOnTheScreen();
     await act(async () => setConnection('online'));
     await tap(`friend-message-${OMAR_PAGE}`);
     await act(async () => setConnection('offline'));

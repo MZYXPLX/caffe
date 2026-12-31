@@ -5,6 +5,7 @@
 //   A punch in a card whose reward was collected stays.
 // - Only the punch moves: the visit and the XP stay with the payer.
 // - A barista's undo takes the order's shared punches back from the friends.
+import { cardHref, rewardHref } from '../../../lib/wallet';
 import { CITY_CAFES, type BrandTerms } from '../../invented';
 import type {
   FriendTag,
@@ -30,7 +31,7 @@ import {
   takeFromCard,
 } from './cards';
 import { areFriends, friendsOf, tagOf } from './friends';
-import { rewardReadyWords, sendPush, undonePush } from './inbox';
+import { aReward, rewardsEach, sendPush, timesText, undonePush } from './inbox';
 import { isBrandStaff, REWARD_LIFE_MS } from './loyalty';
 import { hasHidden } from './pages';
 
@@ -323,35 +324,28 @@ function sharePushes(
 ): InboxPart {
   const brand = brandById(share.brandId)!;
   const where = cafeOf(share.cafeId).name;
-  const line = made.length
-    ? 'Your card is full. Your reward is ready.'
-    : `${brand.slots - punches} more for your reward.`;
+  const item = brand.rewardItem;
+  const line = !made.length
+    ? `${brand.slots - punches} more for your reward.`
+    : made.length === 1
+      ? `Your card is full. ${aReward(item)} is ready. Get it at the counter.`
+      : `That fills your card ${timesText(made.length)}. ${rewardsEach(item)}`;
   const sent = `sent you ${punchesText(share.punches)} at ${where}`;
-  let next = sendPush(
+  return sendPush(
     inbox,
     {
       userId: share.to,
-      kind: 'punch',
+      kind: made.length ? 'reward' : 'punch',
       title: `${payer} ${sent}`,
       body: line,
       list: { from: share.from, title: sent, body: line },
-      link: `/wallet/${encodeURIComponent(share.cafeId)}`,
+      link: made.length
+        ? rewardHref(share.cafeId, made.length === 1 ? made[0]!.id : undefined)
+        : cardHref(share.cafeId),
+      about: made[0]?.id,
     },
     now,
   );
-  for (const reward of made) {
-    next = sendPush(
-      next,
-      {
-        userId: share.to,
-        kind: 'reward',
-        ...rewardReadyWords(share.cafeId, brand.rewardItem, reward.id),
-        about: reward.id,
-      },
-      now,
-    );
-  }
-  return next;
 }
 
 // ---------------------------------------------------------------------------

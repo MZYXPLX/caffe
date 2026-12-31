@@ -28,6 +28,8 @@ export default function FriendsScreen() {
   const router = useRouter();
   const { status } = useAuth();
   const backTo = useBackName('Your page');
+  // A chat that could not be opened. In the foot: under a long list it would be out of sight.
+  const [error, setError] = useState<string | null>(null);
   return (
     <PeopleScreen
       testID="friends"
@@ -43,7 +45,10 @@ export default function FriendsScreen() {
       bottom={
         status === 'signedIn' ? (
           <Foot>
-            <AddAFriend />
+            <View style={styles.answers} testID="friends-foot">
+              {error ? <ErrorLine text={error} testID="friends-error" /> : null}
+              <AddAFriend />
+            </View>
           </Foot>
         ) : null
       }
@@ -57,7 +62,7 @@ export default function FriendsScreen() {
         <View>
           <MessagesRow />
           <View style={styles.line} />
-          <FriendsList />
+          <FriendsList onError={setError} />
         </View>
       </SignInGate>
     </PeopleScreen>
@@ -99,11 +104,10 @@ function MessagesRow() {
   );
 }
 
-function FriendsList() {
+function FriendsList({ onError }: { onError: (text: string | null) => void }) {
   const loaded = useFriends();
   const out = useFriendsAtCafes();
   const [leaving, setLeaving] = useState<Friend | null>(null);
-  const [error, setError] = useState<string | null>(null);
   if (loaded.status === 'loading') return <FriendsOutline />;
   // Quieter than elsewhere: the one button of this screen is Add a friend.
   if (loaded.status === 'error') {
@@ -125,11 +129,10 @@ function FriendsList() {
           friend={friend}
           at={out[friend.id] ?? null}
           divider={i > 0}
-          onError={setError}
+          onError={onError}
           onMore={() => setLeaving(friend)}
         />
       ))}
-      {error ? <ErrorLine text={error} testID="friends-error" /> : null}
       <RemoveSheet friend={leaving} onClose={() => setLeaving(null)} />
     </>
   );
