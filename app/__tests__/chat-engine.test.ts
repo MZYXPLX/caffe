@@ -1,14 +1,20 @@
 // The chat's engine on the simulated world: what waits is sent once and in order, survives a restart,
-// goes at sign-out, and the marks and the typing line follow the live line. Then the engine's merging
-// and the live source's reading of the server's answers.
+// goes at sign-out, and the marks and the typing line follow the live line, also when it loses
+// something. Then the engine's merging and the live source's reading of the server's answers.
 import { File, Paths } from 'expo-file-system';
 
 import { chatEngine, dataSource, type ChatMessage, type ChatsSource } from '../src/data';
-import { createChatEngine, mergeMessages, TRIES, TYPING_SHOWS_MS } from '../src/data/chats/engine';
+import {
+  createChatEngine,
+  mergeMessages,
+  READ_AGAIN_MS,
+  TRIES,
+  TYPING_SHOWS_MS,
+} from '../src/data/chats/engine';
 import { chatOf, chatRefusalOf, messageOf, signalOf } from '../src/data/live/chats';
 import { setConnection } from '../src/data/sim/connection';
 import { OMAR_CHAT } from '../src/data/sim/seed/chats';
-import { currentWorld } from '../src/data/sim/store';
+import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { OMAR_PAGE } from '../src/data/invented';
 import { createRows, markOf } from '../src/lib/chats';
 import { openBoard } from '../testing/world';
@@ -183,6 +189,124 @@ describe('the live line', () => {
     const seqs = held().messages.map((m) => m.seq);
     expect(seqs).toHaveLength(100);
     expect(seqs).toEqual(Array.from({ length: 100 }, (_, i) => 240 - i));
+    engine.forget();
+  });
+});
+
+describe('a signal that got lost', () => {
+  /** A line that says it is joined and then nothing, with the reads counted. */
+  async function deaf() {
+    const reads: string[] = [];
+    const one = await begin(() => {
+      const chats = dataSource().chats;
+      return {
+        ...chats,
+        list: () => (reads.push('list'), chats.list()),
+        page: (...args) => (reads.push('page'), chats.page(...args)),
+        changes: (...args) => (reads.push('changes'), chats.changes(...args)),
+        listen: (hear) => chats.listen((signal) => signal.what === 'joined' && hear(signal)),
+      };
+    });
+    // The list settles after the line is joined.
+    await settle(1000);
+    reads.length = 0;
+    updateWorld(({ chats }) => ({ chats: { ...chats, quiet: false } }));
+    return { ...one, reads };
+  }
+  /** Omar reads what came and answers it, a few seconds later. */
+  const omarAnswers = () => omar().messages.some((m) => m.from === OMAR_PAGE);
+
+  it('shows its message within half a minute, once, and reads only what is new', async () => {
+    const { engine, texts, reads } = await deaf();
+    engine.add(message('Hello'));
+    await settle(8000);
+    expect(omarAnswers()).toBe(true);
+    expect(texts()).toEqual(['Hello']);
+    await settle(READ_AGAIN_MS - 8000);
+    expect(texts()).toHaveLength(2);
+    expect(texts()[1]).toBe('Hello');
+    expect(reads).toEqual(['changes']);
+    // Nothing new: the screen gets the very same thing again.
+    const before = engine.state();
+    await settle(READ_AGAIN_MS * 3);
+    expect(reads).toEqual(['changes', 'changes', 'changes', 'changes']);
+    expect(engine.state()).toBe(before);
+    engine.forget();
+  });
+
+  it('reads nothing when something else just did', async () => {
+    const { engine, reads } = await deaf();
+    await settle(READ_AGAIN_MS / 2);
+    await engine.catchUp(OMAR_CHAT);
+    await settle(READ_AGAIN_MS - 1000);
+    expect(reads).toEqual(['changes']);
+    await settle(1000);
+    expect(reads).toEqual(['changes', 'changes']);
+    engine.forget();
+  });
+
+  it('reads nothing with the chat closed or the app in the background, and at once when it is back', async () => {
+    const { engine, leave, reads } = await deaf();
+    engine.pause();
+    await settle(READ_AGAIN_MS * 4);
+    expect(reads).toEqual([]);
+    engine.start(ME);
+    await settle(1000);
+    // As the app comes back, and once more as the line does.
+    expect(reads.filter((read) => read !== 'list')).toEqual(['changes', 'changes']);
+    leave();
+    await settle(1000);
+    reads.length = 0;
+    await settle(READ_AGAIN_MS * 4);
+    expect(reads).toEqual([]);
+    engine.forget();
+  });
+
+  it('says nothing without internet, and keeps an error without a flash', async () => {
+    const { engine } = await deaf();
+    await setConnection('offline');
+    const held = engine.state();
+    await settle(READ_AGAIN_MS * 2);
+    expect(engine.state()).toBe(held);
+    await setConnection('online');
+    engine.forget();
+
+    let down = true;
+    const seen: string[] = [];
+    const { engine: other } = await begin(() => {
+      const chats = dataSource().chats;
+      const page: ChatsSource['page'] = (...args) =>
+        down ? Promise.reject(new Error('Broken')) : chats.page(...args);
+      return { ...chats, page };
+    });
+    expect(other.state().chats[OMAR_CHAT]!.status).toBe('error');
+    const stop = other.subscribe(() => seen.push(other.state().chats[OMAR_CHAT]!.status));
+    await settle(READ_AGAIN_MS + 1000);
+    down = false;
+    await settle(READ_AGAIN_MS + 1000);
+    expect([...new Set(seen)]).toEqual(['error', 'ready']);
+    stop();
+    other.forget();
+  });
+
+  it('counts it in the list too, while the list is on screen', async () => {
+    const { engine, leave, reads } = await deaf();
+    engine.add(message('Hello'));
+    await settle(500);
+    leave();
+    const away = engine.showList();
+    await settle(1000);
+    const unread = () => engine.state().list!.unread;
+    expect(unread()).toBe(0);
+    await settle(8000);
+    expect(omarAnswers()).toBe(true);
+    expect(unread()).toBe(0);
+    await settle(READ_AGAIN_MS - 8000);
+    expect(unread()).toBe(1);
+    away();
+    reads.length = 0;
+    await settle(READ_AGAIN_MS * 3);
+    expect(reads).toEqual([]);
     engine.forget();
   });
 });
