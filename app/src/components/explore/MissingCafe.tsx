@@ -1,7 +1,7 @@
 // A café nobody can find (boards 8.9 and 8.19): its name filled in from the search and the area, which may
 // stay empty, go to the team; then a line of thanks. Every café in Lahore should be here, so a missing one
 // is something we want to hear about.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   AccessibilityInfo,
   ScrollView,
@@ -10,12 +10,14 @@ import {
   View,
   type LayoutChangeEvent,
 } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 
 import { tellMissingCafe } from '../../data';
 import { noInternet } from '../../lib/connection';
 import { WORDS_REFUSED } from '../../lib/pageRefusal';
 import { colors, radii, screenGutter, space } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
+import { useFieldInView } from '../ScreenScroll';
 import { Button, Text, TextField } from '../ui';
 import { useLargeText } from '../ui/textScale';
 import { EmptyLot } from './EmptyLot';
@@ -78,6 +80,9 @@ export function TellUs({
   const [area, setArea] = useState(start?.area ?? '');
   const [sending, setSending] = useState(false);
   const [refused, setRefused] = useState<Refusal | null>(null);
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  const y = useSharedValue(0);
+  useFieldInView(page, y);
   const here = useRef(true);
   useEffect(() => {
     here.current = true;
@@ -109,9 +114,11 @@ export function TellUs({
     refused?.field === field && field !== null ? refused.text : undefined;
   return (
     <ScrollView
+      ref={page}
       testID="search-empty"
       keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
+      onScroll={({ nativeEvent }) => y.set(nativeEvent.contentOffset.y)}
+      scrollEventThrottle={16}
       contentContainerStyle={styles.page}
     >
       <EmptyLot width={width} height={150} lotY={80} scale={1.1} />

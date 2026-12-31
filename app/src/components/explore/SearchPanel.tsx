@@ -239,7 +239,6 @@ export function SearchResults({
       {...LONG_LIST}
       testID="search-results"
       style={list.scroll}
-      automaticallyAdjustKeyboardInsets
       contentContainerStyle={[list.content, { paddingHorizontal: gutter }]}
       data={items}
       renderItem={renderItem}
