@@ -113,7 +113,7 @@ export function WalkInsSheet({
   onClose: () => void;
 }) {
   return (
-    <AskSheet visible={visible} title="Walk-ins" onClose={onClose} testID="walk-ins-sheet">
+    <AskSheet picks visible={visible} title="Walk-ins" onClose={onClose} testID="walk-ins-sheet">
       <View accessibilityRole="radiogroup" accessibilityLabel="Walk-ins">
         <ChoiceRow
           first
@@ -317,6 +317,7 @@ export function PostEventView({
             <View style={styles.steps}>
               <Stepper
                 plain
+                size="small"
                 value={capacity}
                 onChange={edit(setCapacity)}
                 min={PLACES.least}
@@ -426,7 +427,13 @@ export function PostEventView({
         </View>
       ) : null}
 
-      <AskSheet visible={open === 'who'} title="Who can come" onClose={close} testID="who-can-come">
+      <AskSheet
+        picks
+        visible={open === 'who'}
+        title="Who can come"
+        onClose={close}
+        testID="who-can-come"
+      >
         <View>
           <View accessibilityRole="radiogroup" accessibilityLabel="Who can come">
             <ChoiceRow
@@ -465,7 +472,13 @@ export function PostEventView({
         onClose={close}
       />
 
-      <AskSheet visible={open === 'repeats'} title="Repeats" onClose={close} testID="repeats-sheet">
+      <AskSheet
+        picks
+        visible={open === 'repeats'}
+        title="Repeats"
+        onClose={close}
+        testID="repeats-sheet"
+      >
         <View accessibilityRole="radiogroup" accessibilityLabel="Repeats">
           {(['none', 'weekly', 'monthly'] as const).map((value) => (
             <ChoiceRow
@@ -488,6 +501,7 @@ export function PostEventView({
       </AskSheet>
 
       <AskSheet
+        picks
         visible={open === 'note'}
         title={cafe ? `Note to ${cafe.name}` : 'Note'}
         onClose={close}

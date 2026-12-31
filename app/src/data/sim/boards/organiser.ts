@@ -174,7 +174,7 @@ export const ORGANISER_SECTIONS: BoardSection[] = [
           ...NOVEMBER_READ,
           cafe: JUNIPER,
           walkIns: '1',
-          note: 'Corner tables upstairs if possible. Most people order one drink, some stay for a second.',
+          note: 'Corner tables upstairs, if possible. Most people order one drink, some stay for a second.',
         }),
       ),
       board('13.5 Post an event, the cafés', asZara, () =>
