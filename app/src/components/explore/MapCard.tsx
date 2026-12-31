@@ -11,15 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useRouter, type Href } from 'expo-router';
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentRef,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -188,36 +180,41 @@ function useHeights(): { tall: Heights; measure: Measure } {
 
 /**
  * What the box holds scrolls where it is taller than the box. An event's lines can end right where the box
- * does, with its button still to come, so the bar at the side stays: it is the sign that there is more.
+ * does, with its button still to come, so a bar at the side says that there is more. It is the app's own:
+ * Android draws its bar dark, and on the box nobody would see it.
  */
 function MoreBelow({ style, children }: { style: StyleProp<ViewStyle>; children: ReactNode }) {
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const room = useRef(0);
-  const words = useRef(0);
-  const [more, setMore] = useState(false);
-  const look = () => setMore(words.current > room.current + 1);
-  useEffect(() => {
-    if (more) scroll.current?.flashScrollIndicators?.();
-  }, [more]);
+  const [{ room, top }, setPlace] = useState({ room: 0, top: 0 });
+  const [words, setWords] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const more = room > 0 && words > room + 1;
   return (
-    <ScrollView
-      ref={scroll}
-      bounces={false}
-      persistentScrollbar={more}
-      showsVerticalScrollIndicator={more}
-      indicatorStyle="white"
-      onLayout={(event) => {
-        room.current = event.nativeEvent.layout.height;
-        look();
-      }}
-      onContentSizeChange={(_, height) => {
-        words.current = height;
-        look();
-      }}
-      contentContainerStyle={style}
-    >
-      {children}
-    </ScrollView>
+    <>
+      <ScrollView
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+        onLayout={({ nativeEvent: { layout } }) => setPlace({ room: layout.height, top: layout.y })}
+        onContentSizeChange={(_, height) => setWords(height)}
+        onScroll={(event) => setOffset(event.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
+        contentContainerStyle={style}
+        testID="map-card-scroll"
+      >
+        {children}
+      </ScrollView>
+      {more ? (
+        <View
+          style={[
+            styles.moreBar,
+            {
+              height: (room * room) / words,
+              top: top + (Math.min(Math.max(offset, 0), words - room) * room) / words,
+            },
+          ]}
+          testID="map-card-more"
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -785,6 +782,13 @@ export const styles = StyleSheet.create({
     height: sheet.handleHeight,
     borderRadius: radii.barThin,
     backgroundColor: colors.line,
+  },
+  moreBar: {
+    position: 'absolute',
+    right: space[2],
+    width: sheet.handleHeight,
+    borderRadius: radii.barThin,
+    backgroundColor: colors.textMuted,
   },
   handleGap: {
     marginBottom: BOX_USUAL.top,

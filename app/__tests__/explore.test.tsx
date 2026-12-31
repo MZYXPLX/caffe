@@ -975,7 +975,7 @@ describe('large text', () => {
 describe('a small phone, 360 by 640', () => {
   const laid = (testID: string, width: number, height: number) =>
     fireEvent(screen.getByTestId(testID, { includeHiddenElements: true }), 'layout', {
-      nativeEvent: { layout: { width, height } },
+      nativeEvent: { layout: { x: 0, y: 14, width, height } },
     });
   const words = (height: number) =>
     fireEvent(screen.getByTestId('cafe-sheet-details'), 'contentSizeChange', 288, height);
@@ -1007,6 +1007,19 @@ describe('a small phone, 360 by 640', () => {
     await laid('cafe-sheet-foot', 320, 66);
     expect(top()).toHaveStyle({ display: 'flex' });
     expect(screen.getByTestId('cafe-sheet-foot')).toHaveStyle({ borderTopWidth: 1 });
+  });
+
+  it("shows a bar at the side of an event's box while there is more of it", async () => {
+    mockWindow = { ...mockWindow, width: 360, height: 640, fontScale: 2 };
+    await renderExplore('5.6 Events on, one tonight', 360, 333);
+    const box = () => card().getByTestId('map-card-scroll');
+    await laid('map-card-scroll', 288, 180);
+    await fireEvent(box(), 'contentSizeChange', 288, 180);
+    expect(card().queryByTestId('map-card-more')).toBeNull();
+    await fireEvent(box(), 'contentSizeChange', 288, 240);
+    expect(card().getByTestId('map-card-more')).toHaveStyle({ height: 135, top: 14 });
+    await fireEvent.scroll(box(), { nativeEvent: { contentOffset: { y: 60 } } });
+    expect(card().getByTestId('map-card-more')).toHaveStyle({ height: 135, top: 59 });
   });
 
   it('leaves out whole lines of the box with the largest text, and still says them', async () => {
