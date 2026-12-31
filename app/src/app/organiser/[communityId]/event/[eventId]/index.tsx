@@ -4,8 +4,12 @@ import { useState } from 'react';
 import { Share } from 'react-native';
 
 import { PageMessage } from '../../../../../components/communities/parts';
+import { doorTimes } from '../../../../../components/door/copy';
 import { refusalText } from '../../../../../components/organiser/copy';
-import { ManageEventView } from '../../../../../components/organiser/ManageEventView';
+import {
+  ManageEventView,
+  PastEventView,
+} from '../../../../../components/organiser/ManageEventView';
 import {
   NOT_ORGANISER,
   useOrganiserRoute,
@@ -15,6 +19,8 @@ import { rupees, waitingText } from '../../../../../components/payments/copy';
 import {
   communitiesData,
   useCommunityPushes,
+  useDoor,
+  useDoorCount,
   useEventPayments,
   useMayCharge,
 } from '../../../../../data';
@@ -34,6 +40,16 @@ export default function ManageEventScreen() {
   const verify = useVerifyGate();
   const pushes = useCommunityPushes();
   const event = view?.events.find((e) => e.id === params.eventId) ?? null;
+  const door = event && !event.verification ? doorTimes(event) : null;
+  const count = useDoorCount(
+    params.eventId,
+    door !== null &&
+      (event?.state === 'confirmed' || event?.state === 'done') &&
+      now >= door.opens &&
+      now < door.marksUntil,
+  );
+  // The list drops an event a day after its end, when the number of those who came is final.
+  const past = useDoor(view && !event ? params.eventId : undefined);
   const loadedPayments = useEventPayments(params.eventId);
   const may = useMayCharge();
   const payments = loadedPayments.status === 'ready' ? loadedPayments.data : null;
@@ -43,13 +59,22 @@ export default function ManageEventScreen() {
     (p) => p.ended === null && (p.state === 'sent' || p.state === 'received'),
   ).length;
 
+  if (view && !event && past.status === 'ready' && past.data) {
+    return (
+      <PastEventView
+        door={past.data}
+        onBack={() => back()}
+        onEventPage={() => go('/communities/event/[id]', { id: params.eventId })}
+      />
+    );
+  }
   if (!view || !event) {
     return (
       <PageMessage
         testID="manage-event"
         title="Your events"
         outline={<ManageEventOutline />}
-        status={loaded.status}
+        status={view ? past.status : loaded.status}
         missing={view ? 'This event is not one of yours any more.' : NOT_ORGANISER}
         onBack={() => back()}
       />
@@ -60,6 +85,7 @@ export default function ManageEventScreen() {
     <ManageEventView
       event={event}
       now={now}
+      count={count}
       community={view.community.name}
       pushes={pushes}
       inviteLink={view.inviteLink ?? null}
@@ -81,6 +107,8 @@ export default function ManageEventScreen() {
       error={error}
       onBack={() => back()}
       onVerify={() => void verify.run(readAgain)}
+      onScan={() => go('/organiser/[communityId]/event/[eventId]/scan', { eventId })}
+      onMark={() => go('/organiser/[communityId]/event/[eventId]/mark', { eventId })}
       onChange={() => go('/organiser/[communityId]/event/[eventId]/change', { eventId })}
       onRequests={() => go('/organiser/[communityId]/event/[eventId]/requests', { eventId })}
       onAnnounce={() => go('/organiser/[communityId]/announce', { eventId })}

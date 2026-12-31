@@ -148,7 +148,10 @@ export function targetOf(link: string | null): NoticeTarget | null {
   }
   if (area === 'organiser' && first && second === 'event' && third) {
     const event = { communityId: first, eventId: third };
-    return { screen: fourth === 'payments' ? 'eventPayments' : 'organiserEvent', ...event };
+    if (fourth === 'payments') return { screen: 'eventPayments', ...event };
+    if (fourth === 'scan') return { screen: 'scanTickets', ...event };
+    if (fourth === 'mark') return { screen: 'markGuests', ...event };
+    return { screen: 'organiserEvent', ...event };
   }
   if (area === 'verify') return { screen: 'verification' };
   if (area === 'communities' && first === 'request') return { screen: 'communityRequest' };

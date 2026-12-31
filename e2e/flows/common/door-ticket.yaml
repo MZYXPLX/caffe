@@ -1,0 +1,17 @@
+# One simulated ticket for the host's scanner: TICKET as the list calls it, the ANSWER the card begins with (an iPhone
+# reads the card as one label), and how many are here afterwards (COUNT).
+appId: app.thecommotion.staging
+---
+- tapOn: {id: door-simulate}
+- extendedWaitUntil:
+    visible: {id: door-codes}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: 'door-code-${TICKET}'}
+- tapOn: {id: 'door-code-${TICKET}'}
+- extendedWaitUntil:
+    visible: '${ANSWER}.*'
+    timeout: 15000
+- extendedWaitUntil:
+    visible: {id: door-count, text: '${COUNT}'}
+    timeout: 15000

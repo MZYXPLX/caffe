@@ -396,7 +396,7 @@ export function doorNotices(world: World, now: number): InboxPart {
       ) {
         continue;
       }
-      const link = manageLink(event.communityId, event.id);
+      const link = `${manageLink(event.communityId, event.id)}/${kind === 'scan_now' ? 'scan' : 'mark'}`;
       inbox = sendPush(inbox, { userId, kind, title, body, link, about: event.id }, at);
     }
   };

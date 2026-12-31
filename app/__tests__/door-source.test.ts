@@ -197,10 +197,13 @@ describe('the invented world', () => {
   });
 });
 
-it('leads a host from both reminders to the event’s page for hosts', () => {
-  for (const name of ['scanTickets', 'markGuests'] as const) {
+it('leads a host from the reminders to the scanner and to marking by hand', () => {
+  for (const [name, page] of [
+    ['scanTickets', 'scan'],
+    ['markGuests', 'mark'],
+  ] as const) {
     expect(noticeHref({ screen: name, communityId: 'margin-notes', eventId: 'read' })).toBe(
-      '/organiser/margin-notes/event/read',
+      `/organiser/margin-notes/event/read/${page}`,
     );
   }
   expect(noticeLook('organiser').tone).toBe('white');
