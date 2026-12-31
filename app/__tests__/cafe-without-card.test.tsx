@@ -154,12 +154,9 @@ describe('the screens there are', () => {
         position={null}
         at={NOBODY_HERE}
         here={here}
-        peekHeight={300}
+        up
         maxHeight={500}
-        mapHeight={700}
-        rise="peek"
-        reduceMotion
-        onOpen={none}
+        onPage={none}
         onClose={none}
         onTurnOnLocation={none}
       />,

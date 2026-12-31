@@ -23,6 +23,8 @@ jest.mock('expo-router', () => {
     useRouter: () => mockRouter,
     usePathname: () => '/explore',
     useLocalSearchParams: () => mockParams,
+    useNavigation: () => ({ getParent: () => undefined, isFocused: () => true }),
+    useIsFocused: () => true,
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });

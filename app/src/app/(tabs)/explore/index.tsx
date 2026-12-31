@@ -482,8 +482,8 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     },
     onRest: (stop) => {
       moving.current = false;
+      if (stop === SHEET && rested.current !== SHEET) haptics.light();
       rested.current = stop;
-      if (stop === SHEET) haptics.light();
       if (stop !== PAGE) setToRating(false);
       if (stop === BOX || !subjectId) select(null);
       else select({ id: subjectId, show: stop === PAGE ? 'page' : 'sheet' });
@@ -508,16 +508,22 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   }, [at, subjectId, listUp]);
   const hasSheet = subject !== null && (sheetUp || ready.sheet === subject.id);
   const hasPage = subject !== null && (at === PAGE || ready.page === subject.id);
+  // One that went away is laid out again when it comes back.
+  const sheetOf = hasSheet ? subject.id : null;
+  const pageOf = hasPage ? subject.id : null;
+  useEffect(() => () => void (laid.current = { ...laid.current, sheet: null }), [sheetOf]);
+  useEffect(() => () => void (laid.current = { ...laid.current, page: null }), [pageOf]);
   const go = useCallback(
     (stop: Stop) => {
       if (!subjectId) return;
       moving.current = true;
       const there = stop === BOX || laid.current[stop === PAGE ? 'page' : 'sheet'] === subjectId;
-      if (there) return surface.go(stop);
+      // A cut needs no places to go between.
+      if (there || reduceMotion) return surface.go(stop);
       setReady({ sheet: subjectId, page: stop === PAGE ? subjectId : null });
       setGoing(stop);
     },
-    [subjectId, surface],
+    [subjectId, surface, reduceMotion],
   );
   // What it goes to was not there yet: it goes as soon as that is laid out.
   const laidOut = useCallback(
@@ -946,11 +952,6 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
           }
         />
       ) : null}
-    </View>
-  );
-}
-
-/** The list behind the line      </View>
     </View>
   );
 }

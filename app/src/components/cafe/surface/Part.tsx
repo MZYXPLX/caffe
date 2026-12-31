@@ -258,12 +258,23 @@ export function Ground({ end, style }: { end: End; style: StyleProp<ViewStyle> }
 }
 
 const AT: Record<End, number> = { box: 0, sheet: 1, page: 2 };
+const GROUNDS: Record<End, string> = {
+  box: 'map-card-ground',
+  sheet: 'cafe-sheet-ground',
+  page: 'cafe-page-ground',
+};
 
 function Resting({ stage, end, style }: { stage: Stage; end: End; style: StyleProp<ViewStyle> }) {
   const { place } = stage;
   const at = AT[end];
   const look = useAnimatedStyle(() => (place.value === at ? RESTS : GONE));
-  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, style, look]} />;
+  return (
+    <Animated.View
+      testID={GROUNDS[end]}
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, style, look]}
+    />
+  );
 }
 
 /**

@@ -55,9 +55,9 @@ export type CafeSurface = {
   veil: SharedValue<number>;
   /** How far the full page has scrolled: at its top a pull down takes the surface along. */
   scrolled: SharedValue<number>;
-  /** Sends it to a stop. While it moves this does nothing, unless `always`: the phone's Back. */
-  go: (stop: Stop, always?: boolean) => void;
-  /** One stop back from where it is going. */
+  /** Sends it to a stop. While it moves this does nothing. */
+  go: (stop: Stop) => void;
+  /** One stop back from where it is going, also while it moves: the phone's Back. */
   back: () => void;
   /** At a stop at once. */
   put: (stop: Stop) => void;
@@ -123,7 +123,11 @@ export function useCafeSurface({
     reduced.set(reduceMotion);
   });
   const held = useCallback(() => told.current.onHeld(), []);
-  const rests = useCallback((stop: Stop) => told.current.onRest(stop), []);
+  const restsAt = useRef(start);
+  const rests = useCallback((stop: Stop) => {
+    restsAt.current = stop;
+    told.current.onRest(stop);
+  }, []);
 
   const work = useMemo(() => {
     const show = (now: Surface) => {
@@ -153,19 +157,17 @@ export function useCafeSurface({
       };
       requestAnimationFrame(frame);
     };
-    const cut = (stop: Stop) => {
+    const put = (stop: Stop) => {
       'worklet';
       show(surfaceAt(stop, gapsAt.value));
       veil.set(0);
       veil.set(fadeTo(1));
-      scheduleOnRN(rests, stop);
     };
     const send = (stop: Stop, always: boolean) => {
       'worklet';
       const now = surface.value;
       if (now.held || (now.target !== null && !always)) return;
-      if (now.target === null && now.rest === stop) return;
-      if (reduced.value) return cut(stop);
+      if (now.target === null && now.rest === stop) return scheduleOnRN(rests, stop);
       surface.set(sendTo(now, stop, gapsAt.value));
       run();
     };
@@ -174,10 +176,7 @@ export function useCafeSurface({
       const now = surface.value;
       const at = now.target ?? now.rest;
       if (at !== BOX) send((at - 1) as Stop, true);
-    };
-    const put = (stop: Stop) => {
-      'worklet';
-      show(surfaceAt(stop, gapsAt.value));
+      else if (now.target === null) send(BOX, true);
     };
     const resize = (next: Gaps) => {
       'worklet';
@@ -189,7 +188,11 @@ export function useCafeSurface({
       'worklet';
       const now = surface.value;
       if (!now.held) return;
-      if (reduced.value) return cut(stop);
+      if (reduced.value) {
+        if (stop === now.rest) show(surfaceAt(stop, gapsAt.value));
+        else put(stop);
+        return scheduleOnRN(rests, stop);
+      }
       surface.set(sendTo(now, stop, gapsAt.value, v));
       run();
     };
@@ -316,12 +319,29 @@ export function useCafeSurface({
   );
   const edge = usePanGesture(edgeConfig);
 
-  const go = useCallback(
-    (stop: Stop, always = false) => scheduleOnUI(work.send, stop, always),
+  const put = useCallback(
+    (stop: Stop) => {
+      restsAt.current = stop;
+      scheduleOnUI(work.put, stop);
+    },
     [work],
   );
-  const back = useCallback(() => scheduleOnUI(work.back), [work]);
-  const put = useCallback((stop: Stop) => scheduleOnUI(work.put, stop), [work]);
+  // With reduced motion there is no way between two stops, so nothing has to come back from the phone's thread.
+  const cut = useCallback(
+    (stop: Stop) => {
+      if (stop !== restsAt.current) put(stop);
+      rests(stop);
+    },
+    [put, rests],
+  );
+  const go = useCallback(
+    (stop: Stop) => (reduceMotion ? cut(stop) : scheduleOnUI(work.send, stop, false)),
+    [work, reduceMotion, cut],
+  );
+  const back = useCallback(() => {
+    if (!reduceMotion) return scheduleOnUI(work.back);
+    cut(restsAt.current === PAGE ? SHEET : BOX);
+  }, [work, reduceMotion, cut]);
 
   return useMemo(
     () => ({ place, past, map, lines, veil, scrolled, go, back, put, pan, edge }),

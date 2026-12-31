@@ -43,6 +43,8 @@ jest.mock('expo-router', () => {
   return {
     useRouter: () => mockRouter,
     useLocalSearchParams: () => mockParams,
+    useNavigation: () => ({ getParent: () => undefined, isFocused: () => true }),
+    useIsFocused: () => true,
     // The screen is always in front here.
     usePathname: () => '/explore',
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
@@ -149,6 +151,27 @@ async function drag(dy: number, velocityY = 0) {
   });
   await act(async () => {});
 }
+
+/** A finger on the box, the sheet or the full page: up is below 0. It stands still before it lets go. */
+async function pull(dy: number) {
+  const pan = createGestureController('cafe-surface-pan');
+  await act(async () => {
+    pan.begin({ translationY: 0 });
+    pan.activate({ translationY: 0 });
+    pan.update({ translationY: dy });
+    pan.end({ translationY: dy });
+  });
+  await act(async () => {});
+}
+/** The full page over the map, with its own way back. */
+const onThePage = () => {
+  expect(screen.getByTestId('cafe-page')).toBeOnTheScreen();
+  expect(screen.queryByTestId('cafe-sheet')).toBeNull();
+  expect(screen.queryByTestId('map-card')).toBeNull();
+  expect(screen.queryByTestId('explore-top')).toBeNull();
+  // It is the map's own surface: no page is put on top of it.
+  expect(mockRouter.push).not.toHaveBeenCalled();
+};
 
 describe('behind the two buttons, and beside a name', () => {
   it('draws no café behind the buttons until its name is on the map (5.1)', async () => {
@@ -692,62 +715,45 @@ describe('8.1 the café sheet', () => {
     expect(sheet().getByRole('header', { name: 'Grove Coffee' })).toBeOnTheScreen();
   });
 
-  it('goes straight to the full page on a swipe up on the card', async () => {
+  it('goes straight to the full page on a pull up on the card', async () => {
     await renderExplore();
-    const swipe = createGestureController('map-card-pan');
-    await act(async () => {
-      swipe.begin({ translationY: 0, velocityY: 0 });
-      swipe.activate({ translationY: 0, velocityY: 0 });
-      swipe.update({ translationY: -60, velocityY: -800 });
-      swipe.end({ translationY: -60, velocityY: -800 });
-    });
-    await act(async () => {});
-    expect(mockRouter.push).toHaveBeenLastCalledWith({
-      pathname: '/explore/cafe/[id]',
-      params: { id: 'grove-coffee' },
-    });
+    await pull(-260);
+    onThePage();
+    // And a short one leaves the box where it was.
+    await press('Back');
+    await press('Back to the map');
+    await pull(-40);
+    expect(screen.getByTestId('map-card')).toBeOnTheScreen();
+    expect(screen.queryByTestId('cafe-sheet')).toBeNull();
   });
 
-  it('opens the full page on a swipe up past 40% or a flick', async () => {
+  it('opens the full page on a pull up past 40%, and comes back to the sheet', async () => {
     await renderExplore('8.1 Café sheet, open');
-    const pan = createGestureController('cafe-sheet-pan');
-    await act(async () => {
-      pan.begin({ translationY: 0, velocityY: 0 });
-      pan.activate({ translationY: 0, velocityY: 0 });
-      pan.update({ translationY: -40, velocityY: -900 });
-      pan.end({ translationY: -40, velocityY: -900 });
-    });
-    await act(async () => {});
-    expect(mockRouter.push).toHaveBeenLastCalledWith({
-      pathname: '/explore/cafe/[id]',
-      params: { id: 'grove-coffee' },
-    });
+    await pull(-140);
+    onThePage();
+    await press('Back');
+    expect(screen.getByTestId('cafe-sheet')).toBeOnTheScreen();
+    expect(screen.queryByTestId('cafe-page')).toBeNull();
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
+  it('takes the full page back to the sheet on a pull down from its top', async () => {
+    await renderExplore('8.1 Café sheet, open');
+    await pull(-140);
+    await pull(120);
+    expect(screen.getByTestId('cafe-sheet')).toBeOnTheScreen();
   });
 
   it('stays at peek after a short slow drag', async () => {
     await renderExplore('8.1 Café sheet, open');
-    const pan = createGestureController('cafe-sheet-pan');
-    await act(async () => {
-      pan.begin({ translationY: 0, velocityY: 0 });
-      pan.activate({ translationY: 0, velocityY: 0 });
-      pan.update({ translationY: -20, velocityY: -100 });
-      pan.end({ translationY: -20, velocityY: -100 });
-    });
-    await act(async () => {});
-    expect(mockRouter.push).not.toHaveBeenCalled();
+    await pull(-20);
     expect(screen.getByTestId('cafe-sheet')).toBeOnTheScreen();
+    expect(screen.queryByTestId('cafe-page')).toBeNull();
   });
 
-  it('goes away on a swipe down', async () => {
+  it('goes away on a pull down', async () => {
     await renderExplore('8.1 Café sheet, open');
-    const pan = createGestureController('cafe-sheet-pan');
-    await act(async () => {
-      pan.begin({ translationY: 0, velocityY: 0 });
-      pan.activate({ translationY: 0, velocityY: 0 });
-      pan.update({ translationY: 120, velocityY: 300 });
-      pan.end({ translationY: 120, velocityY: 300 });
-    });
-    await act(async () => {});
+    await pull(120);
     expect(screen.queryByTestId('cafe-sheet')).toBeNull();
     expect(screen.getByTestId('map-card')).toBeOnTheScreen();
   });
@@ -779,14 +785,15 @@ describe('8.1 the café sheet', () => {
     await press('Your Grove punch card, 4 of 6 punches, 2 more for your reward. Opens the card');
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/wallet/grove-coffee');
     await press(/Go to rating and rank$/);
-    expect(mockRouter.push).toHaveBeenLastCalledWith('/explore/cafe/grove-coffee?at=rating');
+    onThePage();
   });
 
   it('is as tall as what it says, 24 round, borderless, 8 above the tab bar', async () => {
     await renderExplore('8.1 Café sheet, open');
+    const ground = screen.getByTestId('cafe-sheet-ground', hidden);
+    expect(ground).toHaveStyle({ borderRadius: 24, backgroundColor: colors.surface });
+    expect(JSON.stringify(ground.props.style)).not.toMatch(/borderWidth|minHeight/);
     expect(screen.getByTestId('cafe-sheet')).toHaveStyle({
-      borderRadius: 24,
-      backgroundColor: colors.surface,
       bottom: 8,
       left: 16,
       right: 16,
@@ -796,23 +803,19 @@ describe('8.1 the café sheet', () => {
 
   it('opens the full page from the handle and the name', async () => {
     await renderExplore('8.1 Café sheet, open');
-    const page = { pathname: '/explore/cafe/[id]', params: { id: 'grove-coffee' } };
     await fireEvent.press(sheet().getByTestId('cafe-sheet-handle'));
-    expect(mockRouter.push).toHaveBeenLastCalledWith(page);
-    mockRouter.push.mockClear();
+    onThePage();
+    await press('Back');
     await fireEvent.press(
       sheet().getAllByRole('button', { name: 'Open the full page for Grove Coffee' })[1]!,
     );
-    expect(mockRouter.push).toHaveBeenLastCalledWith(page);
+    onThePage();
   });
 
   it('opens the page with a press on the handle', async () => {
     await renderExplore('8.2 Café sheet, closing soon');
     await fireEvent.press(sheet().getByTestId('cafe-sheet-handle'));
-    expect(mockRouter.push).toHaveBeenLastCalledWith({
-      pathname: '/explore/cafe/[id]',
-      params: { id: 'grove-coffee' },
-    });
+    onThePage();
   });
 
   it('opens Google Maps with the walk, and the map draws no route (D57)', async () => {
@@ -875,22 +878,26 @@ describe('8.1 the café sheet', () => {
     expect(sheet().getByRole('button', { name: ROUTE })).toBeOnTheScreen();
   });
 
-  it('rises on the sheet spring with motion on, and carries on to the page', async () => {
+  it('rises on its spring with motion on, and carries on to the page', async () => {
     jest.useFakeTimers();
+    const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
     try {
       mockReduceMotion = false;
       await renderExplore();
       await press(GROVE);
+      // The box is there until the sheet is.
+      expect(screen.queryByTestId('cafe-sheet')).toBeNull();
+      await pass(400);
+      expect(screen.queryByTestId('cafe-sheet')).toBeNull();
+      await pass(600);
       expect(screen.getByTestId('cafe-sheet')).toBeOnTheScreen();
+      expect(screen.queryByTestId('map-card')).toBeNull();
       await fireEvent.press(sheet().getByTestId('cafe-sheet-handle'));
-      expect(mockRouter.push).not.toHaveBeenCalled();
-      await act(async () => {
-        jest.advanceTimersByTime(2000);
-      });
-      expect(mockRouter.push).toHaveBeenLastCalledWith({
-        pathname: '/explore/cafe/[id]',
-        params: { id: 'grove-coffee' },
-      });
+      // A tap on its way there does nothing.
+      await pass(300);
+      await fireEvent.press(sheet().getByTestId('cafe-sheet-handle'));
+      await pass(1200);
+      onThePage();
     } finally {
       jest.useRealTimers();
     }
