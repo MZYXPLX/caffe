@@ -72,7 +72,7 @@ export function PhotoViewer({
   onReport?: (photoId: string) => void;
   onAdd?: () => void;
 }) {
-  const { reduced, move, finish, letGo, settle } = pile;
+  const { reduced, finish, hold, letGo, settle } = pile;
   const insets = useSafeAreaInsets();
   // This window starts at the top of the phone, also with the "Sample data" band.
   const top = useSpaceAbove() + insets.top;
@@ -88,30 +88,38 @@ export function PhotoViewer({
   };
 
   const opened = useSharedValue(reduced ? 1 : 0);
+  /** How dark the page behind it is, in a straight line. */
+  const dark = useSharedValue(reduced ? 1 : 0);
+  /** How far down a finger has it, and how much smaller that makes it. */
   const pull = useSharedValue(0);
+  const shrink = useSharedValue(0);
   // 1: this swipe goes to the side. -1: up or down.
   const across = useSharedValue<1 | -1>(1);
   const touched = useSharedValue({ x: 0, y: 0 });
   useEffect(() => {
-    if (!reduced) opened.set(timeTo(1, duration.standard));
+    if (reduced) return;
+    opened.set(timeTo(1, duration.standard));
+    dark.set(timeTo(1, duration.standard, easing.linear));
     // It opens once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** From wherever it is, also while it is still opening. */
+  /** From wherever it is, also while it is still opening: then it has less far to go, and takes less long. */
   const close = useCallback(() => {
     'worklet';
     if (reduced) return scheduleOnRN(onClosed);
-    pull.set(timeTo(0, duration.standard));
+    const ms = duration.standard * opened.get();
+    pull.set(timeTo(0, ms));
+    shrink.set(timeTo(0, ms));
+    dark.set(timeTo(0, ms, easing.linear));
     opened.set(
-      timeTo(0, duration.standard, easing.out, 0, (done) => {
+      timeTo(0, ms, easing.out, 0, (done) => {
         'worklet';
         if (done) scheduleOnRN(onClosed);
       }),
     );
-  }, [onClosed, opened, pull, reduced]);
+  }, [dark, onClosed, opened, pull, reduced, shrink]);
 
-  const { drag } = move;
   const config = useMemo(
     () => ({
       testID: 'viewer-pan',
@@ -122,52 +130,54 @@ export function PhotoViewer({
         touched.set({ x: event.absoluteX, y: event.absoluteY });
       },
       // Which way it goes, for the whole swipe: from where the finger came down. The translation starts
-      // again from 0 here, so it does not say yet.
+      // again from 0 here, so it does not say yet, and it leaves out what the finger went before.
       onActivate: (event: { absoluteX: number; absoluteY: number }) => {
         'worklet';
         const { x, y } = touched.get();
         across.set(Math.abs(event.absoluteX - x) >= Math.abs(event.absoluteY - y) ? 1 : -1);
       },
-      onUpdate: (event: { translationX: number; translationY: number }) => {
+      onUpdate: (event: { absoluteX: number; absoluteY: number }) => {
         'worklet';
-        if (across.get() === 1) drag.set(event.translationX);
-        else pull.set(Math.max(0, event.translationY));
+        const { x, y } = touched.get();
+        if (across.get() === 1) return hold(event.absoluteX - x);
+        const down = Math.max(0, event.absoluteY - y);
+        pull.set(down);
+        shrink.set(Math.min(down / 1600, 0.12));
+        dark.set(1 - Math.min(down / 500, 0.5));
       },
       onDeactivate: (event: {
-        translationX: number;
-        translationY: number;
+        absoluteX: number;
+        absoluteY: number;
         velocityX: number;
         velocityY: number;
       }) => {
         'worklet';
-        if (across.get() === 1) letGo(event.translationX, event.velocityX, SWIPE.opened);
-        else if (event.translationY > PULL_CLOSES || event.velocityY > FLICK_SPEED) close();
-        else pull.set(settleTo(0, 'snap', reduced));
+        const { x, y } = touched.get();
+        if (across.get() === 1) return letGo(event.absoluteX - x, event.velocityX, SWIPE.opened);
+        if (event.absoluteY - y > PULL_CLOSES || event.velocityY > FLICK_SPEED) return close();
+        pull.set(settleTo(0, 'snap', reduced));
+        shrink.set(settleTo(0, 'snap', reduced));
+        dark.set(reduced ? 1 : timeTo(1, duration.standard, easing.linear));
       },
       onFinalize: () => {
         'worklet';
         settle();
       },
     }),
-    [across, close, drag, finish, letGo, pull, reduced, settle, touched],
+    [across, close, dark, finish, hold, letGo, pull, reduced, settle, shrink, touched],
   );
   const pan = usePanGesture(config);
 
-  const dim = useAnimatedStyle(() => ({
-    opacity: DIM * opened.get() * (1 - Math.min(pull.get() / 500, 0.5)),
-  }));
-  const around = useAnimatedStyle(() => ({
-    opacity: opened.get() * (1 - Math.min(pull.get() / 500, 0.5)),
-  }));
+  const dim = useAnimatedStyle(() => ({ opacity: DIM * dark.get() }));
+  const around = useAnimatedStyle(() => ({ opacity: dark.get() }));
   const start = from.width / width;
   const grow = useAnimatedStyle(() => {
     const t = opened.get();
-    const near = 1 - Math.min(pull.get() / 1600, 0.12);
     return {
       transform: [
         { translateX: (from.x - middle.x) * (1 - t) },
         { translateY: (from.y - middle.y) * (1 - t) + pull.get() },
-        { scale: (start + (1 - start) * t) * near },
+        { scale: start + (1 - start) * t - shrink.get() },
       ],
     };
   });

@@ -48,9 +48,9 @@ appId: app.thecommotion.staging
     visible: {id: simulated-scan}
     timeout: 15000
 - scrollUntilVisible:
-    element: 'Out of date'
+    element: 'Out of date(, .*)?'
     speed: 15
-- tapOn: 'Out of date'
+- tapOn: 'Out of date(, .*)?'
 - extendedWaitUntil:
     visible: {id: scan-problem}
     timeout: 15000

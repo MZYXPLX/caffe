@@ -5,7 +5,7 @@ import crypto from 'k6/crypto';
 import http from 'k6/http';
 import { Counter, Trend } from 'k6/metrics';
 
-const { API_URL, ANON_KEY, JWT_SECRET } = __ENV;
+const { API_URL, ANON_KEY, JWT_SECRET, SERVICE_ROLE_KEY } = __ENV;
 const CITY = { p_city: 'Lahore' };
 const CAFE = 'id,name,area,city,brand_id,building,paint';
 const BRAND = 'id,name,card_slots,reward_text';
@@ -19,6 +19,8 @@ export const wrong = new Counter('wrong');
 /** Things that are counted, such as who was told that they came. */
 export const counted = new Counter('counted');
 
+/** Requests of this phone that failed so far. */
+let failed = 0;
 const tokens = {};
 /** A session of that person, as Supabase Auth would sign it. */
 export function tokenOf(id) {
@@ -47,6 +49,13 @@ const request = (method, name, path, body, person, refusals = []) => ({
 });
 /** A function. `refusals` are the codes that are a good answer too. */
 export const rpc = (name, body, person, refusals) => request('POST', name, `rpc/${name}`, body, person, refusals);
+/** The edge function that sends the pushes asks with the server's own key. */
+export function asServer(name, body) {
+  const asked = request('POST', name, `rpc/${name}`, body, null);
+  asked.params.headers.apikey = SERVICE_ROLE_KEY;
+  asked.params.headers.Authorization = `Bearer ${SERVICE_ROLE_KEY}`;
+  return asked;
+}
 const read = (table, query, person) => request('GET', table, `${table}?${query}`, null, person);
 
 /** All at the same time, as Promise.all does. Gives the answers. */
@@ -58,6 +67,7 @@ export function ask(...requests) {
     if (answer.status >= 400 || answer.status === 0) {
       if (!said || !refusals.includes(said.code)) {
         wrong.add(1, params.tags);
+        failed += 1;
         console.error(`${params.tags.name}: ${answer.status} ${answer.body || answer.error}`);
       }
       return { refused: said ? said.code : 'none', ms: answer.timings.duration };
@@ -65,10 +75,11 @@ export function ask(...requests) {
     return { said, ms: answer.timings.duration };
   });
 }
+/** A screen counts only when everything it asked was answered: one that fails at once is not a fast one. */
 export function timed(name, run) {
-  const from = Date.now();
+  const [from, before] = [Date.now(), failed];
   const answer = run();
-  whole.add(Date.now() - from, { name });
+  if (failed === before) whole.add(Date.now() - from, { name });
   return answer;
 }
 
@@ -87,7 +98,7 @@ export function scan(token, person, drinks, event) {
   const code = { p_shift_token: token, p_payload: passOf(person) };
   const [seen] = ask(rpc('staff_scan', code));
   const [done] = ask(rpc('staff_record_visit', { ...code, p_drinks: drinks, ...(event ? { p_event_id: event } : {}) }));
-  whole.add(seen.ms + done.ms, { name: 'scan to done' });
+  if (seen.said && done.said) whole.add(seen.ms + done.ms, { name: 'scan to done' });
   return done.said || {};
 }
 
@@ -112,13 +123,27 @@ export function landed(person, visit) {
       read('xp_ledger', `select=season_id,delta,source&user_id=eq.${id}&visit_id=eq.${visit}`, id),
       read('punch_ledger', `select=visit_id,delta,reason&user_id=eq.${id}&visit_id=eq.${visit}&order=id.asc`, id),
       read('cards', `select=${CARD}&user_id=eq.${id}`, id),
-      rpc('season_board', CITY, id),
+      rpc('my_visit_baristas', {}, id),
     );
     const season = xp.said && xp.said[0] && xp.said[0].season_id;
     if (season) ask(read('season_totals', `select=xp&user_id=eq.${id}&season_id=eq.${season}`, id));
     ask(rpc('event_check_in', { p_visit_id: visit }, id));
   });
+  // Every screen that is open reads again: the map is always one of them.
+  map(id);
   home(id);
+}
+
+/** Links to the profile pictures in an answer, good for a minute. A phone asks for those it has no link to. */
+const pictures = (...answers) => [
+  ...new Set(answers.flatMap((answer) => (JSON.stringify(answer || '').match(/"picture":"[^"]+"/g) || []).map((x) => x.slice(11, -1)))),
+];
+function links(id, ...answers) {
+  const paths = pictures(...answers);
+  if (paths.length === 0) return;
+  const asked = request('POST', 'links to pictures', '', { expiresIn: 60, paths }, id);
+  asked.url = `${API_URL}/storage/v1/object/sign/verification-pictures`;
+  ask(asked);
 }
 
 const cards = (id) => [
@@ -126,36 +151,52 @@ const cards = (id) => [
   read('rewards', `select=id,brand_id,cafe_id,created_at,expires_at,reward_text,redeemed_at,brands(${BRAND},cafes(${CAFE}))&user_id=eq.${id}&voided_at=is.null`, id),
   read('visits', `select=${VISIT},punch_ledger(visit_id,delta,reason)&user_id=eq.${id}&order=created_at.desc&limit=200`, id),
 ];
-/** Before any screen: the version check, who this is, last month's result, and the chats. */
+/** Before any screen: the version check, who this is, whether they are verified, the number on the icon and the chats. */
 export const start = (id) =>
   timed('app opens', () =>
     ask(
       rpc('app_start', {}),
       read('users', `select=display_name,show_name,hidden_from_boards&id=eq.${id}`, id),
-      rpc('season_result_to_open', CITY, id),
+      rpc('my_verification', {}, id),
+      rpc('my_badge_count', {}, id),
       rpc('my_chats', {}, id),
     ),
   );
+const cafesOnTheMap = (id) => [
+  rpc('explore_map', {}, id),
+  read('cafe_scores', 'select=cafe_id,reviews,rating,coffee,atmosphere,service,rank_in_area,rank_in_city', id),
+];
+/** What is true for a minute only: asked again every minute while the screen shows. */
+export const friendsOut = (id) => timed('friends at a café, each minute', () => links(id, ask(rpc('friends_at_cafes', {}, id))[0].said));
+export const near = (id) =>
+  timed('the map, each minute', () => {
+    const [friends, around] = ask(rpc('friends_at_cafes', {}, id), rpc('hangouts_near', {}, id));
+    links(id, friends.said);
+    links(id, around.said);
+    return around.said;
+  });
+/** The app opens here. The line above the map and the friends come with it. */
+export const map = (id) =>
+  timed('Map', () => {
+    ask(...cafesOnTheMap(id), rpc('my_check_in', {}, id));
+    return near(id);
+  });
+/** With what the map shows too: Home draws the nearest café from it. */
 export const home = (id) =>
-  timed('Home', () =>
-    ask(
+  timed('Home', () => {
+    const answers = ask(
       read('users', `select=display_name&id=eq.${id}`, id),
       ...cards(id),
-      read('cafes', `select=${CAFE},location,status`, id),
-      rpc('season_board', CITY, id),
-      rpc('my_challenges', CITY, id),
-      rpc('my_events', {}, id),
-    ),
-  );
-export const map = (id) =>
-  timed('Map', () =>
-    ask(
-      rpc('explore_map', {}, id),
-      read('cafe_scores', 'select=cafe_id,reviews,rating,coffee,atmosphere,service,rank_in_area,rank_in_city', id),
-      rpc('my_challenge_cafes', CITY, id),
-    ),
-  );
-export const wallet = (id) => timed('Wallet', () => ask(...cards(id)));
+      read('cafes', `select=${CAFE},location,status&has_card=eq.true`, id),
+      rpc('my_home', {}, id),
+      ...cafesOnTheMap(id),
+      rpc('my_page', {}, id),
+      rpc('my_check_in', {}, id),
+    );
+    friendsOut(id);
+    return answers;
+  });
+export const wallet = (id) => timed('Wallet', () => ask(...cards(id), rpc('my_visit_baristas', {}, id), rpc('my_check_in', {}, id)));
 export const communities = (id) =>
   timed('Communities', () =>
     ask(
@@ -165,8 +206,62 @@ export const communities = (id) =>
       rpc('communities_meet_at', {}, id),
     ),
   );
-export const hangouts = (id) => timed('Hangouts', () => ask(rpc('my_hangouts', {}, id)));
-/** The three views of the tab: the app reads the other two early. */
-export const leaderboard = (id) =>
-  timed('Leaderboard', () => ask(rpc('season_board', CITY, id), rpc('community_board', CITY, id), rpc('my_challenges', CITY, id)));
+export const hangouts = (id) =>
+  timed('Hangouts', () => {
+    const [mine] = ask(rpc('my_hangouts', {}, id), rpc('my_verification', {}, id));
+    links(id, mine.said);
+    return mine.said;
+  });
 export const eventPage = (id, event) => timed('Event page', () => ask(rpc('event_page', { p_event_id: event }, id)));
+export const cafePage = (id, cafe) =>
+  timed('Café page', () =>
+    ask(rpc('cafe_page', { p_cafe_id: cafe }, id), rpc('cafe_reviews', { p_cafe_id: cafe, p_sort: 'recent', p_limit: 3 }, id), rpc('my_check_in', {}, id)),
+  );
+export const search = (id, words) =>
+  timed('Search', () => ask(rpc('search_cafes', { p_query: words }, id), read('cafe_scores', 'select=cafe_id,reviews,rating,coffee,atmosphere,service,rank_in_area,rank_in_city', id)));
+export const friends = (id) => timed('Friends', () => links(id, ask(rpc('my_friends', {}, id), rpc('friends_at_cafes', {}, id))[0].said));
+export const notices = (id) => timed('Notifications', () => ask(read('notifications', 'select=id,kind,title,body,target,created_at,read_at&order=created_at.desc&limit=100', id)));
+
+/** "I'm at this café", and leaving. The screens that say where people are read again. */
+const TOO_OFTEN = ['CF187', 'CF188', 'CF220', 'CF122', 'P0002', '55000'];
+export function checkIn(id, cafe, share) {
+  const p_id = globalThis.crypto.randomUUID();
+  const said = timed('check in', () => ask(rpc('check_in', { p_cafe_id: cafe, p_id, p_end_hangout: false }, id, TOO_OFTEN))[0].said);
+  if (!said) return null;
+  cafePage(id, cafe);
+  near(id);
+  timed('friends may see it', () => ask(rpc('share_check_in', { p_id, p_share: share, p_answer: 1 }, id, TOO_OFTEN)));
+  counted.add(1, { name: 'check-ins' });
+  return p_id;
+}
+export function leave(id, at) {
+  timed('leave the café', () => ask(rpc('leave_cafe', { p_id: at }, id)));
+  ask(rpc('my_check_in', {}, id));
+  near(id);
+}
+/** Theirs, here and now: every friend is told. */
+export function startHangout(id, at) {
+  const body = { p_id: globalThis.crypto.randomUUID(), p_check_in_id: at, p_title: 'Coffee, come and sit', p_people: 4, p_women_only: false };
+  const said = timed('start a hangout', () => ask(rpc('start_hangout_now', body, id, TOO_OFTEN))[0].said);
+  if (!said) return null;
+  counted.add(1, { name: 'hangouts started' });
+  near(id);
+  return said.id;
+}
+export const hangoutPage = (id, hangout) => timed('Hangout page, every 20 s', () => links(id, ask(rpc('hangout_page', { p_hangout_id: hangout }, id, ['P0002']))[0].said));
+export function askToJoin(id, hangout) {
+  const [{ said }] = ask(rpc('ask_hangout', { p_hangout_id: hangout }, id, [...TOO_OFTEN, 'CF181', 'CF182', 'CF183']));
+  if (said) counted.add(1, { name: 'asked to join' });
+  hangouts(id);
+  hangoutPage(id, hangout);
+}
+/** The starter looks who waits, and answers the first. */
+export function answerFirst(id, hangout) {
+  hangoutPage(id, hangout);
+  const [{ said }] = ask(rpc('hangout_requests', { p_hangout_id: hangout }, id, ['P0002']));
+  links(id, said);
+  const first = said && said.waiting && said.waiting[0];
+  if (!first) return;
+  const [answer] = ask(rpc('answer_hangout_request', { p_hangout_id: hangout, p_person_id: first.id, p_accept: !said.full }, id, [...TOO_OFTEN, 'CF181', 'CF183']));
+  if (answer.said) counted.add(1, { name: said.full ? 'declined: full' : 'accepted' });
+}
