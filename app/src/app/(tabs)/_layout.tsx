@@ -8,6 +8,7 @@ import { AppTabBar } from '../../components/AppTabBar';
 import { gateTabScreen } from '../../components/FirstVersionGate';
 import { getAppEnv } from '../../lib/appEnv';
 import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
+import { useLeavesNothing } from '../../lib/leavesNothing';
 import { useTellsWhere } from '../../lib/openCafeOnMap';
 import { colors } from '../../theme';
 
@@ -26,6 +27,7 @@ export const unstable_settings = { anchor: 'explore' };
 
 export default function TabsLayout() {
   useTellsWhere();
+  useLeavesNothing();
   return (
     <Tabs
       backBehavior="initialRoute"

@@ -75,18 +75,19 @@ create function pg_temp.about(n integer, p_kind text) returns text language sql 
     from public.notifications x where x.user_id = pg_temp.uid(n) and x.kind = p_kind
 $$;
 select pg_temp.scan('f', 3, 301, 13);
-select is(pg_temp.about(3, 'reward_ready'), 'reward t t, reward t t', 'two full cards: two notices, each with its own reward');
-select is((select count(distinct x.target ->> 'rewardId') from public.notifications x where x.user_id = pg_temp.uid(3)), 2::bigint, 'which are not the same');
+select is(pg_temp.about(3, 'reward_ready'), 'reward t', 'two full cards: one notice, which opens the page of the rewards');
+select is((select count(distinct x.target ->> 'rewardId') from public.notifications x where x.user_id = pg_temp.uid(3)), 0::bigint, 'and names none of the two');
 update public.rewards set expires_at = now() + interval '5 days' where user_id = pg_temp.uid(3);
 select private.tell_rewards_ending();
 select is(pg_temp.about(3, 'reward_ending'), 'reward t t, reward t t', 'also when they end soon');
-select is(pg_temp.about(3, 'punches'), 'card t', 'the punches open the card');
 -- Shared punches that fill a friend's card.
 insert into private.friends (person_a, person_b) values (least(pg_temp.uid(3), pg_temp.uid(4)), greatest(pg_temp.uid(3), pg_temp.uid(4)));
 select pg_temp.scan('g', 4, 301, 5), pg_temp.scan('h', 3, 301, 2);
+select is(pg_temp.about(3, 'punches'), 'card t', 'punches on a card that is not full open the card');
 select ok(pg_temp.act(3, format('select public.share_punches(%L, %L, ''{}'', gen_random_uuid())', (select id from made where what = 'h'),
   jsonb_build_array(jsonb_build_object('person_id', pg_temp.uid(4), 'punches', 1)))) like '{%', '3 sends 4 the last one');
-select is(pg_temp.about(4, 'reward_ready'), 'reward t t', 'a card that a friend filled: the same');
+select is((select x.target ->> 'rewardId' from public.notifications x where x.user_id = pg_temp.uid(4) and x.kind = 'reward_ready'),
+  (select r.id::text from public.rewards r where r.user_id = pg_temp.uid(4)), 'a card that a friend filled: the notice has that reward');
 
 -- A first Going, once -----------------------------------------------------------------------------------
 insert into public.communities (id, name, slug, kind, tag, area, often) values (pg_temp.uid(401), 'Example Circle', 'example-circle-273', 'Book circle', 'Books', 'Old Town', 'Every Thursday');

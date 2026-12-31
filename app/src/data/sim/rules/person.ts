@@ -75,7 +75,9 @@ export const SWITCH_OF: Record<PushKind, NoticeSwitch | null> = {
 export function lets(part: PersonPart, userId: string, kind: PushKind): boolean {
   const { permission, switches } = personOf(part, userId);
   const which = SWITCH_OF[kind];
-  return permission === 'on' && (which === null || switches[which]);
+  // A full card is news about punches and about a reward: either switch lets it through.
+  const either = kind === 'reward' && switches.punches;
+  return permission === 'on' && (which === null || switches[which] || either);
 }
 
 /** Pushes held back are never shown late: turning them on again starts from the next one. */

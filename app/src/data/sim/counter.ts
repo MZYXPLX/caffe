@@ -14,7 +14,7 @@ import {
   sendMessage,
   undonePush,
   undoneWords,
-  visitPushes,
+  visitPush,
 } from './rules/inbox';
 import { attendWithVisit, eventScanOf, undoAttendance, type Attended } from './rules/communities';
 import { mayAttend } from './rules/eventAccess';
@@ -181,7 +181,7 @@ export function recordAt(
   }
   const after = visit && loyalty.visits.find((v) => v.id === visit.id);
   const punches = after ? (cardOf(loyalty, after.userId, after.brandId)?.punches ?? 0) : 0;
-  const inbox = after ? visitPushes(world.inbox, after, punches, now) : world.inbox;
+  const inbox = after ? visitPush(world.inbox, after, punches, now) : world.inbox;
   return { patch: { loyalty, inbox, communities }, result };
 }
 

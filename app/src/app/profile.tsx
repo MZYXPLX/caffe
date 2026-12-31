@@ -59,7 +59,6 @@ import { useAuth } from '../lib/auth';
 import { useBackName } from '../lib/backName';
 import { LEADERBOARD_SHOWN, PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
 import { openShare } from '../lib/overTheApp';
-import { forgetPageChanges } from '../lib/pageChanges';
 import { pageRefusal } from '../lib/pageRefusal';
 import {
   cleanDisplayName,
@@ -491,8 +490,8 @@ function SignOut() {
 
   async function onSignOut() {
     setSigningOut(true);
+    // The tabs forget the rest of the person (useLeavesNothing).
     await signOut();
-    forgetPageChanges();
     setAsking(false);
     router.dismissTo('/explore' as Href);
   }
