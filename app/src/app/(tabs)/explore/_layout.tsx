@@ -6,6 +6,7 @@ import { Stack } from 'expo-router';
 import { tabPage } from '../../../components/SwipeBack';
 
 import { ExploreStateProvider } from '../../../components/explore/selection';
+import { openOnce } from '../../../lib/openOnce';
 import { colors, duration } from '../../../theme';
 
 // A link straight to a café page still has the map under it.
@@ -15,6 +16,7 @@ export default function ExploreLayout() {
   return (
     <ExploreStateProvider>
       <Stack
+        UNSTABLE_router={openOnce}
         screenLayout={tabPage}
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
       >

@@ -3,7 +3,7 @@
 // (12.5). Its own route shows it, and so does the Communities tab to someone who organises only it.
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Linking, Share } from 'react-native';
+import { Linking } from 'react-native';
 
 import { CommunityOutline } from '../outlines/communities';
 import { CommunityPageView } from './CommunityPageView';
@@ -22,6 +22,7 @@ import {
 } from '../../data';
 import { showAllCommunities } from '../../lib/allCommunities';
 import { useAuthIfAny } from '../../lib/auth';
+import { openShare } from '../../lib/overTheApp';
 
 export function CommunityPageScreen({
   id,
@@ -96,7 +97,7 @@ export function CommunityPageScreen({
     router.push({ pathname, params } as unknown as Href);
 
   const share = () =>
-    void Share.share({
+    void openShare({
       message: `${page.community.name}, ${page.community.kind.toLowerCase()} in ${page.community.area}. On Commotion.`,
     });
   if (steps) {

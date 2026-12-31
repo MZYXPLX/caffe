@@ -44,8 +44,8 @@ export const typeScale = {
   tab: { fontFamily: fontFamily.body, fontSize: 12, lineHeight: 16 },
   /** Stepper numbers and the digits of the 6-digit code field, 22/28. */
   stepper: { fontFamily: fontFamily.body, fontSize: 22, lineHeight: 28 },
-  /** A person's page only (7.22): the name in full, 46/50. */
-  pageName: { fontFamily: fontFamily.heading, fontSize: 46, lineHeight: 50 },
+  /** A person's page only (7.12, 7.22): the name in full on the polaroid, 44/48. */
+  pageName: { fontFamily: fontFamily.heading, fontSize: 44, lineHeight: 48 },
   /** A person's page only: how many visits, events and hangouts, 48/54. */
   pageNumber: { fontFamily: fontFamily.heading, fontSize: 48, lineHeight: 54 },
   /** A person's page only: the answer to a prompt, 24/32. */

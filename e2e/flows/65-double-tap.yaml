@@ -1,0 +1,30 @@
+# A row tapped twice quickly opens its page once: one Back is enough. Settings, Blocked people: on that
+# page nothing stands where the row was, so the second tap can only land on the row or on nothing.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- runFlow: common/home.yaml
+- runFlow: common/settings.yaml
+- scrollUntilVisible:
+    element: {id: profile-blocked}
+    centerElement: true
+- doubleTapOn: {id: profile-blocked, delay: 100}
+- extendedWaitUntil:
+    visible: {id: blocked-none}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: profile-blocked}
+    timeout: 15000
+- assertNotVisible: {id: blocked-none}
+
+# It opens again after that, and one tap is still one page.
+- tapOn: {id: profile-blocked}
+- extendedWaitUntil:
+    visible: {id: blocked-none}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: profile-blocked}
+    timeout: 15000
+- assertNotVisible: {id: blocked-none}

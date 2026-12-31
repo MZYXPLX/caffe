@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { WithKeyboard } from '../components/AboveKeyboard';
 import { OpeningScreen } from '../components/brand/OpeningScreen';
 import { WithPreviewBar } from '../components/PreviewBar';
 import { gateRootScreen } from '../components/FirstVersionGate';
@@ -24,6 +25,7 @@ import { installCrashCatcher, setCrashRoute } from '../lib/crashLog';
 import { setReportScreen, startCrashReports } from '../lib/crashReports';
 import { AuthProvider } from '../lib/auth';
 import { clearOldPictures } from '../lib/oldPictures';
+import { openOnce } from '../lib/openOnce';
 import { CounterGate, CounterProvider } from '../lib/counterMode';
 import { colors } from '../theme/colors';
 import { fontAssets } from '../theme/fonts';
@@ -72,7 +74,11 @@ export default function RootLayout() {
   const ready = loaded || Boolean(error);
   return (
     <View style={styles.app}>
-      {ready ? <App textScale={textScale} /> : null}
+      {ready ? (
+        <WithKeyboard>
+          <App textScale={textScale} />
+        </WithKeyboard>
+      ) : null}
       <OpeningScreen ready={ready} />
     </View>
   );
@@ -91,6 +97,7 @@ function App({ textScale }: { textScale: number }) {
               {/* Dev and staging: the way back from the counter phone to the preview page. */}
               <WithPreviewBar>
                 <Stack
+                  UNSTABLE_router={openOnce}
                   screenLayout={gateRootScreen}
                   screenOptions={{
                     headerShown: false,

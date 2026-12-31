@@ -91,7 +91,7 @@ export function OrganiserScreen({
   const { measure, line } = useFootLine();
   const body = <View style={[styles.body, pad]}>{children}</View>;
   return (
-    <AboveKeyboard style={styles.screen} testID={testID}>
+    <AboveKeyboard foot={Boolean(bottom)} style={styles.screen} testID={testID}>
       {scroll ? (
         <ScreenScroll
           ref={scrollRef}
