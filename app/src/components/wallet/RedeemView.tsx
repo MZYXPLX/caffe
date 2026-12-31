@@ -17,6 +17,7 @@ import {
   PassTimer,
   styles as pass,
 } from '../checkIn/PassView';
+import { onStreet } from '../hangouts/SceneFrame';
 import { Button, Text } from '../ui';
 import { useLargeText } from '../ui/textScale';
 
@@ -113,6 +114,7 @@ export function RedeemView({
           variant="secondary"
           label="Not now, keep my reward"
           onPress={onClose}
+          style={onStreet}
           testID="keep-reward"
         />
       </View>

@@ -2,7 +2,7 @@
 // shows with no internet, with the server down and while it loads, and what comes back.
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import * as Location from 'expo-location';
-import { Stack } from 'expo-router';
+import { router, Stack, type Href } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { AppState, Dimensions, Linking } from 'react-native';
 
@@ -331,6 +331,28 @@ describe('location (18.1, 18.2)', () => {
     expect(settings).toHaveBeenCalledTimes(1);
     phone({ status: 'granted', granted: true, canAskAgain: true });
     await act(async () => listen.mock.calls.forEach(([, call]) => call('active' as never)));
+    await settle();
+    expect(view.getPathname()).toBe('/explore');
+  });
+
+  it('leaves what a link or a tapped push opened over it, also when it brings the app back', async () => {
+    const listen = jest.mocked(AppState.addEventListener).mockClear();
+    phone({ status: 'denied', granted: false, canAskAgain: false });
+    await setLocation({ kind: 'phone' });
+    const view = await open('/explore');
+    await fireEvent.press(screen.getByRole('button', { name: 'Turn on' }));
+    await settle();
+    expect(view.getPathname()).toBe('/ask-location');
+    phone({ status: 'granted', granted: true, canAskAgain: true });
+    // Both at once, as on a phone: the app comes back, and the link opens its page.
+    await act(async () => {
+      listen.mock.calls.forEach(([, call]) => call('active' as never));
+      router.push('/check-in?own=1' as Href);
+    });
+    await settle();
+    expect(view.getPathname()).toBe('/check-in');
+    // Under it is the map: the page that asked is gone.
+    await act(async () => router.back());
     await settle();
     expect(view.getPathname()).toBe('/explore');
   });

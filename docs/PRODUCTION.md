@@ -110,8 +110,11 @@ What the file cannot see, and people forget: see "Only on the hosted side" below
 Production has **no** test login, no email sign-in and no password. The store build signs reviewers in to a **second project**, `commotion-review` (the app's hidden form, [sign-in.md](contracts/sign-in.md) "The hidden test login").
 
 - Set it up as above with these differences: invented cafés and people only, never real names; one row in `private.test_database` (the "Sample data" mark shows); the Email provider on, Phone off, the hook on first; two accounts made under Authentication, Users, "Add user" (`reviewer@example.com` and `second@example.com`, confirmed), passwords kept by the owner. Do not run `supabase/seed.sql`.
-- Then run [supabase/review/load.sql](../supabase/review/load.sql) in the SQL editor. It leaves `test_logins` at `customer`. Run it again before each submission and every ten days while a review is open.
-- It must not reach: production's address or data, the team, the admin, or verification checking (the database refuses those roles to a test login).
+- It needs steps 4 and 5 too: the two Vault secrets, so that the video of a reviewer's face is deleted, and the edge functions, all but `send-pushes`.
+- Then run [supabase/review/load.sql](../supabase/review/load.sql) in the SQL editor, with the PIN of the counter phone typed in at the top. It leaves `test_logins` at `customer` and starts a job that keeps everything "on now" ([supabase/README.md](../supabase/README.md), "The review database"). Run it again before each submission and every ten days while a review is open.
+- **It worked when** somebody signs in with seven taps in the build that is sent, and walks through section 4 of [STORE-LISTINGS.md](STORE-LISTINGS.md) with one phone.
+- It has to answer for as long as a review takes. A free project can be paused after a week without use.
+- It must not reach: production's address or data, the team, the admin, or verification checking (the database refuses those roles to a test login). It is the owner of one invented café there, and of nothing else.
 - The project does not exist yet. It is needed before the first store review.
 
 ## 10. The first team account
@@ -138,7 +141,7 @@ It worked when a team member signs in and sees the team's pages, and another Goo
 | PM | The site serves `apple-app-site-association` and `assetlinks.json` with the production ids [domain] ([native.md](contracts/native.md), "Ids and links") | a `/c/` link opens the app |
 | PM | `npx eas-cli build --platform android --profile production`, and iOS [Apple] [Play] ([PREVIEWS.md](PREVIEWS.md)) | an app bundle and an iPhone build |
 
-**Staging app against store app:** `app.thecommotion.staging` against `app.thecommotion`; the test project against production; takes preview updates against none (every change to the store app is a new build and a review); test logins against none; "Sample data" possible against never; the parts listed in `app/src/lib/firstVersion.ts` are hidden in the store version until opened.
+**Staging app against store app:** `app.thecommotion.staging` against `app.thecommotion`; the test project against production; takes preview updates against none (every change to the store app is a new build and a review); test logins against none; "Sample data" possible against never; the parts listed in `app/storeBuild.js` are not in the store version at all, until they are switched on ([store-build.md](contracts/store-build.md)).
 
 ## 13. Launch day
 

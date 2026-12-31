@@ -30,12 +30,14 @@ import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { ScreenScroll } from '../ScreenScroll';
 import { SavedLine } from '../states';
-import { Arrive, Button, Heading, PunchCups, RewardLine, Text } from '../ui';
+import { Arrive, Button, Heading, PartsText, PunchCups, RewardLine, Text } from '../ui';
 import { ActionBar, BackToWallet, CafeScene } from './parts';
 import { RewardRow, ShareRow as ShareOrderRow } from './rows';
 
 /** The street at the top of a card's page, as board 10.3 draws it. */
 export const HEADER_HEIGHT = 290;
+/** What stands beside the words of a history row: the card's edges, the count, and the room before it. */
+const BESIDE = 2 * space[4] + space[3] + 40;
 
 export function CardDetail({
   card,
@@ -83,6 +85,7 @@ export function CardDetail({
         contentContainerStyle={[
           styles.content,
           { paddingTop: insets.top + space[2], paddingHorizontal: gutter },
+          onShowCard || place ? null : { paddingBottom: space[8] + insets.bottom },
         ]}
       >
         <View
@@ -105,9 +108,9 @@ export function CardDetail({
         <View style={styles.title}>
           <View style={styles.titleWords}>
             <Heading level="cafeName">{`${brand.name} card`}</Heading>
-            <Text variant="small" color="textMuted">
+            <PartsText variant="small" color="textMuted">
               {`${brandAreas(brand)} · ${sinceText(new Date(card.joinedAt))}`}
-            </Text>
+            </PartsText>
           </View>
         </View>
 
@@ -247,12 +250,17 @@ function HistoryRow({ visit, card, last }: { visit: CardVisit; card: WalletCard;
       testID="card-visit"
     >
       <View style={styles.shrink}>
-        <Text variant="small" color={undone ? 'textMuted' : 'text'} style={struck}>
+        <PartsText
+          beside={BESIDE}
+          variant="small"
+          color={undone ? 'textMuted' : 'text'}
+          style={struck}
+        >
           {title}
-        </Text>
-        <Text variant="label" color="textMuted" tabular>
+        </PartsText>
+        <PartsText beside={BESIDE} variant="label" color="textMuted" tabular>
           {detail}
-        </Text>
+        </PartsText>
         {undone ? (
           <Text variant="label" color="textMuted" testID="card-visit-undone">
             {undone.reason}
@@ -285,9 +293,9 @@ function ShareRow({ share, card, last }: { share: PunchShare; card: WalletCard; 
         <Text variant="small" color={struck ? 'textMuted' : 'text'} style={crossed}>
           {title}
         </Text>
-        <Text variant="label" color="textMuted" tabular>
+        <PartsText beside={BESIDE} variant="label" color="textMuted" tabular>
           {detail}
-        </Text>
+        </PartsText>
         {undone ? (
           <Text variant="label" color="textMuted" testID="card-share-undone">
             {undone}
