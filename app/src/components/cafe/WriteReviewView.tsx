@@ -166,7 +166,7 @@ export function WriteReviewView({
   }
 
   return (
-    <AboveKeyboard style={styles.screen} testID="write-review">
+    <AboveKeyboard foot style={styles.screen} testID="write-review">
       <ScreenScroll
         contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
         keyboardShouldPersistTaps="handled"

@@ -1,6 +1,7 @@
 // The polaroids of a person's page (7.12 to 7.34): square corners, a white edge that is wider at the
 // foot, and a little tilt. Only here and on the pages that belong to it. Everything is a share of the
 // frame's width, so a small print and an opened one are the same thing.
+import { gutter } from './layout';
 
 /** What is inside the frame, width over height. */
 export const POLAROID_SHAPE = 14 / 15;
@@ -33,17 +34,48 @@ export function printToAdd(
   return Math.floor(Math.min(wide, Math.max(fits, 180)));
 }
 
-/** The tilt of the big one at the top of a page, and of the small one on Edit your page. */
+/** The tilt of the small one on Edit your page. */
 export const POLAROID_TILT = '-2.5deg';
+
+/** The most the big one at the top of a page grows, on a wide screen. */
+const BIG_PRINT_MOST = 400;
+
+/**
+ * The big one at the top of a page (7.12, at 360 wide 7.31, with large text 7.32). The name, the place and
+ * the date stand on its white, so its height comes from them, and from `photo` where there is room for it.
+ */
+export function bigPrint(screenWidth: number, largeText: boolean) {
+  const beside = largeText ? 30 : screenWidth <= gutter.narrowMaxWidth ? 38 : 42;
+  const width = Math.min(screenWidth - beside, BIG_PRINT_MOST);
+  const edge = largeText ? 15 : Math.round(width * 0.052);
+  const inside = width - edge * 2;
+  return {
+    width,
+    edge,
+    inside,
+    photo: Math.round(inside * (largeText ? 1.013 : 1.09)),
+    tilt: largeText ? 1.2 : 2.2,
+    /** Between the photo and the name, the name and the place, and under the place. */
+    over: 12,
+    between: largeText ? 16 : 10,
+    foot: largeText ? 16 : 22,
+  };
+}
 
 /** The paper of the last print in a pile. The one in the middle is half way there from white. */
 export const PAPER_BEHIND = '#C9D0D5';
 
-/** The coffee that stands on the big polaroid, seen from above. A drawing: never a meaning. */
-export const coffeeCup = {
-  saucer: '#C9D0D5',
-  well: '#DDE3E7',
-  cup: '#F3F5F6',
-  coffee: '#6B4630',
-  milk: '#E9D8C3',
+/**
+ * The push pin that holds the big polaroid (board 2.1). A drawing: never a state, a button or text. That is
+ * why its red is here and not with the colours that words and buttons can have.
+ */
+export const pushPin = {
+  red: '#D93A38',
+  light: '#EF6A60',
+  glint: '#FFD2CB',
+  dark: '#B2262B',
+  darkest: '#861A21',
+  needle: '#C9D0D5',
+  needleDark: '#7E8890',
+  shadow: '#0B0E11',
 } as const;

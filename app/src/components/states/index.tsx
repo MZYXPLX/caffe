@@ -102,7 +102,17 @@ type Navigation = {
   addListener(type: 'focus', call: () => void): () => void;
 };
 
-/** Around every screen of a navigator: whether it shows, and the line when what it shows is old. */
+/**
+ * How long a page that has been left takes no taps: longer than any page needs to come in over it.
+ * After that a tap counts again, so a page can never stay blocked.
+ */
+export const LEFT_MS = 2000;
+
+/**
+ * Around every screen of a navigator: whether it shows, and the line when what it shows is old. A
+ * page that is no longer in front takes no taps, so the second tap of a quick two does nothing while
+ * the page the first one opened is still coming in (lib/openOnce has the other half).
+ */
 export function TrackScreen({
   navigation,
   children,
@@ -133,10 +143,21 @@ export function TrackScreen({
       return () => setLines((n) => n - 1);
     },
   }));
+  const leftAt = useRef<number | null>(null);
+  const comesTooLate = () => {
+    if (screen.isFocused()) {
+      leftAt.current = null;
+      return false;
+    }
+    leftAt.current ??= Date.now();
+    return Date.now() - leftAt.current < LEFT_MS;
+  };
   return (
     <OnScreen.Provider value={screen}>
-      {children}
-      {old.length && !lines ? <SavedBar asOf={Math.min(...old)} /> : null}
+      <View style={styles.flex} onStartShouldSetResponderCapture={comesTooLate}>
+        {children}
+        {old.length && !lines ? <SavedBar asOf={Math.min(...old)} /> : null}
+      </View>
     </OnScreen.Provider>
   );
 }

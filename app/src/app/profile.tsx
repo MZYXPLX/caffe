@@ -17,8 +17,8 @@ import {
   Store,
   Trash2,
 } from 'lucide-react-native';
-import { useState } from 'react';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Group, LinkRow, ReadState } from '../components/account/parts';
 import { AskSheet } from '../components/communities/parts';
@@ -58,6 +58,7 @@ import {
 import { useAuth } from '../lib/auth';
 import { useBackName } from '../lib/backName';
 import { LEADERBOARD_SHOWN, PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
+import { openShare } from '../lib/overTheApp';
 import { forgetPageChanges } from '../lib/pageChanges';
 import { pageRefusal } from '../lib/pageRefusal';
 import {
@@ -431,14 +432,19 @@ function YourData() {
   const router = useRouter();
   const [note, setNote] = useState<string | null>(null);
 
+  const exporting = useRef(false);
   async function exportData() {
+    if (exporting.current) return;
+    exporting.current = true;
     setNote(null);
     try {
       const text = await accountData().exportData();
       if (text === null) setNote('Your data cannot be exported from the app yet.');
-      else await Share.share({ title: 'My Commotion data', message: text });
+      else await openShare({ title: 'My Commotion data', message: text });
     } catch {
       setNote('Could not export your data. Check your connection and try again.');
+    } finally {
+      exporting.current = false;
     }
   }
   return (

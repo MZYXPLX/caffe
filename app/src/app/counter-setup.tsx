@@ -80,7 +80,7 @@ export default function CounterSetupScreen() {
     return <Warning onYes={() => void setUpThisPhone()} onBack={() => setWarning(false)} />;
   }
   return (
-    <AboveKeyboard style={styles.screen}>
+    <AboveKeyboard foot style={styles.screen}>
       <CounterPage
         testID="counter-setup"
         title="Counter phone"
