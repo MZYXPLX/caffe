@@ -9,14 +9,7 @@ import { NO_FILTERS, type Filters } from '../../lib/map/cafes';
  * The sheet rises to peek, or (a swipe up on the card) straight on to the full page. `bring`: from the
  * café's page, where they checked in: the map goes to that café first (9.5).
  */
-export type Selection = {
-  id: string;
-  show: 'sheet';
-  rise?: 'peek' | 'full';
-  /** How fast the card was swiped up, in points a second: the sheet goes on at that speed. */
-  speed?: number;
-  bring?: boolean;
-};
+export type Selection = { id: string; show: 'sheet'; rise?: 'peek' | 'full'; bring?: boolean };
 
 type ExploreState = {
   selection: Selection | null;

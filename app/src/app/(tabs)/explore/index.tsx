@@ -603,9 +603,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
               );
             }}
             onCafe={() => focus && select({ id: focus.id, show: 'sheet' })}
-            onCafePage={(speed) =>
-              focus && select({ id: focus.id, show: 'sheet', rise: 'full', speed })
-            }
+            onCafePage={() => focus && select({ id: focus.id, show: 'sheet', rise: 'full' })}
             onStep={(by) => map.current?.step(by)}
             onShowClosed={() => changeFilters({ ...filters, openNow: false })}
             onEvent={openEvent}
@@ -658,7 +656,6 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             onWholeHeight={setWholeHeight}
             mapHeight={view.height}
             rise={selection?.rise ?? 'peek'}
-            speed={selection?.speed}
             reduceMotion={reduceMotion}
             onOpen={openPage}
             onClose={() => select(null)}

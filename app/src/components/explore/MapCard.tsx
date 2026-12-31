@@ -81,8 +81,7 @@ export type MapCardProps = {
   /** Tap on the café in focus: its sheet rises to peek. */
   onCafe: () => void;
   /** Swipe up on the café's card: its full page. */
-  /** Told how fast the swipe went, in points a second. */
-  onCafePage: (speed?: number) => void;
+  onCafePage: () => void;
   /** The next café (1) or the one before (-1), for a screen reader. */
   onStep: (by: 1 | -1) => void;
   onShowClosed: () => void;
@@ -219,8 +218,7 @@ function CafeInFocus({
   /** Who is there: a line of its own under the name (5.16, 9.10). */
   at: AtCafe;
   onCafe: () => void;
-  /** Told how fast the swipe went, in points a second. */
-  onCafePage: (speed?: number) => void;
+  onCafePage: () => void;
   onStep: (by: 1 | -1) => void;
 }) {
   const router = useRouter();
@@ -249,14 +247,14 @@ function CafeInFocus({
     page.current = onCafePage;
   });
   const swipeConfig = useMemo(() => {
-    const open = (speed: number) => page.current(speed);
+    const open = () => page.current();
     return {
       testID: 'map-card-pan',
       activeOffsetY: [-8, 8] as [number, number],
       onDeactivate: (event: { translationY: number; velocityY: number }) => {
         'worklet';
         if (event.translationY < -SWIPE_OPEN || event.velocityY < -FLICK_SPEED) {
-          scheduleOnRN(open, event.velocityY);
+          scheduleOnRN(open);
         }
       },
     };
