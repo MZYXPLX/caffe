@@ -35,6 +35,7 @@ import type {
   World,
 } from '../types';
 import {
+  attendanceAt,
   eventOf,
   eventState,
   goingCount,
@@ -47,6 +48,7 @@ import {
   SCAN_FROM_MS,
 } from './communities';
 import { sendPush } from './inbox';
+import { apart } from './pages';
 
 /** From this long before the start a picture nobody answered counts as a place. */
 export const SILENT_YES_MS = HOUR_MS;
@@ -202,9 +204,10 @@ export function eventPaymentsOf(
       refund: p.refund,
       refundRule: p.refundRule,
       changed: p.changed,
-      checkedIn: world.communities.attendance.some(
-        (a) => a.eventId === eventId && a.userId === p.userId,
-      ),
+      checkedIn:
+        p.userId !== null &&
+        !apart(world, userId, p.userId) &&
+        attendanceAt(world.communities, eventId, p.userId) !== undefined,
     }),
   );
   const paid = new Set(inSight.map((p) => p.userId));
@@ -233,14 +236,15 @@ export function eventPaymentsOf(
       refundsOwed: payments.filter((p) => isOwed(p.refund)).length,
     },
     payments,
+    // Who came without a proof.
     walkIns: world.communities.attendance
-      .filter((a) => a.eventId === eventId && a.walkIn && !paid.has(a.userId))
+      .filter((a) => a.eventId === eventId && !paid.has(a.userId))
       .filter((a) => !isOrganiser(world.communities, event.communityId, a.userId))
-      .map((a) => ({
-        name: personName(world, a.userId).split(' ')[0]!,
-        at: a.at,
-        checkedIn: true,
-      })),
+      .map((a) => {
+        const hidden = apart(world, userId, a.userId);
+        const name = hidden ? 'Guest with a ticket' : personName(world, a.userId).split(' ')[0]!;
+        return { name, at: a.at, checkedIn: !hidden };
+      }),
   };
 }
 
@@ -545,20 +549,11 @@ export function settled(world: World, now: number): Parts | null {
     const event = eventOf(next.communities, p.eventId);
     const row = rsvpOf(next.communities, p.eventId, p.userId);
     if (!event || row?.status !== 'held') continue;
-    const scanned = next.communities.attendance.some(
-      (a) => a.eventId === event.id && a.userId === p.userId,
-    );
     const price = priceRow(next.payments, event.id);
     if (p.state === 'sent') {
       if (now >= msOf(event.startsAt) - SILENT_YES_MS) {
         next = { ...next, communities: withRow(next.communities, event.id, p.userId, going(p)) };
       }
-    } else if (scanned && p.proof === null) {
-      next = {
-        ...next,
-        payments: withPayment(next.payments, closed(p, event, 'walked_in', now)),
-        communities: withRow(next.communities, event.id, p.userId, { status: 'cancelled' }),
-      };
     } else if (p.until && now >= msOf(p.until) && price && taking(next, event, price)) {
       const lost: World = {
         ...next,

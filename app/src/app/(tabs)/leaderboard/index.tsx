@@ -1,5 +1,5 @@
-// The Leaderboard tab, hidden (D146): this season's board with its switch, People and Challenges. The
-// communities have "Most visited this month" in their own tab (12.24). The switch swaps the content in place, with no page
+// The Leaderboard tab: this season's board with its switch, People and Challenges. Communities are ranked by
+// their guests in the Communities tab (12.24). The switch swaps the content in place, with no page
 // movement: the new content fades in over 120 ms, and cuts with less motion (board 19.1).
 // `?show=challenges` opens on a part, as Home's "All 3" and Past seasons' own switch do.
 // `?show=people&season=2026-11` is a past month's people.
@@ -8,10 +8,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import {
-  ChallengesOutline,
-  PeopleOutline,
-} from '../../../components/outlines/season';
+import { ChallengesOutline, PeopleOutline } from '../../../components/outlines/season';
 import { BoardPage } from '../../../components/season/BoardPage';
 import { ChallengeList } from '../../../components/season/ChallengeList';
 import { SeasonTopBar, Waiting } from '../../../components/season/parts';

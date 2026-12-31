@@ -1,14 +1,12 @@
-// Communities and events (pages 12, 13 and 17, 9.4, 11.2, Home's next event and the map): what
+// Communities and events (pages 12, 13 and 17, 12.24, Home's next event and the map): what
 // the screens read, from the communities part and the moment.
 import { isHere, hasCard } from '../../../lib/cafe';
 import { initials } from '../../../lib/staffCopy';
-import { monthName } from '../../../lib/dates';
-import { CITY, PAST_ATTENDANCE } from '../../invented';
+import { PAST_ATTENDANCE } from '../../invented';
 import { walkMinutesTo } from '../../invented/explore';
 import type {
   Announcement,
   CommunitiesTab,
-  CommunityBoard,
   CommunityMark,
   CommunityPhoto,
   CommunityPage,
@@ -17,7 +15,6 @@ import type {
   EventButtonState,
   EventCard,
   KnownEvent,
-  EventCheckIn,
   EventPage,
   EventRequest,
   JoinRequest,
@@ -28,6 +25,7 @@ import type {
   MyRsvp,
   HomeEvent,
   ManagedNeed,
+  MostVisited,
   OrganiserView,
   ReportTarget,
 } from '../../types';
@@ -37,9 +35,8 @@ import { dayOnlyCafe, endOfDay } from '../../eventDay';
 import { eventsTabOf, soonestFirst } from '../../eventsTab';
 import {
   announcementReach,
-  attendanceOfVisit,
+  attendanceAt,
   attendedCount,
-  communityBoard,
   communityOf,
   eventOf,
   eventState,
@@ -76,10 +73,11 @@ import {
   stillComing,
 } from '../rules/eventAccess';
 import { hasTicket } from '../rules/door';
+import { mostVisitedOf } from '../rules/mostVisited';
 import { paymentAt, priceOf } from '../rules/payments';
 import { isVerified } from '../rules/verification';
 import { requestFor } from '../rules/communityRequests';
-import { DAY_MS, dayKey, dayStart, MINUTE_MS, minutesOfDay } from '../time';
+import { DAY_MS, dayKey, dayStart, MINUTE_MS, minutesOfDay, monthKey } from '../time';
 import type { CommunitiesPart, SimCommunity, SimCommunityEvent, World } from '../types';
 import { asCafe, cafeById, cityOf, type View } from './view';
 
@@ -367,7 +365,7 @@ export function homeEventOf(world: World, userId: string, now: number): HomeEven
     ...(card.dayOnly ? { dayOnly: true, verification: card.verification } : {}),
     hosting: isOrganiser(part, event.communityId, userId),
     ticket: card.ticket,
-    checkedIn: part.attendance.some((a) => a.eventId === event.id && a.userId === userId),
+    checkedIn: attendanceAt(part, event.id, userId) !== undefined,
   };
 }
 
@@ -545,9 +543,7 @@ export function eventPageOf(view: View, eventId: string): EventPage | LockedEven
     const name = personName(world, r.userId);
     return { id: r.userId, name, initials: initials(name) };
   });
-  const mineScan = userId
-    ? part.attendance.find((a) => a.eventId === eventId && a.userId === userId)
-    : undefined;
+  const mineScan = userId ? attendanceAt(part, eventId, userId) : undefined;
   const next = liveEvents(part, now).find(
     (e) =>
       e.communityId === event.communityId &&
@@ -575,7 +571,8 @@ export function eventPageOf(view: View, eventId: string): EventPage | LockedEven
     myNameShown: userId ? showsName(part, userId) : false,
     askName: userId !== null && needsNameAsk(part, userId),
     checkedIn: mineScan !== undefined,
-    attended: attendedCount(part, event),
+    // The hosts at any time, everybody else once it is over.
+    attended: over || organiser ? attendedCount(part, event) : null,
     wasThere: over && mineScan !== undefined,
     missed: over && !mineScan && card.mine.status === 'going',
     next: next ? eventCardOf(world, next, now) : null,
@@ -652,50 +649,21 @@ export function reportTargetOf(
 }
 
 // ---------------------------------------------------------------------------------------------
-// The community board (11.2)
+// Most visited this month (12.24)
 
-export function communityBoardOf(view: View): CommunityBoard {
-  const { world, now } = view;
+export function mostVisitedView(world: World, now: number): MostVisited {
   const part = world.communities;
   const userId = userOf(world);
-  const rows = communityBoard(part, CITY, now).flatMap((s, i) => {
-    const community = communityOf(part, s.communityId);
-    if (!community) return [];
-    return [
-      {
-        rank: i + 1,
-        community: markOf(community),
-        events: s.events,
-        cafes: verifiedHere(world) ? s.cafeIds.flatMap((id) => cafeById(id)?.name ?? []) : [],
-        attended: s.attended,
-        yours: userId !== null && membershipOf(part, community.id, userId)?.kind === 'member',
-      },
-    ];
+  const communities = mostVisitedOf(world, now).flatMap(({ communityId, events, guests }) => {
+    const community = communityOf(part, communityId);
+    const yours = userId !== null && membershipOf(part, communityId, userId)?.kind === 'member';
+    return community ? [{ ...markOf(community), events, guests, yours }] : [];
   });
-  return { season: monthName(new Date(now)), rows };
+  return { month: monthKey(now), communities };
 }
 
 // ---------------------------------------------------------------------------------------------
-// Being scanned (9.4) and the counter (14.3, 17.1)
-
-/** What a visit's scan at an event gave; null when the visit did not check in. */
-export function eventCheckInOf(world: World, visitId: string, now: number): EventCheckIn | null {
-  const part = world.communities;
-  const attendance = attendanceOfVisit(part, visitId);
-  const event = attendance && eventOf(part, attendance.eventId);
-  const card = event && knownEventOf(world, event, now);
-  const visit = world.loyalty.visits.find((v) => v.id === visitId);
-  if (!attendance || !event || !card || !visit) return null;
-  return {
-    event: card,
-    xp: attendance.xp,
-    noXp: attendance.noXp,
-    // With a place taken by walking in, or let in by the barista.
-    walkIn: attendance.walkIn || rsvpOf(part, event.id, attendance.userId)?.walkIn === true,
-    bonusPunches: event.perk === 'double_punch' ? visit.drinks : 0,
-    perk: event.perk,
-  };
-}
+// The counter (14.3, 17.1)
 
 export function eventRequestOf(world: World, eventId: string, now: number): EventRequest | null {
   const part = world.communities;

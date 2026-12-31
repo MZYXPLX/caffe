@@ -12,15 +12,15 @@ import type { Loaded } from './useData';
 
 type Tab = Extract<
   KeptName,
-  'home' | 'explore' | 'communities' | 'people' | 'board' | 'challenges'
+  'home' | 'explore' | 'communities' | 'mostVisited' | 'people' | 'challenges'
 >;
 
 const READS: Record<Tab, (source: DataSource) => Promise<unknown>> = {
   home: (source) => source.home(),
   explore: (source) => source.explore(),
   communities: (source) => source.communities.tab(),
+  mostVisited: (source) => source.door.mostVisited(),
   people: (source) => source.season.people(),
-  board: (source) => source.communities.board(),
   challenges: (source) => source.season.challenges(),
 };
 
@@ -30,9 +30,10 @@ const READS: Record<Tab, (source: DataSource) => Promise<unknown>> = {
  */
 const NEXT: Partial<Record<Tab, Tab[]>> = {
   home: ['explore'],
-  explore: ['communities'],
+  // The Communities tab shows both.
+  explore: ['communities', 'mostVisited'],
   communities: LEADERBOARD_SHOWN ? ['people'] : [],
-  people: ['board', 'challenges'],
+  people: ['challenges'],
 };
 
 /** After the tab's own answer is on screen, so the first screen is never slower for it. */

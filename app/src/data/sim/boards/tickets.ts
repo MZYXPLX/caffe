@@ -101,10 +101,9 @@ export async function hostScans(): Promise<boolean> {
       {
         eventId: event.id,
         userId: me,
-        visitId: `v-door-${event.id}`,
-        walkIn: false,
-        xp: 0,
-        noXp: null,
+        how: 'scan' as const,
+        setBy: ZARA,
+        tryId: null,
         at: new Date(now).toISOString(),
       },
     ],

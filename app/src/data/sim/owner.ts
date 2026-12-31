@@ -27,7 +27,7 @@ import {
 } from '../ownerTypes';
 import type { CafePage, MapCafe } from '../types';
 import { cafePageOf, eventRequestsAt, type View } from './read';
-import { eventOf } from './rules/communities';
+import { punchesOf } from './rules/cards';
 import { sendPush } from './rules/inbox';
 import type { SimReview } from './reviews';
 import { dayStart, DAY_MS } from './time';
@@ -104,14 +104,6 @@ const brandOf = (cafeId: string) => BRANDS.find((b) => b.cafeIds.includes(cafeId
 type Totals = { visits: number; punches: number; rewards: number; newCards: number };
 
 /** What happened at the café in the world between two moments. */
-/** The extra punch per drink a double punch event gave with this visit (14.3), 0 otherwise. */
-function perkPunches(world: World, visitId: string, drinks: number): number {
-  const part = world.communities;
-  const attended = part.attendance.find((a) => a.visitId === visitId);
-  const event = attended && eventOf(part, attended.eventId);
-  return event?.perk === 'double_punch' ? drinks : 0;
-}
-
 function worldTotals(world: World, cafeId: string, from: number, to: number): Totals {
   const since = Math.max(from, Date.parse(world.owner.startedAt));
   const inside = (at: string | null) => {
@@ -125,7 +117,7 @@ function worldTotals(world: World, cafeId: string, from: number, to: number): To
   const brand = brandOf(cafeId);
   return {
     visits: visits.length,
-    punches: visits.reduce((sum, v) => sum + v.drinks + perkPunches(world, v.id, v.drinks), 0),
+    punches: visits.reduce((sum, v) => sum + punchesOf(v), 0),
     rewards: world.loyalty.rewards.filter(
       (r) => r.redeemedCafeId === cafeId && !r.voidedAt && inside(r.redeemedAt),
     ).length,

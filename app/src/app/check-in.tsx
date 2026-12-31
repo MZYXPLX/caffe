@@ -1,13 +1,12 @@
 // Show my card (9.1, 9.2, 18.5): the code a barista scans, the same once it ran out, and the success a
-// recorded scan brings: 9.3, or 9.4 once it fills the card. After sharing
-// the order's punches (10.10) it comes back to 9.3, with the card as it is since. The path and the
+// recorded scan brings: 9.3, or 9.4 once it fills the card. After sharing the order's punches (10.10) it comes back to 9.3, with the card as it is since. The path and the
 // test ids keep their old name, /check-in: links and notifications have it. Opened from the café sheet
 // or page (within 150 m) and from Home; Close and
 // Done go back to where the customer came from, and "Keep it for later" to Home, where it waits. Until the
 // server takes over (M5), the pass and the barista's scan run on the simulated world, through src/data (D51, D63).
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 
 import { AnotherPhoneView } from '../components/account/AnotherPhoneView';
 import { PassView } from '../components/checkIn/PassView';
@@ -31,8 +30,7 @@ import { canShareNow, sharePath } from '../lib/friends';
 import { haptics } from '../lib/haptics';
 import { previewExpired } from '../lib/preview';
 import { usePassWindow } from '../lib/usePassWindow';
-import { cardHref, rewardHref } from '../lib/wallet';
-import { colors } from '../theme';
+import { rewardHref } from '../lib/wallet';
 
 export default function CheckInScreen() {
   const router = useRouter();
@@ -123,5 +121,3 @@ export default function CheckInScreen() {
   }
   return <PassView pass={pass.data} clock={clock} onClose={leave} />;
 }
-
-const styles = StyleSheet.create({});

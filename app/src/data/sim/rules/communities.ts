@@ -14,18 +14,16 @@
 // - RSVP: going, waitlist (in order of joining), pending (approval events), declined, cancelled.
 //   When someone going cancels, the first on the waitlist is going and gets a push. Anyone can
 //   cancel until the start.
-// - Being there counts only from a barista's scan at the host café, from 30 minutes before the
-//   start to the end, written with the visit. The scan may have no drinks. Walk-ins count where the
-//   organisers left them on, while there is room; a person can also take a place themselves then.
-//   Who may know of an event, and who may be at it, is in ./eventAccess. +30 XP once per event, at most 2 events a day; none for the organisers or the
-//   host café's staff. The café's double punch adds a punch for every drink.
+// - Being there is what a host recorded at the door (./door). Where the organisers left walk-ins on, a
+//   person can take a place while the event is on and there is room. After the scan nobody gives a
+//   place back. Who may know of an event, and who may be at it, is in ./eventAccess.
 // Nothing here keeps state: each takes the part (and what else it reads) and returns it changed.
 import { hasCard } from '../../../lib/cafe';
 import { insideHours } from '../../../lib/eventHours';
 import { lahore, lahoreMoment } from '../../../lib/lahore';
 import type { PageInput, Posted } from '../../communityTypes';
-import { BRANDS, CITY_CAFES, STAFF } from '../../invented';
-import { DAY_MS, HOUR_MS, MINUTE_MS, dayKey, dayStart, minutesOfDay, seasonKey } from '../time';
+import { BRANDS, CITY_CAFES, guestName, STAFF } from '../../invented';
+import { DAY_MS, HOUR_MS, MINUTE_MS, dayKey, dayStart, minutesOfDay } from '../time';
 import type {
   CommunitiesPart,
   CommunityReportReason,
@@ -33,29 +31,21 @@ import type {
   EventPerk,
   EventRepeat,
   InboxPart,
-  LoyaltyPart,
-  SimAttendance,
   SimCommunityEvent,
   SimMembership,
-  SimReward,
   SimRsvp,
-  SimVisit,
   World,
-  XpRow,
 } from '../types';
 import { COMMUNITY_REPORT_REASONS } from '../types';
 import { sendPush } from './inbox';
-import { REWARD_LIFE_MS } from './loyalty';
 
 export const CAPACITY_MIN = 4;
 export const CAPACITY_MAX = 60;
 export const ANSWER_WITHIN_MS = 48 * HOUR_MS;
 /** Time and café are locked this long before the start. */
 export const LOCK_BEFORE_MS = 3 * HOUR_MS;
-/** Scans count from this long before the start until the end. */
+/** A host scans tickets from this long before the start until the end; walking in opens then too. */
 export const SCAN_FROM_MS = 30 * MINUTE_MS;
-export const EVENT_XP = 30;
-export const EVENT_XP_PER_DAY = 2;
 export const ABOUT_MAX = 400;
 export const PHOTOS_MAX = 6;
 export const ANNOUNCEMENT_MAX = 300;
@@ -106,8 +96,19 @@ export function worksAt(cafeId: string, userId: string): boolean {
   return STAFF.some((s) => s.userId === userId && cafes.includes(s.cafeId) && !s.left);
 }
 
+/** One of an event's invented guests who are no account: the first has number 0. */
+export const guestId = (eventId: string, n: number) => `guest:${eventId}:${n}`;
+
+/** The event and the number of such a guest; null for anybody else. */
+export function guestOf(userId: string): { eventId: string; n: number } | null {
+  const found = /^guest:(.+):(\d+)$/.exec(userId);
+  return found ? { eventId: found[1]!, n: Number(found[2]) } : null;
+}
+
 /** A person's name as an event or approval list shows it. */
 export function personName(world: World, userId: string): string {
+  const guest = guestOf(userId);
+  if (guest) return guestName(guest.n, eventOf(world.communities, guest.eventId)?.audience);
   const account = world.auth.accounts.find((a) => a.id === userId);
   return (
     account?.name ??
@@ -151,7 +152,7 @@ export function eventState(event: SimCommunityEvent, now: number): EventState {
   return event.status;
 }
 
-/** Whether a scan at the host café counts as being there. */
+/** Whether a host can scan a ticket now, and a person walk in. */
 export const inScanWindow = (event: SimCommunityEvent, now: number) =>
   now >= msOf(event.startsAt) - SCAN_FROM_MS && now < msOf(event.endsAt);
 
@@ -173,28 +174,16 @@ export function goingCount(part: CommunitiesPart, event: SimCommunityEvent): num
 const heldCount = (part: CommunitiesPart, event: SimCommunityEvent) =>
   rsvpsOf(part, event.id).filter((r) => r.status === 'held').length;
 
-/** Who ran the event when they were scanned at it: no guest, and in no number. */
-const asHost = (a: SimAttendance) => a.noXp === 'organiser';
-
-/** Walk-ins scanned so far: they take places too. */
-export function walkInCount(part: CommunitiesPart, event: SimCommunityEvent): number {
-  return (
-    part.attendance.filter((a) => a.eventId === event.id && a.walkIn && !asHost(a)).length +
-    event.others.walkIns
-  );
-}
-
 export function placesLeft(part: CommunitiesPart, event: SimCommunityEvent): number {
-  const taken = goingCount(part, event) + heldCount(part, event) + walkInCount(part, event);
-  return Math.max(0, event.capacity - taken);
+  return Math.max(0, event.capacity - goingCount(part, event) - heldCount(part, event));
 }
 
-/** Everyone scanned in: from the list and walk-ins. */
+/** The guests who came: recorded by a host, by a scan or by hand. Whoever runs it is none of them. */
 export function attendedCount(part: CommunitiesPart, event: SimCommunityEvent): number {
   return (
-    part.attendance.filter((a) => a.eventId === event.id && !asHost(a)).length +
-    event.others.checkedIn +
-    event.others.walkIns
+    part.attendance.filter(
+      (a) => a.eventId === event.id && !isOrganiser(part, event.communityId, a.userId),
+    ).length + event.others.checkedIn
   );
 }
 
@@ -438,7 +427,7 @@ const communityLink = (communityId: string) => `/communities/${communityId}`;
 export const manageLink = (communityId: string, eventId: string) =>
   `/organiser/${communityId}/event/${eventId}`;
 
-function setRsvp(
+export function setRsvp(
   part: CommunitiesPart,
   eventId: string,
   userId: string,
@@ -509,8 +498,9 @@ export function rsvp(
   };
 }
 
-const scannedIn = (part: CommunitiesPart, eventId: string, userId: string) =>
-  part.attendance.some((a) => a.eventId === eventId && a.userId === userId);
+/** What a host recorded of this person at this event. */
+export const attendanceAt = (part: CommunitiesPart, eventId: string, userId: string) =>
+  part.attendance.find((a) => a.eventId === eventId && a.userId === userId);
 
 /** Whether a place can be taken by walking in: where they are on, from 30 minutes before the start. */
 export const walkInOpen = (event: SimCommunityEvent, now: number) =>
@@ -613,9 +603,9 @@ export function cancelRsvp(
   if (!event || !was || !HOLDS.includes(was.status)) {
     return refuse(part, 'not_going');
   }
-  // A place taken by walking in can go back while the event is on, until the scan.
-  const canGiveBack =
-    was.walkIn === true && now < msOf(event.endsAt) && !scannedIn(part, eventId, userId);
+  // After the scan nobody gives a place back. One taken by walking in can go back until then.
+  if (attendanceAt(part, eventId, userId)) return refuse(part, 'scanned');
+  const canGiveBack = was.walkIn === true && now < msOf(event.endsAt);
   if (now >= msOf(event.startsAt) && !canGiveBack) return refuse(part, 'started');
   const cancelled = setRsvp(part, eventId, userId, 'cancelled', now);
   const hadPlace = was.status === 'going' || was.status === 'held';
@@ -826,7 +816,7 @@ export function postEvent(
           cancelledAt: null,
           cancelledBy: null,
           cancelReason: null,
-          others: { going: 0, checkedIn: 0, walkIns: 0 },
+          others: { going: 0, checkedIn: 0 },
         },
       ],
     };
@@ -870,7 +860,7 @@ export function changeEvent(
   if (state !== 'confirmed' && state !== 'requested') return refuse(part, 'not_open');
   if (edit.capacity !== undefined) {
     if (!capacityOk(edit.capacity)) return refuse(part, 'capacity');
-    const taken = goingCount(part, event) + heldCount(part, event) + walkInCount(part, event);
+    const taken = goingCount(part, event) + heldCount(part, event);
     if (edit.capacity < taken) {
       return refuse(part, 'below_going');
     }
@@ -1380,276 +1370,6 @@ export function reportCommunity(
     },
     result: { ok: true },
   };
-}
-
-// ---------------------------------------------------------------------------------------------
-// Being there: the scan at the host café (9.4)
-
-/** The event on at a café for scanning: the one that started first, if two overlap. */
-export function eventOnAt(
-  part: CommunitiesPart,
-  cafeId: string,
-  now: number,
-): SimCommunityEvent | undefined {
-  return part.events
-    .filter((e) => e.cafeId === cafeId && e.status === 'confirmed' && inScanWindow(e, now))
-    .sort((a, b) => msOf(a.startsAt) - msOf(b.startsAt))[0];
-}
-
-/**
- * What a scan at an event means for one person: on the list, a walk-in where those are on and there
- * is room, or a normal visit: not on the list, whatever the reason, or already checked in.
- */
-export type EventScanKind = 'listed' | 'walkIn' | 'notOnList' | 'already';
-
-export type EventScan = {
-  event: SimCommunityEvent;
-  kind: EventScanKind;
-  /** Whether this scan checks them in. */
-  checksIn: boolean;
-  /** The perk applies only to someone it checks in. */
-  perk: EventPerk;
-  /** XP the event would pay: 30, or 0 with why. */
-  xp: number;
-  noXp: SimAttendance['noXp'];
-};
-
-/** Events today that paid XP to this person. */
-function eventXpToday(part: CommunitiesPart, userId: string, now: number): number {
-  const today = dayKey(now);
-  return part.attendance.filter(
-    (a) => a.userId === userId && a.xp > 0 && dayKey(msOf(a.at)) === today,
-  ).length;
-}
-
-export function eventScanOf(
-  part: CommunitiesPart,
-  cafeId: string,
-  userId: string,
-  now: number,
-  /** Whether this person may be at an event at all (./eventAccess). */
-  may: (event: SimCommunityEvent) => boolean = () => true,
-): EventScan | null {
-  const event = eventOnAt(part, cafeId, now);
-  if (!event) return null;
-  const place = rsvpOf(part, event.id, userId);
-  const kind: EventScanKind = scannedIn(part, event.id, userId)
-    ? 'already'
-    : !may(event)
-      ? 'notOnList'
-      : place?.status === 'going'
-        ? 'listed'
-        : event.walkIns && place?.status !== 'declined' && placesLeft(part, event) > 0
-          ? 'walkIn'
-          : 'notOnList';
-  const checksIn = kind === 'listed' || kind === 'walkIn';
-  const noXp: SimAttendance['noXp'] = isOrganiser(part, event.communityId, userId)
-    ? 'organiser'
-    : worksAt(cafeId, userId)
-      ? 'staff'
-      : eventXpToday(part, userId, now) >= EVENT_XP_PER_DAY
-        ? 'daily_limit'
-        : null;
-  return {
-    event,
-    kind,
-    checksIn,
-    perk: checksIn ? event.perk : 'none',
-    xp: checksIn && !noXp ? EVENT_XP : 0,
-    noXp: checksIn ? noXp : null,
-  };
-}
-
-/** Punches added to a visit's card on top of its drinks, each full card a reward, as the visit's. */
-function bonusPunches(
-  loyalty: LoyaltyPart,
-  visit: SimVisit,
-  extra: number,
-  now: number,
-): LoyaltyPart {
-  if (extra <= 0) return loyalty;
-  const brand = BRANDS.find((b) => b.id === visit.brandId)!;
-  const card = loyalty.cards.find((c) => c.userId === visit.userId && c.brandId === brand.id)!;
-  let punches = card.punches + extra;
-  let seq = loyalty.seq;
-  const made: SimReward[] = [];
-  while (punches >= brand.slots) {
-    seq += 1;
-    made.push({
-      id: `r${seq}`,
-      userId: visit.userId,
-      brandId: brand.id,
-      cafeId: visit.cafeId,
-      visitId: visit.id,
-      item: brand.rewardItem,
-      earnedAt: iso(now),
-      expiresAt: iso(now + REWARD_LIFE_MS),
-      redeemedAt: null,
-      redeemedCafeId: null,
-      redeemedStaffId: null,
-      voidedAt: null,
-    });
-    punches -= brand.slots;
-  }
-  return {
-    ...loyalty,
-    seq,
-    cards: loyalty.cards.map((c) => (c === card ? { ...c, punches } : c)),
-    rewards: [...loyalty.rewards, ...made],
-    visits: loyalty.visits.map((v) =>
-      v.id === visit.id
-        ? {
-            ...v,
-            punchesNet: v.punchesNet + extra - made.length * brand.slots,
-            rewardIds: [...v.rewardIds, ...made.map((r) => r.id)],
-          }
-        : v,
-    ),
-  };
-}
-
-/** What being there added to a visit, for the counter's answer and 9.4. */
-export type Attended = {
-  eventId: string;
-  walkIn: boolean;
-  xp: number;
-  noXp: SimAttendance['noXp'];
-  bonusPunches: number;
-};
-
-/**
- * Writes being there with a visit just recorded, in the same change: the attendance (once per
- * event and person), the event's XP on the ledger, and the perk's extra punches. Undoing the
- * visit takes all three back. A visit that does not check in changes nothing.
- */
-export function attendWithVisit(
-  part: CommunitiesPart,
-  loyalty: LoyaltyPart,
-  visitId: string,
-  now: number,
-  may: (event: SimCommunityEvent, userId: string) => boolean = () => true,
-): { part: CommunitiesPart; loyalty: LoyaltyPart; attended: Attended | null } {
-  const visit = loyalty.visits.find((v) => v.id === visitId);
-  if (!visit) return { part, loyalty, attended: null };
-  const scan = eventScanOf(part, visit.cafeId, visit.userId, now, (e) => may(e, visit.userId));
-  if (!scan?.checksIn) return { part, loyalty, attended: null };
-  const at = iso(now);
-  let nextLoyalty = loyalty;
-  if (scan.xp > 0) {
-    const cafe = CITY_CAFES.find((c) => c.id === visit.cafeId);
-    const seq = loyalty.seq + 1;
-    const row: XpRow = {
-      id: `x${seq}`,
-      userId: visit.userId,
-      season: seasonKey(cafe?.city ?? 'Lahore', now),
-      delta: scan.xp,
-      source: 'event',
-      cafeId: visit.cafeId,
-      visitId: visit.id,
-      at,
-      reverses: null,
-    };
-    nextLoyalty = { ...nextLoyalty, seq, xp: [...nextLoyalty.xp, row] };
-  }
-  const extra = scan.perk === 'double_punch' ? visit.drinks : 0;
-  nextLoyalty = bonusPunches(nextLoyalty, visit, extra, now);
-  const row: SimAttendance = {
-    eventId: scan.event.id,
-    userId: visit.userId,
-    visitId: visit.id,
-    walkIn: scan.kind === 'walkIn',
-    xp: scan.xp,
-    noXp: scan.noXp,
-    at,
-  };
-  return {
-    part: { ...part, attendance: [...part.attendance, row] },
-    loyalty: nextLoyalty,
-    attended: {
-      eventId: scan.event.id,
-      walkIn: row.walkIn,
-      xp: scan.xp,
-      noXp: scan.noXp,
-      bonusPunches: extra,
-    },
-  };
-}
-
-/** Undoing a visit takes back the being there it wrote. Its XP is reversed with the visit's. */
-export function undoAttendance(part: CommunitiesPart, visitId: string): CommunitiesPart {
-  if (!part.attendance.some((a) => a.visitId === visitId)) return part;
-  return { ...part, attendance: part.attendance.filter((a) => a.visitId !== visitId) };
-}
-
-export const attendanceOfVisit = (part: CommunitiesPart, visitId: string) =>
-  part.attendance.find((a) => a.visitId === visitId);
-
-// ---------------------------------------------------------------------------------------------
-// The community board (11.2)
-
-export type CommunityStanding = {
-  communityId: string;
-  attended: number;
-  events: number;
-  cafeIds: string[];
-  reachedAt: number;
-};
-
-/**
- * Communities by verified attendances at their events this season, never by members. Ties go to
- * whoever reached the total first.
- */
-export function communityBoard(
-  part: CommunitiesPart,
-  city: string,
-  now: number,
-): CommunityStanding[] {
-  const season = seasonKey(city, now);
-  const rows = new Map<string, CommunityStanding>();
-  const row = (communityId: string) => {
-    const have = rows.get(communityId);
-    if (have) return have;
-    const made: CommunityStanding = {
-      communityId,
-      attended: 0,
-      events: 0,
-      cafeIds: [],
-      reachedAt: 0,
-    };
-    rows.set(communityId, made);
-    return made;
-  };
-  for (const seed of part.seasonBefore[season] ?? []) {
-    const r = row(seed.communityId);
-    r.attended += seed.attended;
-    r.events += seed.events;
-    for (const id of seed.cafeIds) if (!r.cafeIds.includes(id)) r.cafeIds.push(id);
-    r.reachedAt = Math.max(r.reachedAt, seed.reachedAt);
-  }
-  for (const event of part.events) {
-    if (seasonKey(city, msOf(event.startsAt)) !== season) continue;
-    if (msOf(event.startsAt) < msOf(part.startedAt)) continue;
-    const state = eventState(event, now);
-    const started = msOf(event.startsAt) - SCAN_FROM_MS <= now;
-    if (!(state === 'done' || (state === 'confirmed' && started))) continue;
-    const r = row(event.communityId);
-    r.events += 1;
-    if (!r.cafeIds.includes(event.cafeId)) r.cafeIds.push(event.cafeId);
-    const scans = part.attendance.filter((a) => a.eventId === event.id);
-    r.attended += scans.length + event.others.checkedIn + event.others.walkIns;
-    for (const a of scans) r.reachedAt = Math.max(r.reachedAt, msOf(a.at));
-    if (event.others.checkedIn + event.others.walkIns > 0) {
-      r.reachedAt = Math.max(r.reachedAt, Math.min(now, msOf(event.startsAt)));
-    }
-  }
-  return [...rows.values()]
-    .filter((r) => r.attended > 0)
-    .sort(
-      (a, b) =>
-        b.attended - a.attended ||
-        a.reachedAt - b.reachedAt ||
-        a.communityId.localeCompare(b.communityId),
-    );
 }
 
 /** Minutes after midnight, for the map and lists. */

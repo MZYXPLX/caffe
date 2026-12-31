@@ -28,7 +28,6 @@ import type {
 import { announcementsOf, liveCommunityNews } from './communityNews';
 import { liveCommunityPictures } from './communityPictures';
 import { liveCommunityRequests, requestOf } from './communityRequests';
-import { liveEventCheckIn } from './eventCheckIn';
 import {
   buttonOf,
   eventCardOf,
@@ -204,7 +203,6 @@ export function liveCommunities({
     ...liveEventLife({ client, position, signedIn, write, changed, pictures }),
     ...liveCommunityNews({ signedIn, write, pictures }),
     ...liveCommunityRequests({ signedIn, write }),
-    eventCheckIn: liveEventCheckIn(signedIn),
     eventLife: true,
 
     async tab() {

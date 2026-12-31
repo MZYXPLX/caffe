@@ -100,7 +100,6 @@ export function withConnection(world: DataSource): DataSource {
     wallet: () => world.wallet(),
     explore: () => world.explore(),
     communities: () => world.communities.tab(),
-    board: () => world.communities.board(),
     mostVisited: () => world.door.mostVisited(),
     people: () => world.season.people(),
     challenges: () => world.season.challenges(),

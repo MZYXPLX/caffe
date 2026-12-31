@@ -14,8 +14,8 @@ export const LEADERBOARD_VIEWS: { key: LeaderboardView; label: string }[] = [
 ];
 
 /**
- * The labels grow to 120% and no further, as tab labels stay put. From the first step up each segment is as
- * wide as its word, and they share what is left.
+ * The labels grow to 120% and no further, as tab labels stay put. From the first step up each segment is
+ * as wide as its word and the two share what is left.
  */
 const LABEL_MAX_SCALE = 1.2;
 

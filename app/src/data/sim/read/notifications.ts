@@ -112,6 +112,8 @@ const KIND: Record<PushKind, NoticeKind> = {
   walk_in: 'walk_in',
   payment: 'payment',
   hosting: 'organiser',
+  scan_now: 'organiser',
+  not_scanned: 'organiser',
   community: 'community',
   review: 'review_reply',
   hangout: 'hangout',

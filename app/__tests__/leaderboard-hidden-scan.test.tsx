@@ -38,7 +38,7 @@ describe.each([1, 2])('360 wide, text at %s', (fontScale) => {
     ['9.3 Punch added, one drink', 'check-in-success', 'success-done'],
     ['9.4 The card is full (2 drinks)', 'check-in-success', 'see-reward'],
     // The counter is the counter, also while an event is on: the door is the host's.
-    ['9.3 Punch added while an event is on', 'check-in-success', 'success-done'],
+    ['9.3 A double punch, one drink', 'check-in-success', 'success-done'],
   ])('%s', async (label, testID, wayOn) => {
     mockPhone.fontScale = fontScale;
     mockParams = (await openBoard(label)).params ?? {};

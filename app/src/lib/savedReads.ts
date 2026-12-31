@@ -16,7 +16,6 @@ const NAMES = [
   'communities',
   'people',
   'challenges',
-  'board',
   'mostVisited',
   'ownPage',
   'myPage',
