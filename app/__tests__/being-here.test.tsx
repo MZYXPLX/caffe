@@ -267,6 +267,26 @@ describe('on the sheet over the map', () => {
     expect(sheet().getByTestId('check-in-ask')).toBeOnTheScreen();
   });
 
+  it('keeps the question open when "Allow" does not get through, and says who sees them', async () => {
+    await board(AT_FERNHOUSE);
+    await tap('cafe-main-action');
+    await act(async () => setConnection('offline'));
+    await tap('allow-friends');
+    expect(sheet().getByText("No connection, so friends can't see you yet.")).toBeOnTheScreen();
+    expect(mine()).toMatchObject([{ share: null, leftAt: null }]);
+    expect(sheet().queryByTestId('check-in-seen')).toBeNull();
+    await act(async () => setConnection('online'));
+    await tap('allow-friends');
+    expect(sheet().getByTestId('check-in-seen')).toBeOnTheScreen();
+    await act(async () => setConnection('offline'));
+    await tap('ive-left');
+    expect(
+      sheet().getByText(/^No connection, so friends may still see you until /),
+    ).toBeOnTheScreen();
+    expect(mine()).toMatchObject([{ share: true, leftAt: null }]);
+    await act(async () => setConnection('online'));
+  });
+
   it('keeps "Show my card" first at a café with a card, and Start a hangout beside it after', async () => {
     await board('8.5 Café sheet, you are here');
     expect(sheet().getByTestId('cafe-main-action')).toHaveTextContent('Show my card');

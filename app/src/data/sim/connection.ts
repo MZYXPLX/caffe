@@ -48,8 +48,8 @@ export async function setOldVersion(oldVersion: boolean): Promise<void> {
 }
 
 type Group = Record<string, unknown>;
-/** Every read and change of a group fails while the server cannot be reached. */
-function switched<T extends object>(group: T, alone: readonly string[] = []): T {
+/** Every read and change of a group fails while the server cannot be reached; `slow`: it waits as well. */
+function switched<T extends object>(group: T, alone: readonly string[] = [], slow = true): T {
   const out: Group = {};
   for (const [name, value] of Object.entries(group as Group)) {
     out[name] =
@@ -57,7 +57,7 @@ function switched<T extends object>(group: T, alone: readonly string[] = []): T 
         ? async (...args: unknown[]) => {
             await loadWorld();
             if (down()) throw new NoInternet();
-            await answerWait();
+            if (slow) await answerWait();
             return (value as (...a: unknown[]) => unknown)(...args);
           }
         : value;
@@ -127,7 +127,7 @@ export function withConnection(world: DataSource): DataSource {
     cardAsks: switched(world.cardAsks),
     chats: switched(world.chats, ['listen', 'photoFile', 'personPicture']),
     hangouts: switched(world.hangouts, ['refresh']),
-    checkIn: switched(world.checkIn),
+    checkIn: switched(world.checkIn, [], false),
     payments: switched(world.payments),
     watch(topics, onChange) {
       // A world left offline is still offline when the app starts again.
