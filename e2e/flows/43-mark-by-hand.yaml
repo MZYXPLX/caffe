@@ -1,0 +1,121 @@
+# Marking by hand (11.7, 11.8, 13.18): before the doors nothing can be scanned; during the event and after it a
+# tap says that somebody came and a second one takes it back; the numbers on the event's page follow, and a day
+# after the end they are final. Zara hosts the October read at Juniper, 9 to 11 pm, where 14 have a place.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- openLink: caffe://preview?board=13.18%20Manage%20one%20event
+- extendedWaitUntil:
+    visible: {id: manage-opens, text: 'Scanning opens at 8:30.pm'}
+    timeout: 60000
+- assertVisible: {id: manage-scan, enabled: false}
+- assertVisible: {id: manage-going, text: '14 of 20.going'}
+# During the event, from the scanner: marked, and counted there too.
+- openLink: caffe://preview?board=13.7%20Manage%20one%20event%2C%20while%20it%20is%20on
+- extendedWaitUntil:
+    visible: {id: manage-here, text: '9 of 14.here'}
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: {id: sim-banner}
+    timeout: 60000
+- tapOn: {id: manage-scan}
+- extendedWaitUntil:
+    visible: {id: door-mark}
+    timeout: 15000
+- tapOn: {id: door-mark}
+- extendedWaitUntil:
+    visible: 'Who.came\?'
+    timeout: 15000
+- assertVisible: {id: mark-until, text: 'You can do this until tomorrow, 11.pm\.'}
+- scrollUntilVisible:
+    element: '(.*, )?Not.scanned'
+    centerElement: true
+- tapOn:
+    text: '(.*, )?Not.scanned'
+    index: 0
+- extendedWaitUntil:
+    visible: '(.*, )?Marked by.hand'
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: door-count, text: '10 of 14.here'}
+    timeout: 15000
+- tapOn: {id: door-close}
+- extendedWaitUntil:
+    visible: {id: manage-here, text: '10 of 14.here'}
+    timeout: 15000
+# After it: how many came, and until when somebody can still be marked.
+- openLink: caffe://preview?board=11.8%20The%20event%20is%20over
+- extendedWaitUntil:
+    visible: {id: manage-came, text: '12 of 14.came'}
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: {id: sim-banner}
+    timeout: 60000
+- assertVisible: {id: manage-over}
+- assertVisible: {id: manage-marks, text: '.* until tomorrow, 11.pm\.'}
+- assertNotVisible: {id: manage-scan}
+- assertNotVisible: {id: manage-cancel}
+- tapOn: {id: manage-mark}
+- extendedWaitUntil:
+    visible: {id: mark-count, text: '12 of 14.came'}
+    timeout: 15000
+- scrollUntilVisible:
+    element: '(.*, )?Not.scanned'
+    centerElement: true
+- tapOn:
+    text: '(.*, )?Not.scanned'
+    index: 0
+- extendedWaitUntil:
+    visible: '(.*, )?Marked by.hand'
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: mark-count, text: '13 of 14.came'}
+    direction: UP
+# Taken back: as if it was never tapped.
+- scrollUntilVisible:
+    element: '(.*, )?Marked by.hand'
+    centerElement: true
+- tapOn: '(.*, )?Marked by.hand'
+- extendedWaitUntil:
+    notVisible: '(.*, )?Marked by.hand'
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: mark-count, text: '12 of 14.came'}
+    direction: UP
+# And marked once more: the event's page says so.
+- scrollUntilVisible:
+    element: '(.*, )?Not.scanned'
+    centerElement: true
+- tapOn:
+    text: '(.*, )?Not.scanned'
+    index: 0
+- extendedWaitUntil:
+    visible: '(.*, )?Marked by.hand'
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: manage-came, text: '13 of 14.came'}
+    timeout: 15000
+# The reminder that some were not scanned leads to the list, and back to the notifications.
+- openLink: caffe://notifications
+- extendedWaitUntil:
+    visible: {id: notifications}
+    timeout: 15000
+- scrollUntilVisible:
+    element: "(.*, )?2 guests weren't.scanned(, .*)?"
+- tapOn: "(.*, )?2 guests weren't.scanned(, .*)?"
+- extendedWaitUntil:
+    visible: {id: mark-guests}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: notifications}
+    timeout: 15000
+# A day after the end the number is final.
+- openLink: caffe://preview?board=11.8%20The%20event%20is%20over%2C%20the%20number%20is%20final
+- extendedWaitUntil:
+    visible: {id: manage-came, text: '12 of 14.came'}
+    timeout: 60000
+- assertNotVisible: {id: manage-mark}
+- assertNotVisible: {id: manage-marks}

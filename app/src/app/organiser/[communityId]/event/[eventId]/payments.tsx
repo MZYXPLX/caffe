@@ -16,21 +16,33 @@ import {
   paymentsData,
   useEventPayments,
   useMayCharge,
+  type EventPayments,
   type PaymentResult,
 } from '../../../../../data';
 import { useAuthIfAny } from '../../../../../lib/auth';
 
+const withFirst = (list: EventPayments, id: string): EventPayments => ({
+  ...list,
+  payments: [
+    ...list.payments.filter((p) => p.id === id),
+    ...list.payments.filter((p) => p.id !== id),
+  ],
+});
+
 export default function EventPaymentsScreen() {
   const { view, params, now, router, communityId, go, back } = useOrganiserRoute<{
     eventId: string;
+    /** From the scanner: the payment of the guest at the door, before the others. */
+    first?: string;
   }>();
-  const { eventId } = params;
+  const { eventId, first } = params;
   const loaded = useEventPayments(eventId);
   const may = useMayCharge();
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const list = loaded.status === 'ready' ? loaded.data : null;
+  const read = loaded.status === 'ready' ? loaded.data : null;
+  const list = read && first ? withFirst(read, first) : read;
 
   if (!list) {
     return (

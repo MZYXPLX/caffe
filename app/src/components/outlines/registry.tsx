@@ -22,6 +22,7 @@ import {
   SubmitCommunityOutline,
 } from './communityForms';
 import { StaffListOutline } from './counter';
+import { MarkOutline, ScannerOutline } from './door';
 import { MapCardOutline, RankedListOutline, SearchOutline } from './explore';
 import { AddFriendOutline, FriendCodeOutline, FriendsOutline, ShareOutline } from './friends';
 import {
@@ -125,6 +126,8 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   'organiser/[communityId]/event/[eventId]/change': {
     'the event details': () => <ChangeEventOutline />,
   },
+  'organiser/[communityId]/event/[eventId]/scan': { 'the scanner': () => <ScannerOutline /> },
+  'organiser/[communityId]/event/[eventId]/mark': { 'your guests': () => <MarkOutline /> },
   'organiser/[communityId]/event/[eventId]/price': { 'the price': () => <PriceOutline /> },
   'organiser/[communityId]/event/[eventId]/payments': { payments: () => <PaymentsOutline /> },
   'organiser/[communityId]/event/[eventId]/requests': {

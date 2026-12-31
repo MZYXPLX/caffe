@@ -193,6 +193,7 @@ From number 50 a flow is a journey: it goes through several parts by tapping, as
 - A time has a space that does not break before am and pm: write it as a dot (`'.*9 to 11.pm.*'`), or the words never match, and an `assertNotVisible` always passes.
 - Wait for something (`extendedWaitUntil`), never for a number of seconds.
 - Check what matters (the right card, the punch count before and after), not only that a tap worked.
+- The host's scanner has no camera on an emulator: `common/door-ticket.yaml` shows it one simulated ticket and waits for the answer.
 - A button that stays at the bottom of a form stands above the keyboard. One at the end of what scrolls can lie behind it on this small phone: run `common/hide-keyboard.yaml` before tapping it. Buttons below the fold need `scrollUntilVisible`.
 - The simulated barista scans and redeems 2.5 seconds after a code shows. To check the code itself, turn that off on the preview page first (see `03-check-in.yaml` and `05-redeem.yaml`).
 - To write a flow, keep the emulator up (`--keep`) and use `C:\Android\maestro\bin\maestro.bat --device emulator-5580 hierarchy --compact`.

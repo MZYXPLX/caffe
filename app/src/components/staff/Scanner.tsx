@@ -1,7 +1,6 @@
 // The shift's home screen (16.1): the camera reads the customer's code. QR codes only, and only
 // while this screen is what the phone shows. Under the camera: undo the last punch while it can be
 // undone, and end the shift. Those stay in reach whatever the text size; the camera gives way.
-import { CameraView, useCameraPermissions } from 'expo-camera';
 import { usePathname } from 'expo-router';
 import {
   CalendarPlus,
@@ -20,7 +19,6 @@ import {
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
-  AppState,
   Linking,
   Platform,
   Pressable,
@@ -37,6 +35,8 @@ import { codeForm, onceInFront } from '../../lib/codeForm';
 import { PHONE_CODES } from '../../lib/phoneCodes';
 import { digitsCopy, type LastVisit } from '../../lib/staffCopy';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { CodeCameraView } from '../camera/CodeCameraView';
+import { useCodeCamera } from '../camera/useCodeCamera';
 import { InitialsCircle } from '../counter/InitialsCircle';
 import { IconTile } from '../counter/CounterPage';
 import { Body, Button, Heading, Icon, Label, Text } from '../ui';
@@ -228,18 +228,8 @@ function LiveCamera({
   onRead: (payload: string) => void;
   onSimulate?: () => void;
 }) {
-  const [permission, requestPermission, getPermission] = useCameraPermissions();
-  const [failed, setFailed] = useState(false);
-  const [drawnOff, setDrawnOff] = useState(off);
+  const { state, allow, fail, retry } = useCodeCamera(off && 'ask');
   const { width } = useWindowDimensions();
-
-  // Back from the phone's settings: the permission may have changed there.
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') getPermission();
-    });
-    return () => subscription.remove();
-  }, [getPermission]);
 
   // Dev web preview only: the browser cannot run a real camera scan, so a test can hand the
   // screen a code as the camera would, with window.caffeMockScan('caffe1:...'). Never on a phone
@@ -253,8 +243,7 @@ function LiveCamera({
     };
   }, [onRead]);
 
-  const granted = permission?.granted === true && !drawnOff;
-  const running = granted && !failed;
+  const running = state === 'running';
 
   let middle: ReactNode;
   if (running) {
@@ -271,26 +260,18 @@ function LiveCamera({
         </View>
       </>
     );
-  } else if (permission === null) {
+  } else if (state === 'starting') {
     middle = <ActivityIndicator color={colors.text} accessibilityLabel="Starting the camera" />;
-  } else if (granted) {
+  } else if (state === 'failed') {
     middle = (
       <CameraMessage title="The camera could not start">
-        <Button size="staff" label="Try again" onPress={() => setFailed(false)} />
+        <Button size="staff" label="Try again" onPress={retry} />
       </CameraMessage>
     );
-  } else if (permission.canAskAgain || drawnOff) {
+  } else if (state === 'ask') {
     middle = (
       <CameraMessage title="Commotion needs the camera to scan codes.">
-        <Button
-          testID="scanner-allow"
-          size="staff"
-          label="Allow camera"
-          onPress={() => {
-            setDrawnOff(false);
-            void requestPermission();
-          }}
-        />
+        <Button testID="scanner-allow" size="staff" label="Allow camera" onPress={allow} />
       </CameraMessage>
     );
   } else {
@@ -315,15 +296,7 @@ function LiveCamera({
   return (
     <>
       {running ? (
-        <CameraView
-          testID="scanner-camera"
-          style={StyleSheet.absoluteFill}
-          facing="back"
-          enableTorch={torch}
-          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-          onBarcodeScanned={({ data }) => onRead(data)}
-          onMountError={() => setFailed(true)}
-        />
+        <CodeCameraView testID="scanner-camera" torch={torch} onRead={onRead} onFail={fail} />
       ) : null}
       <View style={styles.tools}>
         {running ? (

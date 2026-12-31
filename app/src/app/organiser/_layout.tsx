@@ -1,5 +1,5 @@
 // The organiser's area of one community (page 13), over the tabs. Pages come in from the right;
-// the forms that close with X (13.2, 13.3, 13.8) rise from the bottom. With less motion, a fade.
+// what closes with X (13.2, 13.3, 13.8, the scanner 11.4) rises from the bottom. With less motion, a fade.
 import { Stack } from 'expo-router';
 
 import { trackScreen } from '../../components/states';
@@ -25,6 +25,7 @@ export default function OrganiserLayout() {
       <Stack.Screen name="[communityId]/edit" options={{ animation: rise }} />
       <Stack.Screen name="[communityId]/announce" options={{ animation: rise }} />
       <Stack.Screen name="[communityId]/event/[eventId]/change" options={{ animation: rise }} />
+      <Stack.Screen name="[communityId]/event/[eventId]/scan" options={{ animation: rise }} />
     </Stack>
   );
 }

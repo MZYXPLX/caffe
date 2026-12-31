@@ -81,6 +81,12 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   'organiser/[communityId]/event/[eventId]/change': [
     pair('Change an event', 'the event details', '13.8 Change an event'),
   ],
+  'organiser/[communityId]/event/[eventId]/scan': [
+    pair('The scanner', 'the scanner', '11.4 The scanner'),
+  ],
+  'organiser/[communityId]/event/[eventId]/mark': [
+    pair('Marking by hand', 'your guests', '11.7 Marking by hand'),
+  ],
   'organiser/[communityId]/event/[eventId]/price': [
     pair('The price of an event', 'the price', 'P16 The price of an event'),
   ],

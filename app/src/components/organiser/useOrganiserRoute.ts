@@ -4,12 +4,18 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 
 import { dataNow, useOrganiser, type OrganiserView } from '../../data';
 import { useTimeAt } from '../../data/useTimeAt';
+import { doorTimes } from '../door/copy';
 
-/** When something about their events ends or begins by itself: a request nobody answered, an event. */
+/**
+ * When something about their events ends or begins by itself: a request nobody answered, the door, an event,
+ * and marking by hand after it.
+ */
 const moments = (view: OrganiserView | null): number[] =>
-  (view?.events ?? [])
-    .flatMap((e) => [e.startsAt, e.endsAt, e.answerBy, e.change?.answerBy ?? null])
-    .flatMap((at) => (at ? [Date.parse(at)] : []));
+  (view?.events ?? []).flatMap((e) => {
+    const { opens, marksUntil } = doorTimes(e);
+    const said = [e.startsAt, e.endsAt, e.answerBy, e.change?.answerBy ?? null];
+    return [...said.flatMap((at) => (at ? [Date.parse(at)] : [])), opens, marksUntil];
+  });
 
 export function useOrganiserRoute<P extends Record<string, string>>() {
   const router = useRouter();
@@ -35,13 +41,32 @@ export function useOrganiserRoute<P extends Record<string, string>>() {
       pathname: '/organiser/[communityId]',
       params: { communityId },
     } as unknown as Href);
+  /** One event's page, from its scanner: back to it where it lies under this. */
+  const eventPage = (eventId: string) =>
+    router.dismissTo({
+      pathname: '/organiser/[communityId]/event/[eventId]',
+      params: { communityId, eventId },
+    } as unknown as Href);
   /** Back, or the screen under this one when there is none: Your events, or the page. */
   const back = (under: 'events' | 'page' = 'events') => {
     if (router.canGoBack()) router.back();
     else if (under === 'page') community();
     else swap('/organiser/[communityId]');
   };
-  return { router, params, communityId, loaded, view, now, go, swap, back, events, community };
+  return {
+    router,
+    params,
+    communityId,
+    loaded,
+    view,
+    now,
+    go,
+    swap,
+    back,
+    events,
+    eventPage,
+    community,
+  };
 }
 
 /** What a screen says when it cannot show the organiser's tools. */

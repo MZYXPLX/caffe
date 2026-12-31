@@ -50,6 +50,22 @@ What a scan answers. Everything but a refusal is an answer, never an error:
 
 After a scan or a mark the place cannot be given back: `rsvp_cancel` answers `CF253`.
 
+## Payments of a blocked guest
+
+Migration `20270301160000`, test 300. In the payments of an event a host reads the same about a blocked guest whether they are in or not.
+
+- **The list** (`event_payments`) and every answer about a payment: `person` is `{"id": null, "name": "Guest with a ticket", "picture": null}`, `checked_in` is false. The state, the amount, the refund and the proof are there, so the host can do everything as for others. Hosts without a block read the name and `checked_in`, and the team reads the name.
+- **"Not received"** is only written down from 30 minutes before the start, about everybody: `not_received` with the place still `going`. Earlier it takes the place, and nobody can be in yet. It is one rule for all, because one for blocked guests would tell the other hosts, who read the same payment, that there is a block.
+- **The scan** gives no `payment` for them: its id would lead to the proof.
+- **Notices** name nobody, and the count of guests does not move with an answer.
+- **Who asks to join** has a name, because the hosts say yes or no to a person. `came_to` stands still from the block on.
+
+What cannot be the same:
+
+- **The proof.** Most pictures of a payment have the name of who paid, and the path starts with their account's id. The host has to look at it to find the money, so without it they could not answer at all. A host who reads the name there, and has only one guest without a name, can tell who that is and from the list at the door whether they came.
+- **Leaving out.** A host who knows who has a place, from a request they said yes to or from before the block, finds one name missing in the list.
+- **A place that is given up.** `ended` is `cancelled` then, which only somebody who is not in can do. It says that they are not coming, as for everybody.
+
 ## Refusals
 
 | Code | `details` | Meaning |
@@ -73,9 +89,9 @@ After a scan or a mark the place cannot be given back: `rsvp_cancel` answers `CF
 | `organiser_events` | `attended`, the guests who came, without hosts. |
 | `person_page` | The white tick, the number of events and one visit for each café and day (`people.md`). |
 | `my_data` | `attended`, `attended_at` and `recorded` (`scan` or `hand`), the person's own. |
-| Payments of an event | `checked_in`, and `walk_ins`: who came without a proof. Of somebody blocked, `checked_in` is false and the name is "Guest with a ticket". |
+| Payments of an event | `checked_in`, and `walk_ins`: who came without a proof. Of somebody blocked, "Payments of a blocked guest" above. |
 
-While an event is on, nobody but its hosts can tell from any answer that somebody was recorded. `event_check_in` is gone.
+While an event is on, nobody but its hosts can tell from any answer that somebody was recorded. The team reads how many came, and how many were marked by hand, on its page of events. `event_check_in` is gone.
 
 ## Reminders to the hosts
 
