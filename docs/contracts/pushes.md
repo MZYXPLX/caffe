@@ -110,8 +110,8 @@ The list the owner approved (board 7.9), beside what the server sends. Checked o
 
 | When | Sent by, key | Kind | Switch | Locked screen | Opens |
 |---|---|---|---|---|---|
-| The barista confirms | `tell_visit`, `visit:` | `punches` | punches | 2 punches at Grove Coffee. 4 more for your reward. | `card`, 10.3 |
-| A card fills | `tell_visit` or `receive_share`, `reward:` | `reward_ready` | rewards | Your reward is ready at Lantern. 1 free drink. Get it at the counter. | `reward` with its `rewardId`, 10.4 |
+| The barista confirms, and the card is not full | `tell_visit`, `visit:` | `punches` | punches | 2 punches at Grove Coffee. 4 more for your reward. | `card`, 10.3 |
+| The barista confirms, and that fills the card | `tell_visit`, `reward:` and the first reward | `reward_ready` | rewards | Your reward is ready at Lantern. 2 punches filled your card. 1 free drink. Get it at the counter. Twice in one order: Your 2 rewards are ready at Lantern. 13 punches filled your card twice. 1 free drink each. Get them at the counter. | `reward`, 10.4, with its `rewardId` when there is one |
 | 7 days before a reward ends, at noon | `tell_rewards_ending`, `reward_ending:` | `reward_ending` | rewards | Your reward at Lantern ends in 7 days. 1 free drink. Get it at the counter. | `reward` with its `rewardId`, 10.4 |
 | The barista gives the free drink | `tell_reward_used`, `used:` | `reward_used` | rewards | You used your reward at Lantern. 1 free drink. Your card is at 1 of 6. | `card`, 10.3 |
 | The barista takes an order back: the payer | `tell_undone`, `undone:` | `visit_undone` | punches | A visit was undone at Grove Coffee. 2 punches from that visit were taken off. When a reward went too: "Your reward went with it.", and its `reward_ready` and `reward_ending` go from the list. | `card`, 10.3 |
@@ -119,10 +119,11 @@ The list the owner approved (board 7.9), beside what the server sends. Checked o
 | A café they asked for got its card | `tell_card_asks`, `card_here:` | `card_here` | none | Juniper now has a punch card. 6 punches = 1 free drink | `cafe`, 8.6 |
 | The café replies to a review. The push only once in 24 hours for one café, however often the reply is written again | `tell_reply`, `reply:` | `review_reply` | none | Grove Coffee replied to your review. Open the app to read it. | `reviews`, 8.10 |
 | A friend shares punches | `receive_share`, `share:` | `punches` | punches | Sana sent you 1 punch at Grove Coffee. 4 more for your reward. "A friend" to somebody who hid the other, and once the two are not friends any more. | `card`, 10.3 |
+| A friend shares punches, and that fills the card | `receive_share`, `share:` | `reward_ready` | rewards | Sana sent you 1 punch at Grove Coffee. Your card is full. A free drink is ready. Get it at the counter. Twice: That fills your card twice. 1 free drink each. Get them at the counter. | `reward`, 10.4, with its `rewardId` when there is one |
 | A friend writes | `push_chat`, `chat:` (no row in the list) | `message` | none, mute in the chat | Sana. 1 new message | `chat`, 7.47 |
 | A friend starts a hangout, at most 3 a day from one | `tell_friends_of_hangout`, `friend_hangout:` | `friend_hangout` | friends' hangouts | Sana started a hangout. Coffee and a chat, now at Fernhouse | `hangout`, 21.36 |
 
-A reward that is used or gone while its push waits: the push is dropped (`private.drop_reward_pushes`). A second card filled in one order is a second push.
+A reward that is used or gone while its push waits: the push is dropped (`private.drop_reward_pushes`). One order is one push, also when it fills a card or two: a person is never told the same thing twice (since 31 Dec 2026). The push of two rewards is dropped when either is used before it leaves.
 
 ### Events and communities
 
