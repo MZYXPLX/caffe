@@ -3,11 +3,12 @@
 Every board on the approved design sheet, by number, with its note. Written by `design/source/boards.mjs` from `design/source/sheetdata.json`: do not edit by hand.
 
 - **build**: approved and safe to build. **wait**: later work, not part of this build; do not build it. **guide**: rules, not a screen.
-- **proposed**: a board new since 19 Dec 2026 (tagged "New screen" on the sheet). **changed**: an older board changed since then (tagged "Changed"). `docs/MILESTONES.md` says which job builds them. The questions on board 1.4 are defaults: ask the owner before building on one.
+- **new**: a board drawn since 19 Dec 2026 (tagged "New screen" on the sheet). **changed**: an older board changed since then (tagged "Changed"). The owner approved both on 29 Dec 2026: build them as drawn.
 - **off**: switched off (tagged "Switched off"). It is not in the app and no live screen leads to it. It keeps its number as a record: do not build it.
 - Layout, copy and colours are in `design/canvas/<File>.dc.html`; a picture is in `design/images/<File>.webp`.
 - "(Proposed)" lines are built as written and may change.
 - Old numbers are the ones used before 17 Dec 2026, in the session log and on `/preview`.
+- Page 11 was the leaderboard until 29 Dec 2026 and is the ticket and the door now. The boards that came off are in `archive/boards-off-the-sheet-2026-12-31/`.
 
 ## 1 Start here
 
@@ -39,9 +40,10 @@ The few values every screen is built from. If a colour, size or word is not on t
 
 Who uses it: Anyone who designs or builds a screen.
 
-- Pink is punch cards and rewards, cyan is XP and challenges, white is cafés and ratings. No other accent colours.
+- Pink is punch cards and rewards. White is everything else about a café: names, ratings and friends. Cyan is kept for XP and is not used at launch. No other accent colours.
 - One burgundy button on a screen at most.
 - Never show meaning by colour alone. There is always a word, a number or a shape too.
+- The warm light under a café has a name of its own, lamp light. It is only ever light on the ground.
 
 ### 2.1 Colour
 
@@ -61,7 +63,7 @@ Who uses it: Anyone who designs or builds a screen.
 
 ### 2.5 Logo
 
-`TokenLogo` · proposed
+`TokenLogo` · new
 
 ## 3 Shared parts
 
@@ -81,16 +83,14 @@ Who uses it: Builders. Each part is one component in the app.
 
 `TabBar` · changed
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - Rules:
-  - Hangouts took the place of the Wallet tab on 19 December 2026. The wallet is now the ticket in the top bar, see 3.13.
-  - The Hangouts icon is two speech bubbles. The owner picked it on 19 December 2026; the three options are kept on 3.12.
-  - Every screen that draws the tab bar shows the new one. Only the screens whose own layout changed are tagged Changed.
-
-### 3.3 Leaderboard switch
-
-`LeaderboardSwitch` · build
-
-- When: Switches between People, Communities and Challenges. Swaps the content in place, with no page movement.
+  - Four tabs since 29 December 2026: Home, Explore, Communities, Hangouts. The Leaderboard is hidden for launch, not dropped.
+  - The app opens on Explore.
+  - The active tab has a white icon and label, the label at weight 600. It is never filled and never burgundy.
+  - The Hangouts icon is two speech bubbles. The three options are kept on 3.12.
+  - The wallet is not a tab. It is the ticket in the top bar: 3.13.
+  - Labels stay at 12 px, also with the largest text.
 
 ### 3.4 Punch card cups, card size
 
@@ -112,15 +112,31 @@ Who uses it: Builders. Each part is one component in the app.
 
 ### 3.7 Event button
 
-`EventAction` · build
+`EventAction` · changed
 
-- When: One place that holds all seven states of joining an event. See 12.7 The seven states of the event button for each state.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: The bar at the bottom of an event page, with one line above it. Shown here as you find it before you join. Every state is on 12.7.
+- Rules:
+  - The button stays at the bottom while the page scrolls. The line above it is part of the page.
+  - One burgundy button at a time.
 
-### 3.8 Check-in code
+### 3.8 The four codes
 
-`QR` · build
+`QR` · changed
 
-- When: Black on white so any camera reads it. Never tinted, never with a logo in the middle.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: Any time the app shows a code.
+- On it:
+  - Show my card, for the barista
+  - Get my free drink, for the barista, with 4 digits to read out
+  - The event ticket, for the host at the door
+  - Your friend code, for a friend
+- Rules:
+  - Black on white so any camera reads it. Never tinted, never with a logo in the middle.
+  - Each code has its own shape and frame, so nobody holds up the wrong one.
+  - The screen turns bright while a code shows.
+  - The card code is new every 30 seconds and is made on the phone, so it works without internet. The event ticket is new every 2 minutes, the friend code every 5 minutes.
+  - Each code works for its own job only. The wrong one gets an answer that says which code to open: 16.5 and 11.6.
 
 ### 3.9 Café icon
 
@@ -138,36 +154,42 @@ Who uses it: Builders. Each part is one component in the app.
 
 `SheetMap` · changed
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: Behind the café sheet: 8.1 to 8.5, and 5.3.
+- Rules:
+  - The map moves up so the café in focus stays clear of the sheet.
+  - Four tabs, and search beside the list button on the map.
 
 ### 3.12 Hangouts tab icon: speech bubbles picked
 
-`TabIconOptions` · proposed
+`TabIconOptions` · new
 
 - Rules:
   - Build A only.
 
-### 3.13 Top bar: ticket and bell
+### 3.13 Top bar
 
-`TopBar` · proposed
+`TopBar` · changed
 
-- What changed: Changed 24 December 2026: the Commotion mark takes the place of the folded map beside "Explore cafés".
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - On it:
-  - Ticket: Lucide "ticket" style, 22 px in a 48 px tap target, in white like the bell
-  - Reward ready: a small pink dot on the ticket
-  - The bell, as before
+  - Ticket: 22 px in a 48 px tap area, white like the bell
+  - A small pink dot on the ticket while a reward is ready
+  - The bell
+  - + on Communities only, for people who organise no community
 - Taps:
   - Ticket: 10.1 All punch cards, opened as a page
   - Bell: 7.8 Notifications
+  - Your picture or initials, on Home: 7.22 Your page
+  - +: 12.17 Submit your community
 - Rules:
-  - No screen has more than three icons on the right. On the Explore map the list button is not in the bar: it sits on the map, top right, so the bar holds only the ticket and the bell.
-  - It shows on Home, the map and the list in Explore, Communities, Hangouts and the three Leaderboard views, and on their offline and loading versions.
+  - It is on all four tabs, and on their offline and loading versions. A page you opened has a back arrow and no icons.
+  - The dot shows on every tab while a reward is ready. Not on the first day, when there is none.
+  - No screen has more than three icons on the right. On the map, search and the list sit on the map itself, top right.
   - Spoken label: "Wallet", or "Wallet, reward ready".
-  - Pink already means cards and rewards, so the dot needs no new rule.
-  - On the other boards the dot is drawn only on Home, 7.1. In the app it shows on every one of these screens while a reward is ready.
-  - (Proposed) At the largest text the title grows to 150%. The mark beside it stays, and the icons on the right keep their 48 px each.
+  - With the largest text the title grows to 150%. On Home the greeting goes under the bar. The icons keep their 48 px.
 - Odd cases:
-  - A title still too long, such as on a small phone in another language later: it ends in three dots. The icons never shrink or hide.
+  - A title too long for the bar ends in three dots. The icons never shrink or hide.
 
 ## 4 Café icons
 
@@ -175,9 +197,9 @@ How a café looks on the map: eight buildings, six colours, and what is added to
 
 Who uses it: The Commotion team picks a building and colour when a café is added. The owner can change both later, see 14.8.
 
-- The building carries the café's own colour. The cup sign, the name label and the ring carry the meaning: pink where you hold a card, cyan where the café counts toward your challenge, white for the rest.
+- The building carries the café's own colour. The cup sign, the name label and the ring carry the meaning: pink where you hold a card, white for the rest.
 - A café always has a colour, from the day it is added.
-- What is going on is drawn into the scene, never stuck on as a badge.
+- What is going on is drawn into the scene, never stuck on as a badge. A friend who is there is the one exception: 5.16.
 - Two additions at most on one café.
 
 ### 4.1 Eight buildings in six colours
@@ -186,17 +208,23 @@ Who uses it: The Commotion team picks a building and colour when a café is adde
 
 - When: All 48 looks. Two cafés next to each other should not share both building and colour, so the team picks a free pair when adding a café. Two cafés on one street may look the same. The team avoids it when adding a café, but an owner can pick any pair.
 
-### 4.2 Your card, other cafés, challenge, focus, closed
+### 4.2 Your card, other cafés, focus, closed
 
-`CafeStatus` · build
+`CafeStatus` · changed
 
-- When: Status changes only the cup sign, label and ring. The building keeps its colour. Closed dims the whole café and turns its lights off.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: Status changes only the cup, the name and the ring. The building keeps its colour. Closed dims the whole café and turns its lights off.
+- Rules:
+  - Pink: you hold a card here. White: every other café. There is no third colour.
+  - The cyan state for a challenge is gone, because challenges are hidden for launch.
+  - The café in focus stands in warm light. That light has its own colour, "lamp light" on 2.1, and is never a button or a text.
 
 ### 4.3 Every addition, on the eight buildings
 
-`IconMods` · build
+`IconMods` · changed
 
-- When: When more than two are true, the first two on this list win: reward ready, event tonight, closing soon, busy now, top rated, popular, new. Busy: 10 check-ins or more in the last hour. Popular: top 3 in the neighbourhood by check-ins this month. Top rated: top 3 in the neighbourhood by score, with at least 5 reviews. New: the first 30 days. Popular and top rated show only where there are 10 or more cafés.
+- What changed: Changed 29 December 2026: words only.
+- When: When more than two are true, the first two on this list win: reward ready, event tonight, closing soon, busy now, top rated, popular, new. Busy: 10 people or more in the last hour, scanned or checked in. Popular: top 3 in the area by visits this month. Top rated: top 3 in the area by score, with at least 5 reviews. New: the first 30 days after it gets its punch card. Popular and top rated show only where there are 10 or more cafés.
 
 ### 4.4 On the map, near the front
 
@@ -219,53 +247,69 @@ Who uses it: Customers.
 - The map scrolls up only. No sideways pan, pinch, zoom or turning.
 - One café per row, nearest at the front. Every café icon is 96 px, whatever its distance.
 - Only the café at the front is in focus: ring, filled label and the card.
-- An event tonight shows its community's mark at full strength, with no filter on. Events later this week show only with Events on, at half strength.
+- For people who are verified, an event tonight shows its community's mark at full strength, with no filter on. Events later this week show only with Events on, at half strength.
 - Streets and buildings stay darker and lower than any café.
+- One line above the map counts the hangouts nearby. It never names a café. People who are not verified see the events in it too, and "Verify to join."
+- A friend who is at a café shows as a white bubble at its door.
+- Every café in Lahore is on the map, with or without a punch card. One without never looks lesser.
+- No XP, challenges or cyan at launch.
 
 ### 5.1 Map: nearest café in focus
 
 `LitBlock` · changed · old number L1
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
-- When: You open Explore with location on.
+- What changed: Changed 29 December 2026: Fernhouse stands second, as the second nearest café.
+- When: You open the app, or tap Explore, with location on.
 - On it:
-  - Top bar with the neighbourhood and how many cafés are near
+  - Top bar with the area and how many cafés are near, the ticket and the bell
   - Filters: Open now, My cards, Events
-  - The nearest café at the front, with its ring and name
-  - Further cafés behind it at 50%, with walk times
-  - A card for the café in focus: walk time, hours, its place in the order
-  - Margin Notes' mark over Juniper, because its event is tonight
+  - One line that counts what is on: "3 hangouts near you this week."
+  - Search and list buttons on the map, top right
+  - The nearest café at the front, with its ring and name. The others at 50%, with walk times
+  - A white bubble at the door of a café where a friend is now: Sana at Grove Coffee
+  - Margin Notes' mark beside Juniper's name, because its event is tonight
+  - A box for the café in focus: who is there, walk time, hours, its place in the order and your card
 - Taps:
-  - The café in focus, or its card: 5.3 Map: café sheet at peek
-  - Any other café: comes to the front, see 5.2
-  - Swipe the card up: 8.6 Full café page
-  - List icon: 8.7 Ranked list
+  - The café in focus, or its box: 5.3 Map: café sheet at peek
+  - Any other café: Comes to the front, see 5.2
+  - Swipe the box up: 8.6 Full café page
+  - The line: 5.18 The list behind the line
+  - Search button: 8.18 Search: ready to type
+  - List button: 8.7 Café list, nearest first
   - A filter: 5.4, 5.5 or 5.6
-  - Locate button: back to the nearest café
+  - Locate button: Back to the nearest café
 - Rules:
   - Order is by walking time, worked out from your location.
-  - One swipe moves one café. A fast flick can pass three.
+  - One swipe moves one café, however fast it is.
+  - Every café is on the map, with or without a punch card. See 5.15.
+  - The line counts what is on this week in your area. It never names a café. With nothing to count, it is not there and the map moves up.
+  - Not verified: a longer line and no event marks. See 5.14.
+  - Friends at a café: the rules are on 5.16.
+  - The number of cafés in the top bar and the last number in "1 of 10" are always the same.
 - Odd cases:
   - (Proposed) Fewer than 4 cafés near you: the map still shows them, then simply ends.
-  - Screen reader: each café says its name, your card, walk time and hours. Next café and Previous café are actions.
+  - A name that would sit under the search or list button moves to the left.
+  - Screen reader: each café says its name, your card, who is there, walk time and hours. Next café and Previous café are actions.
 - For the builder: the street is one drawing that moves with the cafés. Keep it in layers (ground, streets, buildings, cafés, labels) so cars and people can be added between streets and buildings later. See 5.13.
 
 ### 5.2 Map: another café brought to the front
 
 `LitBlockSelected` · changed · old number L2
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
+- What changed: Changed 29 December 2026: the box says "Reward ready · 1 free drink", without cups.
 - When: You scrolled up, or tapped a café further away.
 - On it:
-  - Lantern at the front with a pink border on its card
-  - Reward ready in pink
-  - The sparkle over its sign, because a reward is waiting
+  - Lantern at the front. Its ring and its name are pink, because you hold a card there
+  - Two bubbles at its door, and "Hamza and 2 others are here" in the box
+  - Reward ready · 1 free drink, in pink, in place of the card's line
+  - The star over its sign, because a reward is waiting
   - Grove Coffee has moved off the bottom
 - Taps:
-  - The card: 5.3 Map: café sheet at peek
-  - Drag up: back toward the nearest café
+  - The box: 5.3 Map: café sheet at peek
+  - Swipe up: One café back, toward the nearest
 - Rules:
-  - The card's accent is pink when you hold a card there, and white when you do not.
+  - The ring and the name are pink when you hold a card there, and white when you do not.
+  - The line above the map stays the same while you move.
 - Odd cases:
   - Past the first or last café the map stretches a little and springs back.
 
@@ -273,53 +317,209 @@ Who uses it: Customers.
 
 `LitBlockSheet` · changed · old number L3
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
-- When: You tapped the café in focus or its card.
+- What changed: Changed 29 December 2026: the sheet as on 8.1.
+- When: You tapped the café in focus or its box.
 - On it:
-  - The sheet over about 40% of the screen
-  - Name, Open, rating and rank, hours, your card
-  - The café itself, still in view above the sheet
-  - One burgundy button: Route or Check in
+  - The sheet, about 40% of the screen
+  - Name, Open, who is there, rating and rank, hours, your card
+  - The café itself, still in view above the sheet, with its name and Sana's bubble
+  - Route, and Plan a hangout
 - Taps:
   - Swipe up: 8.6 Full café page
-  - Route in Google Maps: opens Google Maps with walking directions
+  - The rating: The full page, at Rating and rank
+  - Your card: 10.3 One punch card
+  - Route: Google Maps, walking
+  - Plan a hangout: 21.3 Plan a hangout, with this café filled in
   - Tap the map or swipe down: 5.1 Map: nearest café in focus
 - Rules:
-  - Within 150 m of the café the button is Check in. Further away it is Route.
+  - This is the same sheet as 8.1. Every version of it is on page 8.
+  - Within 150 m of the café the buttons change: 8.5.
   - Commotion never draws a route itself.
+  - With nobody there, the row is left out and the sheet is shorter.
 - Odd cases:
   - Google Maps is not installed: the route opens in the browser.
 - For the builder: All versions of this sheet (closing soon, closed, new, you are here) are on page 8.
+
+### 5.14 Map: not verified
+
+`LitBlockNotVerified` · changed
+
+- What changed: Changed 29 December 2026: words only.
+- When: You have not been verified yet.
+- On it:
+  - The same map as 5.1
+  - The longer line: "2 events and 3 hangouts in Gulberg this week. Verify to join."
+  - Two filters: Open now and My cards
+  - A box for a café whose punch card you have not started: "6 punches = 1 free drink"
+- Taps:
+  - The line: 5.19 The list: not verified
+  - Everything else: Works as in 5.1
+- Rules:
+  - No Events filter and no event marks. The server never sends where an event is.
+  - The offer is plain white until you hold a card. Pink means a card you hold.
+  - The café's rating and rank stay in the box, above the offer.
+  - (Proposed) Only events, or only hangouts: the line names just that one, for example "3 hangouts in Gulberg this week. Verify to join."
+- Odd cases:
+  - Nothing to count: the line is not there and the map moves up.
+  - Just one: "1 event" or "1 hangout".
+
+### 5.15 Map: a café without a punch card
+
+`LitBlockNoCard` · changed
+
+- What changed: Changed 29 December 2026: words only.
+- When: The café in focus has no punch card on Commotion.
+- On it:
+  - Fernhouse in focus, the second nearest café
+  - Its rating and rank, as for any café
+  - "Open until 12 am · Not confirmed", because we are not sure of its hours
+  - Margin Notes' mark beside Juniper's name, because its event is tonight
+  - Lantern's star, for a reward waiting. It sits beside the sign, not over it, so the list button does not cover it
+- Taps:
+  - Everything: Works as in 5.1
+- Rules:
+  - The box says nothing about cards. The building, the rating and the rank look the same as for any other café, never lesser.
+  - "Not confirmed" stands after the hours when we are not sure of them. The hours then have a row of their own.
+  - (Proposed) Open now includes these cafés, still marked "Not confirmed".
+  - "Ask for a punch card here" is on the café's sheet and page, not in this box.
+- Odd cases:
+  - Fewer than 5 reviews: "New" in place of the rating and rank.
+
+### 5.16 Map: friends at a café, up close
+
+`LitBlockFriends` · changed
+
+- What changed: Changed 29 December 2026: words only.
+- When: One or more of your friends are at a café now.
+- On it:
+  - One friend, with their picture
+  - More than one friend: the letter of one, then "+2" for the others
+  - The line in the box: "Sana and 2 others are here"
+- Rules:
+  - A friend shows only after they tap Check in at the café and choose "Allow friends to see you're here". It ends after 2 hours, or when they tap "I've left".
+  - A friend never shows where that would give away an event or a hangout you are not allowed to see.
+  - A community's mark is dark with a white ring and sits above or beside the name. The two must never look alike.
+  - (Proposed) A tap on a bubble does the same as a tap on the café.
+  - The bubble is 36 px and white, with a dark edge around it so it stands out from the streets. Its point is at the café's door.
+  - A picture fills the bubble, with a white edge of 3 px. Without a picture, it shows the first letter of the name.
+  - Two bubbles at most. The second counts the others.
+  - (Proposed) The friend who checked in last is the one shown.
+  - The box says the same in words, with a small bubble of 20 px: "Sana is here".
+  - Bubbles fade with the café. A café whose name is off the top shows none.
+- Odd cases:
+  - (Proposed) Two friends: "Sana and Hamza are here", with "+1" on the map.
+  - The grey shape stands in for a picture on this sheet.
+
+### 5.18 The list behind the line
+
+`HangoutsNear` · new
+
+- What changed: New on 29 December 2026.
+- When: You tapped the line above the map, for example "3 hangouts near you this week."
+- On it:
+  - This week near you
+  - Hangouts only: title, day and time, area, places left, who started it
+  - Plan a hangout
+  - The map, still in view above the list
+- Taps:
+  - A hangout: 21.6 Hangout page
+  - Plan a hangout: 21.3 Plan a hangout
+  - The handle, or a swipe up: The whole list
+  - Swipe down or tap the map: 5.1 Map: nearest café in focus
+- Rules:
+  - Soonest first. The area shows, never the place.
+  - The line and the list always show the same number.
+  - Your own hangouts are not counted and not listed.
+  - Women-only hangouts are listed and counted for verified women only.
+  - A café is never named, except for a friend's hangout that is on now.
+  - Events have their own filter on the map, so they are not in this list once you are verified.
+- Odd cases:
+  - More than fits: the list scrolls and the button stays.
+  - The last one was cancelled while you looked: 5.21.
+
+### 5.19 The list: not verified
+
+`HangoutsNearLocked` · new
+
+- What changed: New on 29 December 2026.
+- When: You are not verified and tapped the line above the map.
+- On it:
+  - This week in Gulberg, with events and hangouts together
+  - One line on what verifying is
+  - Verify to join
+- Taps:
+  - Verify to join: The check with a picture and a short video. Those screens are not on this sheet yet
+  - An event: 12.26 Event page: not verified
+  - A hangout: The same check first
+- Rules:
+  - A hangout shows its title, day and area, with the same mark for everybody. No time, no starter and no places left: the server does not send them.
+  - An event shows its community too.
+  - Events are in this list because the Events filter is only for verified people.
+  - Women-only ones are not listed and not counted.
+- Odd cases:
+  - You are verified later: the list is 5.18 from then on.
+
+### 5.20 The list: not verified, pulled up
+
+`HangoutsNearLockedUp` · new
+
+- What changed: New on 29 December 2026.
+- When: The same list, pulled up.
+- On it:
+  - Every event and hangout this week
+  - Verify to join, still at the top
+- Taps:
+  - Pull down: 5.19 The list: not verified
+- Rules:
+  - The button stays at the top so it is there however far you scroll.
+
+### 5.21 The list: the last hangout was cancelled
+
+`HangoutsNearCancelled` · new
+
+- What changed: New on 29 December 2026.
+- When: The only hangout left was cancelled while the list was open, or you opened it just after.
+- On it:
+  - Nothing on this week yet
+  - Plan a hangout
+  - The line above the map is gone
+- Taps:
+  - Plan a hangout: 21.3 Plan a hangout
+- Rules:
+  - With nothing to count the line is not there, and the map moves up into its place.
 
 ### 5.4 My cards on
 
 `LitBlockMyCards` · changed · old number L4
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar. Changed 28 December 2026: the new map from 5.1. Four tabs, the search button, the line, and friends at a café.
 - When: You turned on My cards.
 - On it:
   - Only cafés where you hold a punch card
   - The count in the top bar changes to match
+  - Friends at those cafés, as in 5.1
 - Taps:
   - My cards again: 5.1 Map: nearest café in focus
 - Rules:
   - Cafés a filter leaves out are not on the map at all. The rest close up in the same order.
   - Filters can be on together.
+  - (Proposed) A filter does not change the line above the map. It still counts what is on in your area.
 - Odd cases:
-  - (Proposed) No cards yet: the card at the bottom says so and links to 10.2.
+  - (Proposed) No cards yet: the box at the bottom says so and links to 10.2.
 
 ### 5.5 Open now on, nothing open
 
 `LitBlockNothingOpen` · changed · old number L5
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar. Changed 28 December 2026: the new map from 5.1. Four tabs, the search button and the line.
 - When: Open now is on and every café nearby has closed.
 - On it:
   - The streets with no cafés lit
+  - The line above the map, still there: hangouts later this week count
   - What opens first, and when
   - A button to show closed cafés
 - Taps:
-  - Show closed cafés too: turns Open now off, see 5.1
+  - Show closed cafés too: Turns Open now off, see 5.1
 - Rules:
   - Nearby means a 20 min walk.
 - Odd cases:
@@ -329,18 +529,20 @@ Who uses it: Customers.
 
 `LitBlockEvents` · changed · old number L6
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar. Changed 28 December 2026: the new map from 5.1. Four tabs, the search button and the line.
 - When: You turned on Events.
 - On it:
   - Cafés that host an event in the next 7 days
   - Each community's mark over its host café: bright for tonight, half strength for later
   - A card for the event: community, time, places, host café
   - The Going button
+  - The line above the map, the same as with no filter
 - Taps:
   - The card: 12.6 Event page
-  - Going: you are going, the button changes in place
+  - Going: You are going, the button changes in place
 - Rules:
   - Seven days ahead, counted from today.
+  - Only people who are verified have this filter. See 5.14.
 - Odd cases:
   - Event is full: the button says Join waitlist. All seven button states are in 12.7.
 
@@ -348,7 +550,7 @@ Who uses it: Customers.
 
 `LitBlockEventsThree` · changed · old number New
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar. Changed 28 December 2026: the new map from 5.1. Four tabs, the search button and the line.
 - When: The café in focus has two or more events this week.
 - On it:
   - Two marks over the café, then a +1 for the rest
@@ -358,19 +560,22 @@ Who uses it: Customers.
   - Any event: 12.6 Event page
 - Rules:
   - (Proposed) Two marks at most over a café. The soonest two win.
+  - When there is no room above a name, the mark sits beside it: Tuesday Boards beside Nightjar. It never goes under a button or off the edge.
 - Odd cases:
   - (Proposed) More than four events: the list scrolls inside the card.
+  - A friend who is there shows at the door, as in 5.1. Nobody is there in this picture.
 
 ### 5.8 Events on: nothing this week
 
 `LitBlockEventsNone` · changed · old number New
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar. Changed 28 December 2026: the new map from 5.1. Four tabs, the search button and the line.
 - When: Events is on and no café nearby hosts one in the next 7 days.
 - On it:
   - The streets with no cafés lit
   - A short line that says so
   - A way on to the Communities tab
+  - The line above the map: there are no events, but there are hangouts to open
 - Taps:
   - See communities: 12.1 Communities tab
 - Rules:
@@ -380,17 +585,20 @@ Who uses it: Customers.
 
 `LitBlockLocationOff` · changed · old number L7
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
+- What changed: Changed 29 December 2026: Show my card and Check in are two things now.
 - When: You said not now to location, or turned it off.
 - On it:
-  - A line that says location is off, with Turn on
+  - A message on the map that says location is off, with Turn on. Search and list sit under it
   - Best ranked café at the front
   - Names only, no walk times
+  - Friends at a café still show
 - Taps:
   - Turn on: 18.1 Ask for location
 - Rules:
-  - (Proposed) The order is rank in your home neighbourhood.
-  - Check in still works: the code does not need location.
+  - (Proposed) The order is rank in your home area.
+  - Show my card still works from the wallet: the code does not need location. Check in does need it, and asks.
+  - (Proposed) The line above the map says "in Gulberg" in place of "near you", because we do not know where you are.
+  - A café under the message shows no name and no bubble until it moves down.
 - Odd cases:
   - The phone blocks location for Commotion: Turn on opens 18.2.
 - For the builder: Home neighbourhood is set in Profile. Without one, the order is Lahore's rank.
@@ -399,35 +607,58 @@ Who uses it: Customers.
 
 `LitBlockNarrow` · changed · old number L8
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar. Changed 28 December 2026: the new map from 5.1.
 - When: The phone is 360 px wide or narrower.
 - On it:
   - The same map with three columns of cafés in place of four
   - A 16 px edge in place of 20 px
+  - The line, the two buttons and the friend's bubble keep their size
 - Taps:
-  - Everything: works as in 5.1
+  - Everything: Works as in 5.1
 - Rules:
   - Café icons stay 96 px. Only the number of columns changes.
+  - The longer line from 5.14 still fits on two rows.
 
 ### 5.11 At 360 px with the largest text
 
 `LitBlockLargeText` · changed · old number L9
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar. Changed 28 December 2026: the new map from 5.1.
 - When: The phone's text size is at its largest.
 - On it:
-  - Labels and card text grow with the setting
+  - Names, the line and the text in the box grow with the setting
+  - The bubble grows with its letter, to 48 px
   - Lines wrap, nothing is cut off
 - Taps:
-  - Everything: works as in 5.1
+  - Everything: Works as in 5.1
 - Rules:
   - Text up to 200% must fit at 360 px. Shorten the map, never the text.
+  - The café in focus stays in view between the line and the box. To make room, the box leaves out three things: its place in the order, the small arrow beside the name, and "6 punches = 1 free drink". The offer is on 8.6 Full café page.
+  - A screen reader still says the place in the order.
 - Odd cases:
   - (Proposed) Two labels would touch: the one further away hides first.
+  - The filters do not fit side by side: the row scrolls sideways.
+
+### 5.17 Not verified, at 360 px with the largest text
+
+`LitBlockNotVerifiedLarge` · new
+
+- When: You have not been verified yet, and the phone's text size is at its largest.
+- On it:
+  - The longer line, on three rows
+  - The café in focus, still in view between the line and the box
+  - The box: name, walk time, hours, rating and rank
+- Taps:
+  - Everything: Works as in 5.14
+- Rules:
+  - This is the least room the map ever gets. The line is never shortened.
+  - The box leaves out the same three things as on 5.11, so "6 punches = 1 free drink" is on 8.6 Full café page.
+- Odd cases:
+  - A long café name takes two rows: the café goes a little under the box.
 
 ### 5.12 Map rules: order, focus, labels
 
-`MapRules` · guide
+`MapRules` · changed
 
 ### 5.13 Map layers, and room for cars and people
 
@@ -442,11 +673,11 @@ Who uses it: New customers, and anyone on a new phone.
 - Sign in with Google or Apple. No phone number, no code and no password.
 - The whole app is for people who are 18 or over. Signing in is the consent: there is no tick box.
 - Nothing is asked for that is not needed. Location and notifications are asked for later, when they help (page 18).
-- Boards 6.1 to 6.7 are switched off since 23 Dec 2026. They keep their numbers and sit at the end of the page. A new customer at the counter scans the café's printed code, signs in, and the barista scans them as usual.
+- Boards 6.1 to 6.6 are switched off since 23 Dec 2026. They keep their numbers and sit at the end of the page. A new customer signs in, shows their card, and the barista scans it as usual. 6.7 is in use again, for the first punch.
 
 ### 6.17 Opening screen
 
-`OpeningScreen` · proposed
+`OpeningScreen` · new
 
 - When: You opened the app. It is the first thing you see, before anything else.
 - On it:
@@ -454,7 +685,7 @@ Who uses it: New customers, and anyone on a new phone.
   - The Commotion logo in the middle, from the file splash-icon.png, used as it is: the icon above the name
   - Nothing else: no words, no spinner, no buttons
 - Taps:
-  - Nothing to tap: ~it goes on by itself: to 7.1 Home if you are signed in, 5.1 Map if you are not, or 6.9 Sign in when what you opened needs an account
+  - Nothing to tap: ~it goes on by itself: to 7.1 Home: checked in at a café if you are signed in, 5.1 Map if you are not, or 6.9 Sign in when what you opened needs an account
 - Rules:
   - The name is about two thirds of the screen wide. Go by the name, not by the edges of the picture, which has empty space around it.
   - It stays only as long as the app needs to start. Nobody waits for the logo.
@@ -468,8 +699,8 @@ Who uses it: New customers, and anyone on a new phone.
 
 `SignInPlain` · changed · old number New
 
-- What changed: Changed 23 December 2026: sign in with Google or Apple. No phone number and no code. Changed 24 December 2026: the centred logo, with the title just above the buttons.
-- When: You tapped something that needs an account, such as Check in or Join. It is the one screen for every way in except an invite link.
+- What changed: Changed 29 December 2026: from a punch card the title is "Sign in to get your card".
+- When: You tapped something that needs an account, such as a punch card, Check in or Join. It is the one screen for every way in except an invite link.
 - On it:
   - Back arrow
   - The Commotion logo, centred, from the file splash-icon.png, used as it is: the icon above the name. The name is two thirds of the screen wide, the same size as on 6.17
@@ -478,7 +709,7 @@ Who uses it: New customers, and anyone on a new phone.
   - One line, centred: 18 or over, the Terms and the Privacy policy
 - Taps:
   - Continue with Apple, Continue with Google: 6.12 the company's own sheet, then 6.10 Your name if a name is needed, then on with what you tapped
-  - Terms, Privacy policy: opens the page
+  - Terms, Privacy policy: Opens the page
   - Back: 5.1 Map: nearest café in focus, where you were
 - Rules:
   - The logo gets smaller first, so the two buttons never leave the screen: 6.15 and 6.16.
@@ -492,7 +723,7 @@ Who uses it: New customers, and anyone on a new phone.
   - Opened on your own, the app still starts on the map. Signing in is asked for at the first thing that needs it.
   - After a first sign-in the app offers verification, with "Not now". Those screens are not on the sheet yet.
 - Odd cases:
-  - (Proposed) From Join the title is "Sign in to join". From Going it is "Sign in to say you are going".
+  - (Proposed) From a punch card the title is "Sign in to get your card". From Join it is "Sign in to join". From Going it is "Sign in to say you are going".
   - (Proposed) After a tap: 6.13 Sign in: working.
   - (Proposed) You closed Google's or Apple's sheet: back on this screen, and nothing is said.
   - (Proposed) No internet, or it failed: 6.14 Sign in: it failed.
@@ -501,7 +732,7 @@ Who uses it: New customers, and anyone on a new phone.
 
 ### 6.12 Google's or Apple's own sheet
 
-`SignInSheet` · proposed
+`SignInSheet` · new
 
 - What changed: Changed 24 December 2026: the centred logo, with the title just above the buttons.
 - When: You tapped Continue with Apple or Continue with Google on 6.9 or 6.8.
@@ -517,7 +748,7 @@ Who uses it: New customers, and anyone on a new phone.
 
 ### 6.13 Sign in: working
 
-`SignInWorking` · proposed
+`SignInWorking` · new
 
 - What changed: Changed 24 December 2026: the centred logo, with the title just above the buttons.
 - When: You tapped one of the two buttons and the app is waiting for Google or Apple.
@@ -533,7 +764,7 @@ Who uses it: New customers, and anyone on a new phone.
 
 ### 6.14 Sign in: it failed
 
-`SignInFailed` · proposed
+`SignInFailed` · new
 
 - What changed: Changed 24 December 2026: the centred logo, with the title just above the buttons.
 - When: There was no internet, or Google or Apple could not sign you in.
@@ -541,14 +772,14 @@ Who uses it: New customers, and anyone on a new phone.
   - (Proposed) One line under the buttons, in the error colour: "That did not work. Check your internet and try again."
   - Both buttons are on again
 - Taps:
-  - Continue with Apple, Continue with Google: tries again: 6.13, then 6.12
+  - Continue with Apple, Continue with Google: Tries again: 6.13, then 6.12
 - Rules:
   - The line goes when you tap a button again.
   - Closing the company's sheet yourself is not a failure: nothing is said.
 
 ### 6.15 Sign in at 360 px wide
 
-`SignInNarrow` · proposed
+`SignInNarrow` · new
 
 - What changed: Changed 24 December 2026: the centred logo, with the title just above the buttons.
 - When: The phone is 360 px wide.
@@ -561,7 +792,7 @@ Who uses it: New customers, and anyone on a new phone.
 
 ### 6.16 Sign in at 360 px with the largest text
 
-`SignInLargeText` · proposed
+`SignInLargeText` · new
 
 - What changed: Changed 24 December 2026: the centred logo, with the title just above the buttons.
 - When: The phone is 360 px wide and its text size is at its largest.
@@ -587,7 +818,7 @@ Who uses it: New customers, and anyone on a new phone.
   - The line under them, as on 6.9
 - Taps:
   - Continue with Apple, Continue with Google: 6.12 the company's own sheet, then 6.10 Your name if a name is needed, then 12.5 Community page: from an invite
-  - Terms, Privacy policy: opens the page
+  - Terms, Privacy policy: Opens the page
 - Rules:
   - The link still opens this community after a trip to the app store.
   - You are a member as soon as you are signed in.
@@ -618,7 +849,7 @@ Who uses it: New customers, and anyone on a new phone.
 
 ### 6.11 The terms
 
-`SignInTerms` · proposed
+`SignInTerms` · new
 
 - When: A newer version of the terms came since you last accepted.
 - On it:
@@ -627,14 +858,34 @@ Who uses it: New customers, and anyone on a new phone.
   - Links to the Terms and the Privacy policy
   - One button to accept
 - Taps:
-  - Accept and go on: on with what you were doing
-  - Terms, Privacy policy: opens the page
-  - Back: signs you out, to 6.9 Sign in
+  - Accept and go on: On with what you were doing
+  - Terms, Privacy policy: Opens the page
+  - Back: Signs you out, to 6.9 Sign in
 - Rules:
   - It shows before anything else, once for each new version.
   - (Proposed) The layout is made from parts the sheet already has: the title and line of 6.9, one card with two rows, and the burgundy button.
 - Odd cases:
   - (Proposed) No internet: the button stays, and a line says it could not be saved.
+
+### 6.7 Your first card
+
+`SignInWelcome` · changed · old number 1d
+
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: Once, right after a barista scans you for the first time.
+- On it:
+  - The café, its lights just on
+  - Your card with its first punch
+  - How far the reward is, and what a full card gives
+- Taps:
+  - Open my card: 10.3 One punch card
+  - Explore cafés nearby: 5.1 Map: nearest café in focus
+  - Close: 5.1 Map: nearest café in focus
+- Rules:
+  - Shown once per person, not once per café. A first punch at another café shows 9.3.
+  - It is back in use since 29 December 2026: it was for numbers a barista added, which is switched off.
+- Odd cases:
+  - The first order fills the card: 9.4 shows instead.
 
 ### 6.1 Landing from the café's link
 
@@ -649,11 +900,11 @@ Who uses it: New customers, and anyone on a new phone.
   - Terms and Privacy policy
 - Taps:
   - Continue with my number: 6.2 Phone number
-  - Terms or Privacy policy: opens the page
+  - Terms or Privacy policy: Opens the page
 - Rules:
   - The café named here is the one that added you.
 - Odd cases:
-  - Opened without a link: the app starts on the map. Signing in is asked for at the first thing that needs it, such as Check in or Join.
+  - Opened without a link: the app starts on the map. Signing in is asked for at the first thing that needs it, such as a punch card, Check in or Join.
 
 ### 6.2 Phone number
 
@@ -700,7 +951,7 @@ Who uses it: New customers, and anyone on a new phone.
   - The number it went to, with Change number
   - A countdown to the next code
 - Taps:
-  - Verify and sign in: SignInName the first time, then SignInWelcome
+  - Verify and sign in: 6.10 Your name the first time, then 6.7 Your first card
   - Change number: 6.2 Phone number
 - Rules:
   - The code fills in by itself when the phone allows it.
@@ -735,128 +986,234 @@ Who uses it: New customers, and anyone on a new phone.
 - Taps:
   - Change number: 6.2 Phone number
 
-### 6.7 Your card is ready
+## 7 Home, profile, friends and notifications
 
-`SignInWelcome` · off · old number 1d
+Home is what matters now, drawn on one street: the café you are at, or your event tonight, or the café nearest to you. Your initials open your page, what people see before they meet you, and Settings are one tap further. Friends and messages are here too.
 
-- What changed: Switched off, 23 Dec 2026. Sign-in is with Google or Apple (6.9). The phone code stays in the app, switched off, and no live screen leads here.
-- When: First sign-in with a number a barista added.
-- On it:
-  - The punch card with its first punch
-  - What fills it and what you get
-  - XP from the same visit, in cyan, kept apart from the punch
-- Taps:
-  - Open my card: 10.3 One punch card
-  - Explore cafés nearby: 5.1 Map: nearest café in focus
-- Rules:
-  - Shown once. After that the app opens on Home.
-- Odd cases:
-  - (Proposed) Two cafés added you before you signed in: both cards show, newest first.
+Who uses it: Every signed-in customer. Café owners see one more section in Settings.
 
-## 7 Home, profile and notifications
-
-Home is what matters today: the café you are in, a reward that is ready, your next event. Profile holds settings. Notifications keep what was sent.
-
-Who uses it: Every signed-in customer. Café owners see one more section in Profile.
-
-- Home shows only what is true now. A section with nothing in it is left out, not shown empty.
+- Home has one thing in focus, drawn on the street, and quiet rows under it. A row with nothing to say is left out, not shown empty.
 - Pushes are useful or not sent. No adverts.
-- Everyone signed in has a page that other people can open from a hangout: 7.12. It helps people judge a meeting. It is not a feed and not a dating profile.
-- A page shows the full name, up to 6 photos, up to three prompts, the communities a person shows, XP and rank this season as two chips beside the name, and three facts. Never age, phone number, cards or rewards.
-- A white tick beside the name means a barista has scanned this person at a partner café or event.
+- Everyone signed in has a page that other people can open from a hangout, and friends from their list: 7.12. It helps people judge a meeting. It is not a feed and not a dating profile.
+- A page shows the full name, a profile picture checked by video, up to 6 photos in two piles, up to three prompts, the communities a person shows, and numbers for coffee and activities. No XP and no rank at launch. Never age, phone number, cards or rewards.
+- A white tick beside the name means a barista or a host has scanned this person at a café.
+- Two people become friends by scanning a code. Friends lists and counts are private.
+- Friends can see each other at a café only after a check in where they say yes: 9.5.
 
-### 7.1 Home
+### 7.1 Home: checked in at a café
 
 `Home` · changed · old number 2
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
-- When: You open the app and you already have cards.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You are checked in at a café with a punch card. 7.35 is the ordinary evening, 7.36 the evening of your event.
 - On it:
-  - Greeting, neighbourhood and date
-  - The café you are at, with Check in
-  - Rewards ready
-  - Your next event
-  - Your cards
-  - A challenge in progress
-  - Your place on the leaderboard
+  - Your picture and a greeting
+  - The café you are at, lit, with your bubble at its door
+  - You're here, and until when, with I've left
+  - Your card at this café
+  - Show my card, and Start a hangout
+  - What else is waiting: a reward, your next event with its ticket
+  - Your other cards
 - Taps:
-  - Check in at Grove: 9.1 Your code
-  - Reward ready: 10.1 All punch cards
-  - Next event: 12.6 Event page
-  - All cards: 10.1 All punch cards
-  - A card: 10.3 One punch card
-  - Challenges: 11.3 Challenges
-  - Leaderboard: 11.1 Leaderboard: people
-  - Bell: 7.8 Notifications
-  - Your initials: 7.3 Profile and settings
-  - Ticket: 10.1 All punch cards. The pink dot means a reward is ready.
+  - The café: 9.9 A friend is there too
+  - I've left: Ends your check-in at once. Home goes back to 7.35 Home: an ordinary evening
+  - Your card: 10.3 One punch card
+  - Show my card: 9.1 Show my card
+  - Start a hangout: 21.27 Start a hangout now
+  - A reward: 10.4 Reward ready
+  - An event: 12.25 Event page: you are going
+  - Ticket: 11.1 Your ticket
+  - All 4: 10.1 All punch cards
+  - Your initials: 7.22 Your page
 - Rules:
-  - Check in shows only within 150 m of a partner café. Otherwise the top card is the nearest café with Route.
+  - One thing comes first, drawn as a café on the street. The rest are quiet rows.
+  - The order: the café you are at, a friend who is out, your event tonight, a reward that is ready, the nearest café.
+  - A reward and an event always stay as rows, whatever comes first.
+  - While your own hangout is on it says so: 7.37.
+  - No place, no points and no challenge on Home.
 - Odd cases:
-  - (Proposed) Two cafés within 150 m: the one where you hold a card, then the nearest.
-  - (Proposed) Evening starts at 5 pm, afternoon at 12.
-- Open question for the owner: should Home show your next hangout? I suggest one row, only when you have one. Not drawn yet.
+  - A café without a punch card: 7.39.
+  - The two hours are over: Home goes back by itself.
+  - Evening starts at 5 pm, afternoon at 12.
+
+### 7.35 Home: an ordinary evening
+
+`HomeEvening` · new
+
+- What changed: New on 29 December 2026.
+- When: You are not checked in anywhere and a friend is out.
+- On it:
+  - Sana is at Grove Coffee, with how far it is and until when it is open
+  - The reward that is waiting
+  - Your next event with its ticket
+  - Your cards
+- Taps:
+  - The café: 8.1 Sheet: open
+  - A reward: 10.4 Reward ready
+  - An event: 12.25 Event page: you are going
+  - Ticket: 11.1 Your ticket
+  - A card: 10.3 One punch card
+  - All 4: 10.1 All punch cards
+- Rules:
+  - Shows a friend only while they let friends see them.
+  - (Proposed) More than one friend out: the one who checked in last, with "+1".
+  - Nobody is out and nothing is on tonight: a reward that is ready comes first, and otherwise the nearest café.
+
+### 7.36 Home: your event is tonight
+
+`HomeEventTonight` · new
+
+- What changed: New on 29 December 2026.
+- When: No friend is out and an event you are going to is tonight.
+- On it:
+  - The café of the event, with the community's mark above it
+  - Open my ticket
+  - A reward and your cards under it
+- Taps:
+  - The café or Open my ticket: 11.1 Your ticket
+  - A reward: 10.4 Reward ready
+  - A card: 10.3 One punch card
+- Rules:
+  - The host's own event shows here too, but opens 13.7: a host has no ticket.
+
+### 7.37 Home: your own hangout is on
+
+`HomeHangoutOn` · new
+
+- What changed: New on 29 December 2026.
+- When: You started a hangout and it is still on.
+- On it:
+  - Your hangout is on, and until when
+  - Open your hangout in place of Start a hangout
+- Taps:
+  - Open your hangout: 21.28 Your hangout is on
+  - I've left: Ends the hangout and your check-in together
+  - Show my card: 9.1 Show my card
+- Rules:
+  - One hangout of yours can be on at a time, so there is no second Start a hangout.
+
+### 7.38 Home: after your card is full
+
+`HomeCardFull` · new
+
+- What changed: New on 29 December 2026.
+- When: Your card filled and you are still at the café.
+- On it:
+  - A new card at 0
+  - The free drink as its own row, with "You're here"
+- Taps:
+  - 1 free drink at Grove Coffee: 10.4 Reward ready
+  - Your card: 10.7 One punch card: just started again
+- Rules:
+  - A full card starts again at 0 at once. The reward waits on its own until it is used or its 90 days are over.
+  - The reward at the café you are at comes first, then the nearest one.
+
+### 7.39 Home: at a café without a punch card
+
+`HomeNoCard` · new
+
+- What changed: New on 29 December 2026.
+- When: You are checked in at a café without a punch card.
+- On it:
+  - The café, You're here and I've left
+  - Start a hangout, the only button
+  - Your cards at other cafés
+- Taps:
+  - The café: 9.7 Friends can see you, the sheet opened again
+  - Start a hangout: 21.27 Start a hangout now
+- Rules:
+  - Nothing says this café has no card. There is only no card and no Show my card.
 
 ### 7.2 Home: first day
 
 `HomeFirstDay` · changed · old number 2b
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
-- When: You have one card and no season rank yet.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You have no card and no visit yet.
 - On it:
-  - The café of your first card
-  - How far the first reward is
-  - One easy challenge to start
-  - What gets you on the leaderboard
+  - The nearest café, and how far your first coffee is
+  - See Grove Coffee
+  - Add a friend
+  - One line on what will show here
 - Taps:
-  - Check in at Grove: 9.1 Your code
-  - Grove Coffee: 10.3 One punch card
-  - Start: 11.4 One challenge
-  - Leaderboard line: 11.1 Leaderboard: people
+  - See Grove Coffee: 8.1 Sheet: open
+  - Add a friend: 7.43 Your friend code
+  - Your initials: 7.22 Your page
 - Rules:
-  - Changes to 7.1 after your second visit.
+  - Changes to 7.35 after your first visit, event or friend.
+  - No pink dot on the ticket: there is no reward yet.
+  - Nothing is invented to fill the page.
 - Odd cases:
-  - (Proposed) Joined from a community with no card: the top card is the community's next event.
+  - (Proposed) Location is off: the best ranked café near your home area.
+  - (Proposed) You joined from a community: its next event comes first.
 
-### 7.3 Profile and settings
+### 7.40 Home at 360 px wide
+
+`HomeNarrow` · new
+
+- What changed: New on 29 December 2026.
+- When: The phone is 360 px wide or narrower.
+- On it:
+  - The gutter drops to 16 px
+  - Nothing else changes
+- Rules:
+  - The two buttons share the row as long as both labels fit.
+
+### 7.41 Home at 360 px with the largest text
+
+`HomeLargeText` · new
+
+- What changed: New on 29 December 2026.
+- When: The phone is 360 px wide and its text size is at its largest.
+- On it:
+  - The greeting goes under the top bar
+  - Buttons stand under each other
+  - A row's status goes under its title
+- Rules:
+  - Lines wrap and nothing is cut off.
+  - Tab labels stay at 12 px.
+
+### 7.3 Settings
 
 `Profile` · changed · old number 11
 
-- What changed: Changed 19 December 2026: a row for your page, 7.22. Changed 23 December 2026: a row to add another sign-in. Changed 24 December 2026: no mobile number, a row to make this a café's counter phone, and what deleting does after 30 days.
-- When: You tapped your initials on Home.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You tapped the gear on 7.22.
 - On it:
-  - Name, photo, home neighbourhood
-  - Hide me from the leaderboard
-  - Which notifications you get
+  - Name and home area
+  - Five notifications, each on its own switch
+  - What others see: your name in communities, and people you blocked
   - Help
-  - Export, terms, delete, sign out
-  - Your page: what people see before they meet you
-  - Add another sign-in, under Your data
-  - Make this a café's counter phone, under For cafés
+  - A code from the Commotion team, and the counter phone
+  - Add another sign-in, export, terms, delete
+  - Sign out
 - Taps:
-  - Back: 7.1 Home
-  - Help: 7.10 Help
-  - Export my data: sends a file to your phone
+  - Back: 7.22 Your page
+  - Answers, and how to reach us: 7.10 Help
+  - People you blocked: The list, with Unblock. It is not drawn yet
+  - Type a code from the Commotion team: One field for a one-time code, for owners and organisers. It is not drawn yet
+  - Make this a café's counter phone: 15.1 Set up this phone
+  - Add another sign-in: 6.12 Google's or Apple's own sheet, for the one you have not used
+  - Export my data: Sends a file to your phone
   - Delete my data and account: 7.5 Delete account: what goes
   - Sign out: 7.11 Sign out: are you sure
-  - Your page: 7.22 Your page, as others see it
-  - Add another sign-in: 6.12 Google's or Apple's own sheet, for the one you have not used
-  - Make this a café's counter phone: 15.1 Set up this phone
 - Rules:
-  - No phone number and no email show here. You sign in with Google or Apple.
-  - Add another sign-in: a person who signed in with Google can add Apple, and the other way round. Both then open the same account.
-  - Hidden people keep earning XP and show as "A Commotion member".
-  - No alert for cards nearby. The app uses your location only while it is open.
-  - "Hide me from the leaderboard" also takes XP and rank off your page. It does not hide the page: that is set on 7.23.
+  - Rows, not boxes.
+  - "Show my name in communities" is the answer for every community until you change it for one: 12.9.
+  - Friends' hangouts is on at first.
+  - Your picture is changed on 7.23, not here.
+  - No phone number and no email show here.
+  - "Hide me from the leaderboard" is gone, because there is no leaderboard at launch.
+  - The app uses your location only while it is open.
 - Odd cases:
-  - (Proposed) Notifications off for the whole phone: the switches are grey and a line opens phone settings.
+  - Notifications are off for the whole phone: the switches are grey and a line opens phone settings.
 
-### 7.4 Profile: café owner
+### 7.4 Settings: café owner
 
 `ProfileOwner` · changed · old number 11b
 
-- What changed: Changed 25 December 2026: the counter phone is under Manage café, 14.1. It has no row of its own here.
-- When: Your account is linked as the owner of a café. You are signed in with your own Google or Apple account.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: Your account is linked as the owner of a café.
 - On it:
   - Everything in 7.3
   - Your café: Manage Grove Coffee
@@ -864,16 +1221,16 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - Manage Grove Coffee: 14.1 Manage café
 - Rules:
   - No PIN on your own phone: you are signed in with your own Google or Apple account.
-  - The Commotion team links your account with a one-time link.
+  - The Commotion team links your account with a one-time link or code.
 - Odd cases:
-  - (Proposed) You own two cafés: one row for each.
+  - You own two cafés: one row for each.
   - A café that is not open yet has only its counter phone to set up: the row says Counter phone for Grove Coffee and opens 14.10.
 
 ### 7.5 Delete account: what goes
 
 `DeleteAccount` · changed · old number New
 
-- What changed: Changed 24 December 2026: no mobile number, and the account is hidden at once and erased after 30 days.
+- What changed: Changed 29 December 2026: no XP and no season rank in the list.
 - When: You tapped Delete my data and account.
 - On it:
   - A plain list of what you lose, with your real numbers
@@ -882,14 +1239,14 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - Keep my account
 - Taps:
   - Delete my account: 7.6 Delete account: sign in again
-  - Keep my account: 7.3 Profile and settings
+  - Keep my account: 7.3 Settings
 - Rules:
   - Delete is outlined red, never filled, so it is never the loudest thing.
   - Your reviews are deleted too.
   - Hidden at once, erased for good after 30 days. For those 30 days the Commotion team can bring the account back.
 - Odd cases:
   - (Proposed) You are the only owner of a café or the only organiser of a community: Delete is off, with a line to message the Commotion team first.
-  - (Proposed) You are going to an event: your place goes to the waitlist.
+  - (Proposed) You are going to an event: your place goes to the first person waiting.
 
 ### 7.6 Delete account: sign in again
 
@@ -905,7 +1262,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 - Taps:
   - Continue with Google: 6.12 Google's or Apple's own sheet, then back here with "Thanks, it is you." and Delete on
   - Delete my account: 7.7 Delete account: done
-  - Keep my account: 7.3 Profile and settings
+  - Keep my account: 7.3 Settings
 - Rules:
   - Signing in again proves it is you, in case someone else has your phone open. It is asked every time, however recent the last one was.
   - Only the sign-in you use is shown. With both on the account it is Apple, so that the link with Apple can end too.
@@ -931,15 +1288,15 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 ### 7.33 Delete account: sign-in failed
 
-`DeleteAccountFailed` · proposed
+`DeleteAccountFailed` · new
 
 - When: You tapped Continue on 7.6 and there was no internet, or Google or Apple could not sign you in.
 - On it:
   - One line under the button, in the error colour: "That did not work. Nothing was deleted. Check your internet and try again."
   - The button is on again, and Delete stays off
 - Taps:
-  - Continue with Google: tries again, as on 7.6
-  - Keep my account: 7.3 Profile and settings
+  - Continue with Google: Tries again, as on 7.6
+  - Keep my account: 7.3 Settings
 - Rules:
   - Nothing is deleted until you have signed in again and tapped Delete.
 - Odd cases:
@@ -949,40 +1306,180 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 `Notifications` · changed · old number 10
 
-- What changed: Changed 19 Dec: hangout rows added.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: You tapped the bell.
 - On it:
-  - Today, then This week
-  - Each with its icon, what happened and when
+  - Today, then Yesterday and This week
+  - Each with who or where it is about, what happened and when
   - A white dot on the ones you have not read
 - Taps:
-  - Any row: the screen it is about
-  - Mark all as read: clears the dots
-  - A hangout row: 21.11 Requests, 21.9 the hangout, or 21.14 Chat
+  - Any row: The screen it is about
+  - Mark all as read: Clears the dots
 - Rules:
-  - The icon takes the colour of its subject: pink for cards, cyan for XP, white for the rest.
+  - Rows, not boxes. A person has their picture or letter, a café its building, a community its mark.
+  - Pink is only for punches and rewards.
   - Kept for 30 days.
-  - Chat messages are grouped: one row per hangout, however many messages.
+  - Chat messages are grouped: one row per chat, however many messages.
 - Odd cases:
-  - (Proposed) Nothing yet: "Nothing new. Punches, rewards and events show up here."
+  - Nothing yet: "Nothing new. Punches, rewards and events show up here."
 
 ### 7.9 Every push Commotion sends
 
 `PushList` · changed
+
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- Rules:
+  - No push about a season, a challenge or a place.
+  - Three are new on 29 December 2026: a friend's hangout, a café that now has a punch card, and punches a friend sent you.
+  - A friend who is not verified gets the push about a hangout too, with the café, because friends can see the check-in anyway.
+  - Anyone can read a locked phone. So a push never shows the words of a message, a payment, an answer about the check, or where a planned hangout is. The list in the app says more: 7.8.
+  - The Commotion team's own alerts are not on this list.
+
+### 7.42 Friends
+
+`Friends` · new
+
+- What changed: New on 29 December 2026.
+- When: You tapped Friends on your page.
+- On it:
+  - Messages, with how many are new
+  - Your friends, the ones who are out first, with the café
+  - A message button on each row
+  - Add a friend
+- Taps:
+  - Messages: 7.46 Messages
+  - A friend: 7.12 Person page
+  - The letter of a friend who is out: 8.1 Sheet: open
+  - Message: 7.47 Chat with a friend
+  - More: Remove friend
+  - Add a friend: 7.43 Your friend code
+- Rules:
+  - Only you see this list and how many friends you have.
+  - A café shows only while your friend lets friends see them.
+  - Removing a friend is quiet: they are not told, and your chat closes.
+  - Verification is not needed for friends or for their chat.
+- Odd cases:
+  - (Proposed) No friends yet: one line, "Add a friend by scanning their code", and the button.
+
+### 7.43 Your friend code
+
+`FriendCode` · new
+
+- What changed: New on 29 December 2026.
+- When: You tapped Add a friend.
+- On it:
+  - Your code on a photo print, with your name
+  - Time left on it
+  - A line that it is not for the counter
+  - Scan their code
+- Taps:
+  - Scan their code: 7.44 Scan a friend's code
+  - Back: 7.42 Friends
+- Rules:
+  - New every 5 minutes. The old one stops working.
+  - The phone turns bright while it shows.
+  - It does not look like the punch card or the ticket on purpose: 3.8.
+- Odd cases:
+  - Your friend has no app yet: the code opens the store. They scan again once they are in.
+  - (Proposed) No internet: "A friend code needs the internet."
+
+### 7.44 Scan a friend's code
+
+`FriendScan` · new
+
+- What changed: New on 29 December 2026.
+- When: You tapped Scan their code.
+- On it:
+  - The camera, with a frame in the shape of the photo print
+  - Where they find their code
+  - The torch
+  - Show my code instead
+- Taps:
+  - A good code: 7.45 You are friends now
+  - Show my code instead: 7.43 Your friend code
+- Rules:
+  - You become friends at once. Nobody has to accept, because you are standing next to each other.
+- Odd cases:
+  - (Proposed) A punch card or a ticket: "That's a punch card. Ask for their friend code."
+  - (Proposed) A code that ran out: "Ask them to open it again."
+  - (Proposed) You are already friends: it opens their page.
+
+### 7.45 You are friends now
+
+`FriendAdded` · new
+
+- What changed: New on 29 December 2026.
+- When: One of you scanned the other. Both phones show it.
+- On it:
+  - Your two pictures side by side
+  - What being friends does
+- Taps:
+  - See your friends: 7.42 Friends
+  - Open Noor's page: 7.12 Person page
+  - Close: Where you came from
+- Rules:
+  - Friends see each other on the map only after they check in and allow it.
+  - Friends can share the punches of an order and chat.
+
+### 7.46 Messages
+
+`Messages` · new
+
+- What changed: New on 29 December 2026.
+- When: You tapped Messages in Friends.
+- On it:
+  - One row per chat, newest first: friends and hangouts
+  - Unread in white, with a dot
+  - Show when I've read a message
+- Taps:
+  - A friend: 7.47 Chat with a friend
+  - A hangout: 21.14 Chat
+  - The switch: On or off, for all your chats
+- Rules:
+  - With the switch off you do not see it from others either.
+  - A hangout's chat leaves this list when it closes, 24 hours after the hangout starts.
+- Odd cases:
+  - (Proposed) Nothing yet: "No messages yet", and a way to Friends.
+
+### 7.47 Chat with a friend
+
+`FriendChat` · new
+
+- What changed: New on 29 December 2026.
+- When: You opened a chat with a friend.
+- On it:
+  - Their name, and the café they are at if they let friends see it
+  - Messages, photos, answers to a message, reactions
+  - Sent, delivered and read
+  - A field, a photo button and Send
+- Taps:
+  - Their name: 7.12 Person page
+  - The photo button: Your gallery or the camera
+  - Hold a message: Reply, react, copy, or Report. Your own: Delete
+  - More: Mute, Delete chat, Block, Report
+- Rules:
+  - One to one, between friends only. Removing a friend closes the chat.
+  - Words are filtered automatically. A reported photo is hidden until the team has looked.
+  - The team can read a chat only after someone reports it, and only that chat.
+  - Never call it end-to-end encrypted.
+  - Your own messages sit on the right. No accent colour is used.
+- Odd cases:
+  - No internet: a message waits with "Not sent. Tap to try again".
+  - You blocked each other: the chat is gone for both.
 
 ### 7.10 Help
 
 `HelpPage` · changed · old number New
 
 - What changed: Changed 24 December 2026: the answers are about Google and Apple. No phone number and no code.
-- When: You tapped Help in Profile.
+- When: You tapped Help in Settings.
 - On it:
   - Four common questions, one open at a time
   - A way to message the Commotion team
 - Taps:
-  - A question: opens, and closes the one before
+  - A question: Opens, and closes the one before
   - Message the Commotion team: WhatsApp
-  - Back: 7.3 Profile and settings
+  - Back: 7.3 Settings
 - Rules:
   - Works signed out too.
   - The team never asks for a password.
@@ -1001,64 +1498,68 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - Sign out and Stay
 - Taps:
   - Sign out: 5.1 Map: nearest café in focus
-  - Stay signed in: 7.3 Profile and settings
+  - Stay signed in: 7.3 Settings
 - Rules:
   - Nothing is deleted. The code on this phone stops working.
 - Odd cases:
-  - Punches a barista adds while you are signed out still land on your card.
+  - Your cards and rewards are kept. They are back as soon as you sign in again.
 
 ### 7.12 Person page
 
-`PersonPage` · proposed
+`PersonPage` · changed
 
-- When: (Proposed) You tap a person in a hangout: the starter, someone going, a request, or a name in the chat.
+- What changed: Changed 29 December 2026: no XP and no rank. Friends can open it too.
+- When: (Proposed) You tap a person in a hangout, or a friend: the starter, someone going, a request, a name in a chat, or your friends list.
 - On it:
-  - Main photo, about 4 wide to 5 tall, with the full name over its lower part on a flat dark band
-  - The tick straight after the name, when a barista has scanned this person
-  - Home neighbourhood with a small pin
-  - A prompt and the answer, in their own words
-  - The shared line, only when you are both in a community and both show your name there
-  - Communities they show, each with its mark
-  - XP this season and season rank on the right of the name band, under the photo and below the neighbourhood: two chips with cyan text
-  - Three facts: on Commotion since, café visits, hangouts
-  - (Proposed) Up to five more photos, with up to two more prompts between them
+  - Back and the menu in the top bar
+  - The profile picture as a big polaroid: a white frame with square corners, a little tilted, and a coffee cup on its corner
+  - The full name, with the tick straight after it when a barista has scanned this person
+  - Area, city and the month they joined, with a small pin
+  - Up to three prompts with their answers: the first under the name, the second under Coffee, the third under Activities
+  - Coffee: visits and cafés, beside a pile of up to three photos
+  - Activities: events and hangouts, beside a pile of up to three photos
+  - Communities they show, each with its mark and how many of its events they went to
 - Taps:
   - Back: Where you came from
   - Menu: 7.17 Person page: menu
   - The tick: 7.16 Person page: the tick, tapped
+  - A pile: 7.34 Person page: a photo, opened
+  - Swipe a pile left or right: The photo in front goes to the back and the next one comes forward
   - A community: 12.3 Community page
 - Rules:
   - Everyone signed in has a page. It starts with the name and initials.
   - The full name shows here and nowhere else. Rows and the chat keep first names.
   - Never on the page: age, phone number, punch cards or rewards.
-  - XP and rank are this season's, for the person's city, the same figures as on 11.1. The owner asked for them on 20 December 2026.
-  - A person who turned on "Hide me from the leaderboard" in 7.3 shows no XP and no rank here. The two chips are left out.
-  - XP is still status only. Nothing on the page can be bought.
+  - The profile picture is the one checked by video. It is not one of the six photos.
+  - Up to six photos: three in Coffee and three in Activities. The person picks the pile for each photo.
+  - Other people see real photos only. One photo shows as a single polaroid. With none, the numbers stand side by side.
+  - Visits counts scans, check-ins and events, at most one for each café and day. Cafés counts the different ones.
+  - (Proposed) Under cafés: how many were new this month. With none, the line is left out.
+  - (Proposed) Events counts the ones this person was scanned in at and the ones they hosted. Hangouts counts the ones they were going to when they started.
+  - "Hosted" says how many of them this person ran. With none, the line is left out.
+  - (Proposed) No café names, dates or times in the numbers: they would tell a stranger where somebody will be.
+  - "You are in it too" shows under a community only when you are both in it and both show your name there.
+  - XP and rank are not on the page at launch, and nothing takes their place.
   - No follow, like, message or rating, and no count of friends, followers or views.
   - (Proposed) No line for where a person studies or works.
-  - (Proposed) A person can be tapped only in hangouts for now. Leaderboard rows and review names stay as they are.
-  - Café visits counts barista scans at partner cafés and events.
-  - (Proposed) Hangouts counts the hangouts this person was going to when they started.
+  - (Proposed) A person can be tapped in hangouts and among friends. Names in reviews stay plain text. Leaderboard rows and review names stay as they are.
   - It is a way to judge a meeting. It is not a feed and not a dating profile.
-  - The band is flat, with no gradient, so the name always passes 4.5 to 1.
-  - The XP and rank chips follow the sheet: 10 px corners, cyan text for XP, on surface-inner. They cannot be tapped.
 - Odd cases:
-  - A name longer than two lines on the band: the band grows upward over the photo. The name is never cut.
-  - No neighbourhood set: the pin line is left out.
-  - A reported main photo is removed: the next photo takes its place.
+  - A long name wraps to two lines. It is never cut.
+  - No area set: the line starts with the city.
+  - The team removes the profile picture: the initials stand in the frame, as on 7.14.
   - You hid this person, or they hid you: the page does not open.
-  - No XP yet this season: "0 XP" and "Not ranked yet".
 - Open question for the owner: three choices here are mine. A person can be tapped only in hangouts, there is no line for study or work, and Hangouts counts the ones they were going to. OK?
 
 ### 7.13 Person page: little added
 
-`PersonPageSparse` · proposed
+`PersonPageSparse` · changed
 
-- When: The person has added one photo and nothing else.
+- What changed: Changed 29 December 2026: no XP and no rank.
+- When: The person has a profile picture and nothing else.
 - On it:
-  - One photo with the name and neighbourhood
-  - XP and rank on the card
-  - The three facts
+  - The profile picture, the name and the area
+  - The numbers for Coffee and Activities, side by side, with no piles
   - No tick, no prompt and no communities
 - Taps:
   - Back: Where you came from
@@ -1069,28 +1570,29 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 ### 7.14 Person page: no photo
 
-`PersonPageNoPhoto` · proposed
+`PersonPageNoPhoto` · changed
 
-- When: The person has no photo yet.
+- What changed: Changed 29 December 2026: no XP and no rank.
+- When: The person has no profile picture, for example because the team removed it.
 - On it:
-  - The initials in Lora on a surface card, in the same shape as a photo
+  - The initials in Lora in the big polaroid, on black
   - Everything else as on 7.12
 - Taps:
   - Back: Where you came from
   - Menu: 7.17 Person page: menu
   - The tick: 7.16 Person page: the tick, tapped
 - Rules:
-  - Initials stand in for the main photo, as they do for a community without a mark.
-  - A person can still have prompts and the tick without a photo.
+  - Initials stand in for the profile picture, as they do for a community without a mark.
+  - A person can still have prompts, photos and the tick.
 
 ### 7.15 Person page: from Requests
 
-`PersonPageRequest` · proposed
+`PersonPageRequest` · changed
 
+- What changed: Changed 29 December 2026: no XP, no rank and no note with the request.
 - When: You started a hangout and tap a person on 21.11 or 21.12.
 - On it:
   - The page as on 7.12
-  - Their note, if they wrote one
   - Accept and Decline at the bottom
 - Taps:
   - Accept: 21.11 Requests. The person is going, gets a push with the place and joins the chat.
@@ -1107,16 +1609,18 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 ### 7.16 Person page: the tick, tapped
 
-`PersonPageTick` · proposed
+`PersonPageTick` · changed
 
+- What changed: Changed 29 December 2026: the line says "at a café".
 - When: You tap the tick beside a name.
 - On it:
-  - One line under the name: "A barista has scanned Bilal at a partner café"
+  - One line under the name: "A barista has scanned Bilal at a café"
+  - One photo in Coffee is a single polaroid. Two in Activities are a pile of two
 - Taps:
   - The tick again, or anywhere else: The line goes
 - Rules:
   - The tick is white, in the 1.5 px outline style. It is not a new colour.
-  - A person gets it after one barista scan at a partner café or at an event.
+  - A person gets it after one barista scan, or when a host scanned their ticket or marked them by hand.
   - It cannot be bought or asked for.
   - Spoken label: "Scanned at a café".
   - Staff get the tick like anyone else, from a scan at a café that is not their own.
@@ -1125,7 +1629,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 ### 7.17 Person page: menu
 
-`PersonMenu` · proposed
+`PersonMenu` · new
 
 - When: You tap the menu at the top right of a person page.
 - On it:
@@ -1143,26 +1647,51 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 - Odd cases:
   - You are in a hangout together: you both stay in it, and the chat hides their messages from you.
 
+### 7.34 Person page: a photo, opened
+
+`PersonPhoto` · new
+
+- When: You tap a pile on 7.12, or on your own page, 7.22.
+- On it:
+  - The photo in front, large and straight, with the others showing behind it
+  - Which photo it is, such as "1 of 3"
+  - Report, on another person's page
+  - Close
+- Taps:
+  - Swipe left or right: The photo goes to the back and the next one comes forward
+  - Swipe down, a tap outside, or Close: Back to the page. The photo goes back into its pile
+  - Report: 7.20 Report a person or a photo, with this photo picked
+- Rules:
+  - The small piles on the page are swiped in the same way, without opening them.
+  - On your own page there is no Report. A black frame that comes to the front goes to 7.26 Add a photo.
+  - The profile picture does not open.
+  - With a keyboard or a screen reader: Enter opens, the arrow keys move on, Escape closes, and the pile is selected again.
+  - The movements are on 19.1, under Photo piles.
+- Odd cases:
+  - One photo in the pile: a swipe springs back.
+  - (Proposed) The photo has not loaded: the frame stays grey.
+
 ### 7.18 Person page: private
 
-`PersonPagePrivate` · proposed
+`PersonPagePrivate` · changed
 
+- What changed: Changed 26 December 2026: drawn again as polaroids.
 - When: (Proposed) The person set their page to "Only people in your hangouts" and you are not one of them.
 - On it:
-  - Name and initials
+  - The name, and the initials in the big polaroid
   - One line: "This page is private"
 - Taps:
   - Back: Where you came from
 - Rules:
   - "People in your hangouts" means people going to the same hangout, people who asked to join yours, and the starter of one you asked to join.
-  - No photo, prompt, community or fact shows, and no XP or rank.
+  - No photo, prompt, community or fact shows.
   - There is no menu here: there is nothing on the page to report.
 - Odd cases:
   - You ask to join their hangout: the page opens from then on.
 
 ### 7.19 Person page: left Commotion
 
-`PersonPageLeft` · proposed
+`PersonPageLeft` · new
 
 - When: You tap a person who has deleted their account, for example in an old chat.
 - On it:
@@ -1175,12 +1704,13 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 ### 7.20 Report a person or a photo
 
-`PersonReport` · proposed
+`PersonReport` · changed
 
-- When: You tap Report in the menu of a person page.
+- What changed: Changed 26 December 2026: the photos are picked by pile.
+- When: You tap Report in the menu of a person page, or under an opened photo on 7.34.
 - On it:
   - What you are reporting: this person, or a photo
-  - For a photo: which one
+  - For a photo: which one. The profile picture, one in Coffee or one in Activities
   - Five reasons
   - An optional note for the Commotion team
   - Send report
@@ -1188,18 +1718,19 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - Send report: 7.21 Report sent
   - Close: 7.12 Person page
 - Rules:
+  - (Proposed) From an opened photo, that photo is already picked.
   - Works the same as 8.12 and 21.19. Only the Commotion team removes things.
   - Any photo can be reported.
   - When the team removes a photo, the person gets a push with the reason: 7.9.
   - The person reported is never told who reported them.
   - (Proposed) A report that says someone feels unsafe goes to the top of the team's list.
 - Odd cases:
-  - This person is picked: the row of photos is hidden.
+  - This person is picked: the photos are hidden.
   - No internet: "Could not send. Try again".
 
 ### 7.21 Report sent
 
-`PersonReportSent` · proposed
+`PersonReportSent` · new
 
 - When: You sent a report from 7.20.
 - On it:
@@ -1213,54 +1744,73 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - The same as 8.13 and 21.20.
   - The team answers a report within 3 days.
 
-### 7.22 Your page, as others see it
+### 7.22 Your page
 
-`ProfilePage` · proposed
+`ProfilePage` · changed
 
-- When: You tap "Your page" on 7.3 Profile and settings.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You tapped your picture or initials, at the top left of Home.
 - On it:
-  - Done and Edit in the top bar
-  - One quiet line: the shared line depends on who is looking
-  - Your page exactly as on 7.12
+  - Back, Edit and the gear for Settings in the top bar
+  - Friends, near the top, marked "Only you"
+  - Everything on 7.12, as other people see it
+  - Up to three frames in each pile. A missing photo is a black frame with "Add a photo"
+  - Nearest reward, marked "Only you"
 - Taps:
-  - Done: 7.3 Profile and settings
+  - Friends: 7.42 Friends
   - Edit: 7.23 Edit your page
+  - The gear: 7.3 Settings
+  - A pile: 7.34 Person page: a photo, opened, without Report
+  - Swipe a pile left or right: The photo in front goes to the back and the next one comes forward
+  - A black frame in front: 7.26 Add a photo
   - A community: 12.3 Community page
+  - Nearest reward: 10.3 One punch card
 - Rules:
+  - Your page comes first. The options are one tap further, in 7.3.
+  - Friends, black frames and Nearest reward show only to you.
+  - Nearest reward is the punch card with the fewest punches left. Rewards that are ready show on Home and in the wallet, not here.
   - There is no menu here: you cannot report or hide yourself.
-  - The shared line is not drawn on your own page, because it changes with the person looking.
-  - "Hide me from the leaderboard" in 7.3 does not hide this page. It takes XP and rank off it.
+  - "You are in it too" is not drawn on your own page, because it changes with the person looking.
+  - Text on this page has its own sizes: name 46/50, numbers 48/54, answers 24/32, all in Lora.
+  - Photo frames have square corners and a white edge. The cup, the frames and the tilt are only here and on 7.12 to 7.18.
 - Odd cases:
   - Nothing added yet: 7.27.
+  - No punch card yet: Nearest reward is left out.
+  - No scan yet: no tick.
 
 ### 7.23 Edit your page
 
-`ProfilePageEdit` · proposed
+`ProfilePageEdit` · changed
 
+- What changed: Changed 26 December 2026: the profile picture stands apart, and the photos are in two piles.
 - When: You tap Edit on 7.22.
 - On it:
-  - Photos: add, remove, and drag to reorder. The first is marked as the main photo
+  - Your profile picture, with Change
+  - Photos: three places in Coffee and three in Activities. Add, remove and drag
   - Prompts: add, change, remove
-  - Home neighbourhood, with a link to where it is set
+  - Home area, with a link to where it is set
   - Communities, each with a link to its settings
   - (Proposed) Who can see your page
 - Taps:
+  - Change: The check by video. It is not drawn on this sheet yet
   - Add: 7.26 Add a photo
   - The cross on a photo: Removes it at once, with Undo for 5 seconds
   - A prompt: 7.25 Write your answer
   - Add a prompt: 7.24 Pick a prompt
-  - Home neighbourhood: 7.3 Profile and settings
+  - Home neighbourhood: 7.3 Settings
   - A community: 12.9 Your settings for one community
   - Back: 7.22 Your page. Changes are already saved.
 - Rules:
-  - Up to 6 photos. The first is the main photo.
+  - Up to 6 photos: three in Coffee and three in Activities. The first is on top of its pile.
+  - Hold a photo and drag it to change the order, or to move it to the other pile when that has room.
+  - A new profile picture needs a new short video. Until it is approved, the old one stays.
   - (Proposed) Up to three prompts.
   - The neighbourhood is the one already kept in 7.3. It is never an address.
   - Showing your name in a community is decided in 12.9, not here.
   - (Proposed) Who can see your page: everyone on Commotion, or only people in your hangouts. Everyone is the default.
   - Each change saves by itself. There is no Save button.
 - Odd cases:
-  - Six photos: the Add tile goes.
+  - Three photos in a pile: that pile has no Add place.
   - Three prompts: "Add a prompt" goes.
   - No community shows your name: the list says "No community shows your name yet".
   - No internet: changes wait and a line says "Not saved yet".
@@ -1268,7 +1818,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 ### 7.24 Pick a prompt
 
-`ProfilePrompt` · proposed
+`ProfilePrompt` · new
 
 - When: You tap "Add a prompt" on 7.23.
 - On it:
@@ -1285,7 +1835,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 ### 7.25 Write your answer
 
-`ProfileAnswer` · proposed
+`ProfileAnswer` · new
 
 - When: You pick a prompt on 7.24, or tap one you already answered on 7.23.
 - On it:
@@ -1307,53 +1857,58 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 ### 7.26 Add a photo
 
-`ProfilePhoto` · proposed
+`ProfilePhoto` · changed
 
-- When: You tap Add on 7.23, or "Add a photo" on 7.27 or 7.28, and pick a photo in the phone's own picker.
+- What changed: Changed 26 December 2026: a polaroid frame, and the pile it goes in.
+- When: You tap Add on 7.23, or a black frame on your page, and pick a photo in the phone's own picker.
 - On it:
-  - The photo inside a frame of the card shape, 4 wide to 5 tall
-  - The line: "Your own photos only. The first should show your face."
+  - The photo inside the frame people will see
+  - Which pile it goes in: Coffee or Activities
+  - The line: "Your own photos only."
   - Use this photo
   - Pick another
 - Taps:
-  - Use this photo: 7.23 Edit your page, with the photo added last
+  - Use this photo: Back to where you were, with the photo last in its pile
   - Pick another: The phone's own picker
-  - Close: 7.23 Edit your page. Nothing is added.
+  - Close: Back to where you were. Nothing is added.
 - Rules:
+  - The pile you came from is already picked. A pile with three photos cannot be picked.
   - The app uses the phone's own picker, so it never asks for the whole photo library.
   - Your own photos only.
-  - (Proposed) The first photo should show your face, so people can recognise you when they meet.
   - Pinching works inside the frame only.
+  - Your profile picture is not added here. It is changed on 7.23, with a short video.
 - Odd cases:
   - The photo is too small to fill the frame: "Pick a larger photo".
   - Upload fails: the tile on 7.23 shows "Could not add. Try again".
-- Open question for the owner: the first photo should show your face. The app says so and does not check. OK?
 
 ### 7.27 Your page: nothing added yet
 
-`ProfilePageEmpty` · proposed
+`ProfilePageEmpty` · changed
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: You open your page and have added nothing to it.
 - On it:
-  - Your name and initials
-  - Three things to do: add a photo, answer a prompt, show a community
-  - XP and rank on the card
-  - The three facts
+  - Your initials in the big polaroid, on black
+  - Four things to do: add a friend, add your profile picture, answer a prompt, show a community
+  - Three black frames in each pile, with "Add a photo"
+  - Every number at 0
 - Taps:
-  - Add a photo: 7.26 Add a photo
+  - Add a friend: 7.43 Your friend code
+  - Add your profile picture: The check by video. It is not drawn on this sheet yet
+  - A black frame: 7.26 Add a photo
   - Answer a prompt: 7.24 Pick a prompt
   - Show a community: 12.9 Your settings for one community
   - Edit: 7.23 Edit your page
-  - Done: 7.3 Profile and settings
+  - The gear: 7.3 Settings
 - Rules:
-  - The three rows show only on your own page. Other people see the name, the initials, XP and rank, and the three facts.
+  - The four rows and the black frames show only on your own page. Other people see the name, the initials and the numbers.
   - Each row goes once it is done.
 - Odd cases:
-  - You are in no community: "Show a community" opens 12.1 Communities tab.
+  - You are in no community: "Show a community" opens 12.1.
 
 ### 7.28 Add a photo: asked once
 
-`ProfilePhotoNudge` · proposed
+`ProfilePhotoNudge` · new
 
 - When: (Proposed) The first time you start a hangout or ask to join one, and your page has no photo.
 - On it:
@@ -1366,15 +1921,18 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 - Rules:
   - (Proposed) It shows once per person and never again, whichever button is tapped.
   - A photo is never required to start or join a hangout.
+- Odd cases:
+  - (Proposed) Everyone in a hangout has passed the check by video, so they have a profile picture. This is then about the six photos.
 - Open question for the owner: this nudge shows once, at the first hangout with no photo. OK?
 
 ### 7.29 Person page: loading
 
-`PersonPageLoading` · proposed
+`PersonPageLoading` · changed
 
+- What changed: Changed 26 December 2026: the shapes of the new page.
 - When: A person page is opening and its content has not arrived.
 - On it:
-  - Grey blocks in the shape of the photo, a prompt and the facts
+  - Grey shapes where the polaroid, the name and the first pile will be
 - Taps:
   - Back: Where you came from
 - Rules:
@@ -1383,7 +1941,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 ### 7.30 Person page: no internet
 
-`PersonPageOffline` · proposed
+`PersonPageOffline` · new
 
 - When: You tap a person with no internet.
 - On it:
@@ -1398,203 +1956,408 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 ### 7.31 Person page at 360 px wide
 
-`PersonPageNarrow` · proposed
+`PersonPageNarrow` · changed
 
+- What changed: Changed 29 December 2026: no XP and no rank.
 - When: The phone is 360 px wide or narrower.
 - On it:
   - The gutter drops to 16 px
-  - Photos keep their shape and get a little smaller
+  - The polaroids get a little smaller. The numbers stay beside them
+  - The name is 42/50 instead of 46/50
 - Rules:
   - The name wraps to two lines before anything is cut.
 
 ### 7.32 Person page at 360 px with the largest text
 
-`PersonPageLargeText` · proposed
+`PersonPageLargeText` · changed
 
+- What changed: Changed 29 December 2026: no XP and no rank.
 - When: The phone is 360 px wide and its text size is at its largest.
 - On it:
   - Text at 200%
-  - The band grows upward over the photo to hold the name, and the photo card grows taller so the photo still shows above it
-  - The two chips drop under the neighbourhood
-  - In the facts, a value drops under its label when the two do not fit on one line
+  - The numbers go above the photos, not beside them
+  - How many events goes under the community's name
 - Rules:
   - Lines wrap, nothing is cut off. The page scrolls further.
-  - The tick grows with the name and stays straight after it.
+  - The tick grows with the name. It goes to the next line when there is no room beside it.
 
 ## 8 Café
 
-Everything about one café: the quick sheet from the map, the full page, the ranked list, search and reviews.
+Everything about one café: the quick sheet from the map, the full page, the list, search and reviews. Every café in Lahore is here, with or without a punch card.
 
 Who uses it: Customers.
 
 - A café is ranked from 5 reviews. Until then it shows New.
-- Only people with a verified visit in the last 30 days can review.
+- Only people who were there in the last 30 days can review: scanned by the barista, or checked in at a café without a punch card.
 - Rank is never paid for.
-- No stock photos. A marked box stands in until the café sends its own.
+- No stock photos. A café without photos has no photo part.
+- The sheet and the full page are one surface. The café stays in view above the sheet.
+- At the café the buttons are Show my card and Check in. Elsewhere they are Route and Plan a hangout.
+- A café without a punch card never looks lesser. It has the same drawing, light and buttons.
 
 ### 8.1 Sheet: open
 
-`CafeSheet` · build · old number 4a
+`CafeSheet` · changed · old number 4a
 
-- When: You tapped a café and it is open.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You tapped a café and you are not there. This one has a punch card.
 - On it:
-  - Open chip, rating, rank and walk time
-  - Today's hours
-  - Your card and how far the reward is
-  - Route
+  - Name and Open
+  - Who is there, if a friend lets you see it
+  - Rating, rank and reviews in one line
+  - Until when it is open
+  - Your card, and how far the reward is
+  - Route with the walk, and Plan a hangout
 - Taps:
-  - Name or swipe up: 8.6 Full café page
-  - Route in Google Maps: Google Maps, walking
+  - Name, the arrow or swipe up: 8.6 Full café page
+  - The rating: The full page, at Rating and rank
+  - Your card: 10.3 One punch card
+  - Route: Google Maps, walking
+  - Plan a hangout: 21.3 Plan a hangout, with this café filled in
   - Tap the map: 5.1 Map: nearest café in focus
 - Rules:
   - Same surface as the full page: it grows, it is not a new screen.
+  - The café stays in view above the sheet, in warm light.
+  - Route is the main button when you are more than 150 m away.
+  - A tap on the café's name or on the handle opens the full page too, at every text size, so nobody needs to swipe. Screen readers say "Open the full page".
 - Odd cases:
-  - (Proposed) No card here yet: the card part shows what the café's card gives, in pink.
+  - This café has a punch card and you hold none: the row shows empty cups and what a full card gives, in white. It turns pink with your first punch.
+  - No punch card at all: 8.16.
+  - You are there: 8.5.
 
 ### 8.2 Sheet: closing soon
 
-`CafeSheetClosingSoon` · build · old number 4b
+`CafeSheetClosingSoon` · changed · old number 4b
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: The café closes in 30 minutes or less.
 - On it:
   - Closing soon in amber
-  - How many minutes are left
+  - When it closes, and how many minutes are left
 - Taps:
-  - Route in Google Maps: Google Maps, walking
+  - As on: 8.1 Sheet: open
 - Rules:
-  - Amber is only for things running out.
+  - Amber is only for things running out or waiting on someone.
 - Odd cases:
   - (Proposed) The walk is longer than the time left: the line adds "you may not make it".
 
 ### 8.3 Sheet: closed
 
-`CafeSheetClosed` · build · old number 4c
+`CafeSheetClosed` · changed · old number 4c
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: The café is closed now.
 - On it:
   - Closed in grey, and when it opens next
   - The café dimmed, with its lights off
-  - Route, for when it opens
+  - Your card, and Plan a hangout for another day
 - Taps:
-  - Route in Google Maps: Google Maps, walking
-  - Name or swipe up: 8.6 Full café page
+  - As on: 8.1 Sheet: open
 - Rules:
   - Closed is not an error, so it is never red.
-  - You are standing at a closed café: the button is off and says "Check in opens at 7:30 am".
+  - Hours can be wrong, and events run late. Within 150 m the buttons are the ones on 8.5, closed or not.
 - Odd cases:
   - (Proposed) Closed for good: the café leaves the map. Your card stays in the wallet until its rewards run out.
 
 ### 8.4 Sheet: new café
 
-`CafeSheetNew` · build · old number 4d
+`CafeSheetNew` · changed · old number 4d
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: The café has fewer than 5 reviews.
 - On it:
-  - New, in place of a score
-  - Not ranked yet
+  - New, and "not ranked yet", in place of a score
+  - Everything else as on any café
 - Taps:
-  - Route in Google Maps: Google Maps, walking
+  - Ask for a punch card here: 8.15 Full café page: you asked for a card
+  - The rest as on: 8.1 Sheet: open
 - Rules:
   - Never show an average from fewer than 5 reviews.
+  - New has nothing to do with the punch card. This café happens to have none.
 
 ### 8.5 Sheet: you are here
 
-`CafeSheetHere` · build · old number 4f
+`CafeSheetHere` · changed · old number 4f
 
-- When: You are within 150 m and the café is open.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You are within 150 m of the café.
 - On it:
-  - You are at Grove Coffee
-  - Check in is the main button
+  - The same as 8.1
+  - Show my card and Check in, in place of Route and Plan a hangout
 - Taps:
-  - Check in at Grove: 9.1 Your code
+  - Show my card: 9.1 Show my card, for the barista
+  - Check in: 9.5 You just checked in, so friends can see you
 - Rules:
-  - This is the only time Check in is the main button.
+  - Check in tells your friends you are here. Show my card is the code for the barista. The two never mean the same thing.
+  - One does not need the other. You can get punches without checking in.
+  - Checked in, the second button is Start a hangout. While your own hangout is on it is Open your hangout.
+  - Show my card is the main button here.
 - Odd cases:
-  - (Proposed) Location is off: Check in is in the wallet instead, on every card.
+  - No punch card at this café: 8.17.
+  - Location is off: Route and Plan a hangout, with one line to turn location on.
+
+### 8.16 Sheet: no punch card
+
+`CafeSheetNoCard` · new
+
+- What changed: New on 29 December 2026.
+- When: You tapped a café without a punch card and you are not there.
+- On it:
+  - The same sheet
+  - "No punch card here yet" and Ask for a punch card here, in white
+- Taps:
+  - Ask for a punch card here: 8.15 Full café page: you asked for a card
+  - Route: Google Maps, walking
+  - Plan a hangout: 21.3 Plan a hangout
+  - Swipe up: 8.14 Full café page: no punch card
+
+### 8.17 Sheet: you are here, no punch card
+
+`CafeSheetHereNoCard` · new
+
+- What changed: New on 29 December 2026.
+- When: You are at a café without a punch card.
+- On it:
+  - Check in, the main button
+  - Plan a hangout
+- Taps:
+  - Check in: 9.5 You just checked in
+  - Swipe up: 8.23 Full café page: you are here, no punch card
+- Rules:
+  - After you check in, Plan a hangout becomes Start a hangout, which starts now: 9.7.
 
 ### 8.6 Full café page
 
-`CafePage` · build · old number 4e
+`CafePage` · changed · old number 4e
 
-- When: You swiped the sheet up, or tapped a café in a list.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You swiped the sheet up, or tapped a café in a list. This one has a punch card and you are not there.
 - On it:
-  - Name, rank and Open
-  - Address, hours and phone
+  - The café on its street, in warm light, with friends who are there
+  - Rating, rank and how many people came in the last 30 days
+  - In its own words, the address, hours today and a button to call
   - Photos from the café
-  - Its punch card and yours
-  - Rating, with coffee, atmosphere and service
+  - Your punch card, in full
+  - Rating and rank, with coffee, atmosphere and service
   - Two reviews, with the café's reply
+  - Opening hours, at the end
 - Taps:
-  - Open my card: 10.3 One punch card
+  - The rating at the top: Scrolls to Rating and rank
+  - The punch card: 10.3 One punch card
   - See all 128 reviews: 8.10 All reviews
-  - Call Grove: the phone's dialler
+  - Call Grove: The phone's dialler
+  - Route: Google Maps, walking
+  - Plan a hangout: 21.3 Plan a hangout
   - Back: 8.1 Sheet: open
 - Rules:
+  - Route and Plan a hangout stay at the bottom while the page scrolls.
   - Photos carry "Supplied by Grove".
+  - Hours are in one line at the top and in full at the end.
+  - The number of people in the last 30 days shows only from 10. Here it counts scans, and at a café without a punch card check-ins.
+  - Rank is never paid for.
 - Odd cases:
-  - (Proposed) No photos: the part is left out.
-  - New café: rating shows New and the review part invites the first review.
+  - No photos: the part is left out. Nothing takes its place.
+  - A new café: the rating shows New, and the review part invites the first review.
+  - You are there: 8.22.
 
-### 8.7 Ranked list
+### 8.22 Full café page: you are here
+
+`CafePageHere` · new
+
+- What changed: New on 29 December 2026.
+- When: The same page, within 150 m of the café.
+- On it:
+  - "You're here" in place of the walk
+  - Show my card and Check in at the bottom
+- Taps:
+  - Show my card: 9.1 Show my card
+  - Check in: 9.5 You just checked in
+- Rules:
+  - Only the line with the address and the two buttons change.
+- Odd cases:
+  - You are already checked in: Start a hangout takes the place of Check in, as on 9.9.
+
+### 8.14 Full café page: no punch card
+
+`CafePageNoCard` · new
+
+- What changed: New on 29 December 2026.
+- When: You opened the page of a café that has no punch card.
+- On it:
+  - Everything on 8.6 the café has
+  - "No punch card here yet" and Ask for a punch card here, where the card would be
+  - Not confirmed, beside the hours
+  - Is this your café?, at the end
+- Taps:
+  - Ask for a punch card here: 8.15 Full café page: you asked for a card
+  - Is this your café?: A WhatsApp message to the Commotion team
+  - Route: Google Maps, walking
+  - Plan a hangout: 21.3 Plan a hangout
+- Rules:
+  - Every café in Lahore is in the app, with or without a punch card. One without never looks lesser: same drawing, same light, same buttons.
+  - Not confirmed means the café has not told us its hours. It goes once it does.
+  - Reviews here come from people who checked in, because there is no scan. They say "Checked in" in place of "Verified visit".
+  - Without photos the part is left out, and so is a café's own text.
+- Odd cases:
+  - The team's WhatsApp number is not there yet: "Is this your café?" is hidden, like the button on 7.10.
+
+### 8.15 Full café page: you asked for a card
+
+`CafePageAsked` · new
+
+- What changed: New on 29 December 2026.
+- When: Right after you tap Ask for a punch card here.
+- On it:
+  - One line of thanks in the same place
+- Rules:
+  - One request for each person and café. The line stays.
+  - The team sees how many people asked.
+  - If the café joins, you get a push: "Juniper now has a punch card". It is on 7.9.
+
+### 8.23 Full café page: you are here, no punch card
+
+`CafePageHereNoCard` · new
+
+- What changed: New on 29 December 2026.
+- When: You are at a café that has no punch card.
+- On it:
+  - Check in and Plan a hangout at the bottom
+- Taps:
+  - Check in: 9.5 You just checked in
+  - Plan a hangout: 21.3 Plan a hangout
+- Rules:
+  - No Show my card, because nobody here can scan it. Check in is the main button.
+
+### 8.7 Café list, nearest first
 
 `ExploreList` · changed · old number 5a
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
-- When: You switched the map to List.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You tapped the list button on the map.
 - On it:
-  - Cafés by rank in your neighbourhood
-  - Score, walk time, hours and your card
-  - The same filters as the map
+  - Every café, nearest first
+  - Score and rank, walk and hours
+  - Search, and the same filters as the map
+  - A switch between Nearest first and Top rated
 - Taps:
-  - Map: 5.1 Map: nearest café in focus
+  - Nearest first: 8.21 Café list, top rated
   - A café: 8.6 Full café page
-  - Search: 8.8 Search results
-  - Change: pick another neighbourhood
+  - The search field: 8.18 Search: ready to type
+  - The map button: 5.1 Map: nearest café in focus
 - Rules:
-  - Rank order, not distance. The map is for distance.
+  - Nearest first since 29 December 2026, as on the map. It was in rank order.
+  - Rows, not boxes.
+  - A café outside your area says where it is: Cantt.
+  - "#2" is its rank in its own area.
 - Odd cases:
-  - (Proposed) Fewer than 5 ranked cafés: the list goes on with New cafés under a line.
+  - (Proposed) Location is off: Top rated is on, and there are no walk times.
+  - A new café shows New in place of the score.
+
+### 8.21 Café list, top rated
+
+`ExploreListTop` · new
+
+- What changed: New on 29 December 2026.
+- When: You switched the list to Top rated.
+- On it:
+  - The rank in front of each café, from 1
+- Taps:
+  - Top rated: 8.7 Café list, nearest first
+  - A café: 8.6 Full café page
+- Rules:
+  - Ranks are for one area, the one in the line at the top.
+  - Rank is never paid for.
+- Odd cases:
+  - Cafés with fewer than 5 reviews come after the last rank, as New.
+
+### 8.18 Search: ready to type
+
+`SearchReady` · new
+
+- What changed: New on 29 December 2026.
+- When: You tapped search on the map or in the list.
+- On it:
+  - The field with the keyboard up
+  - The list, nearest first, until you type
+- Taps:
+  - Cancel: 8.7 Café list, nearest first
+  - A café: 8.6 Full café page
 
 ### 8.8 Search results
 
-`SearchResults` · build · old number 5b
+`SearchResults` · changed · old number 5b
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: You typed in the search field.
 - On it:
-  - Neighbourhoods first, then cafés
+  - Areas first, then cafés
   - The letters you typed in bold
 - Taps:
+  - An area: 8.7 Café list, nearest first, for that area
   - A café: 8.6 Full café page
-  - A neighbourhood: 8.7 Ranked list
-  - Cancel: 8.7 Ranked list
+  - Cancel: 8.7 Café list, nearest first
 - Rules:
+  - The word is area, not neighbourhood.
   - (Proposed) Searches from the second letter, and forgives small spelling slips.
 - Odd cases:
-  - (Proposed) No internet: "Search needs the internet", with the last list still under it.
+  - No internet: 8.20.
 
 ### 8.9 Search: nothing found
 
-`SearchEmpty` · build · old number 5c
+`SearchEmpty` · changed · old number 5c
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: Nothing matches.
 - On it:
   - What you typed
-  - Two things to try
-  - Why a café may be missing
+  - "Can't find your café? Tell us", with its name filled in and a field for the area, which you can leave empty
+  - Send
 - Taps:
-  - Clear search: 8.7 Ranked list
+  - Send: 8.19 Search: a missing café sent
+  - Clear the search: 8.18 Search: ready to type
 - Rules:
-  - Say what to do next, not only that it failed.
+  - Every café in Lahore should be in the app, so a missing one is something we want to hear about.
+  - (Proposed) The person needs no account to look, but signs in to send.
+
+### 8.19 Search: a missing café sent
+
+`SearchSent` · new
+
+- What changed: New on 29 December 2026.
+- When: Right after you tap Send.
+- On it:
+  - One line of thanks, with the café's name
+  - Back to the map
+- Taps:
+  - Back to the map: 5.1 Map: nearest café in focus
+- Rules:
+  - The team checks it and adds the café. Nothing shows on the map before that.
+
+### 8.20 Search: no internet
+
+`SearchOffline` · new
+
+- What changed: New on 29 December 2026.
+- When: You search without internet.
+- On it:
+  - "No connection. Search needs the internet."
+  - The last list, marked as saved
+- Taps:
+  - A café: 8.6 Full café page, from the saved copy
+- Rules:
+  - Only cafés you have opened or that were in the last list.
+  - The field stays, so you can go on once you are back.
 
 ### 8.10 All reviews
 
-`Reviews` · build · old number 6a
+`Reviews` · changed · old number 6a
 
+- What changed: Changed 29 December 2026: a check in counts at a café without a punch card.
 - When: You tapped See all reviews.
 - On it:
   - Score, count and how the stars spread
   - Sort: most recent, highest, lowest, with replies
-  - Each review with its verified visit date
+  - Each review with its date, and "Verified visit" or "Checked in"
   - The café's reply under it
   - Report, under each one
 - Taps:
@@ -1605,13 +2368,14 @@ Who uses it: Customers.
   - One review per person per café. Writing again edits it.
   - Your own review comes first.
 - Odd cases:
-  - (Proposed) No visit in the last 30 days: the button is locked and says "Check in to review".
+  - (Proposed) No visit in the last 30 days: the button is locked. It says "Get a punch here first", or, at a café without a punch card, "Check in to review".
 
 ### 8.11 Write a review
 
-`WriteReview` · build · old number 6b
+`WriteReview` · changed · old number 6b
 
-- When: You have a verified visit in the last 30 days.
+- What changed: Changed 29 December 2026: a check in counts at a café without a punch card.
+- When: You were at this café in the last 30 days: scanned by the barista, or checked in if the café has no punch card. A scan by a host at an event is not enough.
 - On it:
   - Overall stars, then coffee, atmosphere and service
   - Up to 3 tags
@@ -1619,7 +2383,7 @@ Who uses it: Customers.
   - Who can see it
 - Taps:
   - Post review: 8.10 All reviews
-  - Close: Reviews, after asking if you typed something
+  - Close: 8.10 All reviews, after asking if you typed something
 - Rules:
   - Only overall stars are required.
   - Staff cannot review their own café.
@@ -1656,98 +2420,288 @@ Who uses it: Customers.
   - That you no longer see it
   - Hide everything from this person
 - Taps:
-  - Back to reviews: Reviews, without that review
-  - Hide everything from Hira Javed: hides their reviews and their name for you
+  - Back to reviews: 8.10 All reviews, without that review
+  - Hide everything from Hira Javed: Hides their reviews and their name for you
 - Rules:
   - Hiding is only for you. The review stays for others until the team decides.
   - The score does not change when you hide a review.
   - You can hide one person's reviews and name for good, only for yourself.
 - Odd cases:
-  - (Proposed) After 12.11 Report a community or event it says "We have hidden Margin Notes from you", and the second button is gone.
-  - (Proposed) Changed your mind: message the team from 7.10 Help.
+  - (Proposed) After 12.11 it says "We have hidden Margin Notes from you", and the second button is gone.
+  - (Proposed) Changed your mind: message the team from 7.10.
 
-## 9 Check in
+### 8.26 Sheet at 360 px wide
 
-The moment at the counter. You show a code, the barista scans it, punches and XP land.
+`CafeSheetNarrow` · new
 
-Who uses it: Customers, with a barista on the other side (page 16).
+- What changed: New on 29 December 2026.
+- When: The phone is 360 px wide or narrower.
+- On it:
+  - The gutter drops to 16 px
+  - The café still stands clear above the sheet
+
+### 8.27 Sheet at 360 px with the largest text
+
+`CafeSheetLargeText` · new
+
+- What changed: New on 29 December 2026.
+- When: The phone is 360 px wide and its text size is at its largest.
+- On it:
+  - Name, rating, your card and one button
+  - The café, still in view above the sheet
+- Taps:
+  - Swipe up: The full page, with everything the sheet leaves out
+- Rules:
+  - The sheet keeps to what fits without hiding the café. Hours, friends and the second button are one swipe away.
+  - A tap on the café's name or on the handle opens the full page too, at every text size, so nobody needs to swipe. Screen readers say "Open the full page".
+
+### 8.24 Full café page at 360 px wide
+
+`CafePageNarrow` · new
+
+- What changed: New on 29 December 2026.
+- When: The phone is 360 px wide or narrower.
+- On it:
+  - The gutter drops to 16 px
+  - Nothing else changes
+- Rules:
+  - Lines wrap to two before anything is cut.
+
+### 8.25 Full café page at 360 px with the largest text
+
+`CafePageLargeText` · new
+
+- What changed: New on 29 December 2026.
+- When: The phone is 360 px wide and its text size is at its largest.
+- On it:
+  - The two buttons stand under each other
+  - The parts of a line that do not fit go to the next one
+- Rules:
+  - Nothing is cut off. The page scrolls further.
+  - Tab labels stay at 12 px.
+
+## 9 Show my card and check in
+
+Two things you do at a café. Show my card is for the barista, who scans it and adds your punches. Check in is for your friends, who then see that you are there. One does not need the other.
+
+Who uses it: Customers. The barista's side of the scan is on page 16.
 
 - Staff scan the customer. Customers never scan the café.
 - The code changes every 30 seconds, works once and works with no internet.
-- One drink is one punch. A punch and XP come from the same visit but are never mixed.
+- One drink is one punch. A check-in is never a punch.
+- Check in works within 150 m of any café. It asks every time, and nobody sees you before you say yes.
+- Friends see you for 2 hours, or until you tap I've left. Nobody else ever sees it.
 
-### 9.1 Your code
+### 9.1 Show my card
 
-`CheckInPass` · build · old number 7a
+`CheckInPass` · changed · old number 7a
 
-- When: You tapped Check in.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You tapped Show my card.
 - On it:
-  - The code
-  - Time left on it, in pink
-  - Your name, so the barista can greet you
-  - What a drink adds
+  - Show this to the barista
+  - The code in a pink frame, with your card's café
+  - Time left on it
+  - How far the reward is
 - Taps:
-  - The barista scans it: 9.3 Punches added
-  - Done or Close: back to where you were
+  - The barista scans it: 9.3 Punch added
+  - Close: Back to where you were
 - Rules:
-  - Brightness goes up while it shows.
+  - This was called "Your code" and opened from Check in. Check in now means that friends can see you: 9.5.
+  - The screen turns bright while it shows, and it closes itself when the scan lands.
+  - The code is new every 30 seconds, and each works once.
   - The timer still runs when the phone asks for less motion.
 - Odd cases:
-  - You pay for friends: the barista sets the number of drinks, up to 20.
-  - (Proposed) The phone's clock is wrong: the barista sees 16.5 A code that cannot be used, code out of date, and the line says to check the time setting.
-- For the builder: The button says Done because the screen closes itself when the scan lands. It is there for when it does not.
+  - You pay for friends: the barista sets the number of drinks, up to 20. You can share the punches later: 10.8.
+  - (Proposed) The phone's clock is wrong: the barista sees 16.5, code out of date, and the line says to check the time setting.
+  - No internet: 18.5.
+- For the builder: the screen closes itself when the scan lands. Close is there for when it does not.
 
-### 9.2 Code ran out
+### 9.2 Show my card: the code ran out
 
-`CheckInExpired` · build · old number 7c
+`CheckInExpired` · changed · old number 7c
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: You came back to the app, or unlocked the phone, after the code had run out.
 - On it:
-  - The code dimmed
+  - The frame, with the code dimmed
   - Show a new code
 - Taps:
-  - Show a new code: 9.1 Your code
+  - Show a new code: 9.1 Show my card
 - Rules:
   - Nothing was added. The screen says so.
+  - The dimmed code cannot be scanned.
 - Odd cases:
   - While the screen stays open the code renews by itself, so this shows only after a break.
 
-### 9.3 Punches added
+### 9.3 Punch added
 
-`CheckInSuccess` · build · old number 7b
+`CheckInSuccess` · changed · old number 7b
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: The barista confirmed.
 - On it:
   - How many punches and where
-  - Who confirmed and when
-  - The card filling up, cup by cup
-  - XP counting up, in cyan
+  - Who added them and when
+  - The café and its card, filling cup by cup
+  - Share it with a friend
 - Taps:
-  - See my reward: 10.4 Reward ready
-  - Done: 7.1 Home
+  - Share it with a friend: 10.8 Share punches
+  - Done: Where you came from
 - Rules:
-  - Cups land 80 ms apart. XP counts for 400 ms. No confetti.
+  - Cups land 80 ms apart. No confetti.
+  - Every drink is one punch.
+  - Share is there for 24 hours after the punch, here and on the card: 10.3.
 - Odd cases:
-  - More than 3 drinks in a day: punches all count, XP stops at 3, and the line says so.
-  - The card filled halfway: the rest starts a new card.
+  - The card is full: 9.4.
+  - The order went past the end of the card: the rest starts a new one, and the line says so.
+  - Your very first punch ever: 6.7.
+  - (Proposed) You have no friends yet: Share opens 7.43 first.
 
-### 9.4 Checked in at an event
+### 9.4 The card is full
 
-`CheckInEvent` · build · old number C5
+`CheckInEvent` · changed · old number C5
 
-- When: You were scanned at the host café during an event.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: The barista confirmed, and the last cup of the card is filled.
 - On it:
-  - The event you are checked in to
-  - Punches, doubled if the café gives that
-  - XP for the event and for drinks, shown apart
+  - The free drink you have now
+  - That you can take it now or keep it for 90 days
+  - The full card
+  - The café in its warm light, with a star
 - Taps:
-  - See my Juniper card: 10.3 One punch card
-  - Back to the event: 12.6 Event page
+  - Get my free drink: 10.5 Redeem
+  - Keep it for later: 7.38 Home: after your card is full
 - Rules:
-  - +30 XP once per event, two events a day at most.
-  - A scan with no drinks still counts as being there.
+  - The card starts again at 0 at once. The reward waits on its own.
+  - This is the one moment where the reward comes before anything else.
 - Odd cases:
-  - You are the organiser or work there: no event XP, and the line says why.
+  - (Proposed) Two rewards from one large order: "2 free drinks at Grove Coffee". Each is redeemed on its own.
+
+### 9.5 You just checked in
+
+`CheckInAsk` · new
+
+- What changed: New on 29 December 2026.
+- When: You tapped Check in, at the café.
+- On it:
+  - Your bubble at the café's door
+  - What your friends would see, and for how long
+  - Allow friends to see you're here
+  - Not now
+- Taps:
+  - Allow friends to see you're here: 9.6 Friends can see you
+  - Not now: 9.8 You tapped Not now
+- Rules:
+  - Check in only works within 150 m of the café, also when its hours say closed.
+  - It needs an account, not the check with a video.
+  - (Proposed) At most 5 cafés a day. Check-ins are deleted after 30 days.
+  - It asks every time. Nobody sees you before you say yes.
+  - Only friends see it. Never the café, other people, or a public list.
+  - It ends after 2 hours, or when you tap I've left, or when you check in somewhere else.
+  - A check-in never sends anybody a push.
+- Odd cases:
+  - (Proposed) No friends yet: the same question, with "Add a friend" under it.
+  - No internet: 9.11.
+  - A check-in is not a punch, and adds nothing to your card.
+  - Your own hangout is on somewhere else: the app asks first, because it ends too.
+
+### 9.6 Friends can see you
+
+`CheckInSeen` · new
+
+- What changed: New on 29 December 2026.
+- When: You allowed it.
+- On it:
+  - Friends can see you're here, and until when
+  - I've left
+  - Start a hangout
+  - Your bubble on the map, like the one your friends see
+- Taps:
+  - I've left: Ends it at once
+  - Start a hangout: 21.27 Start a hangout now
+- Rules:
+  - Your own bubble says You.
+  - Time is always shown as "until 4:30 pm", never as a countdown.
+
+### 9.8 You tapped Not now
+
+`CheckInHidden` · new
+
+- What changed: New on 29 December 2026.
+- When: You tapped Not now.
+- On it:
+  - You're checked in
+  - Let friends see you, as a quiet link
+  - Start a hangout
+- Taps:
+  - Let friends see you: 9.6 Friends can see you
+  - Start a hangout: 21.27 Start a hangout now, which tells friends where you are, and says so
+- Rules:
+  - Nobody sees you. There is no bubble on the map.
+  - (Proposed) The app does not ask again on this visit.
+
+### 9.9 A friend is there too
+
+`CheckInWithFriend` · new
+
+- What changed: New on 29 December 2026.
+- When: You are checked in and a friend is there too.
+- On it:
+  - You and Sana are here
+  - Both bubbles at the door
+  - Show my card and Start a hangout
+- Taps:
+  - Show my card: 9.1 Show my card
+  - Start a hangout: 21.27 Start a hangout now
+  - Sana's name: 7.12 Person page
+- Rules:
+  - (Proposed) The row names one friend and counts the others: "You, Sana and 2 others are here".
+
+### 9.7 Friends can see you, the sheet opened again
+
+`CheckInSeenSheet` · new
+
+- What changed: New on 29 December 2026.
+- When: You are checked in and open the sheet of that café again.
+- On it:
+  - You're here, until when, and I've left
+  - The rest of the sheet
+  - Start a hangout
+- Taps:
+  - I've left: Ends it at once
+  - Start a hangout: 21.27 Start a hangout now
+  - Swipe up: 8.23 Full café page: you are here, no punch card
+- Rules:
+  - Once you are checked in the button is Start a hangout, because it can start now. Everywhere else it is Plan a hangout.
+
+### 9.10 The map a little later
+
+`CheckInLater` · new
+
+- What changed: New on 29 December 2026.
+- When: You go back to the map while you are checked in.
+- On it:
+  - The café you are at, first and in focus
+  - Your bubble, and your friends' at other cafés
+  - You're here, and until when, in the box
+- Taps:
+  - The box: 9.7 Friends can see you, the sheet opened again
+  - Swipe: The next café
+- Rules:
+  - Walk times count from where you are now, so the café you are at has none.
+
+### 9.11 Check in without internet
+
+`CheckInOffline` · new
+
+- What changed: New on 29 December 2026.
+- When: You tapped Check in without internet.
+- On it:
+  - One line above the buttons
+- Rules:
+  - Nothing is kept to send later: friends would see you at a café you may have left.
+  - Show my card works without internet: 18.5.
 
 ## 10 Wallet and rewards
 
@@ -1758,224 +2712,421 @@ Who uses it: Customers.
 - Punches belong to one café brand. A chain shares one card between its locations.
 - A reward lasts 90 days, with a notice 7 days before it ends.
 - The line under a card always says how close the reward is.
-- The wallet is not a tab. It opens from the ticket in the top bar, as a page with a back arrow: 3.13.
+- The wallet is not a tab. It opens from the ticket in the top bar, which has a pink dot while a reward is ready: 3.13.
+- A full card is a reward, and the card starts again at 0 at once. The reward waits on its own until it is used or its 90 days are over.
+- The punches of an order can be shared with friends once, within 24 hours.
 
 ### 10.1 All punch cards
 
 `Wallet` · changed · old number 8a
 
-- What changed: Changed 19 Dec: opens as a page, with a back arrow, the title Wallet and no tab bar.
-- When: You tapped the ticket in the top bar of any tab.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You tapped the ticket in the top bar.
 - On it:
-  - One card per café, rewards first
-  - Cups filled and cups left
-  - A line to the leaderboard, so nobody looks for XP here
+  - The reward that comes first, drawn on its street
+  - Other rewards as rows
+  - One row per card: cups, how far, and what a full card gives
 - Taps:
+  - A reward: 10.4 Reward ready
   - A card: 10.3 One punch card
-  - A full card: 10.4 Reward ready
-  - Leaderboard: 11.1 Leaderboard: people
   - Back: The screen you came from
 - Rules:
-  - (Proposed) Order: reward ready, closest to a reward, most recent.
+  - Rewards first: the one at the café you are at, otherwise the nearest.
+  - A full card is a reward and a new card at 0, so the same café can have both.
+  - Cards after that: the one closest to a reward first.
+  - Rows, not boxes.
 - Odd cases:
-  - A reward ends within 7 days: the card gets an amber line with the date.
+  - A reward ends within 7 days: its line turns amber and shows the date.
+  - No reward: the card closest to one stands on the street.
+  - No cards yet: 10.2.
+
+### 10.6 All punch cards: one just filled
+
+`WalletReward` · new
+
+- What changed: New on 29 December 2026.
+- When: Your card at the café you are at just filled.
+- On it:
+  - That reward first, with "You're here"
+  - The Lantern reward as a row
+  - The Grove card, started again at 0
+- Taps:
+  - The reward: 10.4 Reward ready
+  - A card: 10.7 One punch card: just started again
 
 ### 10.2 No cards yet
 
 `WalletEmpty` · changed · old number New
 
-- What changed: Changed 19 Dec: opens as a page, with a back arrow, the title Wallet and no tab bar.
-- When: You joined from a community and have not had a drink at a partner café.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You have no punch card.
 - On it:
-  - What a card is, with six empty cups
-  - Three steps to the first punch
-  - Find a café
+  - The nearest café with a punch card, on its street
+  - One line on how a card works
+  - See Grove Coffee
 - Taps:
-  - Find a café: 5.1 Map: nearest café in focus
+  - The café or the button: 8.1 Sheet: open
   - Back: The screen you came from
 - Rules:
   - No fake card and no sample café.
 - Odd cases:
   - Goes away for good after the first punch.
+  - (Proposed) Location is off: the best ranked café with a punch card.
 
 ### 10.3 One punch card
 
 `CardDetail` · changed · old number 8b
 
-- What changed: Changed 24 December 2026: the first punch is an ordinary one, with the name of the barista who gave it.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: You tapped a card.
 - On it:
-  - The card at full size
+  - The café on its street
+  - The card at full size, and how far the reward is
+  - Share 2 punches, while there is something to share
   - The café's rules in its own words
-  - Rewards ready
   - Every punch, with date and barista
 - Taps:
+  - Share 2 punches: 10.8 Share punches
   - Route to Grove: Google Maps, walking
   - Back: 10.1 All punch cards
 - Rules:
-  - (Proposed) A taken-back punch stays in the list, crossed through with the reason.
-  - A card you have started keeps its old number of cups.
+  - One Share row for each order, for 24 hours. After that it goes.
+  - At the café the button is Show my card: 10.7.
+  - A taken-back punch stays in the list, crossed through with the reason. Punches you shared stay too, with the friend's name.
+  - A card you have started keeps its number of cups.
 - Odd cases:
   - (Proposed) The café changed its card: your current card finishes on the old rules.
-- Open question for the owner: 10.3 and 10.4 still draw the tab bar, and no tab is lit now. Take it off them too, like 10.1 and 10.2?
+
+### 10.7 One punch card: just started again
+
+`CardDetailReward` · new
+
+- What changed: New on 29 December 2026.
+- When: The card filled and started again, and you are still at the café.
+- On it:
+  - The new card at 0
+  - The free drink under it, with the day it ends
+  - A Share row for each order of today
+  - Show my card
+- Taps:
+  - 1 free drink: 10.4 Reward ready
+  - Share 2 punches: 10.9 Share punches from a full card, for the order that filled the card
+  - Show my card: 9.1 Show my card
+- Rules:
+  - The reward has its own row until it is used or its 90 days are over.
+
+### 10.8 Share punches
+
+`SharePunches` · new
+
+- What changed: New on 29 December 2026.
+- When: You tapped Share, within 24 hours of an order.
+- On it:
+  - The order, and until when you can share it
+  - Your friends, with a count each
+  - How many punches are left to give
+  - Your card after
+  - Share 1 punch
+- Taps:
+  - Give one, or + and -: Moves punches between you and a friend
+  - Share 1 punch: 10.10 Punches shared
+- Rules:
+  - Friends only, and once for each order. You cannot take it back.
+  - Only the punches move. The visit stays yours.
+  - Punches on the new card go first.
+  - A friend who works at that café cannot get punches from it, and is not in the list.
+  - Every share is recorded.
+- Odd cases:
+  - (Proposed) You have no friends yet: 7.43.
+  - The barista undoes the order: the friend's punch goes too, and both of you are told.
+  - Nobody chosen yet: the button is grey.
+
+### 10.9 Share punches from a full card
+
+`SharePunchesReward` · new
+
+- What changed: New on 29 December 2026.
+- When: The order you want to share filled your card.
+- On it:
+  - The same screen, with your card after
+  - Your free drink at Grove Coffee goes away
+  - Share 1 punch and lose the reward
+- Taps:
+  - Share 1 punch and lose the reward: 10.10 Punches shared
+- Rules:
+  - The warning shows as soon as you give one away, before you tap the button.
+  - It works only until the reward is used.
+- Odd cases:
+  - The reward was used already: this order cannot be shared, and its row on the card is gone.
+
+### 10.10 Punches shared
+
+`SharePunchesDone` · new
+
+- What changed: New on 29 December 2026.
+- When: The punches are with your friend.
+- On it:
+  - Who got what, and where
+  - Your card, as it is now
+- Taps:
+  - Done: 10.3 One punch card
+- Rules:
+  - Your friend gets a push that opens their card.
+  - If they had no card there, this punch starts one.
 
 ### 10.4 Reward ready
 
-`RewardReady` · build · old number 8c
+`RewardReady` · changed · old number 8c
 
-- When: A card is full.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You tapped a reward.
 - On it:
-  - The full card with a pink edge
-  - What you get, and what counts as a standard drink
-  - Redeem
+  - The free drink and its café, in warm light
+  - Until when you can keep it
+  - Route, when you are not there
+  - Get my free drink
 - Taps:
-  - Redeem standard drink: 10.5 Redeem
-  - Back: 10.1 All punch cards
+  - Route: Google Maps, walking
+  - Get my free drink: 10.5 Redeem
+  - Close: Where you came from
 - Rules:
-  - You can keep it for later. New drinks then punch a new card.
+  - It keeps for 90 days, with a push 7 days before it ends.
+  - It is used at any café of the brand that gave it.
+  - "Free drink" is what this café gives. Another café can write its own words.
 - Odd cases:
+  - You are at the café: no Route, and Get my free drink is the burgundy button.
   - (Proposed) Two rewards at one café: the one that ends first is used first.
 
 ### 10.5 Redeem
 
-`Redeem` · build · old number 8d
+`Redeem` · changed · old number 8d
 
-- When: You tapped Redeem at the counter.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You tapped Get my free drink at the counter.
 - On it:
-  - A code for the barista
+  - Show this to the barista
+  - A code in the pink frame of Show my card
   - 4 digits to read out if the camera fails
-  - Not now
+  - Not now, keep my reward
 - Taps:
-  - The barista scans it: the reward is used
+  - The barista scans it: The reward is used
   - Not now, keep my reward: 10.4 Reward ready
 - Rules:
   - Only the barista's scan uses the reward. Opening this screen does not.
 - Odd cases:
   - (Proposed) You are not at the café: it still opens, and says which café it works at.
-  - (Proposed) The café is closed: the button in 10.4 Reward ready is off.
+  - (Proposed) The café is closed: the button in 10.4 is off.
 
-## 11 Leaderboard and challenges
+## 11 The ticket and the door
 
-A monthly season for the city. It is about standing, not spending.
+Going to an event gives you a ticket. The host scans it at the door on their own phone, and that is how the app knows you came. The Leaderboard was on this page. It is hidden for launch, not dropped: its boards are in the archive of the repo.
 
-Who uses it: Customers.
+Who uses it: Guests with a ticket, and the hosts of the event: its organisers and co-hosts.
 
-- XP is cyan. It is never spent and never mixed with punches.
-- 10 XP a drink, +40 XP for a café you have not been to, +30 XP an event.
-- At most 3 drinks and 2 check-ins per café per day count.
-- On a tie, whoever got there first is ahead.
+- The host scans tickets, not the barista. The barista scans punch cards and nothing else.
+- A ticket changes every 2 minutes and works once.
+- Scanning works from 30 minutes before the start until the end. After that hosts can mark people by hand for 24 hours.
+- Hosts have no ticket and are not counted.
+- A walk-in gets a place and a ticket in one tap, and raises the number going.
+- If the café gives a double punch, it counts for the drinks after the host has scanned the ticket: 17.2.
+- The ticket is white and in the shape of the bubble on the map. The punch card is pink. Nobody should mix them up.
 
-### 11.1 Leaderboard: people
+### 11.1 Your ticket
 
-`Club` · changed · old number 9a
+`EventTicket` · new
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
-- When: You opened the Leaderboard tab.
+- What changed: New on 29 December 2026.
+- When: You are going, and tapped Open my ticket or Ticket.
 - On it:
-  - The top three
-  - A line saying how many people are above and below you, then a list that scrolls
-  - Your own row with a cyan edge
-  - Days left
+  - The community's mark and the event
+  - The code, in a white bubble
+  - Time left on it
+  - Your name
+  - Show this to the host
 - Taps:
-  - Past seasons: 11.5 Past seasons
-  - Communities or Challenges: the switch changes the list
-  - Bell: 7.8 Notifications
+  - The host scans it: 11.2 Your ticket, just scanned
+  - Close: Where you came from
 - Rules:
-  - You always see yourself, wherever you are. The list opens with your row in view.
-  - The list scrolls and holds up to 49 people above you and 50 below.
-  - The top three stay above the list. A person in the top three is not repeated in it.
+  - The host scans it at the door, not the barista.
+  - New every 2 minutes. Each ticket works once.
+  - It is there as soon as you are going, and works from 30 minutes before the start until the end.
+  - It looks like the bubble on the map, so nobody mixes it up with the pink punch card.
+  - Your name is on it even if you hide it on the event page. Only the hosts see it here.
 - Odd cases:
-  - (Proposed) No XP yet: your row says "Check in once to join".
-  - You are hidden: others see "A Commotion member", you still see yourself.
+  - (Proposed) No internet: the last code shows with "Saved", and the host can mark you by hand.
+  - The screen turns bright while it shows.
+  - Your place is not paid yet: the ticket opens once the host has confirmed the payment, or 1 hour before the start if the host has not answered.
 
-### 11.2 Leaderboard: communities
+### 11.2 Your ticket, just scanned
 
-`LeaderboardCommunities` · changed · old number 9e
+`EventTicketUsed` · new
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
-- When: You switched to Communities.
+- What changed: New on 29 December 2026.
+- When: The host scanned your ticket.
 - On it:
-  - Communities by verified attendance this season
-  - How many events and where
+  - You're in
+  - The café at night, with your bubble under the community's mark
+  - Until when the event is on
 - Taps:
-  - A community: 12.3 Community page
+  - Close: 12.12 Event page: on now
 - Rules:
-  - Ranked by people scanned at events, never by member count.
-- Odd cases:
-  - (Proposed) First days of a season: no ranks yet, only names.
+  - Being there counts once, from this scan or from a mark by hand.
+  - Some cafés give a double punch at an event. It starts to count from this moment: 17.2.
 
-### 11.3 Challenges
+### 11.3 Ticket and event page: four more states
 
-`Challenges` · changed · old number 9b
+`EventTicketStates` · new
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
-- When: You switched to Challenges.
+- What changed: New on 29 December 2026.
+- When: Four states, at half size.
 - On it:
-  - Each challenge with its XP and how far you are
-  - Finished ones at the end
-- Taps:
-  - A challenge: 11.4 One challenge
+  - The host's page before the doors open. At full size: 13.18
+  - The scanner without internet
+  - The scanner without the camera
+  - The event page afterwards, for somebody who was not scanned
 - Rules:
-  - Each pays once.
-  - Cafés that count have a small diamond on the map.
-- Odd cases:
-  - (Proposed) A season ends with one half done: it closes and the next starts from zero.
+  - Without internet the host marks people by hand later: 11.7.
+  - "We didn't see you there" is not a complaint. It tells you what to do if you came.
 
-### 11.4 One challenge
+### 11.4 The scanner
 
-`ChallengeDetail` · build · old number 9c
+`HostScanner` · new
 
-- When: You tapped a challenge.
+- What changed: New on 29 December 2026.
+- When: The host tapped Scan tickets on 13.7.
 - On it:
-  - Progress, step by step
-  - Where each step was earned
-  - Cafés that still count
+  - How many of the guests are here
+  - The camera, with a frame in the shape of the ticket
+  - Mark by hand
+  - The torch
 - Taps:
-  - Show these cafés on the map: 5.1 Map: nearest café in focus
-  - A café: LitBlock, with that café at the front
-- Odd cases:
-  - (Proposed) No café left nearby that counts: the list shows the nearest in other neighbourhoods.
-
-### 11.5 Past seasons
-
-`PastSeasons` · changed · old number 9d
-
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
-- When: You tapped Past seasons.
-- On it:
-  - Your best rank and how many seasons
-  - One row per season
-- Taps:
-  - A month: 11.6 The season is over
-  - Leaderboard: 11.1 Leaderboard: people
-  - Challenges: 11.3 Challenges
+  - A good ticket: 11.5 A good scan
+  - Anything else: 11.6 The scanner's other answers
+  - Mark by hand: 11.7 Marking by hand
+  - Close: 13.7 Manage one event
 - Rules:
-  - A season is one calendar month. XP starts again at 0.
+  - It opens 30 minutes before the start and works until the end.
+  - Every host of the event can scan, on their own phone and at the same time.
+  - The count goes up on every host's phone.
 - Odd cases:
-  - Your first season: one line that says this one moves here when it ends.
+  - No camera or no internet: 11.3.
 
-### 11.6 The season is over
+### 11.5 A good scan
 
-`SeasonResult` · build · old number New
+`HostScanGood` · new
 
-- When: The first time you open Commotion after a month ends, or you tap a month in 11.5.
+- What changed: New on 29 December 2026.
+- When: The camera read a good ticket.
 - On it:
-  - Your place and XP, in cyan
-  - Better or worse than last month
-  - What you did: cafés, challenges, events
-  - The top three
+  - The guest's name, and "is in"
+  - The count, one higher
 - Taps:
-  - See the November season: 11.1 Leaderboard: people
-  - Close: where you were going
+  - The next ticket: The camera is ready again by itself
 - Rules:
-  - Shown once by itself. After that it lives in 11.5.
-  - No prize: XP is standing only.
-  - The number counts up in 400 ms. No confetti.
-  - It opens by itself once.
+  - The full name, so the host can greet them.
+  - The phone buzzes once.
+  - Nobody can scan their own ticket.
 - Odd cases:
-  - (Proposed) No XP last month: it does not show.
-  - (Proposed) A lower place than last month: "12 places down on September", in white, never red.
-  - You are hidden from the leaderboard: you still see your own result.
+  - Host and guest blocked each other: the ticket works, and it says "Guest with a ticket", without a name.
+
+### 11.6 The scanner's other answers
+
+`HostScanProblems` · new
+
+- What changed: New on 29 December 2026.
+- When: The ticket cannot be used, or needs a look. Five answers, at half size.
+- On it:
+  - Already used, and when
+  - The name, with Payment not confirmed
+  - For another event
+  - This code is out of date
+  - That's their punch card
+- Taps:
+  - Payment not confirmed: The proof of the payment, with Received and Not received
+- Rules:
+  - Amber means do something, never that the guest did wrong.
+  - Each answer says what to ask the guest for.
+  - Somebody whose payment is not confirmed is let in. The host settles it with them.
+- Odd cases:
+  - (Proposed) The guest cancelled: "Hira Javed gave up this place", and Let in if there is room.
+  - The event is full and they have no place: the scanner cannot add them. Walk-ins get a ticket on the event page.
+
+### 11.7 Marking by hand
+
+`HostMark` · new
+
+- What changed: New on 29 December 2026.
+- When: The host tapped Mark by hand, on the scanner, on 13.7, or afterwards on 11.8.
+- On it:
+  - People who were not scanned, at the top
+  - Everybody else, with the time of the scan
+  - How many came
+- Taps:
+  - Somebody who was not scanned: Marks them. A second tap takes it back
+  - Back: 13.7 Manage one event
+- Rules:
+  - It works until 24 hours after the end. The screen shows the real time: here 11 pm tomorrow.
+  - Only people who had a place are here.
+  - A scan cannot be taken back here.
+  - A mark by hand counts the same as a scan, and the app keeps who set it.
+
+### 11.8 The host's page after the event
+
+`HostAfter` · new
+
+- What changed: New on 29 December 2026.
+- When: The event has ended and you are its host.
+- On it:
+  - This event is over
+  - How many came
+  - Until when you can mark people
+  - Mark by hand
+- Taps:
+  - Mark by hand: 11.7 Marking by hand
+  - Announce it: 13.3 Write an announcement
+  - See the event page: 12.13 Event page: over
+- Rules:
+  - 24 hours after the end the number is final, and Mark by hand is gone.
+  - Hosts are not counted. They have no ticket.
+
+### 11.9 Your ticket at 360 px wide
+
+`EventTicketNarrow` · new
+
+- What changed: New on 29 December 2026.
+- When: The phone is 360 px wide or narrower.
+- On it:
+  - The ticket is narrower. The code keeps its size
+
+### 11.10 Your ticket at 360 px with the largest text
+
+`EventTicketLargeText` · new
+
+- What changed: New on 29 December 2026.
+- When: The phone is 360 px wide and its text size is at its largest.
+- On it:
+  - The code comes first, then the event and your name
+  - The page scrolls
+- Rules:
+  - The code is never made smaller to fit more text.
+
+### 11.11 The scanner at 360 px wide
+
+`HostScannerNarrow` · new
+
+- What changed: New on 29 December 2026.
+- When: The host's phone is 360 px wide or narrower.
+- On it:
+  - The same, with a smaller camera picture
+
+### 11.12 The scanner at 360 px with the largest text
+
+`HostScannerLargeText` · new
+
+- What changed: New on 29 December 2026.
+- When: The host's phone is 360 px wide and its text size is at its largest.
+- On it:
+  - Words stand under the frame, never over it
 
 ## 12 Communities and events
 
@@ -1985,52 +3136,115 @@ Who uses it: Customers. What organisers see is on page 13.
 
 - Following means event alerts. Joining means you count as a member.
 - Member lists are hidden. Each person can choose to show their name.
-- Events are only at partner cafés, for 4 to 60 people.
-- Being there counts only when a barista scans you.
-- No chat in a community. A community can link its WhatsApp group. The only chat in the app is inside a hangout, see page 21.
+- Events are at cafés, for 4 to 60 people. Any café in the app can be picked.
+- Being there counts when a host scans your ticket, or marks you by hand: page 11.
+- No chat in a community. A community can link its WhatsApp group. Chat is only in hangouts, page 21, and between friends, 7.47.
 - The Commotion team approves every community one by one. People can now ask for one in the app: 12.17.
 - Organisers go straight to their community when they open the tab: 13.1.
+- Not verified: the event, the day and the area show, never the café. Women-only events show only to verified women.
+- Communities are ranked by how many guests came this month, never by members. The list shows once three communities have had guests.
 
 ### 12.1 Communities tab
 
 `Communities` · changed · old number C2a
 
-- What changed: Changed 19 Dec: a + and the wallet ticket in the top bar.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: You opened the tab and you belong to at least one.
 - On it:
-  - This week's events
+  - Tonight's event, drawn on the street, with the community's mark above the café
+  - Later this week
   - Your communities and their next event
+  - Most visited this month
   - Others to discover
 - Taps:
+  - Tonight's event: 12.6 Event page
   - An event: 12.6 Event page
   - Your community: 12.4 Community page: joined
-  - Another: 12.3 Community page
+  - See all: 12.24 Most visited this month
+  - Another community: 12.3 Community page
   - +: 12.17 Submit your community
   - Ticket: 10.1 All punch cards
 - Rules:
-  - (Proposed) Yours first, then by next event.
-  - The + shows only to people who organise no community. Its spoken label is "Submit your community".
-  - (Proposed) An organiser asks the team for a second community, so they see no +.
-  - An organiser sees Managed by you at the top: 12.15 and 12.16.
-  - While a request waits, a row takes the place of the +: 12.19.
-- Open question for the owner: an organiser sees no +. A second community goes through the team. OK?
+  - One event stands on the street: yours first, then the next one to start.
+  - Nothing on tonight: 12.23.
+  - Not verified: 12.22.
+  - The + shows only to people who organise no community and have no request waiting. Its spoken label is "Submit your community".
+  - Rows, not boxes.
+  - Most visited shows once three communities have had guests.
+- Odd cases:
+  - You organise one or more: 12.15 and 12.16.
+  - Your request is waiting: 12.19.
+  - You have joined nothing: 12.2.
+
+### 12.23 Communities tab: nothing on tonight
+
+`CommunitiesNoneTonight` · new
+
+- What changed: New on 29 December 2026.
+- When: Nothing is on tonight.
+- On it:
+  - The next event, with its day, on its street
+- Taps:
+  - The event: 12.6 Event page
+- Odd cases:
+  - No event is planned at all: the street is left out, and the page starts with Your communities.
+
+### 12.22 Communities tab: not verified
+
+`CommunitiesNotVerified` · new
+
+- What changed: New on 29 December 2026.
+- When: You are not verified. Only the top of the tab changes.
+- On it:
+  - The street without a café in focus
+  - Tonight, and the area
+  - The name of the event and the community
+  - Verify to see where
+- Taps:
+  - The event: 12.26 Event page: not verified
+  - Verify to see where: The check with a picture and a short video
+- Rules:
+  - The app is never sent the café, so nothing on the drawing gives it away.
+  - Women-only events do not show at all.
 
 ### 12.2 Communities tab: nothing joined
 
 `CommunitiesNew` · changed · old number C2b
 
-- What changed: Changed 19 Dec: a + in the top bar and one plain line that leads to the same screen.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: You have not joined or followed any.
 - On it:
-  - A line on what joining does
+  - Tonight's event on the street, as for everyone
+  - One line on what joining does
   - Every community, to discover
+  - Most visited this month
 - Taps:
   - A community: 12.3 Community page
-  - A filter chip: only that kind
-  - +, and "Run a community? Submit it": 12.17 Submit your community
+  - A filter chip: Only that kind
+  - +: 12.17 Submit your community
 - Rules:
   - Parts with nothing in them are left out, not shown empty.
-  - A bare + is easy to misread, so the line says it in words.
+
+### 12.24 Most visited this month
+
+`MostVisited` · new
+
+- What changed: New on 29 December 2026.
+- When: You tapped See all beside Most visited this month.
+- On it:
+  - Communities by how many guests came this month
+  - How many events they held
+  - "Yours" on the ones you belong to
+- Taps:
+  - A community: 12.3 Community page
+  - Back: 12.1 Communities tab
+- Rules:
+  - This takes the place of the communities board on the Leaderboard. It counts one month and has no points.
+  - A guest is somebody who was scanned at the door or marked by hand. Hosts do not count, and neither do members who did not come.
+  - Somebody who comes to three events counts three times.
+  - The same number of guests: the one that reached it first is above.
+  - It starts again on the 1st.
+  - It shows once three communities have had guests.
 
 ### 12.3 Community page
 
@@ -2066,7 +3280,7 @@ Who uses it: Customers. What organisers see is on page 13.
 - Rules:
   - Joining turns alerts on.
 - Odd cases:
-  - To leave, see 12.10 Leave: are you sure.
+  - To leave, see 12.10.
 
 ### 12.5 Community page: from an invite
 
@@ -2083,43 +3297,103 @@ Who uses it: Customers. What organisers see is on page 13.
 
 ### 12.6 Event page
 
-`EventPage` · build · old number C4a
+`EventPage` · changed · old number C4a
 
-- When: You tapped an event.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You tapped an event. This is before you join.
 - On it:
-  - Who, what, when and where
-  - Places taken
+  - Who, what, when and where, with the café on its street
+  - Places taken, and who can come
   - What the host café gives
   - Who is going, only people who chose to show it
-  - One button
+  - Going, always at the bottom
 - Taps:
   - The café: 8.6 Full café page
   - The community: 12.3 Community page
+  - Going: 12.25 Event page: you are going
   - Show my name: 12.9 Your settings for one community
   - Report this event: 12.11 Report a community or event
-  - The button: changes in place, see 12.7 The seven states of the event button
+  - Share: The invite link
 - Rules:
-  - At the event, show your check-in code. There is no separate ticket.
+  - Going gives you a ticket for the door: 11.1. The host scans it.
+  - The button stays at the bottom while the page scrolls.
+  - A café can give a double punch. It counts for the drinks you order after the host has scanned you.
+  - An event can be at any café. Only one with a punch card is asked first.
+  - Hosts are not counted and are not in the list.
+  - Paid events are built and stay: the Price row for the organiser, and paying with a screenshot for the guest. They are not drawn here.
 - Odd cases:
-  - It has started: 12.12 Event page: on now.
-  - It is over: 12.13 Event page: over.
+  - Not verified: 12.26.
+  - It has started: 12.12.
+  - It is over: 12.13.
+  - (Proposed) It costs money: the button says "Going, Rs 500" and opens the payment. Those screens are not on this sheet yet.
 
-### 12.7 The seven states of the event button
+### 12.25 Event page: you are going
 
-`EventStates` · build · old number C4b
+`EventPageGoing` · new
 
-- When: Going: places left. You are going: you have one. Join waitlist: full. You are Nth: on the list. Request to join: the organiser approves each person. Request sent: waiting. Event cancelled: off.
+- What changed: New on 29 December 2026.
+- When: You are going.
 - On it:
-  - One button and one line under it, always in the same place
+  - Open my ticket
+  - You're going, with Cancel my place
+  - The number going, with you in it
 - Taps:
-  - Going: You are going
-  - Cancel: gives your place to the first on the waitlist
-  - Join waitlist: You are Nth
+  - Open my ticket: 11.1 Your ticket
+  - Cancel my place: Gives your place to the first person waiting
 - Rules:
-  - The waitlist moves up by itself, with a push.
-  - Anyone can cancel until the start.
+  - You can cancel until the start.
+  - The first time, the app asks if your name may show: 12.14.
+
+### 12.26 Event page: not verified
+
+`EventPageLocked` · new
+
+- What changed: New on 29 December 2026.
+- When: You are not verified.
+- On it:
+  - The event, its community and the day
+  - "A café in Gulberg III" in place of its name
+  - The street without the café
+  - Verify to see where
+- Taps:
+  - Verify to see where: The check with a picture and a short video. It is not on this sheet yet
+- Rules:
+  - The server sends the title, the community, the day and the area, and nothing else.
+  - So there is no time, no number going and no description. Hosts often name the café in the description.
 - Odd cases:
-  - (Proposed) Two people tap the last place at once: one gets it, the other sees Join waitlist at once.
+  - A women-only event, opened from a link by anyone who is not a verified woman: "This event isn't available to you".
+
+### 12.7 Every state of the event button
+
+`EventStates` · changed · old number C4b
+
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: The bar at the bottom of the event page, and the line above it. One state at a time.
+- On it:
+  - Before you join
+  - You're going
+  - On now, with a place
+  - On now, without a place: Walk in
+  - Full
+  - On the waitlist
+  - The organisers choose
+  - Request sent
+  - Not verified
+  - Over
+  - Cancelled
+- Taps:
+  - Going: You're going, with a ticket
+  - Cancel my place: Your place goes to the first person waiting
+  - Walk in: A place and a ticket at once
+  - Join the waitlist: You're 3rd on the waitlist
+  - Request to join: Request sent
+- Rules:
+  - Walk in shows from 30 minutes before the start until the end, if the organisers allow it and there is room. It adds you to the number going.
+  - The waitlist moves up by itself, with a push.
+  - Hosts are not counted and have no ticket.
+  - Paid events are built and stay: the Price row for the organiser, and paying with a screenshot for the guest. They are not drawn here.
+- Odd cases:
+  - (Proposed) Two people tap the last place at once: one gets it, the other sees Join the waitlist at once.
 
 ### 12.8 Community page: following
 
@@ -2148,13 +3422,13 @@ Who uses it: Customers. What organisers see is on page 13.
   - Show my name, off at the start
   - Leave
 - Taps:
-  - A switch: changes at once, no Save
+  - A switch: Changes at once, no Save
   - Leave Margin Notes: 12.10 Leave: are you sure
   - Back: 12.4 Community page: joined
 - Rules:
   - Your name is hidden until you turn it on, community by community.
-  - Reminders for events you go to are set in 7.3 Profile and settings, not here.
-  - Names are hidden until you turn them on. The app asks once, at your first Going: 12.14 Show your name?.
+  - Reminders for events you go to are set in 7.3, not here.
+  - Names are hidden until you turn them on. The app asks once, at your first Going: 12.14.
 - Odd cases:
   - (Proposed) A follower sees Unfollow in place of Leave, with no check.
   - (Proposed) No organiser settings here. Those are on page 13.
@@ -2187,7 +3461,7 @@ Who uses it: Customers. What organisers see is on page 13.
   - Send report
 - Taps:
   - Send report: 8.13 Report sent
-  - Close: back to the page
+  - Close: Back to the page
 - Rules:
   - The organisers are never told who reported.
   - The same screen for an event, with the event's name.
@@ -2196,69 +3470,73 @@ Who uses it: Customers. What organisers see is on page 13.
 
 ### 12.12 Event page: on now
 
-`EventNow` · build · old number New
+`EventNow` · changed · old number New
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: From 30 minutes before the start until the end, for someone who is going.
 - On it:
   - On now, and until when
-  - Check in
+  - How many are going, and whether walk-ins are welcome
+  - Open my ticket
 - Taps:
-  - Check in: 9.1 Your code
+  - Open my ticket: 11.1 Your ticket
 - Rules:
-  - Check in shows only within 150 m of the café. Elsewhere the button is Route.
-  - Being there counts once, from the barista's scan.
+  - The ticket opens anywhere, but the host scans it at the door.
 - Odd cases:
-  - (Proposed) Already scanned: "You are checked in" with a tick, and no button.
-  - (Proposed) Not going, and there is room: "Walk in" with the same line about the counter.
+  - Already scanned: "You're in" with a tick, and no button.
+  - Not going, and there is room: Walk in, on 12.7.
 
 ### 12.13 Event page: over
 
-`EventOver` · build · old number New
+`EventOver` · changed · old number New
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: The event has ended.
 - On it:
   - How many people came, never who
-  - Your XP, if you were scanned
-  - A way to the next event
+  - You were there, if you were scanned or marked
+  - See the next Margin Notes event
 - Taps:
-  - See what is next: 12.3 Community page
+  - See the next Margin Notes event: 12.3 Community page
 - Rules:
-  - The perk and Who is going are gone.
+  - The double punch and Who is going are gone.
 - Odd cases:
-  - (Proposed) You said you were going but were not scanned: "We did not see you at the counter", with a way to 7.10 Help.
-  - Nobody loses XP for not coming.
+  - You were going but were not scanned: "We didn't see you there. If you came, ask the host to mark you." See 11.3.
+  - Not coming has no penalty.
 
 ### 12.14 Show your name?
 
-`EventNameAsk` · build · old number New
+`EventNameAsk` · changed · old number New
 
+- What changed: Changed 29 December 2026: words only.
 - When: The first time you tap Going, once for each person.
 - On it:
   - Why you are asked
   - Two equal buttons
   - Where to change it later
 - Taps:
-  - Show my name: EventPage, with your name under Who is going
+  - Show my name: 12.6 Event page, with your name under Who is going
   - Keep it hidden: 12.6 Event page
 - Rules:
-  - Closing it means hidden. It never comes back.
-  - Your answer counts for every community, until you change one in 12.9 Your settings for one community.
-  - It never shows together with 18.3 Ask for notifications: that one waits for your next punch.
+  - The hosts see the name on your ticket either way. Closing it means hidden. It never comes back.
+  - Your answer counts for every community, until you change one in 12.9.
+  - It never shows together with 18.3: that one waits for your next punch.
 - Odd cases:
   - An event that needs approval: it asks when you tap Request to join.
 
 ### 12.15 Communities tab: you organise one
 
-`CommunitiesManagedOne` · proposed
+`CommunitiesManagedOne` · changed
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: You organise one community and tap View all communities on its page. Opening the tab itself takes you to 13.1.
 - On it:
-  - Managed by you, at the top: the mark, the name and the one thing that needs you
+  - Managed by you, right under tonight's event: the mark, the name and the one thing that needs you
   - The rest of the tab, as on 12.1
   - No + button
 - Taps:
   - Managed by you row: 13.1 Community page: organiser view
-  - Everything else: As on 12.1
+  - Everything else: As on 12.1 Communities tab
 - Rules:
   - The line shows one thing, the first that is true: people waiting for your answer, a café that has not answered, then your next event.
   - A line that waits on someone is in the caution colour.
@@ -2269,24 +3547,24 @@ Who uses it: Customers. What organisers see is on page 13.
 
 ### 12.16 Communities tab: you organise two
 
-`CommunitiesManagedTwo` · proposed
+`CommunitiesManagedTwo` · changed
 
-- When: (Proposed) You organise two or more communities and open the Communities tab.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You organise two or more communities and open the Communities tab.
 - On it:
   - Managed by you, with one row per community
   - The rest of the tab, as on 12.1
 - Taps:
   - Managed by you row: 13.1 Community page: organiser view, for that community
 - Rules:
-  - (Proposed) With two or more you land on the tab, because the app cannot know which one you want.
+  - With two or more you land on the tab, because the app cannot know which one you want.
   - Rows that need you come first, then by next event.
 - Odd cases:
   - You stop organising all but one: the tab opens on that community again.
-- Open question for the owner: with two or more communities I open the tab, not one of the pages. OK?
 
 ### 12.17 Submit your community
 
-`SubmitCommunity` · proposed
+`SubmitCommunity` · new
 
 - When: You tap + on the Communities tab, or "Run a community? Submit it" on 12.2.
 - On it:
@@ -2313,7 +3591,7 @@ Who uses it: Customers. What organisers see is on page 13.
 
 ### 12.18 Community sent
 
-`SubmitCommunitySent` · proposed
+`SubmitCommunitySent` · new
 
 - When: Right after you send a community for approval.
 - On it:
@@ -2327,12 +3605,14 @@ Who uses it: Customers. What organisers see is on page 13.
 
 ### 12.19 Communities tab: request waiting
 
-`CommunitiesWaiting` · proposed
+`CommunitiesWaiting` · changed
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: You sent a community for approval and the team has not answered.
 - On it:
-  - One row in place of the +: the name and "We are looking at it"
+  - Your request, right under tonight's event: the name and "We're looking at it"
   - The rest of the tab, as on 12.1
+  - No + button
 - Taps:
   - The row: 12.20 Your request
 - Rules:
@@ -2343,7 +3623,7 @@ Who uses it: Customers. What organisers see is on page 13.
 
 ### 12.20 Your request
 
-`SubmitCommunityWaiting` · proposed
+`SubmitCommunityWaiting` · new
 
 - When: You tap the waiting row on the Communities tab.
 - On it:
@@ -2359,7 +3639,7 @@ Who uses it: Customers. What organisers see is on page 13.
 
 ### 12.21 Community not approved
 
-`SubmitCommunityDeclined` · proposed
+`SubmitCommunityDeclined` · new
 
 - When: You open the push that says your community was not approved.
 - On it:
@@ -2374,29 +3654,52 @@ Who uses it: Customers. What organisers see is on page 13.
 - Odd cases:
   - (Proposed) The team turned it down for breaking the rules: Send again is hidden and the screen says so.
 
+### 12.27 Communities tab at 360 px wide
+
+`CommunitiesNarrow` · new
+
+- What changed: New on 29 December 2026.
+- When: The phone is 360 px wide or narrower.
+- On it:
+  - The gutter drops to 16 px
+  - Nothing else changes
+
+### 12.28 Communities tab at 360 px with the largest text
+
+`CommunitiesLargeText` · new
+
+- What changed: New on 29 December 2026.
+- When: The phone is 360 px wide and its text size is at its largest.
+- On it:
+  - What stands at the right of a row goes under its title
+- Rules:
+  - Lines wrap and nothing is cut off.
+  - Tab labels stay at 12 px.
+
 ## 13 Organiser
 
-What a community's organiser does: keep the page right, propose events, tell people things, and look after who comes.
+What a community's organiser does: keep the page right, post events, tell people things, and look after who comes. Scanning tickets at the door is on page 11.
 
 Who uses it: One to three organisers per community, approved by the Commotion team. They use their own phone, signed in with their own Google or Apple account. The team links them with a one-time link.
 
-- Organisers never mark who came. Only a barista's scan does.
-- They never see phone numbers or a member list.
-- Every event needs the host café's yes.
+- Every host of an event can scan tickets and mark people by hand, on their own phone.
+- They never see phone numbers or a member list. They see the names of people who have a place.
+- Only a café with a punch card is asked, and has 48 hours. At any other café the event is live at once.
 - There is no separate organiser app: the same community page with more buttons.
 - An organiser of one community lands on it when they open the Communities tab. The role is still called organiser.
+- Setting a price shows only to hosts the team allows.
 
 ### 13.1 Community page: organiser view
 
 `CommunityPageOrganiser` · changed · old number C10b
 
-- What changed: Changed 19 Dec: this is where the Communities tab opens for an organiser.
+- What changed: Changed 29 December 2026: Post an event, in place of Propose an event.
 - When: You organise one community and open the Communities tab: you land here, with no list first. Also when you tap a Managed by you row.
 - On it:
   - The public page, plus an Organiser chip
-  - Propose an event, Edit page, Announce, Manage your events
+  - Post an event, Edit page, Announce, Manage your events
 - Taps:
-  - Propose an event: 13.5 Propose an event
+  - Post an event: 13.5 Post an event
   - Edit page: 13.2 Edit the page
   - Announce: 13.3 Write an announcement
   - Manage your events: 13.6 Your events
@@ -2421,7 +3724,7 @@ Who uses it: One to three organisers per community, approved by the Commotion te
   - Who the organisers are
 - Taps:
   - Save page: 13.1 Community page: organiser view
-  - Close: asks if you changed something
+  - Close: Asks if you changed something
 - Rules:
   - The name is fixed. Changing it goes through the Commotion team.
   - (Proposed) Changes show at once.
@@ -2441,7 +3744,7 @@ Who uses it: One to three organisers per community, approved by the Commotion te
   - How many people it goes to
 - Taps:
   - Post announcement: 13.4 Announcement posted
-  - Close: asks if you typed something
+  - Close: Asks if you typed something
 - Rules:
   - Goes to members, and to followers with alerts on.
   - It stays on the page.
@@ -2459,84 +3762,183 @@ Who uses it: One to three organisers per community, approved by the Commotion te
   - Delete, in case of a mistake
 - Taps:
   - See it on the page: 13.1 Community page: organiser view
-  - Delete announcement: takes it off the page
+  - Delete announcement: Takes it off the page
 - Rules:
   - A push that is already sent cannot be called back.
 
-### 13.5 Propose an event
+### 13.5 Post an event
 
-`ProposeEvent` · build · old number C10a
+`ProposeEvent` · changed · old number C10a
 
-- When: You tapped Propose an event.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You tapped Post an event. The café you picked has a punch card.
 - On it:
-  - Title, description, café, date and time
+  - Title, café, day and time
   - Places, 4 to 60
-  - Open, or you approve each person
-  - Repeats
+  - What it is about
+  - Who can come, walk-ins, repeats, as rows that open
   - A note to the café
-  - Your earlier requests
+  - Send to Juniper
 - Taps:
-  - Send to Juniper: the request is sent and shows as waiting in 13.6 Your events
+  - Who can come: 13.15 Who can come
+  - Send to Juniper: 13.17 Event sent to the café
+  - The café: Pick any café
 - Rules:
-  - The café has 48 hours. No answer means no.
-  - Only partner cafés, and only inside their hours.
+  - Any café in the app can be picked. Only one with a punch card is asked, and has 48 hours. No answer means no.
+  - A café without a punch card is not asked: 13.14.
+  - Setting a price shows only to hosts the team allows.
+  - Paid events are built and stay: the Price row for the organiser, and paying with a screenshot for the guest. They are not drawn here.
 - Odd cases:
   - The café is closed then: that time cannot be picked.
   - (Proposed) A repeating event: the café says yes once for the whole run.
 
+### 13.14 Post an event: a café without a punch card
+
+`PostEventNoCard` · new
+
+- What changed: New on 29 December 2026.
+- When: The same form, with a café that has no punch card.
+- On it:
+  - Post event, in place of Send to
+  - No note to the café
+- Taps:
+  - Post event: 13.16 Event posted
+- Rules:
+  - It is live at once, because nobody at the café uses Commotion.
+  - Hours that are not confirmed never stop an event.
+  - (Proposed) The team gets a notice of each of these, and can cancel one if the café objects.
+
+### 13.15 Who can come
+
+`WhoCanCome` · new
+
+- What changed: New on 29 December 2026.
+- When: You tapped Who can come on the form.
+- On it:
+  - Open to all, or you approve each person
+  - Women only, on its own switch
+  - Done
+- Taps:
+  - Done: Back to the form
+- Rules:
+  - Women only means only verified women see it. Nobody else sees it, not even as a row without a place.
+  - The two can be used together.
+- Odd cases:
+  - (Proposed) Women only shows only to organisers who are verified women.
+
+### 13.16 Event posted
+
+`EventPosted` · new
+
+- What changed: New on 29 December 2026.
+- When: Right after you post at a café without a punch card.
+- On it:
+  - The café on its street, with your mark above it
+  - What, when and where
+  - Share it, and See the event page
+- Taps:
+  - Share it: The invite link, for WhatsApp or anywhere else
+  - See the event page: 12.6 Event page
+- Rules:
+  - Members and followers get a push.
+  - The link opens the event, or the store first for somebody without the app.
+
+### 13.17 Event sent to the café
+
+`EventSent` · new
+
+- What changed: New on 29 December 2026.
+- When: Right after you send it to a café with a punch card.
+- On it:
+  - The café on its street, with your mark above it, still dim
+  - Until when it can answer
+  - See your events
+- Taps:
+  - See your events: 13.6 Your events
+- Rules:
+  - You get a push either way.
+  - Members hear about it once the café says yes.
+- Odd cases:
+  - No answer in 48 hours: the request lapses and every host is told.
+
 ### 13.6 Your events
 
-`OrganiserEvents` · build · old number New
+`OrganiserEvents` · changed · old number New
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: You tapped Manage your events.
 - On it:
   - Every event you run, soonest first
-  - Its state: accepted, waiting, declined
+  - Its state: posted, accepted, waiting, declined
   - How many are going, or how many want to join
+  - Post an event
 - Taps:
-  - An accepted event: 13.7 Manage one event
-  - One with people waiting: 13.10 Approve people
-  - A declined one: ProposeEvent, filled in
-  - Propose an event: 13.5 Propose an event
+  - An event: 13.18 Manage one event: before the doors open
+  - People who want to join: 13.10 Approve people
+  - Pick another café: 13.5 Post an event, filled in
+  - Post an event: 13.5 Post an event
 - Rules:
   - Amber is waiting on the café. Red is declined.
+  - Posted means the café was not asked, because it has no punch card.
+  - Paid events are built and stay: the Price row for the organiser, and paying with a screenshot for the guest. They are not drawn here.
 - Odd cases:
-  - (Proposed) No answer in 48 hours: it shows "No answer from Juniper" and opens a new request.
+  - (Proposed) No answer in 48 hours: it shows "No answer from Juniper", with Pick another café.
 
-### 13.7 Manage one event
+### 13.18 Manage one event: before the doors open
 
-`ManageEvent` · build · old number New
+`ManageEventBefore` · new
 
-- When: You tapped an event the café accepted.
+- What changed: New on 29 December 2026.
+- When: You are a host and the doors are not open yet.
 - On it:
-  - Places taken
-  - What the café gives
-  - Change, announce, door QR, see the page
+  - How many are going
+  - When scanning opens
+  - Scan tickets, still off
   - Cancel event
 - Taps:
   - Change details: 13.8 Change an event
-  - Announce it: 13.3 Write an announcement
-  - Door QR: a code to show or print
-  - See the event page: 12.6 Event page
   - Cancel event: 13.9 Cancel an event
 - Rules:
+  - The day and the café are locked in the last 3 hours. Cancelling still works until the start.
+
+### 13.7 Manage one event
+
+`ManageEvent` · changed · old number New
+
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You are a host and the event is on.
+- On it:
+  - On now, and until when
+  - How many of the guests are here
+  - Announce, change, door QR, see the page
+  - Scan tickets
+- Taps:
+  - Scan tickets: 11.4 The scanner
+  - Announce it: 13.3 Write an announcement
+  - Change details: 13.8 Change an event
+  - Door QR: A code to show or print
+  - See the event page: 12.6 Event page
+- Rules:
+  - Scanning opens 30 minutes before the start. Before that: 13.18.
+  - Every host of the event can do this from their own phone.
   - The door QR opens the community, ready to join. It does not check anyone in.
 - Odd cases:
-  - (Proposed) During the event: how many have been scanned shows here too.
+  - The event has ended: 11.8.
 
 ### 13.8 Change an event
 
-`ChangeEvent` · build · old number New
+`ChangeEvent` · changed · old number New
 
+- What changed: Changed 29 December 2026: only a café with a punch card is asked.
 - When: You tapped Change details.
 - On it:
   - A warning as soon as you touch the time or café
   - Date, start, end, café, places, description
 - Taps:
   - Send to Juniper: 13.7 Manage one event
-  - Close: asks if you changed something
+  - Close: Asks if you changed something
 - Rules:
-  - A new time or café is a new request. The old one stands until the café says yes.
+  - At a café with a punch card, a new time or café is a new request. The old one stands until the café says yes. At any other café it changes at once.
   - Places and description change at once.
   - Time and café are locked in the last 3 hours. You can still cancel.
 - Odd cases:
@@ -2570,8 +3972,8 @@ Who uses it: One to three organisers per community, approved by the Commotion te
   - Each person: name and events of yours they came to
   - Approve and Decline
 - Taps:
-  - Approve: they are going, and get a push
-  - Decline: they get a push
+  - Approve: They are going, and get a push
+  - Decline: They get a push
 - Rules:
   - For women-only or 18+ events.
   - You see a name and past events, never a number.
@@ -2587,12 +3989,12 @@ Who uses it: One to three organisers per community, approved by the Commotion te
   - A line that says it is full
   - Waitlist in place of Approve
 - Taps:
-  - Waitlist: they join the waitlist
-  - Decline: they get a push
+  - Waitlist: They join the waitlist
+  - Decline: They get a push
 - Rules:
   - (Proposed) The waitlist order is the order you approve.
 - Odd cases:
-  - (Proposed) You raise the number of places in 13.8 Change an event: the waitlist moves up at once.
+  - (Proposed) You raise the number of places in 13.8: the waitlist moves up at once.
 
 ### 13.12 Approve people: nobody waiting
 
@@ -2603,21 +4005,22 @@ Who uses it: One to three organisers per community, approved by the Commotion te
   - How many are going
   - That new requests come with a push
 - Taps:
-  - Share the event: the phone's share sheet
+  - Share the event: The phone's share sheet
 
 ### 13.13 Community page: just approved
 
-`CommunityPageFresh` · proposed
+`CommunityPageFresh` · changed
 
+- What changed: Changed 29 December 2026: Post your first event, in place of Propose.
 - When: You open the push that says your community is approved, and every time you open the Communities tab until the three things are done.
 - On it:
   - The name, the kind and the Organiser chip
   - A line that it is approved
-  - Get started: add your mark, write About, propose your first event
+  - Get started: add your mark, write About, post your first event
   - Empty sections where the page will fill in
 - Taps:
   - Add your mark, Write About: 13.2 Edit the page
-  - Propose your first event: 13.5 Propose an event
+  - Post your first event: 13.5 Post an event
   - View all communities: 12.15 Communities tab: you organise one
 - Rules:
   - From now on the Communities tab opens here, as for any organiser of one community.
@@ -2642,7 +4045,7 @@ Who uses it: Café owners, on their own phone, signed in with their own Google o
 `ManageCafe` · changed · old number New
 
 - What changed: Changed 25 December 2026: a row for the counter phone, as in the app.
-- When: You tapped Manage Grove Coffee in Profile.
+- When: You tapped Manage Grove Coffee in Settings.
 - On it:
   - Last 7 days: visits, punches, rewards, new cards, each against the week before
   - Visits by day
@@ -2676,12 +4079,13 @@ Who uses it: Café owners, on their own phone, signed in with their own Google o
 - Rules:
   - No zeros and no empty chart.
 - Odd cases:
-  - Changes to 14.1 Manage café after the first scan.
+  - Changes to 14.1 after the first scan.
 
 ### 14.3 Event request
 
-`OwnerEventRequest` · build · old number New
+`OwnerEventRequest` · changed · old number New
 
+- What changed: Changed 29 December 2026: words only.
 - When: A community asked to hold an event here.
 - On it:
   - Who asks and how many events they have held
@@ -2691,16 +4095,16 @@ Who uses it: Café owners, on their own phone, signed in with their own Google o
   - Accept and Decline
 - Taps:
   - Accept event: 14.1 Manage café, and the organiser gets a push
-  - Decline: asks for a reason, then 14.1 Manage café
+  - Decline: Asks for a reason, then 14.1 Manage café
 - Rules:
-  - The same request is on the counter phone (17.1). The first answer counts.
+  - Only cafés with a punch card are asked. The same request is on the counter phone (17.1). The first answer counts.
   - Only the café sets an event perk. Commotion never does.
 - Odd cases:
   - No answer in 48 hours: it lapses and leaves the list.
 
 ### 14.10 Counter phone
 
-`CounterCode` · proposed
+`CounterCode` · new
 
 - When: You tapped Counter phone in Manage café (14.1), or Set up the counter phone in your first week (14.2). You are on your own phone.
 - On it:
@@ -2709,8 +4113,8 @@ Who uses it: Café owners, on their own phone, signed in with their own Google o
   - The counter phone you have now, with Turn off
   - Make a new code
 - Taps:
-  - Make a new code: a new code, and the old one stops working
-  - Turn off: asks first, on this screen: "Turn off this counter phone?"
+  - Make a new code: A new code, and the old one stops working
+  - Turn off: Asks first, on this screen: "Turn off this counter phone?"
   - Back: Manage café, 14.1 or 14.2
 - Rules:
   - (Proposed) A code is made when you tap, never just by opening the screen. Before the first one there is one burgundy button, Make a code, and no code.
@@ -2751,7 +4155,7 @@ Who uses it: Café owners, on their own phone, signed in with their own Google o
   - Whose name shows
 - Taps:
   - Post reply: 14.4 Your café's reviews
-  - Close: asks if you typed something
+  - Close: Asks if you typed something
 - Rules:
   - (Proposed) One reply per review. You can edit or delete it.
   - The customer gets a push.
@@ -2800,7 +4204,7 @@ Who uses it: Café owners, on their own phone, signed in with their own Google o
   - Six colours
   - What stays the same, and why
 - Taps:
-  - A building or colour: changes the picture at once
+  - A building or colour: Changes the picture at once
   - Save the new look: 14.9 Icon and colour: saved
 - Rules:
   - Nothing changes for others until you save.
@@ -2841,7 +4245,7 @@ Who uses it: Baristas, and owners when they work the counter.
 `CounterSetup` · changed · old number 18
 
 - What changed: Changed 24 December 2026: the code from the owner's phone is typed here. Nobody signs in on this phone.
-- When: You tapped Make this a café's counter phone in Profile (7.3), on the phone that will stay at the counter.
+- When: You tapped Make this a café's counter phone in Settings (7.3), on the phone that will stay at the counter.
 - On it:
   - Where the code comes from
   - One field for the code: 8 letters and numbers
@@ -2849,7 +4253,7 @@ Who uses it: Baristas, and owners when they work the counter.
   - Set up this phone, off until the code is complete
 - Taps:
   - Set up this phone: 15.6 Tap your name
-  - Back: 7.3 Profile and settings
+  - Back: 7.3 Settings
 - Rules:
   - The owner shows the code on their own phone, 14.10. The owner never signs in here.
   - The code is typed, not scanned.
@@ -2893,7 +4297,7 @@ Who uses it: Baristas, and owners when they work the counter.
 
 ### 15.12 Set up this phone: every problem
 
-`CounterSetupStates` · proposed
+`CounterSetupStates` · new
 
 - When: You tapped Set up this phone on 15.1 and the code did not work.
 - On it:
@@ -2901,8 +4305,8 @@ Who uses it: Baristas, and owners when they work the counter.
   - Too many wrong tries: the field is empty, because that code is dead
   - Out of date: the field is empty, because the 10 minutes are over
 - Taps:
-  - Set up this phone: tries again, 15.6 Tap your name if the code is right
-  - Back: 7.3 Profile and settings
+  - Set up this phone: Tries again, 15.6 Tap your name if the code is right
+  - Back: 7.3 Settings
 - Rules:
   - The fifth wrong try stops the code. The owner makes a new one on 14.10.
   - The line goes when you type again.
@@ -3013,7 +4417,7 @@ Who uses it: Baristas, and owners when they work the counter.
 - On it:
   - That this account cannot do it
 - Taps:
-  - Sign in as owner: try another account
+  - Sign in as owner: Try another account
   - Back: 15.6 Tap your name
 - Rules:
   - It does not say who the owner is.
@@ -3027,8 +4431,9 @@ Who uses it: Baristas on shift.
 - One scan covers up to 20 drinks. The café can set a lower number.
 - Each code works once. Scanning it again adds nothing.
 - The last punch can be undone for 10 minutes.
-- Staff cannot earn punches or XP where they work.
+- Staff cannot earn punches where they work.
 - Boards 16.12 to 16.14 are switched off since 24 Dec 2026. They keep their numbers. Someone new scans the café's printed code, signs in, and the barista scans them as usual.
+- The barista scans punch cards only. An event ticket is scanned by the host: 16.7 has what to say.
 
 ### 16.1 Scanner
 
@@ -3063,7 +4468,7 @@ Who uses it: Baristas on shift.
   - Why the camera is needed
   - Allow camera
 - Taps:
-  - Allow camera: the phone's own question
+  - Allow camera: The phone's own question
 - Odd cases:
   - Blocked for good: the button opens phone settings.
 
@@ -3071,7 +4476,7 @@ Who uses it: Baristas on shift.
 
 `StaffScanResult` · changed · old number 13a
 
-- What changed: Changed 24 December 2026: no phone number under the customer's name.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: A good code was scanned.
 - On it:
   - Who it is and their card
@@ -3082,6 +4487,7 @@ Who uses it: Baristas on shift.
   - Cancel: 16.1 Scanner
 - Rules:
   - The phone buzzes once when it lands.
+  - Two taps: the number, then Add.
 - Odd cases:
   - More drinks than cups left: the rest go on a new card, and the line says so.
   - More than 10 drinks: it works, and the Commotion team sees it.
@@ -3102,7 +4508,7 @@ Who uses it: Baristas on shift.
 - Rules:
   - Any other drinks in the order go on a new card.
 - Odd cases:
-  - Used or expired: see 16.6 Reward problems.
+  - Used or expired: see 16.6.
 
 ### 16.5 A code that cannot be used
 
@@ -3171,15 +4577,16 @@ Who uses it: Baristas on shift.
 - Rules:
   - Only the last punch, for 10 minutes.
 - Odd cases:
-  - The undo time runs out while the screen is open: the button gives way to 16.11 Undo refused.
+  - The undo time runs out while the screen is open: the button gives way to 16.11.
 
 ### 16.10 Undo: confirm
 
-`StaffUndoConfirm` · build · old number 15b
+`StaffUndoConfirm` · changed · old number 15b
 
+- What changed: Changed 29 December 2026: no XP.
 - When: You tapped Undo.
 - On it:
-  - What comes off: punches, reward and XP
+  - What comes off: punches, and the reward if the card had filled
 - Taps:
   - Undo 2 punches: 16.1 Scanner
   - Keep the punches: 16.9 Added, with undo
@@ -3244,74 +4651,53 @@ Who uses it: Baristas on shift.
 
 ## 17 Staff events
 
-What the counter sees when a community asks for an event, and while one is on.
+What the counter sees when a community asks for an event, and when somebody from one orders a drink.
 
-Who uses it: Owners answer requests with their own PIN. Baristas scan people in.
+Who uses it: Owners answer requests with their own PIN. Baristas scan punch cards, as always.
 
-- Scans count from 30 minutes before the start until the end.
-- A scan can have no drinks at an event, and only then.
-- Walk-ins count while there is room.
+- Only a café with a punch card gets requests.
+- The barista does not mark who came. The host scans tickets on their own phone: 11.4.
+- If the café gives a double punch, the counter phone does it by itself for everybody the host has scanned.
+- Boards 17.3 and 17.4 are gone since 29 December 2026: there are no walk-ins at the counter any more.
 
 ### 17.1 Event request
 
-`StaffEventRequest` · build · old number 17
+`StaffEventRequest` · changed · old number 17
 
+- What changed: Changed 29 December 2026: words only.
 - When: A community asked, and an owner opened it on the counter phone.
 - On it:
-  - The same as 14.3 Event request, in staff mode
+  - The same as 14.3, in staff mode
 - Taps:
   - Accept event: 16.1 Scanner
   - Decline: 16.1 Scanner
   - Close: 16.1 Scanner
 - Rules:
   - Owners only. A barista's PIN does not show it.
-  - 48 hours to answer.
+  - 48 hours to answer. No answer means no.
 - Odd cases:
   - (Proposed) Already answered on the owner's own phone: it says who answered and when.
 
-### 17.2 Scan: on the list
+### 17.2 Scan: somebody at the event
 
-`StaffEventScan` · build · old number 16a
+`StaffEventScan` · changed · old number 16a
 
-- When: You scan someone who said they are going.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You scan the punch card of somebody whose event ticket the host has scanned here today.
 - On it:
-  - How many are in
-  - That they are on the list
-  - Drinks, with the event perk counted
-- Taps:
-  - Check in, add: 16.9 Added, with undo
-  - Check in without a drink: 16.1 Scanner
-- Rules:
-  - Being there and the punches are saved together or not at all.
-- Odd cases:
-  - Scanned a second time for more drinks: a normal visit, no second check-in.
-
-### 17.3 Scan: walk-in
-
-`StaffEventScanWalkin` · build · old number 16b
-
-- When: They are not on the list and there is room.
-- On it:
-  - Walk-in, and places left
-- Taps:
-  - Check in, add: 16.9 Added, with undo
-- Rules:
-  - Walk-ins count the same as people on the list.
-- Odd cases:
-  - (Proposed) The event needs approval: walk-ins are a normal visit only.
-
-### 17.4 Scan: event full
-
-`StaffEventScanFull` · build · old number 16c
-
-- When: They are not on the list and it is full.
-- On it:
-  - That it is full
-  - A normal visit, with normal punches
+  - Here for the October read, with the community's mark
+  - 2 punches for each drink
+  - Drinks, counted double in the line below
 - Taps:
   - Add: 16.9 Added, with undo
+  - Cancel: 16.1 Scanner
 - Rules:
-  - No event perk and no event XP.
+  - The double punch is given by itself. The barista does nothing more than set the drinks.
+  - It shows only if the café gives a double punch at this event, only after the host has scanned the ticket, and until the event ends.
+  - The barista does not mark who came to an event. The host does.
+- Odd cases:
+  - They came but were not scanned yet: a normal scan. Ask them to show the host their ticket first.
+  - Marked by hand: a normal scan. Punches given before the host's scan stay as they are.
 
 ## 18 Permissions, offline and errors
 
@@ -3322,7 +4708,7 @@ Who uses it: Customers. The counter phone has its own, in 16.5 and 16.7.
 - Ask for a permission only at the moment it helps, and say why first.
 - "Not now" always works. Nothing important is behind a permission.
 - Say what still works, not only what does not.
-- The check-in code must work with no internet.
+- Show my card must work with no internet.
 
 ### 18.1 Ask for location
 
@@ -3334,13 +4720,13 @@ Who uses it: Customers. The counter phone has its own, in 16.5 and 16.7.
   - What happens without it
   - Use my location and Not now
 - Taps:
-  - Use my location: the phone's own question, then LitBlock
+  - Use my location: The phone's own question, then 5.1 Map: nearest café in focus
   - Not now: 5.9 Location off
 - Rules:
   - Our screen comes first, because the phone asks only once or twice.
   - While the app is open only, never in the background.
 - Odd cases:
-  - (Proposed) You said "only this once": it asks again next time, from 5.9 Location off.
+  - (Proposed) You said "only this once": it asks again next time, from 5.9.
 
 ### 18.2 Location blocked
 
@@ -3351,7 +4737,7 @@ Who uses it: Customers. The counter phone has its own, in 16.5 and 16.7.
   - Where the setting is
   - Open settings
 - Taps:
-  - Open settings: the phone's settings
+  - Open settings: The phone's settings
   - Carry on without it: 5.9 Location off
 - Rules:
   - When you come back with it on, the map is already sorted.
@@ -3365,8 +4751,8 @@ Who uses it: Customers. The counter phone has its own, in 16.5 and 16.7.
   - Three real examples of what we send
   - Turn on and Not now
 - Taps:
-  - Turn on notifications: the phone's own question, then back
-  - Not now: 7.1 Home
+  - Turn on notifications: The phone's own question, then back
+  - Not now: 7.1 Home: checked in at a café
 - Rules:
   - Never on first launch.
   - Asked a second time after your first full card, then never again.
@@ -3377,48 +4763,50 @@ Who uses it: Customers. The counter phone has its own, in 16.5 and 16.7.
 
 `OfflineWallet` · changed · old number New
 
-- What changed: Changed 19 Dec: opens as a page, with a back arrow, the title Wallet and no tab bar.
+- What changed: Changed 29 December 2026: drawn again in the look of 10.1. A full card starts again at 0, and its reward waits on its own. The button says Show my card.
 - When: No internet, and you have opened the app before.
 - On it:
   - A line with the time of the last update
   - Your cards as they were
-  - Your check-in code
+  - Show my card, which still works
 - Taps:
-  - Show my check-in code: 18.5 The code still works
+  - Show my card: 18.5 Show my card: no internet
   - A card: 10.3 One punch card, as it was
   - Back: The screen you came from
 - Rules:
-  - The same line shows on Home, Communities and the Leaderboard.
+  - The same line shows on Home, Communities and Hangouts.
 - Odd cases:
   - Back online: the line goes and the numbers update in place.
 
-### 18.5 The code still works
+### 18.5 Show my card: no internet
 
-`OfflinePass` · build · old number New
+`OfflinePass` · changed · old number New
 
-- When: You check in with no internet on your phone.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You open Show my card with no internet on your phone.
 - On it:
-  - The same code and timer
-  - That punches show up later
+  - The same code, frame and timer
+  - "No connection. This still works."
 - Taps:
-  - The barista scans it: added on their phone, you see it when you are back online
+  - The barista scans it: Added on their phone, and you see it when you are back online
 - Rules:
   - The code is made on your phone, so it needs no signal.
+  - How far the reward is comes from the saved copy.
 - Odd cases:
-  - The counter phone is offline too: nothing can be added. See 16.7 All seven scan problems.
+  - The counter phone is offline too: nothing can be added. See 16.7.
 
 ### 18.6 Nothing saved to show
 
 `OfflineFull` · changed · old number New
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 29 December 2026: Show my card, in place of the check-in code.
 - When: No internet, and this screen was never loaded.
 - On it:
   - What needs the internet
   - What works without it
 - Taps:
   - Try again: 5.1 Map: nearest café in focus
-  - Show my check-in code: 18.5 The code still works
+  - Show my card: 18.5 Show my card: no internet
 - Rules:
   - (Proposed) It also tries again by itself when the signal returns.
 
@@ -3432,7 +4820,7 @@ Who uses it: Customers. The counter phone has its own, in 16.5 and 16.7.
   - Grey shapes where things will be
   - The title and tab bar, already real
 - Taps:
-  - Any tab: works while it loads
+  - Any tab: Works while it loads
   - Back: The screen you came from
 - Rules:
   - No spinner, and no shimmer.
@@ -3451,22 +4839,23 @@ Who uses it: Customers. The counter phone has its own, in 16.5 and 16.7.
   - "Finding cafés near you"
   - Grey lines in the card
 - Taps:
-  - A filter: works once cafés are in
+  - A filter: Works once cafés are in
 - Rules:
   - Cafés light up from the front to the back as they arrive.
 
 ### 18.9 Something broke
 
-`LoadError` · build · old number New
+`LoadError` · changed · old number New
 
+- What changed: Changed 29 December 2026: Show my card, in place of the check-in code.
 - When: The server did not answer, or sent something we cannot read.
 - On it:
   - That it is our problem
   - That punches and rewards are safe
   - Try again
 - Taps:
-  - Try again: loads the same screen
-  - Show my check-in code: 9.1 Your code
+  - Try again: Loads the same screen
+  - Show my card: 9.1 Show my card
 - Rules:
   - Plain words, no error codes.
   - The fault is reported to the team by itself.
@@ -3482,7 +4871,7 @@ Who uses it: Customers. The counter phone has its own, in 16.5 and 16.7.
   - What to do, in one button
   - That nothing is lost
 - Taps:
-  - Update on Google Play: the store page
+  - Update on Google Play: The store page
 - Rules:
   - Only for versions that really no longer work. Small updates never interrupt.
   - On an iPhone the button says App Store.
@@ -3535,134 +4924,397 @@ Who uses it: For the owner to choose from.
 
 ## 21 Hangouts
 
-Any person can invite a few others to meet, for example "Coffee on Sunday". Hangouts are not communities, so they get a tab of their own, where the Wallet tab used to be.
+Any person can invite a few others to meet, for a later day or right now. Hangouts are not communities, so they get a tab of their own.
 
 Who uses it: Customers. The person who starts a hangout is called the starter on this sheet.
 
-- Any signed-in person can start one: a title, a day and time, a place and a number of people.
+- Any verified person can start one: what, when, where and how many people.
 - (Proposed) Size: 2 to 8 people, not counting the starter.
-- (Proposed) One open hangout of your own at a time.
+- (Proposed) One planned hangout of your own at a time. One that starts now does not count.
 - (Proposed) Up to 14 days ahead.
-- The place can be anywhere. Partner cafés are offered first.
-- The exact place is hidden until the starter accepts you. Before that, everyone sees only the area and the time. A place can be a home.
+- The place can be anywhere. Cafés near you are offered first.
+- Everyone sees only the area until the starter accepts them. One exception: a hangout that is on now shows its café to the starter's friends. A place can be a home.
 - People ask to join. The starter accepts or declines each one.
-- (Proposed) Women only is a label the starter can set. The starter still accepts each person.
+- Women only: only verified women see it at all.
 - People see of each other: first name, photo or initials, how long on Commotion, and the communities they chose to show. Never a phone number. Tapping a person opens their page: 7.12.
-- (Proposed) No XP and no punches from a hangout itself. Drinks at a partner café are scanned as usual.
-- (Proposed) Hangouts never show on the Explore map.
-- No new accent colour. Pink, white and cyan keep their meanings.
+- (Proposed) No punches from a hangout itself. Drinks are scanned as usual.
+- Hangouts of strangers are never drawn on the Explore map. The line above the map counts them, without a name or a place: 5.1. A friend's bubble at a café shows them checked in.
+- No new accent colour. Your own bubble is white with You in it.
 - No swiping through people, no ratings of people, and nothing paid to meet people.
+- A hangout that starts now needs a check in first, and lasts up to 2 hours. I've left ends both.
 
 ### 21.1 Hangouts tab
 
-`Hangouts` · proposed
+`Hangouts` · changed
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: You open the Hangouts tab and at least one hangout is open, or you have one of your own.
 - On it:
-  - Yours: hangouts you started or are going to. Your own shows how many people are waiting for an answer
-  - Open hangouts, soonest first: title, day and time, area, places left and who started it
+  - On now: hangouts you can still join
+  - Yours: the ones you started or are going to. Your own shows how many people want to join
+  - Open to join, soonest first: title, day and time, area, places left and who started it
   - Chips: Today, This week, Women only
-  - One main button: Start a hangout
+  - Plan a hangout
 - Taps:
-  - A hangout of yours: 21.10 Hangout page: yours, or 21.9 if you are going
+  - A hangout of yours: 21.10 Hangout page: yours, or 21.9 Hangout page: you are going if you are going
+  - A hangout on now: 21.35 Somebody else opens your hangout
   - An open hangout: 21.6 Hangout page
-  - Start a hangout: 21.3 Start a hangout
+  - Plan a hangout: 21.3 Plan a hangout
   - A chip: Narrows the list. More than one can be on.
-  - Ticket: 10.1 All punch cards
-  - Bell: 7.8 Notifications
 - Rules:
-  - Only the area shows here, never the exact place.
+  - Only the area shows here, never the exact place. Yours show the place, because you know it.
   - A full hangout leaves the list. It stays in Yours for the people in it.
-  - (Proposed) Hangouts are not on the Explore map.
-  - Room is kept above Yours for one more row later. It is not drawn.
-  - (Proposed) Women only is a label on the row. The app does not check it; the starter accepts each person.
+  - Hangouts of strangers are not drawn on the map. The line above the map counts them: 5.18.
+  - Women-only hangouts are shown to verified women only, and the chip too.
+  - Your own hangout that is on now comes first: 21.40.
+  - Rows, not boxes.
 - Odd cases:
-  - (Proposed) You already have an open hangout: Start a hangout opens it instead, with a line that says one at a time.
+  - (Proposed) You already have a planned hangout: Plan a hangout opens it instead, with a line that says one at a time.
   - No internet: the last list shows with the offline banner from 18.4.
-- Open question for the owner: no XP or punches from a hangout, and hangouts stay off the Explore map. OK?
 
 ### 21.2 Hangouts tab: nothing open
 
-`HangoutsEmpty` · proposed
+`HangoutsEmpty` · changed
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: No hangout is open and you are in none.
 - On it:
+  - An empty street with your bubble on it
   - What a hangout is, in two lines
-  - Start a hangout
+  - Plan a hangout
 - Taps:
-  - Start a hangout: 21.3 Start a hangout
+  - Plan a hangout: 21.3 Plan a hangout
 - Rules:
   - The chips are hidden while there is nothing to filter.
 
-### 21.3 Start a hangout
+### 21.40 Hangouts tab: your own is on now
 
-`HangoutStart` · proposed
+`HangoutsMineOn` · new
 
-- When: You tap Start a hangout on the Hangouts tab.
+- What changed: New on 29 December 2026.
+- When: Your own hangout is on.
+- On it:
+  - On now, with yours first and its café
+  - You started it
+- Taps:
+  - Yours: 21.28 Your hangout is on
+- Rules:
+  - The café shows because it is yours. Other people see the area.
+  - Plan a hangout is still there: a planned one is a different thing.
+
+### 21.41 Hangouts tab: your own is on, two going
+
+`HangoutsMineOnTwo` · new
+
+- What changed: New on 29 December 2026.
+- When: The same, once somebody is accepted.
+- On it:
+  - Hira is coming, in place of "You started it"
+- Taps:
+  - Yours: 21.28 Your hangout is on, as on 21.31 You accepted them
+- Rules:
+  - (Proposed) Two or more: "Hira and 1 other are coming".
+
+### 21.3 Plan a hangout
+
+`HangoutStart` · changed
+
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You tap Plan a hangout: on the Hangouts tab, on a café, or in the list behind the line.
 - On it:
   - What: one line, up to 60 characters
-  - When: a day and a time
-  - Where: opens 21.4
+  - Where: a café, or somewhere else
+  - A day and a time, up to 14 days ahead
   - How many people, 2 to 8
   - Who can ask: everyone, or women only
   - Post hangout
 - Taps:
   - Where: 21.4 Pick the place
-  - Post hangout: 21.5 Hangout posted
-  - Close: 21.1 Hangouts tab. Nothing is saved.
+  - Post hangout: 21.5 Hangout planned
+  - Back: Where you came from. Nothing is saved.
 - Rules:
-  - Any signed-in person can start one.
-  - (Proposed) 2 to 8 people, not counting the starter.
-  - (Proposed) One open hangout of your own at a time.
-  - (Proposed) Up to 14 days ahead.
-  - (Proposed) Women only is a label the starter sets. The starter still accepts each person.
-  - (Proposed) A hangout gives no XP and no punches. Drinks at a partner café are scanned as usual.
+  - This is for a later day. One that starts now is 21.27.
+  - From a café, that café is filled in.
+  - 2 to 8 people, not counting you.
+  - One planned hangout at a time. One that is on now does not count.
+  - Women only is offered to verified women, and only verified women see it.
+  - You need to be verified. If you are not, the check opens first.
 - Odd cases:
   - Post hangout stays grey until What, When and Where are filled.
   - A time in the past: the field turns red with "Pick a time that is still to come".
   - No internet: "Could not post. Try again", and everything you typed stays.
-- Open question for the owner: three choices here are mine. 2 to 8 people, one open hangout at a time, and Women only as a label the app does not check. OK?
 
 ### 21.4 Pick the place
 
-`HangoutPlace` · proposed
+`HangoutPlace` · changed
 
+- What changed: Changed 29 December 2026: every café can be picked, not only partner cafés.
 - When: You tap Where on 21.3 or 21.16.
 - On it:
-  - Partner cafés, nearest at the top
+  - Cafés near you, nearest at the top
   - Somewhere else: a place name and an area
   - Use this place
 - Taps:
   - A café: Picks it
   - Use this place: Back to 21.3 with the place filled in
 - Rules:
-  - A hangout can be anywhere. Partner cafés are offered first.
-  - A partner café gives its own area. For somewhere else, the area is required.
-  - The app never shows the place name to people who are not accepted.
+  - A hangout can be anywhere. Every café in the app can be picked, with or without a punch card.
+  - A café gives its own area. For somewhere else, the area is required.
+  - The app never shows the place to people who are not accepted. Friends neither, while it is only planned.
 - Odd cases:
-  - Location off: partner cafés show in rank order, without walking times.
+  - Location off: cafés show in rank order, without walk times.
   - Typing a place name clears the café you picked.
 
-### 21.5 Hangout posted
+### 21.5 Hangout planned
 
-`HangoutPosted` · proposed
+`HangoutPosted` · changed
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: Right after you post a hangout.
 - On it:
-  - The row as other people see it
-  - A line that the place stays hidden until you accept someone
+  - The café on its street, with your bubble
+  - What, when and where
+  - That people can ask to join now
+  - Back to Hangouts
 - Taps:
-  - See your hangout: 21.10 Hangout page: yours
   - Back to Hangouts: 21.1 Hangouts tab
-  - Close: 21.1 Hangouts tab
+  - Close: Where you came from
 - Rules:
-  - The hangout is in the list at once. Nobody approves it first.
+  - It is in the list at once. Nobody approves it first.
+  - Everybody sees the area until you accept them. Friends too, because it is not on yet.
+  - Your friends do not get a push. That is only for a hangout that starts now.
   - The first request sends you a push.
+
+### 21.27 Start a hangout now
+
+`HangoutNow` · new
+
+- What changed: New on 29 December 2026.
+- When: You are checked in and tapped Start a hangout.
+- On it:
+  - The café, with your bubble at the door
+  - What it is, filled in: Coffee and a chat
+  - Up to 3 people, with - and +
+  - Everyone, or women only
+  - Who is told what
+  - Start now
+- Taps:
+  - Coffee and a chat: Change the words
+  - Start now: 21.28 Your hangout is on
+- Rules:
+  - It starts now and lasts up to 2 hours. Your check-in goes on as long.
+  - Your friends get a push with the café. Everybody else sees only the area until you accept them.
+  - Women only is offered to verified women. Then only friends who are verified women are told.
+  - It does not count as your one planned hangout.
+  - You need to be verified. If you are not, the check opens first.
+- Odd cases:
+  - You had tapped Not now at check in: starting one lets your friends see you, and the line says so.
+
+### 21.28 Your hangout is on
+
+`HangoutNowOn` · new
+
+- What changed: New on 29 December 2026.
+- When: Right after Start now, and whenever you tap Open your hangout.
+- On it:
+  - Your café, lit, with your bubble
+  - Your hangout is on, and until when
+  - That your friends know
+  - I've left
+- Taps:
+  - I've left: Ends the hangout and your check-in together
+  - Back to the map: 21.29 Your hangout is on, back on the map
+- Rules:
+  - The app tells you when someone asks. You do not have to wait here.
+  - You leave while others are there: they get a push, and the chat stays open for its 24 hours.
+- Odd cases:
+  - Nobody asks: it ends by itself at 4:30 pm.
+  - You tap I've left while someone is on the way: they get a push at once.
+
+### 21.29 Your hangout is on, back on the map
+
+`HangoutNowMap` · new
+
+- What changed: New on 29 December 2026.
+- When: You go back to the map while your hangout is on.
+- On it:
+  - Your café first and in focus, with your bubble
+  - Your hangout is on, and until when, in the box
+- Taps:
+  - The box: 21.28 Your hangout is on
+  - Swipe: The next café
+
+### 21.30 Somebody asks to join
+
+`HangoutNowAsk` · new
+
+- What changed: New on 29 December 2026.
+- When: Someone asks to join.
+- On it:
+  - Their bubble on its way to the café
+  - Who it is, and since when they are on Commotion
+  - Accept and Decline
+- Taps:
+  - Their name: 7.12 Person page
+  - Accept: 21.31 You accepted them
+  - Decline: They are told it did not work out this time, without a reason
+- Rules:
+  - There is no note with a request.
+  - Requests stay open until the hangout ends.
+  - (Proposed) More than one: the first one first, with "1 of 3".
+
+### 21.31 You accepted them
+
+`HangoutNowAccepted` · new
+
+- What changed: New on 29 December 2026.
+- When: You accepted them.
+- On it:
+  - Hira is coming
+  - What Hira can see now
+  - Open chat
+  - I've left
+- Taps:
+  - Open chat: 21.14 Chat
+  - I've left: Ends the hangout, and tells Hira
+- Rules:
+  - From here on they see the café, and the chat is open.
+
+### 21.32 The push a friend gets
+
+`HangoutNowPush` · new
+
+- What changed: New on 29 December 2026.
+- When: A friend starts a hangout.
+- On it:
+  - Who, what and where
+- Taps:
+  - The push: 21.36 A friend opens your hangout
+- Rules:
+  - A friend who is not verified gets the same push, with the café: 21.42.
+  - Friends' hangouts can be turned off in 7.3.
+  - One push per hangout.
+  - (Proposed) At most 3 of these a day from one person.
+  - A women-only one goes only to friends who are verified women.
+
+### 21.36 A friend opens your hangout
+
+`HangoutNowFriend` · new
+
+- What changed: New on 29 December 2026.
+- When: A friend opens your hangout.
+- On it:
+  - The café, with your bubble at the door
+  - Why they see it
+  - Ask to join
+- Taps:
+  - Ask to join: 21.37 They asked to join
+  - See Ayesha's page: 7.12 Person page
+- Rules:
+  - A friend asks too. The starter still says yes or no.
+
+### 21.42 A friend's hangout: not verified
+
+`HangoutNowLocked` · new
+
+- What changed: New on 29 December 2026.
+- When: A friend who is not verified opens your hangout.
+- On it:
+  - The café in its light, with your friend's bubble at the door
+  - You see the café because you are friends
+  - What verifying is, in one line
+  - Verify to join
+- Taps:
+  - Verify to join: The check with a picture and a short video. It is not on this sheet yet
+  - See Ayesha's page: 7.12 Person page
+- Rules:
+  - A friend sees the café of a hangout that is on now, also before the check, because friends can see the check-in anyway.
+  - Joining still needs the check.
+  - A planned hangout hides its café from friends too, until the starter accepts them.
+
+### 21.33 What other people see on the map
+
+`HangoutNowOthers` · new
+
+- What changed: New on 29 December 2026.
+- When: You are not a friend, and a hangout near you is on now.
+- On it:
+  - The line above the map counts it: 1 hangout near you now
+  - Nothing on the map gives the café away
+- Taps:
+  - The line: 21.34 The list behind the line, one on now
+- Rules:
+  - Only friends see your bubble at the café.
+  - One that is on now comes before the ones later this week in that line.
+
+### 21.34 The list behind the line, one on now
+
+`HangoutsNearNow` · new
+
+- What changed: New on 29 December 2026.
+- When: You tapped the line while one is on now.
+- On it:
+  - The one that is on, first, marked Now
+  - The ones later this week
+- Taps:
+  - The one that is on: 21.35 Somebody else opens your hangout
+  - Another: 21.6 Hangout page
+- Rules:
+  - The area shows, never the café.
+
+### 21.35 Somebody else opens your hangout
+
+`HangoutNowPage` · new
+
+- What changed: New on 29 December 2026.
+- When: Somebody who is not a friend opens your hangout.
+- On it:
+  - An empty street with your bubble, and no café
+  - What, until when and the area
+  - Who started it, and how many places are left
+  - Ask to join
+- Taps:
+  - Ask to join: 21.37 They asked to join
+  - See Ayesha's page: 7.12 Person page
+- Rules:
+  - You see the café once the starter says yes. The server does not send it before that.
+
+### 21.37 They asked to join
+
+`HangoutNowAsked` · new
+
+- What changed: New on 29 December 2026.
+- When: They asked to join.
+- On it:
+  - Request sent
+  - Take it back
+- Taps:
+  - Take it back: 21.35 Somebody else opens your hangout
+- Rules:
+  - They get a push either way.
+  - A request lasts until the hangout ends.
+
+### 21.38 They are in
+
+`HangoutNowIn` · new
+
+- What changed: New on 29 December 2026.
+- When: The starter accepted them. This is what Hira sees.
+- On it:
+  - The café, in warm light, with Ayesha at the door
+  - Route, with the walk
+  - Open chat
+  - I can't make it
+- Taps:
+  - Route: Google Maps, walking
+  - Open chat: 21.39 Chat: from the other side
+  - I can't make it: Gives the place back, and tells the starter
 
 ### 21.6 Hangout page
 
-`HangoutPage` · proposed
+`HangoutPage` · changed
 
+- What changed: Changed 29 December 2026: asking is one tap, without a note.
 - When: You open a hangout you have not asked to join.
 - On it:
   - Title, day and time, area and places left
@@ -3670,12 +5322,12 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
   - Who is going, by first name
   - The hangout button, see 21.7
 - Taps:
-  - Ask to join: 21.8 Ask to join
+  - Ask to join: Request sent, in the same place: 21.7
   - Flag: 21.19 Report
   - Back: 21.1 Hangouts tab
   - A person: 7.12 Person page
 - Rules:
-  - The exact place is hidden until the starter accepts you. Before that, everyone sees only the area and the time.
+  - The exact place is hidden until the starter accepts you. Before that everyone sees only the area and the time, friends too. The café shows to friends only once a hangout is on: 21.36.
   - People see of each other: first name, photo or initials, how long on Commotion and the communities they show. Never a phone number.
   - No ratings of people, and nothing to swipe through.
   - Rows show first names. The full name is only on the person page.
@@ -3685,19 +5337,20 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
 
 ### 21.7 The six states of the hangout button
 
-`HangoutStates` · proposed
+`HangoutStates` · changed
 
+- What changed: Changed 29 December 2026: asking is one tap, and Take it back is the word.
 - When: At the bottom of the hangout page, 21.6 and 21.9.
 - On it:
   - 1 Ask to join
-  - 2 Request sent, with Withdraw
+  - 2 Request sent, with Take it back
   - 3 You are going, with Leave
   - 4 Full
   - 5 Hangout cancelled
   - 6 Hangout over
 - Taps:
-  - Ask to join: 21.8 Ask to join
-  - Withdraw: Takes the request back at once. The button returns to Ask to join.
+  - Ask to join: Request sent, in the same place. No note and no second step.
+  - Take it back: Takes the request back at once. The button returns to Ask to join.
   - Leave: 21.18 Leave: are you sure
 - Rules:
   - There is no waitlist. A full hangout opens again when someone leaves.
@@ -3707,34 +5360,16 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
   - The starter changes the day, time or place: people going are asked to confirm, see 21.16.
   - The hangout fills while your request waits: the request stays, and the starter sees 21.12.
 
-### 21.8 Ask to join
-
-`HangoutAsk` · proposed
-
-- When: You tap Ask to join on a hangout page.
-- On it:
-  - What the starter will see of you
-  - (Proposed) An optional one-line note, up to 120 characters
-  - Send request
-- Taps:
-  - Send request: 21.6 with the button at Request sent, see 21.7
-  - Not now: Closes the sheet
-- Rules:
-  - The starter accepts or declines each person. Nobody joins without an answer.
-  - You can have requests out to several hangouts at once.
-- Odd cases:
-  - Your first request ever: the app first asks whether to show your communities, the same question as 12.14.
-  - No internet: "Could not send. Try again", and the note stays.
-
 ### 21.9 Hangout page: you are going
 
-`HangoutGoing` · proposed
+`HangoutGoing` · changed
 
+- What changed: Changed 29 December 2026: words only.
 - When: The starter accepted you.
 - On it:
   - The exact place, now shown
   - Open chat
-  - Route, only when the place is a partner café
+  - Route, only when the place is a café in the app
   - Who else is going
   - You are going, with Leave
 - Taps:
@@ -3744,7 +5379,7 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
   - A person: 7.12 Person page
 - Rules:
   - The place shows only to the starter and the people accepted.
-  - Somewhere that is not a partner café shows its name and area, with no Route button.
+  - Somewhere that is not a café in the app shows its name and area, with no Route button.
   - Rows show first names. The full name is only on the person page.
 - Odd cases:
   - The starter removes you: the page goes back to 21.6 and the place is hidden again.
@@ -3752,7 +5387,7 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
 
 ### 21.10 Hangout page: yours
 
-`HangoutMine` · proposed
+`HangoutMine` · new
 
 - When: You open a hangout you started.
 - On it:
@@ -3776,12 +5411,12 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
 
 ### 21.11 Requests
 
-`HangoutRequests` · proposed
+`HangoutRequests` · changed
 
+- What changed: Changed 29 December 2026: a request has no note.
 - When: You tap the waiting card or Answer requests on your hangout.
 - On it:
   - How many are going
-  - One row per person: first name, photo or initials, how long on Commotion, the communities they show, and their note if they wrote one
   - Accept and Decline
 - Taps:
   - Accept: The person is going. They get a push with the place, and join the chat.
@@ -3790,14 +5425,14 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
 - Rules:
   - Requests are in the order they came in.
   - You never see a phone number or a rating. The full name is on the person page.
-  - (Proposed) There is no deadline to answer. Requests still waiting when the hangout starts lapse.
+  - (Proposed) There is no deadline to answer. Requests to a planned hangout lapse when it starts. For one that starts now they last until it ends.
 - Odd cases:
   - The person withdrew: their row goes without a push to you.
   - You hid this person: their request never reaches you.
 
 ### 21.12 Requests: full
 
-`HangoutRequestsFull` · proposed
+`HangoutRequestsFull` · new
 
 - When: Every place is taken and someone is still waiting.
 - On it:
@@ -3813,7 +5448,7 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
 
 ### 21.13 Requests: nobody waiting
 
-`HangoutRequestsNone` · proposed
+`HangoutRequestsNone` · new
 
 - When: You open Requests and nobody is waiting.
 - On it:
@@ -3828,35 +5463,66 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
 
 ### 21.14 Chat
 
-`HangoutChat` · proposed
+`HangoutChat` · changed
 
-- When: You tap Open chat. The chat opens when the first person is accepted.
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
+- When: You tap Open chat. The chat opens when the first person is accepted. This is Ayesha's side.
 - On it:
-  - The exact place and time, fixed at the top, with Route for a partner café
+  - The exact place and time, fixed at the top
   - Messages from the starter and the people accepted
   - A line when someone joins or leaves
-  - A text field and Send
+  - A photo button, a text field and Send
 - Taps:
   - Send: Posts the message
-  - Route: Google Maps, walking directions
-  - More: Who is here, Report, and Leave. The starter also gets Remove someone.
-  - Hold a message: 21.19 Report, for that message
+  - The photo button: Your gallery or the camera
+  - More: 21.43 The chat's menu
+  - Hold a message: Reply, react, or Report: 21.19 Report a hangout, a person or a message
   - A name: 7.12 Person page
 - Rules:
-  - (Proposed) Text only: no photos, links that open, voice notes or calls.
+  - Text, photos, answers to a message, and reactions. No voice notes and no calls.
   - It closes 24 hours after the hangout starts.
   - The starter can remove someone, and anyone can leave.
-  - This is the only chat in the app. Communities still link their WhatsApp group.
+  - Friends can chat too: 7.47. There is no chat in a community or an event.
+  - Words are filtered automatically. A reported photo is hidden until the team has looked.
   - Your own messages sit on the right. No accent colour is used.
 - Odd cases:
   - New messages send one push per hangout, grouped, not one per message.
   - No internet: a message waits with "Not sent. Tap to try again".
   - Someone you hid is in the chat: their messages are folded behind "Hidden message".
-- Open question for the owner: the chat is text only and closes 24 hours after the start. OK?
+
+### 21.39 Chat: from the other side
+
+`HangoutChatGuest` · new
+
+- What changed: New on 29 December 2026.
+- When: The same chat from the side of someone who was accepted.
+- On it:
+  - Route beside the place
+  - Their own messages on the right
+- Taps:
+  - Route: Google Maps, walking
+  - More: 21.43 The chat's menu
+
+### 21.43 The chat's menu
+
+`HangoutChatMenu` · new
+
+- What changed: New on 29 December 2026.
+- When: You tapped More in the chat.
+- On it:
+  - Mute this chat
+  - Report
+  - Leave
+- Taps:
+  - Leave: 21.18 Leave: are you sure
+  - Report: 21.19 Report a hangout, a person or a message
+  - Mute this chat: No more pushes from it
+- Rules:
+  - The starter also gets Remove someone.
 
 ### 21.15 Chat: closed
 
-`HangoutChatClosed` · proposed
+`HangoutChatClosed` · new
 
 - When: 24 hours after the hangout started, or after the starter cancelled it.
 - On it:
@@ -3872,7 +5538,7 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
 
 ### 21.16 Change a hangout
 
-`HangoutChange` · proposed
+`HangoutChange` · new
 
 - When: You tap Change on your hangout.
 - On it:
@@ -3893,7 +5559,7 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
 
 ### 21.17 Cancel a hangout
 
-`HangoutCancel` · proposed
+`HangoutCancel` · new
 
 - When: You tap Cancel on your hangout.
 - On it:
@@ -3910,8 +5576,9 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
 
 ### 21.18 Leave: are you sure
 
-`HangoutLeave` · proposed
+`HangoutLeave` · changed
 
+- What changed: Changed 29 December 2026: words only.
 - When: You tap Leave on a hangout you are going to, or in its chat.
 - On it:
   - What leaving does
@@ -3921,13 +5588,13 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
   - Leave: 21.1 Hangouts tab
   - Stay: Closes the sheet
 - Rules:
-  - Anyone can leave until the hangout starts.
+  - Anyone can leave, before the hangout and while it is on. Leave is on the page and in the chat's menu.
   - The starter gets a push. The others see "Ayesha left" in the chat.
-  - You can ask to join again, and the starter answers again.
+  - You can ask to join again, and the starter answers again. The starter cannot leave: they end the hangout or cancel it.
 
 ### 21.19 Report a hangout, a person or a message
 
-`HangoutReport` · proposed
+`HangoutReport` · new
 
 - When: You tap the flag on a hangout, Report in the chat menu, or hold a message.
 - On it:
@@ -3949,7 +5616,7 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
 
 ### 21.20 Report sent
 
-`HangoutReportSent` · proposed
+`HangoutReportSent` · new
 
 - When: Right after you send a report.
 - On it:
@@ -3959,13 +5626,14 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
   - Back to Hangouts: 21.1 Hangouts tab
   - Hide everything from Bilal: Hides his hangouts, requests, messages, reviews and name, for you only. As on 8.13.
 - Rules:
-  - Hiding is for yourself only and can be undone in Profile.
+  - Hiding is for yourself only and can be undone in Settings.
   - If you are in a hangout with someone you hide, you are asked whether to leave it.
 
 ### 21.21 Hangouts tab at 360 px wide
 
-`HangoutsNarrow` · proposed
+`HangoutsNarrow` · changed
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: The phone is 360 px wide or narrower.
 - On it:
   - The gutter drops to 16 px
@@ -3975,20 +5643,42 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
 
 ### 21.22 Hangouts tab at 360 px with the largest text
 
-`HangoutsLargeText` · proposed
+`HangoutsLargeText` · changed
 
+- What changed: Changed 29 December 2026: drawn again in the look of the Explore map.
 - When: The phone is 360 px wide and its text size is at its largest.
 - On it:
   - Text at 200%
-  - The status of your own hangouts drops under the title
+  - "Women only" and the status of your own hangouts go under the title
   - Tab labels stay at 12 px, as on 5.11
 - Rules:
   - Lines wrap, nothing is cut off. The screen scrolls further.
   - The top bar title grows to 150% and no more, so the ticket and the bell keep their 48 px.
 
+### 21.44 Start a hangout now at 360 px wide
+
+`HangoutNowNarrow` · new
+
+- What changed: New on 29 December 2026.
+- When: The phone is 360 px wide or narrower.
+- On it:
+  - The gutter drops to 16 px
+  - Nothing else changes
+
+### 21.45 Start a hangout now at 360 px with the largest text
+
+`HangoutNowLargeText` · new
+
+- What changed: New on 29 December 2026.
+- When: The phone is 360 px wide and its text size is at its largest.
+- On it:
+  - The sheet starts with the café's name and covers more of the map
+- Rules:
+  - Start now is always in view.
+
 ### 21.23 Hangout page at 360 px wide
 
-`HangoutPageNarrow` · proposed
+`HangoutPageNarrow` · new
 
 - When: The phone is 360 px wide or narrower.
 - On it:
@@ -3998,7 +5688,7 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
 
 ### 21.24 Hangout page at 360 px with the largest text
 
-`HangoutPageLargeText` · proposed
+`HangoutPageLargeText` · new
 
 - When: The phone is 360 px wide and its text size is at its largest.
 - On it:
@@ -4009,7 +5699,7 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
 
 ### 21.25 Chat at 360 px wide
 
-`HangoutChatNarrow` · proposed
+`HangoutChatNarrow` · new
 
 - When: The phone is 360 px wide or narrower.
 - On it:
@@ -4019,7 +5709,7 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
 
 ### 21.26 Chat at 360 px with the largest text
 
-`HangoutChatLargeText` · proposed
+`HangoutChatLargeText` · new
 
 - When: The phone is 360 px wide and its text size is at its largest.
 - On it:
@@ -4027,3 +5717,23 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
   - Route drops under the place name
 - Rules:
   - (Proposed) The place bar scrolls away with the messages at this size, so the text field keeps its room.
+
+### 21.8 Ask to join
+
+`HangoutAsk` · off
+
+- What changed: Switched off on 29 December 2026: asking to join is one tap, without a note. The board keeps its number.
+- When: You tap Ask to join on a hangout page.
+- On it:
+  - What the starter will see of you
+  - (Proposed) An optional one-line note, up to 120 characters
+  - Send request
+- Taps:
+  - Send request: 21.6 with the button at Request sent, see 21.7
+  - Not now: Closes the sheet
+- Rules:
+  - The starter accepts or declines each person. Nobody joins without an answer.
+  - You can have requests out to several hangouts at once.
+- Odd cases:
+  - Your first request ever: the app first asks whether to show your communities, the same question as 12.14.
+  - No internet: "Could not send. Try again", and the note stays.

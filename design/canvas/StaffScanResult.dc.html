@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Staff mode, scan result</title>
+<title>Set the drinks</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -28,14 +28,14 @@
           <span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">member since 3 Sep</span>
         </span>
       </div>
-      <dc-import name="PunchCups" have="{{have}}" pending="{{pend}}" total="6" cols="6" tile="32" next="false" hint-size="316px,32px"></dc-import>
+      <div style="width: 100%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px;" aria-hidden="true"><sc-for list="{{cells}}" as="c" hint-placeholder-count="6"><span style="height: 32px; box-sizing: border-box; border-radius: 10px; background: #242C31; border: {{c.border}}; display: flex; align-items: center; justify-content: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{c.stroke}}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.75 10.5h12.5v6.5a3.25 3.25 0 0 1-3.25 3.25H7A3.25 3.25 0 0 1 3.75 17Z" fill="#5C6670" stroke="none" opacity="{{c.liq}}"></path><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path><path d="M17 8h1a4 4 0 1 1 0 8h-1"></path></svg></span></sc-for></div>
       <span style="font-size: 16px; line-height: 24px; color: #FF7ABF; font-weight: 600; font-variant-numeric: tabular-nums;">{{cardLine}}</span>
     </section>
 
     <sc-if value="{{rewardOk}}" hint-placeholder-val="{{false}}">
       <div role="status" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: #FF7ABF; color: #090C10;">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#090C10" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"></path></svg>
-        <span style="font-size: 16px; line-height: 24px; font-weight: 600;">Reward ready: 1 standard drink</span>
+        <span style="font-size: 16px; line-height: 24px; font-weight: 600;">Reward ready: 1 free drink</span>
       </div>
     </sc-if>
 
@@ -50,7 +50,7 @@
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
         </button>
       </div>
-      <span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">{{preview}} <span style="color: #74E4DF;">{{xpLine}}</span></span>
+      <span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">{{preview}}</span>
     </section>
 
     <div style="flex: 1;"></div>
@@ -84,21 +84,19 @@ class Component extends DCLogic {
     const rewardOk = reward && !problem;
     const max = 20;
     const n = this.state.drinks;
-    const have = rewardOk ? 6 : 4;
+    const have = rewardOk ? 0 : 4;
     const total = have + n;
     const after = Math.min(6, total);
     const pend = after - have;
     const p = k => k === 1 ? 'punch' : 'punches';
     let preview;
-    if (rewardOk) preview = 'Punches go on a new card after the reward.';
-    else if (total < 6) preview = 'Adds ' + n + ' ' + p(n) + '. Card goes to ' + total + ' of 6.';
-    else if (total === 6) preview = 'Adds ' + n + ' ' + p(n) + '. Card goes to 6 of 6, a standard drink will be ready.';
+    if (total < 6) preview = 'Adds ' + n + ' ' + p(n) + '. Card goes to ' + total + ' of 6.';
+    else if (total === 6) preview = 'Adds ' + n + ' ' + p(n) + '. Card goes to 6 of 6, a free drink will be ready.';
     else {
       const drinksReady = Math.floor(total / 6);
       const rest = total % 6;
-      preview = 'Adds ' + n + ' ' + p(n) + '. ' + drinksReady + ' standard ' + (drinksReady === 1 ? 'drink' : 'drinks') + ' will be ready' + (rest ? ', and ' + rest + ' ' + p(rest) + ' go on a new card.' : '.');
+      preview = 'Adds ' + n + ' ' + p(n) + '. ' + drinksReady + ' free ' + (drinksReady === 1 ? 'drink' : 'drinks') + ' will be ready' + (rest ? ', and ' + rest + ' ' + p(rest) + ' go on a new card.' : '.');
     }
-    const counted = Math.min(n, 3);
     return {
       reward,
       rewardOk,
@@ -112,11 +110,9 @@ class Component extends DCLogic {
       moreOpacity: n >= max ? 0.4 : 1,
       less: () => this.setState({ drinks: Math.max(1, n - 1) }),
       more: () => this.setState({ drinks: Math.min(max, n + 1) }),
-      have,
-      pend,
-      cardLine: rewardOk ? 'Grove card full · 6 of 6' : 'Grove card 4 of 6 · 2 more for a drink',
+      cells: Array.from({ length: 6 }, (_, i) => ({ stroke: i < after ? '#FF7ABF' : '#8B96A0', liq: i < after ? 0 : 1, border: i < have || i >= after ? '1px solid #384048' : '1px dashed #FF7ABF' })),
+      cardLine: rewardOk ? 'Grove card 0 of 6' : 'Grove card 4 of 6 · 2 more for a drink',
       preview,
-      xpLine: '+' + (counted * 10) + ' XP for Ayesha' + (n > 3 ? ', 3 drinks a day count' : ''),
       addLabel: 'Add ' + n + ' ' + p(n)
     };
   }

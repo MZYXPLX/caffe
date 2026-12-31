@@ -11,20 +11,21 @@ const GUIDE = /^(1|2|19)\.|^5\.1[23]$|^7\.9$/;
 const all = pages.flatMap((p) => (p.groups ?? []).flatMap((g) => g.items));
 const byName = Object.fromEntries(all.map((i) => [i.n, i]));
 // Boards drawn since 19 Dec 2026 carry the sheet's own tag: New screen, Changed or Switched off.
+// The owner approved all of them on 29 Dec 2026.
 const state = (i) =>
   WAIT.has(i.no)
     ? 'wait'
     : i.st === 'off'
       ? 'off'
       : i.st === 'new'
-        ? 'proposed'
+        ? 'new'
         : i.st === 'changed'
           ? 'changed'
           : GUIDE.test(i.no)
             ? 'guide'
             : 'build';
 const NOTE = {
-  proposed: 'New since 19 Dec 2026. ',
+  new: 'New since 19 Dec 2026. ',
   changed: 'Changed since 19 Dec 2026. ',
   off: 'Switched off: a record, not in the app. ',
 };
@@ -42,11 +43,12 @@ const md = [
   'Every board on the approved design sheet, by number, with its note. Written by `design/source/boards.mjs` from `design/source/sheetdata.json`: do not edit by hand.',
   '',
   '- **build**: approved and safe to build. **wait**: later work, not part of this build; do not build it. **guide**: rules, not a screen.',
-  '- **proposed**: a board new since 19 Dec 2026 (tagged "New screen" on the sheet). **changed**: an older board changed since then (tagged "Changed"). `docs/MILESTONES.md` says which job builds them. The questions on board 1.4 are defaults: ask the owner before building on one.',
+  '- **new**: a board drawn since 19 Dec 2026 (tagged "New screen" on the sheet). **changed**: an older board changed since then (tagged "Changed"). The owner approved both on 29 Dec 2026: build them as drawn.',
   '- **off**: switched off (tagged "Switched off"). It is not in the app and no live screen leads to it. It keeps its number as a record: do not build it.',
   '- Layout, copy and colours are in `design/canvas/<File>.dc.html`; a picture is in `design/images/<File>.webp`.',
   '- "(Proposed)" lines are built as written and may change.',
   '- Old numbers are the ones used before 17 Dec 2026, in the session log and on `/preview`.',
+  '- Page 11 was the leaderboard until 29 Dec 2026 and is the ticket and the door now. The boards that came off are in `archive/boards-off-the-sheet-2026-12-31/`.',
   '',
 ];
 for (const p of pages) {
@@ -95,5 +97,5 @@ if (spec.includes(a)) {
 }
 const count = (s) => all.filter((i) => state(i) === s).length;
 console.log(
-  `${count('build')} build, ${count('proposed')} proposed, ${count('changed')} changed, ${count('off')} off, ${count('wait')} wait, ${count('guide')} guide`,
+  `${count('build')} build, ${count('new')} new, ${count('changed')} changed, ${count('off')} off, ${count('wait')} wait, ${count('guide')} guide`,
 );
