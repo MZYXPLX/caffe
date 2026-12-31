@@ -258,6 +258,8 @@ Both answer as `report_person`. The reasons are the same; 21.19 shows all but th
 
 `block_person` between the starter and somebody in a hangout to come or on now takes that person out. Between two people who both go, whoever blocks leaves: say so before the block. Between somebody who goes and somebody who waits, the request to a planned one lapses, and that to one that is on now stays and is not shown to the starter. Nobody is told that there was a block. `hide_person` takes nobody out: ask whether to leave (21.20).
 
+**A planned one that has begun, is over or was cancelled:** a block with the starter takes nobody out of it any more, but for the starter it reads as if that person had left: not in `guests`, not in `coming`, not in `going`, and `remove_from_hangout` answers as for somebody who left (`20270220110000_who_left_a_hangout.sql`, `private.hangout_guests`, test 371). For everybody else in it nothing changes, the number too. Whoever adds an answer for the starter takes who is going from `private.hangout_guests`, not from the table.
+
 ### Notices
 
 Kind `hangout`, channel `events`, switch `hangouts`. Targets: `{"screen": "hangout", "hangoutId"}`, `{"screen": "hangoutRequests", "hangoutId"}` and, for who was in one that ended, `{"screen": "chat", "chatId", "hangoutId"}`.

@@ -27,6 +27,7 @@ const REFUSAL_COPY: Record<string, string> = {
   removed: 'This photo or message was removed before. Reload the page.',
   already_suspended: 'This person is suspended already. Reload the page.',
   report_answered: 'Somebody on the team answered this in the meantime. Reload the page.',
+  own: 'This is your own request, so another reviewer answers it. Go back to the list.',
   answered: 'Somebody answered this request in the meantime. Go back to the list.',
   no_video:
     'The video or the picture is missing, so there is nothing to approve. Decline it, so that they can send another.',

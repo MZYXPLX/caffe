@@ -20,7 +20,7 @@ import {
 import { saveCounterConfig } from '../src/lib/counter';
 import { getDeviceSecret, getStoredDevice } from '../src/lib/device';
 import { RESEND_SECONDS, secondsLeft } from '../src/lib/otp';
-import { WORDS_REFUSED } from '../src/lib/pageRefusal';
+import { CONTACT_REFUSED, WORDS_REFUSED } from '../src/lib/pageRefusal';
 import { formatE164, formatPkMobile, normalisePkMobile, pkMobileError } from '../src/lib/phone';
 import { getSecureItem, removeSecureItem, setSecureItem } from '../src/lib/secureStorage';
 import { fakeSession, fakeSupabase, TEST_PHONE } from '../testing/fakeSupabase';
@@ -476,11 +476,14 @@ describe('profile', () => {
     }
   });
 
-  it('says that a word in the name is not allowed, here and when it is first asked', async () => {
+  it.each([
+    ['a word in the name is not allowed', 'CF073', 'words', WORDS_REFUSED],
+    ['a name has no number and no link', 'CF074', 'contact', CONTACT_REFUSED],
+  ])('says that %s, here and when it is first asked', async (_, code, details, text) => {
     const fake = fakeSupabase({
       session: fakeSession(),
       profile: { display_name: null, show_name: false, hidden_from_boards: false },
-      updateError: { code: 'CF073', details: 'words', message: 'refused' },
+      updateError: { code, details, message: 'refused' },
     });
     await render(
       <AuthProvider client={fake.client}>
@@ -489,7 +492,7 @@ describe('profile', () => {
     );
     await fireEvent.changeText(await screen.findByTestId('profile-name'), 'Ayesha Rana');
     await fireEvent.press(screen.getByTestId('profile-save'));
-    expect(await screen.findByText(WORDS_REFUSED)).toBeOnTheScreen();
+    expect(await screen.findByText(text)).toBeOnTheScreen();
     expect(screen.queryByTestId('profile-saved')).toBeNull();
     await screen.unmount();
 
@@ -501,7 +504,7 @@ describe('profile', () => {
     );
     await fireEvent.changeText(await screen.findByTestId('name-input'), 'Ayesha Rana');
     await fireEvent.press(screen.getByTestId('name-continue'));
-    expect(await screen.findByText(WORDS_REFUSED)).toBeOnTheScreen();
+    expect(await screen.findByText(text)).toBeOnTheScreen();
     expect(screen.getByTestId('name-input').props.value).toBe('Ayesha Rana');
   });
 

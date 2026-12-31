@@ -59,7 +59,7 @@ import { useAuth } from '../lib/auth';
 import { useBackName } from '../lib/backName';
 import { LEADERBOARD_SHOWN, PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
 import { forgetPageChanges } from '../lib/pageChanges';
-import { WORDS_REFUSED } from '../lib/pageRefusal';
+import { pageRefusal } from '../lib/pageRefusal';
 import {
   cleanDisplayName,
   DISPLAY_NAME_MAX,
@@ -151,7 +151,10 @@ function ProfileEditor({
     setSaving(false);
     if (done.ok) setMessage({ kind: 'saved', text: 'Saved.' });
     else {
-      setMessage({ kind: 'error', text: done.reason === 'words' ? WORDS_REFUSED : NOT_SAVED });
+      setMessage({
+        kind: 'error',
+        text: done.reason === 'not_saved' ? NOT_SAVED : pageRefusal(done.reason),
+      });
     }
   }
 
