@@ -195,11 +195,10 @@ insert into private.person_blocks (user_id, blocked_user_id) values (pg_temp.uid
 select is(pg_temp.names(11, 1), '0', 'a blocked person does not read the name of who blocked them');
 select is(pg_temp.as_person(11, $$select public.event_page(pg_temp.id('e', 1)) ->> 'verify'$$), 'false', 'and a block by the organiser does not hide the event');
 
--- The owner's run and one's own check-in ---------------------------------------------------------------------
+-- The owner's run ---------------------------------------------------------------------
 select is(pg_temp.as_person(8, $$select public.owner_event_run(pg_temp.id('e', 1))::text$$), '{' || pg_temp.id('e', 1) || '}', 'the owner reads the run of an event at their café');
 select is(pg_temp.as_person(w.n, $$select public.owner_event_run(pg_temp.id('e', 1))::text$$), null, 'nobody else does: ' || w.n) from (values (3), (4), (6)) w(n);
-select is(pg_temp.as_person(3, $$select public.event_check_in(pg_temp.id('d', 1)) -> 'event' ->> 'title'$$), 'November read', 'what the scan gave, to the person who was there');
-select is(pg_temp.as_person(2, $$select public.event_check_in(pg_temp.id('d', 1))::text$$), null, 'and to nobody else');
+select is(to_regprocedure('public.event_check_in(uuid)'), null, 'what a scan at the counter gave at an event is asked no more: the ticket says it');
 select is(pg_temp.as_person(0, $$select public.my_events()::text$$) ~ '^42501', true, 'signed out: no events of one''s own');
 
 -- The old kind is gone ------------------------------------------------------------------------------------------

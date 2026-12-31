@@ -31,13 +31,13 @@ select is(pg_temp.page(w.n, 1), pg_temp.locked(1, 'Model Town'), 'at a café wit
 select is(pg_temp.page(w.n, 2), pg_temp.locked(2, 'Lahore'), 'at a café with one, where there are only two: ' || w.who) from (values (0, 'signed out'), (1, 'not verified'), (5, 'a host who is not verified')) w(n, who);
 select is(pg_temp.page(2, 1), pg_temp.locked(1, 'Model Town') || jsonb_build_object('verify', false, 'button', '{"kind": "going", "places_left": 10}'::jsonb,
     'starts_at', pg_temp.at(19), 'ends_at', pg_temp.at(21), 'going', 0, 'capacity', 10, 'places_left', 10, 'audience', 'open', 'approval', false, 'perk', 'none',
-    'walk_ins', false, 'walk_in_open', false, 'price', null, 'payment', null, 'description', 'Bring a mug.', 'organiser', false, 'staff', false, 'here', null,
+    'walk_ins', false, 'walk_in_open', false, 'ticket', false, 'in', false, 'price', null, 'payment', null, 'description', 'Bring a mug.', 'organiser', false, 'staff', false, 'there', null,
     'attended', null, 'next', null, 'cancelled', null, 'shown', '[]'::jsonb, 'show_name', '{"show": false, "asked": false}'::jsonb,
     'organisers', '[{"name": "Omer H", "role": "organiser"}, {"name": "Sara K", "role": "co-host"}]'::jsonb,
     'cafe', jsonb_build_object('id', pg_temp.id('c', 2), 'brand_id', null, 'name', 'Sorrel & Rye', 'short_name', 'Sorrel & Rye', 'area', 'Model Town', 'city', 'Lahore',
       'building', 'cornerShop', 'paint', 'brick', 'has_card', false, 'address', '9 Rowan Lane, Model Town', 'lat', 31.51, 'lon', 74.36, 'punches', null)), 'verified: all of it, and that the café has no card');
 select is(pg_temp.page(n, 1), pg_temp.page(2, 1), 'the same for everybody who is verified: ' || who) from (values (3, 'a woman'), (7, 'somebody the host blocked'), (8, 'who owns another café'), (12, 'who hosts another community')) w(n, who);
-select is(pg_temp.page(4, 1), pg_temp.page(2, 1) || '{"organiser": true, "button": null}', 'the host: that they run it, and no button');
+select is(pg_temp.page(4, 1), pg_temp.page(2, 1) || '{"organiser": true, "button": null, "attended": 0}', 'the host: that they run it, no button, and how many came so far');
 select is(pg_temp.page(2, 2) #>> '{cafe,has_card}', 'true', 'a café with a card says so');
 select is(pg_temp.page(6, 2), pg_temp.page(2, 2) || '{"staff": true, "button": {"kind": "verify"}}', 'its staff read it before they are verified, and take a place after');
 select is(pg_temp.page(8, 2), pg_temp.page(2, 2) || '{"staff": true}', 'and its owner, who is verified');
