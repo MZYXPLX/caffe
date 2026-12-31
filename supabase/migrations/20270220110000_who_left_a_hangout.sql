@@ -5,7 +5,7 @@
 --   private.hangout_guests   who is going, for the person who looks
 --
 -- Replaced, with only this change:
---   private.hangout_item, private.hangout_page_of   from 20270125110000_hangouts_now_reads.sql
+--   private.hangout_item_of, private.hangout_page_of   from 20270219100000_load_hangouts.sql
 --   private.hangout_requests_of                     from 20270102110000_hangout_reads.sql, with what
 --                                                   20270125110000_hangouts_now_reads.sql put into it
 --   public.remove_from_hangout                      from 20270102120000_hangout_changes.sql: it answers for them as for
@@ -25,22 +25,20 @@ as $$
 $$;
 revoke all on function private.hangout_guests(uuid, private.hangouts) from public, anon, authenticated;
 
-create or replace function private.hangout_item(p_viewer uuid, h private.hangouts)
+create or replace function private.hangout_item_of(v private.hangout_viewer, h private.hangouts)
 returns jsonb
-language plpgsql
-stable
-security definer
+language plpgsql stable security definer
 set search_path = ''
 as $$
 declare
-  v_access constant text := private.hangout_access(p_viewer, h);
+  v_access constant text := private.hangout_access_of(v, h);
   v_locked constant boolean := v_access = 'locked';
   v_now constant boolean := h.ends_at is not null;
   v_status text := private.hangout_status(h);
-  v_state constant text := private.hangout_state_of(p_viewer, h.id);
+  v_state constant text := private.hangout_state_of(v.id, h.id);
   v_in constant boolean := v_access in ('starter', 'going');
   v_joinable constant boolean := private.hangout_joinable(h);
-  v_going constant integer := case when h.starter_id = p_viewer then (select count(*) from private.hangout_guests(p_viewer, h))
+  v_going constant integer := case when h.starter_id = v.id then (select count(*) from private.hangout_guests(v.id, h))
     else private.hangout_going(h.id) end;
   v_place jsonb;
   v_mine text := 'none';
@@ -78,8 +76,9 @@ begin
       else 'ask' end;
   end if;
 
-  v_place := private.hangout_place(p_viewer, h);
-  v_item := jsonb_build_object('id', h.id, 'title', private.hangout_title(h), 'verify', v_locked, 'status', v_status,
+  v_place := private.hangout_place_of(v, v_access, h);
+  v_item := jsonb_build_object('id', h.id, 'title', case when h.starter_id is null then 'A hangout' else h.title end,
+    'verify', v_locked, 'status', v_status,
     'now', v_now, 'until', null, 'where', coalesce(v_place #>> '{cafe,name}', v_place ->> 'name'), 'coming', null,
     'day', private.lahore_date(h.starts_at),
     'area', case when v_place is not null then h.area else private.hangout_shown_area(h.area, h.city) end, 'city', h.city,
@@ -97,24 +96,24 @@ begin
       -- Once it is over, when that was is for those who were in it: it can be the minute the starter left the café.
       'until', case when v_in or v_status = 'on' then h.ends_at end,
       -- Once it began or was cancelled, who it was is for those who were in it. One that is on now has just begun.
-      'starter', case when v_in or v_joinable then private.hangout_person(p_viewer, h.starter_id) end)
+      'starter', case when v_in or v_joinable then private.hangout_person_of(v, h.starter_id,
+        v_status in ('coming', 'on') and (v_in or (v_access = 'open' and v_joinable))) end)
     || case when v_access = 'starter' then jsonb_build_object(
-         'waiting', (select count(*) from private.hangout_waiting(h)),
-         'coming', (select coalesce(jsonb_agg(private.first_name(g.user_id) order by g.accepted_at, g.asked_at, g.id), '[]'::jsonb)
-                      from private.hangout_guests(p_viewer, h) g where g.user_id is not null))
-       else '{}'::jsonb end;
+      'waiting', (select count(*) from private.hangout_waiting(h)),
+      'coming', (select coalesce(jsonb_agg(private.first_name(g.user_id) order by g.accepted_at, g.asked_at, g.id), '[]'::jsonb)
+                   from private.hangout_guests(v.id, h) g where g.user_id is not null))
+      else '{}'::jsonb end;
 end;
 $$;
 
 create or replace function private.hangout_page_of(p_viewer uuid, p_hangout_id uuid)
 returns jsonb
-language plpgsql
-stable
-security definer
+language plpgsql stable security definer
 set search_path = ''
 as $$
 declare
   h private.hangouts;
+  v private.hangout_viewer;
   v_access text;
   v_item jsonb;
 begin
@@ -122,14 +121,15 @@ begin
   if not found then
     return null;
   end if;
-  v_access := private.hangout_access(p_viewer, h);
-  v_item := private.hangout_item(p_viewer, h);
+  v := private.hangout_viewer_of(p_viewer);
+  v_access := private.hangout_access_of(v, h);
+  v_item := private.hangout_item_of(v, h);
   if v_item is null or v_access = 'locked' then
     return v_item;
   end if;
   return v_item || jsonb_build_object(
     'guests', (
-      select coalesce(jsonb_agg(private.hangout_person(p_viewer, g.user_id) order by g.accepted_at, g.asked_at, g.id), '[]'::jsonb)
+      select coalesce(jsonb_agg(private.hangout_person_of(v, g.user_id) order by g.accepted_at, g.asked_at, g.id), '[]'::jsonb)
         from private.hangout_guests(p_viewer, h) g
        where g.user_id is not null and g.user_id <> p_viewer
          -- To others only before a planned one begins. Who is at a café now is for the people who are in it.
@@ -138,7 +138,7 @@ begin
          and v_access <> 'friend'
          -- The starter needs everybody here, also whom they hid, to be able to remove them.
          and (v_access = 'starter' or not private.kept_apart(p_viewer, g.user_id))),
-    'place', private.hangout_place(p_viewer, h),
+    'place', private.hangout_place_of(v, v_access, h),
     'chat_id', (
       select c.id from private.chats c
        where c.hangout_id = h.id and v_access in ('starter', 'going')
