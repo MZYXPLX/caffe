@@ -61,18 +61,20 @@ export function fitWords(words: string, room: number, size: number, most: number
  */
 export function linesOf(words: string, room: number, size: number, after = 0): number {
   const all = words.trim().split(/\s+/);
+  // What fits exactly fits: a sum of letters is off by a hair.
+  const most = room + 0.01;
   let lines = 1;
   let at = 0;
   all.forEach((word, i) => {
     word.split(BREAK).forEach((part, j) => {
       const wide = widthOf(part) * size;
       const gap = at > 0 && j === 0 ? SPACE * size : 0;
-      if (at > 0 && at + gap + wide > room) {
+      if (at > 0 && at + gap + wide > most) {
         lines += 1;
         at = wide;
       } else at += gap + wide;
     });
-    if (i === all.length - 1 && after > 0 && at + after > room) lines += 1;
+    if (i === all.length - 1 && after > 0 && at + after > most) lines += 1;
   });
   return lines;
 }

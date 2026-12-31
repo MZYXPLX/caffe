@@ -19,7 +19,7 @@ import { IconPlace, Line, Outline } from './parts';
 
 /** The big polaroid at the top, grey: as high as with a name on one line, or on two with large text. */
 function BigPrintPlace({ stays }: { stays?: number }) {
-  const { width, paper, tilt } = useBigPrint(null, false, stays);
+  const { width, paper, tilt } = useBigPrint(null, true, stays);
   return (
     <View
       style={[

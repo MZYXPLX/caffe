@@ -37,6 +37,10 @@ const NAME_LONG: readonly { fontSize: number; lineHeight: number }[] = [
 ];
 /** Large letters need less between their lines: 76/84 on the board. */
 const LARGE_LINE = 1.105;
+/** Every word is laid out a little wider than its letters, in whole pixels. */
+const ROUNDING = 2;
+/** Before a page is read, the print is as high as with a name of this length. */
+const USUAL_NAME = 'Omar Farooq';
 /** With large text the name is drawn up to this much larger, as far as its words fit the print. */
 const NAME_MOST = 2;
 
@@ -96,16 +100,10 @@ export function fitBigPrint(name: string | null, tick: boolean, around: Around) 
   const print = bigPrint(width, large);
   const drawn = (size: number, most = Infinity) => Math.min(drawnSize(size, scale), size * most);
   const mark = tick ? tickSize(scale) + TICK_GAP : 0;
-  const look = nameLook(name ?? '', print.inside, width <= gutter.narrowMaxWidth, mark, large);
-  const tall = (most: number) => {
-    const lines =
-      name === null
-        ? large
-          ? 2
-          : 1
-        : linesOf(look.words, print.inside, drawn(look.fontSize, most), mark);
-    return lines * drawn(look.lineHeight, most);
-  };
+  const written = print.inside - ROUNDING;
+  const look = nameLook(name ?? USUAL_NAME, written, width <= gutter.narrowMaxWidth, mark, large);
+  const tall = (most: number) =>
+    linesOf(look.words, written, drawn(look.fontSize, most), mark) * drawn(look.lineHeight, most);
   const room = height - around.top - ABOVE - print.edge - print.over - around.bottom - CLEAR;
   let { most } = look;
   while (most > 1 && room - tall(most) < LEAST_PHOTO) most = Math.max(1, most - 0.1);
