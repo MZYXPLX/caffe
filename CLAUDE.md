@@ -20,7 +20,7 @@ This is the brief for every Claude Code session on this project, whoever is runn
 | `docs/contracts/` | What the server answers, function by function, for the jobs that build on it. |
 | `spec/index.html` | The build spec: screen mockups, flows, rules, data model, API, plan. Open it in a browser. |
 | `design/BOARDS.md` | Every board on the approved design sheet by number (D64): its file, when it shows, what each tap does, its rules and odd cases, and whether it is safe to build. Find a screen here first. |
-| `design/canvas/` | The boards themselves, from the "Caffe map directions" canvas: the source of truth for layout, copy and colour. `<Name>.dc.html` is the screen, `Doc<Name>.dc.html` its note. |
+| `design/canvas/` | The boards themselves, from the "Caffe map directions" canvas: the source of truth for layout, copy and colour. `<Name>.dc.html` is the screen; `Notes<Page><n>.dc.html` holds the notes of one row, the same words as in `BOARDS.md`. |
 | `design/images/` | A picture of every board. |
 | `design/source/` | The drawing code for the café icons (`cafes.js`) and the streets (`gen.js`), and the data behind `BOARDS.md`. |
 | `design/logo/` | The chosen logo (D137): the icon, the name, the files and the rules for using them. |
@@ -29,7 +29,7 @@ This is the brief for every Claude Code session on this project, whoever is runn
 
 The design sheet is the app's default spec for screens, flows, copy and behaviour (D72). When it and this file disagree on how something looks, the sheet wins. When they disagree on a rule, this file wins; record the conflict in `docs/DECISIONS.md` and ask the project owner. Where an older board copy in `design/canvas/` says Caffe, the app says Commotion (D1).
 
-Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (version `1798143293-275a` on 25 Dec 2026, which is also the copy in `design/`; it holds the changes since 19 Dec 2026, see `design/README.md` and D98). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
+Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (version `1798683268-8014` on 31 Dec 2026, which is also the copy in `design/`; it holds the launch screens the owner approved on 29 Dec 2026, see `design/README.md` and D151). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
 
 ## Launch changes of 26 Dec 2026 (D144 to D150)
 
@@ -271,7 +271,7 @@ Tables from D120 to D131 are the plan; `docs/contracts/` has the exact ones once
 
 ## Design rules
 
-The app is dark only in Phase 1: an isometric night map of quiet streets, where each café is a small lit building in its own colour (D64, D65). Every value below comes from page 2 of the design sheet.
+Dark only in Phase 1: an isometric night map of quiet streets, where each café is a small lit building in its own colour (D64, D65). The values come from page 2 of the design sheet.
 
 ### Colour tokens
 
@@ -283,60 +283,63 @@ The app is dark only in Phase 1: an isometric night map of quiet streets, where 
 | line | `#384048` | Edges and dividers |
 | text | `#F3F5F6` | Main text, icons, a chosen chip |
 | text-muted | `#8B96A0` | Secondary text |
-| pink | `#FF7ABF` | Punch cards, rewards and the check-in pass timer. Nothing else. |
+| pink | `#FF7ABF` | Punch cards, rewards and the timer on the card's code. Nothing else. |
 | white | `#DDE3E7` | Cafés, ratings, ranks, reviews. Nothing else. |
-| cyan | `#74E4DF` | XP, leaderboard, challenges. Nothing else. |
+| cyan | `#74E4DF` | XP. Not used at launch |
 | action | `#962D4F` | Burgundy. The one primary button on a screen (white text), the staff mode band and the logo |
 | caution | `#F2B66D` | Closing soon, reward ending, waiting on someone |
 | danger | `#FF8F8F` | Errors, and buttons that delete or cancel |
-| open | `#61B8B2` on `#29342D` | Not used now: the "Open" chip is plain, white text on surface-inner (3.1) |
 
-Lime is gone (D66). Building paints, used only on a café's building and never for a meaning, a button or text: brick `#C4583F`, mustard `#C2A038`, olive `#8C9452`, bottle `#3E8060`, denim `#5A7DB5`, cream `#DCCFB4`.
+Lamp light, `#C2A038`, is only the warm light on the ground under an open café. Building paints, only on a café's building, never for a meaning, a button or text: brick `#C4583F`, mustard `#C2A038`, olive `#8C9452`, bottle `#3E8060`, denim `#5A7DB5`, cream `#DCCFB4`.
 
 ### Café icons (D65)
-- Eight buildings: corner shop, kiosk, cottage, pavement café, garden café, roof terrace, round café, coffee van. Each comes in the six paints. Every café has a building and a colour from the day it is added; the Commotion team picks them, and the owner can change both later, once every 30 days (14.8).
-- **Status never touches the building.** It shows on the cup sign, the name label and the ring: pink where you hold a card, cyan for the nearest cafés you still need for a challenge, as many as are left to do (D107), white for every other café.
-- Closed dims the whole café and turns its lights off. What is going on (a reward waiting, for example) is drawn into the scene, never stuck on as a badge. At most two additions on one café, the first two that are true in this order: reward ready, event tonight (verified people only, D125), closing soon (30 minutes), busy (10 or more check-ins in the last hour), top rated (top 3 in the neighbourhood by score, 5 or more reviews), popular (top 3 in the neighbourhood by check-ins this month), new (first 30 days). Top rated and popular show only in neighbourhoods with 10 or more partner cafés.
-- The same icon is used on the map, in lists, on cards and in headers, at any size.
+- Eight buildings: corner shop, kiosk, cottage, pavement café, garden café, roof terrace, round café, coffee van, each in the six paints. Every café has one from the start; the team picks it, and the owner can change it once every 30 days (14.8).
+- **Status never touches the building.** It shows on the cup sign, the name label and the ring: pink where you hold a card, white for every other café. There is no third colour at launch.
+- Closed dims the whole café and turns its lights off. What is going on is drawn into the scene, never a badge: at most two on one café, the first that are true of: reward ready, event tonight (verified people only, D125), closing soon (30 minutes), busy (10 or more visits in the last hour), top rated (top 3 in the area by score, 5 or more reviews), popular (top 3 in the area by visits in 30 days), new (the first 30 days after it gets its punch card, D155). Visits as on its page. Top rated and popular only in areas with 10 or more cafés.
+- **A friend who is there** is the one thing that sits on a café: a white bubble at its door, with their picture or a dark letter, and a second with "+2" for the others.
+- The same icon is used everywhere, at any size.
 
 ### Logo (D137)
-Board 2.5 has the versions and the sizes; `design/logo/README.md` has the files.
-- **Centred logo:** on the opening screen (6.17), its name about two thirds of the screen wide, and at the same size on sign-in and its states (6.9, 6.12 to 6.16). When the screen is short the logo shrinks first, so the buttons never leave it. No logo on 6.8, 6.10 and 6.11.
-- From the opening screen to sign-in the logo moves up from the middle to its place without changing size: 400 ms, in-out (default), and a cut with reduced motion.
-- **Icon alone:** 24px and white beside "Explore cafés" in the top bar (3.13). It stays when the text is at its largest.
-- Use the files as they are, with a clear space of at least one o around the logo and nothing behind it. Every other cup in the app is a coffee or a punch, never the logo.
+Board 2.5 and `design/logo/README.md` have the versions, sizes and files.
+- **Centred logo:** on the opening screen (6.17) and sign-in (6.9, 6.12 to 6.16), its name about two thirds of the screen wide; on a short screen it shrinks first. None on 6.8, 6.10 and 6.11. Between the two it moves up in 400 ms, in-out (default), a cut with reduced motion.
+- **Icon alone:** 24px and white beside "Explore cafés" in the top bar (3.13), also at the largest text.
+- Use the files as they are, at least one o of clear space around them and nothing behind. Every other cup is a coffee or a punch.
 
 ### Punch cards
 - Each slot is a coffee cup (D53): full and grey (`text-muted` outline, coffee `#5C6670`, steam at card size) until punched, empty and pink once punched. The next cup to fill is drawn in `text` white with a 2px ring at card size. Slots never name a drink.
-- Under every customer card a pink line says how close the reward is: "2 more for your reward", or "Reward ready" when full.
+- Under every customer card a pink line: "2 more for your reward", or "Reward ready" when full. A card you do not hold yet shows its offer in white.
 - Components: `PunchCups` (card size) and `MiniPunchRow` (14px cups).
+- **Four codes, four looks (3.8):** the card and the reward in a pink frame, the ticket in a white bubble, the friend code on a photo print. Black on white, never tinted. The wrong one gets an answer that says which to open.
 
 ### Communities
 - No new accent colour. A community is shown by its own mark inside a 2px white (`text`) ring on `bg`.
-- On the map, for verified people only (D125), the mark floats above the host café. An event tonight always shows its mark at full strength, also over cafés that are not in focus; an event later this week shows only with the Events filter on, at 50% (D67).
+- On the map, for verified people only (D125), the mark floats above the host café: at full strength for an event tonight; at 50%, and only with the Events filter on, for one later this week (D67).
 - Until a community supplies its mark, show its initials in Lora inside the ring.
 
 ### Type
 - **Lora 500** for names and headings: screen headline 34/40, café name 30/36, codes and big numbers 24/30, section title 20/26.
 - **Atkinson Hyperlegible Next** for everything else: body 16/24, small 14/20, labels 13/18.
-- **Extra sizes:** top bar title 18/24, stepper numbers 22/28, map café names 13/18 (they never shrink with distance), tab labels 12/16 (the staff scan result stepper is Lora 34/40).
-- Two weights only, 400 and 600; Lora is always 500. Never all capitals or spaced out letters. Every size grows with the phone's text setting, up to 200%.
+- **Extra sizes:** top bar title 18/24, stepper numbers 22/28, map café names 13/18 (they never shrink with distance), tab labels 12/16, the rating under a café's name 20/26 at 600 (the staff scan result stepper is Lora 34/40). People's pages, in Lora: name 46/50, numbers 48/54, answers 24/32.
+- Two weights only, 400 and 600; Lora is always 500. Never all capitals or spaced out letters. Text grows with the phone's setting. At the largest, text up to 20px doubles, headings of 24px and more grow by half, and tab labels stay at 12px; nothing is cut off and the screen scrolls.
 - Use tabular figures for numbers in columns, codes and timers.
 
 ### Shape and space
-- **Radii:** cards and sheets 24px, inner boxes 16px, buttons 16px, chips 10px. Small parts: toggles 14, the segment inside a switch 13, icon tiles 12, progress bars and the sheet handle 2 to 4. Nothing pill-shaped.
-- **Borders:** check-in, leaderboard, list and staff cards have a 1px `line` border; Home, café, community and event cards have none. Inputs and secondary buttons have a 1px `line` border. A card can take its accent colour as its border to show state, such as the reward-ready card, your own leaderboard row or an active challenge.
+- **Radii:** cards and sheets 24px, inner boxes 16px, buttons 16px, chips 10px. Small parts: toggles 14, the segment inside a switch 13, icon tiles 12, progress bars and the sheet handle 2 to 4. Photo frames on people's pages have square corners.
+- **Borders:** lists are rows with a thin `line` between them, not boxes. Staff cards, inputs and secondary buttons have a 1px `line` border; a sheet over the map has none. A card can take its accent colour as its border, such as reward ready.
 - **Spacing:** a 4px grid with a 20px screen gutter, 16px on screens 360px wide or narrower.
 - **Tap targets:** at least 48px, and 56px in staff mode.
 - **Icons:** a 1.5px outline set, Lucide style.
 
 ### Navigation
-- **Tabs:** Home, Explore, Communities, Hangouts, Leaderboard. The Hangouts icon is two speech bubbles. The wallet is not a tab: it is the ticket icon in the top bar beside the bell, on Home, the Explore map and list, Communities, Hangouts and the three Leaderboard views, with a pink dot while a reward is ready. On the Explore map the list button sits on the map, top right, not in the bar. Tab labels 12px. The active tab is not filled: its icon and label are `text` white, the label at weight 600. Burgundy is too dark for a 3:1 icon on the tab bar, so it stays off the tabs. Inactive tabs are `text-muted`.
-- **Explore map:** it scrolls up the map only: no sideways pan, pinch, zoom or rotation. One café per row, 96px between rows, every café icon 96px, nearest at the front. Cafés step across four columns (three at 360px wide) so names never sit on each other. Only the front café is in focus (dashed ring, filled label), with its details and its place in the order in a card above the tab bar; the others sit at 50%. Quiet night streets run around the cafés, always darker and lower than any café (D68). There is no route, no "You are here" dot, no street names and no headline. Swiping up at the nearest café stretches the map and shows a hint, "Swipe down for cafés further away", until the map moves on. With location off, the best ranked café sits at the front and the rest follow in rank order, with names only. Board 5.12 has the rules, 5.13 the drawing layers. Keep the layers separate: cars and people come later, between the streets and the buildings.
-- **Explore filters:** Open now, My cards, and Events for verified people. Cafés a filter leaves out are not on the map at all; the rest close up in the same order.
-- **Leaderboard switch:** People, Communities, Challenges.
+- **Tabs:** Home, Explore, Communities, Hangouts. The Hangouts icon is two speech bubbles. The active tab is not filled: its icon and label are `text` white, the label at weight 600. Inactive tabs are `text-muted`; never burgundy.
+- **Top bar**, on all four tabs: the wallet is the ticket icon beside the bell, with a pink dot while a reward is ready. "+" shows on Communities only, for people who organise none.
+- **Home** shows one thing first, as a café on its street, the first that is true: where you are checked in, a friend who is out, your event tonight, a reward that is ready, the nearest café. Below it, as rows: rewards, your event, your cards.
+- **Your page** opens from your picture on Home; its gear opens Settings. Keep the ways in to friends, messages, sharing punches, blocked people, the team's code and Manage café.
+- **Explore map:** it scrolls up the map only: no sideways pan, pinch, zoom or rotation. One café per row, 96px between rows, every icon 96px, nearest at the front. Cafés step across four columns (three at 360px wide) so names never sit on each other. Only the front café is in focus (dashed ring, filled label), with its details and its place ("1 of 10", the number in the top bar) in a card above the tab bar; the others sit at 50%. Quiet night streets around them, always darker and lower than any café (D68). No route, no "You are here" dot, no street names, no headline. Search and the list sit on the map, top right. With location off, cafés follow in rank order, best first, with names only. Boards 5.12 and 5.13 have the rules and the drawing layers. Keep the layers separate: cars and people come later, between the streets and the buildings.
+- **The line above the map (D147):** "3 hangouts near you this week", or "1 hangout near you now". Not verified: it counts events too and ends with "Verify to join". It never names a café, leaves out your own and any women-only one you may not see, and is gone with nothing to count. A tap raises the list, soonest first. "Near you" is your area, or your home area with location off (default). Hangouts are never drawn on the map.
+- **Explore filters:** Open now, My cards, and Events for verified people. Cafés left out are not on the map at all; the rest close up in the same order.
 - **Staff mode** has no tab bar and a burgundy band showing "Staff mode" and the café name.
-- **The café sheet:** tapping the café in focus, or its card, raises the sheet to a short peek, about 40% of the screen, with the map still visible above it and the café clear of the sheet. Swiping up opens the full café page; swiping the card up goes straight there.
+- **The café sheet:** tapping the café in focus, or its card, raises the sheet to a peek, about 40% of the screen, with the café still in view above it. Swiping up, or a tap on the name or the handle, opens the full café page; swiping the card up goes straight there.
 
 ### Motion (D56)
 Board 19.1 lists every interaction with its token, interruption, haptic and reduced-motion version.
@@ -345,14 +348,15 @@ Board 19.1 lists every interaction with its token, interruption, haptic and redu
 - **Easing:** out `cubic-bezier(0.2, 0, 0, 1)` for arriving, in-out `(0.4, 0, 0.2, 1)` for moving, in `(0.4, 0, 1, 1)` for leaving, linear for time only (the pass timer).
 - **Springs (response, damping ratio):** sheet 0.38 s, 0.9; camera 0.5 s, 1; page 0.36 s, 1; snap (small controls) 0.26 s, 0.92.
 - **Press:** scale 0.97 and opacity 0.88 within one frame; 8px of movement cancels it. Flick: 500 px/s moves the sheet one stop. A swipe on the map, once it has moved 12px, moves the map exactly one café however long or fast it is, on the camera spring, the same move as tapping a café further away; a new swipe while it moves goes one café on from where it is heading. Ends stretch (sheet 0.3; map 0.35 up to half a row, following the finger only there, and springing back on release).
-- **Set moments:** a punch lands at 240 ms per cup, 80 ms apart; XP counts up over 400 ms.
-- **Haptics:** light (sheet to peek, toggle, stepper, banner, pull to refresh), medium (staff Undo), success (punch, reward ready, check-in, redeem, staff Confirm), warning (refused scan, wrong PIN or counter code, expired pass). None on scrolling, swiping, panning or ordinary taps.
+- **Set moments:** a punch lands at 240 ms per cup, 80 ms apart.
+- **Haptics:** light (sheet to peek, toggle, stepper, banner, pull to refresh), medium (staff Undo), success (punch, reward ready, check-in, redeem, staff Confirm, a good scan at the door), warning (refused scan, wrong PIN or counter code, expired pass). None on scrolling, swiping, panning or ordinary taps.
 - **Reduced motion:** cuts and 120 ms fades only; the map cuts from café to café; the pass timer still runs.
 - **Never:** confetti, parallax, scroll-triggered animation, cursor effects, or a new accent colour for motion. Staff mode is faster and plainer: no stagger, no overshoot.
-- **Accessibility:** every café has a spoken label, for example "Grove Coffee, your card, 4 min walk, open until 6 pm". The map offers Next café and Previous café actions.
+- **Accessibility:** every café has a spoken label, for example "Grove Coffee, your card, Sana is here, 4 min walk, open until 6 pm". The map offers Next café and Previous café actions.
 
 ### Copy
-- **Words:** café, punch card, punches, reward, check in, XP, challenge, season, leaderboard, community, event, going, organiser. Never "points" or "club" in app copy; a community's own name stays as written.
+- **Words that mean one thing:** "Check in" (I'm at this café), "Show my card" (the code the barista scans), "ticket" (the code the host scans), "Start a hangout" (now), "Plan a hangout" (the form), "Post an event" (never "propose"), "Get my free drink" (the reward's code), "area" (never "neighbourhood"), "café", or "a café with a punch card" where it matters (never "partner café").
+- **Other words:** punch card, punches, reward, community, event, going, organiser, and XP in the hidden parts. Never "points" or "club" in app copy; a community's own name stays as written.
 - **Writing style:** British spelling, sentence case.
 - **Formats:** +92 300 1234567, Rs 650, 31 Oct, "Open until 6 pm", "4 min walk".
 
