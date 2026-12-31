@@ -59,7 +59,8 @@ export function fitWords(words: string, room: number, size: number, most: number
 
 /**
  * How many lines words in Lora take at this size: on each as many as fit. `after` is what stands behind the
- * last word, and goes under it when there is no room.
+ * last word, and goes under it when there is no room. With it every word is a box of its own: one that breaks
+ * at its hyphen has its lines to itself.
  */
 export function linesOf(words: string, room: number, size: number, after = 0): number {
   const all = words.trim().split(/\s+/);
@@ -68,7 +69,13 @@ export function linesOf(words: string, room: number, size: number, after = 0): n
   let lines = 1;
   let at = 0;
   all.forEach((word, i) => {
-    word.split(BREAK).forEach((part, j) => {
+    const whole = word.replaceAll(BREAK, '');
+    const breaks = after > 0 && whole !== word && widthOf(whole) * size > most;
+    if (breaks && at > 0) {
+      lines += 1;
+      at = 0;
+    }
+    (after > 0 && !breaks ? [whole] : word.split(BREAK)).forEach((part, j) => {
       const wide = widthOf(part) * size;
       const gap = at > 0 && j === 0 ? SPACE * size : 0;
       if (at > 0 && at + gap + wide > most) {
@@ -76,6 +83,7 @@ export function linesOf(words: string, room: number, size: number, after = 0): n
         at = wide;
       } else at += gap + wide;
     });
+    if (breaks) at = most;
     if (i === all.length - 1 && after > 0 && at + after > most) lines += 1;
   });
   return lines;

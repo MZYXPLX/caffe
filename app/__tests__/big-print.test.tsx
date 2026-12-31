@@ -19,13 +19,25 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 }));
 beforeEach(() => Object.assign(mockPhone, USUAL));
 
-type Somebody = { name: string; area?: string | null; tick?: boolean; private?: boolean };
-function Print({ name, area = 'Gulberg', tick = true, private: closed = false }: Somebody) {
+type Somebody = {
+  name: string;
+  area?: string | null;
+  tick?: boolean;
+  private?: boolean;
+  photo?: string | null;
+};
+function Print({
+  name,
+  area = 'Gulberg',
+  tick = true,
+  private: closed = false,
+  photo = null,
+}: Somebody) {
   return (
     <View testID="around">
       <BigPrint
         fit={useBigPrint(name, tick)}
-        picture={{ uri: null }}
+        picture={{ uri: photo }}
         initials="OF"
         name={name}
         tick={tick ? () => {} : undefined}
@@ -81,11 +93,13 @@ describe('the measures of the big polaroid', () => {
     const usual = fitBigPrint('Omar Farooq', true, { ...low, height: 1200 });
     const short = fitBigPrint('Omar Farooq', true, low);
     expect(short.photo).toBeLessThan(usual.photo);
-    expect(short.name).toEqual(usual.name);
-    const three = fitBigPrint('Syeda Fatima Chaudhry', true, low);
-    expect(three.photo).toBeGreaterThanOrEqual(120);
-    expect(three.photo).toBeLessThan(135);
-    expect(three.name.fontSize).toBeGreaterThan(36);
+    // The photo keeps the head in it, and the name stays larger than at the usual text size.
+    for (const name of ['Omar Farooq', 'Syeda Fatima Chaudhry']) {
+      const short = fitBigPrint(name, true, low);
+      expect(short.photo).toBeGreaterThanOrEqual(0.62 * short.inside);
+      expect(short.photo).toBeLessThan(0.62 * short.inside + 12);
+      expect(short.name.fontSize).toBeGreaterThan(44);
+    }
   });
 });
 
@@ -97,7 +111,7 @@ describe('the name with larger text', () => {
     const foot = low.top + 60 + edge + photo + over + 2 * name.lineHeight;
     // The q of Lora comes 0.08 of its size under its line.
     expect(foot + name.fontSize * 0.08).toBeLessThanOrEqual(low.height - low.bottom - 8);
-    expect(photo).toBeGreaterThanOrEqual(120);
+    expect(photo).toBeGreaterThanOrEqual(0.62 * 300);
   });
 
   const around = { width: 390, height: 844, scale: 1, top: 24, bottom: 24 };
@@ -137,6 +151,36 @@ describe('what is written on it', () => {
     expect(at('page-photo').height).toBe(474 - 48 + 2 * 42);
     expect(at('page-picture').height).toBe(340);
   });
+
+  it.each([
+    ['a usual phone', { width: 390, height: 844 }, 30],
+    ['a small phone', { width: 360, height: 640 }, 27],
+  ])(
+    'has a long double name with a long place whole, on two lines, on %s',
+    async (_, phone, size) => {
+      const { at, said } = await lay(
+        { name: 'Muhammad-Abdullah Chaudhry', area: 'DHA Phase 5' },
+        phone,
+      );
+      const [first, last] = [said('Muhammad-\u200bAbdullah'), said('Chaudhry')];
+      expect(sizeOf(last)).toBe(size);
+      // Each word is on a line of its own, the double name not broken at its hyphen, and the tick beside the last.
+      expect(first.height).toBe(size + 6);
+      expect(last.y).toBe(foot(first));
+      expect(end(first)).toBeLessThanOrEqual(end(at('page-picture')));
+      expect(at('page-tick').x).toBeLessThan(end(last));
+      expect(at('page-tick').y).toBeLessThan(foot(last));
+      // What was reckoned before it was laid out is what it is.
+      const fit = fitBigPrint('Muhammad-Abdullah Chaudhry', true, {
+        ...phone,
+        scale: 1,
+        top: 0,
+        bottom: 0,
+      });
+      const under = said('Since Jun 2026').y > said('DHA Phase 5, Lahore').y;
+      expect(at('page-photo').height).toBe(fit.paper + (under ? 24 : 0));
+    },
+  );
 
   it('puts the date under the words of a place that is too long for both', async () => {
     const area = 'Model Town Extension';
@@ -205,6 +249,16 @@ describe('how it is drawn', () => {
       height: hole.height + 2,
     });
   });
+});
+
+it('keeps the top of a photo that is higher than the frame, so that a head stays whole', async () => {
+  await lay({ name: 'Omar Farooq', photo: 'https://example.test/upright.jpg' });
+  const { contentFit, contentPosition } = screen.getByTestId('photo-picture', {
+    includeHiddenElements: true,
+  }).props;
+  // Across, and in a frame of the photo's own shape, nothing moves.
+  expect(contentFit).toBe('cover');
+  expect(contentPosition).toBe('top center');
 });
 
 describe('its colours', () => {

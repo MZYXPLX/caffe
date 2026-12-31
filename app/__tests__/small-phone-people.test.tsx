@@ -72,10 +72,12 @@ describe('a page of a person', () => {
     await show(board);
     const { at, said } = lay('person-page');
     expect(foot(said('Farooq'))).toBeLessThanOrEqual(at('ask-bar').y);
-    // The photo gives the room, not the name.
-    expect(at('page-picture').height).toBeGreaterThanOrEqual(120);
+    // The photo gives the room, not the name, as far as a head stays whole in it.
+    const photo = at('page-picture');
+    expect(photo.height).toBeGreaterThanOrEqual(0.62 * photo.width);
     const written = StyleSheet.flatten(said('Farooq').node.props.style as TextStyle);
-    expect(written?.fontSize).toBeGreaterThanOrEqual(fontScale === 1 ? 40 : 60);
+    const larger = fontScale === 2 && !board.includes('full');
+    expect(written?.fontSize).toBeGreaterThanOrEqual(larger ? 60 : 40);
   });
 
   it.each([1, 2])('shows all of the line of the tick, text at %s', async (fontScale) => {
