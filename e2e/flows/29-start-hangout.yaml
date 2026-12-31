@@ -28,6 +28,21 @@ appId: app.thecommotion.staging
     visible: {id: start-now}
     timeout: 15000
 - assertVisible: 'Up to 3 people'
+# Another title, typed in a sheet, which is a window of its own: with the keyboard open the field and Done
+# both stand above it, on both phones.
+- tapOn: {id: start-title}
+- extendedWaitUntil:
+    visible: {id: start-title-field}
+    timeout: 15000
+- eraseText: 30
+- inputText: 'Chai and a book'
+- assertVisible: {id: start-title-field}
+- assertVisible: {id: start-title-done}
+- tapOn: {id: start-title-done}
+- extendedWaitUntil:
+    notVisible: {id: start-title-sheet}
+    timeout: 15000
+- assertVisible: {id: start-title, text: 'Chai and a book.*'}
 - tapOn: {id: start-now}
 - extendedWaitUntil:
     visible: {id: hangout-now}

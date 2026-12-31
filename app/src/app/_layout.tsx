@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { WithKeyboard } from '../components/AboveKeyboard';
 import { OpeningScreen } from '../components/brand/OpeningScreen';
 import { WithPreviewBar } from '../components/PreviewBar';
 import { gateRootScreen } from '../components/FirstVersionGate';
@@ -73,7 +74,11 @@ export default function RootLayout() {
   const ready = loaded || Boolean(error);
   return (
     <View style={styles.app}>
-      {ready ? <App textScale={textScale} /> : null}
+      {ready ? (
+        <WithKeyboard>
+          <App textScale={textScale} />
+        </WithKeyboard>
+      ) : null}
       <OpeningScreen ready={ready} />
     </View>
   );

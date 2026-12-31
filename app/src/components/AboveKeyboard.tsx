@@ -1,32 +1,60 @@
-// An iPhone draws its keyboard over the app; Android makes the app's window smaller. So on an iPhone
-// a screen with something to write in has to end above the keyboard itself, or the field and the
-// button under it stay hidden behind it.
+// Both phones draw their keyboard over the app. Android used to make the app's window smaller, and has
+// not since apps draw from edge to edge. So a screen with something to write in has to end above the
+// keyboard itself, or the field and the button under it stay hidden behind it.
+import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, View, type ViewProps } from 'react-native';
+import {
+  KeyboardAvoidingView as AndroidKeyboardAvoidingView,
+  KeyboardProvider,
+} from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSpaceAbove } from './SampleDataFrame';
 
 type AboveKeyboardProps = ViewProps & {
   inModal?: boolean;
-  /** A page over the tab bar: it ends there, so it has no room for the home bar to give back. */
-  inTab?: boolean;
+  /**
+   * Something stays at its bottom, such as the main button, which keeps clear of the home bar by itself.
+   * The keyboard covers the home bar, so that much is not added again. Not for a page that scrolls to its
+   * very end or stands over the tab bar: the field being written in would end behind the keyboard.
+   */
+  foot?: boolean;
 };
 
 /**
- * A View that ends above an iPhone's keyboard, and a plain View elsewhere. What stands at its bottom
- * keeps clear of the home bar by itself, which the keyboard covers, so that much is not added again.
- * It must be on the screen before the keyboard opens: it hears only when the keyboard moves.
+ * A View that ends above the keyboard. It must be on the screen before the keyboard opens: it hears only
+ * when the keyboard moves.
  */
-export function AboveKeyboard({ inModal = false, inTab = false, ...rest }: AboveKeyboardProps) {
+export function AboveKeyboard({ inModal = false, foot = false, ...rest }: AboveKeyboardProps) {
   const { bottom } = useSafeAreaInsets();
   const above = useSpaceAbove();
-  if (Platform.OS !== 'ios') return <View {...rest} />;
+  // In a browser there is no keyboard to end above.
+  if (Platform.OS === 'web') return <View {...rest} />;
+  // The same sum on both. Android's own words about its keyboard come at once and not at all in a
+  // Modal, so there the library that follows the keyboard, frame by frame, is asked instead.
+  const Avoiding = Platform.OS === 'ios' ? KeyboardAvoidingView : AndroidKeyboardAvoidingView;
   return (
-    <KeyboardAvoidingView
+    <Avoiding
       {...rest}
       behavior="padding"
       // A Modal starts at the top of the phone, a screen under the "Sample data" band.
-      keyboardVerticalOffset={(inModal ? 0 : above) - (inTab ? 0 : bottom)}
+      keyboardVerticalOffset={(inModal ? 0 : above) - (foot ? bottom : 0)}
     />
+  );
+}
+
+/**
+ * Around the whole app: what tells AboveKeyboard and the chat where Android's keyboard is. One for all,
+ * because each one takes the listener of the one before it. An iPhone says it by itself; there only
+ * the chat has one, of its own.
+ */
+export function WithKeyboard({ children }: { children: ReactNode }) {
+  if (Platform.OS !== 'android') return children;
+  // The app draws from edge to edge. In Expo Go the library does not see that by itself, and would
+  // push the whole app in from the bars at the top and the bottom.
+  return (
+    <KeyboardProvider statusBarTranslucent navigationBarTranslucent preserveEdgeToEdge>
+      {children}
+    </KeyboardProvider>
   );
 }

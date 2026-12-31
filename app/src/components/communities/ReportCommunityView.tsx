@@ -68,7 +68,7 @@ export function ReportCommunityView({
   const [note, setNote] = useState('');
 
   return (
-    <AboveKeyboard style={styles.screen} testID="report-community">
+    <AboveKeyboard foot style={styles.screen} testID="report-community">
       <ScreenScroll contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
         <BlockTop />
         <CloseBar title="Report" onClose={onClose} />

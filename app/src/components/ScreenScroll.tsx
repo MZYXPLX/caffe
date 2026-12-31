@@ -3,17 +3,14 @@
 import {
   forwardRef,
   useCallback,
-  useEffect,
   useImperativeHandle,
   useRef,
   type ComponentRef,
   type RefObject,
 } from 'react';
 import {
-  Keyboard,
   Platform,
   StyleSheet,
-  TextInput,
   View,
   type LayoutChangeEvent,
   type ScrollView,
@@ -28,7 +25,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, space } from '../theme';
+import { colors } from '../theme';
+import { useFieldInView } from './fieldInView';
 
 export type ScreenScrollProps = Omit<ScrollViewProps, 'style' | 'horizontal' | 'onScroll'> & {
   /**
@@ -39,33 +37,6 @@ export type ScreenScrollProps = Omit<ScrollViewProps, 'style' | 'horizontal' | '
 };
 
 /**
- * An iPhone's keyboard opens over the lower half of a page (AboveKeyboard.tsx makes the page end above
- * it): the field being written in comes back into view. Android does this by itself.
- */
-export function useFieldInView(
-  scroll: RefObject<ComponentRef<typeof ScrollView> | null>,
-  y: SharedValue<number>,
-) {
-  useEffect(() => {
-    if (Platform.OS !== 'ios') return;
-    const open = Keyboard.addListener('keyboardDidShow', () => {
-      const field = TextInput.State.currentlyFocusedInput();
-      const page = scroll.current;
-      if (!field || !page) return;
-      page.measureInWindow((_x, top, _w, height) =>
-        field.measureInWindow((_fx, fieldTop, _fw, fieldHeight) => {
-          const under = fieldTop + fieldHeight + space[4] - (top + height);
-          // A field taller than the room there is shows its top.
-          const down = Math.min(under, fieldTop - top - space[4]);
-          if (down > 0) page.scrollTo({ y: y.value + down, animated: true });
-        }),
-      );
-    });
-    return () => open.remove();
-  }, [scroll, y]);
-}
-
-/**
  * A page that got shorter goes back to its end. Android does that only while the page shows: a tab
  * that got shorter behind another screen came back empty, scrolled past its last line.
  */
@@ -73,12 +44,14 @@ function useNotPastTheEnd(
   scroll: RefObject<ComponentRef<typeof ScrollView> | null>,
   y: SharedValue<number>,
   own: Pick<ScrollViewProps, 'onLayout' | 'onContentSizeChange'>,
+  onResized: () => void,
 ) {
   const room = useRef(0);
   return {
     onLayout: (event: LayoutChangeEvent) => {
       room.current = event.nativeEvent.layout.height;
       own.onLayout?.(event);
+      onResized();
     },
     onContentSizeChange: (width: number, height: number) => {
       own.onContentSizeChange?.(width, height);
@@ -101,8 +74,8 @@ export const ScreenScroll = forwardRef<ComponentRef<typeof ScrollView>, ScreenSc
       scroll.current = page;
     }, []);
     useImperativeHandle(ref, () => scroll.current!);
-    useFieldInView(scroll, y);
-    const kept = useNotPastTheEnd(scroll, y, rest);
+    const inView = useFieldInView(scroll);
+    const kept = useNotPastTheEnd(scroll, y, rest, inView);
     const onScroll = useAnimatedScrollHandler((event) => {
       y.set(event.contentOffset.y);
     });
