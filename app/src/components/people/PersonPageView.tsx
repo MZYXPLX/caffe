@@ -1,31 +1,16 @@
-// A person's page (7.12 to 7.16, 7.18, 7.22, 7.31, 7.32): the profile picture as a big polaroid with a
-// coffee on its corner, the name in full, their prompts, Coffee and Activities beside their piles of
-// photos, and the communities they show. A part with nothing in it is left out. Your own page is this
-// one too, with the parts only you see (`own`).
-import { CircleCheck, MapPin } from 'lucide-react-native';
+// A person's page (7.12 to 7.16, 7.18, 7.22, 7.31, 7.32): the big polaroid with who they are on it, their
+// prompts, Coffee and Activities beside their piles of photos, and the communities they show. A part with
+// nothing in it is left out. Your own page is this one too, with the parts only you see (`own`).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { PAGE_LIMITS, type OpenPage, type PagePrompt, type PhotoPile } from '../../data';
-import { monthOf } from '../../lib/dates';
-import {
-  borderWidth,
-  colors,
-  gutter as gutters,
-  ICON_STROKE,
-  iconSize,
-  polaroid,
-  POLAROID_TILT,
-  radii,
-  screenGutter,
-  space,
-  tapTarget,
-  typeScale,
-} from '../../theme';
+import { drawnSize } from '../../lib/androidTextSize';
+import { borderWidth, colors, radii, screenGutter, space, tapTarget, typeScale } from '../../theme';
 import { CommunityMark, Heading, PressableScale, Text } from '../ui';
 import { LARGE_TEXT, useTextScale } from '../ui/textScale';
-import { fitWords } from './fitWords';
-import { AtFirstLine, firstNameOf, useTightScreen } from './parts';
+import { BigPrint, useBigPrint } from './BigPrint';
+import { firstNameOf } from './parts';
 import {
   PolaroidPile,
   photoInPile,
@@ -35,7 +20,6 @@ import {
   type PileSpot,
 } from './PolaroidPile';
 import { PhotoViewer } from './PhotoViewer';
-import { CoffeeCup, FramePhoto, Polaroid } from './Polaroid';
 
 /** How long the line under the tick stays (7.16). */
 export const TICK_LINE_MS = 4000;
@@ -72,134 +56,7 @@ export function useTickLine(start = false) {
 }
 export type TickLine = ReturnType<typeof useTickLine>;
 
-/**
- * The big polaroid's width on this screen. Smaller on a low phone with large text: whose page it is then
- * shows under it at once, over the buttons that stay at the bottom.
- */
-export function useBigPrint(): number {
-  const { width: screen } = useWindowDimensions();
-  const tight = useTightScreen();
-  return Math.min(340, Math.round(screen * (tight ? 0.5 : 0.78)));
-}
-
-/** The name's size: 46, or 42 on a narrow phone, growing with the phone's text up to twice that. */
-export const nameSize = (name: string, room: number, narrow: boolean, most = 2) =>
-  fitWords(name, room, narrow ? 42 : typeScale.pageName.fontSize, most);
-/** On a low phone: about what Android draws there itself since version 14. */
-const NAME_MOST_TIGHT = 1.25;
-
-const TICK = 26;
-/** The name in full, the tick straight after its last word. It wraps and is never cut. */
-function FullName({ name, tick }: { name: string; tick?: () => void }) {
-  const { width } = useWindowDimensions();
-  const scale = useTextScale();
-  const tight = useTightScreen();
-  const { fontSize, most } = nameSize(
-    name,
-    width - screenGutter(width) * 2,
-    width <= gutters.narrowMaxWidth,
-    tight ? NAME_MOST_TIGHT : undefined,
-  );
-  const look = { style: { fontSize }, maxFontSizeMultiplier: most };
-  if (!tick) {
-    return (
-      <Text variant="pageName" {...look}>
-        {name}
-      </Text>
-    );
-  }
-  // It grows with the name, and what it stands in with it: as far from the name as before.
-  const mark = Math.round(TICK * Math.min(scale, 1.6));
-  const words = name.trim().split(/\s+/);
-  const last = words.pop() ?? '';
-  const hide = { importantForAccessibility: 'no', accessibilityElementsHidden: true } as const;
-  return (
-    <View style={[styles.name, { columnGap: Math.round(fontSize * 0.24) }]}>
-      {words.map((word, i) => (
-        <Text
-          key={i}
-          variant="pageName"
-          {...look}
-          {...(i === 0 ? { accessibilityLabel: name } : hide)}
-        >
-          {word}
-        </Text>
-      ))}
-      <View style={styles.lastWord}>
-        <Text variant="pageName" {...look} {...(words.length ? hide : null)}>
-          {last}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Scanned at a café"
-          onPress={tick}
-          style={[
-            styles.tick,
-            { width: Math.max(tapTarget.regular, mark + tapTarget.regular - TICK) },
-          ]}
-          testID="page-tick"
-        >
-          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <CircleCheck
-              size={mark}
-              color={colors.text}
-              strokeWidth={ICON_STROKE}
-              absoluteStrokeWidth
-            />
-          </View>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
-/** The profile picture, or the initials on black, as a big tilted polaroid with a coffee on it. */
-function BigPrint({ picture, initials }: { picture: OpenPage['picture']; initials: string }) {
-  const { width: screen } = useWindowDimensions();
-  const width = useBigPrint();
-  const { height } = polaroid(width);
-  const letters = Math.min(88, Math.round(width * 0.32));
-  return (
-    <View
-      style={[styles.big, { height: height + space[5], marginHorizontal: -screenGutter(screen) }]}
-      testID="page-photo"
-    >
-      <View
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={
-          !picture ? 'No profile picture' : `Profile picture${picture.uri ? '' : ', placeholder'}`
-        }
-        style={[styles.tilted, { left: Math.round(screen / 15) }]}
-      >
-        <Polaroid turned width={width} dark={!picture}>
-          {picture ? (
-            <FramePhoto photo={picture} words="Profile picture" />
-          ) : (
-            // A drawing in place of a photo: it does not grow with the text setting.
-            <Text
-              variant="headline"
-              allowFontScaling={false}
-              style={{ fontSize: letters, lineHeight: Math.round(letters * 1.23) }}
-            >
-              {initials}
-            </Text>
-          )}
-        </Polaroid>
-      </View>
-      <CoffeeCup
-        size={Math.round(width * 0.41)}
-        style={{
-          position: 'absolute',
-          left: Math.round(screen / 15 + width * 0.76),
-          top: space[2] + Math.round(width * 0.87),
-        }}
-      />
-    </View>
-  );
-}
-
-/** A private page (7.18): the initials and the name, and `children` under them. */
+/** A private page (7.18): the initials and the name on the polaroid, and `children` under it. */
 export function PrivatePage({
   name,
   initials,
@@ -211,14 +68,24 @@ export function PrivatePage({
 }) {
   return (
     <View style={styles.page}>
-      <BigPrint picture={null} initials={initials} />
-      <View style={styles.first}>
-        <FullName name={name} />
-        {children}
-      </View>
+      <BigPrint fit={useBigPrint(name)} picture={null} initials={initials} name={name} />
+      {children}
     </View>
   );
 }
+
+/** What the tick means, once it is tapped (7.16). */
+const TickMeans = ({ name }: { name: string }) => (
+  <View style={styles.tickLine} accessibilityLiveRegion="polite" testID="tick-line">
+    <Text variant="small">{tickMeans(name)}</Text>
+  </View>
+);
+const tickMeans = (name: string) => `A barista has scanned ${firstNameOf(name)} at a café`;
+/** About how high it is: as many lines as its words take in this room. */
+const tickLineHeight = (name: string, room: number, scale: number) =>
+  Math.ceil((tickMeans(name).length * 6.6 * scale) / (room - 2 * space[3])) *
+    drawnSize(typeScale.small.lineHeight, scale) +
+  2 * space[2];
 
 /** What a person says to one prompt. The question small, the answer large. */
 function Prompt({ prompt }: { prompt: PagePrompt }) {
@@ -379,13 +246,6 @@ function CommunityRow({
   );
 }
 
-/** "Gulberg, Lahore, since June 2026", or from the city on, or only since when. */
-function placeLine({ area, city, since }: OpenPage): { place: boolean; text: string } {
-  const place = [area, city].filter(Boolean).join(', ');
-  const month = monthOf(since);
-  return { place: place !== '', text: place ? `${place}, since ${month}` : `Since ${month}` };
-}
-
 /** The parts of your own page that only you see (7.22, 7.27). */
 export type OwnParts = {
   /** Under the name: your friends, and what is left to add. */
@@ -402,6 +262,7 @@ export function PersonPageView({
   onCommunity,
   onReport,
   own,
+  stays = 0,
   photoOpen = false,
 }: {
   page: OpenPage;
@@ -410,15 +271,22 @@ export function PersonPageView({
   /** Report an opened photo: on somebody else's page only. */
   onReport?: (photoId: string) => void;
   own?: OwnParts;
+  /** How high what stays at the bottom of the screen is: the name shows over it at once. */
+  stays?: number;
   /** Boards: start with the first Coffee photo opened (7.34). */
   photoOpen?: boolean;
 }) {
   const scale = useTextScale();
   const [first, second, third] = page.prompts;
-  const line = placeLine(page);
   const { coffee, activities } = page;
   const ran = (count: number) => (count > 0 ? `hosted ${digits(count)} of them` : null);
   const { width: screen, height: high } = useWindowDimensions();
+  const print = useBigPrint(page.name, Boolean(page.scanned), stays);
+  // Under the polaroid, or over the foot of its photo where the screen ends before that.
+  const under = print.showsUnder(
+    tickLineHeight(page.name, screen - 2 * screenGutter(screen), scale),
+  );
+  const means = tick.open ? <TickMeans name={page.name} /> : null;
   const [opened, setOpened] = useState<{ key: PhotoPile; from: PileSpot } | null>(
     photoOpen ? { key: 'coffee', from: { x: screen * 0.7, y: high / 2, width: screen / 2 } } : null,
   );
@@ -462,34 +330,22 @@ export function PersonPageView({
 
   return (
     <View style={styles.page}>
-      <BigPrint picture={page.picture} initials={page.initials} />
-      <View style={styles.first}>
-        <View style={styles.who}>
-          <FullName name={page.name} tick={page.scanned ? tick.onTick : undefined} />
-          {tick.open ? (
-            <View style={styles.tickLine} accessibilityLiveRegion="polite" testID="tick-line">
-              <Text variant="small">
-                {`A barista has scanned ${firstNameOf(page.name)} at a café`}
-              </Text>
-            </View>
-          ) : null}
-          <View style={styles.place} accessible accessibilityLabel={line.text}>
-            {line.place ? (
-              <AtFirstLine line={typeScale.body.lineHeight}>
-                <MapPin
-                  size={Math.round(iconSize.detail * Math.min(scale, 1.4))}
-                  color={colors.text}
-                  strokeWidth={ICON_STROKE}
-                  absoluteStrokeWidth
-                />
-              </AtFirstLine>
-            ) : null}
-            <Text style={styles.shrink}>{line.text}</Text>
-          </View>
+      <BigPrint
+        fit={print}
+        picture={page.picture}
+        initials={page.initials}
+        name={page.name}
+        tick={page.scanned ? tick.onTick : undefined}
+        from={page}
+        note={under ? null : means}
+      />
+      {(under && means) || own || first ? (
+        <View style={styles.first}>
+          {under ? means : null}
+          {own?.underName}
+          {first ? <Prompt prompt={first} /> : null}
         </View>
-        {own?.underName}
-        {first ? <Prompt prompt={first} /> : null}
-      </View>
+      ) : null}
 
       <View style={styles.rule} />
       <View style={styles.part}>
@@ -586,31 +442,15 @@ export function PersonPageView({
 
 export const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  shrink: { flexShrink: 1 },
   page: { gap: space[8] },
-  // The name is 12 under the print, which `height` already holds: not the 32 between the parts.
-  big: { marginBottom: -space[8] },
-  tilted: { position: 'absolute', top: space[2], transform: [{ rotate: POLAROID_TILT }] },
   first: { gap: space[5] },
-  who: { gap: 6 },
-  name: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
-  // The tick goes under the last word when there is no room beside it.
-  lastWord: { maxWidth: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
-  tick: {
-    height: tapTarget.regular,
-    marginVertical: -space[2],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   tickLine: {
     alignSelf: 'flex-start',
-    marginVertical: 2,
     paddingVertical: space[2],
     paddingHorizontal: space[3],
     borderRadius: radii.chip,
     backgroundColor: colors.surfaceInner,
   },
-  place: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   prompt: { gap: 2 },
   rule: { height: borderWidth.hairline, backgroundColor: colors.line },
   part: { gap: space[6] },
