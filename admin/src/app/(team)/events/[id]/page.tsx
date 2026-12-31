@@ -3,7 +3,15 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { requireAdmin } from '@/lib/auth';
-import { cancelledLine, eventStateLabel, isOpen, type TeamEventDetail } from '@/lib/events';
+import {
+  cameLine,
+  cancelledLine,
+  doorKnown,
+  eventStateLabel,
+  isOpen,
+  markedLine,
+  type TeamEventDetail,
+} from '@/lib/events';
 import { formatDateTime } from '@/lib/format';
 import { rupees } from '@/lib/paidEvents';
 
@@ -87,6 +95,28 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
           ))}
         </ul>
       </section>
+
+      {doorKnown(event) ? (
+        <section className="card">
+          <h2>Who came</h2>
+          <p>{cameLine(event)}</p>
+          {event.marked_by.length > 0 ? (
+            <>
+              <ul className="report-list">
+                {event.marked_by.map((host) => (
+                  <li key={host.id ?? 'gone'}>
+                    <p>{markedLine(host)}</p>
+                  </li>
+                ))}
+              </ul>
+              <p className="muted small">
+                By hand is without a ticket. Hosts can do it until 24 hours after the end, and it
+                gives no double punch.
+              </p>
+            </>
+          ) : null}
+        </section>
+      ) : null}
 
       {event.run.length > 0 ? (
         <section className="card">

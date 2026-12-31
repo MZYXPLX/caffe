@@ -33,6 +33,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getAppEnv } from '../../lib/appEnv';
 import { COUNTER_PATH } from '../../lib/counterMode';
+import { codeForm, onceInFront } from '../../lib/codeForm';
 import { PHONE_CODES } from '../../lib/phoneCodes';
 import { digitsCopy, type LastVisit } from '../../lib/staffCopy';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
@@ -45,9 +46,9 @@ import { useUndoMinutes } from './useUndoMinutes';
 
 /**
  * A line under the camera: pink when it is about punches (an undo), amber for a try that got no
- * answer, white otherwise.
+ * answer, white otherwise. `now`: about what is in front of the camera, so the words are amber too.
  */
-export type ScannerNotice = { text: string; tone: 'pink' | 'text' | 'caution' };
+export type ScannerNotice = { text: string; tone: 'pink' | 'text' | 'caution'; now?: boolean };
 
 export type ScannerProps = StaffScreen & {
   /** Who is on shift, in full. */
@@ -61,7 +62,7 @@ export type ScannerProps = StaffScreen & {
   /** Kept by the shift, so that a dark counter turns it on once and not for every customer. */
   torch: boolean;
   onTorch: (on: boolean) => void;
-  /** Called once with the text of the code read. */
+  /** Called once with the text of the code read. An event's ticket is handed over too, and the camera goes on. */
   onScanned: (payload: string) => void;
   onAddCustomer: () => void;
   /** The digits of a reward, for a code the camera cannot read (10.5). */
@@ -103,13 +104,16 @@ export function Scanner({
 
   // The camera reports a code many times a second; only the first counts.
   const read = useRef(false);
+  const [first] = useState(onceInFront);
   const handle = useCallback(
     (payload: string) => {
       if (read.current) return;
-      read.current = true;
+      // The wrong code, and theirs comes next: once for as long as the ticket stays in front.
+      if (codeForm(payload) === 'ticket' && !first(payload)) return;
+      read.current = codeForm(payload) !== 'ticket';
       onScanned(payload);
     },
-    [onScanned],
+    [onScanned, first],
   );
 
   return (
@@ -152,7 +156,7 @@ export function Scanner({
                 size="inline"
                 color={notice.tone}
               />
-              <Body small style={styles.flex}>
+              <Body small color={notice.now ? notice.tone : undefined} style={styles.flex}>
                 {notice.text}
               </Body>
             </FadeIn>
