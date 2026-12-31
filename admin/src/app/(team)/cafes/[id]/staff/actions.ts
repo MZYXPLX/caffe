@@ -94,7 +94,7 @@ export async function setPin(
   return { attempt, notice: 'PIN saved.' };
 }
 
-/** Removes someone from the staff list. The row stays, with removed_at set. */
+/** Removes someone from the staff list. The row stays, with removed_at set; the PIN goes at once. */
 export async function removeStaff(cafeId: string, staffId: string): Promise<FormState> {
   const { supabase } = await requireAdmin();
   const { error } = await supabase
@@ -110,7 +110,7 @@ export async function removeStaff(cafeId: string, staffId: string): Promise<Form
   return error ? { attempt: 1, message: dbErrorMessage(error) } : { attempt: 1 };
 }
 
-/** Puts removed staff back on the list. Their old PIN works again; reset it if needed. */
+/** Puts removed staff back on the list. They need a new PIN. */
 export async function restoreStaff(cafeId: string, staffId: string): Promise<FormState> {
   const { supabase } = await requireAdmin();
   const { error } = await supabase
