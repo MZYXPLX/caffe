@@ -3,7 +3,7 @@
 // finger, and each board on screen.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
-import { BackHandler } from 'react-native';
+import { BackHandler, Keyboard, StyleSheet } from 'react-native';
 
 import CafeListScreen, { TYPING_MS } from '../src/app/(tabs)/explore/list';
 import PreviewScreen from '../src/app/preview';
@@ -797,6 +797,30 @@ describe('8.9 nothing found, and 8.19 sent', () => {
     expect(screen.getByText('Thanks. Our team will look for Bluebird.')).toBeOnTheScreen();
     await press('Back to the map');
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends above the keyboard, which is open from the search before the form comes', async () => {
+    const heard: Partial<Record<string, (event: unknown) => void>> = {};
+    const listen = jest.spyOn(Keyboard, 'addListener').mockImplementation((name, listener) => {
+      heard[name] = listener as (event: unknown) => void;
+      return { remove: () => {} } as ReturnType<typeof Keyboard.addListener>;
+    });
+    await renderList({ type: '1' });
+    await fireEvent(screen.getByTestId('cafe-search'), 'layout', {
+      persist: () => {},
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 750 } },
+    });
+    await act(async () =>
+      heard.keyboardWillShow?.({
+        endCoordinates: { screenX: 0, screenY: 508, width: 390, height: 336 },
+      }),
+    );
+    await fireEvent.changeText(screen.getByLabelText(LABEL), 'bluebird');
+    expect(await screen.findByTestId('missing-send')).toBeOnTheScreen();
+    const page = screen.getByTestId('cafe-search');
+    expect(StyleSheet.flatten(page.props.style).paddingBottom).toBe(750 - 508);
+    expect(within(page).getByTestId('missing-send')).toBeOnTheScreen();
+    listen.mockRestore();
   });
 
   it('leaves the area out when it is empty', async () => {

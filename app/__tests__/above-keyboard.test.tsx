@@ -50,6 +50,12 @@ describe('a screen with something to write in', () => {
     expect(under()).toBe(keyboard.height - HOME_BAR);
   });
 
+  it('ends right above it in a tab, where the tab bar has taken the room of the home bar', async () => {
+    await render(<AboveKeyboard inTab testID="page" />);
+    await openKeyboard();
+    expect(under()).toBe(keyboard.height);
+  });
+
   it('is a plain view on Android, which makes the window smaller itself', async () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     await show();

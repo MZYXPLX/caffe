@@ -63,7 +63,7 @@ appId: app.thecommotion.staging
     visible: {id: event-page}
     timeout: 15000
 - scrollUntilVisible:
-    element: 'A page in the shade'
+    element: 'A page in the shade(, .*)?'
     direction: UP
 - runFlow: common/back.yaml
 - extendedWaitUntil:
@@ -74,7 +74,7 @@ appId: app.thecommotion.staging
     visible: {id: organiser-events}
     timeout: 15000
 - scrollUntilVisible:
-    element: 'Posted · 0 of 20 going'
+    element: '(.*, )?Posted · 0 of 20 going'
 # A café with a punch card is asked. They have met at Juniper, so it is there already.
 - tapOn: {id: events-post}
 - extendedWaitUntil:
@@ -98,13 +98,13 @@ appId: app.thecommotion.staging
     visible: {id: organiser-events}
     timeout: 15000
 - scrollUntilVisible:
-    element: 'A quiet page'
+    element: 'A quiet page(, .*)?'
     direction: UP
-- assertVisible: 'Waiting for Juniper, until .*'
+- assertVisible: '(.*, )?Waiting for Juniper, until .*'
 # Cancel the first one: it asks before, and it stays in the list as cancelled.
 - scrollUntilVisible:
-    element: 'A page in the shade'
-- tapOn: 'A page in the shade'
+    element: 'A page in the shade(, .*)?'
+- tapOn: 'A page in the shade(, .*)?'
 - extendedWaitUntil:
     visible: {id: manage-going}
     timeout: 15000
@@ -121,5 +121,5 @@ appId: app.thecommotion.staging
 - scrollUntilVisible:
     element: 'Over and cancelled'
 - scrollUntilVisible:
-    element: 'A page in the shade'
-- assertVisible: 'Cancelled'
+    element: 'A page in the shade(, .*)?'
+- assertVisible: '(.*, )?Cancelled(, .*)?'

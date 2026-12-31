@@ -120,7 +120,7 @@ export function ReportView({ review, onClose, onSend, sending, error }: ReportVi
           </Text>
         </View>
       </ScreenScroll>
-      <View style={[styles.action, pad]}>
+      <View style={[styles.action, pad, { paddingBottom: insets.bottom + space[4] }]}>
         {error ? (
           <Text variant="small" color="danger">
             {error}
@@ -269,9 +269,11 @@ export const styles = StyleSheet.create({
     outlineWidth: 0,
   },
   action: {
-    paddingVertical: space[3],
+    paddingTop: space[3],
     gap: space[2],
     backgroundColor: colors.bg,
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
   },
   thanks: {
     flex: 1,

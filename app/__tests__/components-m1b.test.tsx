@@ -156,7 +156,7 @@ describe('CommunityMark', () => {
       opacity: 1,
     });
     // Over the whole mark, and so over the edge of a picture in it.
-    expect(within(mark).getByTestId('mark-ring')).toHaveStyle({
+    expect(within(mark).getByTestId('ring-round-mark')).toHaveStyle({
       position: 'absolute',
       top: 0,
       left: 0,

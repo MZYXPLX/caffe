@@ -12,10 +12,10 @@ import { useCafeActions } from '../../../../components/cafe/useCafeActions';
 import { useBeingHere } from '../../../../components/checkIn/useBeingHere';
 import { useExploreState } from '../../../../components/explore/selection';
 import { CafePageOutline } from '../../../../components/outlines/cafe';
-import { ReadFailed } from '../../../../components/states';
+import { ReadFailed, SavedLine } from '../../../../components/states';
 import { useSwipeBack } from '../../../../components/SwipeBack';
 import { Body, Icon } from '../../../../components/ui';
-import { useCafePage, useFriendsAtCafes, type CafePage } from '../../../../data';
+import { useCafePage, useFriendsAtCafes, type CafePage, type Loaded } from '../../../../data';
 import { useTurnOnLocation } from '../../../../lib/askLocation';
 import { useAuthIfAny } from '../../../../lib/auth';
 import { atCafe } from '../../../../lib/beingHere';
@@ -62,16 +62,19 @@ export default function CafeScreen() {
     );
   }
 
-  return <Loaded page={loaded.data} at={at} then={then} onBack={back} />;
+  return <CafeLoaded page={loaded.data} loaded={loaded} at={at} then={then} onBack={back} />;
 }
 
-function Loaded({
+function CafeLoaded({
   page,
+  loaded,
   at,
   then,
   onBack,
 }: {
   page: CafePage;
+  /** Whether it is a kept copy, and from when. */
+  loaded: Loaded<unknown>;
   at?: string;
   then?: string;
   onBack: () => void;
@@ -121,6 +124,7 @@ function Loaded({
         here={here}
         onCheckIn={() => void onCheckIn()}
         startAt={at === 'rating' ? 'rating' : undefined}
+        saved={<SavedLine loaded={loaded} what="this page" />}
         onBack={onBack}
         onShare={() =>
           void Share.share({ message: `${cafe.name}, ${page.details.address}. On Commotion.` })
