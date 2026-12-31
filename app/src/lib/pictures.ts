@@ -32,6 +32,16 @@ export function storedFile(uri: string): StoredFile | null {
   return { bucket: key.slice(0, slash), path: decodeURIComponent(key.slice(slash + 1)), key };
 }
 
+/**
+ * The full one of a small copy (docs/contracts/verification.md, "The small copy"). Answers give the
+ * small copy of a profile picture wherever there is one. Null for every other file.
+ */
+export function fullOf(file: StoredFile | null): StoredFile | null {
+  if (file?.bucket !== 'verification-pictures' || !file.path.endsWith('/small')) return null;
+  const full = (name: string) => name.replace(/small$/, 'picture');
+  return { bucket: file.bucket, path: full(file.path), key: full(file.key) };
+}
+
 export const staysOnPhone = (file: StoredFile | null): boolean =>
   file !== null && ON_PHONE.includes(file.bucket);
 
@@ -47,6 +57,9 @@ export function addressOf(uri: string): string {
   addresses.set(file.key, uri);
   return uri;
 }
+
+/** The address memory has this file under, if it was shown before. */
+export const knownAddress = (file: StoredFile): string | null => addresses.get(file.key) ?? null;
 
 /** Nothing came from this address: not in memory any more, and the link has run out. */
 export function addressFailed(uri: string): void {

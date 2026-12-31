@@ -4,6 +4,8 @@ import { POLAROID_SHAPE } from '../theme/polaroid';
 export const PHOTO_SHAPE = POLAROID_SHAPE;
 /** What a photo is saved as: sharp on any phone, small enough to send on a slow line. */
 export const PHOTO_WIDTH = 1080;
+/** The small copy of a profile picture: sharp in the largest circle, 72, with 3 pixels to a point. */
+export const SMALL_WIDTH = 216;
 /** Fewer pixels than this in the frame looks blurred: "Pick a larger photo". */
 export const MIN_CROP_WIDTH = 480;
 

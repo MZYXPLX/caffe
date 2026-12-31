@@ -3,7 +3,14 @@ import { useState } from 'react';
 
 import type { CameraScene, ReadyPhoto } from '../../data';
 import { cropPhoto } from '../../lib/cropPhoto';
-import { largeEnough, middleOf, SQUARE, type Crop } from '../../lib/photoCrop';
+import {
+  largeEnough,
+  middleOf,
+  PHOTO_WIDTH,
+  SMALL_WIDTH,
+  SQUARE,
+  type Crop,
+} from '../../lib/photoCrop';
 import { pickPhoto, takePhoto, type PickedPhoto } from '../../lib/pickPhoto';
 import { PhotoFrame } from '../people/PhotoFrame';
 import { ErrorLine } from '../ErrorLine';
@@ -60,7 +67,9 @@ export function PictureStep({
     setError(null);
     try {
       onPicture(
-        photo && crop ? await cropPhoto(photo.uri, crop, SQUARE) : { uri: null, bytes: null },
+        photo && crop
+          ? await cropPhoto(photo.uri, crop, SQUARE, PHOTO_WIDTH, SMALL_WIDTH)
+          : { uri: null, bytes: null },
       );
     } catch {
       setError('This picture could not be read. Choose another.');

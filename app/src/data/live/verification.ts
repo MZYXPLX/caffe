@@ -36,7 +36,7 @@ export type VerificationTryJson = {
     min_seconds: number;
     max_seconds: number;
   };
-  picture: { bucket: string; path: string };
+  picture: { bucket: string; path: string; small?: string };
 };
 
 export const myVerificationOf = (
@@ -69,7 +69,7 @@ export const verificationTryOf = ({
     minSeconds: video.min_seconds,
     maxSeconds: video.max_seconds,
   },
-  picture: { bucket: picture.bucket, path: picture.path },
+  picture: { bucket: picture.bucket, path: picture.path, small: picture.small },
 });
 
 type DbError = { code?: string; details?: string | null };
@@ -160,13 +160,19 @@ export function liveVerification({
       return { ok: true, value: verificationTryOf(data as VerificationTryJson) };
     },
 
-    async sendPicture({ picture }, { bytes }) {
+    async sendPicture({ picture }, { bytes, small }) {
       const who = await me();
       if (!who) return SIGNED_OUT;
       if (!bytes) return { ok: false, reason: 'no_picture' };
-      const { error } = await who.db.storage
-        .from(picture.bucket)
-        .upload(picture.path, bytes.slice().buffer, { contentType: 'image/jpeg' });
+      const put = (path: string, file: Uint8Array) =>
+        who.db.storage
+          .from(picture.bucket)
+          .upload(path, file.slice().buffer, { contentType: 'image/jpeg' });
+      const [{ error }] = await Promise.all([
+        put(picture.path, bytes),
+        // Without it every list shows the picture itself, so nobody has to try again for it.
+        small && picture.small ? put(picture.small, small).catch(() => null) : null,
+      ]);
       if (!error) return { ok: true, value: null };
       const { status = 0, statusCode = '' } = error as { status?: number; statusCode?: string };
       return storageAnswer(Number(statusCode) || status, error.message);
