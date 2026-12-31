@@ -309,6 +309,7 @@ jest.mock('react-native-keyboard-controller', () => {
     KeyboardProvider: ({ children }) => children,
     KeyboardAvoidingView,
     KeyboardController: { isVisible: jest.fn(() => false) },
+    useWindowDimensions: jest.fn(() => ({ width: 390, height: 844 })),
     KeyboardEvents: { addListener: jest.fn(() => ({ remove: jest.fn() })) },
   };
 });

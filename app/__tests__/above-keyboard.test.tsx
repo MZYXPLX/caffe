@@ -4,7 +4,11 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef, type ComponentRef } from 'react';
 import { Keyboard, Platform, StyleSheet, Text, TextInput, type ScrollView } from 'react-native';
 
-import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller';
+import {
+  KeyboardController,
+  KeyboardEvents,
+  useWindowDimensions,
+} from 'react-native-keyboard-controller';
 
 import { AboveKeyboard, WithKeyboard } from '../src/components/AboveKeyboard';
 import { AskSheet } from '../src/components/communities/parts';
@@ -81,6 +85,21 @@ describe.each(['ios', 'android'] as const)('a screen with something to write in,
     await openKeyboard();
     expect(under()).toBe(room);
   });
+});
+
+// Expo Go makes the app's window smaller for the keyboard, up to Android 14, and not the Modal over it.
+// The library takes that window for the whole screen, so what it lost must not count again.
+it.each([
+  ['our own app, which loses nothing', 844, keyboard.height],
+  ['Expo Go, which loses some', 744, keyboard.height - 100],
+])('leaves a sheet its room in %s', async (_where, height, room) => {
+  asPhone('android');
+  const seen = jest.mocked(useWindowDimensions).mockReturnValue({ width: 390, height: 844 });
+  const { rerender } = await render(<AboveKeyboard inModal testID="page" />);
+  seen.mockReturnValue({ width: 390, height });
+  await rerender(<AboveKeyboard inModal testID="page" />);
+  await openKeyboard();
+  expect(under()).toBe(room);
 });
 
 describe('what follows the keyboard', () => {
