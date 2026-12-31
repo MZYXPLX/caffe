@@ -238,10 +238,14 @@ begin
     'rewards_created', v_rewards,
     'card', private.card_state(p_user_id, p_brand.id),
     'xp_added', v_xp_total,
-    'xp', jsonb_build_object('drinks', v_xp_drinks * c_xp_per_drink, 'first_visit', v_xp_first),
-    'event', (select jsonb_build_object('title', e.title, 'doubled', v_doubled, 'bonus_punches', v_doubled)
-                from public.events e where e.id = v_event_id)
+    'xp', jsonb_build_object('drinks', v_xp_drinks * c_xp_per_drink, 'first_visit', v_xp_first)
   );
+  -- Only an order that was doubled says so here: somebody added by their number was never scanned at a door.
+  if v_event_id is not null then
+    v_result := v_result || jsonb_build_object('event', (
+      select jsonb_build_object('title', e.title, 'doubled', v_doubled, 'bonus_punches', v_doubled)
+        from public.events e where e.id = v_event_id));
+  end if;
   if v_challenges <> '[]'::jsonb then
     v_result := jsonb_set(v_result, '{xp,challenges}', to_jsonb(v_xp_challenges))
       || jsonb_build_object('challenges', v_challenges);
@@ -305,8 +309,9 @@ begin
     return jsonb_build_object('status', 'too_many_drinks', 'max_drinks', v_brand.max_drinks_per_scan);
   end if;
 
-  v_result := private.record_visit_core(v_cafe, v_brand, v_shift.cafe_staff_id, v_pass.user_id,
-                                        'pass', v_pass.device_id, v_pass.code_window, p_drinks);
+  v_result := jsonb_build_object('event', null)
+    || private.record_visit_core(v_cafe, v_brand, v_shift.cafe_staff_id, v_pass.user_id,
+                                 'pass', v_pass.device_id, v_pass.code_window, p_drinks);
   insert into private.visit_results (visit_id, result)
   values ((v_result ->> 'visit_id')::uuid, v_result);
   return v_result;
