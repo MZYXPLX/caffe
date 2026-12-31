@@ -74,7 +74,7 @@ jobs:
           TIMES: ${{ inputs.times }}
         # Unquoted on purpose: each word is one flow.
         run: |
-          plan=$(node -p "JSON.stringify(Array.from({length: Number(process.env.TIMES)}, (_, i) => ({name: 'starts ' + (i + 1), starts: process.env.FLOWS || 'all', minutes: 75})))")
+          plan=$(cat e2e/trial.json)
           echo "$plan"
           echo "plan=$plan" >> "$GITHUB_OUTPUT"
       - run: npm ci
@@ -196,7 +196,8 @@ jobs:
           java-version: '17'
       - uses: ./.github/actions/e2e-phone
         with:
-          key: ${{ env.PHONE_KEY }}
+          key: ${{ matrix.image == '34' && env.PHONE_KEY || format('android-flows-phone-trial-{0}', matrix.image) }}
+          image: ${{ matrix.image }}
       - uses: actions/download-artifact@v5
         with:
           name: app
@@ -210,6 +211,19 @@ jobs:
           FLOWS: ${{ matrix.flows }}
         # Unquoted on purpose: each word is one flow.
         run: node e2e/run.mjs --apk commotion-e2e.apk $FLOWS
+      - name: A flow that fails, for its log
+        if: matrix.proof
+        run: |
+          node e2e/run.mjs --apk commotion-e2e.apk 99-fails || true
+          ls -l e2e/.out/fail/*
+          grep -c '' e2e/.out/fail/99-fails/logcat.txt
+          mkdir -p proof && cp -r e2e/.out/fail proof/
+      - uses: actions/upload-artifact@v4
+        if: matrix.proof
+        with:
+          name: proof
+          path: proof
+          retention-days: 7
       - name: Start it many times
         if: matrix.starts
         env:

@@ -12,6 +12,9 @@ inputs:
   only-to-keep:
     description: Do nothing but make and save a missing phone, without fetching one that is there.
     default: 'false'
+  image:
+    description: The Android version, as its API number.
+    default: '34'
 runs:
   using: composite
   steps:
@@ -21,7 +24,7 @@ runs:
       with:
         path: |
           /usr/local/lib/android/sdk/emulator
-          /usr/local/lib/android/sdk/system-images/android-34
+          /usr/local/lib/android/sdk/system-images/android-${{ inputs.image }}
           /home/runner/e2e-android
         key: ${{ inputs.key }}
         lookup-only: ${{ inputs.only-to-keep }}
@@ -35,7 +38,7 @@ runs:
       env:
         MAESTRO_VERSION: 2.14.0
         MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
-        IMAGE: 'system-images;android-34;google_apis;x86_64'
+        IMAGE: 'system-images;android-${{ inputs.image }};google_apis;x86_64'
       shell: bash
       run: |
         mkdir -p "$E2E_ANDROID/avd"
@@ -69,6 +72,6 @@ runs:
       with:
         path: |
           /usr/local/lib/android/sdk/emulator
-          /usr/local/lib/android/sdk/system-images/android-34
+          /usr/local/lib/android/sdk/system-images/android-${{ inputs.image }}
           /home/runner/e2e-android
         key: ${{ inputs.key }}

@@ -22,8 +22,6 @@ const { values: o } = parseArgs({
     modes: { type: 'string', default: 'maestro-clear,adb-clear,maestro-warm,adb-warm' },
   },
 });
-const SLOW = 15_000;
-const LIMIT = 100_000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const adb = (args, options = {}) =>
@@ -88,109 +86,207 @@ function keep(dir, name) {
 }
 
 const PERMISSIONS = ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'CAMERA', 'POST_NOTIFICATIONS', 'RECORD_AUDIO', 'READ_MEDIA_IMAGES'];
-const FLOW = (clear) => `appId: ${id}
+const FLOW = (home) => `appId: ${id}
 ---
-- launchApp:
-    clearState: ${clear}
-    clearKeychain: ${clear}
+${home ? '- pressKey: Home\n' : ''}- launchApp:
+    clearState: true
+    clearKeychain: true
 - extendedWaitUntil:
     visible: {id: map-card}
-    timeout: 60000
+    timeout: 25000
 `;
 fs.mkdirSync(OUT, { recursive: true });
-for (const clear of [true, false]) fs.writeFileSync(path.join(OUT, `start-${clear}.yaml`), FLOW(clear));
+for (const home of [true, false]) fs.writeFileSync(path.join(OUT, `start-${home}.yaml`), FLOW(home));
+const between = (a, b) => Math.round(a + Math.random() * (b - a));
+const OPEN = `am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n ${id}/.MainActivity`;
+const pidOf = () => shell('pidof', id).trim();
 
-/** One start. `ms`: from the launch until the app is seen (adb), or Maestro finds the card (maestro). */
+/** Waits until the app is seen. Returns what was seen on the way and the time it took, or null. */
+async function watch(from, limit) {
+  const seen = [];
+  while (Date.now() - from < limit) {
+    const sees = look();
+    if (seen.at(-1)?.[1] !== sees) seen.push([Date.now() - from, sees]);
+    if (sees === 'app') return { seen, ms: Date.now() - from };
+    await sleep(300);
+  }
+  return { seen, ms: null };
+}
+/** Until the app's screen is no longer in front for the phone: its activity is stopped, or gone. */
+async function stopped() {
+  const end = Date.now() + 5000;
+  while (Date.now() < end) {
+    const part = shell('dumpsys', 'activity', 'activities')
+      .split(/\n(?=\s+\* Hist )/)
+      .find((text) => text.trimStart().startsWith('* Hist') && text.split('\n')[0].includes(`${id}/.MainActivity`));
+    if (!part || /\bstate=(STOPPED|DESTROYED)\b/.test(part)) return true;
+    await sleep(100);
+  }
+  return false;
+}
+const clear = () => {
+  shell('pm', 'clear', id);
+  for (const name of PERMISSIONS) shell('pm', 'grant', id, `android.permission.${name}`);
+};
+const opened = async () => {
+  shell(OPEN);
+  return (await watch(Date.now(), 20_000)).ms !== null;
+};
+
+const MODES = {
+  /** As the flows open it now. */
+  'maestro-clear': () => byMaestro(false),
+  /** The app goes to the background first. */
+  'maestro-home': () => byMaestro(true),
+  /** Cleared, and opened just when Android's second is over: the worst case. */
+  'adb-clear': async () => {
+    const at = Date.now();
+    clear();
+    await sleep(Math.max(0, between(930, 1010) - (Date.now() - at)));
+    shell(OPEN);
+    return {};
+  },
+  'adb-home': async () => {
+    shell('input', 'keyevent', 'KEYCODE_HOME');
+    const waited = await stopped();
+    const at = Date.now();
+    clear();
+    await sleep(Math.max(0, between(930, 1010) - (Date.now() - at)));
+    shell(OPEN);
+    return { waited };
+  },
+  /** Swiped away while it works, and opened again at once: 0 to 600 ms after the finger lets go. */
+  'swipe-now': () => swiped(between(0, 600)),
+  /** The same, about a second after. */
+  'swipe-second': () => swiped(between(600, 1300)),
+  /** Its main thread is busy as it is swiped away, for 0.5 to 3 s. */
+  'swipe-busy': () => swiped(between(500, 1300), between(500, 3000)),
+  /** It hangs, for good. */
+  'swipe-hung': () => swiped(between(600, 1300), 60_000),
+  /** Left while the logo shows (Expo's issue 55702), and opened again. */
+  'leave-home': () => left('KEYCODE_HOME'),
+  'leave-recents': () => left('KEYCODE_APP_SWITCH'),
+  'leave-sleep': () => left('KEYCODE_SLEEP'),
+};
+
+async function byMaestro(home) {
+  const child = spawn(MAESTRO, ['--device', SERIAL, 'test', path.join(OUT, `start-${home}.yaml`)], { env, cwd: E2E });
+  let text = '';
+  child.stdout.on('data', (chunk) => (text += chunk));
+  child.stderr.on('data', (chunk) => (text += chunk));
+  let ended = false;
+  child.on('close', () => (ended = true));
+  const end = Date.now() + 60_000;
+  while (!ended && Date.now() < end && !/Launch app .*COMPLETED/.test(text)) await sleep(50);
+  const from = Date.now();
+  while (!ended && Date.now() < end) await sleep(100);
+  if (!ended) child.kill('SIGKILL');
+  return { found: /is visible\.\.\. COMPLETED/.test(text) ? Date.now() - from : null, text };
+}
+
+async function swiped(delay, busy) {
+  if (look() !== 'app' && !(await opened())) return { odd: 'was not open' };
+  await sleep(1200);
+  const pid = pidOf();
+  shell('input', 'keyevent', 'KEYCODE_APP_SWITCH');
+  await sleep(1300);
+  if (busy) shell('su', '0', 'kill', '-STOP', pid);
+  if (busy) void sleep(busy + 250).then(() => shell('su', '0', 'kill', '-CONT', pid));
+  // On the phone itself, so that nothing but the delay lies between the finger and the tap.
+  shell(`input swipe 360 640 360 60 120; sleep ${(delay / 1000).toFixed(3)}; ${OPEN}`);
+  return { delay, busy, old: pid, resume: () => busy && shell('su', '0', 'kill', '-CONT', pid) };
+}
+
+async function left(key) {
+  const warm = Math.random() < 0.5;
+  shell('input', 'keyevent', 'KEYCODE_HOME');
+  await stopped();
+  shell('am', 'force-stop', id);
+  if (!warm) clear();
+  await sleep(1300);
+  const after = between(150, 2600);
+  const away = between(300, 4000);
+  shell(`${OPEN}; sleep ${(after / 1000).toFixed(3)}; input keyevent ${key}; sleep ${(away / 1000).toFixed(3)}${key === 'KEYCODE_SLEEP' ? '; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard' : ''}; ${OPEN}`);
+  return { warm, after, away };
+}
+
+/** One start, and whether the app came. */
 async function start(n, mode) {
-  const [who, how] = mode.split('-');
   const dir = path.join(OUT, `slow-${String(n).padStart(3, '0')}-${mode}`);
   tryAdb(['logcat', '-b', 'all', '-c']);
-  const seen = [];
-  let opened;
-  let found;
-  let ended = false;
-  let kept = 0;
-  let child;
-  let text = '';
-  if (who === 'maestro') {
-    child = spawn(MAESTRO, ['--device', SERIAL, 'test', path.join(OUT, `start-${how === 'clear'}.yaml`)], { env, cwd: E2E });
-    child.stdout.on('data', (chunk) => {
-      text += chunk;
-      if (!opened && /Launch app .*COMPLETED/.test(text)) opened = Date.now();
-      if (!found && /is visible\.\.\. COMPLETED/.test(text)) found = Date.now();
-    });
-    child.stderr.on('data', (chunk) => (text += chunk));
-    child.on('close', () => (ended = true));
-    const end = Date.now() + 60_000;
-    while (!opened && !ended && Date.now() < end) await sleep(50);
-  } else {
-    shell('am', 'force-stop', id);
-    if (how === 'clear') {
-      shell('pm', 'clear', id);
-      for (const name of PERMISSIONS) shell('pm', 'grant', id, `android.permission.${name}`);
+  const did = await MODES[mode]();
+  const from = Date.now();
+  const { resume, text, ...facts } = did;
+  if (did.odd) return { n, mode, ...facts };
+  // A hung app is the person's to wait for: 12 s here, then the end of the trial's own hang.
+  let { seen, ms } = await watch(from, 12_000);
+  if (ms === null) keep(dir, 'at-12');
+  let back;
+  if (ms === null) {
+    resume?.();
+    // What a person does: leaves it and taps the icon again.
+    shell('input', 'keyevent', 'KEYCODE_HOME');
+    await sleep(1500);
+    shell(OPEN);
+    back = (await watch(Date.now(), 15_000)).ms;
+    if (back === null) {
+      // And then swipes it away and taps it once more.
+      shell('am', 'force-stop', id);
+      await sleep(1500);
+      shell(OPEN);
+      back = `only after closing it: ${(await watch(Date.now(), 15_000)).ms}`;
     }
-    await sleep(500);
-    opened = Date.now();
-    shell('am', 'start', '-n', `${id}/.MainActivity`);
   }
-  if (!opened) return { n, mode, odd: `not opened: ${text.slice(-300)}` };
-  while (Date.now() - opened < LIMIT) {
-    const passed = Date.now() - opened;
-    // A picture disturbs little: twice a second without Maestro, every two seconds beside it.
-    const sees = look();
-    if (seen.at(-1)?.[1] !== sees) seen.push([passed, sees]);
-    if (who === 'adb' && sees === 'app') found = Date.now();
-    if (found) break;
-    if (who === 'maestro' && ended && sees === 'app') break;
-    if (kept < 2 && passed > SLOW * (kept + 1)) {
-      kept += 1;
-      keep(dir, `at-${Math.round(passed / 1000)}`);
-    }
-    await sleep(who === 'adb' ? 400 : 1500);
-  }
-  const ms = found ? found - opened : null;
-  if (child) {
-    const end = Date.now() + 30_000;
-    while (!ended && Date.now() < end) await sleep(100);
-    if (!ended) child.kill('SIGKILL');
-  }
-  const log = tryAdb(['logcat', '-d', '-b', 'main,system,crash', '-v', 'threadtime']);
+  resume?.();
+  const log = tryAdb(['logcat', '-d', '-b', 'main,system,crash,events', '-v', 'threadtime']);
   const lines = log.split('\n');
-  const grab = (re) => lines.find((line) => re.test(line))?.slice(6, 18);
-  const skipped = Math.max(0, ...lines.map((line) => Number(line.match(/Skipped (\d+) frames/)?.[1] ?? 0)));
-  const marks = {
-    start: grab(/ActivityTaskManager: START /),
-    main: grab(/ReactNativeJS: Running "main"/),
-    hide: grab(/LOGO hide/),
-    gone: grab(/LOGO gone/),
-    shown: grab(/Displayed /),
-    timeout: grab(/transferring splash screen timeout/),
-    late: grab(/STARTING|starting window.*timeout/i),
+  const time = (line) => line && Number(line.slice(6, 8)) * 3600 + Number(line.slice(9, 11)) * 60 + Number(line.slice(12, 18));
+  const removed = lines.find((line) => /wm_finish_activity.*commotion.*(remove-task|clear)|wm_task_removed/i.test(line));
+  const begun = lines.filter((line) => /ActivityTaskManager: START u0 .*commotion/.test(line)).at(back === undefined ? -1 : 0);
+  const crash = tryAdb(['logcat', '-d', '-b', 'crash']);
+  const crashed = crash.includes(id) ? (crash.match(/^.*(?:Exception|Error|signal)[^\n]*$/m)?.[0] ?? 'yes').slice(0, 220) : undefined;
+  const facts2 = {
+    timer: lines.some((line) => /Destroy timeout of remove-task/.test(line)),
+    killed: lines.filter((line) => /Killing \d+:app\.the/.test(line)).map((line) => line.match(/\): (.*)/)?.[1]?.replace(/pid \d+/, 'pid')).join('; ').slice(0, 160),
+    gap: removed && begun ? Number((time(begun) - time(removed)).toFixed(3)) : undefined,
+    gaveup: lines.some((line) => /transferring splash screen timeout/.test(line)) || undefined,
+    crashed,
   };
-  const slow = !ms || ms > SLOW;
-  if (slow || marks.timeout) {
+  if (ms === null || crashed) {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'end-logcat.txt'), log);
-    fs.writeFileSync(path.join(dir, 'maestro.txt'), text);
+    fs.writeFileSync(path.join(dir, 'crash.txt'), crash);
+    if (text) fs.writeFileSync(path.join(dir, 'maestro.txt'), text);
   }
-  return { n, mode, ms, slow, skipped, seen, marks };
+  if (n <= 3) {
+    fs.writeFileSync(path.join(OUT, `log-${n}-${mode}.txt`), log);
+    fs.writeFileSync(path.join(OUT, `end-${n}-${mode}.png`), execFileSync(ADB, ['-s', SERIAL, 'exec-out', 'screencap', '-p'], { env, maxBuffer: 64 << 20 }));
+  }
+  return { n, mode, ms, back, seen: ms === null || ms > 6000 ? seen : undefined, ...facts, ...facts2 };
 }
 
 const end = Date.now() + Number(o.minutes) * 60_000;
 const modes = o.modes.split(',');
 tryAdb(['logcat', '-G', '16M']);
+console.log(`Android ${shell('getprop', 'ro.build.version.release').trim()}`);
+await opened();
 const all = [];
 for (let n = 1; Date.now() < end; n += 1) {
-  const result = await start(n, modes[(n - 1) % modes.length]);
+  let result;
+  try {
+    result = await start(n, modes[(n - 1) % modes.length]);
+  } catch (error) {
+    result = { n, mode: modes[(n - 1) % modes.length], odd: String(error.message).slice(0, 200) };
+  }
   all.push(result);
   console.log(JSON.stringify(result));
   fs.writeFileSync(path.join(OUT, 'starts.json'), JSON.stringify(all));
 }
 const table = modes.map((mode) => {
-  const of = all.filter((r) => r.mode === mode);
+  const of = all.filter((r) => r.mode === mode && !r.odd);
   const ms = of.map((r) => r.ms).filter(Boolean).sort((a, b) => a - b);
-  return `| ${mode} | ${of.length} | ${of.filter((r) => r.slow).length} | ${of.filter((r) => r.marks?.timeout).length} | ${ms[ms.length >> 1]} | ${ms.at(-1)} | ${of.filter((r) => r.odd).length} |`;
+  return `| ${mode} | ${of.length} | ${of.filter((r) => r.timer).length} | ${of.filter((r) => r.ms === null).length} | ${of.filter((r) => r.crashed).length} | ${ms[ms.length >> 1]} | ${ms.at(-1)} | ${all.filter((r) => r.mode === mode && r.odd).length} |`;
 });
-const text = ['| How | Starts | Slow or never | Android gave up | Middle (ms) | Longest (ms) | Odd |', '|---|---|---|---|---|---|---|', ...table].join('\n');
+const text = ['| How | Starts | Timer ran | App did not come | Crashed | Middle (ms) | Longest (ms) | Odd |', '|---|---|---|---|---|---|---|---|', ...table].join('\n');
 console.log(text);
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);

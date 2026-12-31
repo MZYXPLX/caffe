@@ -1,0 +1,7 @@
+# Trial only: fails on purpose, to see what a failure leaves behind.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- extendedWaitUntil:
+    visible: {id: never-there}
+    timeout: 20000
