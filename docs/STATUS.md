@@ -30,7 +30,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 | 5a, events: posting at any café, the Communities tab, who reads what of an event, cancelling one in the admin (D170 to D174, `contracts/posting-events.md`, `contracts/events-access.md`) | [#336](https://github.com/MZYXPLX/caffe/pull/336); repairs from the pictures [#342](https://github.com/MZYXPLX/caffe/pull/342) and [#343](https://github.com/MZYXPLX/caffe/pull/343) |
 | A check of the app's very first start, once in each full run | [#319](https://github.com/MZYXPLX/caffe/pull/319) |
 | 4, hangouts: start one now, plan one, ask and answer, the chat, the Hangouts tab, the line above the map (D163, `contracts/hangouts.md`) | [#334](https://github.com/MZYXPLX/caffe/pull/334), which holds the server [#331](https://github.com/MZYXPLX/caffe/pull/331) and the app [#329](https://github.com/MZYXPLX/caffe/pull/329), [#330](https://github.com/MZYXPLX/caffe/pull/330), [#332](https://github.com/MZYXPLX/caffe/pull/332), [#333](https://github.com/MZYXPLX/caffe/pull/333) and [#335](https://github.com/MZYXPLX/caffe/pull/335); repairs from the pictures [#337](https://github.com/MZYXPLX/caffe/pull/337), [#338](https://github.com/MZYXPLX/caffe/pull/338), [#340](https://github.com/MZYXPLX/caffe/pull/340) |
-| 6, punch cards, sharing the punches of an order, the counter, every notification, no internet and loading (D180 to D183, `contracts/pushes.md`) | [#339](https://github.com/MZYXPLX/caffe/pull/339) |
+| 6, punch cards, sharing the punches of an order, the counter, every notification, no internet and loading (D180 to D183, `contracts/pushes.md`) | [#339](https://github.com/MZYXPLX/caffe/pull/339); last looks from the pictures [#355](https://github.com/MZYXPLX/caffe/pull/355) |
 
 **Not there yet, on purpose:** the ticket and the event screen's own look (5b; until then "Ticket" opens the event's page), help on WhatsApp and "Is this your café?" (hidden until there is a number).
 
@@ -146,6 +146,8 @@ Everything of piece 1 is merged and on the owner's phone ([PR #275](https://gith
 - Nobody tells the team about somebody who guesses a reward's digits; a counter phone has 10 wrong tries in 15 minutes. The same digits typed twice within 30 seconds can open the customer's last visit in place of the reward.
 - Somebody who gives a reward away by sharing keeps its "ready" notice in the list.
 - "Show your ticket at the door" and the host's two reminders come with piece 5b.
+- Once in a full run the app stayed on its opening logo for more than 90 seconds at the start of flow 39. It did not come back in a rerun and 15 more runs; a test machine that stood still is likely, not proven. Look closer if it is seen again.
+- The counter's camera was only seen with a black picture: the emulator has no camera.
 
 **Until later pieces:** until tickets exist (5b) nobody can be marked as attending an event, the double punch does not apply, and the community ranking is not shown.
 
@@ -179,7 +181,7 @@ Everything of piece 1 is merged and on the owner's phone ([PR #275](https://gith
 
 **The test database, `caffe-dev`,** has every migration up to `20270128160000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. Four of its 43 cafés have no punch card since 30 Dec, so that asking for one can be tried; a card is given back in the admin, on the café's page. The two Vault secrets and the owner's word list are in since 25 Dec.
 
-**The owner's phone** can take update group `adaf3552` from `main` (31 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
+**The owner's phone** can take update group `ded7206d` from `main` (31 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
 
 **Open work**
 

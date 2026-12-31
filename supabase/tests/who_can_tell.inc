@@ -12,9 +12,21 @@ insert into auth.users (instance_id, id, aud, role, email, created_at, updated_a
 select '00000000-0000-0000-0000-000000000000', a.id::uuid, 'authenticated', 'authenticated', a.email, now(), now(),
        '{"provider": "email"}', '{}', '', '', '', '', '', '', '', ''
   from (values ('22200000-0000-0000-0000-000000000001', 'reviewer@example.com'), ('22200000-0000-0000-0000-000000000002', 'second@example.com')) a(id, email);
+-- The PIN is typed in the console and is not in the file.
+select set_config('review.pin', '2220', true);
 \o /dev/null
 \ir review_load.inc
 \o
+-- What the review database keeps on for its reviewers is not in this world, or these tests would find it beside her: only
+-- what the tests put on themselves is on now.
+delete from private.chats c using private.hangouts h where h.id = c.hangout_id and h.start_key = pg_temp.id('hangout/now');
+delete from private.hangouts h where h.start_key = pg_temp.id('hangout/now');
+delete from private.check_ins;
+delete from public.events e where e.id in (pg_temp.id('event/now'), pg_temp.id('event/tonight-host')) or e.status = 'requested';
+update public.events e set starts_at = t.starts_at, ends_at = t.ends_at from public.events t
+ where e.id = pg_temp.id('event/now-host') and t.id = pg_temp.id('event/tonight');
+delete from public.cafe_staff f where f.id = pg_temp.id('owner/reviewer');
+delete from public.cafes c where c.id in (pg_temp.id('cafe/13'), pg_temp.id('cafe/14'));
 -- Tonight's event starts in an hour and a half, at whatever hour this runs. now() stands still in a test, but answers about an
 -- event go by the wall clock too: 3 hours before the start it cannot be changed any more, 30 minutes before people walk in,
 -- and at the start nobody answers. The loader starts it at 8 pm, or at the next full hour: a test that ran over one of those

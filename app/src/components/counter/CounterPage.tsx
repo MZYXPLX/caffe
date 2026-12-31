@@ -9,7 +9,7 @@ import { fadeTo } from '../../lib/motion';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { Icon, StaffBand, Text } from '../ui';
 import { focusRingStyle, useFocusRing } from '../ui/focus';
-import { PinnedActions, useOverflow } from './PinnedActions';
+import { PinnedActions, useOverflow, useSaidInView } from './PinnedActions';
 
 export type CounterPageProps = {
   /** Shows the staff band with this café. Left out where the phone is not a counter (18, 20b). */
@@ -57,10 +57,8 @@ export function CounterPage({
   const look = useAnimatedStyle(() => ({ opacity: shown.value }));
 
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const { needs, over, measure } = useOverflow();
-  useEffect(() => {
-    if (saying) scroll.current?.scrollToEnd({ animated: false });
-  }, [saying, needs]);
+  const { room, needs, over, measure } = useOverflow();
+  useSaidInView(scroll, saying, { room, needs });
 
   return (
     <View style={styles.screen} onTouchStart={onActivity} testID={testID}>

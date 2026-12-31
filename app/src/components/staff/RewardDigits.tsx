@@ -12,6 +12,7 @@ import { CounterPage } from '../counter/CounterPage';
 import { ROOMY_HEIGHT } from '../counter/PinnedActions';
 import { PIN_LENGTH, PinPad } from '../PinPad';
 import { Body, Button, Icon, Text } from '../ui';
+import { useLargeText } from '../ui/textScale';
 
 export function RewardDigits({
   cafeName,
@@ -68,7 +69,15 @@ export function RewardDigits({
     : said?.waits === undefined
       ? said
       : null;
+  const large = useLargeText();
   const roomy = useWindowDimensions().height >= ROOMY_HEIGHT;
+  // Where there is little room the digits come first, and what was said about them in place of the lead.
+  const tight = large || !roomy;
+  const lead = (
+    <Body color="textMuted" style={styles.centre} testID="digits-lead">
+      {digitsCopy.lead}
+    </Body>
+  );
 
   return (
     <CounterPage
@@ -82,17 +91,21 @@ export function RewardDigits({
       saying={Boolean(line)}
       footer={
         <>
-          <PinPad
-            testID="digits-pad"
-            value={digits}
-            disabled={checking}
-            dimmed={waits}
-            onChange={(next) => {
-              setDigits(next);
-              setSaid(null);
-              if (next.length === PIN_LENGTH) void submit(next);
-            }}
-          />
+          {/* With the largest text on a low phone the pad goes while it cannot be used, or the reason
+              would stand under it. */}
+          {waits && large && !roomy ? null : (
+            <PinPad
+              testID="digits-pad"
+              value={digits}
+              disabled={checking}
+              dimmed={waits}
+              onChange={(next) => {
+                setDigits(next);
+                setSaid(null);
+                if (next.length === PIN_LENGTH) void submit(next);
+              }}
+            />
+          )}
           {waits ? (
             <Button
               testID="digits-to-scanner"
@@ -107,23 +120,23 @@ export function RewardDigits({
         </>
       }
     >
-      <Body color="textMuted" style={styles.centre}>
-        {digitsCopy.lead}
-      </Body>
-      <View
-        style={styles.slots}
-        accessible
-        accessibilityLabel={`${digitsCopy.typed}: ${digits.split('').join(' ') || 'none yet'}`}
-        testID="digits-typed"
-      >
-        {Array.from({ length: PIN_LENGTH }, (_, i) => (
-          <View key={i} style={[styles.slot, i === digits.length && !waits ? styles.next : null]}>
-            <Text variant="code" tabular>
-              {digits[i] ?? ' '}
-            </Text>
-          </View>
-        ))}
-      </View>
+      {tight ? null : lead}
+      {tight && waits ? null : (
+        <View
+          style={styles.slots}
+          accessible
+          accessibilityLabel={`${digitsCopy.typed}: ${digits.split('').join(' ') || 'none yet'}`}
+          testID="digits-typed"
+        >
+          {Array.from({ length: PIN_LENGTH }, (_, i) => (
+            <View key={i} style={[styles.slot, i === digits.length && !waits ? styles.next : null]}>
+              <Text variant="code" tabular>
+                {digits[i] ?? ' '}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
       <View style={styles.said}>
         {line ? (
           <View
@@ -142,6 +155,8 @@ export function RewardDigits({
           <Body small color="textMuted" style={styles.centre} accessibilityLiveRegion="polite">
             Checking
           </Body>
+        ) : tight ? (
+          lead
         ) : null}
       </View>
     </CounterPage>

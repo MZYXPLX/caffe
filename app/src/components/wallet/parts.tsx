@@ -1,8 +1,9 @@
 // Pieces the wallet's pages share (10.1 to 10.7): the café on its street over a card, the ways back, and the
-// box that keeps one action above the tab bar.
+// box that keeps one action at the bottom.
 import { ChevronLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CafeLook } from '../../lib/cafeIcon';
 import { borderWidth, colors, space, tapTarget } from '../../theme';
@@ -99,9 +100,20 @@ export function BackArrow({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** The one main action, kept above the tab bar with a line over it (canvas 8b, 8c). */
+/** The one main action, kept at the bottom with a line over it (10.2, 10.3). */
 export function ActionBar({ children, gutter }: { children: ReactNode; gutter: number }) {
-  return <View style={[styles.action, { paddingHorizontal: gutter }]}>{children}</View>;
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={[
+        styles.action,
+        { paddingHorizontal: gutter, paddingBottom: space[3] + insets.bottom },
+      ]}
+      testID="wallet-action"
+    >
+      {children}
+    </View>
+  );
 }
 
 export const styles = StyleSheet.create({
@@ -133,7 +145,7 @@ export const styles = StyleSheet.create({
     marginHorizontal: -space[3],
   },
   action: {
-    paddingVertical: space[3],
+    paddingTop: space[3],
     gap: space[2],
     backgroundColor: colors.bg,
     borderTopWidth: borderWidth.hairline,
