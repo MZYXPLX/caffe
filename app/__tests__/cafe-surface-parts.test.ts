@@ -1,0 +1,128 @@
+// How the parts of the box, the sheet and the full page go along with the café's surface: two copies of one part
+// lie on each other all the way, and one of them shows (lib/cafeSurface/parts.ts).
+import {
+  cameraAt,
+  groundAt,
+  partLook,
+  type End,
+  type Grounds,
+  type Look,
+  type Spot,
+  type Spots,
+} from '../src/lib/cafeSurface/parts';
+
+const grounds: Grounds = {
+  box: { top: 560, bottom: 740 },
+  sheet: { top: 430, bottom: 742 },
+  page: { top: 296, bottom: 750 },
+  side: 16,
+  width: 390,
+  radius: 24,
+};
+const spots: Spots = {
+  'box handle': { x: 177, y: 570, w: 36, h: 4 },
+  'sheet handle': { x: 177, y: 440, w: 36, h: 4 },
+  'box name': { x: 36, y: 584, w: 150, h: 30 },
+  'sheet name': { x: 36, y: 454, w: 180, h: 36 },
+  'sheet rating': { x: 36, y: 494, w: 200, h: 24 },
+  'sheet main': { x: 36, y: 670, w: 160, h: 56 },
+  'page name': { x: 20, y: 312, w: 300, h: 36 },
+  'page rating': { x: 20, y: 352, w: 200, h: 24 },
+  'page main': { x: 20, y: 680, w: 190, h: 56 },
+};
+const look = (end: End, name: string | undefined, place: number, wider = false, pairs = true) =>
+  partLook({ end, name, wider }, place, place, place, spots, grounds, pairs);
+/** Where it is drawn: its top left corner and its width. */
+function drawn({ x, y, w }: Spot, { transform }: Look) {
+  const [{ translateX }, { translateY }, { scaleX }] = transform;
+  return { left: x + translateX + (w * (1 - scaleX)) / 2, top: y + translateY, w: w * scaleX };
+}
+const WAY = [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95];
+
+describe('a part that is at two of the three', () => {
+  it('has its two copies on each other all the way', () => {
+    for (const on of WAY) {
+      const low = drawn(spots['box handle']!, look('box', 'handle', on));
+      const high = drawn(spots['sheet handle']!, look('sheet', 'handle', on));
+      expect([on, high.top]).toEqual([on, expect.closeTo(low.top)]);
+      for (const name of ['name', 'rating', 'main']) {
+        const wider = name === 'main';
+        const sheet = look('sheet', name, 1 + on, wider);
+        const page = look('page', name, 1 + on, wider);
+        // A copy that does not show has not been moved.
+        const both = [sheet, page].filter(({ opacity }) => opacity > 0);
+        for (const one of both) {
+          const spot = spots[`${one === sheet ? 'sheet' : 'page'} ${name}`]!;
+          const from = spots[`sheet ${name}`]!;
+          const to = spots[`page ${name}`]!;
+          const at = drawn(spot, one);
+          expect(at.top).toBeCloseTo(from.y + (to.y - from.y) * on);
+          expect(at.left).toBeCloseTo(from.x + (to.x - from.x) * on);
+          if (wider) expect(at.w).toBeCloseTo(from.w + (to.w - from.w) * on);
+        }
+        expect(sheet.opacity + page.opacity).toBeCloseTo(1);
+      }
+    }
+  });
+
+  it('shows one of them at each stop', () => {
+    const shows = (place: number) =>
+      (['box', 'sheet', 'page'] as const).map((end) => look(end, 'name', place).opacity);
+    expect(shows(0)).toEqual([1, 0, 0]);
+    expect(shows(1)).toEqual([0, 1, 0]);
+    expect(shows(2)).toEqual([0, 0, 1]);
+  });
+
+  it('fades between a rating of two lines and one of one, and never jumps', () => {
+    const two: Spots = { ...spots, 'sheet rating': { ...spots['sheet rating']!, h: 48 } };
+    const at = (place: number) =>
+      partLook({ end: 'sheet', name: 'rating' }, place, place, place, two, grounds, true).opacity;
+    expect(at(1.05)).toBe(1);
+    expect(at(1.3)).toBeGreaterThan(0.2);
+    expect(at(1.3)).toBeLessThan(0.8);
+    expect(at(1.6)).toBe(0);
+  });
+});
+
+describe('a part that is at one of them', () => {
+  it('leaves in the first half of the way and comes in the second, with the name', () => {
+    expect(look('box', undefined, 0.5).opacity).toBeLessThan(0.3);
+    expect(look('box', undefined, 0.5).transform[1].translateY).toBeCloseTo(-65);
+    expect(look('sheet', undefined, 0.2).opacity).toBe(0);
+    expect(look('sheet', undefined, 0.95).opacity).toBeGreaterThan(0.8);
+  });
+
+  it('does not pair the names of two cafés', () => {
+    const box = look('box', 'name', 0.3, false, false);
+    const sheet = look('sheet', 'name', 0.3, false, false);
+    expect(box.opacity).toBeGreaterThan(0);
+    expect(box.opacity).toBeLessThan(1);
+    expect(sheet.opacity).toBe(0);
+  });
+
+  it('stands still before the phone has laid anything out', () => {
+    const early = partLook({ end: 'sheet', name: 'name' }, 0.9, 0.9, 0.9, {}, grounds, true);
+    expect(early.opacity).toBeGreaterThan(0);
+    expect(early.transform[1].translateY).toBeGreaterThan(0);
+  });
+});
+
+it('draws the surface from the box to the edges of the screen', () => {
+  expect(groundAt(0, grounds)).toMatchObject({ top: 560, bottom: 740, wide: 358, radius: 24 });
+  expect(groundAt(1, grounds)).toMatchObject({ top: 430, bottom: 742, wide: 358, night: 0 });
+  expect(groundAt(2, grounds)).toMatchObject({ top: 296, bottom: 750, wide: 390, radius: 0 });
+  expect(groundAt(2, grounds).night).toBe(1);
+});
+
+it('brings the café in front to where the page draws it, and leaves the map alone before that', () => {
+  const camera = { from: { x: 120, y: 380 }, to: { x: 195, y: 250 }, zoom: 1.4 };
+  const top = 128;
+  for (const map of [0, 0.4, 1]) {
+    expect(cameraAt(map, camera, top)).toEqual({ x: 0, y: 0, scale: 1 });
+  }
+  const { x, y, scale } = cameraAt(2, camera, top);
+  expect(scale).toBeCloseTo(1.4);
+  // What moves begins at the map's own top.
+  expect(x + scale * camera.from.x).toBeCloseTo(195);
+  expect(top + y + scale * (camera.from.y - top)).toBeCloseTo(250);
+});

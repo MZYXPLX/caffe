@@ -97,8 +97,9 @@ async function renderOnThePhonesLocation() {
 async function renderMap(width: number, height = 560) {
   await render(<ExploreScreen />);
   await act(async () => {});
-  await fireEvent(screen.getByTestId('map-area'), 'layout', {
-    nativeEvent: { layout: { width, height } },
+  // With the full page over it from the start, the map is there and nobody can reach it.
+  await fireEvent(screen.getByTestId('map-area', hidden), 'layout', {
+    nativeEvent: { layout: { y: 120, width, height } },
   });
   await act(async () => {});
 }
@@ -114,7 +115,7 @@ const styleNow = (id: string) =>
       opacity: number;
       transform: { translateX?: number; translateY?: number }[];
     }
-  )(screen.getByTestId(id));
+  )(screen.getByTestId(id, hidden));
 /** A hut the customer can reach now: the café in focus and those just above it. */
 const hut = (name: RegExp | string) => screen.queryByRole('button', { name });
 /** The hut in focus: the one selected (a filter chip on is selected too). */
@@ -237,7 +238,7 @@ describe('the café in focus, render by render', () => {
   );
   const layOut = () =>
     fireEvent(screen.getByTestId('map-area'), 'layout', {
-      nativeEvent: { layout: { width: 390, height: 560 } },
+      nativeEvent: { layout: { y: 120, width: 390, height: 560 } },
     });
   const without = () => commits.filter((huts) => huts.length !== 1);
 
@@ -852,6 +853,49 @@ describe('8.1 the café sheet', () => {
     expect(screen.getByTestId('map-card')).toBeOnTheScreen();
   });
 
+  it('steps back from the page to the sheet and to the map with the back button', async () => {
+    const listen = jest.spyOn(BackHandler, 'addEventListener');
+    await renderExplore('8.1 Café sheet, open');
+    const goBack = async () => {
+      let handled: boolean | null | undefined;
+      await act(async () => {
+        handled = listen.mock.calls.at(-1)![1](undefined as never);
+      });
+      return handled;
+    };
+    await fireEvent.press(sheet().getByTestId('cafe-sheet-handle'));
+    onThePage();
+    expect(await goBack()).toBe(true);
+    expect(screen.getByTestId('cafe-sheet')).toBeOnTheScreen();
+    expect(await goBack()).toBe(true);
+    expect(screen.getByTestId('map-card')).toBeOnTheScreen();
+    // From the map it leaves Explore, as before.
+    expect(await goBack()).toBe(false);
+  });
+
+  it('turns round with the back button on its way up, and goes on with motion on', async () => {
+    jest.useFakeTimers();
+    const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
+    try {
+      mockReduceMotion = false;
+      const listen = jest.spyOn(BackHandler, 'addEventListener');
+      await renderExplore();
+      await press(GROVE);
+      await pass(250);
+      const place = () => styleNow('cafe-surface-moving').opacity;
+      expect(place()).toBe(1);
+      await act(async () => {
+        expect(listen.mock.calls.at(-1)![1](undefined as never)).toBe(true);
+      });
+      await pass(1200);
+      expect(place()).toBe(0);
+      expect(screen.getByTestId('map-card')).toBeOnTheScreen();
+      expect(screen.queryByTestId('cafe-sheet')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('shows the cups to come and what a full card gives where you hold none', async () => {
     await renderExplore();
     await press('Next café, further up the map');
@@ -965,10 +1009,7 @@ describe('large text', () => {
     expect(sheet().queryByTestId('cafe-hours')).toBeNull();
     expect(sheet().queryByText('128 reviews')).toBeNull();
     await fireEvent.press(sheet().getByTestId('cafe-sheet-name'));
-    expect(mockRouter.push).toHaveBeenLastCalledWith({
-      pathname: '/explore/cafe/[id]',
-      params: { id: 'grove-coffee' },
-    });
+    onThePage();
   });
 
   it('lets the card take up to 72% of the map, shortening the map, never the text (5.11)', async () => {
@@ -986,23 +1027,25 @@ describe('a small phone, 360 by 640', () => {
     });
   const words = (height: number) =>
     fireEvent(screen.getByTestId('cafe-sheet-details'), 'contentSizeChange', 288, height);
-  const top = () => screen.getByTestId('explore-top', { includeHiddenElements: true });
+  /** What stands over the map has made room for the sheet. */
+  const topAway = () => screen.queryByTestId('explore-top') === null;
   const mostOf = () => StyleSheet.flatten(styleOf('cafe-sheet')).maxHeight as number;
 
   it('has the whole sheet of a café in view, and gives it the room of what stands over the map', async () => {
     mockWindow = { ...mockWindow, width: 360, height: 640 };
     await renderExplore('8.1 Café sheet, open', 360, 365);
     expect(mostOf()).toBe(274);
-    expect(top()).toHaveStyle({ display: 'flex' });
+    expect(topAway()).toBe(false);
+    const map = styleOf('map');
     await words(184);
     await laid('cafe-sheet-foot', 320, 56);
-    expect(top()).toHaveStyle({ display: 'none' });
-    await laid('map-area', 360, 530);
-    expect(top()).toHaveStyle({ display: 'none' });
+    expect(topAway()).toBe(true);
     expect(mostOf()).toBeGreaterThan(184 + 56 + 66);
+    // The map goes up under it and is as tall as it was: nothing of it is drawn again.
+    expect(styleOf('map')).toEqual(map);
     // Away again, the map has its top back.
     await fireEvent.press(screen.getByRole('button', { name: 'Back to the map' }));
-    expect(top()).toHaveStyle({ display: 'flex' });
+    expect(topAway()).toBe(false);
   });
 
   it('leaves the top of a usual phone where it is: there the details scroll under a thin line', async () => {
@@ -1012,7 +1055,7 @@ describe('a small phone, 360 by 640', () => {
     await words(400);
     await laid('cafe-sheet-details', 288, 250);
     await laid('cafe-sheet-foot', 320, 66);
-    expect(top()).toHaveStyle({ display: 'flex' });
+    expect(topAway()).toBe(false);
     expect(screen.getByTestId('cafe-sheet-details')).toHaveStyle({ borderBottomWidth: 1 });
   });
 
@@ -1109,12 +1152,9 @@ describe('preview page', () => {
     );
     await screen.unmount();
     await renderExplore('8.6 Full café page');
-    expect(screen.getByTestId('cafe-sheet')).toBeOnTheScreen();
-    expect(mockRouter.push).toHaveBeenCalledTimes(1);
-    expect(mockRouter.push).toHaveBeenLastCalledWith({
-      pathname: '/explore/cafe/[id]',
-      params: { id: 'grove-coffee' },
-    });
+    onThePage();
+    await press('Back');
+    expect(sheet().getByRole('header', { name: 'Grove Coffee' })).toBeOnTheScreen();
   });
 
   it('opens My cards with the filter on', async () => {

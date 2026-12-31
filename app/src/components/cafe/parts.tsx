@@ -285,7 +285,7 @@ export function CafeButtons({
       },
     }[button];
     // The one with an icon needs more of the row at 360 (8.26).
-    const share = large ? null : narrow && icon ? styles.wider : styles.half;
+    const share = large ? null : [styles.half, narrow && icon ? styles.wider : null];
     return (
       <Part
         key={button}

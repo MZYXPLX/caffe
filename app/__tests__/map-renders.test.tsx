@@ -73,7 +73,7 @@ async function renderMap() {
   );
   await act(async () => {});
   await fireEvent(screen.getByTestId('map-area'), 'layout', {
-    nativeEvent: { layout: { width: 390, height: 560 } },
+    nativeEvent: { layout: { y: 120, width: 390, height: 560 } },
   });
   await act(async () => {});
 }
@@ -116,11 +116,11 @@ describe('the map while it moves', () => {
   it('keeps the same pan and card swipe while the café in focus changes', async () => {
     await renderMap();
     const pan = getByGestureTestId('scroll-map-pan');
-    const swipe = getByGestureTestId('map-card-pan');
+    const swipe = getByGestureTestId('cafe-surface-pan');
     await drag(96);
     await drag(96);
     expect(getByGestureTestId('scroll-map-pan')).toBe(pan);
-    expect(getByGestureTestId('map-card-pan')).toBe(swipe);
+    expect(getByGestureTestId('cafe-surface-pan')).toBe(swipe);
   });
 
   it('keeps the same pan with motion on, through springs and focus changes', async () => {

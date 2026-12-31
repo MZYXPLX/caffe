@@ -5,7 +5,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useRef,
   type ComponentRef,
@@ -110,13 +109,8 @@ function Moving({
   ...view
 }: PartProps & { stage: Stage; end: End; group: Group }) {
   const { place, lines, spots, grounds, pairs, hold, laidOut } = stage;
-  const ref = useRef<Host>(null);
   const key = name === undefined ? null : `${end} ${name}`;
-  useEffect(() => {
-    if (!key) return;
-    hold(key, ref.current);
-    return () => hold(key, null);
-  }, [key, hold]);
+  const held = useCallback((view: Host | null) => key && hold(key, view), [key, hold]);
   const part = useMemo(() => ({ end, name, wider }), [end, name, wider]);
   const first = lines[0]!;
   const own = lines[group - 1]!;
@@ -125,7 +119,7 @@ function Moving({
   );
   return (
     <Animated.View
-      ref={ref}
+      ref={held}
       {...view}
       onLayout={(event) => {
         laidOut();

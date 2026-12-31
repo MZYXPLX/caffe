@@ -67,7 +67,7 @@ async function show(board: string, then: () => Promise<unknown> = async () => {}
   await render(<ExploreScreen />);
   await settle();
   await fireEvent(screen.getByTestId('map-area'), 'layout', {
-    nativeEvent: { layout: { width: mockWindow.width, height: mapHeight } },
+    nativeEvent: { layout: { y: 120, width: mockWindow.width, height: mapHeight } },
   });
   await settle();
 }
@@ -299,7 +299,7 @@ describe('5.18 the list behind the line', () => {
     await screen.rerender(<ExploreScreen />);
     await settle();
     await fireEvent(screen.getByTestId('map-area'), 'layout', {
-      nativeEvent: { layout: { width: mockWindow.width, height: mapHeight } },
+      nativeEvent: { layout: { y: 120, width: mockWindow.width, height: mapHeight } },
     });
     await settle();
     expect(screen.queryByTestId('cafe-sheet')).toBeNull();

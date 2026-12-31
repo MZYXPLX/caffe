@@ -95,14 +95,16 @@ describe('a café in the Explore tab', () => {
     const view = await renderRouter(app, { initialUrl: '/explore' });
     await act(async () => {});
     await fireEvent(screen.getByTestId('map-area'), 'layout', {
-      nativeEvent: { layout: { width: 360, height: 560 } },
+      nativeEvent: { layout: { y: 120, width: 360, height: 560 } },
     });
     await act(async () => {});
     await fireEvent.press(screen.getByTestId('hut-grove-coffee'));
     await fireEvent.press(screen.getByTestId('cafe-sheet-handle'));
     await act(async () => {});
-    expect(view.getPathname()).toBe('/explore/cafe/grove-coffee');
+    // The page is the sheet's own surface, on the map's screen.
+    expect(view.getPathname()).toBe('/explore');
     expect(within(screen.getByTestId('cafe-page')).getByText('Rating and rank')).toBeOnTheScreen();
+    expect(screen.queryByTestId('cafe-sheet')).toBeNull();
     expect(tab('Explore')).toBeSelected();
 
     await fireEvent.press(
@@ -111,6 +113,17 @@ describe('a café in the Explore tab', () => {
     await act(async () => {});
     expect(view.getPathname()).toBe('/explore');
     expect(within(screen.getByTestId('cafe-sheet')).getByText('Grove Coffee')).toBeOnTheScreen();
+
+    // The tab leads back to the sheet too, and does nothing more there.
+    await fireEvent.press(screen.getByTestId('cafe-sheet-handle'));
+    await act(async () => {});
+    expect(screen.getByTestId('cafe-page')).toBeOnTheScreen();
+    await fireEvent.press(tab('Explore'));
+    await act(async () => {});
+    expect(screen.getByTestId('cafe-sheet')).toBeOnTheScreen();
+    await fireEvent.press(tab('Explore'));
+    await act(async () => {});
+    expect(screen.getByTestId('cafe-sheet')).toBeOnTheScreen();
   });
 
   it('opens Google Maps from the page, and stays on it', async () => {
@@ -118,7 +131,7 @@ describe('a café in the Explore tab', () => {
     const view = await renderRouter(app, { initialUrl: '/explore' });
     await act(async () => {});
     await fireEvent(screen.getByTestId('map-area'), 'layout', {
-      nativeEvent: { layout: { width: 360, height: 560 } },
+      nativeEvent: { layout: { y: 120, width: 360, height: 560 } },
     });
     await act(async () => {});
     await fireEvent.press(screen.getByTestId('hut-grove-coffee'));
@@ -131,7 +144,8 @@ describe('a café in the Explore tab', () => {
     );
     await act(async () => {});
     expect(openURL).toHaveBeenCalledWith(expect.stringContaining('travelmode=walking'));
-    expect(view.getPathname()).toBe('/explore/cafe/grove-coffee');
+    expect(view.getPathname()).toBe('/explore');
+    expect(screen.getByTestId('cafe-page')).toBeOnTheScreen();
     expect(screen.queryByTestId('route-card')).toBeNull();
   });
 });
