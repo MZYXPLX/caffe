@@ -873,10 +873,14 @@ const Row = memo(function Row({
   // Where the row stands in the world layer, from its foot, which does not move as more cafés come:
   // it changes only as a filter closes the rows up, when a row slides from its old column to its new
   // one. The world layer does the moving.
-  const stands = { width, bottom: height + GROUND - BOX_HEIGHT };
+  // What is in the row stands by its new column at once. `left` takes that back in the same drawing, and the
+  // style counts from the column it had first: with the new one in the style, which can be there some frames
+  // before the new drawing is, the café jumped aside as a filter went on.
+  const [anchor] = useState(x);
+  const stands = { width, left: anchor - x, bottom: height + GROUND - BOX_HEIGHT };
   const placed = useAnimatedStyle(() => ({
     transform: [
-      { translateX: columnBetween(slot.value, cols) - x },
+      { translateX: columnBetween(slot.value, cols) - anchor },
       { translateY: -slot.value * ROW },
     ],
   }));

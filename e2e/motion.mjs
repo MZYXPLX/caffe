@@ -94,10 +94,11 @@ const MOVES = {
   'banner comes and goes': { ...BANNER, finger: tap(0) },
   'banner pushed up': { ...BANNER, first: tap(0), then: 'sim-banner', finger: stroke(0, 200, [0, 0], [0, -50]) },
   'banner held': { ...BANNER, first: tap(0), then: 'sim-banner', reads: /^sim-banner$/, finger: stops([0, 0], [0, 12], [0, -10]), holds: true },
-  'filter twice': { ...MAP, on: 'Open now', finger: [...tap(0), ...tap(260)] },
+  // From a café further up: it comes to stand in another column.
+  'filter twice': { ...MAP, on: 'Open now', first: [0, 700, 1400, 2100, 2800, 3500].flatMap((at) => stroke(at, 80, [120, 118], [120, 200])), then: 'Open now', finger: [...tap(0), ...tap(260)] },
   'tabs quickly': { ...MAP, on: 'Explore', finger: [...tap(0, [90, 0]), ...tap(140, [180, 0]), ...tap(280, [-90, 0]), ...tap(420)] },
   'toggle twice': { board: '7.3 Settings', on: 'toggle-show-name', reads: /none/, finger: [...tap(0), ...tap(700), ...tap(820)] },
-  'stepper quickly': { board: '21.27 Start a hangout now', on: 'form-people-more', reads: /none/, finger: [0, 130, 260].flatMap((at) => tap(at)) },
+  'stepper quickly': { board: '21.3 Plan a hangout, filled in', on: 'form-people-more', reads: /none/, finger: [0, 130, 260].flatMap((at) => tap(at)) },
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
