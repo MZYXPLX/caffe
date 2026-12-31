@@ -49,7 +49,7 @@ describe('Ask for location (18.1)', () => {
     expect(StyleSheet.flatten(street()?.props.style).height).toBe(287);
     phone(low);
     await render(<AskLocation />);
-    expect(StyleSheet.flatten(street()?.props.style).height).toBe(126);
+    expect(StyleSheet.flatten(street()?.props.style).height).toBe(146);
     expect(
       screen.getByText('Without it, the map starts with the best ranked café.'),
     ).toBeOnTheScreen();

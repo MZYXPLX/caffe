@@ -15,7 +15,7 @@ import { CafeIcon } from '../ui';
 const BOARD = { width: 390, height: 330, left: 150, ground: 242, street: 1.15, icon: 96 };
 /** On a low phone everything is smaller, so that the words under it stay in view: they and the buttons take this. */
 const MOST = 0.34;
-const BELOW = 514;
+const BELOW = 494;
 /** Its lower edge goes down into the dark over this much of the street, gone before the part that is cut off. */
 const FADE = { below: 96, gone: 30 };
 /** How far down its icon a café stands. */
