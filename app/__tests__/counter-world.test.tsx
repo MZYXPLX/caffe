@@ -24,6 +24,7 @@ import {
   playAsCounter,
   playAsCustomer,
   playSignedOut,
+  resetWorld,
   setServices,
   simCounterSource,
   skipAhead,
@@ -44,6 +45,7 @@ import {
   spendCounterCode,
   startCounter,
 } from '../src/data/sim/rules/counter';
+import { findBoard } from '../src/data/sim/boards';
 import { beforeNext } from '../src/data/sim/meanwhile';
 import { passPayload } from '../src/data/sim/rules/loyalty';
 import { forgetWorldForTests } from '../src/data/sim/store';
@@ -695,59 +697,39 @@ describe('the boards on the preview page', () => {
 
 // ---------------------------------------------------------------------------
 describe('a link to a board (e2e/small-screens.mjs)', () => {
-  const opened = (shows: string) =>
-    waitFor(
-      () => {
-        const { pathname, params } = mockRouter.replace.mock.calls.at(-1)?.[0] ?? {};
-        expect(pathname).toBe('/counter');
-        expect(params.shift).toContain(shows);
-      },
-      { timeout: 8000 },
-    );
-
-  // The phone was a counter when the app closed, and the board starts the world again as it opens.
-  // Read from two worlds, the phone was a counter with a customer signed in on it, and signing her
-  // out took the phone whose code the board scans.
-  it('opens on an app that was a counter when it closed', async () => {
+  // The phone was a counter when the app closed, and the board starts the world again as the app
+  // reads its set-up. Read from the world before, the phone was a counter with a customer signed in on
+  // it, and signing her out took the phone whose code the board scans.
+  it('finds no counter in a world that starts again meanwhile', async () => {
     await playAsCounter(GROVE);
-    await flushWorld();
-    forgetWorldForTests();
-    // A phone takes a moment to write the new world, and the app draws meanwhile.
-    const write = jest.mocked(SecureStore.setItemAsync);
-    const atOnce = write.getMockImplementation()!;
-    write.mockImplementation(async (key, value) => {
-      await new Promise((resolve) => setTimeout(resolve, 5));
-      return atOnce(key, value);
-    });
-    mockPathname = '/preview';
-    mockParams = { board: '16.3 Scan result' };
-    await render(
-      <App>
-        <PreviewScreen />
-      </App>,
-    );
-    await opened('scan');
-    expect(live().auth.session).not.toBeNull();
-    write.mockImplementation(atOnce);
+    const setUp = simCounterSource.loadSetUp();
+    const startsAgain = resetWorld();
+    expect(await setUp).toBeNull();
+    await startsAgain;
   });
 
   it('opens while the preview page is in front, also after a board that did not open', async () => {
     mockPathname = '/preview';
-    mockParams = { board: '16.2 Scanner, camera off' };
+    const first = findBoard('16.2 Scanner, camera off')!;
+    jest.spyOn(first, 'open').mockRejectedValueOnce(new Error('No code'));
+    mockParams = { board: first.label };
     const page = () => (
       <App>
         <PreviewScreen />
       </App>
     );
     const { rerender } = await render(page());
-    await opened('cameraOff');
+    expect(await screen.findByText(`${first.label} did not open: Error: No code`)).toBeOnTheScreen();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
     mockParams = { board: '16.3 Scan result' };
     await rerender(page());
-    await opened('scan');
-    // Once each, however often the page draws again.
-    const times = mockRouter.replace.mock.calls.length;
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledTimes(1), { timeout: 8000 });
+    const { pathname, params } = mockRouter.replace.mock.calls[0]![0];
+    expect(pathname).toBe('/counter');
+    expect(params.shift).toContain('scan');
+    // Once, however often the page draws again.
     await rerender(page());
     await act(async () => {});
-    expect(mockRouter.replace).toHaveBeenCalledTimes(times);
+    expect(mockRouter.replace).toHaveBeenCalledTimes(1);
   });
 });

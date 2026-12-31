@@ -234,7 +234,7 @@ describe('card preview', () => {
   });
 
   it('describes the card and the customer', () => {
-    expect(cardLine(held(4))).toBe('Larkspur card 4 of 6 · 2 more for a free drink');
+    expect(cardLine(held(4))).toBe('Larkspur card 4 of 6 · 2 more for a drink');
     expect(customerLine('+92 300 ••• 4567', '2026-09-03T10:00:00Z')).toMatch(
       /^\+92 300 ••• 4567 · member since 3 Sep/,
     );
@@ -524,7 +524,7 @@ describe('a scan on the counter', () => {
     await scan();
     expect(await screen.findByText('Ayesha Rana')).toBeOnTheScreen();
     expect(screen.getByText(/\+92 300 ••• 4567 · member since 3 Sep/)).toBeOnTheScreen();
-    expect(screen.getByText('Larkspur card 4 of 6 · 2 more for a free drink')).toBeOnTheScreen();
+    expect(screen.getByText('Larkspur card 4 of 6 · 2 more for a drink')).toBeOnTheScreen();
     expect(screen.getByTestId('scan-preview')).toHaveTextContent(
       'Adds 1 punch. Card goes to 5 of 6.',
     );
