@@ -67,7 +67,7 @@ export function CommunityMark({
       accessibilityLabel={onPress ? undefined : label}
       accessibilityHint={onPress ? undefined : accessibilityHint}
       style={[
-        styles.ring,
+        styles.mark,
         {
           width: px,
           height: px,
@@ -89,11 +89,13 @@ export function CommunityMark({
       {picture ? (
         <Picture
           uri={picture}
-          face={px - 2 * borderWidth.strong}
+          face={px - borderWidth.strong}
           style={styles.picture}
           testID="mark-picture"
         />
       ) : null}
+      {/* Over the edge of the picture: side by side, a dark line shows between the two. */}
+      <View style={[styles.ring, { borderRadius: circle(px) }]} pointerEvents="none" />
     </View>
   );
 
@@ -112,15 +114,13 @@ export function CommunityMark({
 }
 
 const styles = StyleSheet.create({
+  mark: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
   ring: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
+    ...StyleSheet.absoluteFill,
     borderWidth: borderWidth.strong,
     borderColor: colors.text,
-    backgroundColor: colors.bg,
   },
-  picture: { position: 'absolute', top: 0, left: 0 },
+  picture: { position: 'absolute', top: borderWidth.strong / 2, left: borderWidth.strong / 2 },
   target: {
     minWidth: tapTarget.regular,
     minHeight: tapTarget.regular,
