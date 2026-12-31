@@ -1,6 +1,7 @@
-// Check-in success (canvas 7b): what the barista's scan added. Punches land on the card one by
-// one; a full card turns into a reward and the rest go on a new card; XP counts up apart, in cyan.
-import { Check } from 'lucide-react-native';
+// What the barista's scan added (9.3), or that it filled the card (9.4): the café in its warm light on the
+// street of the map, with a pin that says what is new. Punches land on the card one by one; a full card is
+// a reward, and the rest go on a new card. XP, while it shows, counts up apart, in cyan.
+import { X } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
@@ -18,49 +19,63 @@ import Animated, {
   useAnimatedStyle,
   type SharedValue,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { CheckInVisit } from '../../data';
 import { landPunches, type PunchLanding } from '../../lib/checkIn';
 import { clock } from '../../lib/dates';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { haptics } from '../../lib/haptics';
 import { easing, fadeTo, springTo, timeTo } from '../../lib/motion';
 import { useReduceMotion } from '../../lib/useReduceMotion';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
+import { getLabel, REWARD_LIFETIME_DAYS as REWARD_DAYS } from '../../lib/wallet';
 import {
-  borderWidth,
   colors,
   duration,
   moments,
+  punchCup,
   radii,
   screenGutter,
   space,
+  tapTarget,
   typeScale,
 } from '../../theme';
-import { FormScreen } from '../FormScreen';
-import { BlockTop } from '../map/BlockTop';
-import { useLargeText } from '../ui/textScale';
+import { CafeOnGround } from '../cafe/CafeHero';
+import { LotStreets } from '../explore/EmptyLot';
+import { ScreenScroll } from '../ScreenScroll';
 import {
-  Body,
   Button,
-  CafeIcon,
   CountUp,
   Heading,
   Icon,
   MiniPunchRow,
+  PressableScale,
   PunchCups,
-  RewardLine,
-  Sparkle,
   Text,
+  useLargeText,
 } from '../ui';
+import { CardCount, rewardLine } from './CardCount';
+import { pinHeight, PunchPin } from './PunchPin';
 
 const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
 
-/** The headline: "2 punches added at Grove Coffee". */
+/** The headline: "2 punches added". */
 export function successHeadline(visit: CheckInVisit): string {
   const punches = visit.punches + (visit.perkPunches ?? 0);
-  return `${punches} ${punchWord(punches)} added at ${visit.cafe.name}`;
+  return `${punches} ${punchWord(punches)} added`;
+}
+
+/** The café's words for a reward, for one or more: "1 free drink", "2 free drinks". */
+export function rewardsText(item: string, count: number): string {
+  if (count === 1) return item;
+  const one = /^1 (\D+)$/.exec(item)?.[1];
+  return one ? `${count} ${one}s` : `${count} rewards`;
+}
+
+/** "Get my free drink", in the café's words where they start with how many. */
+export function getRewardLabel(item: string): string {
+  return getLabel(item.replace(/^an? /i, '1 '));
 }
 
 /**
@@ -154,53 +169,178 @@ export function useSuccessMotion(landed: number, rewards: number) {
 }
 
 /**
- * The success screens' frame (boards 9.3 and 9.4): the street edge to edge from the top of the
- * screen, under the status bar, with the café beside the status; the page under it; the actions
- * at the foot. The status starts 48 under the status bar.
+ * Board 9.3 on a phone 390 wide: how large the street and the café are against the map's, where the café
+ * stands, and the pin beside it. The two together stand in the middle.
+ */
+const SCENE = {
+  street: 1.9 / 390,
+  icon: 192 / 390,
+  /** How far down its icon a café stands. */
+  ground: 88 / 112,
+  /** From the middle of the screen to the café, and from the café to the pin's side. */
+  left: 20 / 390,
+  pin: 55 / 390,
+  pinWide: 84.6 / 390,
+  /** The pin's point is this far under the ground of the café. */
+  pinTip: 16 / 390,
+  /** The café stands this far down the room over the words, which is at least so tall. */
+  down: 0.72,
+  least: 250,
+  /** With large text, or with more to say on a short phone, everything is smaller: the words stay in view. */
+  small: 0.65,
+  room: 740,
+};
+
+/**
+ * The frame of 9.3 and 9.4: the street over the whole screen, the café with the pin, Close, and at the
+ * foot the words and the buttons. Everything scrolls when large text makes it taller than the phone.
  */
 export function SuccessLayout({
   visit,
-  rewardReady,
+  pin,
+  motion,
+  onClose,
   footer,
+  more = false,
   children,
 }: {
   visit: CheckInVisit;
-  rewardReady: boolean;
+  /** A cup for punches, a star for a full card; none when nothing landed. */
+  pin: 'cup' | 'star' | null;
+  motion: SuccessMotion;
+  onClose: () => void;
   footer: ReactNode;
+  /** More than one line of cups under the words. */
+  more?: boolean;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const large = useLargeText();
-  // The board leaves 44 for the status bar; a phone with less still keeps the status clear of the café.
-  const top = {
-    height: Math.round((width * 220) / 390),
-    // Large text makes the headline reach under the café: it then starts below it.
-    pageTop: Math.max(insets.top, 44) + 48 + (large ? space[8] : 0),
-  };
+  const { width, height } = useWindowDimensions();
+  const size = useLargeText() || (more && height < SCENE.room) ? SCENE.small : 1;
+  const [stage, setStage] = useState<number | null>(null);
+  const [page, setPage] = useState(0);
+  const pad = { paddingHorizontal: screenGutter(width) };
   return (
-    <FormScreen footer={footer} headerHeight={top.pageTop}>
-      <View
-        style={{
-          height: top.height,
-          marginTop: -(insets.top + space[2]),
-          marginHorizontal: -screenGutter(width),
-        }}
-      >
-        <BlockTop width={width} />
-        <CafeIcon
-          cafe={visit.cafe}
-          tone="pink"
-          focused
-          rewardReady={rewardReady}
-          width={112}
-          style={[styles.icon, { top: insets.top + 24 }]}
+    <ScreenScroll
+      bounces={false}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space[6] }]}
+      onContentSizeChange={(_, height) => setPage(Math.round(height))}
+      testID="success-scroll"
+    >
+      {stage !== null && page > 0 ? (
+        <Scene
+          visit={visit}
+          pin={pin}
+          motion={motion}
+          width={width}
+          height={page}
+          ground={Math.round(Math.max(insets.top, stage * SCENE.down))}
+          size={size}
         />
+      ) : null}
+      <View
+        style={[styles.stage, { minHeight: insets.top + SCENE.least * size }]}
+        onLayout={(event) => setStage(event.nativeEvent.layout.height)}
+        testID="success-stage"
+      >
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          onPress={onClose}
+          style={[styles.close, { marginTop: insets.top }]}
+          testID="success-close"
+        >
+          <Icon icon={X} />
+        </PressableScale>
       </View>
-      <View style={[styles.page, { marginTop: top.pageTop - top.height - space[6] }]}>
-        {children}
-      </View>
-    </FormScreen>
+      <View style={[styles.page, pad]}>{children}</View>
+      <View style={[styles.actions, pad]}>{footer}</View>
+    </ScreenScroll>
+  );
+}
+
+/** The café on its street, in its warm light, with the pin. Decorative: the words say it all. */
+function Scene({
+  visit,
+  pin,
+  motion,
+  width,
+  height,
+  ground,
+  size,
+}: {
+  visit: CheckInVisit;
+  pin: 'cup' | 'star' | null;
+  motion: SuccessMotion;
+  width: number;
+  height: number;
+  ground: number;
+  size: number;
+}) {
+  const scale = width * size;
+  const icon = SCENE.icon * scale;
+  const x = width / 2 - SCENE.left * scale;
+  const pinWide = SCENE.pinWide * scale;
+  const pinTall = pinHeight(pinWide);
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[StyleSheet.absoluteFill, styles.scene]}
+      testID="success-street"
+    >
+      <LotStreets width={width} height={height} lotY={ground} scale={SCENE.street * scale} quiet />
+      <CafeOnGround
+        cafe={visit.cafe}
+        tone="pink"
+        closed={false}
+        light
+        icon={{ width: icon, left: x - icon / 2, top: ground - SCENE.ground * icon }}
+      />
+      {pin ? (
+        <Pin
+          kind={pin}
+          motion={motion}
+          wide={pinWide}
+          tall={pinTall}
+          left={x + SCENE.pin * scale}
+          top={ground + SCENE.pinTip * scale - pinTall}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** The map's bubble, grown: with a cup as the first punch lands, or a star once the card is full. */
+function Pin({
+  kind,
+  motion,
+  wide,
+  tall,
+  left,
+  top,
+}: {
+  kind: 'cup' | 'star';
+  motion: SuccessMotion;
+  wide: number;
+  tall: number;
+  left: number;
+  top: number;
+}) {
+  const value = kind === 'star' ? motion.reward : (motion.cups[0] ?? motion.appear);
+  const grows = motion.reduceMotion === false;
+  const arrive = useAnimatedStyle(() => {
+    const from = interpolate(value.value, [0, 1], [moments.sparkleFromScale, 1]);
+    return { opacity: value.value, transform: [{ scale: grows ? from : 1 }] };
+  });
+  return (
+    <Animated.View
+      style={[styles.pin, { left, top, width: wide, height: tall }, arrive]}
+      testID={`success-pin-${kind}`}
+    >
+      <PunchPin kind={kind} wide={wide} />
+    </Animated.View>
   );
 }
 
@@ -208,10 +348,17 @@ export function SuccessView({
   visit,
   onSeeReward,
   onDone,
+  onLater,
+  onShare,
 }: {
   visit: CheckInVisit;
   onSeeReward: () => void;
+  /** Back to where they were. */
   onDone: () => void;
+  /** The reward is kept: to Home, where it waits (7.38). */
+  onLater: () => void;
+  /** Given while punches of this order can be shared (D128). */
+  onShare?: () => void;
 }) {
   const land = landPunches(
     visit.card.punchesBefore,
@@ -220,48 +367,85 @@ export function SuccessView({
     visit.card.nextSlots,
   );
   const motion = useSuccessMotion(land.landed, land.rewards);
-  const headline = successHeadline(visit);
+  const full = land.rewards > 0;
+  const headline = full ? 'Your card is full' : successHeadline(visit);
+  const where = full
+    ? `${rewardsText(visit.rewardItem, land.rewards)} at ${visit.cafe.name}`
+    : visit.cafe.name;
   const { appear, settle } = motion;
   const arriving = useAnimatedStyle(() => ({
     opacity: appear.value,
     transform: [{ scale: settle.value }],
   }));
 
+  const spoken = `${headline}${full ? ', ' : ' at '}${where}`;
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(headline);
-  }, [headline]);
+    AccessibilityInfo.announceForAccessibility(spoken);
+  }, [spoken]);
 
   return (
     <Animated.View style={[styles.screen, arriving]} testID="check-in-success">
       <SuccessLayout
         visit={visit}
-        rewardReady={land.rewards > 0}
+        pin={full ? 'star' : 'cup'}
+        motion={motion}
+        onClose={onDone}
+        more={land.rest > 0 || land.slots > punchCup.perRow}
         footer={
-          land.rewards > 0 ? (
-            <View style={styles.actions}>
-              <Button label="See my reward" onPress={onSeeReward} testID="see-reward" />
-              <Button variant="quiet" label="Done" onPress={onDone} testID="success-done" />
-            </View>
+          full ? (
+            <>
+              <Button
+                label={getRewardLabel(visit.rewardItem)}
+                onPress={onSeeReward}
+                testID="see-reward"
+              />
+              <Button
+                variant="quiet"
+                label={`Keep ${land.rewards === 1 ? 'it' : 'them'} for later`}
+                onPress={onLater}
+                testID="success-done"
+              />
+            </>
           ) : (
-            <Button label="Done" onPress={onDone} testID="success-done" />
+            <>
+              <Button
+                variant="secondary"
+                label="Done"
+                onPress={onDone}
+                style={styles.onStreet}
+                testID="success-done"
+              />
+              {onShare ? (
+                <Button
+                  variant="quiet"
+                  label={land.landed === 1 ? 'Share it with a friend' : 'Share them with friends'}
+                  onPress={onShare}
+                  testID="success-share"
+                />
+              ) : null}
+            </>
           )
         }
       >
         <View style={styles.status}>
-          <View style={styles.tick}>
-            <Icon icon={Check} color="onNeon" />
-          </View>
-          <Heading level="cafeName">{headline}</Heading>
-          <Body small color="textMuted">
-            {`Confirmed by ${visit.confirmedBy} at the counter · ${clock(new Date(visit.at))}`}
-          </Body>
+          <Heading level="headline" style={styles.centred}>
+            {headline}
+          </Heading>
+          <Text weight="semibold" style={styles.centred} testID="success-where">
+            {where}
+          </Text>
+          <Text variant="small" style={styles.centred}>
+            {full
+              ? `Get ${land.rewards === 1 ? 'it' : 'them'} now, or keep ${land.rewards === 1 ? 'it' : 'them'} for ${REWARD_DAYS} days.`
+              : `Added by ${visit.confirmedBy}, ${clock(new Date(visit.at))}`}
+          </Text>
         </View>
 
         <CardLanding visit={visit} land={land} motion={motion} />
 
-        {land.rewards > 0 ? <RewardReady visit={visit} land={land} motion={motion} /> : null}
-
-        <XpEarned visit={visit} start={motion.landed} reduceMotion={motion.reduceMotion} />
+        {LEADERBOARD_SHOWN ? (
+          <XpEarned visit={visit} start={motion.landed} reduceMotion={motion.reduceMotion} />
+        ) : null}
       </SuccessLayout>
     </Animated.View>
   );
@@ -270,8 +454,9 @@ export function SuccessView({
 export type SuccessMotion = ReturnType<typeof useSuccessMotion>;
 
 /**
- * The card the punches landed on. The count and the pink line change once the last cup lands.
- * `note` sits between the cups and the line: the event's perk on 9.4.
+ * The card the punches landed on, as cups over the street. The count and the pink line change once the
+ * last cup lands; the punches of the order that went past its end are on a new card, and the line under it
+ * says so. `note` sits between the cups and the line: an event's perk.
  */
 export function CardLanding({
   visit,
@@ -286,92 +471,39 @@ export function CardLanding({
 }) {
   const shown = motion.landed ? land.after : land.before;
   const full = land.after >= land.slots;
+  const count = <CardCount punches={shown} slots={land.slots} testID="success-count" />;
   return (
     <View
       style={styles.card}
       testID="success-card"
       accessible
-      accessibilityLabel={`${visit.cafe.name} punch card, ${land.after} of ${land.slots}`}
+      accessibilityLabel={`${visit.cafe.name} punch card, ${land.after} of ${land.slots}, ${rewardLine(land.after, land.slots)}`}
     >
-      <View style={styles.cardHeader}>
-        <Heading level="section" style={styles.cafe} accessibilityRole="text">
-          {visit.cafe.name}
-        </Heading>
-        <Text variant="small" weight="semibold" color="pink" tabular testID="success-count">
-          {`${shown} of ${land.slots} punches`}
-        </Text>
-      </View>
       <PunchCups
         have={land.after}
         total={land.slots}
-        cols={land.slots > 6 ? 4 : 3}
-        tile={56}
-        now={land.landed}
+        tile={48}
+        now={full ? 0 : land.landed}
         landing={motion.cups}
         grow={motion.reduceMotion === false}
       />
       {note}
       {motion.landed && full ? (
         <FadeIn value={motion.reward} testID="reward-ready-line">
-          <RewardLine punches={land.after} slots={land.slots} />
+          {count}
         </FadeIn>
       ) : (
-        <RewardLine punches={shown} slots={land.slots} />
+        count
       )}
-    </View>
-  );
-}
-
-/** The reward a full card made, and the new card the rest of the punches went on. */
-export function RewardReady({
-  visit,
-  land,
-  motion,
-}: {
-  visit: CheckInVisit;
-  land: PunchLanding;
-  motion: SuccessMotion;
-}) {
-  const { reward } = motion;
-  const grows = motion.reduceMotion === false;
-  const sparkle = useAnimatedStyle(() => ({
-    transform: [
-      { scale: grows ? interpolate(reward.value, [0, 1], [moments.sparkleFromScale, 1]) : 1 },
-    ],
-  }));
-  return (
-    <FadeIn value={reward} style={styles.rewards} testID="success-reward">
-      <View style={styles.reward}>
-        <Animated.View style={sparkle}>
-          <Sparkle />
-        </Animated.View>
-        <Text variant="small" style={styles.rewardText}>
-          {land.rewards === 1 ? (
-            <>
-              <Text variant="small" weight="semibold">
-                {visit.rewardItem}
-              </Text>
-              {' for a full card'}
-            </>
-          ) : (
-            <>
-              <Text variant="small" weight="semibold">
-                {`${land.rewards} rewards`}
-              </Text>
-              {`, ${visit.rewardItem} for each full card`}
-            </>
-          )}
-        </Text>
-      </View>
       {land.rest > 0 ? (
-        <View style={styles.newCard} testID="success-new-card">
-          <Text variant="small" weight="semibold">
+        <FadeIn value={motion.reward} style={styles.newCard} testID="success-new-card">
+          <Text variant="small" weight="semibold" style={styles.newCardText}>
             {`${land.rest} ${punchWord(land.rest)} on your new ${visit.cafe.shortName} card`}
           </Text>
           <MiniPunchRow punches={land.rest} slots={land.restSlots ?? land.slots} />
-        </View>
+        </FadeIn>
       ) : null}
-    </FadeIn>
+    </View>
   );
 }
 
@@ -460,64 +592,50 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bg,
   },
-  icon: {
-    position: 'absolute',
-    right: 32,
+  content: {
+    flexGrow: 1,
+    overflow: 'hidden',
   },
-  page: {
-    gap: space[5],
+  scene: {
+    overflow: 'hidden',
   },
-  status: {
-    gap: 10,
+  stage: {
+    flexGrow: 1,
   },
-  tick: {
-    width: 48,
-    height: 48,
-    borderRadius: radii.inner,
-    backgroundColor: colors.pink,
+  close: {
+    width: tapTarget.regular,
+    height: tapTarget.regular,
+    marginLeft: space[2],
     alignItems: 'center',
     justifyContent: 'center',
   },
+  pin: {
+    position: 'absolute',
+    // It grows from its point, at the café.
+    transformOrigin: 'bottom',
+  },
+  page: {
+    gap: space[8],
+  },
+  status: {
+    gap: 6,
+  },
+  centred: {
+    textAlign: 'center',
+  },
   card: {
-    padding: space[4],
     gap: space[3],
-    backgroundColor: colors.surface,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    borderRadius: radii.card,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    columnGap: space[3],
-  },
-  cafe: {
-    flexShrink: 1,
-  },
-  rewards: {
-    gap: space[2],
-  },
-  reward: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    paddingVertical: space[3],
-    paddingHorizontal: 14,
-    borderRadius: radii.inner,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.pink,
-  },
-  rewardText: {
-    flex: 1,
   },
   newCard: {
-    gap: space[2],
-    paddingVertical: space[3],
-    paddingHorizontal: 14,
-    borderRadius: radii.inner,
-    backgroundColor: colors.surfaceInner,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: space[3],
+    rowGap: space[1],
+  },
+  newCardText: {
+    flexShrink: 1,
   },
   xp: {
     flexDirection: 'row',
@@ -539,6 +657,11 @@ const styles = StyleSheet.create({
     flexBasis: '100%',
   },
   actions: {
-    gap: space[2],
+    marginTop: space[8],
+    gap: space[1],
+  },
+  // An outlined button with the street behind it keeps its words on the night.
+  onStreet: {
+    backgroundColor: colors.bg,
   },
 });

@@ -15,10 +15,10 @@ export const WRONG_WAY = 0.15;
 /** The hint stays until the map has moved this far up. */
 export const HINT_GONE = 0.5;
 
-/** The front row's ground at the least this far above the bottom of the map (canvas 3a). */
-export const FRONT_LOWEST = 256;
-/** The front row's ground stays this far above the card over the map. */
-export const FRONT_OVER_CARD = 100;
+/** The front row's ground at the least this far above the bottom of the map (5.1). */
+export const FRONT_LOWEST = 226;
+/** The front row's ground stays this far above the box over the map (5.14, 5.15). */
+export const FRONT_OVER_CARD = 46;
 /** With the sheet up, the front row's ground sits this far above it (canvas 4a). */
 export const FRONT_OVER_SHEET = 30;
 /** Room above the front row for its label and community marks. */
@@ -56,14 +56,15 @@ export function columnBetween(slot: number, cols: number[]): number {
 }
 
 /**
- * With large text the front row's ground may stand this high: room for its label only; its marks
- * move beside the label (5.11).
+ * With large text, and on a short map, the front row's ground may stand this high: room for its label only;
+ * its marks move beside the label (5.11).
  */
 export const FRONT_HIGHEST_LARGE = 112;
 
 /**
  * Where the front row stands: above the card, or just above the sheet while it is up. With large
- * text the card is taller, so the café sits just above it as it does over the sheet (5.11).
+ * text the card is taller, so the café sits just above it as it does over the sheet (5.11). On a short map
+ * it goes up as far as it has to, so that what lies over the map does not cover it.
  */
 export function frontRow(
   mapHeight: number,
@@ -75,7 +76,11 @@ export function frontRow(
   const front = sheetUp
     ? mapHeight - covered - FRONT_OVER_SHEET
     : mapHeight - Math.max(FRONT_LOWEST, covered + over);
-  return Math.max(largeText ? FRONT_HIGHEST_LARGE : FRONT_HIGHEST, Math.round(front));
+  const clear = Math.round(mapHeight - covered - FRONT_OVER_SHEET);
+  const highest = largeText
+    ? FRONT_HIGHEST_LARGE
+    : Math.max(FRONT_HIGHEST_LARGE, Math.min(FRONT_HIGHEST, clear));
+  return Math.max(highest, Math.round(front));
 }
 
 /** The ground of the row in `slot` when the map is at `pos`: further rows sit higher. */
@@ -95,6 +100,99 @@ export function labelStrength(ground: number, slot: number, pos: number, height:
   const passing = d < 0 ? Math.max(0, 1 + d * 1.4) : 1;
   const edge = ground < 70 ? Math.min(1, Math.max(0, (ground + 30) / 100)) : 1;
   return passing * edge;
+}
+
+/** A name's top, the stem of the marks over it and a mark, above the ground of a café (canvas Explore). */
+export const LABEL_TOP = 104;
+export const STEM = 12;
+export const MARK = 32;
+/** The marks' top stands this far above the ground, over the name and their stem. */
+export const MARKS_ABOVE = LABEL_TOP + STEM + MARK;
+/** Marks closer than this to the top of the map give way, and go beside the name over this many px. */
+const MARKS_ROOM = 4;
+const BESIDE_OVER = 24;
+/** They are all the way across by this much of it, and only then drop to the name's level. */
+const ACROSS_BY = 0.25;
+
+/**
+ * Where a café's community marks stand near the top of the map, or the end of "Location is off". First
+ * they come `down` their stem, in px, until it is gone. With no room over the name even then they go
+ * `across`, 0 to 1, clear of its end, and `drop`, 0 to 1, to its level: so there is never a stem with
+ * nothing on it.
+ *
+ * `side` is where the café stood as the sheet came up, and `ground` where it stands now: a sheet that
+ * only gets taller or shorter does not send them to the other side (8.16).
+ */
+export function marksAt(
+  ground: number,
+  side: number,
+  banner: number,
+): { down: number; across: number; drop: number } {
+  'worklet';
+  const amount = Math.min(
+    1,
+    Math.max(0, (MARKS_ROOM - STEM - (side - MARKS_ABOVE - banner)) / BESIDE_OVER),
+  );
+  if (amount === 0) {
+    const short = MARKS_ROOM - (ground - MARKS_ABOVE - banner);
+    return { down: Math.min(STEM, Math.max(0, short)), across: 0, drop: 0 };
+  }
+  return {
+    down: STEM,
+    across: Math.min(1, amount / ACROSS_BY),
+    drop: Math.max(0, (amount - ACROSS_BY) / (1 - ACROSS_BY)),
+  };
+}
+
+/** A name fades out over this many px as it goes under "Location is off". */
+const UNDER_BANNER = 12;
+
+/**
+ * How much of a name shows near the top: none of one that would be cut by the edge of the map, or that
+ * is under "Location is off", which reaches `banner` px down it (5.9). 0 is no banner.
+ */
+export function clearOfBanner(top: number, banner: number): number {
+  'worklet';
+  return Math.min(1, Math.max(0, (top - banner) / UNDER_BANNER + 1));
+}
+
+/** The two buttons on the map (5.1): how far in from its right edge, and how tall. */
+export const BUTTONS_WIDE = 104;
+export const BUTTONS_TALL = 48;
+/** A name stands this clear of them, and slides aside over this many px on its way past. */
+const BUTTONS_CLEAR = 12;
+const SLIDE_OVER = 24;
+
+/** From the middle of a café to the side of the widest building. */
+const CAFE_HALF = 40;
+
+/** Whether a café that stands `x` px across the map passes behind the two buttons. */
+export const passesButtons = (x: number, width: number) => x + CAFE_HALF > width - BUTTONS_WIDE;
+
+/**
+ * How much of a café that passes behind the buttons shows: nothing until its name does, so that no roof
+ * without a name stands behind them (5.1).
+ */
+export function namedAmount(ground: number, banner: number): number {
+  'worklet';
+  return clearOfBanner(ground - LABEL_TOP, banner);
+}
+
+/** How far a name has slid aside for the buttons, 0 to 1. `buttons`: their top, -1 for none. */
+export function asideAmount(top: number, tall: number, buttons: number): number {
+  'worklet';
+  if (buttons < 0) return 0;
+  const apart = Math.max(buttons - (top + tall), top - (buttons + BUTTONS_TALL));
+  return Math.min(1, Math.max(0, 1 - apart / SLIDE_OVER));
+}
+
+/** Where the room for a name ends beside the buttons. */
+export const besideButtons = (width: number) => width - BUTTONS_WIDE - BUTTONS_CLEAR;
+
+/** How far left a name goes to stand clear of the buttons, never past the map's own edge. */
+export function asideShift(left: number, wide: number, width: number, edge: number): number {
+  const over = left + wide - besideButtons(width);
+  return over <= 0 ? 0 : -Math.max(0, Math.min(over, left - edge));
 }
 
 /**

@@ -13,7 +13,9 @@ import type { InboxPart, PersonPart, PushKind, SimPerson, SimPush, World } from 
 import { signInsOf } from './auth';
 import { cancelRsvp } from './communities';
 import { seasonBoard } from './loyalty';
+import { forgetHangouts } from './hangouts';
 import { forgetPages, pageOf } from './pages';
+import { forgetVerification } from './verification';
 
 export const MAX_ASKS = 2;
 
@@ -22,6 +24,8 @@ export const FIRST_SWITCHES: NoticeSwitches = {
   rewards: true,
   challenges: true,
   events: true,
+  hangouts: true,
+  friend_hangouts: true,
   season: false,
 };
 
@@ -32,8 +36,11 @@ export const FIRST_PERSON: SimPerson = {
   asks: [],
 };
 
-export const personOf = (part: PersonPart, userId: string): SimPerson =>
-  part.people[userId] ?? FIRST_PERSON;
+/** A switch that is newer than the saved world is as it starts. */
+export function personOf(part: PersonPart, userId: string): SimPerson {
+  const mine = part.people[userId];
+  return mine ? { ...mine, switches: { ...FIRST_SWITCHES, ...mine.switches } } : FIRST_PERSON;
+}
 
 export function changePerson(
   part: PersonPart,
@@ -50,11 +57,18 @@ export const SWITCH_OF: Record<PushKind, NoticeSwitch | null> = {
   reward: 'rewards',
   expiring: 'rewards',
   redeemed: 'rewards',
+  // It comes once, to somebody who asked.
+  card_here: null,
   challenge: 'challenges',
   event: 'events',
+  walk_in: null,
+  payment: null,
+  hosting: null,
   season: 'season',
   community: null,
   review: null,
+  hangout: 'hangouts',
+  friend_hangout: 'friend_hangouts',
 };
 
 /** Whether the phone shows this person a push of this kind. */
@@ -82,9 +96,14 @@ export function askDue(world: World, userId: string): boolean {
       (r) => r.userId === userId && !r.voidedAt && Date.parse(r.earnedAt) > Date.parse(first),
     );
   }
+  // The first Going, and no later one: at the first the app may have asked "Show your name?" (12.14)
+  // instead, and then this waits for the next punch.
+  const said = world.communities.rsvps.filter(
+    (r) => r.userId === userId && ['going', 'held', 'cancelled'].includes(r.status),
+  );
   return (
     world.loyalty.visits.some((v) => v.userId === userId && !v.undoneAt && v.drinks > 0) ||
-    world.communities.rsvps.some((r) => r.userId === userId && r.status === 'going')
+    (said.length === 1 && said[0]!.status !== 'cancelled' && !said[0]!.again)
   );
 }
 
@@ -113,7 +132,7 @@ const placesAhead = (world: World, userId: string, now: number) =>
   world.communities.rsvps.filter(
     (r) =>
       r.userId === userId &&
-      ['going', 'waitlist', 'pending'].includes(r.status) &&
+      ['going', 'held', 'waitlist', 'pending'].includes(r.status) &&
       world.communities.events.some(
         (e) => e.id === r.eventId && e.status === 'confirmed' && Date.parse(e.startsAt) > now,
       ),
@@ -192,7 +211,6 @@ export function deletePerson(world: World, userId: string, now: number): Partial
       roles: others(part.roles),
       rsvps: others(part.rsvps),
       nameAnswer: without(part.nameAnswer, userId),
-      nameShown: without(part.nameShown, userId),
       welcome: without(part.welcome, userId),
     },
     inbox: {
@@ -202,6 +220,8 @@ export function deletePerson(world: World, userId: string, now: number): Partial
     },
     person: { people: without(world.person.people, userId) },
     pages: forgetPages(world.pages, userId),
+    hangouts: forgetHangouts(world, userId, now),
+    verification: forgetVerification(world.verification, userId),
   };
 }
 

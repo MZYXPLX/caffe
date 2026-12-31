@@ -1,15 +1,15 @@
-// S1 step 7: Wallet and rewards (canvas 8a to 8d). When a reward expires and when it says so,
-// where a reward is used at a single café and at a chain (D48), saving a reward for later, the
-// order Wallet shows the cards in, and the four screens. Nothing on the phone redeems a reward:
-// only a barista's scan does (M5).
+// The wallet, one punch card, a reward that waits and its code (flow 19; 10.1 to 10.7, 18.4). When a reward
+// ends and when it says so, saving one for later, and the screens. Nothing on the phone uses a reward up: only
+// a barista's scan does. The order and the words are in wallet-order.test.ts.
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { AccessibilityInfo, AppState, Linking } from 'react-native';
+import { AccessibilityInfo, AppState, Linking, StyleSheet } from 'react-native';
 
 import RewardScreen from '../src/app/(tabs)/wallet/[cafe]/reward';
 import CardScreen from '../src/app/(tabs)/wallet/[cafe]/index';
 import WalletScreen from '../src/app/(tabs)/wallet/index';
 import RedeemScreen from '../src/app/redeem';
-import { dataSource, type KnownCard, type WalletCard, type WalletReward } from '../src/data';
+import { RewardReady } from '../src/components/wallet/RewardReady';
+import { dataSource, type KnownCard, type WalletReward } from '../src/data';
 import {
   ferrow,
   groveCoffee,
@@ -19,35 +19,30 @@ import {
 } from '../src/data/invented/cafes';
 import { counterUndoLast, currentWorld, setCounter, setTimeOfDay } from '../src/data/sim';
 import { COUNTER_DELAY_MS } from '../src/data/sim/counter';
+import { updateWorld } from '../src/data/sim/store';
 import { LOOKS } from '../src/data/invented/looks';
 import type { Brand, CardVisit } from '../src/data/types';
 import { getAppEnv } from '../src/lib/appEnv';
 import { windowAt } from '../src/lib/checkIn';
 import { haptics } from '../src/lib/haptics';
+import { lahoreMoment } from '../src/lib/lahore';
 import {
   brandAreas,
   cardFace,
   cardHref,
-  cardRule,
   EXPIRY_NOTICE_DAYS,
   expiryNotice,
-  filledText,
   firstSight,
   isExpired,
+  NOWHERE,
+  placeCard,
   punchCard,
   readyRewards,
   redeemHref,
-  redeemLabel,
-  redeemNote,
   REWARD_LIFETIME_DAYS,
   rewardExpiresAt,
   rewardHref,
-  rewardPlace,
-  sinceText,
-  sortCards,
   visitDetail,
-  visitTitle,
-  walletSummary,
 } from '../src/lib/wallet';
 import { colors } from '../src/theme';
 import { drawnStyle } from '../testing/screenJson';
@@ -92,7 +87,7 @@ jest.mock('../src/components/ui/QrCode', () => {
 const reduceMotion = jest.mocked(AccessibilityInfo.isReduceMotionEnabled);
 
 /** 15 Dec 2026, 10 am on the phone: the boards' "since 3 Sep" and "24 Oct" fall from here. */
-const NOW = new Date(2026, 11, 15, 10, 0);
+const NOW = new Date(lahoreMoment(2026, 11, 15, 10, 0));
 /** Twelve seconds into a code window: "Changes in 0:18". */
 const OPENED_AT = NOW.getTime() + 12_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -155,7 +150,7 @@ const LANTERN = brand('Lantern', 'Lantern', [lantern, lanternModelTown]);
 
 const reward = (id: string, expiresAt: Date): WalletReward => ({
   id,
-  item: '1 standard drink',
+  item: '1 free drink',
   earnedAt: new Date(expiresAt.getTime() - REWARD_LIFETIME_DAYS * DAY_MS).toISOString(),
   expiresAt: expiresAt.toISOString(),
   cafe: groveCoffee,
@@ -167,8 +162,8 @@ function emptyGrove(): KnownCard {
     brand: GROVE,
     slots: 6,
     punches: 0,
-    rewardText: '6 punches = 1 standard drink',
-    rewardItem: '1 standard drink',
+    rewardText: '6 punches = 1 free drink',
+    rewardItem: '1 free drink',
     rewardNote: null,
     joinedAt: NOW.toISOString(),
     rewards: [],
@@ -180,17 +175,15 @@ function emptyGrove(): KnownCard {
 
 /** Google Maps walking directions to a café on the map: its coordinates and nothing else. */
 function mapsLink(id: string) {
-  const { lat, lon } = boardExplore().cafes.find((cafe) => cafe.id === id)!;
-  const at = `${lat.toFixed(6)},${lon.toFixed(6)}`;
+  const { lat, lon, name } = boardExplore().cafes.find((cafe) => cafe.id === id)!;
+  const at = encodeURIComponent(`${name}, ${lat.toFixed(6)},${lon.toFixed(6)}`);
   return `https://www.google.com/maps/dir/?api=1&destination=${at}&travelmode=walking`;
 }
 
 /** The invented wallet's cards, unordered as the data layer returns them. */
 const invented = (state: WalletState = 'returning') => boardWallet(state).cards;
-const named = (cards: WalletCard[]) => cards.map((card) => card.brand.name);
 
 const FULL = '10.4 Reward ready, card full today';
-const FULL_AND_NEW = '10.4 Reward kept, a new card (3 drinks)';
 /** The id of Ayesha's unused reward at a brand, in the live world. */
 const readyAt = (brandId: string) =>
   currentWorld()!.loyalty.rewards.find((r) => r.brandId === brandId && !r.redeemedAt)!.id;
@@ -206,34 +199,37 @@ describe('Rewards expire (CLAUDE.md "Rewards")', () => {
   });
 
   it('drops expired rewards and puts the one that expires first at the front', () => {
-    const later = reward('later', new Date(2026, 11, 30));
-    const soon = reward('soon', new Date(2026, 11, 18));
-    const gone = reward('gone', new Date(2026, 11, 15, 9, 59));
+    const later = reward('later', new Date(lahoreMoment(2026, 11, 30)));
+    const soon = reward('soon', new Date(lahoreMoment(2026, 11, 18)));
+    const gone = reward('gone', new Date(lahoreMoment(2026, 11, 15, 9, 59)));
     expect(readyRewards([later, gone, soon], NOW).map((r) => r.id)).toEqual(['soon', 'later']);
   });
 
   it('says when a reward expires from 7 days before, and not until then', () => {
     expect(EXPIRY_NOTICE_DAYS).toBe(7);
     const notice = (expires: Date) => expiryNotice(expires, NOW);
-    expect(notice(new Date(2026, 11, 22, 10, 1))).toBeNull();
-    expect(notice(new Date(2026, 11, 22, 10, 0))).toBe('Expires in 7 days, on 22 Dec');
-    expect(notice(new Date(2026, 11, 20, 18, 10))).toBe('Expires in 5 days, on 20 Dec');
-    expect(notice(new Date(2026, 11, 16, 18, 10))).toBe('Expires tomorrow at 6:10 pm');
-    expect(notice(new Date(2026, 11, 15, 18, 10))).toBe('Expires today at 6:10 pm');
+    expect(notice(new Date(lahoreMoment(2026, 11, 22, 10, 1)))).toBeNull();
+    expect(notice(new Date(lahoreMoment(2026, 11, 22, 10, 0)))).toBe(
+      'Expires in 7 days, on 22 Dec',
+    );
+    expect(notice(new Date(lahoreMoment(2026, 11, 20, 18, 10)))).toBe(
+      'Expires in 5 days, on 20 Dec',
+    );
+    expect(notice(new Date(lahoreMoment(2026, 11, 16, 18, 10)))).toBe(
+      'Expires tomorrow at 6:10\u00a0pm',
+    );
+    expect(notice(new Date(lahoreMoment(2026, 11, 15, 18, 10)))).toBe(
+      'Expires today at 6:10\u00a0pm',
+    );
     // Once expired it is gone from Wallet, so it says nothing.
-    expect(notice(new Date(2026, 11, 15, 9, 0))).toBeNull();
-    expect(expiryNotice(new Date(2026, 11, 20, 18, 10), NOW, 'Reward expires')).toBe(
+    expect(notice(new Date(lahoreMoment(2026, 11, 15, 9, 0)))).toBeNull();
+    expect(expiryNotice(new Date(lahoreMoment(2026, 11, 20, 18, 10)), NOW, 'Reward expires')).toBe(
       'Reward expires in 5 days, on 20 Dec',
     );
   });
 });
 
-describe('Where a reward is used (D48)', () => {
-  it('names the café for a single café, and any of its cafés for a chain', () => {
-    expect(rewardPlace(GROVE)).toBe('Your reward is used at Grove Coffee.');
-    expect(rewardPlace(LANTERN)).toBe('Your reward works at any Lantern café.');
-  });
-
+describe('Where a card is', () => {
   it('says where the brand is', () => {
     expect(brandAreas(GROVE)).toBe('Gulberg III');
     expect(brandAreas(LANTERN)).toBe('Gulberg III and Model Town');
@@ -251,14 +247,18 @@ describe('Where a reward is used (D48)', () => {
   it('names the café of each visit on a chain card, and not on a single café', () => {
     const visit: CardVisit = {
       id: 'v',
-      at: new Date(2026, 9, 24, 8, 40).toISOString(),
+      at: new Date(lahoreMoment(2026, 9, 24, 8, 40)).toISOString(),
       punches: 2,
       by: 'Bilal',
       joined: false,
       cafe: lanternModelTown,
     };
-    expect(visitDetail(visit, LANTERN)).toBe('24 Oct, 8:40 am · Lantern Model Town · by Bilal');
-    expect(visitDetail({ ...visit, cafe: groveCoffee }, GROVE)).toBe('24 Oct, 8:40 am · by Bilal');
+    expect(visitDetail(visit, LANTERN)).toBe(
+      '24 Oct, 8:40\u00a0am · Lantern Model Town · by Bilal',
+    );
+    expect(visitDetail({ ...visit, cafe: groveCoffee }, GROVE)).toBe(
+      '24 Oct, 8:40\u00a0am · by Bilal',
+    );
   });
 });
 
@@ -270,7 +270,7 @@ describe('Saving a reward for later', () => {
     expect(after.rewards).toHaveLength(1);
     expect(after.rewards[0]).toMatchObject({
       id: 'v-reward-1',
-      item: '1 standard drink',
+      item: '1 free drink',
       earnedAt: NOW.toISOString(),
       expiresAt: new Date(NOW.getTime() + 90 * DAY_MS).toISOString(),
     });
@@ -293,12 +293,6 @@ describe('Saving a reward for later', () => {
     expect(later.rewards.map((r) => r.id)).toEqual(['fill-reward-1']);
     expect(later.punches).toBe(2);
     expect(cardFace(later)).toEqual({ punches: 2, full: false });
-    expect(redeemNote(later, later.rewards[0]!)).toBe(
-      'They scan it to give you your drink. Your new card stays at 2 of 6.',
-    );
-    expect(redeemNote(filled, filled.rewards[0]!)).toBe(
-      'They scan it to give you your drink. Your card starts again at 0 of 6.',
-    );
   });
 
   it('keeps both rewards when a big order fills two cards', () => {
@@ -311,91 +305,21 @@ describe('Saving a reward for later', () => {
     });
     expect(after.rewards.map((r) => r.id)).toEqual(['big-reward-1', 'big-reward-2']);
     expect(after.punches).toBe(1);
-    expect(redeemNote(after, after.rewards[0]!)).toBe(
-      'They scan it to give you your drink. You keep your other reward.',
-    );
   });
 });
 
-describe('Wallet order (canvas 8a)', () => {
-  it('orders the board’s cards whatever order they come in', () => {
-    const cards = invented();
-    const board = ['Lantern', 'Grove Coffee', 'Oakline', 'Ferrow'];
-    expect(named(sortCards(cards, NOW))).toEqual(board);
-    expect(named(sortCards([...cards].reverse(), NOW))).toEqual(board);
-    const [a, b, c, d] = cards;
-    expect(named(sortCards([c!, a!, d!, b!], NOW))).toEqual(board);
-  });
-
-  it('puts the reward that expires first at the front', () => {
-    // After the check-in boards' scan, Grove has a reward for 90 days and Lantern's ends in 5.
-    expect(named(sortCards(invented('filled'), NOW))).toEqual([
-      'Lantern',
-      'Grove Coffee',
-      'Oakline',
-      'Ferrow',
-    ]);
-  });
-
-  it('puts the card punched most recently first when two are as full', () => {
-    const grove = { ...emptyGrove(), punches: 3 };
-    const recent: WalletCard = {
-      ...grove,
-      brand: brand('Zed', 'Zed', [oakline]),
-      history: [
-        {
-          id: 'z',
-          at: new Date(NOW.getTime() - 1000).toISOString(),
-          punches: 3,
-          by: null,
-          joined: true,
-          cafe: oakline,
-        },
-      ],
-    };
-    const older = { ...grove, joinedAt: new Date(NOW.getTime() - DAY_MS).toISOString() };
-    expect(named(sortCards([older, recent], NOW))).toEqual(['Zed', 'Grove Coffee']);
-  });
-});
-
-describe('Wallet words (canvas 8a to 8d)', () => {
-  it('writes the rewards, rules and dates as the boards do', () => {
-    const cards = sortCards(invented(), NOW);
-    const [lanternCard, grove, , ferrowCard] = cards;
-    expect(walletSummary(cards)).toBe('4 cards · 1 reward ready.');
-    expect(walletSummary(invented('firstDay'))).toBe('1 card.');
-    expect(cardRule(grove!)).toBe('6 = 1 standard drink');
-    expect(cardRule(lanternCard!)).toBe('1 free drink');
-    expect(redeemLabel('1 standard drink')).toBe('Redeem standard drink');
-    expect(redeemLabel('Any slice of cake')).toBe('Redeem reward');
-    expect(sinceText(new Date(grove!.joinedAt))).toBe('since 3 Sep');
-    expect(visitTitle(grove!.history[0]!)).toBe('1 punch');
-    expect(visitDetail(grove!.history[0]!, grove!.brand)).toBe('24 Oct, 8:40 am · by Bilal');
-    expect(visitTitle(ferrowCard!.history[0]!)).toBe('1 punch · joined at the counter');
-    expect(filledText(NOW, NOW)).toBe('Card full today');
-    expect(filledText(new Date(2026, 11, 14, 18), NOW)).toBe('Card full yesterday');
-    expect(filledText(new Date(2026, 9, 24), NOW)).toBe('Card full on 24 Oct');
-  });
-
+describe('The ways in', () => {
   it('leads each card, reward and code to its route', () => {
     expect(cardHref('grove-coffee')).toBe('/wallet/grove-coffee');
-    expect(rewardHref('lantern')).toBe('/wallet/lantern/reward');
-    expect(redeemHref('lantern', 'r1')).toBe('/redeem?cafe=lantern&reward=r1');
-  });
-
-  it('follows a check-in into the wallet it leaves', () => {
-    const grove = (state: WalletState) => {
-      const card = invented(state).find((c) => c.brand.id === 'grove')!;
-      return { punches: card.punches, rewards: card.rewards.length };
-    };
-    expect(grove('returning')).toEqual({ punches: 4, rewards: 0 });
-    expect(grove('filled')).toEqual({ punches: 0, rewards: 1 });
-    expect(grove('filledAndNew')).toEqual({ punches: 1, rewards: 1 });
+    expect(rewardHref('grove-coffee')).toBe('/wallet/grove-coffee/reward');
+    expect(rewardHref('grove-coffee', 'r 1')).toBe('/wallet/grove-coffee/reward?reward=r%201');
+    expect(redeemHref('grove-coffee', 'r1')).toBe('/redeem?cafe=grove-coffee&reward=r1');
   });
 
   it('plays a reward’s success once in a run', () => {
-    expect(firstSight('only-once')).toBe(true);
-    expect(firstSight('only-once')).toBe(false);
+    expect(firstSight('one')).toBe(true);
+    expect(firstSight('one')).toBe(false);
+    expect(firstSight('another')).toBe(true);
   });
 });
 
@@ -442,93 +366,116 @@ describe('The invented wallet', () => {
   });
 });
 
-describe('8a: Wallet', () => {
-  it('lists the cards in the board’s order, with what each gives', async () => {
+/** What a screen reader says of each, with plain spaces. */
+const names = (id: string) =>
+  screen
+    .getAllByTestId(id)
+    .map((one) => (one.props.accessibilityLabel as string).replace(/\u00a0/g, ' '));
+const says = (id: string) =>
+  screen.getByTestId(id).props.accessibilityLabel.replace(/\u00a0/g, ' ') as string;
+
+describe('All punch cards (10.1, 10.2, 10.6)', () => {
+  it('puts the reward on its street, and a row for each card, the closest to a reward first', async () => {
     await show(WalletScreen);
-    expect(screen.getByRole('header', { name: 'Wallet' })).toBeTruthy();
-    expect(screen.getByText('Your punch cards')).toBeTruthy();
-    expect(screen.getByTestId('wallet-summary')).toHaveTextContent(
-      '4 cards · 1 reward ready. Punches stay with the café that gave them.',
+    expect(screen.getByRole('header', { name: 'Your punch cards' })).toBeTruthy();
+    expect(screen.getByText('Punches stay with the café that gave them.')).toBeTruthy();
+    // It ends in 5 days: in amber, with the date.
+    expect(says('wallet-first-reward')).toMatch(
+      /^1 free drink at Lantern, Keep it until 20 December, \d+ min walk$/,
     );
-    const cards = screen.getAllByTestId('wallet-card');
-    expect(within(cards[0]!).getByText('Lantern')).toBeTruthy();
-    expect(within(cards[0]!).getByText('Gulberg III and Model Town')).toBeTruthy();
-    expect(within(cards[0]!).getByText('1 free drink')).toBeTruthy();
-    expect(within(cards[1]!).getByText('Grove Coffee')).toBeTruthy();
-    expect(within(cards[1]!).getByText('6 = 1 standard drink')).toBeTruthy();
-    expect(within(cards[2]!).getByText('Oakline')).toBeTruthy();
-    expect(within(cards[3]!).getByText('Ferrow')).toBeTruthy();
-    expect(cards[1]).toHaveAccessibleName(
-      'Grove Coffee, Gulberg III, 4 of 6 punches, 2 more for your reward, 6 = 1 standard drink',
+    expect(screen.getByTestId('wallet-first-state')).toHaveStyle({ color: colors.caution });
+    expect(screen.queryByTestId('wallet-rewards')).toBeNull();
+    expect(names('wallet-card')).toEqual([
+      'Grove Coffee, 4 of 6 punches, 2 more for your reward, 6 = 1 free drink, Gulberg III',
+      'Ferrow, 1 of 6 punches, 5 more for your reward, 6 = 1 free drink, Model Town',
+      'Oakline, 3 of 10 punches, 7 more for your reward, 10 = 1 free drink, Gulberg III',
+      // Its reward is a thing of its own: the card is at 0, never full.
+      expect.stringMatching(/^Lantern, 0 of 8 punches, 8 more for your reward, 8 = 1 free drink, /),
+    ]);
+    expect(screen.queryByText('XP', { exact: false })).toBeNull();
+  });
+
+  it('puts the reward of the café they are at first, and the other in a row', async () => {
+    await show(WalletScreen, {}, '10.6 Wallet, a card just filled');
+    expect(says('wallet-first-reward')).toBe(
+      "1 free drink at Grove Coffee, Reward ready, You're here",
+    );
+    expect(screen.getByTestId('wallet-first-state')).toHaveStyle({ color: colors.pink });
+    expect(names('wallet-reward')).toEqual([
+      expect.stringMatching(/^1 free drink at Lantern, Keep it until 20 December, \d+ min walk$/),
+    ]);
+    // One list: a line also between the last reward and the first card.
+    const lined = (row: string) => {
+      let at = screen.getAllByTestId(row)[0]!.parent;
+      while (at && at.props.testID !== `${row}s`) {
+        if (StyleSheet.flatten(at.props.style)?.borderTopWidth) return true;
+        at = at.parent;
+      }
+      return false;
+    };
+    expect([lined('wallet-reward'), lined('wallet-card')]).toEqual([false, true]);
+    expect(names('wallet-card')).toContain(
+      'Grove Coffee, 0 of 6 punches, 6 more for your reward, 6 = 1 free drink, Gulberg III',
     );
   });
 
-  it('marks the card with a reward in pink, and its expiry in the caution colour', async () => {
-    await show(WalletScreen);
-    const [ready, ...others] = screen.getAllByTestId('wallet-card');
-    expect(ready).toHaveStyle({ borderColor: colors.pink, borderWidth: 1 });
-    for (const card of others) expect(card).not.toHaveStyle({ borderColor: colors.pink });
-    const expiry = screen.getAllByTestId('wallet-card-expiry');
-    expect(expiry).toHaveLength(1);
-    expect(within(ready!).getByText('Reward expires in 5 days, on 20 Dec')).toHaveStyle({
-      color: colors.caution,
-    });
+  it('gives each of two rewards from one order its own row', async () => {
+    await show(WalletScreen, {}, '10.6 Wallet, two rewards from one order');
+    expect(says('wallet-first-reward')).toMatch(/^1 free drink at Grove Coffee/);
+    expect(names('wallet-reward')[0]).toMatch(/^1 free drink at Grove Coffee/);
+    expect(names('wallet-reward')).toHaveLength(2);
+    expect(names('wallet-card')).toContain(
+      'Grove Coffee, 1 of 6 punches, 5 more for your reward, 6 = 1 free drink, Gulberg III',
+    );
   });
 
-  it('keeps XP off the cards: cyan only on the way to the leaderboard', async () => {
-    await show(WalletScreen);
-    for (const card of screen.getAllByTestId('wallet-card')) {
-      expect(within(card).queryByText(/XP/)).toBeNull();
-    }
-    // One cyan mark on the page: the XP line's diamond.
-    expect(JSON.stringify(screen.toJSON()).split(colors.cyan)).toHaveLength(2);
-    expect(
-      within(screen.getByTestId('wallet-leaderboard')).getByText(/XP from these visits/),
-    ).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('wallet-leaderboard'));
-    expect(mockRouter.navigate).toHaveBeenCalledWith('/leaderboard');
+  it('says no distance with location off', async () => {
+    await show(WalletScreen, {}, '10.1 Wallet, location off');
+    expect(says('wallet-first-reward')).toBe('1 free drink at Lantern, Keep it until 20 December');
   });
 
-  it('opens a card with a reward at its reward, and the others at the card', async () => {
+  it('opens the reward that was tapped, and each card at the card', async () => {
     await show(WalletScreen);
-    const cards = screen.getAllByTestId('wallet-card');
-    await fireEvent.press(cards[0]!);
-    expect(mockRouter.push).toHaveBeenLastCalledWith('/wallet/lantern/reward');
-    await fireEvent.press(cards[1]!);
+    await fireEvent.press(screen.getByTestId('wallet-first-reward'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith(
+      `/wallet/lantern/reward?reward=${readyAt('lantern')}`,
+    );
+    await fireEvent.press(screen.getAllByTestId('wallet-card')[0]!);
     expect(mockRouter.push).toHaveBeenLastCalledWith('/wallet/grove-coffee');
-    await fireEvent.press(screen.getByLabelText('Notifications'));
-    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/notifications');
   });
 
-  it('shows the first day’s one card', async () => {
-    await show(WalletScreen, {}, '10.2 Wallet, the first day');
-    expect(screen.getByTestId('wallet-summary')).toHaveTextContent(
-      '1 card. Punches stay with the café that gave them.',
-    );
-    const [card] = screen.getAllByTestId('wallet-card');
-    expect(card).toHaveAccessibleName(
-      'Grove Coffee, Gulberg III, 1 of 6 punches, 5 more for your reward, 6 = 1 standard drink',
-    );
-    await fireEvent.press(card!);
-    expect(mockRouter.push).toHaveBeenLastCalledWith('/wallet/grove-coffee');
+  it('with no reward, stands the card closest to one on the street, and does not say it twice', async () => {
+    await show(WalletScreen, {}, '10.1 Wallet, no reward: the card closest to one');
+    expect(screen.queryByTestId('wallet-first-reward')).toBeNull();
+    expect(says('wallet-first-card')).toMatch(/^Grove Coffee, 1 of 6 punches, 5 more/);
+    expect(screen.queryByTestId('wallet-card')).toBeNull();
   });
 
-  it('shows what a card is and three steps when there is no card yet (board 10.2)', async () => {
+  it('with no card, leads to the nearest café that has one', async () => {
     await show(WalletScreen, {}, '10.2 Wallet, no cards yet');
-    expect(screen.getByTestId('wallet-empty')).toBeTruthy();
-    expect(screen.getByText('Each café keeps its own card for you.')).toBeTruthy();
-    expect(screen.getByText('Your first card starts with your first drink')).toBeTruthy();
+    expect(says('wallet-empty-cafe')).toMatch(/^Your first card starts here, at .+ min walk, Open/);
+    // Their first punch stands at its door, not themselves: they are not there.
+    expect(screen.getByTestId('wallet-empty-pin', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('home-people', { includeHiddenElements: true })).toBeNull();
     expect(
-      screen.getByLabelText('Step 2. Order, then show your code at the counter.'),
+      screen.getByText(
+        'Show your card at the counter. Every drink is a punch, and a full card is a free drink.',
+      ),
     ).toBeTruthy();
-    // No fake card and no sample café.
-    expect(screen.queryAllByTestId('wallet-card')).toHaveLength(0);
-    expect(screen.queryByTestId('wallet-leaderboard')).toBeNull();
-    await fireEvent.press(screen.getByTestId('wallet-find-cafe'));
+    const cafes = boardExplore().cafes.filter((cafe) => cafe.slots !== null);
+    const nearest = [...cafes].sort((a, b) => a.walkMinutes! - b.walkMinutes!)[0]!;
+    expect(screen.getByTestId('wallet-see-cafe')).toHaveAccessibleName(`See ${nearest.name}`);
+    await fireEvent.press(screen.getByTestId('wallet-see-cafe'));
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/explore');
   });
 
-  /** Each card's opacity and rise as drawn now, top to bottom. */
+  it('with no card and location off, names the best ranked one, and no walk', async () => {
+    await show(WalletScreen, {}, '10.2 Wallet, no cards yet, location off');
+    expect(says('wallet-empty-cafe')).not.toMatch(/min walk/);
+    expect(screen.getByTestId('wallet-see-cafe')).toBeTruthy();
+  });
+
+  /** Each row's opacity and rise as drawn now, top to bottom. */
   const arriving = () =>
     [0, 1, 2, 3].map((i) => {
       const style = drawnStyle(screen.getByTestId(`arrive-${i}`));
@@ -567,7 +514,7 @@ describe('8a: Wallet', () => {
   });
 });
 
-describe('8b: a card', () => {
+describe('One punch card (10.3, 10.7)', () => {
   it('shows Grove’s card as the board draws it', async () => {
     await show(CardScreen, { cafe: 'grove-coffee' });
     expect(screen.getByText('Grove Coffee card')).toBeTruthy();
@@ -576,14 +523,14 @@ describe('8b: a card', () => {
     expect(screen.getByText('2 more for your reward', hidden)).toBeTruthy();
     expect(screen.getByText("Grove's rules")).toBeTruthy();
     const rules = screen.getByTestId('card-rules');
-    expect(within(rules).getByText('6 punches = 1 standard drink.')).toBeTruthy();
-    expect(within(rules).getByText('Your reward is used at Grove Coffee.')).toBeTruthy();
+    expect(within(rules).getByText('6 punches = 1 free drink.')).toBeTruthy();
+    expect(within(rules).getByText('Punches can only be redeemed at Grove.')).toBeTruthy();
     expect(screen.getByTestId('no-rewards')).toBeTruthy();
     const visits = screen.getAllByTestId('card-visit');
     expect(visits.map((visit) => visit.props.accessibilityLabel)).toEqual([
-      '1 punch, 24 Oct, 8:40 am · by Bilal',
-      '2 punches, 12 Oct, 8:05 am · by Hamza',
-      '1 punch · joined at the counter, 3 Sep, 4:30 pm',
+      '1 punch, 24 Oct, 8:40\u00a0am · by Bilal',
+      '2 punches, 12 Oct, 8:05\u00a0am · by Hamza',
+      '1 punch, 3 Sep, 4:30\u00a0pm · by Bilal',
     ]);
   });
 
@@ -616,7 +563,7 @@ describe('8b: a card', () => {
 
   it('says so in the danger colour when Google Maps does not open', async () => {
     jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('No app can open this link'));
-    await show(CardScreen, { cafe: 'grove-coffee' });
+    await show(CardScreen, { cafe: 'grove-coffee' }, '5.1 Explore, the map');
     await fireEvent.press(screen.getByTestId('card-route'));
     await pass(0);
     expect(screen.getByText('Google Maps did not open. Try again.')).toHaveStyle({
@@ -627,29 +574,43 @@ describe('8b: a card', () => {
     );
   });
 
-  it('shows a chain’s card from either café, with its reward and where it works', async () => {
+  it('shows a chain’s card from either café, with its reward and the day it ends', async () => {
     await show(CardScreen, { cafe: 'lantern-model-town' });
     expect(screen.getByText('Lantern card')).toBeTruthy();
-    expect(screen.getByText('Gulberg III and Model Town · since 18 Jul')).toBeTruthy();
-    expect(screen.getByText('Your reward works at any Lantern café.')).toBeTruthy();
-    const row = screen.getByTestId('reward-row');
-    expect(within(row).getByText('Expires in 5 days, on 20 Dec')).toHaveStyle({
-      color: colors.caution,
-    });
-    expect(screen.getAllByTestId('card-visit')[0]).toHaveAccessibleName(
-      '2 punches, 21 Sep, 6:10 pm · Lantern · by Mahnoor',
-    );
-    await fireEvent.press(row);
+    expect(screen.getByTestId('card-punches')).toHaveAccessibleName('Punch card, 0 of 8');
+    expect(names('wallet-reward')).toEqual(['1 free drink at Lantern, Keep it until 20 December']);
+    expect(screen.getByText('Punches can be redeemed at any Lantern café.')).toBeTruthy();
+    expect(screen.queryByTestId('no-rewards')).toBeNull();
+    await fireEvent.press(screen.getByTestId('wallet-reward'));
     expect(mockRouter.push).toHaveBeenLastCalledWith(
-      `/redeem?cafe=lantern&reward=${readyAt('lantern')}`,
+      `/wallet/lantern/reward?reward=${readyAt('lantern')}`,
     );
+  });
+
+  it('starts again at 0 with the reward under it, and Show my card at the café', async () => {
+    await show(CardScreen, { cafe: 'grove-coffee' }, '10.7 Card, just started again');
+    expect(screen.getByTestId('card-punches')).toHaveAccessibleName('Punch card, 0 of 6');
+    expect(screen.getByText('6 more for your reward', hidden)).toBeTruthy();
+    expect(names('wallet-reward')).toEqual([
+      '1 free drink at Grove Coffee, Reward ready, Keep it until 15 March',
+    ]);
+    // The order that filled it can be shared.
+    const [order] = screen.getAllByTestId('share-offer');
+    expect(order!.props.accessibilityLabel.replace(/\u00a0/g, ' ')).toMatch(
+      /^Share 2 punches\. From today, \d.* [ap]m\. Until tomorrow, \d.* [ap]m\.$/,
+    );
+    await fireEvent.press(order!);
+    expect(mockRouter.push).toHaveBeenLastCalledWith(expect.stringMatching(/^\/share-punches\//));
+    expect(screen.queryByTestId('card-route')).toBeNull();
+    await fireEvent.press(screen.getByTestId('card-check-in'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/check-in?cafe=grove-coffee');
   });
 
   it('shows a card started at the counter, with nothing since', async () => {
     await show(CardScreen, { cafe: 'ferrow' });
     const visits = screen.getAllByTestId('card-visit');
     expect(visits).toHaveLength(1);
-    expect(visits[0]).toHaveAccessibleName('1 punch · joined at the counter, 9 Dec, 11:20 am');
+    expect(visits[0]).toHaveAccessibleName('1 punch · joined at the counter, 9 Dec, 11:20\u00a0am');
   });
 
   it('says so where the customer holds no card', async () => {
@@ -660,7 +621,7 @@ describe('8b: a card', () => {
   });
 });
 
-describe('8c: a reward ready', () => {
+describe('Reward ready (10.4)', () => {
   it('plays the success once for each reward, not each time the page opens', async () => {
     const success = jest.spyOn(haptics, 'success');
     const first = await show(RewardScreen, { cafe: 'lantern' });
@@ -670,75 +631,75 @@ describe('8c: a reward ready', () => {
     expect(success).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the full card and its reward after the check-in fills it', async () => {
+  it('at the café, says until when and opens the code: there is no Route', async () => {
     await show(RewardScreen, { cafe: 'grove-coffee' }, FULL);
-    expect(screen.getByText('1 reward ready')).toBeTruthy();
-    expect(screen.getByTestId('reward-ready-card')).toHaveStyle({ borderColor: colors.pink });
-    expect(screen.getByTestId('reward-place')).toHaveTextContent(
-      'Your reward is used at Grove Coffee. Show your code at the counter to redeem.',
-    );
-    expect(screen.getByText('6 of 6 · full')).toHaveStyle({ color: colors.pink });
-    expect(screen.getByText('Card full today')).toBeTruthy();
-    expect(screen.getByText('For a full card · card starts again after')).toBeTruthy();
-    expect(screen.queryByTestId('reward-expiry')).toBeNull();
+    expect(screen.getByRole('header')).toHaveTextContent('1 free drink\nat Grove Coffee');
+    expect(screen.getByTestId('reward-state')).toHaveTextContent('Reward ready');
+    expect(screen.getByTestId('reward-state')).toHaveStyle({ color: colors.pink });
+    expect(screen.getByTestId('reward-keep')).toHaveTextContent('Keep it until 15 March');
+    expect(screen.getByTestId('reward-keep')).not.toHaveStyle({ color: colors.caution });
+    expect(screen.queryByTestId('reward-place')).toBeNull();
+    expect(screen.queryByTestId('reward-route')).toBeNull();
     const redeem = screen.getByTestId('redeem');
-    expect(redeem).toHaveAccessibleName('Redeem standard drink');
+    expect(redeem).toHaveAccessibleName('Get my free drink');
     await fireEvent.press(redeem);
     expect(mockRouter.push).toHaveBeenLastCalledWith(
       `/redeem?cafe=grove-coffee&reward=${readyAt('grove')}`,
     );
   });
 
-  it('keeps the reward while the rest of the order starts a new card', async () => {
-    await show(RewardScreen, { cafe: 'grove-coffee' }, FULL_AND_NEW);
-    expect(screen.getByText('1 of 6 · new card')).toBeTruthy();
-    expect(
-      screen.getByText('Card full today. Your reward is kept, and new punches go on this card.'),
-    ).toBeTruthy();
-    expect(screen.getByText('For the card you filled today')).toBeTruthy();
-  });
-
-  /** The sparkle's opacity and size as drawn now. */
-  const sparkle = () => {
-    const style = drawnStyle(screen.getByTestId('reward-sparkle', hidden));
-    return {
-      opacity: style.opacity as number,
-      scale: (style.transform as { scale: number }[])[0]!.scale,
-    };
-  };
-
-  it('grows the sparkle once from 80%, standard and ease out', async () => {
-    await show(RewardScreen, { cafe: 'grove-coffee' }, FULL);
-    await pass(16);
-    expect(sparkle()).toEqual({ opacity: 1, scale: 0.8 });
-    // It waits 240 ms, then grows over 240 ms: ease out, so most of the way in the first half.
-    await pass(240 + 120);
-    expect(sparkle().scale).toBeGreaterThan(0.9);
-    expect(sparkle().scale).toBeLessThan(1);
-    await pass(200);
-    expect(sparkle()).toEqual({ opacity: 1, scale: 1 });
-  });
-
-  it('fades the sparkle in over 120 ms with less motion', async () => {
-    reduceMotion.mockResolvedValue(true);
-    await show(RewardScreen, { cafe: 'grove-coffee' }, FULL);
-    await pass(60);
-    expect(sparkle().scale).toBe(1);
-    expect(sparkle().opacity).toBeGreaterThan(0);
-    expect(sparkle().opacity).toBeLessThan(1);
-    await pass(80);
-    expect(sparkle()).toEqual({ opacity: 1, scale: 1 });
-  });
-
-  it('says at a chain that the reward works at any of its cafés, and when it expires', async () => {
-    await show(RewardScreen, { cafe: 'lantern' });
-    expect(screen.getByTestId('reward-place')).toHaveTextContent(
-      'Your reward works at any Lantern café. Show your code at the counter to redeem.',
+  it('away from it, Route is the main button and the code still opens', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await show(RewardScreen, { cafe: 'lantern', reward: '' });
+    expect(screen.getByTestId('reward-keep')).toHaveTextContent('Keep it until 20 December');
+    expect(screen.getByTestId('reward-keep')).toHaveStyle({ color: colors.caution });
+    expect(screen.getByTestId('reward-place')).toHaveTextContent('It works at any Lantern café.');
+    await fireEvent.press(screen.getByTestId('reward-route'));
+    await pass(0);
+    expect(openURL).toHaveBeenCalledWith(mapsLink('lantern'));
+    await fireEvent.press(screen.getByTestId('redeem'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith(
+      `/redeem?cafe=lantern&reward=${readyAt('lantern')}`,
     );
-    expect(within(screen.getByTestId('reward-expiry')).getByText(/Expires in 5 days/)).toHaveStyle({
-      color: colors.caution,
-    });
-    expect(screen.getByTestId('redeem')).toHaveAccessibleName('Redeem free drink');
+  });
+
+  it('turns the code’s button off while the café is closed, and says so', async () => {
+    await show(RewardScreen, { cafe: 'lantern' }, '10.4 Reward ready, the café closed');
+    expect(screen.getByTestId('redeem-off')).toHaveTextContent(
+      'Lantern is closed now. Get your free drink when it opens.',
+    );
+    await fireEvent.press(screen.getByTestId('redeem'));
+    expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
+  it('is never turned off by the listed hours for somebody who is there', async () => {
+    await openBoard('10.4 Reward ready, the café closed');
+    const lanternCard = boardWallet()!.cards.find((c) => c.brand.id === 'lantern')!;
+    const placed = { ...placeCard(lanternCard, NOWHERE), open: false };
+    const [reward] = readyRewards(lanternCard.rewards ?? [], NOW);
+    const onGet = jest.fn();
+    const page = (here: boolean) => (
+      <RewardReady
+        one={{ card: { ...placed, here }, reward: reward!, saved: false }}
+        now={NOW}
+        savedAt={null}
+        offline={false}
+        onClose={() => {}}
+        onGet={onGet}
+      />
+    );
+    const view = await render(page(false));
+    expect(screen.getByTestId('redeem')).toBeDisabled();
+    await view.rerender(page(true));
+    expect(screen.queryByTestId('redeem-off')).toBeNull();
+    await fireEvent.press(screen.getByTestId('redeem'));
+    expect(onGet).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes to where they came from', async () => {
+    await show(RewardScreen, { cafe: 'lantern' });
+    await fireEvent.press(screen.getByTestId('reward-close'));
+    expect(mockRouter.back).toHaveBeenCalled();
   });
 
   it('shows the card instead when no reward is ready', async () => {
@@ -747,7 +708,7 @@ describe('8c: a reward ready', () => {
   });
 });
 
-describe('8d: redeem', () => {
+describe('Redeem (10.5)', () => {
   const W = windowAt(OPENED_AT);
   const shownCode = () => screen.getByTestId('redeem-qr', hidden).props.children as string;
   /** The redeem page in a board's world, at the reward that board is about. */
@@ -760,28 +721,62 @@ describe('8d: redeem', () => {
   const AT_GROVE = '10.5 Redeem at Grove';
   const AT_LANTERN = '10.5 Redeem at a chain (Lantern)';
 
-  it('shows the code and when it changes, with no digits to read out (D101)', async () => {
+  const readOut = () => screen.queryByTestId('redeem-read-out');
+
+  it('shows the code in the pink frame, the time left and 4 digits to read out', async () => {
     await redeeming('grove-coffee', 'grove', AT_GROVE);
     const code = (await dataSource().redeemPass('grove-coffee', readyAt('grove')))!;
-    expect(screen.getByText('Redeem at Grove Coffee')).toBeTruthy();
-    expect(screen.getByText('1 standard drink')).toBeTruthy();
-    expect(screen.getByText('Show this to the barista')).toBeTruthy();
-    expect(screen.getByTestId('redeem-note')).toHaveTextContent(
-      'They scan it to give you your drink. Your card starts again at 0 of 6.',
-    );
-    expect(screen.getByTestId('redeem-card')).toHaveStyle({ borderColor: colors.pink });
+    expect(screen.getByRole('header', { name: 'Show this to the barista' })).toBeTruthy();
+    expect(screen.getByTestId('redeem-what')).toHaveTextContent('1 free drink at Grove Coffee');
     expect(shownCode()).toBe(code.codeFor(W));
-    expect(screen.queryByText('Or read out this code', hidden)).toBeNull();
-    expect(screen.queryByTestId('redeem-read-out', hidden)).toBeNull();
-    expect(screen.getByTestId('redeem-countdown', hidden)).toHaveTextContent('0:18');
-    expect(screen.getByTestId('redeem-countdown', hidden)).toHaveStyle({
-      fontVariant: ['tabular-nums'],
-    });
-    // A reward 90 days from expiring says nothing about it.
-    expect(screen.queryByTestId('redeem-expiry')).toBeNull();
+    expect(screen.getByTestId('pass-timer')).toHaveAccessibleName('New code in 18 seconds');
+    await pass(1);
+    const first = (await dataSource().rewardDigits(readyAt('grove')))!;
+    expect(first.digits).toMatch(/^\d{4}$/);
+    expect(readOut()).toHaveTextContent(`Or read out this code${first.digits}`);
+    // The code changes every 30 seconds and the digits do not. New ones come before they end.
+    await pass(60_000);
+    expect(shownCode()).not.toBe(code.codeFor(W));
+    expect(readOut()).toHaveTextContent(`Or read out this code${first.digits}`);
+    await pass(31_000);
+    const next = (await dataSource().rewardDigits(readyAt('grove')))!;
+    expect(next.digits).not.toBe(first.digits);
+    expect(readOut()).toHaveTextContent(`Or read out this code${next.digits}`);
+  });
 
-    await pass(18_000);
-    expect(shownCode()).toBe(code.codeFor(W + 1));
+  it('leaves the digits out without internet, and the code works as before', async () => {
+    await openBoard(AT_GROVE);
+    const ask = jest.spyOn(dataSource(), 'rewardDigits').mockRejectedValue(new Error('offline'));
+    mockParams = { cafe: 'grove-coffee', reward: readyAt('grove') };
+    await render(<RedeemScreen />);
+    await pass(1);
+    expect(screen.getByTestId('redeem-card')).toBeTruthy();
+    expect(readOut()).toBeNull();
+    ask.mockResolvedValue({ digits: '4821', goodFor: 120, askAgainIn: 90 });
+    await pass(15_000);
+    expect(readOut()).toHaveTextContent('Or read out this code4821');
+    // It is gone again: these stay until they end, and not a second longer.
+    ask.mockRejectedValue(new Error('offline'));
+    await pass(118_000);
+    expect(readOut()).toHaveTextContent('Or read out this code4821');
+    await pass(3_000);
+    expect(readOut()).toBeNull();
+    ask.mockRestore();
+  });
+
+  it('does not ask for digits over and over in the last second before new ones', async () => {
+    await openBoard(AT_GROVE);
+    const ask = jest
+      .spyOn(dataSource(), 'rewardDigits')
+      .mockResolvedValue({ digits: '4821', goodFor: 30, askAgainIn: 0 });
+    mockParams = { cafe: 'grove-coffee', reward: readyAt('grove') };
+    await render(<RedeemScreen />);
+    await pass(1);
+    for (let i = 0; i < 9; i++) await pass(100);
+    expect(ask).toHaveBeenCalledTimes(1);
+    await pass(200);
+    expect(ask).toHaveBeenCalledTimes(2);
+    ask.mockRestore();
   });
 
   it('keeps the reward from "Not now" and from Close: showing the code redeems nothing', async () => {
@@ -789,37 +784,93 @@ describe('8d: redeem', () => {
     const reward = readyAt('grove');
     await fireEvent.press(screen.getByTestId('keep-reward'));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByTestId('redeem-close'));
+    await fireEvent.press(screen.getByTestId('pass-close'));
     expect(mockRouter.back).toHaveBeenCalledTimes(2);
     const card = await dataSource().walletCard('grove-coffee');
     expect(card?.rewards?.map((r) => r.id)).toEqual([reward]);
   });
 
-  it('goes back once the barista has redeemed it, and the reward leaves the card', async () => {
+  it('says so once the barista has scanned it, and the reward leaves the card', async () => {
+    const success = jest.spyOn(haptics, 'success');
     await redeeming('grove-coffee', 'grove', AT_GROVE);
     await act(async () => {
       await setCounter({ redeem: true });
     });
     await pass(COUNTER_DELAY_MS);
     await pass(0);
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    expect(screen.getByRole('header')).toHaveTextContent('1 free drink\nat Grove Coffee');
+    expect(screen.getByTestId('reward-gone')).toHaveTextContent(/^Used today, .*[ap]m$/);
+    expect(success).toHaveBeenCalledTimes(1);
     const card = await dataSource().walletCard('grove-coffee');
     expect(card).toMatchObject({ punches: 0, rewards: [] });
+    await fireEvent.press(screen.getByTestId('reward-used-done'));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
-  it('says a chain’s reward works at any of its cafés, and when it expires', async () => {
-    await redeeming('lantern', 'lantern', AT_LANTERN);
-    expect(screen.getByText('Redeem at any Lantern café')).toBeTruthy();
-    expect(screen.getByText('Expires in 5 days, on 20 Dec')).toHaveStyle({
-      color: colors.caution,
+  /** The order that filled the card is undone at the counter: the server takes the reward back. */
+  const takeBack = () =>
+    act(async () => {
+      const at = new Date().toISOString();
+      updateWorld(({ loyalty }) => ({
+        loyalty: {
+          ...loyalty,
+          rewards: loyalty.rewards.map((r) =>
+            r.brandId === 'grove' && !r.redeemedAt ? { ...r, voidedAt: at } : r,
+          ),
+        },
+      }));
     });
+
+  it('never says "used" of one that was taken back, also when a friend had filled the card', async () => {
+    const success = jest.spyOn(haptics, 'success');
+    await redeeming('grove-coffee', 'grove', AT_GROVE);
+    // Nothing in the card's own history says so: the visit was the friend's.
+    await takeBack();
+    await pass(0);
+    await pass(0);
+    expect(screen.getByTestId('reward-gone')).toHaveTextContent(
+      'The order that filled this card was taken back at the counter',
+    );
+    expect(success).not.toHaveBeenCalled();
   });
 
-  it('tells a new card it stays as it is', async () => {
-    await redeeming('grove-coffee', 'grove', FULL_AND_NEW);
-    expect(screen.getByTestId('redeem-note')).toHaveTextContent(
-      'They scan it to give you your drink. Your new card stays at 1 of 6.',
-    );
+  it('says no more than it knows while the server cannot say, and then what became of it', async () => {
+    const success = jest.spyOn(haptics, 'success');
+    await redeeming('grove-coffee', 'grove', AT_GROVE);
+    const asked = jest.spyOn(dataSource(), 'rewardEnd').mockRejectedValue(new Error('no answer'));
+    await takeBack();
+    await pass(0);
+    await pass(0);
+    expect(screen.getByTestId('reward-gone')).toHaveTextContent('It is not on your card any more');
+    expect(success).not.toHaveBeenCalled();
+    asked.mockResolvedValue({ how: 'used', at: new Date(OPENED_AT - 60_000).toISOString() });
+    await act(async () => {
+      await setTimeOfDay(10 * 60 + 5);
+      updateWorld(({ loyalty }) => ({ loyalty: { ...loyalty } }));
+    });
+    await pass(0);
+    expect(screen.getByTestId('reward-gone')).toHaveTextContent(/^Used today, .*9:59.am$/);
+    expect(success).toHaveBeenCalledTimes(1);
+  });
+
+  it('says that its time is over when it ends while the code is open', async () => {
+    await redeeming('lantern', 'lantern', AT_LANTERN);
+    jest.spyOn(dataSource(), 'redeemPass').mockResolvedValue(null);
+    jest.setSystemTime(OPENED_AT + 6 * DAY_MS);
+    // The clock moves on: the code is read again.
+    await act(async () => {
+      await setTimeOfDay(17 * 60 + 30);
+    });
+    await pass(0);
+    await pass(0);
+    expect(screen.getByTestId('reward-gone')).toHaveTextContent('Its 90 days are over');
+  });
+
+  it('names a chain, and that any of its cafés will do', async () => {
+    await redeeming('lantern', 'lantern', AT_LANTERN);
+    expect(screen.getByTestId('redeem-what')).toHaveTextContent('1 free drink at Lantern');
+    expect(screen.getByTestId('redeem-place')).toHaveTextContent('It works at any Lantern café.');
   });
 
   it('expires the code when the app comes back after its window, keeping the reward', async () => {
@@ -835,27 +886,12 @@ describe('8d: redeem', () => {
     );
     await fireEvent.press(screen.getByTestId('redeem-new-code'));
     await pass(0);
-    expect(screen.getByTestId('redeem')).toBeTruthy();
+    expect(screen.getByTestId('redeem-page')).toBeTruthy();
   });
 
   it('goes back to Wallet when the reward is not there', async () => {
     await show(RedeemScreen, { cafe: 'grove-coffee', reward: 'no-such-reward' });
     expect(mockRouter.replace).toHaveBeenCalledWith('/wallet');
-  });
-});
-
-describe('10.4: a closed café', () => {
-  it('turns Redeem off while every café of the brand is closed', async () => {
-    await openBoard('10.4 Reward ready at a chain, expiring');
-    await setTimeOfDay(3 * 60 + 10);
-    mockParams = { cafe: 'lantern' };
-    await render(<RewardScreen />);
-    await pass(0);
-    expect(screen.getByTestId('redeem-closed')).toHaveTextContent(
-      'Lantern is closed now. Redeem when it opens.',
-    );
-    await fireEvent.press(screen.getByTestId('redeem'));
-    expect(mockRouter.push).not.toHaveBeenCalled();
   });
 });
 

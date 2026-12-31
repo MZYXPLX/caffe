@@ -2,6 +2,7 @@
 // screens, against a stand-in for the server. A production build, so the source is the live one.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
+import OwnerReplyScreen from '../src/app/owner/[cafeId]/reviews/[reviewId]/reply';
 import OwnerReportScreen from '../src/app/owner/[cafeId]/reviews/[reviewId]/report';
 import ReviewsScreen from '../src/app/(tabs)/explore/reviews/[id]';
 import ReportReviewScreen from '../src/app/report-review/[id]';
@@ -9,6 +10,7 @@ import WriteReviewScreen from '../src/app/write-review/[id]';
 import { dataSource, ownerData, reviewsData, type CafePage, type MapCafe } from '../src/data';
 import { accessOf, PAGE, withReviews, withScore, type ScoreRow } from '../src/data/live/reviews';
 import { emptySource } from '../src/data/source';
+import { WORDS_REFUSED } from '../src/lib/pageRefusal';
 
 const id = (n: number, group = 1) =>
   `${String(n).padStart(8, '0')}-1111-4111-8111-${String(group).padStart(12, '0')}`;
@@ -86,7 +88,7 @@ const score = () => ({
   rating: list.length >= 5 ? 4.25 : null,
   rank: list.length >= 5 ? { area: 'Gulberg III', in_area: 2, in_city: 14 } : null,
 });
-/** The café as explore_cafes and cafe_page give it: they know no ratings and ranks. */
+/** The café as explore_map and cafe_page give it: they know no ratings and ranks. */
 const CAFE_ROW = {
   id: CAFE,
   name: 'Grove Coffee',
@@ -98,6 +100,8 @@ const CAFE_ROW = {
   building: 'cottage',
   paint: 'olive',
   hours: null,
+  has_card: true,
+  hours_confirmed: true,
   slots: 6,
   punches: null,
   reward_ready: false,
@@ -121,7 +125,7 @@ function answer(name: string, args: Args) {
   const found = list.find((r) => r.id === args.p_review_id);
   const at = args.p_cafe_id === CAFE;
   switch (name) {
-    case 'explore_cafes':
+    case 'explore_map':
       return ok([CAFE_ROW]);
     case 'cafe_page':
       return ok(
@@ -262,7 +266,7 @@ const mockDb = {
   rpc: async (name: string, args: Args) => {
     calls.push({ name, args });
     // Signed-out people may read a café on the real server, and nothing about its reviews.
-    if (!mockUser && !['cafe_page', 'explore_cafes'].includes(name)) return fail('42501');
+    if (!mockUser && !['cafe_page', 'explore_map'].includes(name)) return fail('42501');
     return offline ? NETWORK : answer(name, args);
   },
   auth: {
@@ -383,6 +387,7 @@ describe('all reviews of a café', () => {
       name: 'Reviewer 1',
       initials: 'RV',
       visitedAt: VISIT,
+      checkedIn: false,
       stars: 5,
       tags: ['Quiet'],
       text: 'Words 1',
@@ -415,10 +420,10 @@ describe('all reviews of a café', () => {
   });
 
   it.each([
-    [{ kind: 'noVisit' }, 'Check in to review'],
+    [{ kind: 'noVisit' }, 'Get a punch here first'],
     [{ kind: 'staff' }, 'Staff cannot review their own café'],
-    // The team removed this person's review: closed, as without a visit.
-    [{ kind: 'removed' }, 'Check in to review'],
+    // The team removed this person's review: closed, and a punch would not open it.
+    [{ kind: 'removed' }, 'You cannot review this café'],
   ])('closes writing for %j', async (given, label) => {
     access = given;
     await show(ReviewsScreen, { id: CAFE });
@@ -544,7 +549,10 @@ describe('writing a review', () => {
     'is refused with %s, in the words the screen has',
     async (code) => {
       refuse = code;
-      expect(await data().postReview(CAFE, INPUT)).toEqual({ ok: false });
+      expect(await data().postReview(CAFE, INPUT)).toEqual({
+        ok: false,
+        reason: expect.any(String),
+      });
       await show(WriteReviewScreen, { id: CAFE });
       await tap('overall-star-4');
       await tap('review-post');
@@ -555,13 +563,24 @@ describe('writing a review', () => {
     },
   );
 
+  it('says that a word is not allowed, and keeps the text', async () => {
+    refuse = 'CF073';
+    await show(WriteReviewScreen, { id: CAFE });
+    await tap('overall-star-4');
+    await fireEvent.changeText(screen.getByTestId('review-text'), 'Calm.');
+    await tap('review-post');
+    expect(screen.getByText(WORDS_REFUSED)).toBeTruthy();
+    expect(screen.getByTestId('review-text').props.value).toBe('Calm.');
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
   it('closes when the visit runs out while writing', async () => {
     await show(WriteReviewScreen, { id: CAFE });
     await tap('overall-star-4');
     refuse = 'CF021';
     access = { kind: 'noVisit' };
     await tap('review-post');
-    expect(screen.getByText('Check in to review')).toBeTruthy();
+    expect(screen.getByText('Get a punch here first')).toBeTruthy();
     expect(screen.queryByTestId('review-post')).toBeNull();
   });
 
@@ -571,25 +590,38 @@ describe('writing a review', () => {
       access: { kind: 'signedOut' },
       mine: null,
     });
-    expect(await data().postReview(CAFE, INPUT)).toEqual({ ok: false });
+    expect(await data().postReview(CAFE, INPUT)).toEqual({ ok: false, reason: 'signed_out' });
     expect(calls.map((c) => c.name)).toEqual(['cafe_page']);
   });
 
   it('is not posted offline, and nothing is thrown', async () => {
     offline = true;
-    expect(await data().postReview(CAFE, INPUT)).toEqual({ ok: false });
+    expect(await data().postReview(CAFE, INPUT)).toEqual({ ok: false, reason: 'not_saved' });
     await expect(data().reviewDraft(CAFE)).rejects.toBeTruthy();
   });
 
   it('knows every answer of the server about who may review', () => {
-    expect(accessOf(OPEN as { kind: 'open'; visited_at: string })).toEqual({
-      kind: 'open',
-      visitedAt: VISIT,
+    const open = { kind: 'open', visited_at: VISIT } as const;
+    // A server from before check-ins says no more than this.
+    const plain = { kind: 'open', visitedAt: VISIT, checkedIn: false, terms: null };
+    expect(accessOf(open)).toEqual(plain);
+    expect(accessOf({ ...open, checked_in: true, terms: 'v2' })).toEqual({
+      ...plain,
+      checkedIn: true,
+      terms: 'v2',
     });
-    for (const kind of ['noVisit', 'staff', 'signedOut'] as const) {
+    for (const kind of ['staff', 'signedOut'] as const)
       expect(accessOf({ kind })).toEqual({ kind });
-    }
-    expect(accessOf({ kind: 'removed' })).toEqual({ kind: 'noVisit' });
+    const none = { kind: 'noVisit', needs: 'scan', lastVisitAt: null };
+    expect(accessOf({ kind: 'noVisit' })).toEqual(none);
+    expect(accessOf({ kind: 'noVisit', needs: 'scan', last_visit_at: VISIT })).toEqual({
+      ...none,
+      lastVisitAt: VISIT,
+    });
+    const checkIn = { kind: 'noVisit', needs: 'check_in', last_visit_at: null } as const;
+    expect(accessOf(checkIn)).toEqual({ ...none, needs: 'checkIn' });
+    // The team removed theirs: nothing opens it.
+    expect(accessOf({ kind: 'removed' })).toEqual({ ...none, needs: null });
   });
 });
 
@@ -683,6 +715,15 @@ describe('the café’s owner', () => {
     expect(await ownerData().deleteReply(review(1))).toEqual({ ok: false, reason: 'not_found' });
   });
 
+  it('says that a word in the reply is not allowed, and keeps the reply', async () => {
+    refuse = 'CF073';
+    await show(OwnerReplyScreen, { cafeId: CAFE, reviewId: review(1) });
+    await fireEvent.changeText(screen.getByTestId('reply-text'), 'Thank you.');
+    await tap('reply-post');
+    expect(screen.getByText(WORDS_REFUSED)).toBeTruthy();
+    expect(screen.getByTestId('reply-text').props.value).toBe('Thank you.');
+  });
+
   it('reports a review, which stays up', async () => {
     await show(OwnerReportScreen, { cafeId: CAFE, reviewId: review(1) });
     await fireEvent.press(screen.getByRole('radio', { name: 'Fake or spam' }));
@@ -702,6 +743,7 @@ describe('the café’s owner', () => {
     ['42501', 'not_owner'],
     ['P0002', 'not_found'],
     ['22023', 'length'],
+    ['CF073', 'words'],
     ['57014', 'not_saved'],
   ])('is refused with %s', async (code, reason) => {
     refuse = code;
@@ -786,9 +828,16 @@ describe('ratings and ranks on the café reads (withReviews)', () => {
         searchCafes: async (query) => ({
           query,
           city: null,
+          groups: [],
           neighbourhoods: [],
-          inArea: { area: 'Gulberg III', cafes },
+          inArea: {
+            area: query === 'gulberg' ? 'Gulberg' : 'Gulberg III',
+            areas: query === 'gulberg' ? ['Gulberg III', 'Gulberg II'] : ['Gulberg III'],
+            total: cafes.length,
+            cafes,
+          },
           named: cafes,
+          namedTotal: cafes.length,
           clock: 600,
         }),
         cafePage: async (cafeId) => (cafeId === CAFE ? page(cafe()) : null),
@@ -841,7 +890,12 @@ describe('ratings and ranks on the café reads (withReviews)', () => {
     ]);
     const found = await source.searchCafes('a');
     expect(order(found!.inArea!.cafes)).toEqual(['Alpha', 'Beta', 'Delta', 'Gamma']);
-    expect(order(found!.named)).toEqual(['Beta', 'Alpha', 'Delta', 'Gamma']);
+    // Named ones stay as the server sent them: the best matches first.
+    expect(order(found!.named)).toEqual(order((await source.explore())!.cafes));
+    expect(found!.named.map((c) => c.reviews)).toEqual([0, 3, 8, 8]);
+    // In a group each neighbourhood has a first place of its own, so the city's order counts.
+    const group = await source.searchCafes('gulberg');
+    expect(order(group!.inArea!.cafes)).toEqual(['Beta', 'Alpha', 'Delta', 'Gamma']);
   });
 
   it('gives the café page its scores, tags and latest two reviews', async () => {
@@ -855,6 +909,7 @@ describe('ratings and ranks on the café reads (withReviews)', () => {
       },
     });
     expect(found!.details.reviews.map((r) => r.name)).toEqual(['Reviewer 1', 'Reviewer 2']);
+    expect(found!.reviewAccess).toEqual(accessOf(access as Parameters<typeof accessOf>[0]));
     expect(await joined().cafePage(OTHER_CAFE)).toBeNull();
   });
 

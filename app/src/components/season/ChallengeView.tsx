@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import type { ChallengeDetail, CountingCafe } from '../../data';
 import { hoursLine, walkText } from '../../lib/cafe';
 import { dayMonth } from '../../lib/dates';
+import { lahore } from '../../lib/lahore';
 import { borderWidth, colors, radii, space } from '../../theme';
 import { CafeIcon } from '../ui/CafeIcon';
 import { Heading, PressableScale, Text } from '../ui';
@@ -26,8 +27,8 @@ export function detailChip({ challenge: c }: ChallengeDetail): string {
 
 /** "Cantt · 12 min walk · open until 1 am". */
 export function countingLine({ cafe, walkMinutes }: CountingCafe, now: Date): string {
-  const minutes = now.getHours() * 60 + now.getMinutes();
-  const hours = hoursLine(cafe, minutes);
+  const { hour, minute } = lahore(now);
+  const hours = hoursLine(cafe, hour * 60 + minute);
   const lower = hours.charAt(0).toLowerCase() + hours.slice(1);
   return [cafe.area, walkMinutes !== null ? walkText(walkMinutes) : null, lower]
     .filter(Boolean)
@@ -35,7 +36,7 @@ export function countingLine({ cafe, walkMinutes }: CountingCafe, now: Date): st
 }
 
 export const TOO_FEW_CAFES =
-  'There are not enough partner cafés for this challenge yet. New ones count as soon as they join.';
+  'There are not enough cafés for this challenge yet. New ones count as soon as they join.';
 
 /**
  * Whether the challenge asks for more cafés, or neighbourhoods, than there are left to visit. The

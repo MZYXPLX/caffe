@@ -1,9 +1,20 @@
-// Punch cards and rewards as Wallet shows them (CLAUDE.md "Rewards", D48, canvas 8a to 8d). Pure,
-// so the rules are tested without drawing. The server keeps the real cards and rewards (M3) and
+// Punch cards and rewards as the wallet shows them (docs/LAUNCH-FLOWS.md, flow 19; 10.1 to 10.7). Pure,
+// so the rules are tested without drawing. The server keeps the real cards and rewards and
 // redeems them only from a barista's scan; nothing here uses a reward up.
-import type { Brand, CardVisit, KnownCard, WalletCard, WalletReward } from '../data/types';
+import type {
+  Brand,
+  CardVisit,
+  KnownCard,
+  MapCafe,
+  Place,
+  WalletCard,
+  WalletReward,
+} from '../data/types';
+import { distanceMetres, hoursStatus, isHere, walkMinutesTo } from './cafe';
 import { landPunches } from './checkIn';
-import { clock, dayMonth, daysBetween } from './dates';
+import { clock, dayMonth, daysBetween, monthName } from './dates';
+import { homeRewards } from './homeFirst';
+import { lahore } from './lahore';
 
 /** An unused reward expires this many days after it was earned. */
 export const REWARD_LIFETIME_DAYS = 90;
@@ -56,15 +67,37 @@ export function expiryNotice(expiresAt: Date, now: Date, lead = 'Expires'): stri
 /** A chain's cafés share one card, and its rewards work at any of them (D48). */
 export const isChain = (brand: Brand) => brand.cafes.length > 1;
 
+/** Where a chain's reward is used (D48): "It works at any Lantern café." Null for a single café. */
+export const worksAt = (brand: Brand): string | null =>
+  isChain(brand) ? `It works at any ${brand.shortName} café.` : null;
+
+/** The second of the café's rules (10.3): "Punches can only be redeemed at Grove." */
+export const redeemedAt = (brand: Brand): string =>
+  isChain(brand)
+    ? `Punches can be redeemed at any ${brand.shortName} café.`
+    : `Punches can only be redeemed at ${brand.shortName}.`;
+
+/** What is waiting, and where: "1 free drink at Lantern". */
+export const rewardTitle = (reward: Pick<WalletReward, 'item'>, brand: Brand): string =>
+  `${reward.item} at ${brand.name}`;
+
 /**
- * Where a reward is used, from the brand (D48): "Your reward is used at Grove Coffee." for a
- * single café, "Your reward works at any Lantern café." for a chain. Boards 8b and 8c say "only"
- * at one café, which a chain's card is not.
+ * Until when a reward is kept (10.4, 10.7): "Keep it until 26 January", and at the end
+ * "Keep it until tomorrow, 6:10 pm". From 7 days before, the screens say it in amber (`expiresSoon`).
  */
-export function rewardPlace(brand: Brand): string {
-  return isChain(brand)
-    ? `Your reward works at any ${brand.shortName} café.`
-    : `Your reward is used at ${brand.cafes[0]?.name ?? brand.name}.`;
+export function keepText(expiresAt: Date, now: Date): string {
+  const until =
+    daysBetween(now, expiresAt) > 1
+      ? `${lahore(expiresAt).date} ${monthName(expiresAt)}`
+      : dayAndClock(expiresAt, now);
+  return `Keep it until ${until}`;
+}
+
+/** "today, 8:40 am", "tomorrow, 8:40 am", "yesterday, 8:40 am"; else "28 Oct, 8:40 am". */
+export function dayAndClock(at: Date, now: Date): string {
+  const days = daysBetween(now, at);
+  const day = { [-1]: 'yesterday', 0: 'today', 1: 'tomorrow' }[days] ?? dayMonth(at);
+  return `${day}, ${clock(at)}`;
 }
 
 /** Where the brand's cafés are: "Gulberg III", "Gulberg III and Model Town", "3 cafés". */
@@ -92,32 +125,155 @@ export function cardFace(card: Faced<WalletReward[] | null>) {
   return { punches: full ? card.slots : card.punches, full };
 }
 
+/** The visit that punched a card last; when it was started, for a card nothing is on. */
+const lastPunched = (card: WalletCard): number =>
+  Date.parse(card.history.find((visit) => !visit.undone)?.at ?? card.joinedAt);
+
 /**
- * Wallet's order (canvas 8a): cards with a reward ready first, the one that expires first at the
- * front; then the fullest card, by its share of the slots; then the one punched most recently.
+ * The order of the cards (10.1): the fewest punches left to a reward first, then the one punched last. A card
+ * at 0 comes after those with punches, whatever its number of cups.
  */
-export function sortCards(cards: readonly WalletCard[], now: Date): WalletCard[] {
-  const keyed = cards.map((card) => {
-    const ready = readyRewards(card.rewards ?? [], now);
-    const last = card.history[0]?.at ?? card.joinedAt;
+export function sortCards<C extends WalletCard>(cards: readonly C[]): C[] {
+  return [...cards].sort(
+    (a, b) =>
+      Number(b.punches > 0) - Number(a.punches > 0) ||
+      a.slots - a.punches - (b.slots - b.punches) ||
+      lastPunched(b) - lastPunched(a) ||
+      a.brand.name.localeCompare(b.brand.name),
+  );
+}
+
+/** Where the person is, as this phone knows it: the server is never told. */
+export type Whereabouts = {
+  /** Null with location off. */
+  position: Place | null;
+  /** The position is of now, not from a kept copy: only then can it say "You're here". */
+  fresh: boolean;
+  /** The café they are checked in at. */
+  checkedInAt: string | null;
+  /** The cafés the phone knows, from the map's own read. */
+  cafes: readonly MapCafe[];
+  /** Minutes after midnight, now. */
+  clock: number;
+};
+
+export const NOWHERE: Whereabouts = {
+  position: null,
+  fresh: false,
+  checkedInAt: null,
+  cafes: [],
+  clock: 0,
+};
+
+/** A card with its brand's cafés nearest first. */
+export type PlacedCard = WalletCard & {
+  /** At one of its cafés: checked in there, or the phone within 150 m of it. */
+  here: boolean;
+};
+
+/**
+ * How far a card's brand is, worked out on the phone: its nearest café first, the one they are checked in at
+ * before that. A café the map does not know keeps its place behind the others, and what the card said of it.
+ */
+export function placeCard(card: WalletCard, where: Whereabouts): PlacedCard {
+  const { position, checkedInAt } = where;
+  const known = card.brand.cafes.map((cafe) => {
+    const place = where.cafes.find((one) => one.id === cafe.id) ?? null;
     return {
-      card,
-      // Not known yet only where one waited: the card keeps its place meanwhile.
-      ready: ready.length > 0 || !card.rewards ? 1 : 0,
-      expires: ready[0] ? Date.parse(ready[0].expiresAt) : Number.MAX_SAFE_INTEGER,
-      share: card.punches / card.slots,
-      last: Date.parse(last),
+      cafe,
+      place,
+      metres: position && place ? distanceMetres(position, place) : Infinity,
+      checkedIn: cafe.id === checkedInAt,
     };
   });
-  keyed.sort(
+  known.sort(
     (a, b) =>
-      b.ready - a.ready ||
-      a.expires - b.expires ||
-      b.share - a.share ||
-      b.last - a.last ||
-      a.card.brand.name.localeCompare(b.card.brand.name),
+      Number(b.checkedIn) - Number(a.checkedIn) ||
+      (a.metres === b.metres ? 0 : a.metres - b.metres),
   );
-  return keyed.map(({ card }) => card);
+  const nearest = known[0];
+  const seen = known.flatMap((one) => one.place ?? []);
+  const place = nearest?.place ?? null;
+  return {
+    ...card,
+    brand: { ...card.brand, cafes: known.map((one) => one.cafe) },
+    here:
+      known.some((one) => one.checkedIn) ||
+      Boolean(position && where.fresh && seen.some((one) => isHere(position, one))),
+    walkMinutes: position && place ? walkMinutesTo(position, place) : card.walkMinutes,
+    place: place ? { lat: place.lat, lon: place.lon } : card.place,
+    open: seen.some((one) => hoursStatus(one, where.clock) !== 'closed')
+      ? true
+      : // One the map does not know may be open.
+        seen.length === known.length && seen.length > 0
+        ? false
+        : card.open,
+  };
+}
+
+/**
+ * A card once the server cannot be reached: what it said before is a kept copy too, so its rewards are saved ones.
+ * `old`: the screen says how old it is (../data/useData, `asOf`).
+ */
+export const asSaved = (card: WalletCard, old: boolean): WalletCard =>
+  old && !card.savedRewards ? { ...card, savedRewards: card.rewards ?? [] } : card;
+
+/** A reward that waits, as the wallet's rows and pages show it. */
+export type WaitingReward = {
+  card: PlacedCard;
+  reward: WalletReward;
+  /** From a kept copy: whether it still waits is not known. */
+  saved: boolean;
+};
+
+/** A card's rewards, the one that ends first at the front; those of a kept copy while it is all there is. */
+export function waitingOn(card: PlacedCard, now: Date): WaitingReward[] {
+  const saved = card.savedRewards !== undefined;
+  return readyRewards(card.savedRewards ?? card.rewards ?? [], now).map((reward) => ({
+    card,
+    reward,
+    saved,
+  }));
+}
+
+/**
+ * The order of the rewards: the one at the café they are at, then the nearest, then those with no known walk
+ * in the order they end. Home orders its own the same way (lib/homeFirst), so that is what does it here.
+ */
+export function waitingRewards(
+  cards: readonly PlacedCard[],
+  where: Whereabouts,
+  now: Date,
+): WaitingReward[] {
+  const { checkedInAt, position } = where;
+  const byEnd = cards
+    .flatMap((card) => waitingOn(card, now))
+    .sort((a, b) => Date.parse(a.reward.expiresAt) - Date.parse(b.reward.expiresAt));
+  const byId = new Map(byEnd.map((one) => [one.reward.id, one]));
+  const ordered = homeRewards(
+    byEnd.map(({ card, reward }) => ({
+      id: reward.id,
+      cafe: card.brand.cafes[0]!,
+      place: card.place,
+      item: reward.item,
+      walkMinutes: null,
+    })),
+    position,
+    checkedInAt,
+  );
+  return ordered.map(({ id }) => byId.get(id)!);
+}
+
+/**
+ * The reward a code is for: of the same thing at the same café, the one that ends first is used first,
+ * whichever of them was tapped.
+ */
+export function usedFirst(rewards: readonly WalletReward[], tapped: WalletReward): WalletReward {
+  const same = rewards.filter((one) => one.item === tapped.item);
+  return same.reduce(
+    (first, one) => (Date.parse(one.expiresAt) < Date.parse(first.expiresAt) ? one : first),
+    tapped,
+  );
 }
 
 /** A visit to put on a card. */
@@ -163,53 +319,41 @@ export function punchCard(card: KnownCard, visit: Visit): KnownCard {
   };
 }
 
-/** The reward without its count: "standard drink" from "1 standard drink"; else "reward". */
+/** The reward without its count: "free drink" from "1 free drink"; else "reward". */
 export function rewardName(item: string): string {
   return /^1\s+(.+)$/.exec(item.trim())?.[1] ?? 'reward';
 }
 
-/** The redeem button (canvas 8c): "Redeem standard drink". */
-export function redeemLabel(item: string): string {
-  return `Redeem ${rewardName(item)}`;
+/** The button that opens the reward's code, in the café's own words: "Get my free drink", "Get my reward". */
+export const getLabel = (item: string): string => `Get my ${rewardName(item)}`;
+
+/** The same with an article, in a sentence: "a free drink", "an iced tea", "a reward". */
+export function aReward(item: string): string {
+  const name = rewardName(item);
+  return `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
 }
 
-/** What a card gives, on its Wallet row (canvas 8a): "6 = 1 standard drink", or the reward. */
-export function cardRule(card: WalletCard): string {
-  const ready = card.rewards?.length ?? 0;
-  if (ready === 1) return card.rewards![0]!.item;
-  if (ready > 1) return `${ready} rewards`;
-  return `${card.slots} = ${card.rewardItem}`;
-}
+/** What a full card gives, on its row (10.1): "6 = 1 free drink". */
+export const cardRule = (card: Pick<WalletCard, 'slots' | 'rewardItem'>): string =>
+  `${card.slots} = ${card.rewardItem}`;
 
-/** "4 cards · 1 reward ready." (canvas 8a). */
-export function walletSummary(cards: readonly WalletCard[]): string {
-  const count = cards.length;
-  const ready = cards.reduce((sum, card) => sum + (card.rewards?.length ?? 0), 0);
-  const held = `${count} ${count === 1 ? 'card' : 'cards'}`;
-  return ready ? `${held} · ${ready} ${ready === 1 ? 'reward' : 'rewards'} ready.` : `${held}.`;
-}
+/** What a full card gives, from the card in the café's own words: "1 free drink" of "6 punches = 1 free drink". */
+export const itemOf = (rewardText: string | null | undefined): string =>
+  /=\s*(.+?)\.?\s*$/.exec(rewardText ?? '')?.[1] ?? '';
 
-/** "since 3 Sep" (canvas 8b). */
+/** "since 3 Sep" (10.3). */
 export const sinceText = (joinedAt: Date) => `since ${dayMonth(joinedAt)}`;
-
-/** "Card full today", "Card full yesterday", "Card full on 24 Oct" (canvas 8c). */
-export function filledText(earnedAt: Date, now: Date): string {
-  const days = daysBetween(earnedAt, now);
-  if (days <= 0) return 'Card full today';
-  if (days === 1) return 'Card full yesterday';
-  return `Card full on ${dayMonth(earnedAt)}`;
-}
 
 const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
 
-/** A history row's title: "2 punches", "1 punch · joined at the counter" (canvas 8b). */
+/** A history row's title: "2 punches", "1 punch · joined at the counter" (10.3). */
 export function visitTitle(visit: CardVisit): string {
   const punches = `${visit.punches} ${punchWord(visit.punches)}`;
   return visit.joined ? `${punches} · joined at the counter` : punches;
 }
 
 /**
- * A history row's detail: "24 Oct, 8:40 am · by Bilal" (canvas 8b). On a chain's card it names
+ * A history row's detail: "24 Oct, 8:40 am · by Bilal" (10.3). On a chain's card it names
  * the café too: "12 Oct, 8:05 am · Lantern Model Town · by Usman".
  */
 export function visitDetail(visit: CardVisit, brand: Brand): string {
@@ -221,20 +365,6 @@ export function visitDetail(visit: CardVisit, brand: Brand): string {
   ]
     .filter(Boolean)
     .join(' · ');
-}
-
-/**
- * Under "Show this to the barista" (canvas 8d): what the scan gives and what becomes of the card.
- * "They scan it to give you your drink. Your card starts again at 0 of 6."
- */
-export function redeemNote(card: KnownCard, reward: WalletReward): string {
-  const gives = `They scan it to give you your ${/drink/i.test(reward.item) ? 'drink' : 'reward'}.`;
-  const others = card.rewards.filter((r) => r.id !== reward.id).length;
-  if (others > 0) {
-    return `${gives} You keep your other ${others === 1 ? 'reward' : `${others} rewards`}.`;
-  }
-  if (card.punches === 0) return `${gives} Your card starts again at 0 of ${card.slots}.`;
-  return `${gives} Your new card stays at ${card.punches} of ${card.slots}.`;
 }
 
 const celebrated = new Set<string>();
@@ -249,31 +379,18 @@ export function firstSight(rewardId: string): boolean {
   return true;
 }
 
-/** A café's punch card, at its brand (canvas 8b): "/wallet/grove-coffee". */
+/** A café's punch card, at its brand (10.3): "/wallet/grove-coffee". */
 export function cardHref(cafeId: string): string {
   return `/wallet/${encodeURIComponent(cafeId)}`;
 }
 
-/** The reward ready on a café's card (canvas 8c): "/wallet/grove-coffee/reward". */
-export function rewardHref(cafeId: string): string {
-  return `${cardHref(cafeId)}/reward`;
+/** A reward that waits at a café (10.4), the one tapped: "/wallet/grove-coffee/reward?reward=r1". */
+export function rewardHref(cafeId: string, rewardId?: string): string {
+  const which = rewardId ? `?reward=${encodeURIComponent(rewardId)}` : '';
+  return `${cardHref(cafeId)}/reward${which}`;
 }
 
 /** The code to redeem one reward (canvas 8d). */
 export function redeemHref(cafeId: string, rewardId: string): string {
   return `/redeem?cafe=${encodeURIComponent(cafeId)}&reward=${encodeURIComponent(rewardId)}`;
-}
-
-/**
- * The line under a reward on its page (canvas 8c): "For a full card · card starts again after"
- * while the card it came from is the one showing; otherwise when its card filled.
- */
-export function rewardDetail(card: KnownCard, reward: WalletReward, now: Date): string {
-  if (card.rewards.length === 1 && cardFace(card).full) {
-    return 'For a full card · card starts again after';
-  }
-  const days = daysBetween(new Date(reward.earnedAt), now);
-  const when =
-    days <= 0 ? 'today' : days === 1 ? 'yesterday' : `on ${dayMonth(new Date(reward.earnedAt))}`;
-  return `For the card you filled ${when}`;
 }

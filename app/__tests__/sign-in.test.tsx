@@ -7,6 +7,7 @@ import { CodeInput, cleanCode } from '../src/components/ui';
 import { SignInGate, signInHref, useRequireSignIn } from '../src/components/SignInGate';
 import ProfileScreen from '../src/app/profile';
 import SignInCodeScreen from '../src/app/sign-in/code';
+import SignInNameScreen from '../src/app/sign-in/name';
 import SignInPhoneScreen from '../src/app/sign-in/phone';
 import { AuthProvider, useAuth } from '../src/lib/auth';
 import {
@@ -19,6 +20,7 @@ import {
 import { saveCounterConfig } from '../src/lib/counter';
 import { getDeviceSecret, getStoredDevice } from '../src/lib/device';
 import { RESEND_SECONDS, secondsLeft } from '../src/lib/otp';
+import { WORDS_REFUSED } from '../src/lib/pageRefusal';
 import { formatE164, formatPkMobile, normalisePkMobile, pkMobileError } from '../src/lib/phone';
 import { getSecureItem, removeSecureItem, setSecureItem } from '../src/lib/secureStorage';
 import { fakeSession, fakeSupabase, TEST_PHONE } from '../testing/fakeSupabase';
@@ -37,6 +39,8 @@ jest.mock('../src/lib/firstVersion', () => ({
   ...jest.requireActual('../src/lib/firstVersion'),
   useFirstVersion: () => mockFirstVersion,
 }));
+// These screens stand alone here, with no page under them (ways-back.test.tsx has the real router).
+jest.mock('../src/lib/backName', () => ({ useBackName: (otherwise: string) => otherwise }));
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   usePathname: () => '/somewhere',
@@ -357,7 +361,7 @@ describe('phone screen', () => {
         <SignInPhoneScreen />
       </AuthProvider>,
     );
-    expect(screen.getByText('Sign in to see your profile')).toBeOnTheScreen();
+    expect(screen.getByText('Sign in to see your settings')).toBeOnTheScreen();
     expect(
       screen.getByText(
         'Your punches and rewards are kept under your mobile number. We will send a 6-digit code by WhatsApp or SMS.',
@@ -408,7 +412,7 @@ describe('code screen', () => {
         type: 'sms',
       }),
     );
-    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/'));
+    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/explore'));
     // The name comes next (6.10); it goes on to /profile when one is there.
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/sign-in/name',
@@ -447,7 +451,7 @@ describe('code screen', () => {
 
 // ---------------------------------------------------------------------------
 describe('profile', () => {
-  it('has the name, the two switches and Sign out in the first version', async () => {
+  it('has everything but Help and the push switches in the first version', async () => {
     mockFirstVersion = true;
     try {
       const fake = fakeSupabase({ session: fakeSession() });
@@ -459,20 +463,49 @@ describe('profile', () => {
       expect(await screen.findByTestId('sign-out')).toBeOnTheScreen();
       expect(screen.getByTestId('profile-name')).toBeOnTheScreen();
       expect(screen.getByTestId('toggle-show-name')).toBeOnTheScreen();
-      expect(screen.getByTestId('toggle-hide-boards')).toBeOnTheScreen();
-      // Delete account is there (D111). No push switches, Help, photo, export or neighbourhood.
-      expect(screen.getByTestId('profile-delete')).toBeOnTheScreen();
-      expect(screen.queryByText('Notifications')).toBeNull();
-      expect(screen.queryByText('Change photo')).toBeNull();
-      for (const id of ['profile-help', 'profile-export', 'profile-terms', 'profile-area']) {
-        expect(screen.queryByTestId(id)).toBeNull();
+      expect(screen.queryByTestId('toggle-hide-boards')).toBeNull();
+      // The home area comes with the settings, which this stand-in does not answer.
+      for (const id of ['blocked', 'export', 'terms', 'delete']) {
+        expect(screen.getByTestId(`profile-${id}`)).toBeOnTheScreen();
       }
+      // Pushes do not reach a phone, and there is no number to help on.
+      expect(screen.queryByText('Notifications')).toBeNull();
+      expect(screen.queryByTestId('profile-help')).toBeNull();
     } finally {
       mockFirstVersion = false;
     }
   });
 
-  it('saves the name and both switches to users', async () => {
+  it('says that a word in the name is not allowed, here and when it is first asked', async () => {
+    const fake = fakeSupabase({
+      session: fakeSession(),
+      profile: { display_name: null, show_name: false, hidden_from_boards: false },
+      updateError: { code: 'CF073', details: 'words', message: 'refused' },
+    });
+    await render(
+      <AuthProvider client={fake.client}>
+        <ProfileScreen />
+      </AuthProvider>,
+    );
+    await fireEvent.changeText(await screen.findByTestId('profile-name'), 'Ayesha Rana');
+    await fireEvent.press(screen.getByTestId('profile-save'));
+    expect(await screen.findByText(WORDS_REFUSED)).toBeOnTheScreen();
+    expect(screen.queryByTestId('profile-saved')).toBeNull();
+    await screen.unmount();
+
+    mockParams = {};
+    await render(
+      <AuthProvider client={fake.client}>
+        <SignInNameScreen />
+      </AuthProvider>,
+    );
+    await fireEvent.changeText(await screen.findByTestId('name-input'), 'Ayesha Rana');
+    await fireEvent.press(screen.getByTestId('name-continue'));
+    expect(await screen.findByText(WORDS_REFUSED)).toBeOnTheScreen();
+    expect(screen.getByTestId('name-input').props.value).toBe('Ayesha Rana');
+  });
+
+  it('saves the name and the switch for showing it to users', async () => {
     const fake = fakeSupabase({ session: fakeSession() });
     await render(
       <AuthProvider client={fake.client}>
@@ -480,21 +513,17 @@ describe('profile', () => {
       </AuthProvider>,
     );
     const name = await screen.findByTestId('profile-name');
-    // An account from before Google and Apple still shows its number.
-    expect(screen.getByTestId('profile-phone')).toHaveTextContent('+92 300 0000001');
+    // An account from before Google and Apple has a number: it shows nowhere (7.3).
+    expect(screen.queryByTestId('profile-phone')).toBeNull();
+    expect(screen.queryByText(/300 0000001/)).toBeNull();
     expect(screen.queryByTestId('profile-save')).toBeNull();
     await fireEvent.changeText(name, '  Ayesha   Rana ');
     await fireEvent.press(screen.getByTestId('profile-save'));
     expect(await screen.findByTestId('profile-saved')).toBeOnTheScreen();
     // A switch changes at once (7.3), with no Save.
     await fireEvent.press(screen.getByTestId('toggle-show-name'));
-    await fireEvent.press(screen.getByTestId('toggle-hide-boards'));
     await waitFor(() =>
-      expect(fake.updates).toEqual([
-        { display_name: 'Ayesha Rana' },
-        { show_name: true },
-        { hidden_from_boards: true },
-      ]),
+      expect(fake.updates).toEqual([{ display_name: 'Ayesha Rana' }, { show_name: true }]),
     );
   });
 
@@ -509,9 +538,14 @@ describe('profile', () => {
     await fireEvent.press(await screen.findByTestId('sign-out'));
     // The check of 7.11 comes first: nothing has happened yet.
     expect(fake.auth.signOut).not.toHaveBeenCalled();
-    expect(screen.getByText(/kept in your account/)).toBeOnTheScreen();
+    expect(screen.getByText(/kept with your account/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('sign-out-confirm'));
-    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/'));
+    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/explore'));
+    // "I've left" first: afterwards nothing on this phone could say it.
+    expect(fake.rpc.mock.calls.map(([name]) => name).slice(-2)).toEqual([
+      'leave_cafe',
+      'revoke_device',
+    ]);
     expect(fake.rpc).toHaveBeenCalledWith('revoke_device', expect.anything());
     expect(fake.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
@@ -523,7 +557,7 @@ describe('profile', () => {
         <ProfileScreen />
       </AuthProvider>,
     );
-    expect(await screen.findByText('Sign in to see your profile')).toBeOnTheScreen();
+    expect(await screen.findByText('Sign in to see your settings')).toBeOnTheScreen();
   });
 });
 

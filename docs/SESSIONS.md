@@ -16,6 +16,173 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Links:** `/c/` one-time card, `/f/` friend, `/l/` team link and `/i/` community invite each have a page for a phone without the app, and the build writes the two `/.well-known/` files for `app.thecommotion` and its staging id.
 - **Checked:** `node --test web/site/site.test.mjs` (10 tests; CI does not run it), and every page in Chrome at 360 and 1280 wide and at 200% text. The policy was written against the migrations and the app's code, the child safety page against Google Play's policy page as read today.
 - **Left:** 16 gaps in the words and the Apple team id and Android certificates, for the owner, a lawyer and the PM, and the things to check against the app once sign-in, verification, chat, paid events and erasing are merged. Both lists are in `web/site/README.md`.
+## 31 Dec 2026, PM 18 (piece 6: punch cards, sharing, the counter and notifications)
+
+- **Merged:** [#339](https://github.com/MZYXPLX/caffe/pull/339): the wallet and the cards, sharing the punches of an order, the counter in the new look, the list of notifications, the question for them, no internet and loading, and the server for all of it. All flows passed on the last commit ([run 52876405651](https://github.com/MZYXPLX/caffe/actions/runs/52876405651)), with the app, database and admin checks.
+- **Beside piece 5a,** which went to `main` first. Trying the join on a branch before that found five small conflicts early; the real join had none. Its new rule that dates are read in Lahore's time found three places here that read the phone's.
+- **The second look paid off again:** a helper who had not built it found that a name in a shared punch told a person that somebody had hidden them, that a lost answer at the counter could leave the barista not knowing whether a drink was counted, and that a phone with a wrong clock gave codes nobody could scan. All are closed. Still open: see `STATUS.md`, "Known and left".
+- **What the flows found in the app:** on a phone 640 high the line "Adds 2 punches" lay under the Add button, and the PIN pad covered the dots and the message about a wrong PIN.
+- **The preview page** opens one part by a link (`/preview?part=...`), so most flows take about half the time.
+- **Lost time:** the internet dropped twice and stopped every helper; nothing was lost.
+- **Test database:** `20270128100000` to `20270128160000`; counts the same before and after; the whole loop (first scan, a share on the way, the free drink) tried with two invented people, 24 of 24 steps, rolled back.
+- **Preview:** update group `adaf3552`, from `c1546c57`.
+- **Cost:** about 2,430,000 helper tokens (counter 286,000, cards 349,000, server 238,000, sharing 311,000, notifications and states 277,000, names 272,000, app review and its repairs 183,000, flows 233,000, card pictures 277,000, counter pictures not counted yet), as the tool counted them.
+- **Next:** piece 5b (tickets, the door, the ranking), then piece 7.
+
+## 31 Dec 2026, PM 16 (piece 4: hangouts)
+
+- **Merged:** [#334](https://github.com/MZYXPLX/caffe/pull/334), with the server [#331](https://github.com/MZYXPLX/caffe/pull/331), the app's data [#329](https://github.com/MZYXPLX/caffe/pull/329), starting one [#332](https://github.com/MZYXPLX/caffe/pull/332), the page and the chat [#330](https://github.com/MZYXPLX/caffe/pull/330), the tab and the form [#333](https://github.com/MZYXPLX/caffe/pull/333), the line above the map and Settings [#335](https://github.com/MZYXPLX/caffe/pull/335). All 31 flows passed at the first try on the last commit, with the app, database and admin checks. Repairs from the pictures: [#337](https://github.com/MZYXPLX/caffe/pull/337), [#338](https://github.com/MZYXPLX/caffe/pull/338) and [#340](https://github.com/MZYXPLX/caffe/pull/340) (four points Brainstorm found beside the boards).
+- **The second look paid off again:** a helper who had not built the server found that friends of the starter could read which café a guest was at, that a block with a guest made the hangout vanish for that person, and that "the city" can mean one café. Another found twelve faults in the joined app. All are closed but one, a phone with a wrong clock (piece 7).
+- **What the flows found in the app:** in the test build the clock went back after 5 pm, so nobody was out in the evening; and the banner "asks to join" lay over the start screen.
+- **Lost time:** GitHub started none of our checks from about 17:00 to 19:40 UTC on 30 Dec, a fault on their side.
+- **Test database:** `20270125100000` to `20270125130000`; counts the same before and after; start, ask, accept, chat and leave tried with three invented people, rolled back.
+- **Preview:** update group `217dc8b0`, from `6f6bdc38`, with the repairs. Before it `7992c35f`, from `9049baec`, right after the merge.
+- **iPhone:** the simulator, skipped since piece 3a, ran on `main`: 27 of 31 flows passed ([run 52839645206](https://github.com/MZYXPLX/caffe/actions/runs/52839645206)). Of the other four, 21, 27 and 29 passed in a second run with repairs and 26 failed ([run 52869919502](https://github.com/MZYXPLX/caffe/actions/runs/52869919502)). The branch `p4-iphone` went to piece 7 unmerged; the reasons are in `STATUS.md`.
+- **Cost:** about 4,430,000 helper tokens (server 289,000, data 334,000, start 180,000, page and chat 302,000, tab and form 302,000, line and Settings 344,000, leak review 338,000, its repairs 254,000, joining 331,000, app review 188,000, its repairs 246,000, database tests 147,000, flows 207,000, pictures 697,000, iPhone 274,000), as the tool counted them.
+- **Next:** pieces 5a and 6 run beside each other (PM 17 and PM 18). See `STATUS.md`, "Current task", and `pm-16-handover.md` in the shared notes.
+
+## 30 Dec 2026, PM 15 (piece 3b: Home, Your page and Settings)
+
+- **Merged:** the server ([#320](https://github.com/MZYXPLX/caffe/pull/320)), the screens ([#324](https://github.com/MZYXPLX/caffe/pull/324): Settings [#318](https://github.com/MZYXPLX/caffe/pull/318), pages [#321](https://github.com/MZYXPLX/caffe/pull/321), Home [#322](https://github.com/MZYXPLX/caffe/pull/322), joined [#323](https://github.com/MZYXPLX/caffe/pull/323), flows [#325](https://github.com/MZYXPLX/caffe/pull/325), looks [#326](https://github.com/MZYXPLX/caffe/pull/326) and [#327](https://github.com/MZYXPLX/caffe/pull/327)), and a check of the app's very first start ([#319](https://github.com/MZYXPLX/caffe/pull/319)). All 29 flows passed at the first try on the last commit; the first full run had five failures.
+- **The second look paid off again:** a helper who had not built the server part found that numbers that move every day tell a friend that somebody was out yesterday, and that the hidden leaderboard let anybody watch a person's XP move at a scan. Both are closed.
+- **What the flows found in the app:** on Android no photo could be dragged on Edit your page, and a punch card opened at its café offered the route instead of "Show my card".
+- **What the pictures found:** words broken in the middle at the largest text, and on a short phone the choice of pile under the buttons.
+- **Test database:** `20270124100000` to `20270124130000`; counts the same before and after; tried with two invented people, rolled back.
+- **Preview:** update group `4c01a7ba`, from `1bd06241`.
+- **Mind this:** two runs of `android-flows.yml` on one branch cancel each other, also a push during a run. Pictures get a branch of their own.
+- **Cost:** about 2,500,000 helper tokens (server 293,000, leak review 330,000, Home 226,000, pages 209,000, Settings and first start 181,000, joining 353,000, flows 222,000, pictures of Home and Settings 353,000, of the pages 329,000), as the tool counted them.
+- **Handover:** to a fresh PM for piece 4. See `STATUS.md`, "Current task", and `pm-15-handover.md` in the shared notes.
+
+## 30 Dec 2026, PM 14 (piece 3a: check in and friends at a café)
+
+- **Merged:** the server ([#308](https://github.com/MZYXPLX/caffe/pull/308)), the screens ([#313](https://github.com/MZYXPLX/caffe/pull/313): check in [#311](https://github.com/MZYXPLX/caffe/pull/311), Friends and Messages [#309](https://github.com/MZYXPLX/caffe/pull/309), [#310](https://github.com/MZYXPLX/caffe/pull/310)), the six fixes of piece 2 ([#306](https://github.com/MZYXPLX/caffe/pull/306)), and the steady tap-through ([#312](https://github.com/MZYXPLX/caffe/pull/312)). All 26 flows passed; flow 25 at its second run, after it learned to scroll past "Omar is here".
+- **A second look before the merge paid off:** a helper who had not built it found that a review gave the exact time and that the map's numbers moved when one person arrived. Both are closed, and test 222 now asks every function open to the app's roles before and after a check-in with "Not now".
+- **Why flows failed now and then:** Android's opening animation could get stuck at the first start, and every tap of Maestro then took 10 seconds. It became more frequent when the app began to open on the map.
+- **Test database:** `20270123100000` to `20270123130000`; counts the same before and after; tried with two invented accounts, rolled back.
+- **After it:** the chat keeps its place ([#314](https://github.com/MZYXPLX/caffe/pull/314)) and a quicker first start ([#316](https://github.com/MZYXPLX/caffe/pull/316)). The cause of the slow start was not the number of drawings, as #312 guessed, but the graphics chip preparing for each kind of shape; measuring first showed it.
+- **Preview:** update group `f53093b6`, with those two. Before it `5fc10152`, piece 3a, and `a808b80e`, the six fixes.
+- **Cost:** about 1,670,000 helper tokens (server 316,000, review and corrections 281,000, Friends and Messages 283,000, check in screens 148,000, steady tests 156,000, six fixes 192,000, chat and first start 292,000), as the tool counted them.
+- **Handover:** to a fresh PM for piece 3b. See `STATUS.md`, "Current task", and `pm-14-handover.md` in the shared notes.
+
+## 30 Dec 2026, PM 14 (piece 2: the screens)
+
+- **Merged:** [PR #305](https://github.com/MZYXPLX/caffe/pull/305), with the base ([#300](https://github.com/MZYXPLX/caffe/pull/300)), the café's sheet and page ([#301](https://github.com/MZYXPLX/caffe/pull/301)), the map ([#302](https://github.com/MZYXPLX/caffe/pull/302)), list and search ([#303](https://github.com/MZYXPLX/caffe/pull/303)) and the joining of all ([#304](https://github.com/MZYXPLX/caffe/pull/304)); and the admin's tour in a browser ([#298](https://github.com/MZYXPLX/caffe/pull/298)). All flows passed; "14-person-page" at its second try (it missed the 5 second Undo bar, a screen this piece does not change).
+- **Looked at:** the new screens on the emulator, beside their boards, at normal and largest text. The boards stay private, so the pictures are not here.
+- **Test database:** `20270122100000`; four sample cafés without visits lost their card so that asking can be tried.
+- **Preview:** update group `20df4ded`, from `e92f6fd5`.
+- **Cost:** about 956,000 helper tokens (base 83,000, map 210,000, café 255,000, list and search 179,000, joining 110,000, admin tour 119,000), as the tool counted them.
+- **Next:** piece 3a. See `STATUS.md`, "Current task".
+
+## 29 Dec 2026, PM 14 (piece 2: the server part)
+
+- **Merged:** the punch card switch ([PR #293](https://github.com/MZYXPLX/caffe/pull/293)), asking for a card and giving one ([PR #295](https://github.com/MZYXPLX/caffe/pull/295)), search, areas, visits and missing cafés ([PR #296](https://github.com/MZYXPLX/caffe/pull/296)), and the map that could lose its front café after a filter ([PR #294](https://github.com/MZYXPLX/caffe/pull/294)). Every one passed its checks and all Android flows. [PR #285](https://github.com/MZYXPLX/caffe/pull/285), the store release guide, was merged by Brainstorm on the owner's word.
+- **Test database:** eight migrations, `20270119100000` to `20270121140000`. Checked before and after: 43 cafés, all with a card, and the same visits, punches, people, events and reviews.
+- **Preview:** update group `25817f7f`, from `9a0aa377`. Little to see yet: the map's data and its front café.
+- **Changed by Brainstorm:** the screens no longer wait for Design's pull request, the pieces follow each other without the owner in between, and small choices go on one list in `STATUS.md` for the owner's final review.
+- **Cost:** about 610,000 helper tokens (switch 103,000, card requests 309,000, search 116,000, map 114,000), as the tool counted them.
+- **Next:** the screens of piece 2. See `STATUS.md`, "Current task".
+
+## 29 Dec 2026, PM 13 (handover before piece 2)
+
+- **Brainstorm accepted piece 1** and sent piece 2, the server part first. PM 13 hands over instead of starting it: its steps had grown to about 246,000 tokens each.
+- **Written down for the next PM:** the order of the jobs, what does not fit yet, and which notifications the server lacks. Three points corrected in `LAUNCH-FLOWS.md`: the ticket is not in the wallet, the café's name and handle open the full page, the missing notifications.
+- **Still with the owner:** the test of the video, whether the first notification showed, and their own yes for `CLAUDE.md`, `spec/index.html` and [PR #285](https://github.com/MZYXPLX/caffe/pull/285).
+- **Next:** see `STATUS.md`, "Start here".
+
+## 29 Dec 2026, PM 13 (piece 1: what was broken)
+
+- **Merged:** the verification video ([PR #288](https://github.com/MZYXPLX/caffe/pull/288)), the way out of counter mode ([PR #287](https://github.com/MZYXPLX/caffe/pull/287)), the cut-off button with flows 08 and 09 and notifications in the Android test app ([PR #275](https://github.com/MZYXPLX/caffe/pull/275)).
+- **The video's cause was not the first suspect.** Skia's video player is left out of an app made for Android 7 and up, and asking for it closed the app after every filming. Found by running the real camera code on GitHub's emulator; no flow uses it.
+- **Test database:** `20270118100000_counter_off.sql` and `20270118110000_owner_pin_known.sql`. The first real notification was sent and Firebase accepted it.
+- **Found at the end:** the owner has no PIN, so the way out would have refused them. Manage café now says "You have no PIN yet" above the code ([PR #290](https://github.com/MZYXPLX/caffe/pull/290)).
+- **On the owner's phone:** update group `c02d29df`. No new build. About 740,000 helper tokens (video 322,000, counter 314,000, notifications 106,000).
+- **Left:** the owner's test of the video, and their word on whether the notification came. Then piece 2, when it is sent.
+
+## 29 Dec 2026, PM 12 (the launch flows read; handover)
+
+- **Merged after the entry below:** [PR #284](https://github.com/MZYXPLX/caffe/pull/284), the removals.
+- **The owner approved the launch screens** and has the rest built one piece at a time (D151). PM 12 read every flow against the code; the clashes are settled in `LAUNCH-FLOWS.md` and D152 to D155. One is open with the owner: how many drinks get double punches.
+- **Into the repo:** the flows, the decisions behind them, the owner's findings and the final polish list. [PR #280](https://github.com/MZYXPLX/caffe/pull/280) is closed; a newer update replaced it.
+- **Handed over** because this session's steps had grown to about 312,000 tokens each.
+- **Next:** piece 1. See `STATUS.md`, "Current task".
+
+## 26 Dec 2026, PM 12 (the owner's launch changes; the removals)
+
+- **The hold on merging is lifted.** Merged on the owner's word: [PR #272](https://github.com/MZYXPLX/caffe/pull/272), [#273](https://github.com/MZYXPLX/caffe/pull/273), [#277](https://github.com/MZYXPLX/caffe/pull/277) and [#278](https://github.com/MZYXPLX/caffe/pull/278).
+- **The launch changes** are recorded as D144 to D150. What the code says about each is in `LAUNCH-CHANGES.md`, with seven questions the owner has not answered.
+- **The removals, asked for first:** one-time cards and the barista's event screens out, the Leaderboard and XP hidden ([PR #284](https://github.com/MZYXPLX/caffe/pull/284), which joins #282 and #283). All flows pass. On the test database, and on the owner's phone as update group `ff19df82`, with the notifications switch of [PR #275](https://github.com/MZYXPLX/caffe/pull/275) on.
+- **Next:** see `STATUS.md`, "Start here".
+
+## 25 Dec 2026, PM 12 (the app matched to the owner's design changes)
+
+- **Built by two helpers, nothing merged:** [PR #277](https://github.com/MZYXPLX/caffe/pull/277) (deleting an account, Profile, Help, the counter phone) and [PR #278](https://github.com/MZYXPLX/caffe/pull/278) (the logo on Explore, sign-in and the opening screen), 25 of 25 flows each; [PR #279](https://github.com/MZYXPLX/caffe/pull/279) (the phone's own first picture) waits for the next build. About 405,000 helper tokens.
+- **On the owner's phone, on their word:** an update of the two joined with the notifications switch ([PR #280](https://github.com/MZYXPLX/caffe/pull/280), update group `e98bdde9`). In that joined version flows 08 and 09 stop at the question about notifications; the other 23 pass.
+- **Seen only on a computer and an emulator:** the real Google sheet, smoothness and the opening screen on a real phone are for the owner to judge.
+- **Next:** see `STATUS.md`, "Start here".
+
+## 25 Dec 2026, PM 11 (the new test app, first real sign-in, tidying; handover)
+
+- **Tests on the audit version `24d02e98`:** 25 of 25 flows on Android, none at a second try; 25 of 25 on a simulated iPhone, over several runs because GitHub had few Macs free.
+- **The new test app** (EAS build `6bde56e1`) is on the owner's phone. The first real Google sign-in worked, and the server's sign-up check ran with it. The owner did Firebase and Supabase C1 to C7; their account is the owner of one sample café and a reviewer.
+- **Notifications** are on in that app by an update from [PR #275](https://github.com/MZYXPLX/caffe/pull/275), not merged. No real one has been sent yet.
+- **Tidied, on the owner's word:** 65 stale branches on GitHub, 221 on the laptop and 137 helpers' folders deleted, after looking at what each held. [PR #274](https://github.com/MZYXPLX/caffe/pull/274) merged (records only).
+- **Next:** see `STATUS.md`, "Start here".
+
+## 24 Dec 2026, PM 11 (day: speed, load, iPhone and pictures; ready for the owner's audit)
+
+- **Merged:** the iPhone's back swipe, keyboard and sheets (#258, #267), production plan and check (#262), limits in plain words (#263), the reviewers' set (#265), the load test and its corrections (#266), speed on a cheap phone (#261), `expo-image` (#268), people's pictures in memory only (#269), the chat that stays at the newest message (#270).
+- **Test database:** up to `20270116100000`. The answers of the changed functions were compared before and after, over 23,000 of them, and were the same.
+- **Found on the way:** opening Home would have taken up to 10 seconds with 300 people in a minute; in a test with 100 faces, 184 picture files stayed on the phone after closing the app; in a chat, closing the keyboard could move the list away from the newest message.
+- **Next:** the owner's audit, then the new test app as soon as the Firebase file is there. See `STATUS.md`.
+
+## 24 Dec 2026, PM 11 (night and morning: all Android code of jobs 1 to 13 on main)
+
+- **Merged:** paid event screens (#249), chat and hangouts (#252, with #240), the last native parts (#251), the security review (#254), friend links that ask and reports of communities and events (#256), hangout screens as on their boards (#257), communities on real data (#259), the iPhone's sentences (#260), ten minutes for each flow (#255).
+- **Test database:** up to `20270115120000`, and `chat-photo`, `payment-proof` and `community-photo` deployed. Every count was the same before and after each push.
+- **Found on the way:** the grey outlines never showed on a phone with animations switched off; the chat moved by the keyboard's height after it had been open once; a friend's link added somebody without asking; the page with the terms could be left without accepting them.
+- **iPhone:** the app builds and starts on a simulator for the first time. The back swipe and the keyboard needed corrections (#258, running).
+- **Next:** see `STATUS.md`. The new test app waits for the owner's Firebase file.
+
+## 24 Dec 2026, helper (the review of the whole server before launch)
+
+- **Done, on `security-review`:** the last version of every function people can call, with the checks they use, every table and storage rule and every edge function was read, and the admin's sign-in and actions and the app's links and stored secrets. Migration `20270113100000_security_review.sql` closes gaps in who reads visits and organisers, keeps the test login away from checking people, keeps sign-ins with Google and Apple only, and sets limits a day. The size check of a picture reads one picture in a file.
+- **Checked:** test 170 and the edge function tests, on GitHub. Two calls at the same moment are run by the older tests 114, 129 and 131 for shares, hangouts and printed cards; for the rest the locks and unique keys were read.
+- **Left:** `chat-photo` and `payment-proof` need deploying again. What the owner sets before launch went to the PM.
+## 24 Dec 2026, PM 11 (night of 23 to 24 Dec: the screens joined)
+
+- **Merged:** the client ids and corrected set-up steps (#242), the logo (#241), paid events on the server (#234), checks once per change (#243), one shared test phone (#250), deleted accounts out of sight at once (#246), store listing drafts (#247), and in one joined version (#244) verification, events, friends, printed cards, the café owner's side and the word filter (#226, #230, #237, #238, #245, #248). 21 of 21 flows and every check passed on `9570f54`.
+- **Test database:** 14 migrations more, up to `20270112100000`, and the function `payment-proof`. Every count was the same before and after; no open table, no private function a stranger can call.
+- **Why the flows kept stopping:** GitHub keeps 10 GB, one prepared phone is 4.3 GB, and each pull request kept its own. Only `main` keeps it now. A pull request that clashes with `main` gets no checks at all, which must never count as green.
+- **Found on the way:** a perk that failed to save could never be set again; only the first of two event requests could be opened; the verification video could hang on "Getting ready"; a rare crash at start on Android 14 (see Known issues in `STATUS.md`).
+- **Running when this was written:** paid event screens (#249), chat (#240), hangouts, the last native parts, the security review.
+- **Waits for the owner:** Firebase (morning of 24 Dec), then the new test app.
+
+## 23 Dec 2026: who sees an event, women-only events and walk-ins (branch `job7-events-app`)
+## 24 Dec 2026, helper (friends and shared punches, joined with main)
+
+- **Done:** `main` merged into `job10-friends-app`. A friend's link opened while signed out goes through sign-in as the team's links do. Each page has its outline. Of friends and shares the phone keeps only the lines of a card's history, removed at sign-out; whether an order can still be shared is never shown without internet. After somebody scans your code the list behind it is read again. The spare link `/go/friend/` is gone: the build takes `/f/` itself.
+- **Checked:** see pull request 230 for the checks and the flows. Nothing was seen on a phone, and no two phones have scanned each other.
+- **Left:** hidden in the first version, as the other people features are. The website has no page under `/f/` for people without the app.
+
+## 23 Dec 2026, helper (friends and shared punches, the app)
+
+- **Done:** branch `job10-friends-app`, on `job4-foundation` and `job10-friends-server`. Friends from Profile (my code, scan, list, remove), a friend's code as a link, sharing an order's punches from the check-in success screen and the card, and where punches came from in the card's history. Live source, simulated source with a scan for one phone, boards under "Friends" and "Share punches" on `/preview`, flow `e2e/flows/16-friends.yaml`.
+- **Checked:** type check, lint and the tests it touches. The flow has not run yet, and nothing was seen on a phone.
+- **Left:** links to `/f/` do not open the app yet, because the build only takes `/c` and `/go`. All of it is hidden in the first version, as the other people features are.
+
+## 23 Dec 2026, helper (one new build for sign-in, pushes, verification and chat)
+
+- **Done:** branch `job4-foundation`. New app ids (`app.thecommotion`, `.staging`, `.dev`), the iPhone half of the config, EAS profiles for both platforms, preview updates to both platforms, and every native package the coming jobs need, with no screens. What is in the build is in `docs/contracts/native.md`.
+- **Checked by:** the Android APK job and a new iPhone simulator workflow that also runs the tap-through. Results are in the pull request.
+- **Do not merge until the PM says so:** the installed test app gets no preview updates after it.
+- **Needed before the build:** the Google client ids, `google-services.json` and real app icons (`docs/PREVIEWS.md`, "Before a build").
+## 23 Dec 2026, helper (printed one-time cards, the screens)
+
+- **Done, on `job13-cards-app`:** the counter's scanner tells a printed card from a customer's pass by itself. Scan, set the drinks, switch on; switch off and on again the same day; a "Printed cards" list with undo for 10 minutes. The customer opens the card's link or scans it from Wallet and gets the usual success, and the history says "from a printed card". Every refusal in plain words, both sides on one phone in the simulated world, boards on `/preview` (16.20 to 16.24, 9.10 to 9.13) and the flow `18-printed-card`.
+- **Not checked:** nothing was seen on a phone, and no real camera has read a printed card.
+- **Links:** `src/app/c/[code].tsx` is the printed card now. Job 3 moved the community invite to `/i/`, and a card's link opened while signed out goes through its sign-in.
+- **After the pause:** merged with `main`. On the scanner the undo of the last punch now sits above "Printed cards": below it, it fell off a small phone's screen (flow 07 found this).
+- **Table code:** the admin no longer prints a code for tables with the café's name; job 9's print in `web/print/` works in every café. The one-time cards stay, and have no icon beside the code. A drawn sheet was read by two readers: jsQR read 48 of 48 codes, ZXing 46; the two it missed it also missed without the card around them.
 ## 24 Dec 2026: the chosen logo brought into the app (branch `logo-into-app`)
 
 - Done: merged `claude/commotion-logo-design-78d479` into a branch from `main`. All seven pictures in `app/assets/` are the chosen logo, including the notification icon (the mark replaces the cup from the sign-in job). The logo decision is D137, since `main` uses D135 and D136.
@@ -55,10 +222,19 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 ## 23 Dec 2026, helper (one new build for sign-in, pushes, verification and chat)
 
+- Done: the app side of `docs/contracts/events-access.md`. Somebody who is not verified reads an event's title, community, day and area, with "Verify to see where"; no times or cafés are kept on the phone; women-only events; approval and walk-ins when proposing; a warning when the words name the café; "Walk in" on the café's page and the event; the organiser's notice; "Not on the list" at the counter. The simulated world plays all of it: boards A1 to A15 and "How you stand" on the preview page. New flow `19-event-access`.
+- Left: nobody has seen it on a phone. The server side is on `job7-events-server`.
+- Results of the checks are on the pull request.
 - **Done:** branch `job4-foundation`. New app ids (`app.thecommotion`, `.staging`, `.dev`), the iPhone half of the config, EAS profiles for both platforms, preview updates to both platforms, and every native package the coming jobs need, with no screens. What is in the build is in `docs/contracts/native.md`.
 - **Checked by:** the Android APK job and a new iPhone simulator workflow that also runs the tap-through. Results are in the pull request.
 - **Do not merge until the PM says so:** the installed test app gets no preview updates after it.
 - **Needed before the build:** the Google client ids, `google-services.json` and real app icons (`docs/PREVIEWS.md`, "Before a build").
+## 23 Dec 2026, helper (one-time cards, the server and the print sheets)
+
+- **Done:** branch `job13-cards-server`. Printed cards for bills paid at the table: a barista switches one on, a customer scans it once, that day. Tables, the counter's and the customer's functions, the team's batches, tests 130 to 132, and in the admin a batch, its A4 sheet, withdrawing one, and the plain code for tables and the counter. Contract: `docs/contracts/one-time-cards.md`.
+- **How it is recorded:** through `private.record_visit_core`, called as it is, with a new `visits.method`, `card`. `staff_undo_visit` works unchanged.
+- **Left:** the counter and customer screens, the web page and app link for `/c/<code>`, and `/get`.
+- **To choose:** in the pull request (thrown away after one day, no attendance, three cards in a week for the flag, an hour at least).
 ## 23 Dec 2026, helper (an outline for each screen)
 
 - **Done:** branch `job2-skeletons`, stacked on `job2-speed`. Every screen that waits for data has its own grey outline instead of one shared list: it shows after 150 ms, is drawn from the screen's own styles, and is heard once. How to make one is in `docs/contracts/outlines.md`.
@@ -166,6 +342,24 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **To look at it:** two boards on `/preview`, Connection "Slow" and "Slow, first open".
 - **Left:** the server functions that would save more requests are listed in the pull request. No migration was written. Nobody has looked at it on a phone.
 
+## 23 Dec 2026, helper (job 6: verifying people, the app)
+
+- **Done:** branch `job6-verification-app`. The screen `/verify` with the offer, the picture, the private question, the live video with its turns, sending and the answers; one gate for other screens (`app/src/lib/verify/gate.ts`); a row on Profile; the offer once after signing in. 28 boards, V1 to V28 on `/preview`, as these screens are not on the design sheet. New flow `15-verify`.
+- **Not tried on a phone:** filming while the phone reads the face, playing the video back, and which way an iPhone counts a turn. A test build shows the angle under the picture.
+- **Next:** events and hangouts call the gate.
+
+## 23 Dec 2026, helper (one new build for sign-in, pushes, verification and chat)
+
+- **Done:** branch `job4-foundation`. New app ids (`app.thecommotion`, `.staging`, `.dev`), the iPhone half of the config, EAS profiles for both platforms, preview updates to both platforms, and every native package the coming jobs need, with no screens. What is in the build is in `docs/contracts/native.md`.
+- **Checked by:** the Android APK job and a new iPhone simulator workflow that also runs the tap-through. Results are in the pull request.
+- **Do not merge until the PM says so:** the installed test app gets no preview updates after it.
+- **Needed before the build:** the Google client ids, `google-services.json` and real app icons (`docs/PREVIEWS.md`, "Before a build").
+## 23 Dec 2026, helper (job 6: verifying people, the server and the admin page)
+
+- **Done:** branch `job6-verification-server`. The contract `docs/contracts/verification.md`, migrations `20261229100000` to `20261229140000`, tests 100 to 103, and the page Verification in the admin with a role of its own, the reviewer.
+- **Files:** the video goes with the decision. The database keeps a list of what has to go, asks storage for it in the same transaction with the vault secrets of the erase job (PR 215), and a row leaves the list only when storage no longer has the file.
+- **Not checked:** the admin page in a browser, and a real upload and a real delete in storage, which need a hosted project.
+- **Left:** the app's screens, the set-up in `supabase/README.md` under "Verifying people", and `my_data()`, which should add `private.verification_data`. There is no button to take an approval back.
 ## 23 Dec 2026, helper (set-up keys guide)
 
 - **Done:** branch `setup-keys` adds `docs/SETUP-KEYS.md`: the owner's steps for Google sign-in keys and Firebase, with an outline for Android clients, Apple and Google Play.

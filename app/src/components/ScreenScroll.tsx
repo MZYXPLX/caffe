@@ -1,7 +1,24 @@
 // The scroll container of a whole screen. Its content starts under the phone's clock and slides up
 // behind it, so a strip of bg stands there: the two never read over each other.
-import { forwardRef, type ComponentRef } from 'react';
-import { StyleSheet, View, type ScrollView, type ScrollViewProps } from 'react-native';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  type ComponentRef,
+  type RefObject,
+} from 'react';
+import {
+  Keyboard,
+  Platform,
+  StyleSheet,
+  TextInput,
+  View,
+  type LayoutChangeEvent,
+  type ScrollView,
+  type ScrollViewProps,
+} from 'react-native';
 import Animated, {
   interpolate,
   useAnimatedScrollHandler,
@@ -11,7 +28,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '../theme';
+import { colors, space } from '../theme';
 
 export type ScreenScrollProps = Omit<ScrollViewProps, 'style' | 'horizontal' | 'onScroll'> & {
   /**
@@ -22,18 +39,82 @@ export type ScreenScrollProps = Omit<ScrollViewProps, 'style' | 'horizontal' | '
 };
 
 /**
+ * An iPhone's keyboard opens over the lower half of a page (AboveKeyboard.tsx makes the page end above
+ * it): the field being written in comes back into view. Android does this by itself.
+ */
+function useFieldInView(
+  scroll: RefObject<ComponentRef<typeof ScrollView> | null>,
+  y: SharedValue<number>,
+) {
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const open = Keyboard.addListener('keyboardDidShow', () => {
+      const field = TextInput.State.currentlyFocusedInput();
+      const page = scroll.current;
+      if (!field || !page) return;
+      page.measureInWindow((_x, top, _w, height) =>
+        field.measureInWindow((_fx, fieldTop, _fw, fieldHeight) => {
+          const under = fieldTop + fieldHeight + space[4] - (top + height);
+          // A field taller than the room there is shows its top.
+          const down = Math.min(under, fieldTop - top - space[4]);
+          if (down > 0) page.scrollTo({ y: y.value + down, animated: true });
+        }),
+      );
+    });
+    return () => open.remove();
+  }, [scroll, y]);
+}
+
+/**
+ * A page that got shorter goes back to its end. Android does that only while the page shows: a tab
+ * that got shorter behind another screen came back empty, scrolled past its last line.
+ */
+function useNotPastTheEnd(
+  scroll: RefObject<ComponentRef<typeof ScrollView> | null>,
+  y: SharedValue<number>,
+  own: Pick<ScrollViewProps, 'onLayout' | 'onContentSizeChange'>,
+) {
+  const room = useRef(0);
+  return {
+    onLayout: (event: LayoutChangeEvent) => {
+      room.current = event.nativeEvent.layout.height;
+      own.onLayout?.(event);
+    },
+    onContentSizeChange: (width: number, height: number) => {
+      own.onContentSizeChange?.(width, height);
+      if (Platform.OS !== 'android' || !room.current) return;
+      const end = Math.max(0, height - room.current);
+      if (y.value > end) scroll.current?.scrollTo({ y: end, animated: false });
+    },
+  };
+}
+
+/**
  * A full screen that scrolls, on bg. Use it in place of ScrollView wherever the content is padded
  * by the top inset. A list under a bar that stays put does not need it.
  */
 export const ScreenScroll = forwardRef<ComponentRef<typeof ScrollView>, ScreenScrollProps>(
   function ScreenScroll({ headerHeight = 0, children, ...rest }, ref) {
     const y = useSharedValue(0);
+    const scroll = useRef<ComponentRef<typeof ScrollView> | null>(null);
+    const hold = useCallback((page: ComponentRef<typeof ScrollView> | null) => {
+      scroll.current = page;
+    }, []);
+    useImperativeHandle(ref, () => scroll.current!);
+    useFieldInView(scroll, y);
+    const kept = useNotPastTheEnd(scroll, y, rest);
     const onScroll = useAnimatedScrollHandler((event) => {
       y.set(event.contentOffset.y);
     });
     return (
       <View style={styles.screen}>
-        <Animated.ScrollView ref={ref} {...rest} onScroll={onScroll} scrollEventThrottle={16}>
+        <Animated.ScrollView
+          ref={hold}
+          {...rest}
+          {...kept}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+        >
           {children}
         </Animated.ScrollView>
         <ClockStrip y={y} headerHeight={headerHeight} />

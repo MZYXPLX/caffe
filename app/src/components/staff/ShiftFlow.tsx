@@ -11,54 +11,68 @@ import {
 } from 'react';
 
 import { communitiesData } from '../../data/useCommunities';
-import { counterCopy, type Shift } from '../../lib/counter';
+import type { Shift } from '../../lib/counter';
+import type { ShiftNotice } from '../../lib/counterShift';
 import type { CounterSource } from '../../lib/counterSource';
 import { PUSHES_WORK } from '../../lib/firstVersion';
 import { haptics } from '../../lib/haptics';
+import { WORDS_REFUSED } from '../../lib/pageRefusal';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { pkMobileError } from '../../lib/phone';
 import { PHONE_CODES } from '../../lib/phoneCodes';
 import type { StaffPreview } from '../../lib/preview';
-import {
-  answeredNotice,
-  checkedInNotice,
-  type EventRequest as Request,
-} from '../../lib/staffEvents';
+import { answeredNotice, type EventRequest as Request } from '../../lib/staffEvents';
 import {
   addFailed,
   connectionProblem,
-  eventXpLine,
+  digitsCopy,
+  digitsWrong,
+  firstTryCounted,
   inviteFailed,
   lastVisitFrom,
+  punchesBefore,
+  recordedProblem,
   redeemFailed,
   redeemProblem,
+  samePerson,
   scanProblem,
+  settle,
+  stillOpen,
   tooManyDrinks,
+  unansweredNotice,
+  undoFailed,
   undoneAdd,
   undoneNotice,
   undoRefusalCopy,
+  unsureProblem,
+  type DigitsSaid,
+  type Doing,
   type LastVisit,
   type Problem,
+  type Settled,
+  type Unanswered,
 } from '../../lib/staffCopy';
 import {
   addCustomer,
+  mayHaveHappened,
   recordVisit,
   redeemReward,
+  scanDigits,
   scanPass,
   undoVisit,
+  type Added,
   type CardReward,
+  type CardState,
   type Recorded,
-  type RecordResult,
-  type ScanEvent,
   type ScanOk,
 } from '../../lib/staffVisits';
 import { useCounterBack } from '../counter/useCounterBack';
 import { AddCustomer, type AddCustomerOutcome } from './AddCustomer';
 import { CustomerAdded, type CustomerAddedProps } from './CustomerAdded';
 import { EventRequest, type AnswerOutcome, type EventAnswer } from './EventRequest';
-import { EventScan } from './EventScan';
 import { PunchesAdded, type UndoOutcome } from './PunchesAdded';
 import { Scanner, type ScannerNotice } from './Scanner';
+import { RewardDigits } from './RewardDigits';
 import { ScanResult, type AddOutcome, type RedeemOutcome } from './ScanResult';
 import { Checking, ScanProblem } from './ShiftScreens';
 import { SimulatedScan } from './SimulatedScan';
@@ -67,21 +81,51 @@ type View =
   | { name: 'scanner'; notice?: ScannerNotice }
   | { name: 'simulate' }
   | { name: 'checking' }
-  | { name: 'result'; payload: string; scan: ScanOk; redeemed?: RedeemOutcome }
-  | { name: 'event'; payload: string; scan: ScanOk; events: ScanEvent[] }
+  | {
+      name: 'result';
+      payload: string;
+      scan: ScanOk;
+      /** What became of an earlier try for this person that got no answer. */
+      earlier?: Settled | null;
+      said?: AddOutcome | RedeemOutcome;
+    }
   | { name: 'request'; request: Request; declining?: boolean }
-  | { name: 'problem'; problem: Problem; retry?: () => void }
-  | { name: 'added'; visit: LastVisit; repeat?: boolean; confirm?: boolean; undo?: UndoOutcome }
+  /** The digits of a reward, read out by the customer. */
+  | { name: 'digits'; typed?: string }
+  | { name: 'problem'; problem: Problem; retry?: () => void; typed?: boolean }
+  | {
+      name: 'added';
+      visit: LastVisit;
+      repeat?: boolean;
+      note?: string;
+      confirm?: boolean;
+      undo?: UndoOutcome;
+    }
   | { name: 'addCustomer'; phone?: string; error?: string }
   | { name: 'customer'; result: CustomerAddedProps['result'] };
 
 /** Where the flow opens: on the scanner, or where a board of the preview page puts it. */
-function firstView({ scan, last, show, add, send, request }: StaffPreview): View {
-  if (scan || send || request || show === 'undo') return { name: 'checking' };
+function firstView(
+  { scan, last, show, add, send, request, typing, digits, then }: StaffPreview,
+  unanswered: readonly Unanswered[],
+): View {
+  if (scan || send || request || show === 'undo' || (digits && then)) return { name: 'checking' };
+  if (typing || digits) return { name: 'digits', typed: digits };
   if (last && show) return { name: 'added', visit: last, confirm: show === 'confirm' };
   if (add && PHONE_CODES) return { name: 'addCustomer', phone: add, error: pkMobileError(add) };
-  return { name: 'scanner' };
+  return { name: 'scanner', notice: noAnswer(unanswered) };
 }
+
+const noAnswer = (tries: readonly Unanswered[]): ScannerNotice | undefined =>
+  tries.length > 0 ? { text: unansweredNotice(tries), tone: 'caution' } : undefined;
+
+/** The person of a scan and what was on their card then, to tell later what became of a try. */
+const whose = ({ customerName, memberSince, card, lastVisit }: ScanOk) => ({
+  customerName,
+  memberSince,
+  card,
+  lastVisit,
+});
 
 export type ShiftFlowProps = {
   source: CounterSource;
@@ -94,10 +138,13 @@ export type ShiftFlowProps = {
   /** The last visit this phone recorded. Kept above the shift, so a new shift can undo it. */
   lastVisit: LastVisit | null;
   onLastVisit: Dispatch<SetStateAction<LastVisit | null>>;
+  /** The tries that got no answer, one for each customer, kept above the shift as well. */
+  unanswered: readonly Unanswered[];
+  onUnanswered: (tries: readonly Unanswered[]) => void;
   onActivity: () => void;
   onEndShift: () => void;
-  /** The server says the shift is over (CF003). */
-  onShiftGone: () => void;
+  /** The server says the shift is over (CF003), and what that means for what was tapped. */
+  onShiftGone: (why: ShiftNotice) => void;
   /** Where a board of the preview page opens it. Empty in production. */
   start: StaffPreview;
   onStarted: () => void;
@@ -111,6 +158,8 @@ export function ShiftFlow({
   cardName,
   lastVisit,
   onLastVisit,
+  unanswered,
+  onUnanswered,
   onActivity,
   onEndShift,
   onShiftGone,
@@ -118,7 +167,9 @@ export function ShiftFlow({
   onStarted,
 }: ShiftFlowProps) {
   const [opening] = useState(start);
-  const [view, setView] = useState<View>(() => firstView(opening));
+  const [view, setView] = useState<View>(() =>
+    firstView(opening, stillOpen(unanswered, source.now())),
+  );
   const moves = useReduceMotion() === false;
   // Bumped whenever the barista moves on, so a late answer cannot pull them back.
   const turn = useRef(0);
@@ -130,6 +181,31 @@ export function ShiftFlow({
       open.current = false;
     };
   }, []);
+
+  // The torch stays as the barista left it, from one customer to the next.
+  const [torch, setTorch] = useState(false);
+
+  // Read by the next tap, which can come before the shift has drawn again.
+  const tried = useRef(unanswered);
+  type Holder = Parameters<typeof samePerson>[0];
+  const triedFor = (who: Holder) => tried.current.find((one) => samePerson(one, who));
+  /** What is known of a customer's try now: that it got no answer, or nothing any more. */
+  const setTried = (who: Holder, next: Unanswered | null) => {
+    const others = tried.current.filter((one) => !samePerson(one, who));
+    tried.current = next ? [...others, next] : others;
+    onUnanswered(tried.current);
+  };
+  useEffect(() => {
+    tried.current = unanswered;
+  }, [unanswered]);
+  /** The code that typed digits led to: the barista has none to scan again. */
+  const typed = useRef<string | null>(null);
+  /** The visit whose undo got no answer. */
+  const undoTried = useRef<string | null>(null);
+
+  /** The card by the name it goes by at this café: "Grove card". */
+  const named = (card: CardState): CardState =>
+    cardName ? { ...card, brandName: cardName } : card;
 
   const toScanner = useCallback((notice?: ScannerNotice) => {
     turn.current += 1;
@@ -179,9 +255,8 @@ export function ShiftFlow({
     if (moved(at)) return undefined;
     if (result.ok && !result.already) {
       haptics.success();
-      const pushes = communitiesData().whole && PUSHES_WORK;
       toScanner({
-        text: answeredNotice(given.accept, request.community.name, pushes),
+        text: answeredNotice(given.accept, request.community.name, PUSHES_WORK),
         tone: 'text',
       });
       return undefined;
@@ -198,23 +273,41 @@ export function ShiftFlow({
     }
     const reason = result.ok ? '' : result.reason;
     if (reason === 'shift_ended') {
-      onShiftGone();
+      onShiftGone('ended');
       return undefined;
     }
     return {
       message:
         reason === 'lapsed'
-          ? 'This request lapsed: 48 hours went by, or the event was about to start.'
+          ? 'This request lapsed: 48 hours went by, or the event was about to start. No answer means no.'
           : reason === 'not_owner'
             ? 'Only an owner of this café can answer event requests.'
             : reason === 'taken_back'
               ? 'The organisers took this request back.'
-              : 'Could not send the answer. Check the connection and try again.',
+              : reason === 'words'
+                ? WORDS_REFUSED
+                : 'Could not send the answer. Check the connection and try again.',
     };
   }
 
   // Android Back from any screen but the scanner goes back to the scanner.
-  useCounterBack(view.name === 'scanner' ? null : () => toScanner());
+  useCounterBack(
+    view.name === 'scanner'
+      ? null
+      : () => (view.name === 'result' ? leave(view.payload) : toScanner()),
+  );
+
+  /** Off the scan result. A try of it that got no answer is not forgotten. */
+  function leave(payload: string) {
+    const open = stillOpen(tried.current, source.now());
+    toScanner(open.some((one) => one.payload === payload) ? noAnswer(open) : undefined);
+  }
+
+  /** The shift ended before what was tapped for this code. The scanner names older tries by itself. */
+  const shiftGone = (payload?: string) =>
+    onShiftGone(
+      tried.current.some((one) => one.payload === payload) ? 'endedUnsure' : 'endedFirst',
+    );
 
   /** A code or a visit the server refused: why, with the warning haptic. */
   function refuse(problem: Problem, retry?: () => void) {
@@ -222,56 +315,41 @@ export function ShiftFlow({
     setView({ name: 'problem', problem, retry });
   }
 
-  /**
-   * Records the visit and shows it. Returns only what the caller still has to say: a refusal or
-   * a failed call.
-   */
-  async function record(
-    payload: string,
-    drinks: number,
-    /** The event this scan checks them in to. */
-    checkIn?: ScanEvent,
-    /** Named to the server, which told of it. The simulated world finds its own. */
-    eventId?: string,
-  ): Promise<Exclude<RecordResult, Recorded> | null> {
-    const at = turn.current;
-    const result = await recordVisit(source, shift.token, payload, drinks, eventId);
-    if (result.status === 'recorded') {
-      const visit = lastVisitFrom(
-        result,
-        shift.displayName,
-        lastVisit,
-        source.now(),
-        checkIn?.community.name ?? undefined,
-      );
-      // Kept even if the barista has moved on: it happened, and it can be undone.
-      onLastVisit(visit);
-      if (!moved(at)) {
-        haptics.success();
-        // Checked in without a drink (17.2): straight back to the scanner, which says so.
-        if (result.punchesAdded === 0 && visit.event) {
-          // The XP too, when the scan could not say it beforehand.
-          const xp = checkIn?.xp === null ? eventXpLine(visit.event) : undefined;
-          toScanner({
-            text: checkedInNotice(result.customerName, visit.event.communityName, xp),
-            tone: 'text',
-          });
-        } else {
-          setView({ name: 'added', visit, repeat: result.repeat });
-        }
-      }
-      return null;
-    }
-    if (moved(at)) return null;
-    if (result.status === 'error' && result.kind === 'shiftEnded') {
-      onShiftGone();
-      return null;
-    }
-    return result;
+  /** The same for a code that was good when it was scanned or typed. */
+  function refuseLater(result: Parameters<typeof scanProblem>[0], doing: Doing, payload: string) {
+    const again =
+      typed.current === payload && result.status === 'invalid_pass' && result.reason === 'code';
+    haptics.warning();
+    setView({ name: 'problem', problem: scanProblem(result, doing, again), typed: again });
   }
 
-  /** Asks who a code is. Returns the customer when the barista can go on with them. */
-  async function look(payload: string): Promise<ScanOk | null> {
+  /** Shows a visit the server has. */
+  function added(at: number, who: Holder, result: Recorded, by: string | null, note?: string) {
+    const before = triedFor(who);
+    const visit = lastVisitFrom(
+      { ...result, card: named(result.card) },
+      by,
+      lastVisit,
+      source.now(),
+    );
+    // Kept even if the barista has moved on: it happened, and it can be undone.
+    onLastVisit(visit);
+    if (before) setTried(who, null);
+    if (moved(at)) return;
+    haptics.success();
+    // The drinks went on after a Redeem with no answer: their card now says what became of it.
+    const redeemed =
+      before?.what === 'redeem'
+        ? settle(before, { ...before, card: result.card }, source.now())
+        : null;
+    setView({ name: 'added', visit, repeat: result.repeat, note: note ?? redeemed?.text });
+  }
+
+  /** Asks who a code is, and shows them, or why nothing can be added. */
+  async function look(
+    payload: string,
+    opened?: ScanOk,
+  ): Promise<{ scan: ScanOk; earlier: Settled | null } | undefined> {
     onActivity();
     turn.current += 1;
     const at = turn.current;
@@ -279,102 +357,164 @@ export function ShiftFlow({
       void onScanned(payload);
     };
     setView({ name: 'checking' });
-    const scan = await scanPass(source, shift.token, payload);
-    if (moved(at)) return null;
+    // Digits have the answer of a scan already.
+    const scan = opened ?? (await scanPass(source, shift.token, payload));
+    if (moved(at)) return undefined;
 
     if (scan.status === 'error') {
-      if (scan.kind === 'shiftEnded') onShiftGone();
+      if (scan.kind === 'shiftEnded') shiftGone(payload);
       else refuse(connectionProblem(scan.kind), retry);
-      return null;
+      return undefined;
     }
     if (scan.status !== 'ok') {
       refuse(scanProblem(scan));
-      return null;
+      return undefined;
     }
     if (scan.alreadyRecorded) {
       // Recording a code that is already recorded writes nothing and returns the first result.
-      const refused = await record(payload, 1);
-      if (!refused) return null;
-      if (refused.status === 'error') refuse(connectionProblem(refused.kind), retry);
-      else if (refused.status === 'too_many_drinks') refuse(connectionProblem('other'), retry);
-      else refuse(scanProblem(refused, source.now()));
-      return null;
+      const who = { ...scan, payload };
+      const mine = triedFor(who)?.payload === payload;
+      const first = await recordVisit(source, shift.token, payload, 1);
+      if (first.status === 'recorded') added(at, who, first, mine ? shift.displayName : null);
+      else if (moved(at)) return undefined;
+      else if (first.status === 'error') {
+        if (first.kind === 'shiftEnded') shiftGone(payload);
+        else refuse(recordedProblem(first.kind), first.kind === 'network' ? retry : undefined);
+      } else if (first.status === 'code_used' || first.status === 'undone') {
+        refuse(scanProblem(first));
+      } else refuse(recordedProblem(first.status));
+      return undefined;
     }
     if (scan.isStaffHere) {
-      refuse(scanProblem({ status: 'staff_here' }));
-      return null;
+      refuse(scanProblem({ status: 'staff_here' }, opened ? 'redeem' : 'scan'));
+      return undefined;
     }
     haptics.success();
-    return scan;
-  }
-
-  /**
-   * What the scan means at the events on now at the café (17.2 to 17.4), or null for an ordinary
-   * scan. A full card with no check-in goes to the ordinary result, where the reward can be used.
-   * The server says it with the scan; the simulated world is asked.
-   */
-  async function eventsFor(scan: ScanOk): Promise<ScanEvent[] | null> {
-    let { events } = scan;
-    if (!events && scan.customerId && cafeId) {
-      const event = await communitiesData()
-        .eventScan(cafeId, scan.customerId)
-        .catch(() => null);
-      events = event && [event];
-    }
-    if (!events?.length || (!events[0].checksIn && scan.card.rewards.length > 0)) return null;
-    return events;
+    const card = named(scan.card);
+    const before = triedFor({ ...scan, payload });
+    const earlier = before ? settle(before, { ...scan, payload }, source.now()) : null;
+    if (before && earlier && !earlier.yet) setTried(before, { ...before, told: true });
+    return { scan: { ...scan, card }, earlier };
   }
 
   async function onScanned(payload: string) {
-    const scan = await look(payload);
-    if (!scan) return;
-    const at = turn.current;
-    const events = await eventsFor(scan);
-    if (moved(at)) return;
-    setView(events ? { name: 'event', payload, scan, events } : { name: 'result', payload, scan });
+    const found = await look(payload);
+    if (found) setView({ name: 'result', payload, ...found });
   }
 
+  /** Digits that were typed: whose reward they open, or what to say under them. */
+  async function openDigits(
+    digits: string,
+  ): Promise<{ line: DigitsSaid } | Extract<View, { name: 'result' }> | undefined> {
+    onActivity();
+    const at = turn.current;
+    const result = await scanDigits(source, shift.token, digits);
+    if (moved(at)) return undefined;
+    if (result.status === 'ok') {
+      const { payload, ...scan } = result;
+      typed.current = payload;
+      const found = await look(payload, scan);
+      return found && { name: 'result', payload, ...found };
+    }
+    if (result.status === 'error' && result.kind === 'shiftEnded') {
+      shiftGone();
+      return undefined;
+    }
+    if (result.status !== 'error' && result.status !== 'wait' && result.status !== 'wrong_digits') {
+      refuse(scanProblem(result, 'redeem'));
+      return undefined;
+    }
+    haptics.warning();
+    return {
+      line:
+        result.status === 'wrong_digits'
+          ? digitsWrong(stillOpen(tried.current, source.now()))
+          : result.status === 'wait'
+            ? { tone: 'caution', text: '', waits: result.seconds }
+            : result.kind === 'network'
+              ? digitsCopy.network
+              : digitsCopy.other,
+    };
+  }
+
+  /** Records the visit. Returns only what the barista still has to do on the same screen. */
   async function add(
+    scan: ScanOk,
     payload: string,
     drinks: number,
-    checkIn?: ScanEvent,
-    eventId?: string,
   ): Promise<AddOutcome | undefined> {
-    const refused = await record(payload, drinks, checkIn, eventId);
-    if (!refused) return undefined;
-    if (refused.status === 'error' || refused.status === 'too_many_drinks') {
-      haptics.warning();
-      return refused.status === 'error'
-        ? { message: addFailed(refused.kind) }
-        : { message: tooManyDrinks(refused.maxDrinks), maxDrinks: refused.maxDrinks };
+    const at = turn.current;
+    const who = { ...scan, payload };
+    const now = triedFor(who);
+    const first = now?.what === 'add' && now.payload === payload ? now : null;
+    const result = await recordVisit(source, shift.token, payload, drinks);
+    if (result.status === 'recorded') {
+      // A second try whose first had gone through is an ordinary add, unless the number changed.
+      const note =
+        first && result.repeat && result.punchesAdded !== drinks
+          ? firstTryCounted(result.punchesAdded, drinks)
+          : undefined;
+      added(at, who, { ...result, repeat: result.repeat && !first }, shift.displayName, note);
+      return undefined;
     }
-    refuse(scanProblem(refused, source.now()));
+    if (result.status === 'error') {
+      if (mayHaveHappened(result) && !first) {
+        setTried(who, { ...whose(scan), payload, at: source.now(), what: 'add', drinks });
+      }
+      if (moved(at)) return undefined;
+      if (result.kind === 'shiftEnded') {
+        shiftGone(payload);
+        return undefined;
+      }
+      haptics.warning();
+      return { message: addFailed(result.kind) };
+    }
+    const unsure = first !== null && result.status === 'invalid_pass';
+    // Any other answer settles the first try: it added nothing.
+    if (first && !unsure) setTried(who, null);
+    if (moved(at)) return undefined;
+    if (result.status === 'too_many_drinks') {
+      haptics.warning();
+      return { message: tooManyDrinks(result.maxDrinks), maxDrinks: result.maxDrinks };
+    }
+    if (first && result.status === 'invalid_pass') refuse(unsureProblem(first, result.reason));
+    else refuseLater(result, 'add', payload);
     return undefined;
   }
 
   async function redeem(
+    scan: ScanOk,
     payload: string,
     reward: CardReward,
-    retry: boolean,
   ): Promise<RedeemOutcome | undefined> {
     const at = turn.current;
+    const who = { ...scan, payload };
+    const now = triedFor(who);
+    const first =
+      now?.what === 'redeem' && now.payload === payload && now.reward.id === reward.id ? now : null;
     const result = await redeemReward(source, shift.token, payload, reward.id);
+    if (result.status === 'error' && mayHaveHappened(result) && !first) {
+      setTried(who, { ...whose(scan), payload, at: source.now(), what: 'redeem', reward });
+    }
+    const unsure = first !== null && result.status === 'invalid_pass';
+    if (first && result.status !== 'error' && !unsure) setTried(who, null);
     if (moved(at)) return undefined;
     if (result.status === 'redeemed') {
       haptics.success();
-      return { redeemed: result.card };
+      return { redeemed: named(result.card) };
     }
-    if (result.status === 'already_redeemed' && retry && result.cafeName === cafeName) {
+    if (result.status === 'already_redeemed' && first && result.cafeName === cafeName) {
       // The first try went through and only its answer was lost.
       haptics.success();
       return { redeemed: null };
     }
     if (result.status === 'invalid_pass') {
-      refuse(scanProblem(result));
+      if (first) refuse(unsureProblem(first, result.reason));
+      else refuseLater(result, 'redeem', payload);
       return undefined;
     }
     if (result.status === 'error' && result.kind === 'shiftEnded') {
-      onShiftGone();
+      shiftGone(payload);
       return undefined;
     }
     haptics.warning();
@@ -389,15 +529,18 @@ export function ShiftFlow({
     requestId: string,
   ): Promise<AddCustomerOutcome | undefined> {
     const at = turn.current;
-    const result = await addCustomer(source, {
-      shift_token: shift.token,
-      phone,
-      drinks,
-      request_id: requestId,
-    });
+    // A visit like any other: kept even if the barista has moved on, and it can be undone.
+    const keep = ({ visit }: Added) =>
+      onLastVisit(lastVisitFrom(visit, shift.displayName, lastVisit, source.now()));
+    const result = await addCustomer(
+      source,
+      { shift_token: shift.token, phone, drinks, request_id: requestId },
+      (late) => {
+        if (late.status === 'added') keep(late);
+      },
+    );
     if (result.status === 'added') {
-      // A visit like any other: kept even if the barista has moved on, and it can be undone.
-      onLastVisit(lastVisitFrom(result.visit, shift.displayName, lastVisit, source.now()));
+      keep(result);
       if (!moved(at)) {
         haptics.success();
         setView({ name: 'customer', result });
@@ -406,7 +549,7 @@ export function ShiftFlow({
     }
     if (moved(at)) return undefined;
     if (result.status === 'error' && result.kind === 'shiftEnded') {
-      onShiftGone();
+      onShiftGone('endedFirst');
       return undefined;
     }
     haptics.warning();
@@ -426,38 +569,48 @@ export function ShiftFlow({
   }
 
   async function undo(visit: LastVisit): Promise<UndoOutcome | undefined> {
+    const { visitId, customerName } = visit;
     const at = turn.current;
-    const result = await undoVisit(source, shift.token, visit.visitId);
-    // Undone, or never to be undone: either way this phone stops offering it.
-    if (result.status !== 'error') {
-      onLastVisit((current) => (current?.visitId === visit.visitId ? null : current));
+    const again = undoTried.current === visitId;
+    const result = await undoVisit(source, shift.token, visitId);
+    if (result.status === 'error') {
+      if (mayHaveHappened(result)) undoTried.current = visitId;
+    } else {
+      // Undone, or never to be undone: either way this phone stops offering it.
+      onLastVisit((current) => (current?.visitId === visitId ? null : current));
     }
     if (moved(at)) return undefined;
     if (result.status === 'undone') {
+      const { card, shared } = result;
       toScanner({
-        text: undoneNotice(visit.customerName, result.card.punches, result.card.slots, visit),
+        text: undoneNotice(customerName, card.punches, card.slots, shared),
         tone: 'pink',
       });
       return undefined;
     }
+    if (result.status === 'already_undone' && again) {
+      // The first try went through and only its answer was lost.
+      const slots = visit.slotsBefore ?? visit.slots;
+      toScanner({ text: undoneNotice(customerName, punchesBefore(visit), slots), tone: 'pink' });
+      return undefined;
+    }
     if (result.status === 'error' && result.kind === 'shiftEnded') {
-      onShiftGone();
+      onShiftGone('endedFirst');
       return undefined;
     }
     haptics.warning();
-    if (result.status === 'error') {
-      return {
-        message: result.kind === 'network' ? counterCopy.network : counterCopy.other,
-        final: false,
-      };
-    }
-    return { message: undoRefusalCopy[result.status], final: true };
+    return result.status === 'error'
+      ? { message: undoFailed(result.kind), final: false, unsure: mayHaveHappened(result) }
+      : { message: undoRefusalCopy[result.status], final: true };
   }
 
   /** A board of the preview page goes the way a barista would: the same calls, no faked answer. */
   async function play({
     scan,
     then,
+    again,
+    leave: leaves,
+    next,
     drinks = 1,
     last,
     show,
@@ -465,6 +618,7 @@ export function ShiftFlow({
     send,
     request,
     declining,
+    digits,
   }: StaffPreview) {
     if (last) onLastVisit(last);
     if (request) {
@@ -474,20 +628,26 @@ export function ShiftFlow({
       if (refused) setView({ name: 'added', visit: last, undo: refused });
     } else if (phone && send) {
       await sendInvite(phone, drinks, send);
-    } else if (scan) {
-      const customer = await look(scan);
-      if (!customer) return;
-      const [reward] = customer.card.rewards;
-      const events = then ? null : await eventsFor(customer);
-      if (events) {
-        setView({ name: 'event', payload: scan, scan: customer, events });
-      } else if (then === 'add') {
-        await add(scan, drinks);
-      } else {
-        const redeemed =
-          then === 'redeem' && reward ? await redeem(scan, reward, false) : undefined;
-        setView({ name: 'result', payload: scan, scan: customer, redeemed });
+    } else if (digits && then) {
+      const found = await openDigits(digits);
+      if (found && 'scan' in found) {
+        await redeem(found.scan, found.payload, found.scan.card.rewards[0]!);
       }
+    } else if (scan) {
+      const found = await look(scan);
+      if (!found) return;
+      const [reward] = found.scan.card.rewards;
+      const tap = (count: number) =>
+        then === 'add'
+          ? add(found.scan, scan, count)
+          : then === 'redeem' && reward
+            ? redeem(found.scan, scan, reward)
+            : undefined;
+      let said = await tap(drinks);
+      if (said && again) said = await tap(again);
+      if (said && next) await onScanned(next);
+      else if (said && leaves) leave(scan);
+      else if (said || !then) setView({ name: 'result', payload: scan, ...found, said });
     }
   }
   const playing = useRef(play);
@@ -512,6 +672,23 @@ export function ShiftFlow({
           onClose={() => toScanner()}
         />
       );
+    case 'digits':
+      return (
+        <RewardDigits
+          cafeName={cafeName}
+          now={source.now}
+          onActivity={onActivity}
+          tryDigits={view.typed}
+          onTyped={async (digits) => {
+            const found = await openDigits(digits);
+            if (!found) return undefined;
+            if ('line' in found) return found.line;
+            setView(found);
+            return undefined;
+          }}
+          onBack={() => toScanner()}
+        />
+      );
     case 'checking':
       return <Checking cafeName={cafeName} onActivity={onActivity} onClose={() => toScanner()} />;
     case 'result':
@@ -519,27 +696,13 @@ export function ShiftFlow({
         <ScanResult
           {...screen}
           scan={view.scan}
+          earlier={view.earlier}
           startDrinks={opening.scan === view.payload ? opening.drinks : undefined}
-          startRedeem={view.redeemed}
-          onAdd={(drinks) => add(view.payload, drinks)}
-          onRedeem={(reward, retry) => redeem(view.payload, reward, retry)}
+          startSaid={view.said}
+          onAdd={(drinks) => add(view.scan, view.payload, drinks)}
+          onRedeem={(reward) => redeem(view.scan, view.payload, reward)}
           onAddDrinks={() => void onScanned(view.payload)}
-          onDone={() => toScanner()}
-        />
-      );
-    case 'event':
-      return (
-        <EventScan
-          {...screen}
-          scan={view.scan}
-          events={view.events}
-          startDrinks={opening.scan === view.payload ? opening.drinks : undefined}
-          onAdd={(drinks, event) =>
-            event.checksIn
-              ? add(view.payload, drinks, event, view.scan.events ? event.eventId : undefined)
-              : add(view.payload, drinks)
-          }
-          onDone={() => toScanner()}
+          onDone={() => leave(view.payload)}
         />
       );
     case 'request':
@@ -560,6 +723,7 @@ export function ShiftFlow({
           problem={view.problem}
           onRetry={view.retry}
           onScanAgain={() => toScanner()}
+          onTypeAgain={view.typed ? () => setView({ name: 'digits' }) : undefined}
         />
       );
     case 'added':
@@ -568,6 +732,7 @@ export function ShiftFlow({
           {...screen}
           visit={view.visit}
           repeat={view.repeat}
+          note={view.note}
           startConfirm={view.confirm}
           startOutcome={view.undo}
           onUndo={() => undo(view.visit)}
@@ -593,9 +758,12 @@ export function ShiftFlow({
           lastVisit={lastVisit}
           notice={view.notice}
           cameraOff={opening.cameraOff}
+          torch={torch}
+          onTorch={setTorch}
           onScanned={onScanned}
           onAddCustomer={() => setView({ name: 'addCustomer' })}
           onEndShift={onEndShift}
+          onTypeDigits={() => setView({ name: 'digits' })}
           onOpenUndo={() => {
             if (lastVisit) setView({ name: 'added', visit: lastVisit });
           }}

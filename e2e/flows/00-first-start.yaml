@@ -1,0 +1,19 @@
+# The app's very first start after an install: it opens, reaches the map with a café at the front, and a tap
+# on that café raises its sheet. run.mjs runs it first on its machine, in place of its own first opening
+# (openOnce), and fails it when the app closed or left the screen. No clearState: the app was just
+# installed. Android only: an iPhone simulator does not start the app here for the first time.
+appId: app.thecommotion.staging
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp
+      - extendedWaitUntil:
+          visible: {id: map-card}
+          timeout: 90000
+      - assertVisible: {id: explore}
+      - tapOn: {id: map-card-cafe}
+      - extendedWaitUntil:
+          visible: {id: cafe-sheet-name}
+          timeout: 30000

@@ -4,6 +4,9 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
+-- The leaderboard's notices as they are once it shows; 190_quiet_xp.test.sql has them hidden.
+create or replace function private.leaderboard_shown() returns boolean language sql stable set search_path = '' as 'select true';
+
 create function pg_temp.id(kind text, n integer) returns uuid language sql immutable as $$
   select (kind || '330000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
 $$;
@@ -75,8 +78,8 @@ insert into private.device_secrets (device_id, totp_secret)
 select pg_temp.id('d1', n), extensions.gen_random_bytes(20) from generate_series(1, 6) n;
 insert into public.brands (id, name, card_slots, reward_text) values
   (pg_temp.id('b1', 1), 'Notice Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.id('c1', n), pg_temp.id('b1', 1), 'Notice Café ' || n,
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.id('c1', n), pg_temp.id('b1', 1), 'Notice Café ' || n,
        extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Notice Area ' || n, 'Lahore',
        (case n when 3 then 'paused' else 'live' end)::public.cafe_status
   from generate_series(1, 3) n;
@@ -111,25 +114,25 @@ select pg_temp.keep('v1', pg_temp.rec(1, 2, -1));
 select is((select x.target from public.notifications x where x.user_id = pg_temp.uid(1)),
   jsonb_build_object('screen', 'card', 'cafeId', pg_temp.id('c1', 1)), 'the target has the ids of the screen');
 select pg_temp.rec(1, 2, -1);
-select is(pg_temp.news(1), 'punches | 2 punches added at Notice Café 1 | 4 more for your reward. | card',
+select is(pg_temp.news(1), 'punches | 2 punches at Notice Café 1 | 4 more for your reward. | card',
   'a scan is told, and its repeat is not');
 select pg_temp.keep('v2', pg_temp.rec(1, 5, 0));
-select is(pg_temp.news(1), 'punches | 5 punches added at Notice Café 1 | Your card is full. A free drink is ready. | reward'
-    || E'\nreward_ready | Reward ready at Notice Café 1 | 1 free drink. Redeem at the counter. | reward',
+select is(pg_temp.news(1), 'punches | 5 punches at Notice Café 1 | Your card is full. A free drink is ready. | card'
+    || E'\nreward_ready | Your reward is ready at Notice Café 1 | 1 free drink. Get it at the counter. | reward',
   'a full card and its reward');
 select public.staff_redeem_reward('tok-33', pg_temp.pass(1, 1),
   (select r.id from public.rewards r where r.user_id = pg_temp.uid(1)));
-select is(pg_temp.news(1), 'reward_used | Reward used at Notice Café 1 | 1 free drink. Your card is at 1 of 6. | card',
+select is(pg_temp.news(1), 'reward_used | You used your reward at Notice Café 1 | 1 free drink. Your card is at 1 of 6. | card',
   'a reward used at the counter');
 
 select pg_temp.keep('v3', pg_temp.rec(2, 1, -1));
-select is(pg_temp.news(2), 'punches | 1 punch added at Notice Café 1 | 5 more for your reward. | card', 'one punch');
+select is(pg_temp.news(2), 'punches | 1 punch at Notice Café 1 | 5 more for your reward. | card', 'one punch');
 select public.staff_undo_visit('tok-33', pg_temp.kept('v3')::uuid);
-select is(pg_temp.news(2), 'visit_undone | Visit undone at Notice Café 1 | 1 punch and the XP from that visit were taken off. | card', 'its undo');
+select is(pg_temp.news(2), 'visit_undone | A visit was undone at Notice Café 1 | 1 punch and the XP from that visit were taken off. | card', 'its undo');
 select pg_temp.keep('v4', pg_temp.rec(3, 0, -1, 1));
 select is(pg_temp.news(3), 'nothing', 'checked in at an event with no drink: no punches to tell');
 select public.staff_undo_visit('tok-33', pg_temp.kept('v4')::uuid);
-select is(pg_temp.news(3), 'visit_undone | Visit undone at Notice Café 1 | The XP from that visit was taken off. | leaderboard', 'and its undo');
+select is(pg_temp.news(3), 'visit_undone | A visit was undone at Notice Café 1 | The XP from that visit was taken off. | leaderboard', 'and its undo');
 
 insert into public.challenges (id, season_id, kind, params, title, short_title, xp, starts_at, ends_at)
 select pg_temp.id('ca', 1), s.id, 'new_cafes', '{"goal": 1}', 'Visit one new café', 'One new café', 80, s.starts_at, s.ends_at
@@ -184,7 +187,7 @@ select is(pg_temp.news(5), 'nothing', 'the members hear nothing yet');
 select pg_temp.act(20, format('select public.owner_answer_event(%L, true)', r -> 'event_ids' ->> 0)) from asked;
 select is(pg_temp.news(5), (select 'community | Notice Readers has a new event | October read, ' || private.when_text(at) || ', in Notice Area 1. | event' from asked),
   'the café said yes: a member hears of it, once, with the neighbourhood and not the café');
-select is(pg_temp.news(21), 'community | Notice Café 1 accepted October read | It is on your community''s page now. | organiser',
+select is(pg_temp.news(21), 'organiser | Notice Café 1 accepted October read | It is on your community''s page now. | organiser',
   'the organiser, a member too, hears only the answer');
 select isnt(pg_temp.news(22), 'nothing', 'the co-host as well');
 select is(pg_temp.news(20) || pg_temp.news(23), 'nothingnothing', 'the café does not tell itself');
@@ -193,7 +196,7 @@ create temp table refused as
 select pg_temp.act(21, format('select public.propose_event(%L, %L, ''Late one'', %L, %L, 10)',
   pg_temp.id('a1', 1), pg_temp.id('c1', 1), now() + interval '9 days', now() + interval '9 days 2 hours'))::jsonb as r;
 select pg_temp.act(20, format('select public.owner_answer_event(%L, false, %L)', r -> 'event_ids' ->> 0, 'We are closed that evening.')) from refused;
-select is(pg_temp.news(21), 'community | Notice Café 1 declined Late one | We are closed that evening. | organiser', 'declined, with the café''s reason');
+select is(pg_temp.news(21), 'organiser | Notice Café 1 declined Late one | We are closed that evening. | organiser', 'declined, with the café''s reason');
 select is(pg_temp.news(5), 'nothing', 'the members hear nothing of it');
 select pg_temp.news(n) from unnest(array[6, 20, 22, 23]) n;
 
@@ -229,7 +232,7 @@ select is(pg_temp.news(20), (select 'owner | An event request is waiting | Notic
 select is(pg_temp.news(6), 'nothing', 'and no news before the café says yes');
 select pg_temp.act(20, 'select public.owner_answer_event(' || pg_temp.event(2) || ', true)');
 select is(pg_temp.news(6), (select 'event | Small table has moved | It is now ' || private.when_text(at) || ' at Notice Café 1. You keep your place. | event' from moved), 'then everyone going hears it');
-select is(pg_temp.news(21), (select 'community | Notice Café 1 accepted Small table | The new time is ' || private.when_text(at) || '. | organiser' from moved), 'the organiser hears the answer');
+select is(pg_temp.news(21), (select 'organiser | Notice Café 1 accepted Small table | The new time is ' || private.when_text(at) || '. | organiser' from moved), 'the organiser hears the answer');
 select is(pg_temp.news(5), 'nothing', 'someone who cancelled hears nothing');
 select pg_temp.act(21, 'select public.cancel_event(' || pg_temp.event(2) || ', ''The host is ill.'')');
 select is(pg_temp.news(6), 'event | Small table is cancelled | The host is ill. | event', 'cancelled, with the reason');
@@ -275,14 +278,14 @@ select ok(not has_table_privilege('anon', 'public.notifications', 'select'), 'no
 
 -- Settings ----------------------------------------------------------------------------------------
 select is(pg_temp.act(7, 'select public.my_settings()')::jsonb -> 'switches',
-  '{"punches": true, "rewards": true, "challenges": true, "events": true, "season": false}'::jsonb, 'the switches as they start');
+  '{"punches": true, "rewards": true, "challenges": true, "events": true, "season": false, "hangouts": true, "friend_hangouts": true}'::jsonb, 'the switches as they start');
 select ok((s -> 'area') = 'null' and s -> 'areas' ? 'Notice Area 2' and not s -> 'areas' ? 'Notice Area 3', 'no home area yet, and the areas with a live café')
   from (select pg_temp.act(7, 'select public.my_settings()')::jsonb as s) t;
 select pg_temp.act(7, $$select public.set_notice_switch('punches', false)$$);
 select pg_temp.act(7, $$select public.set_notice_switch('season', true)$$);
 select pg_temp.act(7, $$select public.set_home_area('Notice Area 2')$$);
 select is(pg_temp.act(7, 'select public.my_settings()')::jsonb - 'areas',
-  '{"area": "Notice Area 2", "switches": {"punches": false, "rewards": true, "challenges": true, "events": true, "season": true}}'::jsonb, 'each is kept');
+  '{"area": "Notice Area 2", "switches": {"punches": false, "rewards": true, "challenges": true, "events": true, "season": true, "hangouts": true, "friend_hangouts": true}}'::jsonb, 'each is kept');
 select is(pg_temp.act(8, 'select public.my_settings()')::jsonb -> 'area', 'null'::jsonb, 'for that person only');
 select is(pg_temp.act(7, $$select public.set_notice_switch('chat', true)$$), '22023', 'no such switch');
 select is(pg_temp.act(7, $$select public.set_notice_switch('punches', null)$$), '22023', 'on or off');
@@ -292,7 +295,7 @@ select is(pg_temp.act(0, 'select public.my_settings()'), '42501', 'signed out: n
 -- Asking (18.3) -------------------------------------------------------------------------------------
 create function pg_temp.due(n integer) returns text language sql as $$ select pg_temp.act(n, 'select public.notice_ask_due()') $$;
 select is(pg_temp.due(25), 'false', 'nothing has happened yet: not on the first launch');
-select is(pg_temp.due(10), 'true', 'going to an event');
+select is(pg_temp.due(10), 'true', 'going to a first event');
 select pg_temp.rec(6, 1, -1);
 select is(pg_temp.due(6), 'true', 'a first punch');
 select pg_temp.act(6, 'select public.mark_notice_asked()');

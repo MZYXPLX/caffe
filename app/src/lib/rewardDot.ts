@@ -1,5 +1,5 @@
-// Whether a reward is ready, as Home or the wallet last read it, for the dot on the ticket in the
-// other tabs' top bars (3.13).
+// Whether a reward is ready, as Explore, Home or the wallet last read it, for the dot on the ticket in
+// the top bars (3.13).
 import { useSyncExternalStore } from 'react';
 
 let ready = false;

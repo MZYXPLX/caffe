@@ -2,21 +2,19 @@ import { ChevronLeft } from 'lucide-react-native';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { cafePage as size, screenGutter, space } from '../../theme';
+import { cafePage as size, punchCup, screenGutter, space } from '../../theme';
 import { heroAt, styles as hero } from '../cafe/CafeHero';
-import { styles as page } from '../cafe/CafePageView';
+import { PHOTO, styles as page } from '../cafe/CafePageView';
 import { styles as sheet } from '../cafe/CafeSheet';
 import { styles as parts } from '../cafe/parts';
 import { styles as review } from '../cafe/ReviewBlock';
 import { styles as reviews } from '../cafe/ReviewsView';
-import { FilterChip, Heading, Icon, Text } from '../ui';
-import { styles as inner } from '../ui/Card';
+import { FilterChip, Heading, Icon, Text, useLargeText } from '../ui';
 import {
   Block,
   BuildingAt,
   ButtonPlace,
   ChipPlace,
-  CupRow,
   IconPlace,
   Line,
   Outline,
@@ -30,6 +28,55 @@ const Detail = ({ width }: { width: `${number}%` }) => (
     <Line variant="small" width={width} style={parts.words} />
   </View>
 );
+
+/** The rating as one line, and on the page how many people came. With large text it takes two. */
+const RatingPlace = ({ visits = false }: { visits?: boolean }) => {
+  const large = useLargeText();
+  return (
+    <View style={visits ? parts.rating : parts.ratingNew}>
+      {large ? (
+        <View style={parts.ratingRow}>
+          <Line variant="rating" width="100%" />
+          <Line variant={visits ? 'small' : 'body'} width="60%" />
+        </View>
+      ) : (
+        <View style={parts.ratingRow}>
+          <IconPlace size="inline" />
+          <Line width="66%" />
+        </View>
+      )}
+      {visits ? <Line variant="small" width="48%" /> : null}
+    </View>
+  );
+};
+
+/** Six cups of a punch card. */
+const CupsPlace = ({ tile }: { tile: number }) => (
+  <View style={{ flexDirection: 'row', gap: tile >= 48 ? space[2] : punchCup.smallTileGap }}>
+    {[0, 1, 2, 3, 4, 5].map((i) => (
+      <View key={i} style={{ flex: 1 }}>
+        <Block width="100%" height={tile} />
+      </View>
+    ))}
+  </View>
+);
+
+/** The two buttons, side by side; one under the other with large text, where the sheet has one. */
+const ButtonsPlace = ({ one = false }: { one?: boolean }) => {
+  const large = useLargeText();
+  return (
+    <View style={[parts.buttonRow, large ? parts.stacked : null]}>
+      <View style={large ? null : parts.half}>
+        <ButtonPlace words={84} />
+      </View>
+      {one && large ? null : (
+        <View style={large ? null : parts.half}>
+          <ButtonPlace kind="secondary" words={98} />
+        </View>
+      )}
+    </View>
+  );
+};
 
 /** One review, as the café page and the list of them draw it. */
 const Review = ({ bordered = false, action = false }: { bordered?: boolean; action?: boolean }) => (
@@ -72,8 +119,11 @@ export function CafePageOutline({ onBack }: { onBack: () => void }) {
           <View style={[page.about, pad]}>
             <View style={page.nameRow}>
               <Line variant="cafeName" width={196} />
-              <ChipPlace />
+              <View style={parts.chip}>
+                <ChipPlace />
+              </View>
             </View>
+            <RatingPlace visits />
             <Line lines={2} large={4} />
             <View style={page.lines}>
               <Detail width="76%" />
@@ -85,25 +135,27 @@ export function CafePageOutline({ onBack }: { onBack: () => void }) {
             {[0, 1].map((i) => (
               <Block
                 key={i}
-                width={Math.min(size.photoWidth, width - gutter - space[10])}
-                height={size.photoHeight}
+                width={Math.min(PHOTO.width, width - gutter - space[10])}
+                height={PHOTO.height}
               />
             ))}
           </View>
-          <View style={[page.section, pad]}>
-            <Heading level="section">Opening hours</Heading>
-            <View style={page.week}>
-              {[0, 1, 2].map((i) => (
-                <View key={i} style={[page.weekRow, i < 2 ? page.divider : null]}>
-                  <Line variant="small" width={96} />
-                  <Line variant="small" width={92} />
-                </View>
-              ))}
+          <View style={pad}>
+            <View style={parts.cardPage}>
+              <View style={parts.cardRow}>
+                <Line variant="section" width={98} />
+                <Line variant="small" width={42} />
+              </View>
+              <CupsPlace tile={52} />
+              <View style={parts.cardRow}>
+                <Line width={168} />
+                <Line variant="small" width={96} />
+              </View>
             </View>
           </View>
         </Page>
         <View style={[page.action, pad]}>
-          <ButtonPlace words={130} />
+          <ButtonsPlace />
         </View>
       </Outline>
       <View style={[page.top, { top: insets.top }]}>
@@ -173,31 +225,41 @@ export function ReviewsOutline() {
   );
 }
 
+/** What the sheet shows: with large text the name, the rating, the card and one button (8.27). */
+const SheetInside = () => {
+  const large = useLargeText();
+  return (
+    <>
+      {/* Grows and gives way as the scroll view here does. */}
+      <View style={{ flexGrow: 1, flexShrink: 1, overflow: 'scroll' }}>
+        <View style={sheet.details}>
+          <View style={sheet.nameRow}>
+            <Line variant="cafeName" width={large ? '100%' : 180} />
+            {large ? null : (
+              <View style={parts.chip}>
+                <ChipPlace />
+              </View>
+            )}
+          </View>
+          <RatingPlace />
+          {large ? null : <Detail width="56%" />}
+          <View style={parts.cardSheet}>
+            <CupsPlace tile={44} />
+            <Line variant="small" width={large ? '70%' : 150} />
+          </View>
+        </View>
+      </View>
+      <ButtonsPlace one />
+    </>
+  );
+};
+
 /** The café sheet at its peek (8.1), for a map that opens with a café already chosen. */
-export const CafeSheetOutline = ({ height, most = height }: { height: number; most?: number }) => (
-  <Outline name="the café" over style={[sheet.sheet, { minHeight: height, maxHeight: most }]}>
+export const CafeSheetOutline = ({ most }: { most: number }) => (
+  <Outline name="the café" over style={[sheet.sheet, { maxHeight: most }]}>
     <View style={sheet.handleArea}>
       <View style={sheet.handle} />
     </View>
-    {/* Grows and gives way as the scroll view here does. */}
-    <View style={{ flexGrow: 1, flexShrink: 1, overflow: 'scroll' }}>
-      <View style={sheet.details}>
-        <View style={sheet.nameRow}>
-          <Line variant="cafeName" width={180} />
-          <ChipPlace />
-        </View>
-        <View style={sheet.lines}>
-          <Detail width="80%" />
-          <Detail width="56%" />
-        </View>
-        <View style={[inner.inner, sheet.card]}>
-          <Line variant="small" width={62} on="inner" />
-          <CupRow />
-        </View>
-      </View>
-    </View>
-    <View style={sheet.bottom}>
-      <ButtonPlace words={130} />
-    </View>
+    <SheetInside />
   </Outline>
 );

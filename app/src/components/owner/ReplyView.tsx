@@ -7,6 +7,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 
 import { REPLY_MAX_CHARS, type OwnerReview } from '../../data';
 import { colors, space } from '../../theme';
+import { cursor } from '../cursor';
 import { Button, Card, Text } from '../ui';
 import { OwnerBar, OwnerPage, ownerStyles, ReviewHead } from './parts';
 
@@ -95,6 +96,7 @@ export function ReplyView({
           </Text>
         </View>
         <TextInput
+          {...cursor}
           value={text}
           onChangeText={setText}
           maxLength={REPLY_MAX_CHARS}

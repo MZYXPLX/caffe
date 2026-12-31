@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 
 import { requireAdmin } from '@/lib/auth';
 import { dbErrorMessage } from '@/lib/dbErrors';
+import { parseFlagAnswer } from '@/lib/flags';
 import { parseTeamReason, PHOTO_LINK_SECONDS, type ChatReportCopy } from '@/lib/peopleReports';
 import { formValues, type FormState } from '@/lib/validation/form';
 
@@ -15,6 +16,33 @@ export async function dismissPeopleReports(reportIds: string[]): Promise<FormSta
   const { error } = await supabase.rpc('team_dismiss_people_reports', { p_report_ids: reportIds });
   revalidatePath(PAGE);
   return error ? { attempt: 1, message: dbErrorMessage(error) } : { attempt: 1 };
+}
+
+/** Dismisses the reports of a community or an event, or marks them as dealt with, with a note. */
+export async function answerCommunityReports(
+  reportIds: string[],
+  prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const fail = (patch: Partial<FormState>): FormState => ({
+    attempt: prev.attempt + 1,
+    values: formValues(form),
+    ...patch,
+  });
+
+  // The two answers and the note are those of a flag.
+  const parsed = parseFlagAnswer(form);
+  if (!parsed.ok) return fail({ errors: parsed.errors });
+  const { error } = await supabase.rpc('team_answer_community_reports', {
+    p_report_ids: reportIds,
+    p_answer: parsed.data.answer,
+    p_note: parsed.data.note,
+  });
+  if (error) return fail({ message: dbErrorMessage(error) });
+
+  revalidatePath(PAGE);
+  return { attempt: prev.attempt + 1 };
 }
 
 export async function liftSuspension(personId: string): Promise<FormState> {

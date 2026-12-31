@@ -3,6 +3,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import ManageCafeScreen from '../src/app/owner/[cafeId]';
+import OwnerCounterScreen from '../src/app/owner/[cafeId]/counter';
 import CafeLookScreen from '../src/app/owner/[cafeId]/look';
 import OwnerEventRequestScreen from '../src/app/owner/[cafeId]/request/[eventId]';
 import ProfileScreen from '../src/app/profile';
@@ -32,6 +33,9 @@ let refuse: string | null;
 let waiting: Record<string, unknown>[];
 let answered: unknown;
 let run: string[];
+/** Whether she has a PIN of her own, as the server says; a string is its refusal. */
+let myPin: boolean | string;
+let staffRows: unknown[];
 let calls: { name: string; args: Args }[];
 
 const ok = (data: unknown) => ({ data, error: null });
@@ -48,6 +52,8 @@ const cafeRow = () => ({
   lon: 74.35,
   ...look,
   hours: null,
+  has_card: true,
+  hours_confirmed: true,
   slots: 6,
   punches: null,
   reward_ready: false,
@@ -74,7 +80,7 @@ const lookNow = () => ({ cafe_id: CAFE, ...look, next_change_at: nextChange });
 function answer(name: string, args: Args) {
   const owns = owned.length > 0;
   switch (name) {
-    case 'explore_cafes':
+    case 'explore_map':
       return ok([cafeRow()]);
     case 'cafe_page':
       return ok({ cafe: cafeRow(), details: { address: 'MM Alam Road', reward_text: '' } });
@@ -125,6 +131,12 @@ function answer(name: string, args: Args) {
       return ok(owns ? run : null);
     case 'my_events':
       return ok([]);
+    case 'my_home':
+      return ok({ area: null, event: null, first_day: false });
+    case 'my_owner_pin_is_set':
+      return typeof myPin === 'string' ? fail(myPin) : ok(myPin);
+    case 'make_counter_code':
+      return ok({ code: 'K7P4-8QMX', expires_at: new Date(Date.now() + 600_000).toISOString() });
     case 'owner_set_event_perk':
       return refuse !== null ? fail(refuse) : ok(args.p_perk);
   }
@@ -134,6 +146,7 @@ function answer(name: string, args: Args) {
 const table = (name: string): unknown[] =>
   ({
     users: [{ display_name: 'Hina' }],
+    cafe_staff: staffRows,
     cafes: [
       {
         ...cafeRow(),
@@ -206,6 +219,8 @@ const mockRouter = {
   canGoBack: () => true,
 };
 let mockParams: Record<string, string> = {};
+// These screens stand alone here, with no page under them (ways-back.test.tsx has the real router).
+jest.mock('../src/lib/backName', () => ({ useBackName: (otherwise: string) => otherwise }));
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
@@ -231,6 +246,8 @@ beforeEach(() => {
   waiting = [];
   answered = null;
   run = [EVENT];
+  myPin = true;
+  staffRows = [];
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -250,7 +267,7 @@ const asCustomer = () => {
   owned = [];
 };
 
-describe('the way in, on Profile (7.4)', () => {
+describe('the way in, on Settings (7.4)', () => {
   it('has a row for each café the person owns', async () => {
     owned.push({ id: SECOND, name: 'Grove Model Town' });
     await show(ProfileScreen);
@@ -265,7 +282,7 @@ describe('the way in, on Profile (7.4)', () => {
   it('is not there for a customer, nor when the server cannot be reached', async () => {
     asCustomer();
     await show(ProfileScreen);
-    expect(asked()).toEqual(['my_settings', 'owner_cafes']);
+    expect(asked()).toEqual(['my_settings', 'owner_cafes', 'my_verification']);
     expect(screen.queryByText(/^Manage /)).toBeNull();
     owned = [{ id: CAFE, name: 'Grove Coffee' }];
     offline = true;
@@ -460,6 +477,17 @@ describe('event requests (14.1, 14.3)', () => {
     ).toBeOnTheScreen();
     expect(screen.queryByTestId('request-accept')).toBeNull();
     expect(mockRouter.back).not.toHaveBeenCalled();
+
+    // Sent again: refused once more it stays, and saved it goes back. The answer is not sent twice.
+    await tap('request-perk-again');
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    refuse = null;
+    await tap('request-perk-again');
+    expect(perks()).toEqual(
+      Array.from({ length: 3 }, () => ({ p_event_id: EVENT, p_perk: 'double_punch' })),
+    );
+    expect(asked().filter((name) => name === 'owner_answer_event')).toHaveLength(1);
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
   it('declines without touching the perk', async () => {
@@ -470,5 +498,38 @@ describe('event requests (14.1, 14.3)', () => {
       p_accept: false,
     });
     expect(perks()).toEqual([]);
+  });
+});
+
+describe('making a counter code (14.10)', () => {
+  beforeEach(() => {
+    staffRows = [{ cafes: { name: 'Grove Coffee' } }];
+  });
+
+  it('tells an owner with no PIN not to use it on this phone, before there is a code', async () => {
+    myPin = false;
+    await show(OwnerCounterScreen, { cafeId: CAFE });
+    expect(calls).toContainEqual({ name: 'my_owner_pin_is_set', args: { p_cafe_id: CAFE } });
+    expect(screen.queryByTestId('counter-code')).toBeNull();
+    expect(screen.getByText('You have no PIN yet')).toBeOnTheScreen();
+    expect(screen.getByText(/^Use the code on another phone, not on this one\./)).toBeOnTheScreen();
+    // It still works, and the box stays over it.
+    await tap('counter-make-code');
+    expect(screen.getByTestId('counter-code')).toHaveTextContent('K7P4-8QMX');
+    const page = JSON.stringify(screen.toJSON());
+    expect(page.indexOf('counter-my-pin-missing')).toBeGreaterThan(-1);
+    expect(page.indexOf('counter-my-pin-missing')).toBeLessThan(page.indexOf('counter-code-card'));
+  });
+
+  it.each<[string, boolean | string]>([
+    ['she has one', true],
+    ['the server does not know the question yet', 'PGRST202'],
+    ['there is no answer', ''],
+  ])('says nothing about a PIN when %s', async (_, said) => {
+    myPin = said;
+    await show(OwnerCounterScreen, { cafeId: CAFE });
+    await tap('counter-make-code');
+    expect(screen.getByTestId('counter-code')).toBeOnTheScreen();
+    expect(screen.queryByTestId('counter-my-pin-missing')).toBeNull();
   });
 });

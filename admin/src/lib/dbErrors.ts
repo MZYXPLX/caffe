@@ -9,6 +9,7 @@ const CONSTRAINT_COPY: Record<string, string> = {
   cafe_staff_cafe_user_key:
     'This person is already on the staff list at this café, perhaps as removed staff. Add them back from the removed list instead.',
   cafe_staff_owner_has_account: 'An owner needs their own Commotion account.',
+  cafes_card_needs_brand: 'A café with a punch card needs a brand.',
   communities_slug_key: 'Another community already uses this link name. Choose a different one.',
 };
 
@@ -25,6 +26,7 @@ const REFUSAL_COPY: Record<string, string> = {
     'They are now the only person running this community. Reload the page, then remove them again if you are sure.',
   removed: 'This photo or message was removed before. Reload the page.',
   already_suspended: 'This person is suspended already. Reload the page.',
+  report_answered: 'Somebody on the team answered this in the meantime. Reload the page.',
   answered: 'Somebody answered this request in the meantime. Go back to the list.',
   no_video:
     'The video or the picture is missing, so there is nothing to approve. Decline it, so that they can send another.',
@@ -36,6 +38,9 @@ const REFUSAL_COPY: Record<string, string> = {
   over: 'This hangout is over, so there is nothing to end. Dismiss the report, or answer it another way.',
   on_team: 'This person is on the Commotion team. Take them off the team first.',
   last_on_team: 'This is the only person on the team. Add somebody else first.',
+  cafe: 'This café is not there any more. Reload the page.',
+  no_card: 'This café has no punch card, so it has no staff and no counter phone.',
+  has_card: 'Somebody gave one of these cafés a punch card in the meantime. Go back to the list.',
 };
 
 function constraintOf(error: NonNullable<DbErrorLike>): string | undefined {

@@ -1,5 +1,5 @@
 // Type a code from the Commotion team: the other way in for a one-time link that did not open the
-// app. Opened from Profile.
+// app. Opened from Settings.
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
@@ -19,7 +19,7 @@ export default function TypeLinkCodeScreen() {
   return (
     <FormScreen
       testID="link-code"
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/explore' as Href))}
       footer={
         <Button label="See what it does" onPress={open} disabled={!whole} testID="link-code-open" />
       }

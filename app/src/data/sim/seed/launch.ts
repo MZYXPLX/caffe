@@ -107,6 +107,7 @@ export function launchWorld(
     owner: { ...seedOwner(start), justAdded: ids },
     // Nobody has added anything to their page yet.
     pages: EMPTY_PAGES,
+    hangouts: { ...full.hangouts, hangouts: [], regulars: [] },
   };
 }
 
@@ -123,7 +124,7 @@ function oneCommunity(
       .filter((c) => c.id === MARGIN_NOTES)
       .map((c) => ({
         ...c,
-        photos: 0,
+        photos: [],
         cafeIds: c.cafeIds.filter((id) => cafeIds.includes(id)),
         others: { members: 0, followers: 0 },
         pastEventsBefore: 0,
@@ -141,7 +142,6 @@ function oneCommunity(
     ],
     people: {},
     nameAnswer: {},
-    nameShown: {},
     events: [],
     rsvps: [],
     attendance: [],

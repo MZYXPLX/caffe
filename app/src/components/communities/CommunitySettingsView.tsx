@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CommunitySettings } from '../../data';
+import { AND_REWARDS } from '../../lib/xpWords';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { BlockTop } from '../map/BlockTop';
@@ -26,8 +27,7 @@ export function CommunitySettingsView({
   onAskLeave,
   onStay,
   busy = false,
-  whole = true,
-  pushes = whole,
+  pushes = true,
   error = null,
   ...act
 }: {
@@ -37,9 +37,7 @@ export function CommunitySettingsView({
   onAskLeave: () => void;
   onStay: () => void;
   busy?: boolean;
-  /** False: the name is one answer for every community. */
-  whole?: boolean;
-  /** False leaves out the alerts. */
+  /** False: what it may tell them shows in their notifications and nowhere else yet. */
   pushes?: boolean;
   /** Why the last change was refused. */
   error?: string | null;
@@ -71,24 +69,19 @@ export function CommunitySettingsView({
         </View>
         <View style={[styles.body, { paddingHorizontal: gutter }]}>
           <View style={styles.head}>
-            <CommunityMark name={community.name} size="card" />
+            <CommunityMark id={community.id} name={community.name} size="card" />
             <View style={styles.flex}>
               <Heading accessibilityRole="header">Your settings</Heading>
-              {whole ? (
-                <Text variant="small" color="textMuted">
-                  {`Only for ${community.name}`}
-                </Text>
-              ) : null}
             </View>
           </View>
 
-          {pushes ? (
+          {me.kind === 'none' ? null : (
             <View style={styles.group}>
-              <Heading level="section">Alerts</Heading>
+              <Heading level="section">{pushes ? 'Alerts' : 'Notifications'}</Heading>
               <View style={styles.card}>
                 <ToggleRow
                   label="New events"
-                  help="When a café confirms one"
+                  help="When one is posted"
                   value={me.alerts.events}
                   onValueChange={(events) => act.onAlerts({ events })}
                   divider
@@ -102,8 +95,11 @@ export function CommunitySettingsView({
                   testID="alerts-announcements"
                 />
               </View>
+              <Text variant="small" color="textMuted">
+                {`Only for ${community.name}.`}
+              </Text>
             </View>
-          ) : null}
+          )}
 
           <View style={styles.group}>
             <Heading level="section">Your name</Heading>
@@ -117,9 +113,8 @@ export function CommunitySettingsView({
               />
             </View>
             <Text variant="small" color="textMuted">
-              {whole
-                ? 'Off: you still count as going, and nobody sees that it is you. The organisers see your name only when an event needs their approval.'
-                : 'Off: you still count as going, and nobody sees that it is you. This is one answer for every community.'}
+              Off: you still count as going, and nobody sees that it is you. The organisers see your
+              name only when an event needs their approval. This is one answer for every community.
             </Text>
           </View>
         </View>
@@ -154,7 +149,7 @@ export function CommunitySettingsView({
         testID="leave-sheet"
       >
         <Body small>
-          {`${pushes ? 'Alerts stop and you' : 'You'} no longer count as a member. You keep your punches, rewards and XP. You can join again at any time.`}
+          {`${pushes ? 'Alerts stop and you' : 'You'} no longer count as a member. You keep your punches${AND_REWARDS}. You can join again at any time.`}
         </Body>
         {still ? (
           <View style={styles.still} testID="still-going">

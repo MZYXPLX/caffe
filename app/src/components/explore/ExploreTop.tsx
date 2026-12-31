@@ -1,11 +1,12 @@
-// The top of Explore (canvas 3a to 3f): the bar with the list and notifications buttons, the line
-// saying where you are, then the filters and the locate button. No headline, so the map gets the
-// room. At 360px wide it is the same, with the chips scrolling sideways if large text needs it.
-import { Bell, Coffee, List, LocateFixed, LocateOff } from 'lucide-react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+// The top of Explore (5.1): the bar with the ticket and the bell (3.13), the line saying where you are,
+// then the filters and the locate button. No headline, so the map gets the room. Search and the list
+// are not in the bar: they sit on the map, top right.
+import { Bell, List, LocateFixed, LocateOff, Search } from 'lucide-react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Filters } from '../../lib/map/cafes';
-import { colors, explore, radii, space, tapTarget } from '../../theme';
+import { borderWidth, colors, explore, logo, radii, space, tapTarget } from '../../theme';
+import { LogoMark } from '../brand/LogoMark';
 import { FilterChip, Icon, Text } from '../ui';
 import { WalletTicket } from '../WalletTicket';
 
@@ -14,21 +15,25 @@ export function ExploreTop({
   gutter,
   filters,
   located,
+  events,
   onFilters,
-  onList,
   onLocate,
   onNotifications,
+  bare = false,
 }: {
   /** "Gulberg III · 10 cafés nearby". Null where there is no data. */
   sub: string | null;
   gutter: number;
   filters: Filters;
   located: boolean;
+  /** Whether there is an Events filter: only for verified people (5.14). */
+  events: boolean;
   onFilters: (filters: Filters) => void;
-  onList: () => void;
   onLocate: () => void;
   /** The bell. Left out: no bell. */
   onNotifications?: () => void;
+  /** The bar alone: there are no cafés to filter or to go back to (18.6). */
+  bare?: boolean;
 }) {
   const chip = (label: string, key: keyof Filters) => (
     <FilterChip
@@ -39,21 +44,21 @@ export function ExploreTop({
     />
   );
   return (
-    <View style={styles.top}>
+    <View>
       <View style={[styles.bar, { paddingLeft: gutter }]}>
         <View style={styles.title}>
-          <Icon icon={Coffee} />
-          <Text variant="topBar" weight="regular" maxFontSizeMultiplier={explore.maxLabelScale}>
+          <LogoMark />
+          <Text
+            variant="topBar"
+            weight="regular"
+            numberOfLines={1}
+            maxFontSizeMultiplier={explore.maxLabelScale}
+            style={styles.titleText}
+          >
             Explore cafés
           </Text>
         </View>
         <View style={styles.buttons}>
-          <IconButton
-            label={filters.events ? 'Show events as a list' : 'Show as a ranked list'}
-            onPress={onList}
-          >
-            <Icon icon={List} />
-          </IconButton>
           <WalletTicket />
           {onNotifications ? (
             <IconButton label="Notifications" onPress={onNotifications}>
@@ -67,27 +72,66 @@ export function ExploreTop({
         <Text
           variant="small"
           color="textMuted"
-          style={{ paddingHorizontal: gutter }}
+          numberOfLines={1}
+          style={[styles.sub, { paddingHorizontal: gutter }]}
           maxFontSizeMultiplier={explore.maxLabelScale}
         >
           {sub}
         </Text>
       ) : null}
 
-      <View style={[styles.filters, { paddingLeft: gutter }]}>
-        {/* With large text the chips wrap onto a second line, so none is cut off (5.11). */}
-        <View style={styles.chips}>
-          {chip('Open now', 'openNow')}
-          {chip('My cards', 'myCards')}
-          {chip('Events', 'events')}
+      {bare ? null : (
+        <View style={[styles.filters, { paddingLeft: gutter }]}>
+          {/* With large text they do not fit side by side: the row scrolls sideways (5.11). */}
+          <ScrollView
+            testID="explore-filters"
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.scroller}
+            contentContainerStyle={styles.chips}
+          >
+            {chip('Open now', 'openNow')}
+            {chip('My cards', 'myCards')}
+            {events ? chip('Events', 'events') : null}
+          </ScrollView>
+          <IconButton
+            label={located ? 'Back to the nearest café' : 'Location is off. Turn on location'}
+            onPress={onLocate}
+          >
+            <Icon icon={located ? LocateFixed : LocateOff} color={located ? 'text' : 'textMuted'} />
+          </IconButton>
         </View>
-        <IconButton
-          label={located ? 'Back to the nearest café' : 'Location is off. Turn on location'}
-          onPress={onLocate}
-        >
-          <Icon icon={located ? LocateFixed : LocateOff} color={located ? 'text' : 'textMuted'} />
-        </IconButton>
-      </View>
+      )}
+    </View>
+  );
+}
+
+/** Where the two buttons on the map begin: under "Location is off" while that shows, `bannerEnd` down. */
+export const mapButtonsTop = (bannerEnd: number) =>
+  bannerEnd > 0 ? bannerEnd + explore.buttonsUnderBanner : explore.listTop;
+
+/** Over the map, top right: search beside the list (5.1). */
+export function MapButtons({
+  top,
+  onSearch,
+  onList,
+}: {
+  top: number;
+  onSearch: () => void;
+  onList: () => void;
+}) {
+  return (
+    <View pointerEvents="box-none" style={[styles.list, { top }]}>
+      <IconButton label="Search cafés" onPress={onSearch}>
+        <View style={styles.tile}>
+          <Icon icon={Search} size="inline" />
+        </View>
+      </IconButton>
+      <IconButton label="Show as a list" onPress={onList}>
+        <View style={styles.tile}>
+          <Icon icon={List} size="inline" />
+        </View>
+      </IconButton>
     </View>
   );
 }
@@ -114,10 +158,6 @@ function IconButton({
 }
 
 const styles = StyleSheet.create({
-  top: {
-    gap: space[2],
-    paddingBottom: space[2],
-  },
   bar: {
     minHeight: tapTarget.regular,
     flexDirection: 'row',
@@ -128,22 +168,30 @@ const styles = StyleSheet.create({
   title: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: logo.markGap,
+    flexShrink: 1,
+  },
+  titleText: {
     flexShrink: 1,
   },
   buttons: {
     flexDirection: 'row',
     alignItems: 'center',
   },
+  sub: {
+    marginTop: space[1],
+  },
   filters: {
+    marginTop: space[3],
     flexDirection: 'row',
     alignItems: 'center',
+    gap: space[2],
     paddingRight: space[2],
   },
-  chips: {
+  scroller: {
     flex: 1,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  },
+  chips: {
     gap: space[2],
   },
   icon: {
@@ -152,6 +200,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radii.button,
+  },
+  list: {
+    position: 'absolute',
+    right: space[2],
+    flexDirection: 'row',
+  },
+  tile: {
+    width: explore.listTile,
+    height: explore.listTile,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.iconTile,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
   pressed: {
     backgroundColor: colors.surfaceInner,

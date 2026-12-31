@@ -1,15 +1,19 @@
-import { Image, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useCommunityMark } from '../../data/communityMarks';
 import { borderWidth, circle, colors, communityMarkSize, opacity, tapTarget } from '../../theme';
+import { Picture } from './Picture';
 import { Text } from './Text';
 
 export type CommunityMarkSize = keyof typeof communityMarkSize;
 
 export type CommunityMarkProps = {
+  /** Whose mark it is: with it the community's own shows, where it has one. */
+  id?: string;
   /** The community's name, as written. Read out by screen readers. */
   name: string;
-  /** The community's own mark. Until it supplies one, its initials show in Lora. */
-  source?: ImageSourcePropType;
+  /** Another picture than the community's own, for one that was only just picked. */
+  source?: { uri: string };
   /** map 32 (floating over a hut), list 40, page 72. */
   size?: CommunityMarkSize;
   /**
@@ -39,6 +43,7 @@ export function communityInitials(name: string): string {
  * of their own (CLAUDE.md "Communities").
  */
 export function CommunityMark({
+  id,
   name,
   source,
   size = 'list',
@@ -47,6 +52,8 @@ export function CommunityMark({
   onPress,
   testID,
 }: CommunityMarkProps) {
+  const own = useCommunityMark(id);
+  const picture = source?.uri ?? own;
   const px = communityMarkSize[size];
   const fontSize = Math.max(11, Math.round(px * 0.38));
   const label =
@@ -69,23 +76,24 @@ export function CommunityMark({
         },
       ]}
     >
-      {source ? (
-        <Image
-          source={source}
-          accessibilityIgnoresInvertColors
-          style={{ width: px, height: px, borderRadius: circle(px) }}
+      {/* Under the mark while it loads, and in its place where it does not or there is none. */}
+      <Text
+        variant="section"
+        accessibilityRole="none"
+        maxFontSizeMultiplier={1}
+        numberOfLines={1}
+        style={{ fontSize, lineHeight: fontSize * 1.1, letterSpacing: 0.5 }}
+      >
+        {communityInitials(name)}
+      </Text>
+      {picture ? (
+        <Picture
+          uri={picture}
+          face={px - 2 * borderWidth.strong}
+          style={styles.picture}
+          testID="mark-picture"
         />
-      ) : (
-        <Text
-          variant="section"
-          accessibilityRole="none"
-          maxFontSizeMultiplier={1}
-          numberOfLines={1}
-          style={{ fontSize, lineHeight: fontSize * 1.1, letterSpacing: 0.5 }}
-        >
-          {communityInitials(name)}
-        </Text>
-      )}
+      ) : null}
     </View>
   );
 
@@ -112,6 +120,7 @@ const styles = StyleSheet.create({
     borderColor: colors.text,
     backgroundColor: colors.bg,
   },
+  picture: { position: 'absolute', top: 0, left: 0 },
   target: {
     minWidth: tapTarget.regular,
     minHeight: tapTarget.regular,

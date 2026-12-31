@@ -39,8 +39,8 @@ select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now
 insert into public.devices (id, user_id, platform, push_token)
 select pg_temp.id('d1', n), pg_temp.id('00', n), 'ios', 'ExponentPushToken[w' || n || ']' from generate_series(1, 5) n;
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.id('b1', 1), 'Quiet Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.id('c1', n), pg_temp.id('b1', 1), 'Quiet Café ' || n,
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.id('c1', n), pg_temp.id('b1', 1), 'Quiet Café ' || n,
        extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Quiet Area', 'Lahore', 'live'
   from generate_series(1, 2) n;
 insert into public.cafe_staff (id, cafe_id, display_name, role, user_id)
@@ -63,16 +63,16 @@ select n, pg_temp.act(2, format('select public.propose_event(%L, %L, %L, %L, %L,
   from (select date_trunc('hour', now()) + interval '8 days' as at) t, generate_series(1, 2) n;
 select alike(pg_temp.push(1), 'An event request is waiting | Quiet Readers: October read %', 'the owner');
 select pg_temp.act(1, format('select public.owner_answer_event(%L, false, %L)', id, 'The kitchen is being painted.')) from asked where n = 1;
-select is(pg_temp.push(2), 'The café declined October read 1 | Open the app to see why.', 'declined, without the café or its reason');
+select is(pg_temp.push(2), 'Quiet Café 1 declined October read 1 | Open the app to see why.', 'declined, with the café and without its reason');
 select pg_temp.act(1, format('select public.owner_answer_event(%L, true)', id)) from asked where n = 2;
-select is(pg_temp.push(2), 'The café accepted October read 2 | It is on your community''s page now.', 'accepted');
+select is(pg_temp.push(2), 'Quiet Café 1 accepted October read 2 | It is on your community''s page now.', 'accepted');
 select is(pg_temp.push(3), (select 'Quiet Readers has a new event | October read 2, ' || private.when_text(at) || '.' from asked where n = 2), 'a new event, and not where');
 select is((select x.body from public.notifications x where x.user_id = pg_temp.id('00', 3)),
   (select 'October read 2, ' || private.when_text(at) || ', in Quiet Area.' from asked where n = 2), 'the list has the neighbourhood');
 
 -- Joining, moving, cancelling -------------------------------------------------------------------
 select pg_temp.act(4, format('select public.rsvp_going(%L)', pg_temp.id('e1', 2)));
-select is(pg_temp.push(2), 'Someone wants to join Ladies only | They are waiting for your answer.', 'the organiser');
+select is(pg_temp.push(2), 'Someone wants to join your event | They are waiting for your answer.', 'the organiser');
 select pg_temp.act(2, format('select public.answer_join_request(%L, %L, ''approve'')', pg_temp.id('e1', 2), pg_temp.id('00', 4)));
 select is(pg_temp.push(4), (select 'You are going to Ladies only | ' || private.when_text(e.starts_at) || '.' from public.events e where e.id = pg_temp.id('e1', 2)),
   'a place, and when');
@@ -91,7 +91,7 @@ alter table public.event_rsvps disable trigger user;
 update public.event_rsvps set created_at = now() - interval '2 days', updated_at = now() - interval '2 days' where event_id = pg_temp.id('e1', 3);
 alter table public.event_rsvps enable trigger user;
 select private.tell_events_soon();
-select is(pg_temp.push(5), (select 'Quiet Readers, ' || split_part(private.when_text(e.starts_at), ', ', 2) || ' | Show your code at the counter.'
+select is(pg_temp.push(5), (select 'Quiet Readers at Quiet Café 1, ' || split_part(private.when_text(e.starts_at), ', ', 2) || ' | You have a place at Tonight''s chapter.'
   from public.events e where e.id = pg_temp.id('e1', 3)), 'it starts soon');
 
 select pg_temp.act(2, format('select public.post_announcement(%L, %L)', pg_temp.id('a1', 1), 'We are at the back of Quiet Café 1.'));
@@ -101,7 +101,9 @@ select is(pg_temp.push(3), 'An announcement from Quiet Readers | Open the app to
 select private.tell(pg_temp.id('00', 5), 'community', 'You cannot use hangouts, photos and messages for now', 'Rude messages.', null, 'suspended:1');
 select is(pg_temp.push(5), 'A message from the Commotion team | Open the app to read it.', 'nobody beside them reads why');
 
-select is((select count(*) from seen s where s.words ~ 'Quiet Café|Quiet Area|painted|pipes|Rude'), 0::bigint, 'no push says where, or what somebody wrote');
+select is((select count(*) from seen s where s.words ~ 'Quiet Area|painted|pipes|Rude'), 0::bigint, 'no push says in which neighbourhood, or what somebody wrote');
+select is((select count(*) from seen s where s.words ~ 'Quiet Café' and s.words !~ '^(Quiet Café 1 (declined|accepted) October read [12]|Quiet Readers at Quiet Café 1, [^|]+) \| '), 0::bigint,
+  'and none names a café but its answer to the hosts and the one to who is on the way');
 
 select * from finish();
 rollback;

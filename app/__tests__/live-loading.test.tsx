@@ -36,17 +36,21 @@ const HOME_LOAD = [
   'rewards',
   // The person's challenges and place on the leaderboard, sent at the same moment as the cards.
   'rpc/my_challenges',
-  // The next event they are going to, sent at the same moment as the cards (C6).
-  'rpc/my_events',
-  'rpc/season_board',
+  // Their neighbourhood and next event, sent at the same moment as the cards.
+  'rpc/my_home',
   'users',
   'visits',
 ];
 // The ratings and ranks, and the cafés that count toward a challenge, are reads of their own, sent
 // at the same moment as the cafés.
-const EXPLORE_LOAD = ['cafe_scores', 'rpc/explore_cafes', 'rpc/my_challenge_cafes'];
+const EXPLORE_LOAD = ['cafe_scores', 'rpc/explore_map', 'rpc/my_challenge_cafes'];
 /** The next tab's data, read once Explore has settled (data/early.ts). */
-const NEXT_TAB = ['communities', 'rpc/community_events', 'rpc/my_community_request'];
+const NEXT_TAB = [
+  'communities',
+  'rpc/communities_meet_at',
+  'rpc/community_events',
+  'rpc/my_community_request',
+];
 const LOAD = [...HOME_LOAD, ...EXPLORE_LOAD];
 
 const CHALLENGE = {
@@ -110,8 +114,9 @@ const answers = (): Record<string, unknown> => ({
   communities: [],
   'rpc/community_events': [],
   'rpc/my_events': [],
+  'rpc/my_home': { area: null, event: null, first_day: false },
   cafe_scores: [],
-  'rpc/explore_cafes': [
+  'rpc/explore_map': [
     {
       id: CAFE,
       name: 'Grove Coffee',
@@ -119,6 +124,8 @@ const answers = (): Record<string, unknown> => ({
       lat: 31.51,
       lon: 74.35,
       hours: {},
+      has_card: true,
+      hours_confirmed: true,
       slots: 6,
       events: [],
     },

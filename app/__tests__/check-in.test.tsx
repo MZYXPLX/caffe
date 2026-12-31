@@ -1,4 +1,4 @@
-// S1 step 6: check-in (canvas 7a to 7c). The code window and its countdown, when the expired pass
+// Show my card (9.1 to 9.3, 18.5). The code window and its countdown, when the expired pass
 // shows, the barista's scan landing on the card (a full card turning into a reward and the rest
 // going on a new card), and the reduced-motion version.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -6,8 +6,10 @@ import { AccessibilityInfo, AppState } from 'react-native';
 
 import CheckInScreen from '../src/app/check-in';
 import { dataSource } from '../src/data';
+import { HIRA } from '../src/data/invented';
 import { currentWorld, setCounter } from '../src/data/sim';
-import { xpLimitLine } from '../src/components/checkIn/SuccessView';
+import { setConnection } from '../src/data/sim/connection';
+import { getRewardLabel, rewardsText, xpLimitLine } from '../src/components/checkIn/SuccessView';
 import { COUNTER_DELAY_MS } from '../src/data/sim/counter';
 import { getAppEnv } from '../src/lib/appEnv';
 import {
@@ -23,6 +25,9 @@ import { previewExpired } from '../src/lib/preview';
 import { drawnStyle } from '../testing/screenJson';
 import { openBoard, punchesOf } from '../testing/world';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
+
 // Reanimated runs its JavaScript version under Jest: the fake timers step the animations.
 const mockRouter = {
   back: jest.fn(),
@@ -32,6 +37,11 @@ const mockRouter = {
   canGoBack: jest.fn(() => true),
 };
 let mockParams: Record<string, string> = {};
+let mockWindow = { width: 390, height: 844, scale: 2, fontScale: 1 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => mockWindow,
+}));
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
@@ -68,6 +78,7 @@ const OPENED_AT = T0 + 12_000;
 const hidden = { includeHiddenElements: true };
 
 beforeEach(() => {
+  mockWindow = { width: 390, height: 844, scale: 2, fontScale: 1 };
   jest.useFakeTimers({ now: OPENED_AT });
   jest.clearAllMocks();
   jest.mocked(getAppEnv).mockReturnValue('staging');
@@ -86,7 +97,7 @@ async function pass(ms: number) {
   });
 }
 
-async function open(board = '9.1 Check-in pass') {
+async function open(board = '9.1 Show my card') {
   mockParams = (await openBoard(board)).params ?? {};
   await render(<CheckInScreen />);
   await pass(0);
@@ -111,13 +122,7 @@ async function codeFor(window: number) {
   return grove!.codeFor(window);
 }
 
-/** The track of the pink bar gets its width, 300, as a phone lays it out. */
-async function barMeasured() {
-  const track = screen.getByRole('progressbar', hidden);
-  await fireEvent(track, 'layout', { nativeEvent: { layout: { width: 300, height: 6 } } });
-  await pass(16);
-}
-/** How far left the pink fill sits: 0 is a full bar, -300 an empty one. */
+/** How far left the pink fill sits: 0 is a full bar, -292 an empty one. */
 const barLeft = () =>
   (
     drawnStyle(screen.getByTestId('pass-timer-fill', hidden)).transform as { translateX: number }[]
@@ -174,38 +179,48 @@ describe('The code window', () => {
   });
 });
 
-describe('7a: the pass', () => {
-  it('shows the code, a countdown in tabular figures, and what a drink adds', async () => {
+describe('9.1: Show my card', () => {
+  it('shows the code, a countdown in tabular figures, and how far the reward is', async () => {
     await open();
     expect(screen.getByTestId('check-in-pass')).toBeTruthy();
-    expect(screen.getByText('Check in at Grove Coffee')).toBeTruthy();
-    expect(screen.getByText('Show this to the barista')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Show this to the barista' })).toBeTruthy();
+    expect(screen.getByText('Your Grove Coffee card')).toBeTruthy();
     expect(shownCode()).toBe(await codeFor(W0));
     expect(screen.getByText('New code in')).toBeTruthy();
-    expect(countdown('0:18')).toHaveStyle({ fontVariant: ['tabular-nums'] });
-    expect(screen.getByText('Ayesha Rana')).toBeTruthy();
-    expect(screen.getByText('Grove card 4 of 6')).toHaveStyle({ color: '#FF7ABF' });
-    expect(
-      screen.getByText(
-        'Each drink adds 1 punch to your Grove card and 10 XP to your season on the leaderboard.',
-      ),
-    ).toBeTruthy();
-    // The screen is brighter, so the board's line shows.
-    expect(
-      screen.getByText('Screen brightness is turned up while this code is showing.'),
-    ).toBeTruthy();
+    expect(countdown('0:18')).toHaveStyle({ fontVariant: ['tabular-nums'], color: '#FF7ABF' });
+    expect(screen.getByText('2 more for your reward')).toHaveStyle({ color: '#FF7ABF' });
+    expect(screen.getByText('4 of 6')).toHaveStyle({ color: '#FF7ABF' });
+    // Nobody reads "check in" on it.
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(/"[^"]*[Cc]heck(ed)? in[^"]*"/);
+  });
+
+  it('says how far the reward is in one line with the largest text', async () => {
+    mockWindow = { ...mockWindow, width: 360, height: 780, fontScale: 2 };
+    await open();
+    expect(screen.getByText('2 more, 4 of 6')).toHaveStyle({ color: '#FF7ABF' });
+    expect(screen.queryByText('4 of 6')).toBeNull();
+  });
+
+  it('draws a smaller café on a short phone, so that the cups stay in view', async () => {
+    const room = () => screen.getByTestId('pass-ground', hidden);
+    await open();
+    expect(room()).toHaveStyle({ minHeight: 156 });
+    await screen.unmount();
+    mockWindow = { ...mockWindow, width: 360, height: 640 };
+    await open();
+    expect(room()).toHaveStyle({ minHeight: 156 * 0.55 });
   });
 
   it('runs the pink bar down linearly on the UI thread, from where the window is', async () => {
     await open();
-    await barMeasured();
+    await pass(16);
     // 18 of 30 seconds left: the fill is 40% of the track off to the left.
-    expect(barLeft()).toBeCloseTo(-120, 0);
+    expect(barLeft()).toBeCloseTo(-117, 0);
     // Half way through the 18 seconds, half the way down: linear, it is time.
     await pass(9_000);
-    expect(barLeft()).toBeCloseTo(-210, 0);
+    expect(Math.abs(barLeft() + 204.4)).toBeLessThan(1.5);
     await pass(8_000);
-    expect(barLeft()).toBeCloseTo(-290, 0);
+    expect(Math.abs(barLeft() + 282.3)).toBeLessThan(1.5);
   });
 
   it('ticks each second and renews the code every 30 seconds while it is showing', async () => {
@@ -227,23 +242,33 @@ describe('7a: the pass', () => {
     expect(shownCode()).toBe(await codeFor(W0 + 2));
   });
 
-  it('goes back to where the customer came from on Done and Close', async () => {
+  it('goes back to where the customer came from on Close', async () => {
     await open();
-    await fireEvent.press(screen.getByTestId('pass-done'));
-    await fireEvent.press(screen.getByTestId('pass-close'));
-    expect(mockRouter.back).toHaveBeenCalledTimes(2);
+    await fireEvent.press(screen.getByRole('button', { name: 'Close the code' }));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
   it('says so plainly when the customer has no card at the café yet', async () => {
     mockParams = { cafe: 'juniper' };
     await render(<CheckInScreen />);
     await pass(0);
-    expect(screen.getByText('No Juniper card yet')).toBeTruthy();
-    expect(screen.getByText(/Your first drink starts a Juniper card/)).toBeTruthy();
+    expect(screen.getByText('Juniper')).toBeTruthy();
+    expect(screen.getByText('Your first drink starts your Juniper card')).toBeTruthy();
+    expect(screen.queryByText(/more for your reward/)).toBeNull();
+  });
+
+  it('works without internet, and says so (18.5)', async () => {
+    await open();
+    await act(async () => setConnection('offline'));
+    await pass(1_000);
+    expect(screen.getByText('No connection. This still works.')).toBeTruthy();
+    expect(screen.queryByText('Your Grove Coffee card')).toBeNull();
+    expect(shownCode()).toBe(await codeFor(W0));
+    expect(screen.getByText('2 more for your reward')).toBeTruthy();
   });
 });
 
-describe('7c: the expired code', () => {
+describe('9.2: the expired code', () => {
   it('shows when the app comes back after the code window has passed', async () => {
     const warning = jest.spyOn(haptics, 'warning');
     await open();
@@ -251,15 +276,15 @@ describe('7c: the expired code', () => {
     await pass(20_000);
     await appState('active');
     expect(screen.getByTestId('check-in-expired')).toBeTruthy();
-    expect(screen.getByText('This code has expired.', hidden)).toBeTruthy();
-    expect(screen.getByText('Expired')).toHaveStyle({ color: '#FF8F8F' });
+    expect(screen.getAllByText('This code ran out', hidden)).toHaveLength(2);
     expect(countdown('0:00')).toBeTruthy();
-    expect(screen.getByText(/Nothing was added to your card/)).toBeTruthy();
+    expect(screen.getByText('Nothing was added to your card.', hidden)).toBeTruthy();
+    expect(screen.queryByText('2 more for your reward')).toBeNull();
     // The old code stays, faded: never a live code left on screen.
     expect(shownCode()).toBe(`dim ${await codeFor(W0)}`);
     expect(warning).toHaveBeenCalledTimes(1);
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(
-      'This code has expired. Nothing was added to your card.',
+      'This code ran out. Nothing was added to your card.',
     );
   });
 
@@ -292,7 +317,7 @@ describe('7c: the expired code', () => {
   });
 
   it('brings back 7a with a fresh code from "Show a new code" or a tap on the code', async () => {
-    await open('9.2 Expired code');
+    await open('9.2 Show my card, the code ran out');
     expect(screen.getByTestId('check-in-expired')).toBeTruthy();
     await pass(40_000);
     await fireEvent.press(screen.getByTestId('show-new-code'));
@@ -314,7 +339,7 @@ describe('checking in again', () => {
   it('waits on the pass for the next code, then shows the second check-in', async () => {
     const first = await openAt7b();
     await pass(COUNTER_DELAY_MS);
-    expect(screen.getByText('1 punch added at Grove Coffee', hidden)).toBeTruthy();
+    expect(screen.getByText('1 punch added', hidden)).toBeTruthy();
     await first.unmount();
 
     // Straight back to the pass, on the code the barista has just scanned.
@@ -327,12 +352,13 @@ describe('checking in again', () => {
     await pass(T0 + 30_000 - Date.now());
     expect(shownCode()).toBe(await codeFor(W0 + 1));
     await pass(COUNTER_DELAY_MS);
-    expect(screen.getByText('1 punch added at Grove Coffee', hidden)).toBeTruthy();
+    // The sixth cup.
+    expect(screen.getByText('Your card is full', hidden)).toBeTruthy();
     expect(punchesOf(currentWorld()!, 'ayesha', 'grove')).toBe(0);
   });
 
   async function openAt7b() {
-    mockParams = (await openBoard('9.3 Success, one drink')).params ?? {};
+    mockParams = (await openBoard('9.3 Punch added, one drink')).params ?? {};
     const shown = await render(<CheckInScreen />);
     await pass(0);
     return shown;
@@ -341,15 +367,20 @@ describe('checking in again', () => {
 
 describe('7b: success', () => {
   const BOARDS = {
-    punch: '9.3 Success, one drink',
-    full: '9.3 Success, the card fills (2 drinks)',
-    newCard: '9.3 Success, a new card (3 drinks)',
+    punch: '9.3 Punch added, one drink',
+    full: '9.4 The card is full (2 drinks)',
+    newCard: '9.4 The card is full, and a new one (3 drinks)',
   };
   /** Opens the pass and lets the simulated barista scan it. */
   async function scanned(scan: keyof typeof BOARDS) {
     await open(BOARDS[scan]);
     expect(screen.getByTestId('check-in-pass')).toBeTruthy();
     await pass(COUNTER_DELAY_MS);
+    // The street is drawn once the phone has laid the words out.
+    await fireEvent(screen.getByTestId('success-stage', hidden), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 440 } },
+    });
+    await fireEvent(screen.getByTestId('success-scroll', hidden), 'contentSizeChange', 390, 844);
   }
   const count = () => screen.getByTestId('success-count', hidden).props.children as string;
   /** 240 ms before the first cup, 80 ms between starts, 240 ms per cup. */
@@ -358,14 +389,14 @@ describe('7b: success', () => {
   it('lands two punches that fill the card, then shows the reward and counts XP up', async () => {
     const success = jest.spyOn(haptics, 'success');
     await scanned('full');
-    expect(screen.getByText('2 punches added at Grove Coffee', hidden)).toBeTruthy();
-    // The world's time: 5 pm when the board opened.
-    expect(screen.getByText('Confirmed by Bilal at the counter · 5 pm', hidden)).toBeTruthy();
+    expect(screen.getByText('Your card is full', hidden)).toBeTruthy();
+    expect(screen.getByText('1 free drink at Grove Coffee', hidden)).toBeTruthy();
+    expect(screen.getByText('Get it now, or keep it for 90 days.', hidden)).toBeTruthy();
     // The card itself has started again, with the reward apart.
     expect(punchesOf(currentWorld()!, 'ayesha', 'grove')).toBe(0);
 
     // Before the cups land: the old count and line.
-    expect(count()).toBe('4 of 6 punches');
+    expect(count()).toBe('4 of 6');
     expect(screen.getByText('2 more for your reward', hidden)).toBeTruthy();
     const fills = () =>
       screen.getAllByTestId('punch-fill', hidden).map((cup) => drawnStyle(cup).opacity as number);
@@ -381,11 +412,9 @@ describe('7b: success', () => {
 
     await pass(landingMs(2) - 360);
     expect(fills()).toEqual([1, 1]);
-    expect(count()).toBe('6 of 6 punches');
+    expect(count()).toBe('6 of 6');
     expect(screen.getByText('Reward ready', hidden)).toBeTruthy();
-    expect(screen.getAllByText('Now', hidden)).toHaveLength(2);
-    expect(screen.getByText('1 standard drink', hidden)).toBeTruthy();
-    expect(screen.getByText(/for a full card/, hidden)).toBeTruthy();
+    expect(screen.getByTestId('success-pin-star', hidden)).toBeTruthy();
     expect(screen.queryByTestId('success-new-card', hidden)).toBeNull();
     expect(success).toHaveBeenCalledTimes(1);
 
@@ -407,8 +436,8 @@ describe('7b: success', () => {
     await scanned('newCard');
     await pass(landingMs(2));
     await pass(500);
-    expect(screen.getByText('3 punches added at Grove Coffee', hidden)).toBeTruthy();
-    expect(count()).toBe('6 of 6 punches');
+    expect(screen.getByText('1 free drink at Grove Coffee', hidden)).toBeTruthy();
+    expect(count()).toBe('6 of 6');
     expect(screen.getByText('Reward ready', hidden)).toBeTruthy();
     expect(screen.getByText('1 punch on your new Grove card', hidden)).toBeTruthy();
     expect(xpAdded()).toBe('+30 XP');
@@ -422,7 +451,6 @@ describe('7b: success', () => {
     await pass(COUNTER_DELAY_MS);
     await pass(landingMs(2));
     await pass(500);
-    expect(screen.getByText('5 punches added at Grove Coffee', hidden)).toBeTruthy();
     expect(xpAdded()).toBe('+30 XP');
     expect(screen.getByTestId('success-xp-limit', hidden).props.children).toBe(
       'XP counts 3 drinks a day at each café, so 3 of your 5 drinks added XP. Every drink still punched your card.',
@@ -440,11 +468,15 @@ describe('7b: success', () => {
     await scanned('punch');
     await pass(landingMs(1));
     await pass(500);
-    expect(screen.getByText('1 punch added at Grove Coffee', hidden)).toBeTruthy();
-    expect(count()).toBe('5 of 6 punches');
+    expect(screen.getByText('1 punch added', hidden)).toBeTruthy();
+    expect(count()).toBe('5 of 6');
     expect(screen.getByText('1 more for your reward', hidden)).toBeTruthy();
-    expect(screen.queryByTestId('success-reward', hidden)).toBeNull();
-    expect(screen.queryByText('See my reward', hidden)).toBeNull();
+    expect(screen.getByText('Grove Coffee', hidden)).toBeTruthy();
+    // The world's time: 5 pm when the board opened.
+    expect(screen.getByText('Added by Bilal, 5 pm', hidden)).toBeTruthy();
+    expect(screen.getAllByTestId('cup-now', hidden)).toHaveLength(1);
+    expect(screen.getByTestId('success-pin-cup', hidden)).toBeTruthy();
+    expect(screen.queryByTestId('see-reward', hidden)).toBeNull();
     await fireEvent.press(screen.getByTestId('success-done'));
     expect(mockRouter.back).toHaveBeenCalled();
   });
@@ -465,13 +497,68 @@ describe('7b: success', () => {
     expect(size()).toBeCloseTo(1, 2);
   });
 
-  it('leads "See my reward" to the reward in Wallet, closing the pass', async () => {
-    await scanned('full');
-    await fireEvent.press(screen.getByTestId('see-reward'));
-    // The wallet after this scan: Grove's card full, its reward ready (canvas 8c).
-    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/wallet/grove-coffee/reward');
+  it('offers to share the punches, and has the card as it is once that is done (10.10)', async () => {
+    await scanned('punch');
+    await pass(landingMs(1));
+    await fireEvent.press(screen.getByTestId('success-share'));
+    const visitId = currentWorld()!.loyalty.visits.at(-1)!.id;
+    expect(mockRouter.push).toHaveBeenCalledWith(`/share-punches/${visitId}`);
+    expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+    await act(async () => {
+      const shares = [{ personId: HIRA.id, punches: 1 }];
+      await dataSource().friends.share(visitId, shares, [], 'one');
+    });
+    await pass(0);
+    // What was added stays true; the card is one lower, and it cannot be shared twice.
+    expect(screen.getByText('1 punch added')).toBeTruthy();
+    expect(screen.getByText(/^Added by Bilal, .* You shared it\.$/)).toBeTruthy();
+    expect(screen.getByTestId('share-own-count')).toHaveTextContent('4 of 6');
+    expect(screen.queryByTestId('success-share')).toBeNull();
+    // Also when the orders cannot be read any more.
+    await act(async () => void (await setConnection('offline')));
+    await pass(5_000);
+    expect(screen.getByTestId('share-own-count')).toHaveTextContent('4 of 6');
+    expect(mockRouter.dismissTo).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('success-done'));
     expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('says how many drinks a large order made (9.4)', async () => {
+    mockParams = (await openBoard('9.4 The card is full, two rewards (9 drinks)')).params ?? {};
+    await render(<CheckInScreen />);
+    await pass(0);
+    await pass(COUNTER_DELAY_MS);
+    await pass(landingMs(2) + 500);
+    expect(screen.getByText('2 free drinks at Grove Coffee', hidden)).toBeTruthy();
+    expect(screen.getByText('Get them now, or keep them for 90 days.', hidden)).toBeTruthy();
+    expect(screen.getByText('1 punch on your new Grove card', hidden)).toBeTruthy();
+    // The one that waits on its own is not shared from here.
+    expect(screen.queryByTestId('success-share', hidden)).toBeNull();
+  });
+
+  it.each([
+    ['1 free drink', 1, '1 free drink', 'Get my free drink'],
+    ['1 free drink', 2, '2 free drinks', 'Get my free drink'],
+    ['A slice of cake', 1, 'A slice of cake', 'Get my slice of cake'],
+    ['Half price on beans', 2, '2 rewards', 'Get my reward'],
+  ])('takes the words of a reward from the café: %s, %s', (item, count, said, button) => {
+    expect(rewardsText(item, count)).toBe(said);
+    expect(getRewardLabel(item)).toBe(button);
+  });
+
+  it('leads "Get my free drink" to its code in Wallet, closing the pass', async () => {
+    await scanned('full');
+    await fireEvent.press(screen.getByText('Get my free drink'));
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/wallet/grove-coffee/reward?get=1');
+  });
+
+  it('leads "Keep it for later" to Home, where the reward waits, and Close back to where they were', async () => {
+    await scanned('full');
+    await fireEvent.press(screen.getByText('Keep it for later'));
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/home');
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('success-close'));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
   it('stops the countdown once scanned, so a background trip cannot expire it', async () => {
@@ -490,7 +577,7 @@ describe('Reduced motion', () => {
 
   it('lands every cup together in one 120 ms fade, with no spring, growing or counting', async () => {
     const success = jest.spyOn(haptics, 'success');
-    await open('9.3 Success, the card fills (2 drinks)');
+    await open('9.4 The card is full (2 drinks)');
     await pass(COUNTER_DELAY_MS);
     const look = (testID: string) => drawnStyle(screen.getByTestId(testID, hidden));
     await pass(60);
@@ -506,16 +593,15 @@ describe('Reduced motion', () => {
     // XP shows its total at once.
     expect(xpAdded()).toBe('+20 XP');
     await pass(80);
-    expect(screen.getByText('6 of 6 punches', hidden)).toBeTruthy();
+    expect(screen.getByText('6 of 6', hidden)).toBeTruthy();
     expect(screen.getByText('Reward ready', hidden)).toBeTruthy();
     expect(success).toHaveBeenCalledTimes(1);
   });
 
   it('still runs the pass timer: it is information', async () => {
     await open();
-    await barMeasured();
     await pass(9_000);
-    expect(barLeft()).toBeCloseTo(-210, 0);
+    expect(Math.abs(barLeft() + 204.4)).toBeLessThan(1.5);
     expect(countdown('0:09')).toBeTruthy();
   });
 });

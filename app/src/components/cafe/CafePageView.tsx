@@ -1,21 +1,24 @@
-// The full café page (canvas 4e): photos, the café, its hours, the punch card, rating and rank,
-// and reviews, with the one main action kept above the tab bar.
+// The full café page (8.6, 8.14, 8.15, 8.24, 8.25): the café on its street, its rating and who came, its
+// own words, photos, the punch card or the question for one, reviews, and its hours at the end. Its two
+// buttons stay above the tab bar while the page scrolls.
 import { ChevronLeft, Clock, ImageIcon, MapPin, Phone, Share } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CafePage } from '../../data';
 import {
-  hoursText,
+  hasCard,
   isHere,
   isRanked,
-  mainAction,
+  NOT_CONFIRMED,
   RANKED_FROM_REVIEWS,
+  reviewsText,
+  todayText,
   walkText,
-  type MainAction,
 } from '../../lib/cafe';
-import { knownPunches } from '../../lib/map/cafes';
+import { atTheDoor, type AtCafe } from '../../lib/beingHere';
+import { useReduceMotion } from '../../lib/useReduceMotion';
 import {
   borderWidth,
   cafePage as size,
@@ -27,39 +30,82 @@ import {
   tapTarget,
 } from '../../theme';
 import { ScreenScroll } from '../ScreenScroll';
-import { Button, Heading, Icon, InnerBox, MiniPunchRow, Text } from '../ui';
+import { Button, Heading, Icon, PressableScale, Text, useLargeText } from '../ui';
+import type { BeingHere } from '../checkIn/useBeingHere';
+import { HereLine } from './BeingHere';
 import { CafeHero, cafeHeroHeight } from './CafeHero';
 import { ReviewBlock } from './ReviewBlock';
-import { CafeChips, DetailLine, HereLine, MainActionButton } from './parts';
+import { WalkIns, walkInsOf } from './WalkIns';
+import { AskForCard, CafeButtons, CafeChip, CardHere, DetailLine, RatingLine } from './parts';
+import type { CafeActions } from './useCafeActions';
+
+/** A photo's box, as board 8.6 draws it. */
+export const PHOTO = { width: 240, height: 150 } as const;
 
 export type CafePageActions = {
   onBack: () => void;
   onShare: () => void;
   /** Left out for a café with no phone number. */
   onCall?: () => void;
-  onCard: () => void;
   onReviews: () => void;
   onWriteReview: () => void;
-  onAction: (action: MainAction) => void;
+  onEvent: (eventId: string) => void;
+  onTurnOnLocation: () => void;
+  /** "Is this your café?": null until the team has a WhatsApp number, as on Help (7.10). */
+  onIsYours: (() => void) | null;
 };
 
-export function CafePageView({ page, ...actions }: { page: CafePage } & CafePageActions) {
+export function CafePageView({
+  page,
+  cafeActions,
+  at,
+  here,
+  onCheckIn,
+  startAt,
+  ...actions
+}: {
+  page: CafePage;
+  /** The buttons it shares with the sheet. */
+  cafeActions: CafeActions;
+  /** Who is at this café. */
+  at: AtCafe;
+  here: BeingHere;
+  onCheckIn: () => void;
+  /** Opens with Rating and rank in view: a tap on the rating on the sheet. */
+  startAt?: 'rating';
+} & CafePageActions) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
   const { cafe, clock, position, details } = page;
-  const here = isHere(position, cafe);
-  const action = mainAction(position, cafe, clock, page.events);
-  const address = [details.address, here ? null : walkText(cafe.walkMinutes)]
+  const near = at.mine !== null || isHere(position, cafe);
+  const address = [details.address, near ? "You're here" : walkText(cafe.walkMinutes)]
     .filter(Boolean)
     .join(' · ');
   const pad = { paddingHorizontal: gutter };
+  const still = useReduceMotion() !== false;
+
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  /** Where Rating and rank begins, once it is laid out. */
+  const rating = useRef<number | null>(null);
+  const start = useRef(startAt);
+  const toRating = (animated: boolean) => {
+    if (rating.current === null) return;
+    // Clear of the phone's clock.
+    const y = Math.max(0, rating.current - insets.top - space[4]);
+    scroll.current?.scrollTo({ y, animated });
+  };
 
   return (
     <View testID="cafe-page" style={styles.screen}>
-      <ScreenScroll headerHeight={cafeHeroHeight(width)} contentContainerStyle={styles.content}>
+      <ScreenScroll
+        ref={scroll}
+        headerHeight={cafeHeroHeight(width)}
+        contentContainerStyle={styles.content}
+        testID="cafe-page-scroll"
+      >
         <View>
-          <CafeHero cafe={cafe} now={clock} width={width} />
+          <CafeHero cafe={cafe} now={clock} width={width} people={atTheDoor(at, false)} />
           <View style={[styles.top, { top: insets.top }]}>
             <TopButton label="Back" onPress={actions.onBack}>
               <Icon icon={ChevronLeft} />
@@ -78,16 +124,14 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
             <Heading level="cafeName" style={styles.shrink}>
               {cafe.name}
             </Heading>
-            <CafeChips cafe={cafe} now={clock} />
+            <CafeChip cafe={cafe} now={clock} />
           </View>
+          <HereLine at={at} here={here} onLetSee={() => void here.answer(true)} />
+          <RatingLine cafe={cafe} visits onPress={() => toRating(!still)} />
           {details.description ? <Text color="textMuted">{details.description}</Text> : null}
           <View style={styles.lines}>
-            <DetailLine icon={MapPin} iconColor="text" text={address} />
-            <DetailLine
-              icon={Clock}
-              text={`Today ${hoursText(cafe.opens, cafe.closes)}`}
-              testID="cafe-today"
-            />
+            <DetailLine icon={MapPin} iconColor="text" text={address} testID="cafe-address" />
+            <DetailLine icon={Clock} text={todayText(cafe)} testID="cafe-today" />
           </View>
           {actions.onCall ? (
             <Button
@@ -100,9 +144,52 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
           ) : null}
         </View>
 
+        {walkInsOf(page.events ?? []).length ? (
+          <View style={[styles.section, pad]}>
+            <WalkIns events={page.events ?? []} onEvent={actions.onEvent} />
+          </View>
+        ) : null}
+
         {details.photos.length ? (
           <Photos captions={details.photos} cafe={cafe.shortName} gutter={gutter} width={width} />
         ) : null}
+
+        <View style={pad}>
+          {hasCard(cafe) ? (
+            <CardHere cafe={cafe} gives={details.rewardText} onCard={cafeActions.onCard} />
+          ) : (
+            <AskForCard cafe={cafe} actions={cafeActions} page />
+          )}
+        </View>
+
+        <Section
+          title="Rating and rank"
+          gutter={gutter}
+          onTop={(y) => {
+            rating.current = y;
+            if (!start.current) return;
+            start.current = undefined;
+            // Once the page is as tall as it gets, else there is nothing yet to scroll to.
+            requestAnimationFrame(() => toRating(false));
+          }}
+        >
+          <Rating page={page} />
+        </Section>
+
+        <Section title="Reviews" gutter={gutter}>
+          {details.reviews.map((review) => (
+            <ReviewBlock key={review.id} review={review} cafeName={cafe.name} />
+          ))}
+          {cafe.reviews > 0 ? (
+            <Button
+              variant="secondary"
+              size="compact"
+              label={cafe.reviews === 1 ? 'See the review' : `See all ${cafe.reviews} reviews`}
+              onPress={actions.onReviews}
+            />
+          ) : null}
+          <FirstReview page={page} onWrite={actions.onWriteReview} />
+        </Section>
 
         <Section title="Opening hours" gutter={gutter}>
           <View style={styles.week}>
@@ -125,80 +212,64 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
                   tabular
                   style={styles.weekHours}
                 >
-                  {row.hours}
+                  {cafe.hoursConfirmed === false ? `${row.hours} · ${NOT_CONFIRMED}` : row.hours}
                 </Text>
               </View>
             ))}
           </View>
         </Section>
 
-        <Section
-          title={`${cafe.shortName}'s punch card`}
-          gutter={gutter}
-          link={
-            cafe.punches === null ? undefined : { label: 'Open my card', onPress: actions.onCard }
-          }
-        >
-          <View style={styles.card}>
-            <InnerBox>
-              <Text variant="small" weight="semibold">
-                {details.rewardText}
-              </Text>
-              <Text variant="small">{`Punches can only be redeemed at ${cafe.shortName}.`}</Text>
-            </InnerBox>
-            {cafe.punches === null ? (
-              <Text variant="small">You have no card here yet. Your first drink starts one.</Text>
-            ) : (
-              <View style={styles.yourCard}>
-                <Text variant="small">Your card</Text>
-                <MiniPunchRow
-                  punches={knownPunches(cafe)}
-                  slots={cafe.slots}
-                  testID="cafe-page-card"
-                />
-              </View>
-            )}
-          </View>
-        </Section>
-
-        <Section title="Rating and rank" gutter={gutter}>
-          <Rating page={page} />
-        </Section>
-
-        <Section title="Reviews" gutter={gutter}>
-          {details.reviews.map((review) => (
-            <ReviewBlock key={review.id} review={review} cafeName={cafe.name} />
-          ))}
-          {cafe.reviews > 0 ? (
-            <Button
-              variant="secondary"
-              size="compact"
-              label={cafe.reviews === 1 ? 'See the review' : `See all ${cafe.reviews} reviews`}
-              onPress={actions.onReviews}
-            />
-          ) : null}
-          {!isRanked(cafe) ? (
-            <View style={styles.box} testID="cafe-first-review">
-              <Text variant="small" color="textMuted">
-                {cafe.reviews === 0
-                  ? `No reviews yet. Checked in at ${cafe.shortName} in the last 30 days? Be the first to review it.`
-                  : `${cafe.shortName} is new here. Checked in in the last 30 days? Add your review.`}
-              </Text>
-              <Button
-                variant="secondary"
-                size="compact"
-                label="Write a review"
-                onPress={actions.onWriteReview}
-              />
-            </View>
-          ) : null}
-        </Section>
+        {!hasCard(cafe) && actions.onIsYours ? (
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityHint="Opens a WhatsApp message to the Commotion team"
+            onPress={actions.onIsYours}
+            style={styles.isYours}
+            testID="is-this-your-cafe"
+          >
+            <Text variant="small" color="textMuted">
+              Is this your café?
+            </Text>
+          </PressableScale>
+        ) : null}
       </ScreenScroll>
 
       <View style={[styles.action, pad]}>
-        {here ? <HereLine name={cafe.name} /> : null}
-        <MainActionButton action={action} cafe={cafe} onPress={actions.onAction} />
+        <CafeButtons
+          cafe={cafe}
+          position={position}
+          actions={cafeActions}
+          here={here}
+          onCheckIn={onCheckIn}
+          onTurnOnLocation={actions.onTurnOnLocation}
+        />
       </View>
+      {here.sheets}
+    </View>
+  );
+}
+
+/** Under 5 reviews the part asks for one: from a scan of the card, or without one a check-in. */
+function FirstReview({ page, onWrite }: { page: CafePage; onWrite: () => void }) {
+  const { cafe, reviewAccess: access } = page;
+  if (isRanked(cafe)) return null;
+  // Staff, and somebody whose review the team removed, are not asked for one.
+  const never = access?.kind === 'staff' || (access?.kind === 'noVisit' && access.needs === null);
+  if (never && cafe.reviews > 0) return null;
+  const been = hasCard(cafe) ? 'Had your card scanned' : 'Checked in';
+  const none = cafe.reviews === 0;
+  return (
+    <View style={styles.box} testID="cafe-first-review">
+      <Text variant="small" color="textMuted">
+        {never
+          ? 'No reviews yet.'
+          : none
+            ? `No reviews yet. ${been} at ${cafe.shortName} in the last 30 days? Be the first to review it.`
+            : `${cafe.shortName} is new here. ${been} in the last 30 days? Add your review.`}
+      </Text>
+      {never ? null : (
+        <Button variant="secondary" size="compact" label="Write a review" onPress={onWrite} />
+      )}
     </View>
   );
 }
@@ -227,28 +298,22 @@ function TopButton({
 function Section({
   title,
   gutter,
-  link,
+  onTop,
   children,
 }: {
   title: string;
   gutter: number;
-  link?: { label: string; onPress: () => void };
+  /** Where on the page it begins. */
+  onTop?: (y: number) => void;
   children: ReactNode;
 }) {
   return (
-    <View style={[styles.section, { paddingHorizontal: gutter }]}>
-      <View style={styles.sectionHead}>
-        <Heading level="section" style={styles.shrink}>
-          {title}
-        </Heading>
-        {link ? (
-          <Pressable accessibilityRole="button" onPress={link.onPress} style={styles.link}>
-            <Text variant="small" weight="semibold">
-              {link.label}
-            </Text>
-          </Pressable>
-        ) : null}
-      </View>
+    <View
+      style={[styles.section, { paddingHorizontal: gutter }]}
+      onLayout={onTop ? (event) => onTop(event.nativeEvent.layout.y) : undefined}
+      testID={onTop ? 'cafe-rating-section' : undefined}
+    >
+      <Heading level="section">{title}</Heading>
       {children}
     </View>
   );
@@ -267,7 +332,7 @@ function Photos({
   width: number;
 }) {
   // The next placeholder always peeks in, so the row reads as one to swipe.
-  const photoWidth = Math.min(size.photoWidth, width - gutter - space[10]);
+  const photoWidth = Math.min(PHOTO.width, width - gutter - space[10]);
   return (
     <ScrollView
       horizontal
@@ -293,8 +358,10 @@ function Photos({
 /** Stars, rank and the three parts in white; "New" until the café has 5 reviews. */
 function Rating({ page }: { page: CafePage }) {
   const { cafe, details } = page;
+  const large = useLargeText();
+  // Where there is no scan, a review comes from a check-in, so the page does not say "verified visit".
+  const count = `${reviewsText(cafe.reviews)}${hasCard(cafe) ? ' from verified visits' : ''}`;
   if (!isRanked(cafe) || cafe.rating === null) {
-    const count = `${cafe.reviews} ${cafe.reviews === 1 ? 'review' : 'reviews'}`;
     return (
       <View style={styles.box} testID="cafe-rating-new">
         <View style={styles.ratingHead}>
@@ -304,7 +371,7 @@ function Rating({ page }: { page: CafePage }) {
           <View style={styles.shrink}>
             <Text weight="semibold">Not ranked yet</Text>
             <Text variant="small" color="textMuted" tabular>
-              {`${count} from verified visits. Cafés are ranked from ${RANKED_FROM_REVIEWS}.`}
+              {`${count}. Cafés are ranked from ${RANKED_FROM_REVIEWS}.`}
             </Text>
           </View>
         </View>
@@ -334,7 +401,7 @@ function Rating({ page }: { page: CafePage }) {
             </Text>
           ) : null}
           <Text variant="small" color="textMuted" tabular>
-            {`${cafe.reviews} reviews from verified visits`}
+            {count}
           </Text>
         </View>
       </View>
@@ -343,11 +410,11 @@ function Rating({ page }: { page: CafePage }) {
           {parts.map(([label, value]) => (
             <View
               key={label}
-              style={styles.part}
+              style={[styles.part, large ? styles.partLarge : null]}
               accessible
               accessibilityLabel={`${label}, ${value.toFixed(1)} out of 5`}
             >
-              <Text variant="small" style={styles.partLabel}>
+              <Text variant="small" style={large ? styles.partLabelLarge : styles.partLabel}>
                 {label}
               </Text>
               <View style={styles.bar}>
@@ -411,7 +478,7 @@ export const styles = StyleSheet.create({
     gap: space[3],
   },
   photo: {
-    height: size.photoHeight,
+    height: PHOTO.height,
     paddingHorizontal: space[4],
     alignItems: 'center',
     justifyContent: 'center',
@@ -445,18 +512,6 @@ export const styles = StyleSheet.create({
   section: {
     gap: space[3],
   },
-  sectionHead: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    columnGap: space[3],
-  },
-  link: {
-    minHeight: tapTarget.regular,
-    minWidth: tapTarget.regular,
-    justifyContent: 'center',
-  },
   week: {
     paddingVertical: space[1],
     paddingHorizontal: space[4],
@@ -478,20 +533,6 @@ export const styles = StyleSheet.create({
     borderBottomWidth: borderWidth.hairline,
     borderBottomColor: colors.line,
   },
-  card: {
-    padding: space[4],
-    gap: 14,
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
-  },
-  yourCard: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    columnGap: space[3],
-    rowGap: space[1],
-  },
   box: {
     padding: space[4],
     gap: space[4],
@@ -500,6 +541,7 @@ export const styles = StyleSheet.create({
   },
   ratingHead: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: space[4],
   },
@@ -514,6 +556,14 @@ export const styles = StyleSheet.create({
   partLabel: {
     // At least the canvas's 90, and wider with large text, so a word never breaks.
     minWidth: size.scoreLabel,
+  },
+  // The word on its own line, over its bar (8.25).
+  partLarge: {
+    flexWrap: 'wrap',
+    rowGap: 0,
+  },
+  partLabelLarge: {
+    width: '100%',
   },
   bar: {
     flex: 1,
@@ -564,9 +614,15 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[1],
   },
+  isYours: {
+    alignSelf: 'center',
+    minHeight: tapTarget.regular,
+    marginVertical: -space[2],
+    paddingHorizontal: space[5],
+    justifyContent: 'center',
+  },
   action: {
     paddingVertical: space[3],
-    gap: 10,
     backgroundColor: colors.bg,
     borderTopWidth: borderWidth.hairline,
     borderTopColor: colors.line,

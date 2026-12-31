@@ -1,17 +1,23 @@
-// Change an event (13.8). Save or Send goes back to Manage one event (13.7): places and description
-// have changed there at once, and a new time or café shows as waiting on the café.
-import { useState } from 'react';
+// Change an event (13.8). Save or Send goes back to Manage one event (13.7): what changed at once has
+// changed there, and a new time or café that a café was asked about shows as waiting for it.
+import { useMemo, useState } from 'react';
 
 import { PageMessage } from '../../../../../components/communities/parts';
+import { VerifyFirst } from '../../../../../components/organiser/VerifyFirst';
 import { ChangeEventView } from '../../../../../components/organiser/ChangeEventView';
 import { refusalText } from '../../../../../components/organiser/copy';
-import { cafeOrder } from '../../../../../components/organiser/ProposeEventView';
 import {
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
 import { ChangeEventOutline } from '../../../../../components/outlines/organiser';
 import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../../../data';
+import { readAgain } from '../../../../../data/useData';
+import { useVerifyGate } from '../../../../../lib/verify/gate';
+import { failedText } from '../../../../../lib/connection';
+import { ENOUGH_FOR_TODAY } from '../../../../../lib/dayLimit';
+
+const NOWHERE: string[] = [];
 
 export default function ChangeEventScreen() {
   const { view, loaded, now, params, communityId, back } = useOrganiserRoute<{
@@ -24,7 +30,10 @@ export default function ChangeEventScreen() {
   const [error, setError] = useState<string | null>(null);
   // The first version sends no pushes and has no invite links, whatever the source can do.
   const pushes = useCommunityPushes();
+  const verify = useVerifyGate();
   const event = view?.events.find((e) => e.id === params.eventId) ?? null;
+  const meetsAt = page.status === 'ready' ? page.data?.meetsAt : undefined;
+  const theirs = useMemo(() => meetsAt?.map((m) => m.cafe.id) ?? NOWHERE, [meetsAt]);
 
   if (!view || !event) {
     return (
@@ -39,33 +48,51 @@ export default function ChangeEventScreen() {
       />
     );
   }
-  const theirs =
-    page.status === 'ready' && page.data ? page.data.meetsAt.map((m) => m.cafe.id) : [];
+  if (event.verification) {
+    return (
+      <VerifyFirst
+        testID="change-event"
+        title={event.title}
+        onBack={() => back()}
+        verify={verify}
+        onVerified={readAgain}
+      />
+    );
+  }
   const initial =
     params.startsAt && params.endsAt
       ? { start: Number(params.startsAt), end: Number(params.endsAt) }
       : null;
   return (
     <ChangeEventView
+      community={view.community}
       event={event}
-      cafes={cafeOrder(view.cafes, [event.cafe.id, ...theirs])}
+      cafes={view.cafes}
+      theirCafes={theirs}
       now={now}
       initial={initial}
       sending={sending}
       error={error}
       pushes={pushes}
       onClose={() => back()}
-      onSave={async (edit, sendsTo) => {
+      onSave={async (edit, cafe) => {
         setSending(true);
         setError(null);
         try {
           const result = await communitiesData().change(event.id, edit);
           if (!result.ok) {
             return setError(
-              refusalText(result.reason, { cafe: sendsTo ?? event.cafe.name, going: event.going }),
+              result.reason === 'day'
+                ? ENOUGH_FOR_TODAY
+                : refusalText(result.reason, {
+                    cafe: cafe.name,
+                    going: event.going,
+                  }),
             );
           }
           back();
+        } catch {
+          setError(failedText('It was not changed. Try again.'));
         } finally {
           setSending(false);
         }

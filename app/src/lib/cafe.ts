@@ -1,14 +1,27 @@
 // What the café sheet and the full café page say about a café (canvas 4a to 4f): whether it is
-// open, closing soon or closed, its rating and rank or "New", and the one main action. No
+// open, closing soon or closed, its rating and rank or "New", and its two buttons. No
 // drawing here, so the rules can be tested on their own.
 // From the types file, not src/data: the invented data uses these rules too.
-import { CHECK_IN_RADIUS_METRES, type MapCafe, type MapEvent, type Place } from '../data/types';
-import { routeLabel } from './directions';
-import { isOpen, timeOfDay } from './map/cafes';
+import { CHECK_IN_RADIUS_METRES, type MapCafe, type Place } from '../data/types';
+import {
+  allDay,
+  cardGives,
+  isOpen,
+  knownPunches,
+  METRES_A_MINUTE,
+  NOT_CONFIRMED,
+  rewardReady,
+  timeOfDay,
+} from './map/cafes';
 import { toGround } from './map/geo';
 
-/** A café is ranked from this many reviews; before that it shows "New" (CLAUDE.md, Ranking). */
-export const RANKED_FROM_REVIEWS = 5;
+export {
+  isRanked,
+  METRES_A_MINUTE,
+  NOT_CONFIRMED,
+  RANKED_FROM_REVIEWS,
+  walkText,
+} from './map/cafes';
 
 /**
  * "Closing soon" from this many minutes before closing (canvas 4b draws 25 min). A working
@@ -18,7 +31,12 @@ export const CLOSING_SOON_MINUTES = 30;
 
 const DAY = 24 * 60;
 
-export const isRanked = (cafe: Pick<MapCafe, 'reviews'>) => cafe.reviews >= RANKED_FROM_REVIEWS;
+/**
+ * Whether the café has a punch card. Only then are there slots, punches, a reward and staff, and only
+ * then is it asked before an event is held there.
+ */
+export const hasCard = <T extends Pick<MapCafe, 'slots'>>(cafe: T): cafe is T & { slots: number } =>
+  cafe.slots !== null;
 
 export type HoursStatus = 'open' | 'closingSoon' | 'closed';
 
@@ -33,57 +51,127 @@ export function minutesToClose(
   return cafe.closes - today;
 }
 
-export function hoursStatus(cafe: Pick<MapCafe, 'opens' | 'closes'>, now: number): HoursStatus {
+type Hours = Pick<MapCafe, 'opens' | 'closes' | 'hoursConfirmed'>;
+
+/** Hours that nobody confirmed are never "closing soon". */
+export function hoursStatus(cafe: Hours, now: number): HoursStatus {
   const left = minutesToClose(cafe, now);
   if (left === null) return 'closed';
-  return left <= CLOSING_SOON_MINUTES ? 'closingSoon' : 'open';
+  return left <= CLOSING_SOON_MINUTES && cafe.hoursConfirmed !== false ? 'closingSoon' : 'open';
 }
 
+const confirmed = (cafe: Pick<Hours, 'hoursConfirmed'>, text: string) =>
+  cafe.hoursConfirmed === false ? `${text} · ${NOT_CONFIRMED}` : text;
+
+/** An end of the day as the boards write it: "12 am". */
+const closing = (minutes: number) => timeOfDay(minutes % DAY);
+
 /**
- * "Open until 6 pm", "Closing at 6 pm, in 25 min", or "Closed now · opens 7:30 am", with
- * "tomorrow" once today's hours are over.
+ * "Open until 6 pm", "Closes at 6 pm, in 25 min", or "Closed now · opens 7:30 am", with "tomorrow"
+ * once today's hours are over. General hours say that they are not confirmed.
  */
-export function hoursLine(
-  cafe: Pick<MapCafe, 'opens' | 'closes'> & { walkMinutes?: number | null },
-  now: number,
-): string {
-  const closes = timeOfDay(cafe.closes % DAY || DAY);
+export function hoursLine(cafe: Hours & { walkMinutes?: number | null }, now: number): string {
+  const closes = closing(cafe.closes);
   switch (hoursStatus(cafe, now)) {
     case 'open':
-      return `Open until ${closes}`;
+      return confirmed(cafe, allDay(cafe) ? 'Open 24 hours' : `Open until ${closes}`);
     case 'closingSoon': {
       // Board 8.2: when the walk is longer than the time left, say so.
       const left = minutesToClose(cafe, now) ?? 0;
       const late = cafe.walkMinutes != null && cafe.walkMinutes > left;
-      return `Closing at ${closes}, in ${left} min${late ? ', you may not make it' : ''}`;
+      return `Closes at ${closes}, in ${left} min${late ? ', you may not make it' : ''}`;
     }
     case 'closed':
-      return `Closed now · opens ${timeOfDay(cafe.opens)}${now >= cafe.opens ? ' tomorrow' : ''}`;
+      return confirmed(
+        cafe,
+        `Closed now · opens ${timeOfDay(cafe.opens)}${now >= cafe.opens ? ' tomorrow' : ''}`,
+      );
   }
 }
 
-/** "7:30 am to 6 pm". */
+/** "7:30 am to 6 pm", or "Open 24 hours". */
 export const hoursText = (opens: number, closes: number) =>
-  `${timeOfDay(opens)} to ${timeOfDay(closes % DAY || DAY)}`;
+  allDay({ opens, closes }) ? 'Open 24 hours' : `${timeOfDay(opens)} to ${closing(closes)}`;
 
-/** "4.6 (128) · #2 in Gulberg", or "New, not ranked yet" under 5 reviews. */
-export function ratingText(cafe: Pick<MapCafe, 'rating' | 'reviews' | 'rank'>): string {
-  if (!isRanked(cafe) || cafe.rating === null) return 'New, not ranked yet';
-  const stars = `${cafe.rating.toFixed(1)} (${cafe.reviews})`;
-  return cafe.rank ? `${stars} · #${cafe.rank.inArea} in ${cafe.rank.area}` : stars;
-}
+/** Today's hours on the full page: "Today 12 pm to 12 am · Not confirmed". */
+export const todayText = (cafe: Hours) =>
+  confirmed(
+    cafe,
+    allDay(cafe) ? 'Open 24 hours today' : `Today ${hoursText(cafe.opens, cafe.closes)}`,
+  );
 
-/** "4 min walk", or nothing with location off. */
-export const walkText = (walkMinutes: number | null) =>
-  walkMinutes === null ? null : `${walkMinutes} min walk`;
+/** "128 reviews". */
+export const reviewsText = (reviews: number) =>
+  `${reviews} ${reviews === 1 ? 'review' : 'reviews'}`;
 
-/** The chips beside a café's name: its hours, and "New" until it is ranked (canvas 4a to 4d). */
-export function statusChips(
-  cafe: Pick<MapCafe, 'opens' | 'closes' | 'reviews'>,
-  now: number,
-): ('open' | 'closingSoon' | 'closed' | 'new')[] {
-  const hours = hoursStatus(cafe, now);
-  return isRanked(cafe) ? [hours] : [hours, 'new'];
+/** "#2 in Gulberg"; null without a rank. */
+export const rankText = ({ rank }: Pick<MapCafe, 'rank'>) =>
+  rank ? `#${rank.inArea} in ${rank.area}` : null;
+
+/**
+ * "42 visits in the last 30 days", to everybody. The server gives a number from 10 on, else null, and
+ * a café nobody told us about says nothing.
+ */
+export const visitsText = ({ visits30Days }: Pick<MapCafe, 'visits30Days'>) =>
+  visits30Days ? `${visits30Days} visits in the last 30 days` : null;
+
+/**
+ * The chip beside a café's name: open, closing soon or closed. None on hours nobody confirmed, which
+ * the line under the name says (8.14, 8.16).
+ */
+export const statusChip = (cafe: Hours, now: number): HoursStatus | null =>
+  cafe.hoursConfirmed === false ? null : hoursStatus(cafe, now);
+
+/** 8.14 and 8.16: said plainly, for a café without a card is not a lesser one. */
+export const NO_CARD_HERE = 'No punch card here yet';
+/** What stays once a person asked for a card there (8.15). */
+export const thanksForAsking = (cafeName: string) =>
+  `Thanks for asking. We'll tell you if ${cafeName} gets one.`;
+
+/**
+ * The words of a café's punch card on its sheet and page. `held`: the person has one, so it is pink.
+ * `have` is null-safe: while a kept copy cannot say, the cups are all still to come and there is no
+ * count. `gives` is the café's own words for a full card.
+ */
+export function cardWords(
+  cafe: Pick<MapCafe, 'shortName' | 'punches' | 'rewardReady' | 'rewardText'> & { slots: number },
+  gives = cardGives(cafe)!,
+): {
+  held: boolean;
+  have: number;
+  line: string;
+  /** "4 of 6". */
+  count: string | null;
+  /** Both in one, for the largest text (8.27): "2 more, 4 of 6". */
+  short: string | null;
+  gives: string;
+  givesSpoken: string;
+  spoken: string;
+} {
+  const { shortName, slots, punches } = cafe;
+  const givesSpoken = gives.replace(' = ', ' is ');
+  const words = { gives, givesSpoken };
+  if (punches === null) {
+    const spoken = `${shortName} punch card, ${givesSpoken}. You have none here yet`;
+    return { ...words, held: false, have: 0, line: gives, count: null, short: null, spoken };
+  }
+  if (knownPunches(cafe) === null) {
+    const spoken = `Your ${shortName} punch card.`;
+    return { ...words, held: true, have: 0, line: 'Your card', count: null, short: null, spoken };
+  }
+  const count = `${punches} of ${slots}`;
+  const ready = rewardReady(cafe);
+  const left = slots - punches;
+  const line = ready ? 'Reward ready' : `${left} more for your reward`;
+  return {
+    ...words,
+    held: true,
+    have: punches,
+    line,
+    count,
+    short: ready ? line : `${left} more, ${count}`,
+    spoken: `Your ${shortName} punch card, ${count} punches, ${ready ? 'reward ready' : line}.`,
+  };
 }
 
 /** Metres between two spots, on the flat ground the map uses (fine within a city). */
@@ -92,16 +180,13 @@ export function distanceMetres(a: Place, b: Place): number {
   return Math.hypot(east, north);
 }
 
-/** A working walking pace, in metres a minute in a straight line (D25 is still open). */
-export const METRES_A_MINUTE = 78;
-
 /** How far a place is on foot: at least a minute. */
 export function walkMinutesTo(position: Place, cafe: Place): number {
   return Math.max(1, Math.round(distanceMetres(position, cafe) / METRES_A_MINUTE));
 }
 
 /**
- * The café a punch card's Check in is for (8.5): the nearest of the brand's within 150 m; with
+ * The café a punch card's code is for (8.5): the nearest of the brand's within 150 m; with
  * location off, the first of them. Null when all are further away.
  */
 export function cardCheckInAt<T extends { place: Place | null }>(
@@ -117,72 +202,39 @@ export function cardCheckInAt<T extends { place: Place | null }>(
   return near.sort((a, b) => a.metres - b.metres)[0]?.cafe ?? null;
 }
 
-/** Within 150 m of the café, where "Check in" becomes the main action. */
+/** Within 150 m of the café. */
 export function isHere(position: Place | null, cafe: Place): boolean {
   return position !== null && distanceMetres(position, cafe) <= CHECK_IN_RADIUS_METRES;
 }
 
-/**
- * A scan at an event counts from this many minutes before its start to its end (CLAUDE.md,
- * Events). The world's rule is `SCAN_FROM_MS` in data/sim/rules/communities; a test keeps the two
- * the same.
- */
-export const EVENT_CHECK_IN_FROM_MINUTES = 30;
+/** A button of a café's sheet and page. */
+export type CafeButton = 'showCard' | 'checkIn' | 'route' | 'plan' | 'start' | 'openHangout';
 
 /**
- * Whether an event at this café is on for checking in now: today, from 30 minutes before its
- * start to its end. `now` is minutes after midnight, as the map's events count theirs.
+ * The buttons of a café, the same on the sheet and on the page, the main one first
+ * (docs/LAUNCH-FLOWS.md, the table in flow 5). Within 150 m, closed or not: hours can be wrong.
+ *
+ * | Where the person is | With a punch card | Without one |
+ * |---|---|---|
+ * | Further away, or not known | Route, Plan a hangout | the same |
+ * | Within 150 m | Show my card, Check in | Check in, Plan a hangout |
+ * | Checked in here | Show my card, Start a hangout | Start a hangout |
+ *
+ * Checked in counts wherever the phone thinks it is: until they leave, they are here. `hangoutOn`: they
+ * started one here and it is still on.
  */
-export function eventOnForCheckIn(
-  events: readonly Pick<MapEvent, 'cafeId' | 'day' | 'starts' | 'ends'>[],
-  cafeId: string,
-  now: number,
-): boolean {
-  return events.some(
-    (e) =>
-      e.cafeId === cafeId &&
-      e.day === 0 &&
-      now >= e.starts - EVENT_CHECK_IN_FROM_MINUTES &&
-      now < e.ends,
-  );
-}
-
-/**
- * The one main action (CLAUDE.md, Check-in): "Check in" only within 150 m of the café, and
- * "Route" elsewhere, which opens Google Maps with the walk (lib/directions.ts). At a closed café,
- * check-in waits for opening time, unless an event there is on for checking in (D73): an event can
- * run past the café's hours, and the café keeps its closed look. With location off the action is
- * to turn it on.
- */
-export type MainAction = 'checkIn' | 'checkInLater' | 'route' | 'turnOnLocation';
-
-export function mainAction(
+export function cafeButtons(
   position: Place | null,
-  cafe: Pick<MapCafe, 'id' | 'lat' | 'lon' | 'opens' | 'closes'>,
-  now: number,
-  events: readonly Pick<MapEvent, 'cafeId' | 'day' | 'starts' | 'ends'>[] = [],
-): MainAction {
-  if (position === null) return 'turnOnLocation';
-  if (!isHere(position, cafe)) return 'route';
-  if (isOpen(cafe, now) || eventOnForCheckIn(events, cafe.id, now)) return 'checkIn';
-  return 'checkInLater';
-}
-
-/** The words on the main action's button. */
-export function mainActionLabel(
-  action: MainAction,
-  cafe: Pick<MapCafe, 'shortName' | 'opens' | 'walkMinutes'>,
-): string {
-  switch (action) {
-    case 'checkIn':
-      return `Check in at ${cafe.shortName}`;
-    case 'checkInLater':
-      return `Check in opens at ${timeOfDay(cafe.opens)}`;
-    case 'route':
-      return routeLabel(cafe.walkMinutes);
-    case 'turnOnLocation':
-      return 'Turn on location';
+  cafe: Pick<MapCafe, 'lat' | 'lon' | 'slots'>,
+  checkedIn = false,
+  hangoutOn = false,
+): [CafeButton] | [CafeButton, CafeButton] {
+  if (checkedIn) {
+    const second = hangoutOn ? 'openHangout' : 'start';
+    return hasCard(cafe) ? ['showCard', second] : [second];
   }
+  if (!isHere(position, cafe)) return ['route', 'plan'];
+  return hasCard(cafe) ? ['showCard', 'checkIn'] : ['checkIn', 'plan'];
 }
 
 /** A drag on the café sheet this far up opens the full page; this far down puts it away. */

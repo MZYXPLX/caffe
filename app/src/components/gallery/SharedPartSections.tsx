@@ -2,11 +2,11 @@
 // café here is invented (CLAUDE.md, Working with the project owner).
 import {
   Bell,
+  CalendarDays,
   Coffee,
   Gift,
   Search,
   Sparkles,
-  Trophy,
   TriangleAlert,
   WalletCards,
 } from 'lucide-react-native';
@@ -19,6 +19,7 @@ import { BlockTop } from '../map/BlockTop';
 import { SheetMap } from '../map/SheetMap';
 import { BannerCard } from '../TopBanner';
 import {
+  CafeIcon,
   CafeListCard,
   ChallengeCard,
   CodeInput,
@@ -27,6 +28,7 @@ import {
   LeaderboardRow,
   LeaderboardSwitch,
   LockedReview,
+  NOTICE_MARK,
   NotificationRow,
   RatingRow,
   ReviewCard,
@@ -64,7 +66,7 @@ export function Toasts() {
   return (
     <Section title="Toasts" note="16 above the tab bar, 4 seconds. Border in the tone of the news.">
       <Group>
-        <Toast tone="pink" icon={Coffee} message="2 punches added at Grove Coffee" />
+        <Toast tone="pink" icon={Coffee} message="2 punches at Grove Coffee" />
         <Toast tone="cyan" icon={Sparkles} message="+20 XP" />
         <Toast tone="danger" icon={TriangleAlert} message="That code has expired. Try again." />
       </Group>
@@ -77,7 +79,7 @@ export function RulesAndRatings() {
     <Section title="Card rules box and rating row">
       <Group>
         <StateLabel>Rules, with your card</StateLabel>
-        <RulesBox rule="6 punches = 1 standard drink" progress="Your card 4 of 6" />
+        <RulesBox rule="6 punches = 1 free drink" progress="Your card 4 of 6" />
         <StateLabel>Rules, no card yet</StateLabel>
         <RulesBox rule="8 punches = 1 free drink" />
         <StateLabel>Rated and ranked</StateLabel>
@@ -91,7 +93,7 @@ export function RulesAndRatings() {
 
 export function CafeListCards() {
   return (
-    <Section title="Café list card">
+    <Section title="Café row">
       <Group>
         <StateLabel>Default, your card</StateLabel>
         <CafeListCard
@@ -99,7 +101,7 @@ export function CafeListCards() {
           rank={2}
           rating={4.6}
           reviews={128}
-          meta="4 min walk · Open until 6 pm"
+          meta="4 min · Open until 6 pm"
           punches={{ kind: 'card', punched: 4, slots: 6 }}
         />
         <StateLabel>Reward ready</StateLabel>
@@ -108,7 +110,7 @@ export function CafeListCards() {
           rank={3}
           rating={4.4}
           reviews={75}
-          meta="9 min walk · Open until 11 pm"
+          meta="9 min · Open until 11 pm"
           punches={{ kind: 'reward' }}
         />
         <StateLabel>Closed</StateLabel>
@@ -117,17 +119,11 @@ export function CafeListCards() {
           rank={4}
           rating={4.3}
           reviews={96}
-          meta="Closed · opens 9 am"
-          punches={{ kind: 'offer', slots: 8 }}
+          meta="10 min · Closed · opens 9 am"
           closed
         />
-        <StateLabel>New café</StateLabel>
-        <CafeListCard
-          cafe={SALTBOX}
-          reviews={3}
-          meta="6 min walk · Open until 10 pm"
-          punches={{ kind: 'offer', slots: 6 }}
-        />
+        <StateLabel>New, without a punch card</StateLabel>
+        <CafeListCard cafe={SALTBOX} reviews={3} meta="5 min · Open until 12 am · Not confirmed" />
       </Group>
     </Section>
   );
@@ -212,18 +208,19 @@ export function Notifications() {
         <StateLabel>Unread</StateLabel>
         <NotificationRow
           icon={Gift}
-          tone="pink"
-          title="2 punches added at Grove Coffee"
-          body="Your card is full."
+          mark={<CafeIcon cafe={GROVE} width={NOTICE_MARK} tone="pink" />}
+          title="2 punches at Grove Coffee"
+          body="2 more for your reward."
+          pink
           time="8:14 pm"
           unread
         />
         <StateLabel>Read</StateLabel>
         <NotificationRow
-          icon={Trophy}
-          tone="cyan"
-          title="October season ends in 2 days"
-          body="You are 30 XP behind #46."
+          icon={CalendarDays}
+          title="October read has moved"
+          body="Open the app to see when."
+          divider
           time="9:00 am"
         />
         <StateLabel>A push while the app is open</StateLabel>
@@ -245,7 +242,7 @@ export function EmptyStates() {
       <EmptyState
         icon={WalletCards}
         title="No punch cards yet"
-        body="Check in at a partner café and its card appears here."
+        body="Get a punch at a café and its card appears here."
         action={{ label: 'Find a café' }}
       />
       <EmptyState
@@ -279,21 +276,20 @@ export function CodeFields() {
 }
 
 const EVENT_STATES: { label: string; state: EventButtonState }[] = [
-  { label: 'Going', state: { kind: 'open' } },
-  { label: 'You are going', state: { kind: 'going' } },
+  { label: 'Before you join', state: { kind: 'open' } },
+  { label: 'It costs money', state: { kind: 'open', price: 'Rs 500' } },
+  { label: "You're going", state: { kind: 'going' } },
+  { label: 'On now, with a place', state: { kind: 'here', until: '11 pm', give: true } },
+  { label: 'On now, walk in', state: { kind: 'walkIn', until: '11 pm', placesLeft: 6 } },
   { label: 'Full', state: { kind: 'full', capacity: 20 } },
   { label: 'On the waitlist', state: { kind: 'waitlisted', position: 3 } },
-  {
-    label: 'Needs approval',
-    state: {
-      kind: 'approval',
-      note: 'This event is women-only, so the organisers approve each request before you are added.',
-    },
-  },
-  { label: 'Request sent', state: { kind: 'requested', organisers: 'Zara or Omar' } },
-  { label: 'Cancelled', state: { kind: 'cancelled', by: 'Zara Iqbal', date: '27 Oct' } },
-  { label: 'On now', state: { kind: 'now', until: '11 pm' } },
-  { label: 'Over', state: { kind: 'over', attended: true, xp: 30 } },
+  { label: 'The organisers choose', state: { kind: 'approval' } },
+  { label: 'Request sent', state: { kind: 'requested' } },
+  { label: 'Your place is held', state: { kind: 'pay', deadline: null } },
+  { label: 'Paid, and waiting', state: { kind: 'paymentSent' } },
+  { label: 'Over', state: { kind: 'over', community: 'Margin Notes', next: true } },
+  { label: 'Cancelled', state: { kind: 'cancelled', by: 'Zara', date: '27 Oct' } },
+  { label: 'Cancelled by the team', state: { kind: 'cancelled', by: 'Commotion', date: '27 Oct' } },
 ];
 
 const NEXT: Partial<Record<EventButtonState['kind'], EventButtonState>> = {
@@ -301,18 +297,22 @@ const NEXT: Partial<Record<EventButtonState['kind'], EventButtonState>> = {
   going: { kind: 'open' },
   full: { kind: 'waitlisted', position: 3 },
   waitlisted: { kind: 'full', capacity: 20 },
-  approval: { kind: 'requested', organisers: 'Zara or Omar' },
+  approval: { kind: 'requested' },
 };
 
 export function EventButtons() {
   const [state, setState] = useState<EventButtonState>({ kind: 'open' });
   return (
-    <Section title="Event button" note="The seven RSVP states, then on now and over.">
+    <Section
+      title="Event button"
+      note="One at a time (12.7). On the event's page the line ends the page and the button stays at the bottom."
+    >
       <Group>
         <StateLabel>Try it</StateLabel>
         <EventButton
           state={state}
           onPress={() => setState(NEXT[state.kind] ?? state)}
+          onGive={() => setState({ kind: 'open' })}
           testID="gallery-event"
         />
       </Group>

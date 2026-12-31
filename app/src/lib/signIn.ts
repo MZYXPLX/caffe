@@ -1,21 +1,34 @@
 // Sign in (page 6): why the person is asked, and where they go once they are signed in.
 
 /** What the person tapped that needs an account (6.9). The title names it. */
-export type SignInWhy = 'checkIn' | 'join' | 'going' | 'review' | 'profile' | 'link' | 'plain';
+export type SignInWhy =
+  | 'card'
+  | 'askCard'
+  | 'checkIn'
+  | 'plan'
+  | 'join'
+  | 'going'
+  | 'review'
+  | 'page'
+  | 'settings'
+  | 'link'
+  | 'plain';
 
 const TITLES: Record<SignInWhy, string> = {
+  card: 'Sign in to get your card',
+  askCard: 'Sign in to ask for a punch card',
   checkIn: 'Sign in to check in',
+  plan: 'Sign in to plan a hangout',
   join: 'Sign in to join',
   going: 'Sign in to say you are going',
   review: 'Sign in to write a review',
-  profile: 'Sign in to see your profile',
+  page: 'Sign in to see your page',
+  settings: 'Sign in to see your settings',
   link: 'Sign in to open your link',
   plain: 'Sign in',
 };
 
-const BODY_PLAIN =
-  'Your punches, rewards and XP are kept in your account. Use the same one on every phone.';
-/** The same, for signing in with a phone code (phoneCodes.ts). */
+/** Under the title when signing in with a phone code (phoneCodes.ts). */
 export const PHONE_BODY =
   'Your punches and rewards are kept under your mobile number. We will send a 6-digit code by WhatsApp or SMS.';
 
@@ -24,10 +37,10 @@ export function isSignInWhy(value: string | undefined): value is SignInWhy {
 }
 
 /**
- * The web links that open the app (LINK_PATHS in app.config.ts): a one-time card, a friend's code,
- * an invite, a team link, and the spare for later kinds.
+ * The web links that open the app (LINK_PATHS in app.config.ts): a friend's code, an invite, a team
+ * link, and the spare for later kinds.
  */
-const LINK_KINDS = ['/c/', '/f/', '/i/', '/l/', '/go/'];
+const LINK_KINDS = ['/f/', '/i/', '/l/', '/go/'];
 export const isLinkPath = (path: string) => LINK_KINDS.some((kind) => path.startsWith(kind));
 
 /**
@@ -37,16 +50,17 @@ export const isLinkPath = (path: string) => LINK_KINDS.some((kind) => path.start
 export function whyOf(why: string | undefined, next: string | undefined): SignInWhy {
   if (isSignInWhy(why)) return why;
   const path = next ?? '';
-  if (path.startsWith('/check-in')) return 'checkIn';
+  if (path.startsWith('/check-in')) return 'card';
   if (path.startsWith('/write-review')) return 'review';
-  if (path.startsWith('/profile')) return 'profile';
+  if (path.startsWith('/profile/page')) return 'page';
+  if (path.startsWith('/profile')) return 'settings';
   if (isLinkPath(path)) return 'link';
   return 'plain';
 }
 
-/** The title and the line under it on 6.9, where no café or community sent the person. */
-export function plainCopy(why: SignInWhy): { title: string; body: string } {
-  return { title: TITLES[why], body: BODY_PLAIN };
+/** The title on 6.9, where no café or community sent the person. */
+export function plainCopy(why: SignInWhy): { title: string } {
+  return { title: TITLES[why] };
 }
 
 /** The 6.2 line for a counter invite: it names the café that added the number. */
@@ -72,6 +86,8 @@ export function tripParams(trip: SignInTrip): Record<string, string> {
   return params;
 }
 
+const OPENS_AT = ['/', '/explore'];
+
 export type Onward =
   | { pathname: '/sign-in/welcome'; params: { invite: string } }
   | { pathname: '/communities/[id]'; params: { id: string } }
@@ -80,7 +96,8 @@ export type Onward =
 
 /**
  * Where a person goes once signed in and named (6.10): their new card from a counter invite (6.7),
- * the community that invited them (12.5), or back to what they tapped (6.9). Null is Home.
+ * the community that invited them (12.5), or back to what they tapped (6.9). Null is Explore, where
+ * the app opens.
  */
 export function onwardOf(trip: SignInTrip): Onward {
   if (trip.invite) return { pathname: '/sign-in/welcome', params: { invite: trip.invite } };
@@ -89,7 +106,7 @@ export function onwardOf(trip: SignInTrip): Onward {
     return { pathname: '/communities/[id]', params: { id: trip.community } };
   }
   const next = trip.next;
-  if (next && next.startsWith('/') && next !== '/' && !next.startsWith('/sign-in')) {
+  if (next && next.startsWith('/') && !OPENS_AT.includes(next) && !next.startsWith('/sign-in')) {
     return { pathname: next };
   }
   return null;
@@ -121,9 +138,4 @@ export function asksNameAtStart(input: {
   const { startedSignedIn, counter, hasName, pathname } = input;
   if (!startedSignedIn || counter || hasName !== false) return false;
   return !NAME_GATE_SKIPS.some((skip) => pathname === skip || pathname.startsWith(`${skip}/`));
-}
-
-/** 6.1, odd case: at launch, nobody signed in on Home starts on the map instead. */
-export function startsOnMap(input: { signedOut: boolean; counter: boolean; pathname: string }) {
-  return input.signedOut && !input.counter && input.pathname === '/';
 }

@@ -2,6 +2,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(50);
+-- The leaderboard is hidden and its board is closed (20270124110000). Opened here, so that the kept code stays tested.
+grant execute on function public.season_board(text, text) to authenticated;
 
 create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
   select ('18000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
@@ -70,8 +72,8 @@ select pg_temp.uid(n), pg_temp.sid(b), xp, pg_temp.starts(b) + at
 -- What person 1 did last month: two cafés in Closeton, three visits, one of them undone, one event.
 insert into public.brands (id, name, card_slots, reward_text) values
   ('b1800000-0000-4000-8000-000000000001', 'Season Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select ('c1800000-0000-4000-8000-00000000000' || n)::uuid, 'b1800000-0000-4000-8000-000000000001', 'Season Café ' || n,
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, ('c1800000-0000-4000-8000-00000000000' || n)::uuid, 'b1800000-0000-4000-8000-000000000001', 'Season Café ' || n,
        extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Gulberg III', c, 'live'
   from (values (1, 'Closeton'), (2, 'Closeton'), (3, 'Closeton'), (4, 'Newton')) t(n, c);
 insert into public.cafe_staff (id, cafe_id, display_name, role) values

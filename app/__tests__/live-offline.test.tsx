@@ -97,7 +97,7 @@ describe.each([
   it.each([
     ['a card, Home and its café page', CAFE, 'Grove Coffee', 4],
     ['the map, at a café with no card', OTHER, 'Juniper', null],
-    ['Show my check-in code', '', undefined, null],
+    ['Show my card', '', undefined, null],
   ])('shows the code from %s', async (_from, id, name, punches) => {
     const pass = await answered(liveSource.checkInPass(id), within);
     if (!pass || pass === 'waiting') throw new Error('No code');
@@ -251,4 +251,40 @@ it('says it is back once, after the connection has held', async () => {
   expect(back).toHaveBeenCalledTimes(1);
   expect(isOnline()).toBe(true);
   stop();
+});
+
+describe('the digits of a reward to read out', () => {
+  const REWARD = '77777777-7777-4777-8777-777777777777';
+  const server = (body: object) => {
+    const sent: { url: string; body: unknown }[] = [];
+    global.fetch = jest.fn(async (url: unknown, init?: { body?: string }) => {
+      sent.push({ url: String(url), body: init?.body ? JSON.parse(init.body) : null });
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }) as never;
+    return sent;
+  };
+
+  it('come from the server, for this phone', async () => {
+    await phone();
+    const sent = server({ status: 'ok', digits: '4821', good_for: 120, ask_again_in: 90 });
+    expect(await answered(liveSource.rewardDigits(REWARD), 0)).toEqual({
+      digits: '4821',
+      goodFor: 120,
+      askAgainIn: 90,
+    });
+    expect(sent.find(({ url }) => url.endsWith('/rpc/my_reward_digits'))?.body).toEqual({
+      p_reward_id: REWARD,
+      p_device_id: DEVICE,
+    });
+  });
+
+  it('are none where the server gives none, and for a reward that is no reward', async () => {
+    await phone();
+    server({ status: 'none' });
+    expect(await answered(liveSource.rewardDigits(REWARD), 0)).toBeNull();
+    expect(await answered(liveSource.rewardDigits('r-1'), 0)).toBeNull();
+  });
 });

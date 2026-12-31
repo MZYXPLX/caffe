@@ -1,9 +1,9 @@
-// The frame a photo sits in when it is added (7.26): 4 wide to 5 tall, the shape people see. Pure.
+// The frame a photo sits in when it is added (7.26): the inside of a polaroid, the shape people see. Pure.
+import { POLAROID_SHAPE } from '../theme/polaroid';
 
-export const PHOTO_SHAPE = 4 / 5;
+export const PHOTO_SHAPE = POLAROID_SHAPE;
 /** What a photo is saved as: sharp on any phone, small enough to send on a slow line. */
 export const PHOTO_WIDTH = 1080;
-export const PHOTO_HEIGHT = 1350;
 /** Fewer pixels than this in the frame looks blurred: "Pick a larger photo". */
 export const MIN_CROP_WIDTH = 480;
 
@@ -22,12 +22,21 @@ export function coverSize(photo: Size, frame: Size): Size {
   return { width: photo.width * by, height: photo.height * by };
 }
 
-export const largeEnough = (photo: Size): boolean =>
-  photo.width >= MIN_CROP_WIDTH && photo.height >= MIN_CROP_WIDTH / PHOTO_SHAPE;
+/** The profile picture people are checked against: a square. */
+export const SQUARE = 1;
+
+export const largeEnough = (photo: Size, shape = PHOTO_SHAPE): boolean =>
+  photo.width >= MIN_CROP_WIDTH && photo.height >= MIN_CROP_WIDTH / shape;
 
 /** How far a photo can be enlarged before too few pixels are in the frame. */
-export const maxScale = (photo: Size): number =>
-  Math.max(1, Math.min(photo.width, photo.height * PHOTO_SHAPE) / MIN_CROP_WIDTH);
+export const maxScale = (photo: Size, shape = PHOTO_SHAPE): number =>
+  Math.max(1, Math.min(photo.width, photo.height * shape) / MIN_CROP_WIDTH);
+
+/** The middle of a photo, for when it was not moved. */
+export function middleOf(photo: Size, shape = PHOTO_SHAPE): Crop {
+  const frame = { width: shape, height: 1 };
+  return cropOf(CENTRED, coverSize(photo, frame), frame);
+}
 
 /** The nearest placement that leaves no gap in the frame. */
 export function keepFilled(

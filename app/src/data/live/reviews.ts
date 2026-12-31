@@ -2,6 +2,7 @@
 // and hiding a person (8.10 to 8.13), and the owner's reviews, reply and report (14.4 to 14.7). The
 // server works out every score and rank and decides who may review; nothing is worked out here.
 import type { Database } from '../../lib/database.types';
+import { clearPictures } from '../../lib/pictures';
 import { rankOrder, scaleOf } from '../../lib/rankedList';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import type { OwnerResult, OwnerReview, OwnerSource } from '../ownerTypes';
@@ -30,10 +31,16 @@ type ItemJson = {
   text: string;
   reply: string | null;
   mine: boolean;
+  /** Not there from a server without check-ins; so are the last four below. */
+  checked_in?: boolean;
 };
 type AccessJson = {
   kind: 'open' | 'noVisit' | 'staff' | 'signedOut' | 'removed';
   visited_at?: string;
+  checked_in?: boolean;
+  terms?: string;
+  needs?: 'scan' | 'check_in';
+  last_visit_at?: string | null;
 };
 type ReviewsJson = ScoreJson & {
   parts: ReviewParts | null;
@@ -89,18 +96,36 @@ const LATEST = 2;
 
 /**
  * A review the Commotion team removed cannot be written again. The app has no words for that, so it
- * shows the closed state it has.
+ * shows the closed state it has, which then says that nothing opens it.
  */
-export const accessOf = ({ kind, visited_at }: AccessJson): ReviewAccess =>
-  kind === 'open'
-    ? { kind, visitedAt: visited_at! }
-    : { kind: kind === 'removed' ? 'noVisit' : kind };
+export function accessOf(json: AccessJson): ReviewAccess {
+  switch (json.kind) {
+    case 'open':
+      return {
+        kind: 'open',
+        visitedAt: json.visited_at!,
+        checkedIn: json.checked_in ?? false,
+        terms: json.terms ?? null,
+      };
+    case 'noVisit':
+      return {
+        kind: 'noVisit',
+        needs: json.needs === 'check_in' ? 'checkIn' : 'scan',
+        lastVisitAt: json.last_visit_at ?? null,
+      };
+    case 'removed':
+      return { kind: 'noVisit', needs: null, lastVisitAt: null };
+    default:
+      return { kind: json.kind };
+  }
+}
 
 const itemOf = (r: ItemJson): ReviewItem => ({
   id: r.id,
   name: r.name,
   initials: r.initials,
   visitedAt: r.visited_at,
+  checkedIn: r.checked_in ?? false,
   stars: r.stars,
   tags: r.tags,
   text: r.text,
@@ -113,6 +138,7 @@ const ownerItemOf = (r: OwnerItemJson): OwnerReview => ({
   name: r.name,
   initials: r.initials,
   visitedAt: r.visited_at,
+  checkedIn: r.checked_in ?? false,
   stars: r.stars,
   text: r.text,
   reply: r.reply,
@@ -178,6 +204,8 @@ const REFUSALS: Record<string, string> = {
   '42501': 'not_owner',
   P0002: 'not_found',
   '22023': 'length',
+  CF073: 'words',
+  CF122: 'day',
 };
 
 /** What the live source already has, handed over so the two files do not import each other. */
@@ -298,7 +326,7 @@ export function liveReviews({ client, signedInUser, changed, cafePage }: ReviewT
     },
 
     async postReview(cafeId, { stars, parts, tags, text }, accept) {
-      const { ok } = await write(cafeId, async ({ db }) => {
+      return write(cafeId, async ({ db }) => {
         if (accept) {
           const accepted = await db.rpc('accept_review_terms', { p_version: accept });
           if (accepted.error) return accepted;
@@ -313,7 +341,6 @@ export function liveReviews({ client, signedInUser, changed, cafePage }: ReviewT
           p_text: text,
         });
       });
-      return { ok };
     },
 
     async reviewToReport(reviewId) {
@@ -339,13 +366,14 @@ export function liveReviews({ client, signedInUser, changed, cafePage }: ReviewT
     },
 
     async reportReview(reviewId, reason, note) {
-      const { ok } = await write(
+      const done = await write(
         reviewId,
         ({ db }) =>
           db.rpc('report_review', { p_review_id: reviewId, p_reason: reason, p_note: note }),
         (me) => keep(me, reviewId),
       );
-      return { ok };
+      if (!done.ok && done.reason === 'day') return { ok: false, reason: 'day' };
+      return { ok: done.ok };
     },
 
     async hideAuthorOf(reviewId) {
@@ -354,6 +382,7 @@ export function liveReviews({ client, signedInUser, changed, cafePage }: ReviewT
         ({ db }) => db.rpc('hide_review_author', { p_review_id: reviewId }),
         (me) => keep(me, reviewId),
       );
+      if (ok) clearPictures();
       return { ok };
     },
   };
@@ -463,9 +492,14 @@ export function withReviews<T extends CafeReads>(
           ...found,
           inArea: found.inArea && {
             ...found.inArea,
-            cafes: rankOrder(found.inArea.cafes.map(score), 'area'),
+            // In a group each neighbourhood has its own first place, so the city's decide.
+            cafes: rankOrder(
+              found.inArea.cafes.map(score),
+              found.inArea.areas.length > 1 ? 'city' : 'area',
+            ),
           },
-          named: rankOrder(found.named.map(score), 'city'),
+          // As the server gives them: the best matches first, and the best ranked among equals.
+          named: found.named.map(score),
         }
       );
     },
@@ -487,6 +521,7 @@ export function withReviews<T extends CafeReads>(
         const { coffee, atmosphere, service } = row ?? {};
         return {
           ...page,
+          reviewAccess: { kind: 'signedOut' },
           cafe: withScore(page.cafe, row ?? undefined),
           details: {
             ...page.details,
@@ -512,10 +547,20 @@ export function withReviews<T extends CafeReads>(
           scores: found.parts,
           tags: found.tags,
           reviews: found.reviews.map((r) => {
-            const { id: reviewId, name, initials, visitedAt, stars, text, reply } = itemOf(r);
-            return { id: reviewId, name, initials, visitedAt, stars, text, reply };
+            const {
+              id: reviewId,
+              name,
+              initials,
+              visitedAt,
+              checkedIn,
+              stars,
+              text,
+              reply,
+            } = itemOf(r);
+            return { id: reviewId, name, initials, visitedAt, checkedIn, stars, text, reply };
           }),
         },
+        reviewAccess: accessOf(found.access),
       };
     },
   };

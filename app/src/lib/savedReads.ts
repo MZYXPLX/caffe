@@ -1,10 +1,12 @@
 // The last answer to a few reads, kept on the phone so a screen opens with something on it, also
-// without internet (18.4): Home, the wallet, the map, communities, the leaderboard and the person's
-// own page. One copy of each, in the phone's keystore like the session, with whose it is and when it
+// without internet (18.4): Home, the wallet, the map, communities, the leaderboard, the person's own
+// page and the punches they shared. One copy of each, in the phone's keystore like the session, with whose it is and when it
 // was read. Signing out removes them. What of a copy may show is in data/copies.ts.
 //
 // The keystore is slow (a value goes in as pieces of 1800 letters, one call each), so the newest of
 // each is in memory too, and the large ones are written at most once a minute.
+import { clearChatFiles } from './chatFiles';
+import { clearPictures } from './pictures';
 import { getSecureItem, removeSecureItem, setSecureItem } from './secureStorage';
 
 const NAMES = [
@@ -17,14 +19,26 @@ const NAMES = [
   'board',
   'ownPage',
   'myPage',
+  'punchShares',
+  'cardAsks',
   'review',
   // What was typed on 12.17 and not sent yet.
   'communityDraft',
+  // The chat messages that were not sent yet, with the chat's photos beside them (chatFiles.ts).
+  'chatWaiting',
 ] as const;
 export type SavedName = (typeof NAMES)[number];
 
 /** What changes with a scan is kept at once; the rest, some of it large, at most once a minute. */
-const AT_ONCE: readonly string[] = ['home', 'wallet', 'review', 'communityDraft'];
+const AT_ONCE: readonly string[] = [
+  'home',
+  'wallet',
+  'punchShares',
+  'cardAsks',
+  'review',
+  'communityDraft',
+  'chatWaiting',
+];
 const EVERY_MS = 60_000;
 /** About 33 pieces. Anything longer stays in memory: the keystore is not made for it. */
 export const LONGEST = 60_000;
@@ -86,10 +100,20 @@ export async function readSaved<T>(
   }
 }
 
+/** One copy, once there is nothing left in it. */
+export function removeSaved(name: SavedName): Promise<void> {
+  memory.delete(name);
+  last.delete(name);
+  writing = writing.then(() => removeSecureItem(keyOf(name))).catch(() => {});
+  return writing;
+}
+
 export function clearSaved(): Promise<void> {
   round += 1;
   memory.clear();
   last.clear();
+  clearChatFiles();
+  clearPictures();
   writing = writing.then(async () => {
     for (const name of NAMES) await removeSecureItem(keyOf(name)).catch(() => {});
   });

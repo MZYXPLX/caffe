@@ -9,20 +9,25 @@ import type { World } from './types';
 export type CallName = CounterFunction | 'add_customer';
 
 export type Meanwhile =
-  'offline' | 'inviteFails' | ((world: World, now: number) => Partial<World> | null);
+  | 'offline'
+  /** The server did it, and its answer never came. */
+  | 'answerLost'
+  | 'inviteFails'
+  | ((world: World, now: number) => Partial<World> | null);
 
-let next: { before: CallName; happens: Meanwhile } | null = null;
+let next: { before: CallName; happens: Meanwhile; later: Meanwhile[] } | null = null;
 let code: string | null = null;
 
-export function beforeNext(before: CallName, happens: Meanwhile): void {
-  next = { before, happens };
+/** `later`: what the same call runs into after that, one each time. */
+export function beforeNext(before: CallName, happens: Meanwhile, ...later: Meanwhile[]): void {
+  next = { before, happens, later };
 }
 
 /** What happens before this call, if anything. Taken: it happens once. */
 export function takeMeanwhile(name: CallName): Meanwhile | null {
   if (next?.before !== name) return null;
-  const { happens } = next;
-  next = null;
+  const { happens, later } = next;
+  next = later.length ? { before: name, happens: later[0]!, later: later.slice(1) } : null;
   return happens;
 }
 

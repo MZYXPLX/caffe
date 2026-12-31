@@ -1,34 +1,38 @@
-// A punch card (canvas 8b): the cups and how close the reward is, the café's rule and where its
-// reward is used (D48), the rewards ready, every visit that punched it, and Route, which opens
-// Google Maps with the walk to the nearest of its cafés (CLAUDE.md, Check-in).
+// One punch card (10.3, 10.7): the cups and how close the reward is, the rewards that wait, the orders whose
+// punches can be shared, the café's rules in its own words, and everything that ever punched it. The button is
+// Route, or Show my card at the café. A full card is a reward and a new card at 0, so never full here.
 import { Navigation, ScanLine } from 'lucide-react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { CardVisit, WalletCard, WalletReward } from '../../data';
+import type { CardVisit, PunchShare, ShareOrder, WalletCard } from '../../data';
+import { clock, dayMonth } from '../../lib/dates';
 import {
   cardRouteLabel,
   DIRECTIONS_ERROR,
   routeSpokenLabel,
   useWalkingDirections,
 } from '../../lib/directions';
+import { canShareNow, historyWith, shareWords } from '../../lib/friends';
 import {
   brandAreas,
-  cardFace,
+  isChain,
+  redeemedAt,
   rewardName,
-  rewardPlace,
   sinceText,
   visitDetail,
   visitTitle,
+  waitingOn,
+  type PlacedCard,
+  type WaitingReward,
 } from '../../lib/wallet';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { ScreenScroll } from '../ScreenScroll';
-import { Arrive, Button, Heading, NotYet, PunchCups, RewardLine, Text } from '../ui';
-import { ActionBar, BackToWallet, CafeScene, RewardRow } from './parts';
-
-/** The hut beside a card's or reward's title (canvas 8b, 8c). */
-export const TITLE_HUT = 72;
+import { SavedLine } from '../states';
+import { Arrive, Button, Heading, PunchCups, RewardLine, Text } from '../ui';
+import { ActionBar, BackToWallet, CafeScene } from './parts';
+import { RewardRow, ShareRow as ShareOrderRow } from './rows';
 
 /** The street at the top of a card's page, as board 10.3 draws it. */
 export const HEADER_HEIGHT = 290;
@@ -36,26 +40,41 @@ export const HEADER_HEIGHT = 290;
 export function CardDetail({
   card,
   now,
+  savedAt = null,
+  asOf,
   onBack,
   onReward,
-  checkIn,
+  onShowCard,
+  orders = [],
+  onShare,
+  shares = [],
 }: {
-  /** The card with only its ready rewards. */
-  card: WalletCard;
+  card: PlacedCard;
   now: Date;
+  /** When the kept copy it is from was read. */
+  savedAt?: number | null;
+  /** The same, once the server could not be reached. */
+  asOf?: number;
   onBack: () => void;
-  onReward: (reward: WalletReward) => void;
-  /** The way to the check-in code (8.5, odd cases). It takes Route's place: one main button. */
-  checkIn?: { cafeName: string; onPress: () => void };
+  onReward: (one: WaitingReward) => void;
+  /** At the café (10.7): the way to the card's code. It takes Route's place: one main button. */
+  onShowCard?: () => void;
+  /** This card's recent orders, whose punches can still be shared. */
+  orders?: readonly ShareOrder[];
+  onShare?: (order: ShareOrder) => void;
+  /** Punches shared from this card and to it. */
+  shares?: readonly PunchShare[];
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
-  const { brand, slots, rewards } = card;
-  const face = cardFace(card);
+  const { brand, slots, punches } = card;
+  const rewards = waitingOn(card, now);
+  const open = orders.filter((order) => canShareNow(order, now));
   const nearest = brand.cafes[0]!;
   const directions = useWalkingDirections();
   const { place } = card;
+  const history = historyWith(card.history, shares);
 
   return (
     <View style={styles.screen} testID="card-detail">
@@ -76,7 +95,7 @@ export function CardDetail({
             cafe={brand.cafes[0] ?? brand}
             width={width}
             height={HEADER_HEIGHT}
-            rewardReady={Boolean(rewards?.length)}
+            rewardReady={rewards.some((one) => !one.saved)}
           />
           <View style={[styles.headerBack, { top: insets.top + space[2], left: gutter }]}>
             <BackToWallet onPress={onBack} />
@@ -92,91 +111,110 @@ export function CardDetail({
           </View>
         </View>
 
+        {asOf === undefined ? null : (
+          <SavedLine loaded={{ status: 'ready', data: null, asOf }} what="your card" />
+        )}
+
         <Arrive>
           <View
             style={styles.punchCard}
             accessible
-            accessibilityLabel={
-              face.punches === null ? 'Punch card' : `Punch card, ${face.punches} of ${slots}`
-            }
+            accessibilityLabel={`Punch card, ${punches} of ${slots}`}
             testID="card-punches"
           >
             <View style={styles.punchHead}>
               <Heading level="section" accessibilityRole="none" style={styles.shrink}>
                 Punch card
               </Heading>
-              {face.punches === null ? null : (
-                <Text variant="small" weight="semibold" color="pink" tabular>
-                  {`${face.punches} of ${slots}`}
-                </Text>
-              )}
+              <Text variant="small" weight="semibold" color="pink" tabular>
+                {`${punches} of ${slots}`}
+              </Text>
             </View>
-            {face.punches === null ? (
-              // A kept copy cannot say whether the full card's reward still waits.
-              <NotYet width="100%" height={52 * Math.ceil(slots / 6)} />
-            ) : (
-              <>
-                <PunchCups have={face.punches} total={slots} cols={6} tile={52} />
-                <RewardLine punches={face.punches} slots={slots} />
-              </>
-            )}
+            <PunchCups have={punches} total={slots} cols={6} tile={52} />
+            <RewardLine punches={punches} slots={slots} />
           </View>
         </Arrive>
+
+        {rewards.length ? (
+          <View style={styles.rows} testID="card-rewards">
+            {rewards.map((one, i) => (
+              <RewardRow
+                key={one.reward.id}
+                one={one}
+                first={i === 0}
+                now={now}
+                savedAt={savedAt}
+                withDay
+                onOpen={() => onReward(one)}
+              />
+            ))}
+          </View>
+        ) : null}
+
+        {open.length && onShare ? (
+          <View style={styles.rows} testID="card-shares">
+            {open.map((order, i) => (
+              <ShareOrderRow
+                key={order.visitId}
+                order={order}
+                first={i === 0}
+                now={now}
+                onShare={() => onShare(order)}
+              />
+            ))}
+          </View>
+        ) : null}
 
         <View style={styles.section}>
           <Heading level="section">{`${brand.shortName}'s rules`}</Heading>
           <View style={styles.rules} testID="card-rules">
             <Text variant="small" weight="semibold">{`${card.rewardText}.`}</Text>
-            <Text variant="small">{rewardPlace(brand)}</Text>
+            <Text variant="small">{redeemedAt(brand)}</Text>
           </View>
         </View>
 
-        <View style={styles.section}>
-          <Heading level="section">Rewards available</Heading>
-          {rewards === null ? (
-            <NotYet width="100%" height={72} style={styles.notYet} />
-          ) : rewards.length ? (
-            rewards.map((reward) => (
-              <RewardRow
-                key={reward.id}
-                reward={reward}
-                detail="For a full card · show your code at the counter"
-                now={now}
-                grow={false}
-                onPress={() => onReward(reward)}
-              />
-            ))
-          ) : (
+        {rewards.length ? null : (
+          <View style={styles.section}>
+            <Heading level="section">Rewards available</Heading>
             <View style={styles.none} testID="no-rewards">
               <Text weight="semibold">None ready yet</Text>
               <Text variant="small" color="textMuted">
                 {`Your ${rewardName(card.rewardItem)} appears here when the card is full.`}
               </Text>
             </View>
-          )}
-        </View>
+          </View>
+        )}
 
         <View style={styles.section}>
           <Heading level="section">History</Heading>
           <View style={styles.history} testID="card-history">
-            {card.history.map((visit, i) => (
-              <HistoryRow
-                key={visit.id}
-                visit={visit}
-                card={card}
-                last={i === card.history.length - 1}
-              />
-            ))}
+            {history.map((entry, i) =>
+              entry.kind === 'visit' ? (
+                <HistoryRow
+                  key={entry.visit.id}
+                  visit={entry.visit}
+                  card={card}
+                  last={i === history.length - 1}
+                />
+              ) : (
+                <ShareRow
+                  key={entry.share.id}
+                  share={entry.share}
+                  card={card}
+                  last={i === history.length - 1}
+                />
+              ),
+            )}
           </View>
         </View>
       </ScreenScroll>
 
-      {checkIn ? (
+      {onShowCard ? (
         <ActionBar gutter={gutter}>
           <Button
-            label={`Check in at ${checkIn.cafeName}`}
+            label="Show my card"
             icon={ScanLine}
-            onPress={checkIn.onPress}
+            onPress={onShowCard}
             testID="card-check-in"
           />
         </ActionBar>
@@ -187,7 +225,7 @@ export function CardDetail({
             label={cardRouteLabel(nearest.shortName)}
             accessibilityLabel={routeSpokenLabel(nearest.name, card.walkMinutes)}
             icon={Navigation}
-            onPress={() => directions.open(place)}
+            onPress={() => directions.open({ ...place, name: nearest.name })}
             testID="card-route"
           />
         </ActionBar>
@@ -228,11 +266,42 @@ function HistoryRow({ visit, card, last }: { visit: CardVisit; card: WalletCard;
   );
 }
 
+/** Punches a friend gave, or that went to one. No visit and no XP comes with them. */
+function ShareRow({ share, card, last }: { share: PunchShare; card: WalletCard; last: boolean }) {
+  const { title, count, undone, struck } = shareWords(share);
+  const at = new Date(share.at);
+  const when = `${dayMonth(at)}, ${clock(at)}`;
+  const detail = isChain(card.brand) ? `${when} · ${share.cafe.name}` : when;
+  const crossed = struck ? styles.struck : null;
+  const quiet = struck || share.way === 'given';
+  return (
+    <View
+      style={[styles.visit, last ? null : styles.divider]}
+      accessible
+      accessibilityLabel={`${title}, ${detail}${undone ? `, ${undone}` : ''}`}
+      testID={`card-share-${share.way}`}
+    >
+      <View style={styles.shrink}>
+        <Text variant="small" color={struck ? 'textMuted' : 'text'} style={crossed}>
+          {title}
+        </Text>
+        <Text variant="label" color="textMuted" tabular>
+          {detail}
+        </Text>
+        {undone ? (
+          <Text variant="label" color="textMuted" testID="card-share-undone">
+            {undone}
+          </Text>
+        ) : null}
+      </View>
+      <Text variant="small" color={quiet ? 'textMuted' : 'pink'} tabular style={crossed}>
+        {count}
+      </Text>
+    </View>
+  );
+}
+
 export const styles = StyleSheet.create({
-  notYet: {
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
-  },
   struck: {
     textDecorationLine: 'line-through',
   },
@@ -278,6 +347,10 @@ export const styles = StyleSheet.create({
   },
   section: {
     gap: space[3],
+  },
+  // A row has its own room over and under it.
+  rows: {
+    marginVertical: -space[2],
   },
   rules: {
     paddingVertical: space[3],

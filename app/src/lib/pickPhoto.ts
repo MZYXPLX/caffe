@@ -17,6 +17,22 @@ export async function pickPhoto(): Promise<PickedPhoto | null> {
   return photo ? { uri: photo.uri, width: photo.width, height: photo.height } : null;
 }
 
+/**
+ * A picture taken now with the phone's own camera, the front one first. `refused` when the camera is
+ * not allowed; null when the person closed the camera.
+ */
+export async function takePhoto(): Promise<PickedPhoto | 'refused' | null> {
+  const { granted } = await ImagePicker.requestCameraPermissionsAsync();
+  if (!granted) return 'refused';
+  const taken = await ImagePicker.launchCameraAsync({
+    mediaTypes: ['images'],
+    cameraType: ImagePicker.CameraType.front,
+    quality: 1,
+  });
+  const photo = taken.canceled ? undefined : taken.assets[0];
+  return photo ? { uri: photo.uri, width: photo.width, height: photo.height } : null;
+}
+
 /** The photo between the picker and Add a photo. */
 let waiting: PickedPhoto | null = null;
 export const keepPicked = (photo: PickedPhoto | null): void => {

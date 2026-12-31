@@ -32,6 +32,8 @@ export const typeScale = {
   section: { fontFamily: fontFamily.heading, fontSize: 20, lineHeight: 26 },
   /** Top bar title, 18/24 at 400 (board 2.2); a pushed screen's title is 600 (board 3.1). */
   topBar: { fontFamily: fontFamily.body, fontSize: 18, lineHeight: 24 },
+  /** The rating in the line under a café's name, 20/26 at 600 (8.1, 8.6). */
+  rating: { fontFamily: fontFamily.body, fontSize: 20, lineHeight: 26 },
   /** Body and buttons, 16/24. */
   body: { fontFamily: fontFamily.body, fontSize: 16, lineHeight: 24 },
   /** Small, 14/20. */
@@ -42,6 +44,12 @@ export const typeScale = {
   tab: { fontFamily: fontFamily.body, fontSize: 12, lineHeight: 16 },
   /** Stepper numbers and the digits of the 6-digit code field, 22/28. */
   stepper: { fontFamily: fontFamily.body, fontSize: 22, lineHeight: 28 },
+  /** A person's page only (7.22): the name in full, 46/50. */
+  pageName: { fontFamily: fontFamily.heading, fontSize: 46, lineHeight: 50 },
+  /** A person's page only: how many visits, events and hangouts, 48/54. */
+  pageNumber: { fontFamily: fontFamily.heading, fontSize: 48, lineHeight: 54 },
+  /** A person's page only: the answer to a prompt, 24/32. */
+  pageAnswer: { fontFamily: fontFamily.heading, fontSize: 24, lineHeight: 32 },
 } as const satisfies Record<string, Scale>;
 
 export type TypeVariant = keyof typeof typeScale;
@@ -50,10 +58,23 @@ export type TypeVariant = keyof typeof typeScale;
 export const DEFAULT_WEIGHT: Partial<Record<TypeVariant, FontWeight>> = {};
 
 /** Variants set in Lora 500, whatever weight is asked for. */
-export const LORA_VARIANTS: readonly TypeVariant[] = ['headline', 'cafeName', 'code', 'section'];
+export const LORA_VARIANTS: readonly TypeVariant[] = [
+  'headline',
+  'cafeName',
+  'code',
+  'section',
+  'pageName',
+  'pageNumber',
+  'pageAnswer',
+];
 
 /** Variants read out as headings. Codes are Lora but not headings. */
-export const HEADING_VARIANTS: readonly TypeVariant[] = ['headline', 'cafeName', 'section'];
+export const HEADING_VARIANTS: readonly TypeVariant[] = [
+  'headline',
+  'cafeName',
+  'section',
+  'pageName',
+];
 
 /** Tabular figures for numbers in columns, codes and timers. */
 export const tabularNums: TextStyle = { fontVariant: ['tabular-nums'] };

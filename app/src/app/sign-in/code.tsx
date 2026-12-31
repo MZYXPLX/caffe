@@ -68,7 +68,7 @@ export default function SignInCodeScreen() {
         .catch(() => null);
       if (result?.ok) joined = result.communityId;
     }
-    router.dismissTo('/' as Href);
+    router.dismissTo('/explore' as Href);
     router.push({
       pathname: '/sign-in/name',
       params: tripParams({ invite, community: joined, next }),

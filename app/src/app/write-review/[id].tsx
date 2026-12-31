@@ -13,6 +13,7 @@ import { reviewsData, useReviewDraft, type ReviewInput } from '../../data';
 import { noInternet } from '../../lib/connection';
 import { haptics } from '../../lib/haptics';
 import { keepReview, keptReview } from '../../lib/keptReview';
+import { WORDS_REFUSED } from '../../lib/pageRefusal';
 import { colors, space } from '../../theme';
 
 export default function WriteReviewScreen() {
@@ -39,7 +40,13 @@ export default function WriteReviewScreen() {
     setPosting(true);
     setError(null);
     try {
-      const { ok } = await reviewsData().postReview(id, input, accept);
+      const { ok, reason } = await reviewsData().postReview(id, input, accept);
+      if (reason === 'words') {
+        void keepReview(id, input);
+        setError(WORDS_REFUSED);
+        setPosting(false);
+        return;
+      }
       if (!ok) throw new Error('refused');
       void keepReview(id, null);
       haptics.success();

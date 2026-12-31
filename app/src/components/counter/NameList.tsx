@@ -1,11 +1,11 @@
 // The locked counter phone (canvas 19a and 19c): the café's staff, owner first, and why the phone
 // is back here when a shift ended or nobody used it.
-import { Check, ChevronRight, Users } from 'lucide-react-native';
+import { Check, ChevronRight, CircleAlert, Users } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
-import { counterCopy, type CounterStaffMember } from '../../lib/counter';
+import { counterCopy, turnOffCopy, type CounterStaffMember } from '../../lib/counter';
 import type { ShiftNotice } from '../../lib/counterShift';
 import { easing, timeTo } from '../../lib/motion';
 import {
@@ -40,8 +40,11 @@ export const ENDED_NOTICE_MS = 3000;
 
 const NOTICE: Record<ShiftNotice, string> = {
   ended: counterCopy.shiftEnded,
+  endedFirst: counterCopy.shiftEndedFirst,
+  endedUnsure: counterCopy.shiftEndedUnsure,
   idle: counterCopy.idle,
   notStaff: counterCopy.notStaff,
+  notOwner: turnOffCopy.notOwner,
 };
 
 export function NameList({
@@ -72,7 +75,7 @@ export function NameList({
       top={space[6]}
       footer={
         <>
-          {notice ? <Notice key={notice} notice={notice} /> : null}
+          {notice && !isCutShort(notice) ? <Notice key={notice} notice={notice} /> : null}
           <TurnOffLink onPress={onTurnOff} />
         </>
       }
@@ -92,13 +95,12 @@ export function NameList({
           <CounterCafeOutline />
         ) : null}
       </View>
+      {/* Over the names, where the barista looks next. */}
+      {notice && isCutShort(notice) ? <CutShort notice={notice} /> : null}
       {list.status === 'loading' ? (
         <StaffListOutline />
       ) : list.status === 'error' ? (
-        <View style={styles.error}>
-          <ErrorLine text="Could not load the staff list. Check the connection and try again." />
-          <Button variant="secondary" label="Try again" onPress={onRetry} />
-        </View>
+        <StaffListFailed onRetry={onRetry} />
       ) : list.staff.length === 0 ? (
         <View style={[styles.card, styles.empty]}>
           <Icon icon={Users} color="textMuted" />
@@ -107,18 +109,40 @@ export function NameList({
           </Body>
         </View>
       ) : (
-        <View style={styles.card}>
-          {list.staff.map((member, i) => (
-            <NameRow
-              key={member.id}
-              member={member}
-              last={i === list.staff.length - 1}
-              onPress={() => onPick(member)}
-            />
-          ))}
-        </View>
+        <StaffRows staff={list.staff} onPick={onPick} />
       )}
     </CounterPage>
+  );
+}
+
+export function StaffListFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View style={styles.error}>
+      <ErrorLine text="Could not load the staff list. Check the connection and try again." />
+      <Button variant="secondary" label="Try again" onPress={onRetry} />
+    </View>
+  );
+}
+
+/** The names to tap: everybody here, and only the owners on "Turn off counter mode". */
+export function StaffRows({
+  staff,
+  onPick,
+}: {
+  staff: CounterStaffMember[];
+  onPick: (member: CounterStaffMember) => void;
+}) {
+  return (
+    <View style={styles.card}>
+      {staff.map((member, i) => (
+        <NameRow
+          key={member.id}
+          member={member}
+          last={i === staff.length - 1}
+          onPress={() => onPick(member)}
+        />
+      ))}
+    </View>
   );
 }
 
@@ -164,6 +188,26 @@ function NameRow({
       </View>
       <Icon icon={ChevronRight} size="inline" color="textMuted" />
     </Pressable>
+  );
+}
+
+/** Something the barista had just tapped did not go through, or may not have. */
+const isCutShort = (notice: ShiftNotice) => notice === 'endedFirst' || notice === 'endedUnsure';
+
+function CutShort({ notice }: { notice: ShiftNotice }) {
+  return (
+    <View
+      style={styles.cutShort}
+      accessible
+      accessibilityRole="alert"
+      accessibilityLabel={NOTICE[notice]}
+      testID="counter-cut-short"
+    >
+      <Icon icon={CircleAlert} color="caution" />
+      <Body color="caution" style={styles.flex}>
+        {NOTICE[notice]}
+      </Body>
+    </View>
   );
 }
 
@@ -270,6 +314,10 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: radii.chip,
     backgroundColor: colors.surfaceInner,
+  },
+  cutShort: {
+    flexDirection: 'row',
+    gap: space[3],
   },
   notice: {
     flexDirection: 'row',

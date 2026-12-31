@@ -3,6 +3,9 @@
 // on the server is taken out in ../copies.
 import { readSaved, savedRound, writeSaved } from '../../lib/savedReads';
 import { storedUserId } from '../../lib/savedSession';
+import { withoutPlaces } from '../copies';
+import { eventsTabOf } from '../eventsTab';
+import { mapOrder } from '../../lib/map/cafes';
 import type { DataSource } from '../source';
 import type { CommunitiesTab, CommunityRow, Explore, Home, Wallet, WalletCard } from '../types';
 import { lahoreDays, lahoreTime } from './explore';
@@ -30,20 +33,29 @@ const SINCE: Record<string, (data: never, at: number, now: Date) => unknown> = {
     const over = (e: { endsAt: string }) => Date.parse(e.endsAt) <= now.getTime();
     const rows = (list: CommunityRow[]) =>
       list.map((row) => (row.next && over(row.next) ? { ...row, next: null } : row));
+    const week = data.week.filter((e) => !over(e));
+    const theirs = new Set([...data.mine, ...(data.managed ?? [])].map((r) => r.community.id));
     return {
       ...data,
-      week: data.week.filter((e) => !over(e)),
+      // Its day is over, or the copy is from before there was one on top: the next one.
+      ...(data.top && !over(data.top)
+        ? { week }
+        : eventsTabOf(week, (id) => theirs.has(id), now.getTime())),
       mine: rows(data.mine),
       discover: rows(data.discover),
       ...(data.managed ? { managed: rows(data.managed) } : {}),
     };
   },
-  // Home knows only when it starts.
   home: (data: Home, _at, now): Home =>
-    data.nextEvent && Date.parse(data.nextEvent.startsAt) <= now.getTime()
-      ? { ...data, nextEvent: null }
-      : data,
+    data.event && Date.parse(data.event.endsAt) <= now.getTime() ? { ...data, event: null } : data,
 };
+
+/** The phone keeps no long texts (lib/savedReads), so of a big city's map the first cafés: they show first. */
+export const MAP_COPY_CAFES = 80;
+const shortEnough = (key: string, data: unknown): unknown =>
+  key === 'explore' && (data as Explore).cafes.length > MAP_COPY_CAFES
+    ? { ...(data as Explore), cafes: mapOrder(data as Explore).slice(0, MAP_COPY_CAFES) }
+    : data;
 
 export const liveSaved: NonNullable<DataSource['saved']> = {
   async ticket() {
@@ -67,6 +79,8 @@ export const liveSaved: NonNullable<DataSource['saved']> = {
     const [asked, who] = ticket.split(' ');
     // The wallet's copy holds each card.
     if (key.startsWith('card:') || who !== (await storedUserId())) return;
-    if (Number(asked) === savedRound()) await writeSaved(key, who!, data);
+    // Where and when an event is never reaches the phone's storage.
+    if (Number(asked) === savedRound())
+      await writeSaved(key, who!, withoutPlaces(shortEnough(key, data)));
   },
 };

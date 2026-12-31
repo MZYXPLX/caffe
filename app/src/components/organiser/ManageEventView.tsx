@@ -1,32 +1,37 @@
-// Manage one event (13.7): places taken, what the café gives, and the organiser's tools. Cancel
-// event asks first (13.9): it cannot be undone. The door QR opens the community, ready to join; it
-// never checks anyone in.
+// Manage one event (13.7, 13.18): how many are going, or what the café said, and the host's tools. Cancel
+// event asks first (13.9): it cannot be undone. The door QR opens the community, ready to join; it never
+// checks anyone in.
 import type { LucideIcon } from 'lucide-react-native';
 import {
-  CalendarDays,
+  Banknote,
+  Calendar,
   ChevronRight,
   Clock,
   Megaphone,
   Pencil,
   QrCode as QrIcon,
+  ReceiptText,
   Users,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { OrganiserEvent } from '../../data';
 import { clock, daysBetween } from '../../lib/dates';
-import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
+import { EVENT_TICKETS } from '../../lib/eventTickets';
+import { lahore } from '../../lib/lahore';
+import { borderWidth, circle, colors, space, tapTarget } from '../../theme';
 import { AskSheet } from '../communities/parts';
-import { Button, Heading, Icon, PressableScale, QrCode, Text } from '../ui';
-import { shortDay, whenText } from './copy';
-import { Input, Notice, OrganiserScreen, PlacesTaken, Segments } from './parts';
 import { timeRange } from '../communities/format';
+import { Button, Heading, Icon, PartsText, PressableScale, QrCode, Text } from '../ui';
+import { eventStatus, hostName, shortDay, stateAt, untilText, whenText } from './copy';
+import { Input, Notice, OrganiserScreen, Segments } from './parts';
 
 function ToolRow({
   icon,
   title,
   line,
+  waits = false,
   onPress,
   first,
   testID,
@@ -34,6 +39,8 @@ function ToolRow({
   icon: LucideIcon;
   title: string;
   line: string;
+  /** Somebody waits for the host there. */
+  waits?: boolean;
   onPress: () => void;
   first: boolean;
   testID: string;
@@ -48,8 +55,12 @@ function ToolRow({
     >
       <Icon icon={icon} size="inline" />
       <View style={styles.flex}>
-        <Text weight="semibold">{title}</Text>
-        <Text variant="small" color="textMuted">
+        <Text>{title}</Text>
+        <Text
+          variant="label"
+          weight={waits ? 'semibold' : 'regular'}
+          color={waits ? 'caution' : 'textMuted'}
+        >
           {line}
         </Text>
       </View>
@@ -67,24 +78,30 @@ function whenSpoken(startsAt: string, now: number): string {
   const start = new Date(startsAt);
   const days = daysBetween(new Date(now), start);
   const at = clock(start);
-  if (days === 0) return `${start.getHours() >= 17 ? 'tonight' : 'today'} at ${at}`;
+  if (days === 0) return `${lahore(start).hour >= 17 ? 'tonight' : 'today'} at ${at}`;
   if (days === 1) return `tomorrow at ${at}`;
   return `on ${shortDay(startsAt)} at ${at}`;
 }
 
-/** What 13.9 says will happen. */
+const capital = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
+
+/** What 13.9 says will happen. A café without a punch card has nobody to tell. */
 export function cancelText(event: OrganiserEvent, now: number, pushes = true): string {
-  if (!pushes) {
-    return `${event.title}, ${whenSpoken(event.startsAt, now)}. The event page will say it is cancelled. You cannot bring it back.`;
-  }
-  const going = event.going;
-  const who =
-    going === 0
-      ? `${event.cafe.name} gets`
-      : `${going === 1 ? 'The 1 person' : `All ${going} people`} going and ${event.cafe.name} get`;
+  const what = `${event.title}, ${whenSpoken(event.startsAt, now)}.`;
+  const last = 'You cannot bring it back.';
+  if (!pushes) return `${what} The event page will say it is cancelled. ${last}`;
+  const { going } = event;
+  const people = going > 0 ? `${going === 1 ? 'The 1 person' : `All ${going} people`} going` : null;
+  const cafe = event.cafeHasCard === false ? null : hostName(event);
+  const told = [people, cafe].filter(Boolean).join(' and ');
   const waiting = event.waitlist + event.pending;
-  const also = waiting > 0 ? ` So do the ${waiting} waiting for a place.` : '';
-  return `${event.title}, ${whenSpoken(event.startsAt, now)}. ${who} a push straight away.${also} You cannot bring it back.`;
+  if (!told && waiting === 0) return `${what} Nobody is going yet. ${last}`;
+  const one = told === cafe || (going === 1 && !cafe);
+  const first = told
+    ? ` ${capital(told)} ${one ? 'gets' : 'get'} a push straight away.`
+    : ` The ${waiting} waiting for a place ${waiting === 1 ? 'gets' : 'get'} a push straight away.`;
+  const also = told && waiting > 0 ? ` So do the ${waiting} waiting for a place.` : '';
+  return `${what}${first}${also} ${last}`;
 }
 
 export function ManageEventView({
@@ -92,17 +109,25 @@ export function ManageEventView({
   now,
   inviteLink,
   community,
-  whole = true,
-  pushes = whole,
+  pushes = true,
+  price = null,
+  payments = null,
+  paymentsWait = false,
+  paid = 0,
+  again = false,
   showCancel,
   cancelling,
   error,
   onBack,
+  onVerify,
   onChange,
+  onAgain,
   onAnnounce,
   onRequests,
   onEventPage,
   onShareQr,
+  onPrice,
+  onPayments,
   onCancelOpen,
   onCancelClose,
   onCancel,
@@ -111,19 +136,31 @@ export function ManageEventView({
   now: number;
   inviteLink: string | null;
   community: string;
-  /** False leaves out the door QR (not on the server yet). */
-  whole?: boolean;
   /** Whether an announcement and a cancelled event go out as a push. */
   pushes?: boolean;
+  /** "Free" or "Rs 500 for a place"; null where this organiser sets no prices (D127). */
+  price?: string | null;
+  /** What waits at the payments; null where there are none. */
+  payments?: string | null;
+  /** Something at the payments waits for the host: it reads in amber, as in the list (13.6). */
+  paymentsWait?: boolean;
+  /** How many people sent a payment and would be owed a refund. */
+  paid?: number;
+  /** The café said no or did not answer, and no other one was asked yet. */
+  again?: boolean;
   showCancel: boolean;
   cancelling: boolean;
   error: string | null;
   onBack: () => void;
+  onVerify: () => void;
   onChange: () => void;
+  onAgain: () => void;
   onAnnounce: () => void;
   onRequests: () => void;
   onEventPage: () => void;
   onShareQr: () => void;
+  onPrice?: () => void;
+  onPayments?: () => void;
   onCancelOpen: () => void;
   onCancelClose: () => void;
   onCancel: (reason: string, scope: 'one' | 'rest') => void;
@@ -131,130 +168,187 @@ export function ManageEventView({
   const [qr, setQr] = useState(false);
   const [reason, setReason] = useState('');
   const [scope, setScope] = useState<'one' | 'rest'>('one');
-  const cafe = event.cafe.name;
-  const accepted = event.state === 'confirmed';
-  const approval = event.audience !== 'open';
-  const on = now >= Date.parse(event.startsAt) - 30 * 60_000 && now < Date.parse(event.endsAt);
-  const chip = accepted ? `Accepted by ${cafe}` : `Waiting for ${cafe}`;
+  const cafe = hostName(event);
+  const state = stateAt(event, now);
+  const status = eventStatus(event, now);
+  const live = state === 'confirmed';
+  const waits = state === 'requested';
+  const refused = state === 'declined' || state === 'lapsed';
+  const started = now >= Date.parse(event.startsAt);
+  const on = live && started && now < Date.parse(event.endsAt);
+  const mayCancel = (live || waits) && !started;
+
+  const tools = [
+    // Whoever waits for the host comes first.
+    event.approval && live
+      ? {
+          icon: Users,
+          title: 'Who wants to join',
+          line:
+            event.pending === 0
+              ? 'Nobody is waiting'
+              : `${event.pending} ${event.pending === 1 ? 'person is' : 'people are'} waiting for you`,
+          waits: event.pending > 0,
+          onPress: onRequests,
+          testID: 'manage-requests',
+        }
+      : null,
+    payments !== null
+      ? {
+          icon: ReceiptText,
+          title: 'Payments',
+          line: payments,
+          waits: paymentsWait,
+          onPress: () => onPayments?.(),
+          testID: 'manage-payments',
+        }
+      : null,
+    // An event is not shown or announced until the café says yes.
+    live
+      ? {
+          icon: Megaphone,
+          title: 'Announce it',
+          line: pushes ? 'A push to members and followers' : 'An announcement on your page',
+          onPress: onAnnounce,
+          testID: 'manage-announce',
+        }
+      : null,
+    live || waits
+      ? {
+          icon: Pencil,
+          title: 'Change details',
+          line: event.locked ? 'Places or description' : 'Time, café, places or description',
+          onPress: onChange,
+          testID: 'manage-change',
+        }
+      : null,
+    price !== null && (live || waits)
+      ? {
+          icon: Banknote,
+          title: 'Price',
+          line: price,
+          onPress: () => onPrice?.(),
+          testID: 'manage-price',
+        }
+      : null,
+    live
+      ? {
+          icon: QrIcon,
+          title: 'Door QR',
+          line: 'Opens your community page, ready to join',
+          onPress: () => setQr(true),
+          testID: 'manage-qr',
+        }
+      : null,
+    live
+      ? {
+          icon: Calendar,
+          title: 'See the event page',
+          line: 'What everyone else sees',
+          onPress: onEventPage,
+          testID: 'manage-page',
+        }
+      : null,
+  ].filter((tool) => tool !== null);
 
   return (
     <OrganiserScreen
       testID="manage-event"
       top={{ onBack, title: 'Your events' }}
       bottom={
-        <Button
-          label="Cancel event"
-          variant="destructive"
-          onPress={onCancelOpen}
-          testID="manage-cancel"
-        />
+        again ? (
+          <Button label="Pick another café" onPress={onAgain} testID="manage-again" />
+        ) : mayCancel ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cancel event"
+            onPress={onCancelOpen}
+            style={({ pressed }) => [styles.cancel, pressed ? styles.pressed : null]}
+            testID="manage-cancel"
+          >
+            <Text weight="semibold" color="danger">
+              Cancel event
+            </Text>
+          </Pressable>
+        ) : undefined
       }
     >
       <View style={styles.head}>
         <Heading accessibilityRole="header">{event.title}</Heading>
-        <Text variant="small" color="textMuted">
+        <PartsText variant="small" color="textMuted" tabular>
           {eventLine(event)}
-        </Text>
+        </PartsText>
       </View>
 
-      <View style={styles.card}>
-        <PlacesTaken
-          going={event.going}
-          capacity={event.capacity}
-          right={
-            <View style={styles.chip}>
-              <Text variant="label" weight="semibold" color={accepted ? 'text' : 'caution'}>
-                {chip}
+      <View style={styles.stands} accessibilityLiveRegion="polite">
+        {live ? (
+          <>
+            {on ? (
+              <View style={styles.on}>
+                <View style={styles.dot} />
+                <Text weight="semibold" style={styles.onWords} testID="manage-on">
+                  {`On now, until ${clock(new Date(event.endsAt))}`}
+                </Text>
+              </View>
+            ) : null}
+            <Text weight="semibold" tabular testID="manage-going">
+              {`${event.going} of ${event.capacity} going`}
+            </Text>
+            {event.waitlist > 0 ? (
+              <Text variant="small" color="textMuted" tabular>
+                {`${event.waitlist} on the waitlist`}
               </Text>
-            </View>
-          }
-        />
-        {event.waitlist > 0 ? (
-          <Text variant="small" color="textMuted">{`${event.waitlist} on the waitlist`}</Text>
-        ) : null}
-        {on && accepted ? (
-          <Text variant="small" weight="semibold" testID="manage-scanned">
-            {`${event.attended} scanned in so far`}
-          </Text>
-        ) : null}
-        {event.perk === 'double_punch' ? (
-          <Text variant="small" color="pink">{`${cafe} gives a double punch at this event.`}</Text>
-        ) : accepted ? (
-          whole ? (
-            <Text variant="small" color="textMuted">{`${cafe} has not set an event perk.`}</Text>
-          ) : null
+            ) : null}
+            {EVENT_TICKETS && event.perk === 'double_punch' ? (
+              <Text variant="small" color="pink">
+                {`${capital(cafe)} gives a double punch at this event.`}
+              </Text>
+            ) : null}
+          </>
         ) : (
-          <Text variant="small" color="textMuted">
-            {`${cafe} answers by ${shortDay(event.answerBy)}, ${clock(new Date(event.answerBy))}. No answer means no.`}
-          </Text>
+          <>
+            <Text weight="semibold" color={status.tone} testID="manage-state">
+              {status.text}
+            </Text>
+            {waits ? (
+              <Text variant="small" color="textMuted">
+                No answer means no. Members hear about it once the café says yes.
+              </Text>
+            ) : null}
+            {state === 'declined' && event.declineReason ? (
+              <Text variant="small">{event.declineReason}</Text>
+            ) : null}
+            {refused && !again ? (
+              <Text variant="small" color="textMuted">
+                You picked another café for it since.
+              </Text>
+            ) : null}
+          </>
         )}
       </View>
 
-      {event.change ? (
+      {live && event.change ? (
         <Notice icon={Clock} tone="caution" testID="manage-change-waiting">
-          {`New time sent to ${event.change.cafe.name}: ${whenText(event.change, now)}. The old time stands until it says yes.`}
+          {`${event.verification ? capital(cafe) : event.change.cafe.name} has until ${untilText(event.change.answerBy)} to answer: ${whenText(event.change, now)}. Until it says yes, nothing changes.`}
         </Notice>
       ) : null}
 
-      <View style={styles.tools}>
-        <ToolRow
-          first
-          icon={Pencil}
-          title="Change details"
-          line={
-            event.locked
-              ? 'Places or description. Time and café are locked'
-              : 'Time, café, places or description'
-          }
-          onPress={onChange}
-          testID="manage-change"
-        />
-        {approval ? (
-          <ToolRow
-            first={false}
-            icon={Users}
-            title="Who wants to join"
-            line={
-              event.pending === 0
-                ? 'Nobody is waiting'
-                : `${event.pending} ${event.pending === 1 ? 'person is' : 'people are'} waiting for you`
-            }
-            onPress={onRequests}
-            testID="manage-requests"
-          />
-        ) : null}
-        {/* On the server an event is not shown or announced until the café says yes. */}
-        {whole || accepted ? (
-          <ToolRow
-            first={false}
-            icon={Megaphone}
-            title="Announce it"
-            line={pushes ? 'A push to members and followers' : 'An announcement on your page'}
-            onPress={onAnnounce}
-            testID="manage-announce"
-          />
-        ) : null}
-        {whole ? (
-          <ToolRow
-            first={false}
-            icon={QrIcon}
-            title="Door QR"
-            line="Opens your community page, ready to join"
-            onPress={() => setQr(true)}
-            testID="manage-qr"
-          />
-        ) : null}
-        {whole || accepted ? (
-          <ToolRow
-            first={false}
-            icon={CalendarDays}
-            title="See the event page"
-            line="What everyone else sees"
-            onPress={onEventPage}
-            testID="manage-page"
-          />
-        ) : null}
-      </View>
+      {event.verification ? (
+        <View style={styles.verify} testID="manage-verify">
+          <Text variant="small">
+            You see the area only. Verify to see where your event is and to change its details.
+          </Text>
+          <Button label="Verify to see where" onPress={onVerify} testID="manage-verify-button" />
+        </View>
+      ) : null}
+
+      {tools.length > 0 ? (
+        <View>
+          {tools.map((tool, i) => (
+            <ToolRow key={tool.testID} first={i === 0} {...tool} />
+          ))}
+        </View>
+      ) : null}
 
       <AskSheet
         visible={showCancel}
@@ -263,6 +357,11 @@ export function ManageEventView({
         testID="cancel-sheet"
       >
         <Text variant="small">{cancelText(event, now, pushes)}</Text>
+        {paid > 0 ? (
+          <Text variant="small" color="caution" testID="cancel-refunds">
+            {`${paid === 1 ? '1 person' : `${paid} people`} sent you a payment. You owe ${paid === 1 ? 'them' : 'each of them'} a full refund, and the list shows who.`}
+          </Text>
+        ) : null}
         {event.repeat && event.repeat !== 'none' ? (
           <Segments
             label="Which events"
@@ -311,7 +410,7 @@ export function ManageEventView({
 
       <AskSheet visible={qr} title="Door QR" onClose={() => setQr(false)} testID="qr-sheet">
         <Text variant="small" color="textMuted">
-          {`Put it by the door. It opens ${community} on Commotion, ready to join. It does not check anyone in: only a barista's scan does.`}
+          {`Put it by the door. It opens ${community} on Commotion, ready to join. It does not check anyone in.`}
         </Text>
         {inviteLink ? (
           <View style={styles.qr}>
@@ -341,37 +440,38 @@ export function ManageEventView({
   );
 }
 
+const DOT = 10;
+
 export const styles = StyleSheet.create({
   head: {
+    gap: 6,
+  },
+  stands: {
     gap: space[1],
   },
-  card: {
-    padding: space[4],
-    gap: space[3],
-    borderRadius: radii.card,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  chip: {
-    paddingHorizontal: space[2],
-    paddingVertical: space[1],
-    borderRadius: radii.chip,
-    backgroundColor: colors.surfaceInner,
-  },
-  tools: {
-    paddingHorizontal: space[4],
-    borderRadius: radii.card,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  tool: {
-    minHeight: tapTarget.regular,
-    paddingVertical: space[3],
+  on: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[4],
+    gap: space[2],
+  },
+  onWords: {
+    flexShrink: 1,
+  },
+  dot: {
+    width: DOT,
+    height: DOT,
+    borderRadius: circle(DOT),
+    backgroundColor: colors.text,
+  },
+  verify: {
+    gap: space[3],
+  },
+  tool: {
+    minHeight: 64,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
   },
   divider: {
     borderTopWidth: borderWidth.hairline,
@@ -380,6 +480,14 @@ export const styles = StyleSheet.create({
   flex: {
     flex: 1,
     minWidth: 0,
+  },
+  cancel: {
+    minHeight: tapTarget.regular,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: {
+    opacity: 0.88,
   },
   reason: {
     gap: space[2],

@@ -1,0 +1,205 @@
+# A hangout (D98, D130) from both sides on one phone. Ayesha plans one: two people ask by themselves,
+# she accepts one and declines the other, writes in the group and takes somebody out. Then she asks to
+# join another: the place is hidden until its starter says yes, by himself after a moment, and hidden
+# again once she has left.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- tapOn: 'Hangouts'
+- extendedWaitUntil:
+    visible: {id: hangouts-start}
+    timeout: 15000
+# What is on now comes first: a friend's has its café. Hers is under it, with the place, because she knows it.
+- assertVisible: {id: hangouts-now}
+- assertVisible: '.*Until .* · Fernhouse.*'
+- scrollUntilVisible:
+    element: {id: hangout-hangout-chess}
+    centerElement: true
+- assertVisible: '.*Tomorrow, 4.pm · Grove Coffee.*'
+- tapOn: {id: hangouts-start}
+# The rules come before a first hangout (D117).
+- extendedWaitUntil:
+    visible: {id: meeting-terms-accept}
+    timeout: 15000
+- tapOn: {id: meeting-terms-accept}
+- extendedWaitUntil:
+    visible: {id: form-title}
+    timeout: 15000
+- tapOn: {id: form-title}
+- inputText: 'Coffee and a book'
+- runFlow: common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: {id: form-place}
+    centerElement: true
+- tapOn: {id: form-place}
+- extendedWaitUntil:
+    visible: {id: place-use}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: cafe-grove-coffee}
+    centerElement: true
+- tapOn: {id: cafe-grove-coffee}
+- tapOn: {id: place-use}
+- extendedWaitUntil:
+    visible: {id: form-title}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: form-day}
+    centerElement: true
+- tapOn: {id: form-day}
+- extendedWaitUntil:
+    visible: {id: choice-1}
+    timeout: 15000
+- tapOn: {id: choice-1}
+- extendedWaitUntil:
+    notVisible: {id: pick-sheet}
+    timeout: 15000
+- tapOn: {id: form-time}
+- extendedWaitUntil:
+    visible: {id: choice-2}
+    timeout: 15000
+- tapOn: {id: choice-2}
+- extendedWaitUntil:
+    notVisible: {id: pick-sheet}
+    timeout: 15000
+- extendedWaitUntil:
+    visible: {id: form-send, enabled: true}
+    timeout: 15000
+- tapOn: {id: form-send}
+- extendedWaitUntil:
+    visible: {id: posted-when}
+    timeout: 15000
+- assertVisible: '.*, at Grove Coffee'
+- tapOn: {id: posted-done}
+# It is in the list at once, among hers. Omar asks, then Maham.
+- extendedWaitUntil:
+    visible: {id: hangouts-now}
+    timeout: 15000
+- scrollUntilVisible:
+    element: '.*Coffee and a book.*'
+    centerElement: true
+- tapOn: '.*Coffee and a book.*'
+- extendedWaitUntil:
+    visible: {id: hangout-place}
+    timeout: 15000
+- extendedWaitUntil:
+    visible: '2 people are waiting for your answer.*'
+    timeout: 30000
+# An iPhone reads the names with it. The button stands at the foot of the page, which does not scroll.
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: hangout-requests}
+- tapOn: {id: hangout-requests}
+- extendedWaitUntil:
+    visible: {id: 'accept-p:omar-farooq'}
+    timeout: 15000
+- tapOn: {id: 'accept-p:omar-farooq'}
+- extendedWaitUntil:
+    visible: '1 of 4 going'
+    timeout: 15000
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: 'decline-p:maham-iqbal'}
+- tapOn: {id: 'decline-p:maham-iqbal'}
+- extendedWaitUntil:
+    visible: {id: requests-none}
+    timeout: 15000
+# The group: the place and the time stay over it.
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: requests-chat}
+- tapOn: {id: requests-chat}
+- extendedWaitUntil:
+    visible: {id: chat-hangout}
+    timeout: 15000
+- assertVisible: {id: chat-route}
+- tapOn: {id: composer-text}
+- inputText: 'See you at the back table'
+- tapOn: {id: composer-send}
+- extendedWaitUntil:
+    visible: '.*See you at the back table.*'
+    timeout: 15000
+- runFlow: common/hide-keyboard.yaml
+- tapOn: {id: chat-more}
+- extendedWaitUntil:
+    visible: {id: chat-menu-remove}
+    timeout: 15000
+- tapOn: {id: chat-menu-remove}
+- extendedWaitUntil:
+    visible: {id: 'remove-p:omar-farooq'}
+    timeout: 15000
+- tapOn: {id: 'remove-p:omar-farooq'}
+- extendedWaitUntil:
+    visible: {id: remove-guest-yes}
+    timeout: 15000
+- tapOn: {id: remove-guest-yes}
+- extendedWaitUntil:
+    visible: '0 of 4 going'
+    timeout: 15000
+- assertNotVisible: {id: 'remove-p:omar-farooq'}
+# Another one, from outside: the area, and never the place.
+- openLink: caffe://hangouts/hangout-walk
+- extendedWaitUntil:
+    visible: {id: hangout-ask}
+    timeout: 15000
+- assertVisible: {id: hangout-area}
+- assertNotVisible: '.*banyan.*'
+- tapOn: {id: hangout-ask}
+- extendedWaitUntil:
+    visible: {id: hangout-is-sent}
+    timeout: 15000
+- assertNotVisible: '.*banyan.*'
+- extendedWaitUntil:
+    visible: {id: hangout-place}
+    timeout: 30000
+- assertVisible: '.*banyan.*'
+# That she is going, and the way out of it, stand at the end of the page and scroll with it.
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: hangout-leave}
+- assertVisible: {id: hangout-is-going}
+- tapOn: {id: hangout-leave}
+- extendedWaitUntil:
+    visible: {id: leave-hangout-yes}
+    timeout: 15000
+- tapOn: {id: leave-hangout-yes}
+- extendedWaitUntil:
+    visible: {id: hangouts}
+    timeout: 15000
+- openLink: caffe://hangouts/hangout-walk
+- extendedWaitUntil:
+    visible: {id: hangout-ask}
+    timeout: 15000
+- assertNotVisible: '.*banyan.*'
+# A friend's that is on now: the café shows because they are friends. Asking is one tap, and so is taking
+# it back.
+- openLink: 'caffe://preview?board=21.36%20A%20friend%27s%20is%20on%20now'
+- extendedWaitUntil:
+    visible: {id: hangout-ask}
+    timeout: 15000
+- assertVisible: '.*Fernhouse.*'
+- tapOn: {id: hangout-ask}
+- extendedWaitUntil:
+    visible: {id: hangout-is-sent}
+    timeout: 15000
+- tapOn: {id: hangout-withdraw}
+- extendedWaitUntil:
+    visible: {id: hangout-ask}
+    timeout: 15000
+# Somebody else's: the area, and no café.
+- openLink: 'caffe://preview?board=21.35%20On%20now'
+- extendedWaitUntil:
+    visible: {id: hangout-area}
+    timeout: 15000
+- assertNotVisible: '.*Larkspur.*'
+# Let in: the café, the way there and the chat, and one tap gives the place back.
+- openLink: 'caffe://preview?board=21.38%20On%20now%2C%20you%20are%20in'
+- extendedWaitUntil:
+    visible: {id: hangout-route}
+    timeout: 15000
+- assertVisible: 'Bilal is at Larkspur'
+- assertVisible: {id: hangout-chat}
+- tapOn: {id: hangout-leave}
+- extendedWaitUntil:
+    visible: {id: hangouts}
+    timeout: 15000

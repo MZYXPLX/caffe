@@ -20,6 +20,7 @@ import {
   showCommunity,
 } from '../actions';
 import { CommunityForm } from '../CommunityForms';
+import { CommunityPictures } from '../CommunityPictures';
 
 export const metadata: Metadata = { title: 'Community · Commotion admin' };
 
@@ -75,8 +76,7 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
       <section className="card" aria-labelledby="organisers-title">
         <h2 id="organisers-title">Organisers</h2>
         <p className="muted small">
-          One to three people. They edit the community&apos;s page and propose its events in the
-          app.
+          One to three people. They edit the community&apos;s page and post its events in the app.
         </p>
         <BansNotLoaded banned={banned} />
         {error || !organisers ? (
@@ -181,6 +181,8 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
           </>
         )}
       </section>
+
+      <CommunityPictures supabase={supabase} communityId={community.id} name={community.name} />
 
       <section className="card" aria-labelledby="details-title">
         <h2 id="details-title">Details</h2>

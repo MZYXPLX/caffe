@@ -23,15 +23,21 @@ export type FormScreenProps = {
   children: ReactNode;
   /** The screen's one primary action, kept at the bottom. */
   footer?: ReactNode;
+  /** The footer stays on the screen and only the content above it scrolls (page 18). */
+  pinFooter?: boolean;
   onBack?: () => void;
-  /** Top bar title, for screens such as Profile that show one beside the back button. */
+  /** Top bar title: the name of this screen, where it has no heading of its own. */
   title?: string;
+  /** Beside the back button: the name of the screen it leads to (lib/backName). */
+  backTo?: string;
   /** A quiet action at the right of the top bar, such as Mark all as read. */
   action?: ReactNode;
   /** Room under the footer, on top of the system bar. */
   bottomSpace?: number;
   /** A faded piece of the night map behind the top (board 3.10), as the sign-in boards draw. */
   street?: boolean;
+  /** The content takes the height the screen has left, for a part of it that grows (6.9). */
+  fill?: boolean;
   /** How far down a picture at the top reaches, on a screen that opens with one (9.3). */
   headerHeight?: number;
   testID?: string;
@@ -44,11 +50,14 @@ export type FormScreenProps = {
 export function FormScreen({
   children,
   footer,
+  pinFooter = false,
   onBack,
   title,
+  backTo,
   action,
   bottomSpace = space[8],
   street = false,
+  fill = false,
   headerHeight,
   testID,
 }: FormScreenProps) {
@@ -71,7 +80,7 @@ export function FormScreen({
           styles.content,
           {
             paddingTop: insets.top + FORM_TOP,
-            paddingBottom: insets.bottom + bottomSpace,
+            paddingBottom: pinFooter ? space[6] : insets.bottom + bottomSpace,
             paddingHorizontal: gutter,
           },
         ]}
@@ -81,7 +90,7 @@ export function FormScreen({
           <View style={styles.topBar}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Back"
+              accessibilityLabel={backTo ? `Back to ${backTo}` : 'Back'}
               onPress={onBack}
               hitSlop={4}
               style={styles.back}
@@ -92,14 +101,38 @@ export function FormScreen({
               <Text variant="topBar" weight="semibold" accessibilityRole="header">
                 {title}
               </Text>
+            ) : backTo ? (
+              // The button says it, and the screen has one heading: its own.
+              <Text
+                variant="topBar"
+                weight="semibold"
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+              >
+                {backTo}
+              </Text>
             ) : null}
             {action ? <View style={styles.action}>{action}</View> : null}
           </View>
         ) : null}
-        <View style={styles.body}>{children}</View>
-        <View style={styles.spacer} />
-        {footer ? <View style={styles.footer}>{footer}</View> : null}
+        <View style={[styles.body, fill ? styles.fill : null]}>{children}</View>
+        {fill ? null : <View style={styles.spacer} />}
+        {footer && !pinFooter ? <View style={styles.footer}>{footer}</View> : null}
       </ScreenScroll>
+      {footer && pinFooter ? (
+        <View
+          style={[
+            styles.footer,
+            {
+              paddingTop: space[3],
+              paddingBottom: insets.bottom + bottomSpace,
+              paddingHorizontal: gutter,
+            },
+          ]}
+        >
+          {footer}
+        </View>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
@@ -132,6 +165,9 @@ export const styles = StyleSheet.create({
   },
   body: {
     gap: space[6],
+  },
+  fill: {
+    flexGrow: 1,
   },
   spacer: {
     flex: 1,

@@ -6,12 +6,30 @@ import * as Network from 'expo-network';
 import * as Notifications from 'expo-notifications';
 
 import makeConfig from '../app.config';
+import fingerprint from '../fingerprint.config';
+import withoutGwpAsan from '../plugins/without-gwp-asan';
 import { colors } from '../src/theme';
 
 const config = makeConfig({ config: {} } as Parameters<typeof makeConfig>[0]) as ExpoConfig;
 
-function pluginOptions(name: string): Record<string, unknown> {
-  const entry = config.plugins?.find((p) => (Array.isArray(p) ? p[0] : p) === name);
+/** The config a build of this kind gets. */
+function configFor(appEnv: 'dev' | 'staging' | 'prod'): ExpoConfig {
+  const before = process.env.APP_ENV;
+  process.env.APP_ENV = appEnv;
+  try {
+    let make = makeConfig;
+    jest.isolateModules(() => {
+      make = jest.requireActual<{ default: typeof makeConfig }>('../app.config').default;
+    });
+    return make({ config: {} } as Parameters<typeof makeConfig>[0]) as ExpoConfig;
+  } finally {
+    if (before === undefined) delete process.env.APP_ENV;
+    else process.env.APP_ENV = before;
+  }
+}
+
+function pluginOptions(name: string, from = config): Record<string, unknown> {
+  const entry = from.plugins?.find((p) => (Array.isArray(p) ? p[0] : p) === name);
   if (!entry) throw new Error(`No plugin ${name}`);
   return Array.isArray(entry) ? (entry[1] as Record<string, unknown>) : {};
 }
@@ -32,12 +50,80 @@ describe('the app config', () => {
     );
   });
 
+  it('keeps drawing over other apps to development builds', () => {
+    const OVERLAY = 'android.permission.SYSTEM_ALERT_WINDOW';
+    const blockedIn = (appEnv: 'dev' | 'staging' | 'prod') =>
+      configFor(appEnv).android?.blockedPermissions;
+    expect(blockedIn('dev')).not.toContain(OVERLAY);
+    expect(blockedIn('staging')).toContain(OVERLAY);
+    expect(blockedIn('prod')).toContain(OVERLAY);
+  });
+
+  it('asks for no fingerprint, Wi-Fi or restart permission', () => {
+    expect(config.android?.blockedPermissions).toEqual(
+      expect.arrayContaining(
+        ['USE_BIOMETRIC', 'USE_FINGERPRINT', 'ACCESS_WIFI_STATE', 'RECEIVE_BOOT_COMPLETED'].map(
+          (name) => `android.permission.${name}`,
+        ),
+      ),
+    );
+  });
+
+  it('keeps the crash reports off, and lets an update switch them on in the installed app', () => {
+    expect(config.extra?.sentryDsn).toBe('');
+    // No part of Sentry in the build steps: those want an account.
+    expect(JSON.stringify(config.plugins)).not.toMatch(/sentry/i);
+    const { fileHookTransform } = fingerprint as unknown as {
+      fileHookTransform: (source: object, chunk: string) => string;
+    };
+    const read = (sentryDsn: string, name = 'Commotion') =>
+      fileHookTransform(
+        { type: 'contents', id: 'expoConfig' },
+        JSON.stringify({ name, extra: { appEnv: 'staging', sentryDsn } }),
+      );
+    expect(read('https://key@example.test/1')).toBe(read(''));
+    expect(read('', 'Another')).not.toBe(read(''));
+    expect(fileHookTransform({ type: 'file', filePath: 'x' }, 'as it was')).toBe('as it was');
+  });
+
+  it("keeps Android's memory checker off, which closes the app at its start", async () => {
+    expect(config.plugins).toContain('./plugins/without-gwp-asan');
+    const manifest = {
+      manifest: { $: {}, application: [{ $: { 'android:name': '.MainApplication' } }] },
+    };
+    const withPlugin = withoutGwpAsan({ name: 'x', slug: 'x' }) as {
+      mods?: { android?: { manifest?: (mod: object) => Promise<unknown> } };
+    };
+    await withPlugin.mods!.android!.manifest!({ modRequest: {}, modResults: manifest });
+    expect(manifest.manifest.application[0]!.$).toEqual({
+      'android:name': '.MainApplication',
+      'android:gwpAsanMode': 'never',
+    });
+  });
+
   it('takes pushes on both platforms', () => {
     expect(pluginOptions('expo-notifications')).toMatchObject({
       enableRemoteNotifications: true,
       defaultChannel: 'events',
       color: colors.action,
     });
+  });
+
+  it.each([
+    ['staging', 'app.thecommotion.staging'],
+    ['prod', 'app.thecommotion'],
+  ] as const)('gives Google its way back into the %s app on an iPhone', (appEnv, id) => {
+    const built = configFor(appEnv);
+    expect(built.ios?.bundleIdentifier).toBe(id);
+    const { webClientId, iosClientId } = built.extra?.google as Record<string, string>;
+    expect(webClientId).toMatch(/^\d+-\w+\.apps\.googleusercontent\.com$/);
+    expect(iosClientId).toMatch(/^\d+-\w+\.apps\.googleusercontent\.com$/);
+    expect(iosClientId).not.toBe(webClientId);
+    // How the package looks it up before it opens the sheet (ensureCallbackSchemeRegistered in its
+    // HybridNitroGoogleSignin.swift): the client id, back to front at the dots.
+    expect(pluginOptions('react-native-nitro-google-signin', built).iosUrlScheme).toBe(
+      iosClientId!.split('.').reverse().join('.').toLowerCase(),
+    );
   });
 
   it('has the same id on both platforms, and signs in with Apple and Google', () => {
@@ -85,6 +171,13 @@ describe('the app config', () => {
       .map(([, value]) => value as string);
     expect(texts.length).toBeGreaterThan(3);
     for (const text of texts) expect(text).toMatch(/^Commotion /);
+    // Apple wants every use in the sentence (rule 5.1.1).
+    expect(pluginOptions('expo-location').locationWhenInUsePermission).toMatch(
+      /nearest cafés first and .* check-in/,
+    );
+    expect(pluginOptions('expo-image-picker').photosPermission).toMatch(
+      /profile, a community, a chat or proof of a payment/,
+    );
   });
 });
 

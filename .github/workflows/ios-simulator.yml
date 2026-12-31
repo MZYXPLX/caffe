@@ -14,6 +14,9 @@ on:
       flows:
         description: 'Flows to run, for example: 01 08 (empty runs all, none runs only the packages check)'
         default: ''
+      pictures:
+        description: 'Boards to take pictures of, for example: 8.5 9. or all. The packages check is left out'
+        default: ''
   pull_request:
     types: [labeled, synchronize, reopened]
 
@@ -135,6 +138,7 @@ jobs:
           echo "MAESTRO=$RUNNER_TEMP/maestro/bin/maestro" >> "$GITHUB_ENV"
           echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
       - name: Ask every native package whether it is there
+        if: ${{ !inputs.pictures }}
         run: node e2e/run-ios.mjs parts app/out/*.app
       # Also when a package did not answer: the flows say more.
       - name: Run the flows
@@ -143,6 +147,19 @@ jobs:
           FLOWS: ${{ inputs.flows }}
         # Unquoted on purpose: each word is one flow.
         run: node e2e/run-ios.mjs flows app/out/*.app $FLOWS
+      - name: Take the pictures
+        if: ${{ !cancelled() && steps.js.outcome == 'success' && inputs.pictures }}
+        env:
+          BOARDS: ${{ inputs.pictures }}
+        run: node e2e/run-ios.mjs pictures app/out/*.app $([ "$BOARDS" = all ] || echo "$BOARDS")
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && inputs.pictures }}
+        with:
+          name: pictures
+          path: e2e/.out/pictures-ios
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: ${{ !success() }}
         with:

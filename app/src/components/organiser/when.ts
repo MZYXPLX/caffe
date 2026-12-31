@@ -2,34 +2,26 @@
 // in half hours, and which of them the café's hours allow. The hours rule itself is
 // `insideHours` in lib/eventHours, the same one the data layer refuses with.
 import { insideHours, type CafeHours } from '../../lib/eventHours';
-import { clock, dayMonth } from '../../lib/dates';
+import { clock, shortDay } from '../../lib/dates';
+import { lahoreMidnight } from '../../lib/lahore';
 
 const MINUTE_MS = 60_000;
 export const STEP_MINUTES = 30;
-/** How far ahead an event can be proposed. */
+/** How far ahead an event can be posted. */
 export const DAYS_AHEAD = 60;
 /** The shortest event the picker offers. */
 export const SHORTEST = STEP_MINUTES;
 /** Without a choice, an event runs two hours. */
 export const USUAL_LENGTH = 120;
 
-const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** Midnight of the day `ms` falls in. */
+export const midnight = (ms: number): number => lahoreMidnight(ms);
 
-/** Midnight of the day `ms` falls in, in the phone's time zone. */
-export function midnight(ms: number): number {
-  const d = new Date(ms);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-}
-
-/** Midnight `days` after the day `ms` falls in, by the calendar (safe across clock changes). */
-export function addDays(ms: number, days: number): number {
-  const d = new Date(ms);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime();
-}
+/** Midnight `days` after the day `ms` falls in. */
+export const addDays = (ms: number, days: number): number => lahoreMidnight(ms, days);
 
 /** "Thu 26 Nov". */
-export const dayLabel = (ms: number) =>
-  `${SHORT_DAYS[new Date(ms).getDay()]} ${dayMonth(new Date(ms))}`;
+export const dayLabel = (ms: number) => shortDay(new Date(ms));
 
 /** "9 pm", "8:30 pm". */
 export const timeLabel = (ms: number) => clock(new Date(ms));
@@ -73,8 +65,9 @@ export const timesOpen = (cafe: CafeHours, start: number, end: number) =>
   insideHours(cafe, start, end);
 
 /**
- * Moves a start and end onto `day` (the same times of day), or onto the first open slot there.
- * The end keeps the event's length where the café allows it, else the latest it allows.
+ * Moves a start and end onto `day` (the same times of day), or onto the nearest open slot there: one the
+ * whole event fits in before one it does not. The end keeps the event's length where the café allows it,
+ * else the latest it allows.
  */
 export function fitTimes(
   day: number,
@@ -85,9 +78,15 @@ export function fitTimes(
 ): { start: number; end: number } {
   const length = Math.max(end - start, SHORTEST * MINUTE_MS);
   const wanted = day + (start - midnight(start));
-  const starts = startChoices(day, cafe, now);
-  const pick = starts.find((c) => c.at === wanted && c.open) ?? starts.find((c) => c.open);
-  const from = pick ? pick.at : wanted;
+  const open = startChoices(day, cafe, now).filter((c) => c.open);
+  const whole = open.filter((c) => insideHours(cafe, c.at, c.at + length));
+  const near = (some: TimeChoice[]) =>
+    some.reduce<number | null>(
+      (best, { at }) =>
+        best === null || Math.abs(at - wanted) < Math.abs(best - wanted) ? at : best,
+      null,
+    );
+  const from = open.some((c) => c.at === wanted) ? wanted : (near(whole) ?? near(open) ?? wanted);
   return { start: from, end: fitEnd(from, from + length, cafe) };
 }
 
@@ -99,7 +98,7 @@ export function fitEnd(start: number, end: number, cafe: CafeHours): number {
   return (before.at(-1) ?? ends[0])?.at ?? start + SHORTEST * MINUTE_MS;
 }
 
-/** A first suggestion: the next day the café is open at 7 pm, else its first open slot, 2 hours. */
+/** A first suggestion: tomorrow at 7 pm for 2 hours, or the nearest the café is open to it. */
 export function firstTimes(cafe: CafeHours, now: number): { start: number; end: number } {
   for (let i = 1; i <= DAYS_AHEAD; i++) {
     const day = addDays(now, i);

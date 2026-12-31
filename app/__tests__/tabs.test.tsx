@@ -1,4 +1,4 @@
-// S1 step 2: the five tabs, in the real router. Home is where the app opens. Step 4: a café's
+// S1 step 2: the tabs, in the real router. Where the app opens is in opens-on-explore.test. Step 4: a café's
 // full page opens inside the Explore tab, over the map.
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
@@ -9,7 +9,7 @@ import Communities from '../src/app/(tabs)/communities';
 import Explore from '../src/app/(tabs)/explore';
 import ExploreLayout from '../src/app/(tabs)/explore/_layout';
 import CafePage from '../src/app/(tabs)/explore/cafe/[id]';
-import Leaderboard from '../src/app/(tabs)/leaderboard';
+import Hangouts from '../src/app/(tabs)/hangouts';
 import Wallet from '../src/app/(tabs)/wallet';
 import { colors } from '../src/theme';
 import { openBoard } from '../testing/world';
@@ -21,22 +21,22 @@ jest.mock('../src/lib/useReduceMotion', () => ({ useReduceMotion: () => true }))
 
 const app = {
   '(tabs)/_layout': TabsLayout,
-  '(tabs)/index': () => <Text>Home screen</Text>,
+  '(tabs)/home': () => <Text>Home screen</Text>,
   '(tabs)/explore/_layout': ExploreLayout,
   '(tabs)/explore/index': Explore,
   '(tabs)/explore/cafe/[id]': CafePage,
   '(tabs)/communities': Communities,
+  '(tabs)/hangouts': Hangouts,
   '(tabs)/wallet': Wallet,
-  '(tabs)/leaderboard': Leaderboard,
 };
 
 const tab = (name: string) => screen.getByRole('tab', { name });
-const titles = ['Explore', 'Communities', 'Wallet', 'Leaderboard'];
+const titles = ['Explore', 'Communities', 'Hangouts'];
 
 describe('tab bar', () => {
-  it('opens on Home, with the five tabs in order', async () => {
-    const view = await renderRouter(app, { initialUrl: '/' });
-    expect(view.getPathname()).toBe('/');
+  it('has the four tabs in order', async () => {
+    const view = await renderRouter(app, { initialUrl: '/home' });
+    expect(view.getPathname()).toBe('/home');
     expect(screen.getByText('Home screen')).toBeOnTheScreen();
     expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual([
       'Home',
@@ -46,14 +46,14 @@ describe('tab bar', () => {
   });
 
   it('marks the active tab in text white at 600, the others muted, with no burgundy', async () => {
-    await renderRouter(app, { initialUrl: '/' });
+    await renderRouter(app, { initialUrl: '/home' });
     const label = (name: string) => screen.getByText(name, { includeHiddenElements: true });
     expect(label('Home')).toHaveStyle({
       color: colors.text,
       fontFamily: 'AtkinsonHyperlegibleNext_600SemiBold',
       fontSize: 12,
     });
-    expect(label('Wallet')).toHaveStyle({
+    expect(label('Hangouts')).toHaveStyle({
       color: colors.textMuted,
       fontFamily: 'AtkinsonHyperlegibleNext_400Regular',
     });
@@ -61,7 +61,7 @@ describe('tab bar', () => {
   });
 
   it('goes to each tab’s screen and back', async () => {
-    const view = await renderRouter(app, { initialUrl: '/' });
+    const view = await renderRouter(app, { initialUrl: '/home' });
     for (const title of titles) {
       await fireEvent.press(tab(title));
       expect(view.getPathname()).toBe(`/${title.toLowerCase()}`);
@@ -72,8 +72,16 @@ describe('tab bar', () => {
       expect(tab('Home')).not.toBeSelected();
     }
     await fireEvent.press(tab('Home'));
-    expect(view.getPathname()).toBe('/');
+    expect(view.getPathname()).toBe('/home');
     expect(tab('Home')).toBeSelected();
+  });
+
+  it('is not on the wallet, which is a page from the ticket and no tab', async () => {
+    const view = await renderRouter(app, { initialUrl: '/wallet' });
+    expect(view.getPathname()).toBe('/wallet');
+    expect(screen.getByRole('header', { name: 'Your punch cards' })).toBeOnTheScreen();
+    expect(screen.queryByTestId('tab-bar')).toBeNull();
+    expect(screen.queryAllByRole('tab')).toEqual([]);
   });
 });
 

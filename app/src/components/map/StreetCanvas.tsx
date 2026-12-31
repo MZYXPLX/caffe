@@ -1,16 +1,23 @@
-// A piece of night street in its own Skia canvas, recorded once into an SkPicture. On the web
-// this module loads only after CanvasKit (see StreetCanvasLoader.web.tsx).
+// A piece of night street in its own Skia canvas. The processor draws it once into an image, and the
+// canvas shows that. Drawn straight into the canvas it is the phone's graphics chip that draws it,
+// and the first time after an install the chip has to prepare for every kind of shape in it: that
+// held the whole app still while it opened. On the web this module loads only after CanvasKit (see
+// StreetCanvasLoader.web.tsx).
 import {
   Canvas,
   createPicture,
   Group,
+  Image,
   PaintStyle,
   Picture,
   Skia,
   StrokeCap,
   StrokeJoin,
+  type SkImage,
   type SkPicture,
 } from '@shopify/react-native-skia';
+import { memo, useMemo } from 'react';
+import { PixelRatio } from 'react-native';
 
 import { STREET_INK } from '../../theme';
 import type { StreetScene } from './streets/types';
@@ -56,14 +63,36 @@ export function streetPicture(scene: StreetScene): SkPicture {
   return pic;
 }
 
+/** The scene as an image, a pixel for each pixel of the screen; null where Skia cannot make one. */
+function streetImage(scene: StreetScene, width: number, height: number): SkImage | null {
+  try {
+    const ratio = PixelRatio.get();
+    const surface = Skia.Surface?.Make(Math.ceil(width * ratio), Math.ceil(height * ratio));
+    if (!surface) return null;
+    const [x, y, w] = scene.view;
+    const scale = (width / w) * ratio;
+    const canvas = surface.getCanvas();
+    canvas.scale(scale, scale);
+    canvas.translate(-x, -y);
+    canvas.drawPicture(streetPicture(scene));
+    surface.flush();
+    return surface.makeImageSnapshot();
+  } catch {
+    return null;
+  }
+}
+
 export type StreetCanvasProps = {
   scene: StreetScene;
   width: number;
   height: number;
 };
 
-/** Draws the scene to cover the box: scaled to its width, anchored at the top left. */
-export default function StreetCanvas({
+/**
+ * Draws the scene to cover the box: scaled to its width, anchored at the top left. Memoised: a
+ * canvas that renders again is drawn again by the phone, also when nothing in it has changed.
+ */
+export default memo(function StreetCanvas({
   scene,
   width: boxWidth,
   height: boxHeight,
@@ -73,11 +102,25 @@ export default function StreetCanvas({
   const height = Math.round(boxHeight);
   const [x, y, w] = scene.view;
   const scale = width / w;
+  // Kept only while it is shown: an image as wide as the phone is some megabytes.
+  const image = useMemo(() => streetImage(scene, width, height), [scene, width, height]);
+  const ratio = PixelRatio.get();
   return (
     <Canvas style={{ position: 'absolute', left: 0, top: 0, width, height }}>
-      <Group transform={[{ scale }, { translateX: -x }, { translateY: -y }]}>
-        <Picture picture={streetPicture(scene)} />
-      </Group>
+      {image ? (
+        <Image
+          image={image}
+          x={0}
+          y={0}
+          width={image.width() / ratio}
+          height={image.height() / ratio}
+          fit="fill"
+        />
+      ) : (
+        <Group transform={[{ scale }, { translateX: -x }, { translateY: -y }]}>
+          <Picture picture={streetPicture(scene)} />
+        </Group>
+      )}
     </Canvas>
   );
-}
+});

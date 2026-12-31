@@ -20,7 +20,7 @@ import ManageScreen from '../src/app/organiser/[communityId]/event/[eventId]';
 import ChangeScreen from '../src/app/organiser/[communityId]/event/[eventId]/change';
 import RequestsScreen from '../src/app/organiser/[communityId]/event/[eventId]/requests';
 import PostedScreen from '../src/app/organiser/[communityId]/posted';
-import ProposeScreen from '../src/app/organiser/[communityId]/propose';
+import PostEventScreen from '../src/app/organiser/[communityId]/post';
 import Profile from '../src/app/profile';
 import { dataSource } from '../src/data';
 import { HIRA } from '../src/data/invented';
@@ -29,6 +29,7 @@ import { AuthProvider } from '../src/lib/auth';
 import { PUSHES_WORK, setFirstVersion } from '../src/lib/firstVersion';
 import { refreshBadge, stopPushes, syncPush } from '../src/lib/push';
 import type { TypedSupabaseClient } from '../src/lib/supabase';
+import { wordsOnScreen as words } from '../testing/words';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
@@ -44,7 +45,7 @@ const app = {
       <Stack screenOptions={{ headerShown: false }} />
     </AuthProvider>
   ),
-  index: () => <Text>Home screen</Text>,
+  explore: () => <Text>Explore screen</Text>,
   profile: Profile,
   notifications: Notifications,
   'ask-notifications': AskNotifications,
@@ -57,7 +58,7 @@ const app = {
   'organiser/[communityId]/index': EventsScreen,
   'organiser/[communityId]/announce': AnnounceScreen,
   'organiser/[communityId]/posted': PostedScreen,
-  'organiser/[communityId]/propose': ProposeScreen,
+  'organiser/[communityId]/post': PostEventScreen,
   'organiser/[communityId]/event/[eventId]/index': ManageScreen,
   'organiser/[communityId]/event/[eventId]/change': ChangeScreen,
   'organiser/[communityId]/event/[eventId]/requests': RequestsScreen,
@@ -77,28 +78,8 @@ async function open(label: string) {
   return view;
 }
 
-type Node = { props?: Record<string, unknown>; children?: unknown[] | null } | string | null;
-
-/** Every line on the screen, seen, spoken or waiting in an empty field. */
-function words(): string[] {
-  const found: string[] = [];
-  const walk = (node: Node | Node[]) => {
-    if (Array.isArray(node)) return node.forEach(walk);
-    if (node === null) return;
-    if (typeof node === 'string') return void found.push(node);
-    for (const prop of ['accessibilityLabel', 'accessibilityHint', 'placeholder']) {
-      const said = node.props?.[prop];
-      if (typeof said === 'string') found.push(said);
-    }
-    const children = (node.children ?? []) as Node[];
-    // One text in pieces reads as one line.
-    if (children.length && children.every((c) => typeof c === 'string')) {
-      found.push(children.join(''));
-    } else children.forEach(walk);
-  };
-  walk(screen.toJSON() as unknown as Node);
-  return found;
-}
+/** What a community may tell a person: a switch for their notifications in the app, which are there. */
+const IN_THE_APP = ['New events'];
 const PROMISE =
   /\bpush(es)?\b|event alerts|alerts (on|off|stop)|hear (first|about|when)|new events/i;
 
@@ -130,7 +111,7 @@ describe.each([
   beforeEach(() => setFirstVersion(first));
 
   it.each([
-    ['7.3 Profile and settings', 'profile'],
+    ['7.3 Settings', 'profile'],
     ['7.8 Notifications', 'notifications'],
     ['12.3 Community page', 'community-page'],
     ['12.4 Community page: joined', 'community-page'],
@@ -144,8 +125,8 @@ describe.each([
     ['12.21 Community not approved', 'community-declined'],
     ['13.3 Write an announcement', 'write-announcement'],
     ['13.4 Announcement posted', 'announcement-posted'],
-    ['13.5 Propose an event', 'propose-event'],
-    ['13.7 Manage one event', 'manage-event'],
+    ['13.5 Post an event, at a café with a card', 'post-event'],
+    ['13.18 Manage one event', 'manage-event'],
     ['13.8 Change an event', 'change-event'],
     ['13.9 Cancel an event', 'cancel-sheet'],
     ['13.10 Approve people', ''],
@@ -154,12 +135,13 @@ describe.each([
     await open(label);
     if (testID) expect(screen.getByTestId(testID)).toBeOnTheScreen();
     expect(words().length).toBeGreaterThan(5);
-    expect(words().filter((line) => PROMISE.test(line))).toEqual([]);
+    const promised = words().filter((line) => PROMISE.test(line));
+    expect(promised.filter((line) => !IN_THE_APP.includes(line))).toEqual([]);
   });
 
   it('has no push switches on Profile', async () => {
-    await open('7.3 Profile and settings');
-    expect(screen.getByTestId('toggle-hide-boards')).toBeOnTheScreen();
+    await open('7.3 Settings');
+    expect(screen.getByTestId('toggle-show-name')).toBeOnTheScreen();
     expect(screen.queryByText('Notifications')).toBeNull();
     for (const id of ['toggle-punches', 'toggle-events', 'phone-settings', 'notices-unavailable']) {
       expect(screen.queryByTestId(id)).toBeNull();
@@ -168,10 +150,10 @@ describe.each([
 
   it('never opens the question about notifications, though it is due', async () => {
     const asked = jest.spyOn(PhoneNotifications, 'requestPermissionsAsync');
-    await openBoard('7.3 Profile and settings');
+    await openBoard('7.3 Settings');
     await playAsCustomer(HIRA.id);
     const view = await renderRouter(app, { initialUrl: '/ask-notifications' });
-    await waitFor(() => expect(view.getPathname()).toBe('/'));
+    await waitFor(() => expect(view.getPathname()).toBe('/explore'));
     expect(screen.queryByTestId('ask-notifications')).toBeNull();
     // It was not asked, so it is still due the day pushes work.
     expect(await dataSource().account.askDue()).toBe(true);
@@ -180,6 +162,7 @@ describe.each([
 
   it('still fills the list of notifications', async () => {
     await open('7.8 Notifications');
-    expect(screen.getAllByTestId(/^notice-/).length).toBeGreaterThan(1);
+    // Without the ones about challenges and seasons (lib/leaderboardShown).
+    expect(screen.getAllByTestId(/^notice-/).length).toBeGreaterThan(0);
   });
 });

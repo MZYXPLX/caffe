@@ -1,5 +1,5 @@
 // Explore and the café page from the server (C2): the map, the ranked lists, search and one café,
-// by explore_cafes, search_cafes and cafe_page. Signed-out people may read them too: the server
+// by explore_map, search_cafes and cafe_page. Signed-out people may read them too: the server
 // then gives no card, no reward and no events. What the server does not know yet (reviews, ranks,
 // challenges) is null or empty, never made up.
 import { distanceMetres, hoursText, walkMinutesTo } from '../../lib/cafe';
@@ -8,12 +8,35 @@ import { rankOrder } from '../../lib/rankedList';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import { turnOnLocation } from '../location';
 import type { DataSource } from '../source';
-import type { CafeDetails, MapCafe, MapEvent, Neighbourhood, Place } from '../types';
+import type {
+  AreaGroup,
+  CafeDetails,
+  EventAudience,
+  MapCafe,
+  MapEvent,
+  Neighbourhood,
+  Place,
+} from '../types';
+import { myRsvpOf, type MineJson } from './myRsvp';
 
 type Functions = Database['public']['Functions'];
 type Returned = Functions['explore_cafes']['Returns'][number];
-type Unset = 'punches' | 'popular_place' | 'rating' | 'rank_in_area' | 'rank_in_city';
-/** One row of explore_cafes. The generated types leave out that these columns can be null. */
+type Unset =
+  | 'punches'
+  | 'popular_place'
+  | 'rating'
+  | 'rank_in_area'
+  | 'rank_in_city'
+  // Null for a café without a punch card or a brand.
+  | 'brand_id'
+  | 'brand_name'
+  | 'slots'
+  | 'days_since_joined'
+  // Null below 10.
+  | 'visits_30_days'
+  // Null without a card.
+  | 'reward_text';
+/** One café of explore_map. The generated types leave out that these columns can be null. */
 export type ExploreRow = Omit<Returned, Unset> & { [K in Unset]: Returned[K] | null };
 
 type EventJson = {
@@ -23,14 +46,22 @@ type EventJson = {
   day: number;
   going: number;
   capacity: number;
+  title: string;
+  places_left: number;
+  audience: EventAudience;
+  approval: boolean;
+  walk_in_open: boolean;
+  mine: MineJson | null;
   community: { id: string; name: string; kind: string };
 };
 type SearchJson = {
   query: string;
   city: Neighbourhood | null;
+  groups: AreaGroup[];
   neighbourhoods: Neighbourhood[];
-  in_area: { area: string; cafes: ExploreRow[] } | null;
+  in_area: { area: string; areas: string[]; total: number; cafes: ExploreRow[] } | null;
   named: ExploreRow[];
+  named_total: number;
 };
 type PageJson = {
   cafe: ExploreRow;
@@ -38,7 +69,7 @@ type PageJson = {
     description: string | null;
     address: string | null;
     phone: string | null;
-    reward_text: string;
+    reward_text: string | null;
   };
 };
 
@@ -134,6 +165,8 @@ export function weekOf(hours: unknown, now: Date): CafeDetails['week'] {
  * slots is not full until the server says so: its next punch fills it.
  */
 function facePunches({ punches, slots, reward_ready }: ExploreRow): number | null {
+  // No punch card here.
+  if (slots === null) return null;
   if (reward_ready && !punches) return slots;
   return punches === null ? null : Math.min(punches, slots - 1);
 }
@@ -149,12 +182,15 @@ export function mapCafeOf(row: ExploreRow, position: Place | null, now: Date): M
     city: row.city,
     ...place,
     ...hoursNow(row.hours, now),
+    hoursConfirmed: row.hours_confirmed,
     slots: row.slots,
+    rewardText: row.reward_text,
     punches: facePunches(row),
     rewardReady: row.reward_ready,
     // The server has no challenges yet.
     challenge: false,
     walkMinutes: position ? walkMinutesTo(position, place) : null,
+    visits30Days: row.visits_30_days,
     rating: row.rating,
     reviews: row.reviews,
     rank:
@@ -186,6 +222,12 @@ export function mapEventsOf(row: Pick<ExploreRow, 'id' | 'events'>, now: Date): 
       ends: Math.floor(Date.parse(event.ends_at) / MINUTE_MS) - from,
       going: event.going,
       capacity: event.capacity,
+      title: event.title,
+      placesLeft: event.places_left,
+      audience: event.audience,
+      approval: event.approval,
+      walkInOpen: event.walk_in_open,
+      ...(event.mine ? { mine: myRsvpOf(event.mine) } : {}),
     };
   });
 }
@@ -197,7 +239,6 @@ export const lahoreDays = (at: Date): number =>
 /** What the live source already has, handed over so the two files do not import each other. */
 export type ExploreTools = {
   client: () => TypedSupabaseClient | null;
-  rows: <T>(result: { data: T[] | null; error: unknown }) => T[];
   position: () => Promise<Place | null>;
   /** Every screen that shows the person's own data reads again. */
   changed: () => void;
@@ -205,7 +246,6 @@ export type ExploreTools = {
 
 export function liveExplore({
   client,
-  rows,
   position,
   changed,
 }: ExploreTools): Pick<
@@ -215,13 +255,20 @@ export function liveExplore({
   /** The live cafés of the city or one area, nearest first, or by name with location off. */
   async function read(db: TypedSupabaseClient, area?: string) {
     const [result, place] = await Promise.all([
-      db.rpc('explore_cafes', area === undefined ? {} : { p_area: area }),
+      // One list of any length; as rows, 1,000 would be all that comes.
+      db.rpc('explore_map', area === undefined ? {} : { p_area: area }),
       position(),
     ]);
-    const found: ExploreRow[] = rows(result);
+    if (result.error) throw result.error;
+    const found = (result.data ?? []) as unknown as ExploreRow[];
     const now = new Date();
-    const cafes = found.map((row) => mapCafeOf(row, place, now));
-    if (place) cafes.sort((a, b) => distanceMetres(place, a) - distanceMetres(place, b));
+    const all = found.map((row) => mapCafeOf(row, place, now));
+    const cafes = place
+      ? all
+          .map((cafe) => ({ cafe, metres: distanceMetres(place, cafe) }))
+          .sort((a, b) => a.metres - b.metres)
+          .map(({ cafe }) => cafe)
+      : all;
     return { found, cafes, place, now, clock: lahoreTime(now).minute };
   }
 
@@ -286,12 +333,11 @@ export function liveExplore({
       return {
         query: found.query,
         city: found.city,
+        groups: found.groups,
         neighbourhoods: found.neighbourhoods,
-        inArea: found.in_area && {
-          area: found.in_area.area,
-          cafes: cafes(found.in_area.cafes),
-        },
+        inArea: found.in_area && { ...found.in_area, cafes: cafes(found.in_area.cafes) },
         named: cafes(found.named),
+        namedTotal: found.named_total,
         clock: lahoreTime(now).minute,
       };
     },

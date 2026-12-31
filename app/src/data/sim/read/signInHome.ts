@@ -3,10 +3,11 @@ import { distanceMetres } from '../../../lib/cafe';
 import { dayMonth } from '../../../lib/dates';
 import { CITY, endOfMonth, rewardTextOf, SUGGESTION } from '../../invented';
 import type { ChallengeSuggestion, CounterInvite, Home, ReadyReward } from '../../types';
+import { friendsOf } from '../rules/friends';
 import { brandById, cardOf, readyRewardsOf, standingOf } from '../rules/loyalty';
 import { challengesFor, challengesUnderWay, homeChallengeOf } from './challenges';
 import type { World } from '../types';
-import { nextEventOf } from './communities';
+import { homeEventOf } from './communities';
 import {
   View,
   asCafe,
@@ -91,20 +92,13 @@ export function homeOf(view: View): Home | null {
     ready.map((reward) => ({
       id: reward.id,
       cafe: asCafe(nearest),
+      place: { lat: nearest.lat, lon: nearest.lon },
       item: reward.item,
       walkMinutes: walkTo(nearest.id),
     })),
   );
 
-  const nextEvent = nextEventOf(world, userId, now);
-
-  // How far off the very first reward is, until one has been earned.
-  const everRewarded = world.loyalty.rewards.some(
-    (r) => r.userId === userId && r.voidedAt === null,
-  );
-  const closestToReward = [...held].sort(
-    (a, b) => a.brand.slots - a.card.punches - (b.brand.slots - b.card.punches),
-  )[0];
+  const event = homeEventOf(world, userId, now);
 
   const today = new Date(now);
   const challenge = homeChallengeOf(world, userId, now);
@@ -116,15 +110,14 @@ export function homeOf(view: View): Home | null {
     },
     nearby,
     rewards,
-    nextEvent,
+    event,
     cards: held.map((h) => h.face),
-    firstReward:
-      !everRewarded && closestToReward
-        ? {
-            cafeName: closestToReward.nearest.name,
-            punchesAway: closestToReward.brand.slots - closestToReward.card.punches,
-          }
-        : null,
+    newOnes:
+      held.length === 0 &&
+      event === null &&
+      friendsOf(world, userId).length === 0 &&
+      !world.loyalty.visits.some((v) => v.userId === userId && v.undoneAt === null) &&
+      !world.checkIns.checkIns.some((c) => c.userId === userId),
     challenge,
     challengeCount: challengesUnderWay(world, userId, now),
     suggestion: challenge ? null : suggestionOf(world, userId, now),

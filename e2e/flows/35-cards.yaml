@@ -1,0 +1,75 @@
+# A full card is a reward and a new card at 0 (10.6, 10.7), the order of the wallet's rows (10.1), and the way from
+# a reward to its code and back with it kept (10.4, 10.5).
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+# The order that filled the Grove card was just scanned, and she is still there.
+- openLink: caffe://preview?board=10.6%20Wallet%2C%20a%20card%20just%20filled
+- extendedWaitUntil:
+    visible: {id: wallet-first-reward}
+    timeout: 60000
+- assertVisible: "1 free drink at Grove Coffee, Reward ready, You're here"
+- scrollUntilVisible:
+    element: {id: wallet-reward, text: '1 free drink at Lantern.*'}
+- scrollUntilVisible:
+    element: 'Grove Coffee, 0 of 6 punches.*'
+    centerElement: true
+- tapOn: 'Grove Coffee, 0 of 6 punches.*'
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- assertVisible: 'Punch card, 0 of 6'
+- assertVisible: {id: card-check-in}
+- scrollUntilVisible:
+    element: '1 free drink at Grove Coffee, Reward ready, Keep it until .*'
+- scrollUntilVisible:
+    element: 'Share 2 punches.*'
+# The rows: the fewest punches left to a reward first, and a card at 0 last.
+- openLink: caffe://preview?board=10.1%20Wallet%2C%20all%20punch%20cards
+- extendedWaitUntil:
+    visible: '1 free drink at Lantern, Keep it until .*'
+    timeout: 60000
+- scrollUntilVisible:
+    element: 'Ferrow, 1 of 6 punches.*'
+- assertVisible:
+    text: 'Ferrow, 1 of 6 punches.*'
+    below: 'Grove Coffee, 4 of 6 punches.*'
+- scrollUntilVisible:
+    element: 'Lantern, 0 of 8 punches.*'
+- assertVisible:
+    text: 'Lantern, 0 of 8 punches.*'
+    below: 'Oakline, 3 of 10 punches.*'
+- scrollUntilVisible:
+    element: {id: wallet-first-reward}
+    direction: UP
+- tapOn: {id: wallet-first-reward}
+- extendedWaitUntil:
+    visible: {id: reward-ready}
+    timeout: 15000
+- assertVisible: 'Keep it until .*'
+- assertVisible: 'It works at any Lantern café.'
+- assertVisible: {id: reward-route}
+# First with the simulated barista not redeeming: they need 2.5 seconds, and the code would be gone before it
+# was looked at. Kept, the reward is as it was.
+- runFlow: common/preview-barista.yaml
+- tapOn: 'Redeem a reward code that shows'
+- runFlow: common/back.yaml
+- tapOn: {id: redeem}
+- extendedWaitUntil:
+    visible: {id: redeem-card}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: keep-reward}
+- tapOn: {id: keep-reward}
+- extendedWaitUntil:
+    visible: {id: reward-ready}
+    timeout: 15000
+- assertVisible: 'Keep it until .*'
+# Then they redeem it, and it is used.
+- runFlow: common/preview-barista.yaml
+- tapOn: 'Redeem a reward code that shows'
+- runFlow: common/back.yaml
+- tapOn: {id: redeem}
+- extendedWaitUntil:
+    visible: {id: reward-used}
+    timeout: 30000

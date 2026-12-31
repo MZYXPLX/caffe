@@ -1,13 +1,9 @@
 # Sign in on the simulated world, whose two buttons need no account. Apple first, as somebody whose name
-# did not come: the name is asked, then Home. Signed out again, then Google, which gives the name: Home.
+# did not come: the name is asked, then Home, where they tapped Sign in. Signed out again, then Google, which
+# gives the name: Home.
 appId: app.thecommotion.staging
 ---
-- launchApp:
-    clearState: true
-    clearKeychain: true
-- extendedWaitUntil:
-    visible: {id: home-check-in}
-    timeout: 90000
+- runFlow: common/start.yaml
 - runFlow: common/signed-out.yaml
 - tapOn: {id: home-sign-in}
 - extendedWaitUntil:
@@ -27,10 +23,11 @@ appId: app.thecommotion.staging
 # The keyboard covers the button on a small phone, so it is closed first.
 - runFlow: common/hide-keyboard.yaml
 - tapOn: {id: name-continue}
+- runFlow: common/verify-not-now.yaml
 - extendedWaitUntil:
     visible: {id: home}
     timeout: 15000
-- assertVisible: '.*, Sana\.'
+- assertVisible: '.*, Sana'
 - assertNotVisible: {id: home-signed-out}
 - assertNotVisible: {id: home-card}
 - runFlow: common/signed-out.yaml
@@ -39,8 +36,9 @@ appId: app.thecommotion.staging
     visible: {id: continue-google}
     timeout: 15000
 - tapOn: {id: continue-google}
+- runFlow: common/verify-not-now.yaml
 - extendedWaitUntil:
-    visible: '.*, Mina\.'
+    visible: '.*, Mina'
     timeout: 15000
 - assertNotVisible: {id: sign-in-name}
 - assertNotVisible: {id: home-signed-out}

@@ -18,7 +18,7 @@ const SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
 
 type Rows = Record<string, Record<string, unknown>[]>;
 let tables: Rows;
-const mockNoEvents = { data: [], error: null };
+const mockHome = { data: { area: 'Gulberg III', event: null, first_day: false }, error: null };
 let mockAnswers: Record<string, unknown> = {};
 const mockRpc = jest.fn(async (name: string) => mockAnswers[name]);
 
@@ -93,17 +93,29 @@ jest.mock('../src/data/location', () => ({
   phonePosition: jest.fn(async () => null),
   positionIfAllowed: jest.fn(async () => null),
 }));
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
 jest.mock('../src/lib/supabase', () => ({ getSupabase: () => mockClient() }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn(() => 'dev') }));
 
 beforeEach(async () => {
-  mockAnswers = { my_events: mockNoEvents };
+  mockAnswers = {
+    my_home: mockHome,
+    my_visit_baristas: { data: [{ visit_id: 'v-1', given_by: 'Bilal', undone_by: null }] },
+  };
   tables = {
     brands: [
       { id: BRAND, name: 'Grove Coffee', card_slots: 6, reward_text: '6 punches = 1 free drink' },
     ],
     cafes: [
-      { id: CAFE, name: 'Grove Coffee', area: 'Gulberg III', city: 'Lahore', brand_id: BRAND },
+      {
+        id: CAFE,
+        name: 'Grove Coffee',
+        area: 'Gulberg III',
+        city: 'Lahore',
+        brand_id: BRAND,
+        has_card: true,
+      },
     ],
     users: [{ id: USER, display_name: 'Ayesha' }],
     cards: [{ user_id: USER, brand_id: BRAND, punches: 1, created_at: '2026-12-01T09:00:00Z' }],
@@ -148,11 +160,11 @@ describe('Home', () => {
   it('reads the person, their card and the café they are at, and never asks for location', async () => {
     jest.mocked(positionIfAllowed).mockResolvedValueOnce(place);
     expect(await liveSource.home()).toMatchObject({
-      customer: { firstName: 'Ayesha', initials: 'A' },
+      customer: { firstName: 'Ayesha', initials: 'A', area: 'Gulberg III' },
       nearby: { cafe: { id: CAFE }, distanceMetres: 0, card: { punches: 1 } },
       cards: [{ cafe: { id: CAFE }, punches: 1, slots: 6 }],
-      firstReward: { cafeName: 'Grove Coffee', punchesAway: 5 },
-      nextEvent: null,
+      event: null,
+      newOnes: false,
       challenge: null,
       season: null,
     });
@@ -176,7 +188,6 @@ describe('Home', () => {
       nearby: null,
       rewards: [],
       cards: [{ cafe: { id: CAFE } }],
-      firstReward: null,
     });
   });
 
@@ -231,9 +242,24 @@ it('reads the wallet and the card at a café', async () => {
   const wallet = await liveSource.wallet();
   expect(wallet!.cards).toHaveLength(1);
   expect(wallet!.cards[0]!.history).toEqual([
-    expect.objectContaining({ id: 'v-1', punches: 1, joined: true, by: null }),
+    expect.objectContaining({ id: 'v-1', punches: 1, joined: true, by: 'Bilal' }),
   ]);
   expect((await liveSource.walletCard(CAFE))!.punches).toBe(1);
+});
+
+it('has the card whole when the names of the baristas do not come', async () => {
+  mockAnswers.my_visit_baristas = { data: null };
+  const card = await liveSource.walletCard(CAFE);
+  expect(card!.history).toEqual([expect.objectContaining({ id: 'v-1', by: null })]);
+});
+
+it('knows a reward that was used, and does not count it as one that waits', async () => {
+  tables.rewards!.push(reward({ redeemed_at: '2026-12-20T09:00:00Z' }));
+  const card = await liveSource.walletCard(CAFE);
+  expect(card!.rewards).toEqual([]);
+  expect(card!.pastRewards).toEqual([
+    expect.objectContaining({ id: REWARD, usedAt: '2026-12-20T09:00:00Z' }),
+  ]);
 });
 
 it('lands each new visit from this phone once, every 2 seconds, until stopped', async () => {
@@ -265,6 +291,12 @@ it('lands each new visit from this phone once, every 2 seconds, until stopped', 
   });
   tables.season_totals!.push({ user_id: USER, season_id: 's-1', xp: 50 });
   tables.cards![0]!.punches = 3;
+  mockAnswers.my_visit_baristas = {
+    data: [
+      { visit_id: 'v-2', given_by: 'Omar', undone_by: null },
+      { visit_id: 'v-1', given_by: 'Bilal', undone_by: null },
+    ],
+  };
   // Its place on the season's board, read with the rest.
   mockAnswers.season_board = { data: { you: { ahead: { rank: 46, xp: 30 } } }, error: null };
 
@@ -272,6 +304,8 @@ it('lands each new visit from this phone once, every 2 seconds, until stopped', 
   expect(onScan).toHaveBeenCalledTimes(1);
   expect(onScan.mock.calls[0][0]).toMatchObject({
     visitId: 'v-2',
+    // 9.3: "Added by Omar, 3 pm".
+    confirmedBy: 'Omar',
     punches: 2,
     card: { slots: 6, punchesBefore: 1 },
     xp: { added: 20, seasonTotal: 50, ahead: { rank: 46, xp: 30 } },
@@ -315,6 +349,34 @@ it('lands a scan at another branch of the chain, under that branch (D48)', async
     cafe: { id: branch },
     card: { slots: 6, punchesBefore: 1 },
   });
+});
+
+it.each([
+  ['are late', () => new Promise(() => {})],
+  ['are refused', async () => ({ data: null, error: { code: '42501' } })],
+  ['do not come', () => Promise.reject(new Error('no internet'))],
+])('lands the punches when the names of the baristas %s', async (_how, names) => {
+  jest.useFakeTimers();
+  const answer = mockRpc.getMockImplementation()!;
+  mockRpc.mockImplementation((name) =>
+    name === 'my_visit_baristas' ? (names() as Promise<never>) : answer(name),
+  );
+  const onScan = jest.fn();
+  const stop = liveSource.watchCheckIns(CAFE, onScan);
+  await jest.advanceTimersByTimeAsync(0);
+  tables.visits!.push({
+    ...tables.visits![0]!,
+    id: 'v-2',
+    device_id: DEVICE,
+    method: 'pass',
+    created_at: '2026-12-21T10:00:00Z',
+  });
+  tables.punch_ledger!.push({ user_id: USER, visit_id: 'v-2', delta: 1, reason: 'visit' });
+  await jest.advanceTimersByTimeAsync(2000);
+  stop();
+  mockRpc.mockImplementation(answer);
+  expect(onScan).toHaveBeenCalledTimes(1);
+  expect(onScan.mock.calls[0][0]).toMatchObject({ visitId: 'v-2', confirmedBy: 'the barista' });
 });
 
 const REWARD = '55555555-5555-4555-8555-555555555555';
@@ -366,6 +428,25 @@ it('asks every 2 seconds whether the reward is redeemed, and says so once', asyn
   expect(changed).toHaveBeenCalledTimes(1);
   await jest.advanceTimersByTimeAsync(4000);
   expect(changed).toHaveBeenCalledTimes(1);
+  stop();
+  stopWatch();
+});
+
+it('reads the card again when a reward was taken back while its code shows', async () => {
+  jest.useFakeTimers();
+  tables.rewards!.push(reward());
+  expect(await liveSource.rewardEnd(REWARD)).toBeNull();
+  const changed = jest.fn();
+  const stopWatch = liveSource.watch(['cards'], changed);
+  const stop = liveSource.watchRedeem(CAFE, REWARD);
+  await jest.advanceTimersByTimeAsync(2000);
+  const at = '2026-12-21T10:00:00Z';
+  Object.assign(tables.rewards![0]!, { voided_at: at });
+  await jest.advanceTimersByTimeAsync(4000);
+  expect(changed).toHaveBeenCalledTimes(1);
+  expect(await liveSource.rewardEnd(REWARD)).toEqual({ how: 'takenBack', at });
+  Object.assign(tables.rewards![0]!, { voided_at: null, redeemed_at: at });
+  expect(await liveSource.rewardEnd(REWARD)).toEqual({ how: 'used', at });
   stop();
   stopWatch();
 });

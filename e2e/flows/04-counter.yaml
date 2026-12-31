@@ -1,8 +1,11 @@
-# The counter: name and PIN, scan, set two drinks, confirm, undo.
+# The counter: name and PIN, scan, set two drinks, add, undo. The customer's card is as it was then.
+# What the barista reads at each step, and a code that is refused, are in 36-counter.
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- assertVisible: '4 of 6|Grove Coffee, .*, 4 of 6 punches, .*'
+- runFlow: common/home.yaml
+- scrollUntilVisible:
+    element: 'Grove Coffee, 4 of 6 punches.*'
 - runFlow: common/counter-shift.yaml
 - tapOn: {id: scanner-simulate}
 - extendedWaitUntil:
@@ -14,6 +17,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - assertVisible: '.*4 of 6.*'
 - tapOn: {id: drinks-more}
+- assertVisible: 'Adds 2 punches\. Card goes to 6 of 6, a free drink will be ready\.'
 - assertVisible: 'Add 2 punches'
 - tapOn: {id: scan-add}
 - extendedWaitUntil:
@@ -26,8 +30,9 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: undo-yes}
 - extendedWaitUntil:
-    notVisible: {id: undo-confirm}
+    visible: {id: scanner-notice}
     timeout: 15000
+- assertVisible: "Undone\\. Ayesha's card is back to 4 of 6\\."
 # Back on the customer's side, the card is as it was.
 - tapOn: {id: preview-bar-open}
 - runFlow: common/preview-top.yaml
@@ -38,6 +43,8 @@ appId: app.thecommotion.staging
 - tapOn: 'Ayesha Rana'
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home}
+    visible: {id: explore}
     timeout: 15000
-- assertVisible: '4 of 6|Grove Coffee, .*, 4 of 6 punches, .*'
+- runFlow: common/home.yaml
+- scrollUntilVisible:
+    element: 'Grove Coffee, 4 of 6 punches.*'

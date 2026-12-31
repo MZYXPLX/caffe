@@ -34,11 +34,30 @@ jobs:
           cp supabase/.env.example supabase/.env
           sed -i "s|^SEND_SMS_HOOK_SECRET=.*|SEND_SMS_HOOK_SECRET=v1,whsec_$(openssl rand -base64 32)|" supabase/.env
       # Starts Postgres only, applies every migration from scratch, then the seed.
-      - run: supabase db start
+      # The registry now and then refuses a download ("Data limit exceeded") and answers a minute later. Only that is tried again.
+      - name: Start the database
+        run: |
+          set -o pipefail
+          for pause in 30 60 90 0; do
+            supabase db start 2>&1 | tee /tmp/start.txt && exit 0
+            grep -qi "limit exceeded" /tmp/start.txt || exit 1
+            supabase stop --no-backup || true
+            sleep "$pause"
+          done
+          exit 1
+      # Test 177 runs the checks of a finished server, and the tests see only their own folder.
+      - run: (echo 'create temporary view hosted_checks as'; cat supabase/checks/hosted.sql) > supabase/tests/hosted_checks.inc
+      # Test 178 loads the review data the same way.
+      - run: cp supabase/review/load.sql supabase/tests/review_load.inc
       - run: supabase test db
       - name: Generated types match the schema
         run: |
-          supabase gen types typescript --local --schema public > /tmp/database.types.ts
+          for pause in 30 60 90 0; do
+            supabase gen types typescript --local --schema public > /tmp/database.types.ts 2> /tmp/types.txt && break
+            cat /tmp/types.txt
+            grep -qi "limit exceeded" /tmp/types.txt && [ "$pause" != 0 ] || exit 1
+            sleep "$pause"
+          done
           diff -u app/src/lib/database.types.ts /tmp/database.types.ts || {
             echo "app/src/lib/database.types.ts is out of date. Run: cd app && npm run db:types"
             exit 1
@@ -55,6 +74,6 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.5.x
-      - run: deno lint _shared/ chat-photo/ delete-account/ payment-proof/ send-pushes/ send-sms/ staff-add-customer/
-      - run: deno check chat-photo/index.ts delete-account/index.ts payment-proof/index.ts send-pushes/index.ts send-sms/index.ts staff-add-customer/index.ts
-      - run: deno test chat-photo/ delete-account/ payment-proof/ send-pushes/ send-sms/ staff-add-customer/
+      - run: deno lint _shared/ chat-photo/ community-photo/ delete-account/ payment-proof/ send-pushes/ send-sms/ staff-add-customer/
+      - run: deno check chat-photo/index.ts community-photo/index.ts delete-account/index.ts payment-proof/index.ts send-pushes/index.ts send-sms/index.ts staff-add-customer/index.ts
+      - run: deno test chat-photo/ community-photo/ delete-account/ payment-proof/ send-pushes/ send-sms/ staff-add-customer/

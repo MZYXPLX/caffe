@@ -1,4 +1,4 @@
-// The code a barista scans, shared by the check-in pass (canvas 7a, 7c) and the redeem code (8d):
+// The code a barista scans, shared by Show my card (9.1) and the reward's code (8d):
 // a QR code that renews with each 30-second window, and the same code once it has expired.
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -20,11 +20,16 @@ export const QR_SIZE = 240;
 export function ChangingCode({
   codeFor,
   window,
+  size = QR_SIZE,
   name = 'pass',
+  label,
 }: {
   codeFor: (window: number) => string;
   window: number;
+  size?: number;
   name?: string;
+  /** What a screen reader says the code is. */
+  label?: string;
 }) {
   const [layers, setLayers] = useState({ top: window, under: window });
   const fade = useSharedValue(1);
@@ -39,18 +44,23 @@ export function ChangingCode({
   const look = useAnimatedStyle(() => ({ opacity: fade.value }));
 
   return (
-    <View style={styles.qr} testID={`${name}-code`}>
+    <View style={{ width: size, height: size }} testID={`${name}-code`}>
       {layers.under !== layers.top ? (
         <View
           style={StyleSheet.absoluteFill}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
-          <QrCode value={codeFor(layers.under)} size={QR_SIZE} />
+          <QrCode value={codeFor(layers.under)} size={size} />
         </View>
       ) : null}
       <Animated.View style={look} testID={`${name}-code-top`}>
-        <QrCode value={codeFor(layers.top)} size={QR_SIZE} testID={`${name}-qr`} />
+        <QrCode
+          value={codeFor(layers.top)}
+          size={size}
+          accessibilityLabel={label}
+          testID={`${name}-qr`}
+        />
       </Animated.View>
     </View>
   );
@@ -69,7 +79,7 @@ export function BrightLine({ bright }: { bright: boolean }) {
   );
 }
 
-/** The code once it has expired (canvas 7c): dimmed, with a tap to show a new one. */
+/** A reward's or a friend's code once it has expired: dimmed, with a tap to show a new one. */
 export function ExpiredCode({
   value,
   onRenew,

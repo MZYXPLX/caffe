@@ -1,8 +1,8 @@
-// The Google and Apple sign-ins of the person's own account, one row each, with their own address
-// there. Only they see this: it is on their Profile and nowhere else.
+// The Google and Apple sign-ins of the person's own account, one row each. No address: Settings and
+// what opens from it show no email and no phone number.
 import { StyleSheet, View } from 'react-native';
 
-import { methodText, type SignInMethod } from '../../lib/signInMethods';
+import type { SignInMethod } from '../../lib/signInMethods';
 import { providerName } from '../../lib/signInProblem';
 import { borderWidth, colors, space, tapTarget } from '../../theme';
 import { Label, Text } from '../ui';
@@ -23,13 +23,10 @@ export function SignInRows({
           style={[styles.row, divider || i < methods.length - 1 ? styles.divider : null]}
           testID={`sign-in-${method.provider}`}
           accessible
-          accessibilityLabel={`${providerName[method.provider]}, ${methodText(method)}, connected`}
+          accessibilityLabel={`${providerName[method.provider]}, connected`}
         >
-          <View style={styles.words}>
-            <Text>{providerName[method.provider]}</Text>
-            <Label color="textMuted">{methodText(method)}</Label>
-          </View>
-          {method.email ? <Label color="textMuted">Connected</Label> : null}
+          <Text style={styles.words}>{providerName[method.provider]}</Text>
+          <Label color="textMuted">Connected</Label>
         </View>
       ))}
     </>

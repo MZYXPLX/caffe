@@ -44,8 +44,6 @@ export const colors = {
 
   /** Closing soon, reward ending, waiting on someone. */
   caution: '#F2B66D',
-  /** Fill behind `caution` text in the Closing soon chip. 7.3:1. */
-  cautionBg: '#3A2E1F',
   /** Errors, and buttons that delete or cancel. Always icon plus words. 7.8:1 on surface. */
   danger: '#FF8F8F',
   /** Text of the Open chip. */
@@ -57,7 +55,12 @@ export const colors = {
   scrim: 'rgba(9, 12, 16, 0.72)',
   /** bg at 22% laid over a pressed primary button (board 3.1, Buttons). */
   pressedOverlay: 'rgba(9, 12, 16, 0.22)',
-  /** The one shadow: a sheet over the map, black at 50% (see `sheetShadow` in layout.ts). */
+  /**
+   * The warm light on the ground under a café that is open (board 2.1). Never on text, buttons or
+   * edges. It has the value of the mustard paint and a name of its own: paint is only for buildings.
+   */
+  light: '#C2A038',
+  /** Under a sheet over the map, black at 50% (see `sheetShadow` in layout.ts). */
   shadow: '#000000',
   /** Light modules of a QR code, so scanners read it (board 3.8). */
   qrLight: '#FFFFFF',

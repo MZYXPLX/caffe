@@ -12,9 +12,10 @@ import { FormScreen } from '../../../components/FormScreen';
 import { DeleteAccountOutline } from '../../../components/outlines/account';
 import { SignInGate } from '../../../components/SignInGate';
 import { Body, Button, Card, EmptyState, Heading, Icon, Text } from '../../../components/ui';
-import { useAccountLosses, type AccountLosses } from '../../../data';
+import { useAccountLosses, useFriends, type AccountLosses } from '../../../data';
 import { useAuth } from '../../../lib/auth';
-import { useFirstVersion } from '../../../lib/firstVersion';
+import { useBackName } from '../../../lib/backName';
+import { LEADERBOARD_SHOWN, useFirstVersion } from '../../../lib/firstVersion';
 import { PHONE_CODES } from '../../../lib/phoneCodes';
 import { colors, space } from '../../../theme';
 
@@ -22,7 +23,7 @@ const some = (n: number, one: string, many: string) =>
   `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
 
 /** The list on 7.5, with only what the person has. */
-export function lossLines(losses: AccountLosses): string[] {
+export function lossLines(losses: AccountLosses, friends = false): string[] {
   const { cards, punches, rewards, xp, ranked, communities, reviews, events } = losses;
   const place = `your place in ${some(communities, 'community', 'communities')}`;
   return [
@@ -32,7 +33,10 @@ export function lossLines(losses: AccountLosses): string[] {
     rewards.count > 0
       ? `${some(rewards.count, 'reward', 'rewards')} ready${rewards.cafe ? ` at ${rewards.cafe}` : ''}`
       : null,
-    xp > 0 ? `${xp.toLocaleString('en-GB')} XP${ranked ? ' and your season rank' : ''}` : null,
+    LEADERBOARD_SHOWN && xp > 0
+      ? `${xp.toLocaleString('en-GB')} XP${ranked ? ' and your season rank' : ''}`
+      : null,
+    friends ? 'Your friends, and your chats with them' : null,
     reviews > 0
       ? `Your ${reviews === 1 ? 'review' : 'reviews'}${communities > 0 ? `, and ${place}` : ''}`
       : communities > 0
@@ -47,11 +51,12 @@ export function lossLines(losses: AccountLosses): string[] {
 
 export default function DeleteAccountScreen() {
   const router = useRouter();
+  const backTo = useBackName('Settings');
   return (
     <FormScreen
       testID="delete-account"
       street
-      title="Profile"
+      backTo={backTo}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
     >
       <Heading accessibilityRole="header">Delete your account</Heading>
@@ -72,6 +77,7 @@ function WhatGoes() {
   // Help (7.10) is not open in the first version.
   const help = !useFirstVersion();
   const { loaded, retry } = useAccountLosses();
+  const friends = useFriends();
   const [understood, setUnderstood] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -131,8 +137,8 @@ function WhatGoes() {
   return (
     <>
       <Body small>
-        You are signed out on every phone and out of sight at once. After 30 days your account is
-        erased for good. You cannot undo this.
+        Your account is hidden at once, and erased for good after 30 days. Until then the Commotion
+        team can bring it back.
       </Body>
       <Body small>
         Café totals still count your visits, without your name. If your account was banned, we keep
@@ -140,7 +146,7 @@ function WhatGoes() {
       </Body>
       <Card bordered style={styles.card}>
         <Heading level="section">You lose</Heading>
-        {lossLines(losses).map((line) => (
+        {lossLines(losses, friends.status === 'ready' && !!friends.data?.length).map((line) => (
           <View key={line} style={styles.line}>
             <Icon icon={X} size="inline" color="danger" />
             <Text style={styles.flex}>{line}</Text>
@@ -167,7 +173,7 @@ function WhatGoes() {
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: understood }}
-          accessibilityLabel="I understand that I lose my rewards and punches."
+          accessibilityLabel="I understand that my rewards and punches are gone for good."
           onPress={() => setUnderstood((was) => !was)}
           style={styles.tick}
           testID="delete-understood"
@@ -175,20 +181,27 @@ function WhatGoes() {
           <View style={[styles.box, understood ? styles.boxOn : null]}>
             {understood ? <Icon icon={Check} size="small" color="bg" /> : null}
           </View>
-          <Text style={styles.flex}>I understand that I lose my rewards and punches.</Text>
+          <Text style={styles.flex}>
+            I understand that my rewards and punches are gone for good.
+          </Text>
         </Pressable>
       )}
       <View style={styles.actions}>
         {error ? <ErrorLine text={error} testID="delete-error" /> : null}
         <Button
           variant="destructive"
-          icon={Trash2}
           label={sending ? 'Sending the code' : 'Delete my account'}
           disabled={!understood || sending || blocked !== null}
           onPress={() => void onDelete()}
           testID="delete-next"
         />
-        <Button variant="secondary" label="Keep my account" onPress={keep} testID="delete-keep" />
+        <Button
+          variant="secondary"
+          size="compact"
+          label="Keep my account"
+          onPress={keep}
+          testID="delete-keep"
+        />
       </View>
     </>
   );
@@ -228,6 +241,6 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.text,
   },
   actions: {
-    gap: space[3],
+    gap: 10,
   },
 });

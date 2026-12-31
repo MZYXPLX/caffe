@@ -1,7 +1,8 @@
-// Checked in at an event (board 9.4): the barista's scan at the host café during an event. The
+// Checked in at an event: the barista's scan at the host café during an event. The
 // event and its community, the punches (doubled when the café gives that), and the XP for the
 // event and for drinks shown apart, in cyan. A scan with no drinks still counts as being there.
-// The same moment as 9.3: cups land one by one, then the XP counts up.
+// In the frame of 9.3 and 9.4 until the tickets take its place (piece 5b): cups land one by one, then the
+// XP counts up.
 import { useEffect } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
@@ -16,11 +17,12 @@ import {
   type EventXpSplit,
 } from '../../lib/checkIn';
 import { clock } from '../../lib/dates';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { colors, radii, space, typeScale } from '../../theme';
-import { Body, Button, CommunityMark, CountUp, Heading, Text } from '../ui';
+import { Button, CommunityMark, CountUp, Heading, Text } from '../ui';
 import {
   CardLanding,
-  RewardReady,
+  getRewardLabel,
   SuccessLayout,
   useSuccessMotion,
   xpAdded,
@@ -48,12 +50,15 @@ export function EventSuccessView({
   onSeeCard,
   onSeeReward,
   onBackToEvent,
+  onShare,
 }: {
   visit: CheckInVisit;
   check: EventCheckIn;
   onSeeCard: () => void;
   onSeeReward: () => void;
   onBackToEvent: () => void;
+  /** Given while punches of this order can be shared (D128). */
+  onShare?: () => void;
 }) {
   const { event } = check;
   const community = event.community.name;
@@ -76,11 +81,17 @@ export function EventSuccessView({
     <Animated.View style={[styles.screen, arriving]} testID="check-in-event">
       <SuccessLayout
         visit={visit}
-        rewardReady={land.rewards > 0}
+        pin={land.rewards > 0 ? 'star' : land.landed > 0 ? 'cup' : null}
+        motion={motion}
+        onClose={onBackToEvent}
         footer={
-          <View style={styles.actions}>
+          <>
             {land.rewards > 0 ? (
-              <Button label="See my reward" onPress={onSeeReward} testID="see-reward" />
+              <Button
+                label={getRewardLabel(visit.rewardItem)}
+                onPress={onSeeReward}
+                testID="see-reward"
+              />
             ) : (
               <Button
                 label={`See my ${visit.cafe.shortName} card`}
@@ -88,21 +99,31 @@ export function EventSuccessView({
                 testID="see-card"
               />
             )}
+            {onShare && land.rewards === 0 ? (
+              <Button
+                variant="quiet"
+                label={land.landed === 1 ? 'Share it with a friend' : 'Share them with friends'}
+                onPress={onShare}
+                testID="success-share"
+              />
+            ) : null}
             <Button
               variant="quiet"
               label="Back to the event"
               onPress={onBackToEvent}
               testID="back-to-event"
             />
-          </View>
+          </>
         }
       >
         <View style={styles.status} accessibilityRole="summary">
-          <CommunityMark name={community} size="list" />
-          <Heading level="cafeName">{headline}</Heading>
-          <Body small color="textMuted">
+          <CommunityMark id={event.community.id} name={community} size="list" />
+          <Heading level="cafeName" style={styles.centred}>
+            {headline}
+          </Heading>
+          <Text variant="small" style={styles.centred}>
             {`Confirmed at the counter · ${clock(new Date(visit.at))}`}
-          </Body>
+          </Text>
         </View>
 
         <CardLanding
@@ -111,25 +132,26 @@ export function EventSuccessView({
           motion={motion}
           note={
             punchLine ? (
-              <Body small color="textMuted" testID="event-punch-line">
+              <Text variant="small" testID="event-punch-line">
                 {punchLine}
-              </Body>
+              </Text>
             ) : null
           }
         />
 
-        {land.rewards > 0 ? <RewardReady visit={visit} land={land} motion={motion} /> : null}
-
-        <EventXp
-          visit={visit}
-          check={check}
-          start={motion.landed}
-          reduceMotion={motion.reduceMotion}
-        />
-
-        <Text variant="label" color="textMuted">
-          {`Counts toward ${community} on the community board.`}
-        </Text>
+        {LEADERBOARD_SHOWN ? (
+          <>
+            <EventXp
+              visit={visit}
+              check={check}
+              start={motion.landed}
+              reduceMotion={motion.reduceMotion}
+            />
+            <Text variant="label" color="textMuted">
+              {`Counts toward ${community} on the community board.`}
+            </Text>
+          </>
+        ) : null}
       </SuccessLayout>
     </Animated.View>
   );
@@ -199,7 +221,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   status: {
-    gap: 10,
+    alignItems: 'center',
+    gap: 6,
+  },
+  centred: {
+    textAlign: 'center',
   },
   xp: {
     flexDirection: 'row',
@@ -219,8 +245,5 @@ const styles = StyleSheet.create({
   },
   xpWhy: {
     flexBasis: '100%',
-  },
-  actions: {
-    gap: space[2],
   },
 });

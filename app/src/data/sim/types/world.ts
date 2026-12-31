@@ -1,15 +1,21 @@
 // The world as a whole: its parts, their versions, settings, clock and place.
 import type { AuthPart } from './auth';
 import type { CataloguePart } from './catalogue';
+import type { ChatsPart } from './chats';
 import type { CommunitiesPart } from './communities';
 import type { CounterPart } from './counter';
+import type { CheckInsPart } from './checkIns';
+import type { FriendsPart } from './friends';
+import type { HangoutsPart } from './hangouts';
 import type { InboxPart } from './inbox';
 import type { LoyaltyPart } from './loyalty';
 import type { OwnerPart } from '../owner';
 import type { PagesPart } from './pages';
+import type { PaymentsPart } from './payments';
 import type { PersonPart } from './person';
 import type { ReviewsPart } from '../reviews';
 import type { SeasonPart } from './season';
+import type { VerificationPart } from './verification';
 
 /** Where the app's services come from: the world on the phone, or the caffe-dev test server. */
 export type Services = 'simulated' | 'server';
@@ -41,7 +47,7 @@ export type SettingsPart = {
   counter: {
     /** Drinks scanned once a pass shows; 0 means nobody scans. */
     scanDrinks: number;
-    /** With 0 drinks, still scan a pass at a café where an event is on: being there (9.4, 17.2). */
+    /** With 0 drinks, still scan a pass at a café where an event is on: being there (9.4). */
     scanAtEvent?: boolean;
     /** Whether a reward code that shows is redeemed. */
     redeem: boolean;
@@ -84,6 +90,12 @@ export type World = {
   owner: OwnerPart;
   person: PersonPart;
   pages: PagesPart;
+  verification: VerificationPart;
+  friends: FriendsPart;
+  chats: ChatsPart;
+  hangouts: HangoutsPart;
+  payments: PaymentsPart;
+  checkIns: CheckInsPart;
 };
 
 export type PartName = keyof World;
@@ -103,6 +115,12 @@ export const PART_NAMES: readonly PartName[] = [
   'owner',
   'person',
   'pages',
+  'verification',
+  'friends',
+  'chats',
+  'hangouts',
+  'payments',
+  'checkIns',
 ];
 
 /**
@@ -120,13 +138,25 @@ export const PART_VERSIONS: Record<PartName, number> = {
   loyalty: 3,
   inbox: 2,
   catalogue: 3,
-  // 2: who accepted the review terms.
-  reviews: 2,
-  communities: 1,
+  // 2: who accepted the review terms. 3: which are from a check-in.
+  reviews: 3,
+  // 2: approval and walk-ins on every event. 3: a community's photos one by one, and one answer about
+  // showing your name. 4: whether a café was asked, events at a café without a card, and no host with a
+  // place.
+  communities: 4,
   season: 1,
   owner: 1,
   person: 1,
-  pages: 1,
+  // 2: requests to join are in the hangouts part. 3: more people to meet.
+  pages: 3,
+  // 2: the communities' people are verified. 3: two more of them.
+  verification: 3,
+  friends: 1,
+  chats: 1,
+  // 2: hangouts that are on now.
+  hangouts: 2,
+  payments: 1,
+  checkIns: 1,
 };
 
 /** JSON, as the server's functions answer. */

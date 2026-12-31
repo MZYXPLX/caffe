@@ -62,6 +62,7 @@ Records that the person accepted the terms and is 18 or over, with the version a
 - `p_name`: what Apple's own sheet gave. **Apple gives it only at the very first sign-in**, so keep it in secure storage until this call has worked. For Google, and for Apple in the browser, leave it out: the server takes the name they sent.
 - It fills an empty name and never changes one. Later changes go as now, by updating `users.display_name`.
 - 1 to 60 characters; longer is cut, empty counts as none. `22023 version` when the version is not the current one (load `sign_in_options` again), `22023 adult` unless `p_adult` is true.
+- A name with a word that is not allowed is left empty, never refused, so nobody is kept from signing in: `name` is then null and the app asks for one. Saving a name with such a word in `users.display_name` answers `CF073` `words` (`people.md`).
 - Calling it twice changes nothing.
 
 ### `my_sign_up()`
@@ -69,7 +70,7 @@ Records that the person accepted the terms and is 18 or over, with the version a
 After signing in, and at every start of the app: `{"terms": null, "name": "Example Person", "finished": true, "test_login": false}`.
 
 - `terms`: the version to accept, null when there is nothing to accept. When a new version comes, everybody gets it here: show the terms with one button, then call `finish_sign_up`. Accounts made with a phone number get it once too.
-- `name` null: show the name screen, because neither Apple nor Google gave one.
+- `name` null: show the name screen, because neither Apple nor Google gave one that could be used.
 - `finished` false: they never accepted any version.
 
 A person without a phone number can do everything. `users.phone` is null for them: never show an empty number.
@@ -123,7 +124,9 @@ Nobody signs in on it any more.
 | Function | Who | |
 |---|---|---|
 | `make_counter_code(p_cafe_id uuid)` | The café's owner, on their own phone, in Manage café | `{"code": "K7P4-8QMX", "expires_at": "..."}`. 10 minutes. A new code replaces the last one, so call it when they tap, not when the screen opens. `42501` for anybody else. |
+| `my_owner_pin_is_set(p_cafe_id uuid)` | The café's owner, on their own phone, in Manage café | `true` or `false`: whether the caller has a PIN of their own at this café. Another owner's does not count, nor their own at another café. `42501` for anybody else. On `false` the page says not to use the code on this phone, because their PIN is what turns counter mode off there. |
 | `use_counter_code(p_code text)` | The counter phone, signed out | A status, see below. |
+| `counter_turn_off(p_counter_secret text, p_staff_id uuid, p_pin text)` | The counter phone, signed out | One row: `status`, `locked_until`, `attempts_left`. See "Turning it off" below. |
 
 | `status` | |
 |---|---|
@@ -136,6 +139,23 @@ Nobody signs in on it any more.
 - The owner's phone sees that it worked by a new row in `counter_devices` for the café (they can read it), newest `created_at` first.
 - `owner_cafes()` lists live cafés only. For a café that is not live yet, take the cafés from the owner's own rows in `cafe_staff`, as counter set-up does today.
 - `register_counter_device` still works for builds that are out now. New builds do not call it.
+- The app asks whoever is signed in before it sends the code. Going back sends nothing, so the code still works on another phone.
+
+#### Turning it off
+
+An owner turns it off from their own phone with `revoke_counter_device`, as before, or with their PIN on the counter phone itself.
+
+| `status` of `counter_turn_off` | |
+|---|---|
+| `ok` | The phone is no longer a counter: its secret is gone and every shift on it has ended. Clear the phone only on this answer. |
+| `wrong_pin` | `attempts_left` before a 5-minute lock. |
+| `locked` | Until `locked_until`. |
+| `no_pin` | No PIN is set for this owner. |
+| `not_owner` | A barista. Their PIN is not tried. |
+
+- The PIN goes through `counter_unlock`, so wrong ones count together with those at the start of a shift, for the person and for the phone.
+- `CF001`: not a counter, or turned off already. `CF002`: not on this café's current staff.
+- No answer: the phone stays as it is and asks again. If the first try had worked, the next one answers `CF001`.
 
 ### Delete account
 
@@ -162,7 +182,7 @@ Why this counts as proof: Supabase writes in the token how and when a session be
 
 For the people who review the app at Apple and Google, and for our own tests. An address and a password, no Google or Apple account.
 
-**A production build never signs it in to production.** Production has no such account, takes no email sign-ins, and a role link refuses one. The build holds the address of a second Supabase project, the review database, with invented cafés and people only.
+**A production build never signs it in to production.** Production has no such account, takes no email sign-ins, and a role link refuses one. The build holds the address of a second Supabase project, the review database, with invented cafés and people only (`supabase/review/load.sql`). Its `test_logins` is `customer`; the one role a test login has there, organiser of an invented community, is written by that file before it closes the setting.
 
 1. Seven taps on the name "Commotion" on the sign-in screen open a plain form, "Sign in with email". It is not mentioned anywhere else.
 2. In a production build the form always goes to the review database: `EXPO_PUBLIC_REVIEW_SUPABASE_URL` and `EXPO_PUBLIC_REVIEW_SUPABASE_ANON_KEY`. Sign in there with a separate client (`signInWithPassword`).
@@ -254,6 +274,8 @@ Their contract is `docs/contracts/erase-and-ban.md`. How the two meet:
 
 - **Phone codes off:** no account can be made with a number, `staff-add-customer` answers `{"status": "phone_off"}`, `send-sms` sends nothing, `team_add_organiser` gives `CF104`, and a code no longer confirms a deletion. Switch the Phone provider off in the dashboard as well: only that stops an old account from signing in with a test number.
 - **`test_logins`:** what an account with an address and a password may be. `none`: there should not be any, and one that is there has no role and cannot delete itself with its password. `customer`: no role. `staff`: owner, barista, organiser and co-host. Never the team, whatever it says.
+
+**The address and the password.** An account with a Google or Apple sign-in keeps an address that one of them gave and never gets a password: a trigger on `auth.users` refuses anything else, whatever the hosted settings say. An account with only an address and a password, the test login, is left alone. It never becomes a verification reviewer either.
 
 ## Known limits
 

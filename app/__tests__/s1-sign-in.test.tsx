@@ -227,7 +227,7 @@ describe('1c code', () => {
     mockParams = { phone: TEST_PHONE, sentAt: sentAgo(1), invite: HIRA_INVITE };
     await withAuth(<SignInCodeScreen />);
     await fireEvent.changeText(screen.getByTestId('code-input'), '482913');
-    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/'));
+    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/explore'));
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/sign-in/name',
       params: { invite: HIRA_INVITE },
@@ -240,7 +240,7 @@ describe('1d welcome', () => {
     mockParams = { invite: HIRA_INVITE };
   });
 
-  it('shows the new card, one punch on it, and the XP apart from it', async () => {
+  it('shows the new card and one punch on it', async () => {
     await withAuth(<SignInWelcomeScreen />);
     expect(await screen.findByText('Your Grove Coffee card is ready.')).toBeOnTheScreen();
     expect(screen.getByText('1 punch already added.')).toHaveStyle({ color: colors.pink });
@@ -258,9 +258,9 @@ describe('1d welcome', () => {
     expect(screen.getByText('5 more for your reward')).toHaveStyle({ color: colors.pink });
     expect(screen.getByLabelText('1 of 6 punches, 5 more for your reward')).toBeOnTheScreen();
     expect(screen.queryByText('1 of 6 punches')).toBeNull();
-    expect(screen.getByText('6 punches = 1 standard drink')).toBeOnTheScreen();
-    // 10 for the drink and 40 for a first visit to a new café.
-    expect(screen.getByText('+50 XP')).toHaveStyle({ color: colors.cyan });
+    expect(screen.getByText('6 punches = 1 free drink')).toBeOnTheScreen();
+    // The leaderboard is hidden (lib/leaderboardShown).
+    expect(screen.queryByText(/XP/)).toBeNull();
   });
 
   it('opens the card in Wallet, and cafés nearby on Explore', async () => {
@@ -273,16 +273,16 @@ describe('1d welcome', () => {
     expect(mockRouter.dismissTo).toHaveBeenLastCalledWith('/explore');
   });
 
-  it('goes home without an invite, and in production', async () => {
+  it('goes to Explore without an invite, and in production', async () => {
     mockParams = {};
     const view = await withAuth(<SignInWelcomeScreen />);
-    await waitFor(() => expect(redirectTarget()).toBe('/'));
+    await waitFor(() => expect(redirectTarget()).toBe('/explore'));
     await view.unmount();
 
     mockGetAppEnv.mockReturnValue('prod');
     mockParams = { invite: HIRA_INVITE };
     await withAuth(<SignInWelcomeScreen />);
-    await waitFor(() => expect(redirectTarget()).toBe('/'));
+    await waitFor(() => expect(redirectTarget()).toBe('/explore'));
     expect(screen.queryByText(/Grove/)).toBeNull();
   });
 });
@@ -320,7 +320,11 @@ describe('preview page', () => {
     for (const [i, [label, userId, place]] of states.entries()) {
       await fireEvent.press(screen.getByRole('button', { name: label }));
       await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledTimes(i + 1));
-      expect(mockRouter.dismissTo).toHaveBeenLastCalledWith('/');
+      // The Home that is there already, from its first moment.
+      expect(mockRouter.dismissTo).toHaveBeenLastCalledWith({
+        pathname: '/home',
+        params: { afresh: expect.any(String) },
+      });
       expect(currentWorld()).toMatchObject({
         auth: { session: { userId } },
         place: { location: { kind: place } },
@@ -333,7 +337,7 @@ describe('preview page', () => {
   it('is not there in production', async () => {
     mockGetAppEnv.mockReturnValue('prod');
     await render(<PreviewScreen />);
-    expect(redirectTarget()).toBe('/');
+    expect(redirectTarget()).toBe('/explore');
     expect(screen.queryByText(/Sign in/)).toBeNull();
   });
 });

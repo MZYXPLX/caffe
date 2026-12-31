@@ -39,8 +39,8 @@ insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230031000' || lpad(n::text, 2, '0') from generate_series(1, 5) n;
 insert into public.brands (id, name, card_slots, reward_text) values
   ('b3100000-0000-4000-8000-000000000001', 'Daily Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.cafe(n), 'b3100000-0000-4000-8000-000000000001', 'Daily Café ' || n,
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.cafe(n), 'b3100000-0000-4000-8000-000000000001', 'Daily Café ' || n,
        extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Test Area', c, st::public.cafe_status
   from (values (1, 'Dailytown', 'live'), (2, 'Dailyvale', 'live'), (3, 'Dailyford', 'paused')) t(n, c, st);
 insert into public.cafe_staff (id, cafe_id, display_name, role)
@@ -70,23 +70,25 @@ create function pg_temp.schedules() returns setof text language sql as $$
   select concat_ws(' | ', jobname, schedule, command, active) from cron.job where jobname like 'commotion-daily%' order by schedule
 $$;
 select results_eq('select * from pg_temp.schedules()', $$ values
+  ('commotion-daily-rewards-ending | 0 7 * * * | select private.daily_step(''rewards_ending'') | t'),
   ('commotion-daily-close-seasons | 15 19 * * * | select private.daily_step(''close_seasons'') | t'),
   ('commotion-daily-open-month | 18 19 * * * | select private.daily_step(''open_month'') | t'),
   ('commotion-daily-cafe-scores | 21 19 * * * | select private.daily_step(''cafe_scores'') | t'),
   ('commotion-daily-old-notifications | 24 19 * * * | select private.daily_step(''old_notifications'') | t'),
-  ('commotion-daily-rewards-ending | 27 19 * * * | select private.daily_step(''rewards_ending'') | t'),
   ('commotion-daily-season-ending | 30 19 * * * | select private.daily_step(''season_ending'') | t'),
   ('commotion-daily-find-flags | 33 19 * * * | select private.daily_step(''find_flags'') | t'),
   ('commotion-daily-erase-accounts | 36 19 * * * | select private.daily_step(''erase_accounts'') | t'),
-  ('commotion-daily-erase-files | 39 19 * * * | select private.daily_step(''erase_files'') | t') $$,
-  'each step in its own transaction, from 19:15 UTC, a quarter past midnight in Lahore');
+  ('commotion-daily-erase-files | 39 19 * * * | select private.daily_step(''erase_files'') | t'),
+  ('commotion-daily-old-check-ins | 48 19 * * * | select private.daily_step(''old_check_ins'') | t'),
+  ('commotion-daily-find-check-in-flags | 51 19 * * * | select private.daily_step(''find_check_in_flags'') | t') $$,
+  'each step in its own transaction, from 19:15 UTC, a quarter past midnight in Lahore, and the one that tells people something at noon');
 select lives_ok($$ select cron.schedule('commotion-daily-open-month', '18 19 * * *', 'select private.daily_step(''open_month'')') $$,
   'the migration can schedule a step again');
-select is((select count(*) from pg_temp.schedules()), 9::bigint, 'and there are still nine');
+select is((select count(*) from pg_temp.schedules()), 11::bigint, 'and there are still eleven');
 
 -- A run ---------------------------------------------------------------------------
 select pg_temp.stale();
-select is(pg_temp.run(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending, season_ending, find_flags, erase_accounts, erase_files', 'every step goes well');
+select is(pg_temp.run(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending, season_ending, find_flags, erase_accounts, erase_files, old_check_ins, find_check_in_flags', 'every step goes well');
 select is((select count(*) from public.seasons where city = 'Dailytown' and closed_at is null and ends_at <= now() - interval '10 minutes'),
   0::bigint, 'after months of not running, every ended season is closed');
 select results_eq($$ select user_id, rank, xp from public.season_results where season_id = pg_temp.sid('Dailytown', 1) order by rank $$,
@@ -106,7 +108,7 @@ select set_config('request.jwt.claims', '', true);
 
 -- Again ---------------------------------------------------------------------------
 create temporary table before as select pg_temp.state() as state;
-select is(pg_temp.run(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending, season_ending, find_flags, erase_accounts, erase_files', 'a second run goes well');
+select is(pg_temp.run(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending, season_ending, find_flags, erase_accounts, erase_files, old_check_ins, find_check_in_flags', 'a second run goes well');
 select is(pg_temp.state(), (select state from before), 'and changes nothing');
 
 -- One step fails -------------------------------------------------------------------
@@ -116,7 +118,7 @@ begin
 end $$;
 update public.cafes set status = 'live' where id = pg_temp.cafe(3);
 select pg_temp.stale();
-select is(pg_temp.run(), 'close_seasons P0001 broken for the test, open_month, cafe_scores, old_notifications, rewards_ending, season_ending, find_flags, erase_accounts, erase_files', 'closing fails, the others go on');
+select is(pg_temp.run(), 'close_seasons P0001 broken for the test, open_month, cafe_scores, old_notifications, rewards_ending, season_ending, find_flags, erase_accounts, erase_files, old_check_ins, find_check_in_flags', 'closing fails, the others go on');
 select isnt(pg_temp.sid('Dailyford', 0), null, 'the month still opens in a new city');
 select is(pg_temp.score(), 5.0000, 'and the scores are still brought up to date');
 select is((select count(*) from private.daily_job_log where error = 'P0001 broken for the test'), 1::bigint, 'the failure is in the log');

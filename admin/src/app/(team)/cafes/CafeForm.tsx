@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useId } from 'react';
+import { useActionState } from 'react';
 
 import { Field, FormMessage, SelectField, SubmitButton, TextAreaField } from '@/components/form';
+import { HoursFields } from '@/components/HoursFields';
 import {
   CAFE_BUILDING_LABELS,
   CAFE_LIMITS,
@@ -12,11 +13,11 @@ import {
   CAFE_STATUS_LABELS,
 } from '@/lib/validation/cafe';
 import { initialFormState, type FormState } from '@/lib/validation/form';
-import { DAYS, DAY_LABELS } from '@/lib/validation/hours';
 
 type Props = {
   action: (prev: FormState, form: FormData) => Promise<FormState>;
-  brands: { id: string; name: string }[];
+  /** Left out for a café without a punch card: its brand comes with the card. */
+  brands?: { id: string; name: string }[];
   initial?: Record<string, string>;
   submitLabel: string;
   cancelHref?: string;
@@ -25,32 +26,32 @@ type Props = {
 const options = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
 
-export function CafeForm({ action, brands, initial = {}, submitLabel, cancelHref }: Props) {
+export function CafeForm({ action, brands, initial, submitLabel, cancelHref }: Props) {
   const [state, formAction] = useActionState(action, initialFormState);
-  const values = state.values ?? initial;
+  const isNew = !initial;
+  const values = state.values ?? initial ?? {};
   const errors = state.errors ?? {};
-  const hoursHelpId = useId();
   const L = CAFE_LIMITS;
 
   return (
     <form key={state.attempt} action={formAction} className="stack" noValidate>
       <FormMessage state={state} />
       <div className="grid-2">
-        <SelectField
-          label="Brand"
-          name="brand_id"
-          placeholder="Choose a brand"
-          options={brands.map((brand) => ({ value: brand.id, label: brand.name }))}
-          defaultValue={values.brand_id}
-          error={errors.brand_id}
-          hint={
-            brands.length === 0 ? (
-              <>
-                There are no brands yet. <Link href="/brands/new">Add a brand</Link> first.
-              </>
-            ) : undefined
-          }
-        />
+        {brands ? (
+          <SelectField
+            label="Brand"
+            name="brand_id"
+            placeholder={isNew ? 'None, no punch card yet' : 'Choose a brand'}
+            options={brands.map((brand) => ({ value: brand.id, label: brand.name }))}
+            defaultValue={values.brand_id}
+            error={errors.brand_id}
+            hint={
+              isNew
+                ? 'Choose one only if the café has its punch card from today. You can give it one later.'
+                : undefined
+            }
+          />
+        ) : null}
         <SelectField
           label="Status"
           name="status"
@@ -160,36 +161,7 @@ export function CafeForm({ action, brands, initial = {}, submitLabel, cancelHref
           hint="For example 74.3436."
         />
       </div>
-      <fieldset aria-describedby={hoursHelpId}>
-        <legend>Opening hours</legend>
-        <p className="hint" id={hoursHelpId}>
-          24-hour times, such as 08:00-23:00. Separate two ranges with a comma. Leave a day blank if
-          closed. A closing time earlier than the opening time means after midnight, so 18:00-02:00
-          closes at 2 am.
-        </p>
-        {DAYS.map((day) => {
-          const name = `hours_${day}`;
-          const error = errors[name];
-          return (
-            <div className="day-row" key={day}>
-              <label htmlFor={`${hoursHelpId}-${day}`}>{DAY_LABELS[day]}</label>
-              <input
-                id={`${hoursHelpId}-${day}`}
-                name={name}
-                defaultValue={values[name]}
-                placeholder="Closed"
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? `${hoursHelpId}-${day}-error` : undefined}
-              />
-              {error ? (
-                <p className="error" id={`${hoursHelpId}-${day}-error`}>
-                  {error}
-                </p>
-              ) : null}
-            </div>
-          );
-        })}
-      </fieldset>
+      <HoursFields values={values} errors={errors} />
       <div className="form-actions">
         <SubmitButton>{submitLabel}</SubmitButton>
         {cancelHref ? (

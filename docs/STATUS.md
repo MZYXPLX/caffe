@@ -1,8 +1,8 @@
 # Status
 
-Last updated: 23 Dec 2026
+Last updated: 31 Dec 2026
 
-Keep this page short and true. Only the PM edits it. Earlier versions: `archive/status-2026-12-23.md` and `archive/status-2026-12-17.md`.
+Keep this page short and true. Only the PM edits it. Earlier versions: `archive/status-2026-12-24.md`, `archive/status-2026-12-23.md` and `archive/status-2026-12-17.md`.
 
 ## Where we are
 
@@ -13,77 +13,212 @@ Keep this page short and true. Only the PM edits it. Earlier versions: `archive/
 - **In `main` since 23 Dec:** profile, notifications and Delete account (N6b), offline, permission and error screens (N10), the organiser area, announcements and the community board, all reading the server.
 - **Then:** S5, the owner walks every flow and gives one change list; after that M5 onward connects the screens to real services.
 
-## How we work now (D96, D134)
+## How we work now (D96, D134, D138)
 
-One PM session, with helpers inside it: as many as there are jobs that do not depend on each other, up to 15 (D134). Each helper has its own worktree, files, database functions and migration numbers. The one emulator is used in turn, heavy checks on the laptop queue one at a time, and full test runs go to CI. A job ends in one pull request; the PM merges it on green checks and a passing tap-through and sends a preview update; the owner judges batches on their phone (D103, D116).
+One PM session, with three or four helpers inside it at a time, each in its own worktree. A job ends in one pull request. Its flows run once, when the job is finished, by the label `flows`; the other checks run once for every push. The PM merges on green checks and passing flows, updates the test database and sends a preview; the owner judges batches on their phone (D103, D116). iPhone runs wait until the Android version is merged. The PM writes `SESSIONS.md` itself, because a helper's entry there makes every open pull request clash.
 
 ## Current task
 
-**PM 11, since 23 Dec 2026 (evening).** The pause (D118) is over. The owner gave a new direction, D119 to D134 in `DECISIONS.md`; the rules are in `CLAUDE.md` and the fourteen jobs, with days and exit checks, at the top of `MILESTONES.md`. Everything before 23 Dec is in `archive/status-2026-12-23.md`.
+**PM 18, 31 Dec 2026: piece 6, punch cards, sharing, the counter and notifications, is done:** on `main`, on the test database and in a preview. Pieces 4 (PM 16) and 5a, posting events (PM 17), are on `main` too; the records of 5a come from PM 17. Next: piece 5b (tickets and the door), and the first part of piece 7 beside it. The owner asked for pieces side by side, with up to 8 helpers in all.
 
-**What the owner's phone and the test database have now**
-- `main` at `b1fdd53` in code, sent as preview update group `274eb800-0a71-4fe2-b7bf-e822404190e0`. `caffe-dev` has every database change up to `20261225230000`. [PR #207](https://github.com/MZYXPLX/caffe/pull/207) is in it, with 201, 202, 205 and 206; its fourteen flows passed at the first try. Nobody has tried this version on a phone.
-- It still signs in with a phone number and a code. Test accounts: `+923000000002` is an organiser of one sample community and has history; `+923000000001` is the owner of Grove Coffee. Every staff PIN is 0000.
-- Until the erase job is merged, Delete account keeps a full copy; undo it with `private.restore_account(id)` in the SQL editor (`supabase/README.md`).
+| Piece | Pull requests |
+|---|---|
+| 2, cafés with or without a punch card (D158 to D160) | [#293](https://github.com/MZYXPLX/caffe/pull/293), [#295](https://github.com/MZYXPLX/caffe/pull/295), [#296](https://github.com/MZYXPLX/caffe/pull/296), [#305](https://github.com/MZYXPLX/caffe/pull/305), [#306](https://github.com/MZYXPLX/caffe/pull/306), [#294](https://github.com/MZYXPLX/caffe/pull/294), [#298](https://github.com/MZYXPLX/caffe/pull/298) |
+| 3a, check in and friends at a café (D161, `contracts/check-in.md`) | [#308](https://github.com/MZYXPLX/caffe/pull/308) (server), [#313](https://github.com/MZYXPLX/caffe/pull/313) (screens), [#312](https://github.com/MZYXPLX/caffe/pull/312) (steady tap-through), [#314](https://github.com/MZYXPLX/caffe/pull/314), [#316](https://github.com/MZYXPLX/caffe/pull/316) |
+| 3b, the server: two piles of photos, the numbers on a page, what Home asks, who sees a picture (D162, `contracts/people.md`, `contracts/home.md`, `PRIVACY-CHECK-IN.md` as a draft) | [#320](https://github.com/MZYXPLX/caffe/pull/320) |
+| 3b, the screens: Home, Your page and other people's pages, Settings | [#324](https://github.com/MZYXPLX/caffe/pull/324), which holds [#318](https://github.com/MZYXPLX/caffe/pull/318), [#321](https://github.com/MZYXPLX/caffe/pull/321), [#322](https://github.com/MZYXPLX/caffe/pull/322), [#323](https://github.com/MZYXPLX/caffe/pull/323), [#325](https://github.com/MZYXPLX/caffe/pull/325), [#326](https://github.com/MZYXPLX/caffe/pull/326) and [#327](https://github.com/MZYXPLX/caffe/pull/327) |
+| A check of the app's very first start, once in each full run | [#319](https://github.com/MZYXPLX/caffe/pull/319) |
+| 4, hangouts: start one now, plan one, ask and answer, the chat, the Hangouts tab, the line above the map (D163, `contracts/hangouts.md`) | [#334](https://github.com/MZYXPLX/caffe/pull/334), which holds the server [#331](https://github.com/MZYXPLX/caffe/pull/331) and the app [#329](https://github.com/MZYXPLX/caffe/pull/329), [#330](https://github.com/MZYXPLX/caffe/pull/330), [#332](https://github.com/MZYXPLX/caffe/pull/332), [#333](https://github.com/MZYXPLX/caffe/pull/333) and [#335](https://github.com/MZYXPLX/caffe/pull/335); repairs from the pictures [#337](https://github.com/MZYXPLX/caffe/pull/337), [#338](https://github.com/MZYXPLX/caffe/pull/338), [#340](https://github.com/MZYXPLX/caffe/pull/340) |
+| 6, punch cards, sharing the punches of an order, the counter, every notification, no internet and loading (D180 to D183, `contracts/pushes.md`) | [#339](https://github.com/MZYXPLX/caffe/pull/339) |
 
-**Running side by side since 23 Dec (one helper each)**
+**Not there yet, on purpose:** "Verify to join" (5a), the ticket and the event screen's own look (5b; until then "Ticket" opens the event's page), help on WhatsApp and "Is this your café?" (hidden until there is a number).
 
-| Work | Job | What it is |
+**How fast it starts:** after [PR #316](https://github.com/MZYXPLX/caffe/pull/316) the longest standstill at the first start is 550 ms on an emulator. Not measured on a real phone.
+
+**A small job for piece 7:** flow `26-find-a-cafe` is unsteady on the simulated iPhone. It failed at three different places, also on `main` before PR #316 ([run 52699812375](https://github.com/MZYXPLX/caffe/actions/runs/52699812375)), and passed one time in three on that branch. It failed again after piece 4, see "iPhone, piece 4" below.
+
+**A new PM starts here.** Besides this page, the note `pm-16-handover.md` in Brainstorm's shared notes folder says how the work ran, and `pm-tools/side-by-side.md` there says who owns which numbers and files.
+
+**The boards** are on the owner's computer, in `C:/Claude Shenanigans/commotion-launch-designs` (`INDEX.md` first). They are approved, but private until the owner says the official sheet may be saved: do not copy boards or pictures into this repository. Where a board and `LAUNCH-FLOWS.md` disagree on behaviour, the flows win; on looks, the board wins.
+
+**How the pieces come.** The owner's brainstorm session, called "Brainstorm", sends one piece at a time (D151). Since 29 Dec it no longer waits for the owner between two pieces: "Keep development going Until project is complete and ready for my final reveiw". After a piece is merged and in a preview, report to it and wait for the next. **Only the owner can say yes** to production, spending, store uploads, a native build, anything public, and deleting real data. For every other question take the simplest sensible answer, build it, and add it to the list below.
+
+**`CLAUDE.md` and `spec/index.html`:** Brainstorm brings both in line with the launch plan, in a pull request of its own. Leave them alone until it is merged; until then `LAUNCH-FLOWS.md` wins.
+
+| Piece | What, in short | The PM's time |
 |---|---|---|
-| Records | 1 | This direction in the records (`pm11-direction`) |
-| Screen fixes | 1 | A strip behind the phone's clock; 5.9 and 11.2 at the largest text |
-| Erase after 30 days | 3 | Server, and the words in the app and on the web page (D121) |
-| Speed | 2 | Saved copy first, reads together, the next tab early (D122) |
-| Sign-in, server first | 3 | Google and Apple, linking, the counter phone code, the test login (D120) |
-| New app id and iPhone set-up | 3 and 4 | `app.thecommotion`, every new native package in one build, the flows on a Mac in CI |
-| Pushes | 5 | The sender and the phone's half (D123) |
-| Verification, server first | 6 | With the admin page (D124) |
-| Friends and shared punches, server first | 10 | D128 |
-| One-time cards, server first | 13 | D131 |
-| Pages for the domain | 9 | Drafts of home, privacy, terms, account deletion, child safety |
-| Set-up steps | 3 to 5 | `docs/SETUP-KEYS.md`: Google Cloud first, then Firebase |
+| 1 | The verification video, the way out of counter mode, the cut-off button on 18.3, the first real notification | 1.5 to 3 hours |
+| 2, done | Cafés with or without a punch card, opening on Explore, page, search, list, "Show my card" | 4 to 5 |
+| 3a, done | Check in, friends at a café, reviews and visits at a café without a card | 3 |
+| 3b, done | Home, Your page, Settings | 5 |
+| 4, done | Hangouts now and planned, the line above the map | 4.5 to `main` |
+| 5a, under way | Posting events at any café, the Communities tab | 3 |
+| 5b | Tickets, the door, by hand, double punch, the ranking | 4 to 5 |
+| 6, done | Punch card screens, notifications and staff in the new look | 2 to 3 |
+| 7 | Everything together, Android and iPhone, the store build | 3 to 4 |
 
-**Waits for one of these:** the sign-in screens and the admin's one-time links (sign-in server), the verification screens (its server and the new build), events and walk-ins (verification), paid events (events), chat (friends), hangouts (verification and chat), the QR page (domain).
+### For the owner's final review
 
-**Order that matters**
-- The new app id does not merge before the preview of job 1 is sent: after it, preview updates no longer reach the test app now on the phone. The owner installs the new test app once, and has to be told.
-- Google's 14-day test starts as soon as the Play account is verified and sign-in works; it needs a production set-up first, which needs the owner's word and the cost.
-- When two jobs change the same database function, the later migration wins: check before merging.
+On their own phone:
+- A new verification video (Home, your initials, the gear, the row about their check) is sent without the app closing. If it fails, the next opening of "Verify it's you" offers "Copy the report", and it is fixed then.
+- Whether the first notification came (29 Dec, 1:28 pm UTC, 6:28 pm in Lahore).
+- What needs two real phones: a scan, friends, a shared punch, a chat; a check-in: one phone checks in, the other sees it, and stops seeing it after "I've left" (tried on the test server with two invented accounts); a hangout: one phone checks in and starts one, the other finds it above the map, asks, is accepted, writes in the chat, and the first taps "I've left" (tried the same way); later a ticket at the door.
+- A friend's code read by the camera, with the light on; vibration; how smooth the map feels with friends on it.
 
-**After job 1, the owner tries first:** the offline and error screens (18.4 to 18.10) and the person page at the largest text. Nobody has looked at them.
+Choices made while building, which they can change:
+- "Top rated" and "Popular" need 10 cafés in the area, with a card or without. "Popular" counts the last 30 days, like the visits on the café's page.
+- Search shows at most 50 cafés by name, best first. An area always shows every café.
+- A person can name 20 missing cafés a day.
+- The notification "Juniper now has a punch card" has no switch: it comes once, to somebody who asked for the card.
+- An event's area shows only where two or more cafés have a punch card, until events can be at any café (5a).
+- Ranks stay per exact neighbourhood (Gulberg III); the groups (Gulberg) are for search and "near you".
+- "Top rated" in the list ranks the whole city, as `LAUNCH-FLOWS.md` says; board 8.21 ranks one area. A searched area has a ranking of its own.
+- From an hour's walk on a café shows the distance ("8 km") instead of minutes, and the button says only "Route" (with PR 306).
+- With the largest text the banner on the map says only "Location is off.", so that it does not cover the café in front.
+- The map starts again at the nearest café after a move of more than 500 m.
+- Without internet the list, the map and search show the 80 cafés the phone saved last.
+- A check-in lasts 2 hours at most, five cafés a day. Two check-ins at one café on one day are one visit.
+- Visits on a café's page count up to yesterday, not up to this minute, so that nobody can see when somebody arrives.
+- What others can still notice: that a new review appears, and a café turning busy with its tenth person in an hour. Somebody who signs out without internet stays visible to friends until the 2 hours are over.
+- Without a photo a person is one letter. Your friend code is on pure white, so that cameras read it. A closed hangout chat leaves the list.
+- "Check in" on a café's full page goes back to the map, where the question comes.
+- Distances from an hour's walk on are in a straight line, in whole kilometres.
+- The numbers on somebody else's page (visits, cafés, events, hangouts) move once a week, on Monday morning. On your own page they count up to yesterday. With daily numbers a friend could see that you were out yesterday although you chose "Not now".
+- After the check-ins are deleted (30 days) the app still remembers how many visits a person made and which cafés they have been to, without a day or time. Only they can ask for it, and it goes with the account.
+- Small pictures of people in rows show the picture checked by video, or initials. Photos of the piles show only on the page.
+- Photos people already had: the first three are in Coffee, the rest in Activities.
+- A page shows the area in general ("Gulberg"), never "Gulberg III".
+- Several friends out: Home shows who checked in last, and "1 more friend is out".
+- An event counts as "tonight" on Home from that morning until it ends.
+- On the first day Home shows the nearest café, also for somebody who came with a community's invite.
+- A friend's page has a "Message" button at the foot; the board has none.
+- "Only people in your hangouts" for your page still lets your friends open it, and the screen says so.
+- With location off a punch card offers "Show my card", because the code works without location; the café's sheet offers Route.
+- The people's leaderboard no longer answers the app. XP and seasons go on counting, and it can be opened again. The communities' ranking is not touched.
+- Punch cards and sharing (D180): an order is shared once; a friend who cannot get punches from the café is not in the list, without a reason.
+- The counter (D181): the 4 digits of a reward when the camera cannot read it (no board shows them); the owner's PIN turns counter mode off on the counter phone too, though board 15.2 says only on their own phone; the hours in the app never stop a reward.
+- The wallet's pages have no tab bar, though board 10.3 draws one. Without internet a card says "Saved, 5:14 pm" and not "Reward ready" (D183).
+- **Double punch at an event:** the first 3 drinks of each guest (piece 5b).
+- Hangouts, who reads what (D163):
+  - An area is named only with at least 3 cafés, else its group, else the city.
+  - After "Not now" at check in and then a women-only hangout, only friends who are verified women see her at the café.
+  - Yours in the tab shows the place, never from a saved copy.
+  - Who is going to one that is on now is shown only to the people in it.
+  - Somebody you blocked may already be in a hangout that is on now. The app does not say so; your request is never answered.
+  - For outsiders one that has ended is "This hangout isn't available. It may be over."
+- Hangouts, the line above the map: the phone picks its own area. Signed out there is no line. With no known area it says "3 hangouts in Lahore this week."
+- Hangouts, the notices: "Ayesha started a hangout" leaves the list when the hangout or the friendship ends, and its push waits 30 minutes at most for a phone without internet. The start sheet says "Your friends get a notification with the café." also to somebody without friends.
+- Hangouts, without internet: one that is on now disappears, also for somebody on their way there.
+- Hangouts, leaving: "I can't make it" does not ask first; planned ones keep "Leave". "Still coming?" is not built.
+- Hangouts, the chat: the starter has no Route in it. When the team ends a hangout its chat closes at once; when the starter is banned or suspended it stays open for 24 hours. Reports are answered in 24 hours, as the rules say; the board says 3 days.
+- The banner "asks to join" does not show over the screen of that same hangout.
+- Hangouts on a short phone or with large text: the title, the filters and the line above the map go while the start sheet is open, so that the café stays in view. In the list, "Verify to join" then comes before its sentence.
+- "Today" instead of "Tonight" for events in the list of people who are not verified. "Closed at that time" shows for today only. "Show all cafés" (21.4) has no search.
 
-**Not checked yet:** at the largest text, the season result, five of the seven event button states, "No more numbers today", "This community is not available." and the lower half of the pass and the redeem code. At normal text nobody went screen by screen. A photo upload on `caffe-dev` has never run against a real photo store. The deletion page was tried against a stand-in server only, and the new admin pages were never opened in a browser.
+### For the one native build, near the end
 
-**Known gaps**
-- Accept and Decline on a person's page (7.15) work on invented data only, until hangouts (job 12). Until then everyone else's page says "You cannot open this page".
-- The sheet shows or hides your name per community (7.23); the server keeps one answer for all.
-- A person you hide cannot be brought back from a list.
-- Board 7.21 says reports are answered within 3 days; the app and server say 24 hours (D117). The sheet needs the change.
-- Café photos, and adding someone to the team, still need a developer.
+Any of these sooner stops preview updates from reaching the installed app, so they go in together, with the owner's word:
+- [PR #279](https://github.com/MZYXPLX/caffe/pull/279), the phone's own first picture;
+- `/c/` out of `LINK_PATHS` in `app/app.config.ts`, with its test;
+- the submit settings in `app/eas.json` and the `version` described in `STORE-RELEASE.md`;
+- `expo-video`, to play the verification video on Android again (D157).
 
-**Waiting for the owner**
-- `ACCOUNTS.md`, section 4: the list with dates. First: Apple, Google Cloud, the domain.
-- To try the preview on a phone.
-- Turn the test sign-in codes in Supabase off once Google and Apple sign-in work.
-- The pilot: the area, 3 to 5 cafés, 2 communities, about 20 Android testers.
-- `n6b-profile`, an early unmerged branch of three small files, is not needed; deleting it needs their word. So do most of the helper folders in `.claude/worktrees`; look for unsaved files and linked folders first.
+### Still true from piece 1
+
+Everything of piece 1 is merged and on the owner's phone ([PR #275](https://github.com/MZYXPLX/caffe/pull/275), [PR #287](https://github.com/MZYXPLX/caffe/pull/287), [PR #288](https://github.com/MZYXPLX/caffe/pull/288), [PR #290](https://github.com/MZYXPLX/caffe/pull/290)); only the owner's test is left.
+
+- **The owner has no PIN on the test database,** so they should not make their own phone the counter yet: it could only be turned off in Manage café on another phone, or by the PM. A PIN is set with `set_staff_pin` (`supabase/README.md`); the owner types it themselves, never in chat.
+- A first "Going" that asks "Show your name?" skips the notifications question; it waits for the next punch or the next Going.
+- No flow uses the real camera, so nothing would catch a new fault in it; a lasting check needs the saved test phone made again with a front camera (piece 7).
+
+### Known and left from piece 6
+
+- A phone with a wrong date (not only a wrong hour) can hide a reward that is ready. Clock put right while the phone sleeps without internet: its codes are wrong until it is online again.
+- Nobody tells the team about somebody who guesses a reward's digits; a counter phone has 10 wrong tries in 15 minutes. The same digits typed twice within 30 seconds can open the customer's last visit in place of the reward.
+- Somebody who gives a reward away by sharing keeps its "ready" notice in the list.
+- "Show your ticket at the door" and the host's two reminders come with piece 5b.
+
+**Until later pieces:** until tickets exist (5b) nobody can be marked as attending an event, the double punch does not apply, and the community ranking is not shown.
+
+**Small things left by piece 4:**
+- A phone whose clock is wrong shows a hangout that is on now too early or too late (piece 7).
+- Before the launch, and whenever cafés are added: the query in `supabase/README.md` that finds cities where only one or two cafés have no area to show. In the test database there is none.
+- The server still gives the café to a friend who was declined; the app does not show it on that page.
+
+**Small things left by the server part:** groups of areas are corrected by SQL (`supabase/README.md`), without a page; `cafe_month_check_ins` is still counted but no longer read; the app reads café scores as rows, so 1,000 reviewed cafés is the limit there.
+
+**What the owner did on 24 and 25 Dec:** Google Cloud (parts A and E1), Firebase (B), and Supabase C1 to C7. Checked from here: both Vault secrets are there and right, the sign-up check runs (seen at the first real sign-in), public Realtime channels are refused, only `thecommotion.app` may ask for a deletion, 310 refused words are in (English; the Urdu list comes later). C4 cannot be seen from here. C8 waits for a running admin.
+
+**Their account on `caffe-dev`** (the only Google account there) is the owner of one sample café and a verification reviewer (`scope` all). Staff earn no punches at their own café, so a scan there needs another account as the customer. Reviewing needs the admin, which has never run anywhere but a computer.
+
+**On `main`**
+- The whole server of jobs 1 to 8 and 10 to 13 ([PR #227](https://github.com/MZYXPLX/caffe/pull/227), paid events [PR #234](https://github.com/MZYXPLX/caffe/pull/234)), a deleted account out of everyone's sight at once ([PR #246](https://github.com/MZYXPLX/caffe/pull/246)), and the word filter on everything people write in public ([PR #248](https://github.com/MZYXPLX/caffe/pull/248)).
+- The app's screens for verification, events (who sees what, women-only, walk-ins), friends and shared punches, printed one-time cards, and the café owner's side checked end to end: joined and tested together, 21 of 21 flows ([PR #244](https://github.com/MZYXPLX/caffe/pull/244)).
+- Speed, and a loading outline of its own for every screen ([PR #236](https://github.com/MZYXPLX/caffe/pull/236)).
+- Google and Apple sign-in in the app with the owner's client ids, the new app id and every native package so far ([PR #229](https://github.com/MZYXPLX/caffe/pull/229), [PR #220](https://github.com/MZYXPLX/caffe/pull/220), [PR #242](https://github.com/MZYXPLX/caffe/pull/242)).
+- The chosen logo (D137, [PR #241](https://github.com/MZYXPLX/caffe/pull/241)); drafts of the store listings (`STORE-LISTINGS.md`, [PR #247](https://github.com/MZYXPLX/caffe/pull/247)).
+- Paid event screens ([PR #249](https://github.com/MZYXPLX/caffe/pull/249)), chat and hangouts, with every finished part open in the store version ([PR #252](https://github.com/MZYXPLX/caffe/pull/252), 24 of 24 flows), the hangout screens and person page compared with their 47 boards ([PR #257](https://github.com/MZYXPLX/caffe/pull/257), 24 of 24), and communities on real data: following, alerts, organisers' photos and mark, invite links ([PR #259](https://github.com/MZYXPLX/caffe/pull/259), 25 of 25).
+- The review of the whole server before launch, with its corrections ([PR #254](https://github.com/MZYXPLX/caffe/pull/254)); a friend's link asks before adding, and communities and events can be reported ([PR #256](https://github.com/MZYXPLX/caffe/pull/256)).
+- The last native parts: the start crash out, crash reports built in and switched off, only the permissions the app uses ([PR #251](https://github.com/MZYXPLX/caffe/pull/251)), and the iPhone's sentences for location and photos ([PR #260](https://github.com/MZYXPLX/caffe/pull/260)).
+- The checks run once per change ([PR #243](https://github.com/MZYXPLX/caffe/pull/243)), and all flow runs share one prepared phone that only `main` keeps ([PR #250](https://github.com/MZYXPLX/caffe/pull/250)).
+- Daily limits in plain words and 18 or over asked once ([PR #263](https://github.com/MZYXPLX/caffe/pull/263)); an invented set of cafés and people for the store reviewers' project, with the notes for them ([PR #265](https://github.com/MZYXPLX/caffe/pull/265)); the plan for the production server, and a read-only check for a finished one ([PR #262](https://github.com/MZYXPLX/caffe/pull/262)).
+- **Load test** ([PR #266](https://github.com/MZYXPLX/caffe/pull/266), `supabase/load/`, started by hand in `load.yml`): 60 counters scanning, an event of 40, 300 people opening the app within a minute, chat, and the close of a season. It found slow plans, corrected by `20270116100000_load_fixes.sql`: opening Home went from 1.5 s (slowest 10 s) to 15 ms (slowest 36 ms) at the server, errors from 18 to 0, and every punch, XP and place added up. Measured on GitHub's machines, not on a hosted project.
+- **Speed on a cheap phone** ([PR #261](https://github.com/MZYXPLX/caffe/pull/261), `speed.yml` repeats the measuring): half the modules before the first screen, no missed frames on the pass, the map with 61 cafés opens in 0.6 s instead of 1.4 s. Measured on a slow emulator, not on a real phone; eight checks by hand are in `e2e/README.md`, "Speed".
+- **Pictures of people** are downloaded once while the app is open and are only in memory; what older versions left on the phone is emptied once ([PR #268](https://github.com/MZYXPLX/caffe/pull/268), [PR #269](https://github.com/MZYXPLX/caffe/pull/269)).
+- **iPhone** ([PR #258](https://github.com/MZYXPLX/caffe/pull/258), [PR #267](https://github.com/MZYXPLX/caffe/pull/267)): it builds, starts and goes back by a swipe on a simulated iPhone, and the keyboard, sheets and lists of times stay clear of the island and the home bar. All 25 flows have passed there since 24 Dec, see below. Apple's review rules are compared with the app in `STORE-LISTINGS.md`.
+- **Chat stays at the newest message** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): closing the keyboard could leave the list one keyboard too high. The cause is proved by tests that run the library's own code, and flow 17 passed 3 of 3. Not tried on an iPhone.
+
+**The test database, `caffe-dev`,** has every migration up to `20270128160000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. Four of its 43 cafés have no punch card since 30 Dec, so that asking for one can be tried; a card is given back in the admin, on the café's page. The two Vault secrets and the owner's word list are in since 25 Dec.
+
+**The owner's phone** can take update group `adaf3552` from `main` (31 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
+
+**Open work**
+
+| Work | Job | Where it stands |
+|---|---|---|
+| The phone's own first picture (6.17) | design | [PR #279](https://github.com/MZYXPLX/caffe/pull/279), draft; changes the native part, so it goes in with the next build (**piece 7**, unless one is needed sooner) |
+| Website drafts, printed QR card and counter sign | 9 | [PR #213](https://github.com/MZYXPLX/caffe/pull/213), clashes with `main`; not live, not printed. The owner reads them, then a lawyer. **Piece 7:** take out one-time cards and XP, and say what check in shares |
+
+**iPhone, piece 4:** the simulator had been skipped since piece 3a. It ran on `9049baec`: 27 of 31 flows passed ([run 52839645206](https://github.com/MZYXPLX/caffe/actions/runs/52839645206)). The four that failed ran again with repairs on the branch `p4-iphone`, on top of `a88dc715`, with the whole of piece 4 ([run 52869919502](https://github.com/MZYXPLX/caffe/actions/runs/52869919502)):
+
+| Flow | Why it failed | Second run |
+|---|---|---|
+| `27-check-in`, `29-start-hangout` | Only the flows were wrong: on an iPhone a button is read by its spoken label | Passed |
+| `21-full-loop` | The simulator itself cancelled the tap on Write a review, its own log says so | Passed, flow unchanged |
+| `26-find-a-cafe` | In the app: with the keyboard open, Send in the form for a missing café lies under it | Failed earlier, at the swipe back from a café; cause not proved |
+
+The repairs are not on `main`. The one for the keyboard is proved by unit tests only. Piece 7 took over the branch on 31 Dec with what is proved and what is open. Nothing of pieces 5a and 6 had run on an iPhone by then, and piece 6 changed flows 21 and 27.
+
+**iPhone, before that:** all 25 flows had passed on a simulated iPhone on the app of `24d02e98` (14 with the corrected script of [PR #272](https://github.com/MZYXPLX/caffe/pull/272)). On Android all 25 passed on that version, none at a second try.
+
+**Never checked anywhere:** a real Apple sign-in; a push seen on a phone; the verification video on a real phone; a real iPhone; two real phones scanning each other or chatting; a printed card read by a camera; a real photo sent through any of the three photo functions; the admin pages in a browser; people's pictures from the internet on an iPhone. The owner has only just begun with the screens of 23 and 24 Dec on a real phone.
+
+**Links wait for the domain.** `thecommotion.app` is not bought yet, and the name can be read in this repository. Until it is the owner's: send no invite, one-time role link or card link, and print no QR code, because whoever buys it would receive the codes in them.
 
 **Rules in force:** four failures of one test or flow, then stop and note it (D106); two jobs in a row that fail their checks, then stop and report (D134). Nothing heavy beside the emulator. Real café and community names only in the test database, never in this repository (D105). The owner is still asked first about production, anything public or paid, and accounts only they have (D116). The new build with sign-in and the iPhone build have their word (D120, D132). Never ask for a secret in chat.
 
 ## Next
 
-1. Merge job 1, update the test database, send the preview with a short list of what to try.
-2. Speed, then sign-in with the new app id in one new build for both platforms.
-3. The rest in the order of `MILESTONES.md`.
-4. Open question for the owner: may events be held outside a café's opening hours (D73 is a default; rule in `app/src/lib/eventHours.ts`).
+1. The nine pieces of `LAUNCH-FLOWS.md`, one at a time; then the owner's one audit and its fixes.
+2. Run the admin for the owner, on a computer first, so that they can join the team (C8) and approve a verification.
+3. With a second phone: a scan at the counter, friends, a shared punch, a chat.
+4. Preview updates again from `main`, with a short list of what to try. The store listings' pictures. Before those pictures, the final polish in `FINAL-POLISH.md` (the owner, 26 Dec 2026).
+5. Production needs the owner's word: about US$25 to US$35 a month for Supabase, and a host for the admin website (for example US$20 a month at Vercel).
+6. Open questions for the owner: may events be held outside a café's opening hours (D73 is a default; rule in `app/src/lib/eventHours.ts`); the gaps in the website pages; the store category; whether evidence in a child safety report is kept longer than the 30 days (the page promises it, the code does not do it; for the lawyer).
 
 ## Known issues
+
+- **Rare crash at start on the Android 14 emulator:** Android's memory checker fell over while the JavaScript engine runs on a stack of its own. Switched off in the app ([PR #251](https://github.com/MZYXPLX/caffe/pull/251)): 0 of 40 starts crashed against 4 of 40 before. The old test app still has it.
+
+- **Chat, two rare leftovers** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): when the way to the newest message falls together with the keyboard opening, the list dips for a moment before it returns; and somebody who scrolls up after that and then closes the keyboard is moved too far, once.
+- **Pictures on a small Android phone:** about 160 faces fit in memory. Large page photos push out faces that are not on screen, and those download again.
 
 **New design**
 - **Tests time out on the owner's computer** when several test runs go at once (the gallery and other heavy screens pass 5 seconds). Trust CI, or run the failing file again with `--testTimeout=60000`.
 - **Not checked in the design:** screens other than the map at 360px and at the largest text, and how fast the new map runs on a real phone. Workers check the first two as they build; the last needs the owner's phone.
 - **The design sheet's Motion page** still shows the old follow-the-finger map rule. D95 and `CLAUDE.md` are right.
-- **The design sheet and the repo copy match** since 21 Dec 2026: version `1797729891-ea6c` (cyan is back; the pictures in `design/images/` were not redrawn, so boards with XP colour and board 11.1 show the older look), which says Commotion and has a build status board, 1.5. The sheet still draws phone numbers, codes and SMS (6.1 to 6.10, 7.6, 15.x, 16.12), which D120 replaces, and has no boards for verification, friends, chat between friends, paid events or one-time cards.
+- **The repo's copy of the design sheet** is of 25 Dec 2026 ([PR #273](https://github.com/MZYXPLX/caffe/pull/273)). It does not have boards for verification, friends, chat between friends, paid events or one-time cards. `design/audit-2026-12-24.md` lists 263 findings about the sheet, most not fixed.
+- **Old branches and folders are gone** since 25 Dec (the owner's word). On the owner's laptop, `.git/deleted-branches-25-dec.txt` has every name and commit, and `.git/old-folders-25-dec/` the few unsaved leftovers.
 
 **Carried over, still true**
 - **A scanned code lasts 30 to 60 seconds** (one window either side). A barista who takes longer sees "That code is out of date" and scans again. Watch in S5 and the pilot (M6).
@@ -91,12 +226,10 @@ One PM session, with helpers inside it: as many as there are jobs that do not de
 - **Reward lines and D48.** Rewards are used at any café of the brand. Where a board says punches can only be redeemed at one café, use the brand wording.
 - **Short café names for the counter:** the real `card_state` and `counter_staff` must send a short name ("Grove card"), and `brands` has no `short_name` column yet. Add it in M5; until then the app shows the full name.
 - **Grove has 8 slots in the server seed;** the sheet and invented data use 6. Match them when M5 connects the screens.
-- **Only test numbers can sign in** until Google and Apple sign-in are built (job 3). Card invites and real numbers will not come: D120.
 - **Local Supabase will not start** on the owner's machine until `SEND_SMS_HOOK_SECRET` is set in the local env. CI runs the database tests. `supabase db push` hits the same check; give that one command a throwaway value (`v1,whsec_` and 32 random bytes in base64).
 - **The repository is public.** Never commit secrets or real people's data.
-- **Android manifest:** remove `SYSTEM_ALERT_WINDOW` and the external storage permissions before the store build (M14).
-- **The app id** is still the placeholder; it becomes `app.thecommotion` with the sign-in build (D132). **Staging uses the dev database:** a production project is needed before Google's 14-day test.
-- **App icons and splash** are still Expo template images. The debug APK is arm64 only, on purpose.
+- **Google's sign-in screen stays on Testing** until the website is live; it must be published before the launch (`SETUP-KEYS.md`, brand verification). **Staging uses the dev database:** a production project is needed before Google's 14-day test.
+- **The debug APK** is arm64 only, on purpose.
 
 ## Risks
 
@@ -109,7 +242,8 @@ One PM session, with helpers inside it: as many as there are jobs that do not de
 
 ## Blocked on the owner
 
-- **What the app needs from the owner, with dates:** `ACCOUNTS.md`, section 4.
+- **What the app needs from the owner, with dates:** `ACCOUNTS.md`, section 4. Most urgent: buying `thecommotion.app`, the Apple developer account (US$99 a year) and the Google Play account with its testers.
+- Reading the website drafts ([PR #213](https://github.com/MZYXPLX/caffe/pull/213)), and the Urdu list of refused words.
 - **The 18 questions on board 1.4** and the store-rule questions are settled as defaults (D115, D117), except the store category; the owner can change any.
 - A WhatsApp number for help (7.10) before production.
 - A lawyer on the name (`docs/BRAND-NAME.md`), the verification videos and payments between users.

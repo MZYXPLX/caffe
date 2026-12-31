@@ -11,3 +11,4 @@ export * from './communities';
 export * from './season';
 export * from './notifications';
 export * from './pages';
+export * from './verification';

@@ -1,4 +1,4 @@
-// The app's first real data source (A1, A2): the customer's check-in code, wallet, card and reward
+// The app's first real data source (A1, A2): the customer's card code, wallet, card and reward
 // code, Home, and Explore with the café page (./explore), read from the server under the row rules already in place ("read own" on cards, rewards, visits,
 // punch_ledger, xp_ledger and season_totals; anyone reads live cafés and their brands). Everything
 // else stays as emptySource until its own job.
@@ -26,13 +26,18 @@ import type {
   Home,
   Place,
   RedeemPass,
+  RewardDigits,
+  RewardEnd,
   Wallet,
 } from '../types';
 import { liveAccount } from './account';
+import { liveCardAsks } from './cardAsks';
+import { liveCheckIn } from './checkIn';
 import { liveRoleLinks } from './roleLinks';
 import { homeChallengeOf, liveChallenges, withChallenges } from './challenges';
+import { liveChats } from './chats';
 import { liveCommunities } from './communities';
-import { nextEventAt } from './eventLife';
+import { homeAnswer, refusal } from './eventLife';
 import { liveExplore } from './explore';
 import { cardIn, liveSaved, savedFor } from './keptCopies';
 import { homeSeasonOf, liveLeaderboard } from './leaderboard';
@@ -51,7 +56,11 @@ import {
   type VisitRow,
   type WalletRows,
 } from './map';
+import { liveFriends } from './friends';
+import { liveHangouts } from './hangouts';
+import { livePayments } from './payments';
 import { livePeople } from './people';
+import { liveVerification } from './verification';
 import { liveReviews, withReviews } from './reviews';
 
 /** How often a code screen asks the server whether the barista has scanned. */
@@ -114,6 +123,27 @@ const noticesChanged = () =>
 /** Only the person pages read again: a photo or a block changes nothing Home and Explore show. */
 const peopleChanged = () =>
   [...listeners].forEach(([listener, topics]) => topics.includes('people') && listener());
+/** Only the screens that show how the person's check stands read again. */
+const verificationChanged = () =>
+  [...listeners].forEach(([listener, topics]) => topics.includes('verification') && listener());
+/** Only the hangouts, and the pages opened from them, read again. */
+const hangoutsChanged = () =>
+  [...listeners].forEach(([listener, topics]) => topics.includes('hangouts') && listener());
+/** One began, ended or changed: with it the check-in it is in, and which friends are at a café. */
+const nowChanged = () =>
+  [...listeners].forEach(
+    ([listener, topics]) =>
+      (topics.includes('hangouts') || topics.includes('checkIn')) && listener(),
+  );
+/** Only what shows whether the person asked for a card reads again. */
+const cardAsksChanged = () =>
+  [...listeners].forEach(([listener, topics]) => topics.includes('cardAsks') && listener());
+/** Only what shows where the person is, and the page and reviews of a café, read again: not the map. */
+const checkInChanged = () =>
+  [...listeners].forEach(([listener, topics]) => topics.includes('checkIn') && listener());
+/** The cards, and with them the map and the cafés' pages, read again. */
+const cafesChanged = () =>
+  [...listeners].forEach(([listener, topics]) => topics.includes('cards') && listener());
 /** The person changed their own row outside this source: their name, or hiding from the boards. */
 export const personChanged = changed;
 const PERSONAL_TOPICS: readonly Topic[] = ['account', 'cards'];
@@ -127,7 +157,7 @@ type CafePlace = {
   card: CardRow | null;
 };
 
-/** A café with its brand, the brand's cafés and the person's card, in one request. */
+/** A café with its brand, the brand's cafés and the person's card, in one request. Null without a punch card. */
 async function cafeAndBrand(
   db: TypedSupabaseClient,
   userId: string,
@@ -140,6 +170,7 @@ async function cafeAndBrand(
       `${CAFE_COLUMNS}, brands(${BRAND_COLUMNS}, cafes(${PLACED_CAFE_COLUMNS}, status), cards(${CARD_COLUMNS}))`,
     )
     .eq('id', cafeId)
+    .eq('has_card', true)
     .eq('brands.cards.user_id', userId)
     .maybeSingle();
   if (error) throw error;
@@ -189,12 +220,16 @@ const once = <T extends { id: string }>(list: readonly T[]): T[] => [
   ...new Map(list.map((item) => [item.id, item])).values(),
 ];
 
-/** The person's cards and all that is on them: three requests side by side. */
+/**
+ * The person's cards and all that is on them: three requests side by side, and a fourth for who gave the punches
+ * where the history shows (10.3).
+ */
 async function walletRows(
   db: TypedSupabaseClient,
   userId: string,
-): Promise<WalletRows & { everRewarded: boolean }> {
-  const [cards, earned, visits] = await Promise.all([
+  { names = false } = {},
+): Promise<WalletRows> {
+  const [cards, earned, visits, baristas] = await Promise.all([
     db.from('cards').select(`${CARD_COLUMNS}, ${WITH_BRAND}`).eq('user_id', userId).then(rows),
     db
       .from('rewards')
@@ -211,6 +246,8 @@ async function walletRows(
       .order('created_at', { ascending: false })
       .limit(HISTORY_LIMIT)
       .then(rows),
+    // Without the names a card is still whole: it does not fail for them.
+    names ? db.rpc('my_visit_baristas').then(({ data }) => data ?? []) : [],
   ]);
   const rewards = earned.filter((reward) => !reward.redeemed_at);
   // The person may not read a brand with no live café any more: its card is left out.
@@ -218,7 +255,8 @@ async function walletRows(
   return {
     cards,
     rewards,
-    everRewarded: earned.length > 0,
+    used: earned.filter((reward) => reward.redeemed_at),
+    baristas,
     brands,
     cafes: once(brands.flatMap((brand) => brand.cafes)),
     visits,
@@ -299,6 +337,15 @@ async function checkInVisit(
   visit: VisitRow,
   place: { cafe: CafeRow; brand: BrandRow },
 ): Promise<CheckInVisit> {
+  // The barista's name is asked for with the rest and taken if it is there by then: the punches
+  // land without waiting for it.
+  const barista = { name: null as string | null };
+  db.rpc('my_visit_baristas').then(
+    ({ data }) => {
+      barista.name = data?.find((b) => b.visit_id === visit.id)?.given_by ?? null;
+    },
+    () => {},
+  );
   const [card, ledger, xp, board] = await Promise.all([
     cardAt(db, userId, place.brand.id),
     db
@@ -332,6 +379,7 @@ async function checkInVisit(
     visit,
     ...place,
     card,
+    by: barista.name,
     ledger: rows(ledger),
     xp: xpRows,
     seasonTotal,
@@ -416,15 +464,15 @@ function takePosition(): Promise<Place | null> {
   });
 }
 
-/** Live cafés on the server, for the preview page's way to a real check-in code. */
+/** Live cafés with a punch card, for the preview page's way to a real card's code. */
 export async function liveCafes(): Promise<{ id: string; name: string }[]> {
   const db = client();
   if (!db) return [];
-  return rows(await db.from('cafes').select('id, name').order('name'));
+  return rows(await db.from('cafes').select('id, name').eq('has_card', true).order('name'));
 }
 
 /** The cafés themselves; `withReviews` puts their ratings and ranks on, `withChallenges` the challenges. */
-const cafeReads = liveExplore({ client, rows, position, changed });
+const cafeReads = liveExplore({ client, position, changed });
 const rankedReads = withReviews(cafeReads, { client, signedInUser });
 const challenges = liveChallenges({ client, signedInUser, rows, city: rankedReads.explore });
 const leaderboard = liveLeaderboard({ client, signedInUser });
@@ -462,8 +510,13 @@ async function livePass(cafeId: string): Promise<CheckInPass | null> {
 }
 
 /** The person's card at a café's brand, with whether they hold one there at all. */
-async function cardAtCafe(db: TypedSupabaseClient, userId: string, cafeId: string) {
-  const held = await walletRows(db, userId);
+async function cardAtCafe(
+  db: TypedSupabaseClient,
+  userId: string,
+  cafeId: string,
+  also?: { names: boolean },
+) {
+  const held = await walletRows(db, userId, also);
   const brandId = held.cafes.find((cafe) => cafe.id === cafeId)?.brand_id;
   return brandId ? walletCardOf(brandId, held, new Date()) : null;
 }
@@ -483,6 +536,34 @@ async function liveRedeemPass(cafeId: string, rewardId: string): Promise<RedeemP
   return { card, reward, codeFor: (window) => passPayload(device.id, device.secret, window) };
 }
 
+/** The server's words for the digits of a reward (my_reward_digits). */
+/** A reward that was redeemed or taken back, with when. */
+async function rewardEnd(rewardId: string): Promise<RewardEnd | null> {
+  const db = client();
+  const userId = db && (await signedInUser(db));
+  if (!db || !userId || !UUID.test(rewardId)) return null;
+  const { data, error } = await db
+    .from('rewards')
+    .select('redeemed_at, voided_at')
+    .eq('id', rewardId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (data?.redeemed_at) return { how: 'used', at: data.redeemed_at };
+  return data?.voided_at ? { how: 'takenBack', at: data.voided_at } : null;
+}
+
+function rewardDigitsOf(data: unknown): RewardDigits | null {
+  const {
+    digits,
+    good_for: goodFor,
+    ask_again_in: askAgainIn,
+  } = (data ?? {}) as Record<string, unknown>;
+  return typeof digits === 'string' && typeof goodFor === 'number' && typeof askAgainIn === 'number'
+    ? { digits, goodFor, askAgainIn }
+    : null;
+}
+
 async function liveCardCheckIn(cafeId: string): Promise<Cafe | null> {
   const db = client();
   const userId = db && (await signedInUser(db));
@@ -496,13 +577,45 @@ async function liveCardCheckIn(cafeId: string): Promise<Cafe | null> {
   );
 }
 
+const chats = liveChats({ client, configured, signedInUser });
+
 export const liveSource: DataSource = {
   ...emptySource,
   ...withChallenges(rankedReads, challenges.counting),
-  account: liveAccount({ client, signedInUser, noticesChanged, changed }),
+  async tellMissingCafe(name, area) {
+    const db = client();
+    if (!db) return { ok: false, reason: 'not_saved' };
+    const { error } = await db.rpc('tell_missing_cafe', {
+      p_name: name,
+      ...(area?.trim() ? { p_area: area } : {}),
+    });
+    return error ? refusal(error) : { ok: true };
+  },
+  account: liveAccount({
+    client,
+    signedInUser,
+    noticesChanged,
+    hangoutsChanged: nowChanged,
+    changed,
+  }),
   roleLinks: liveRoleLinks({ client, changed }),
   communities: liveCommunities({ client, signedInUser, rows, position, changed }),
   people: livePeople({ client, signedInUser, peopleChanged }),
+  verification: liveVerification({ client, signedInUser, changed, verificationChanged }),
+  friends: liveFriends({ client, signedInUser, peopleChanged, changed }),
+  chats: {
+    ...chats,
+    // Somebody is in or out of a group, or it closed: the hangout it belongs to is another one now.
+    listen: (onSignal) =>
+      chats.listen((signal) => {
+        if (signal.what === 'chat') hangoutsChanged();
+        onSignal(signal);
+      }),
+  },
+  hangouts: liveHangouts({ client, signedInUser, hangoutsChanged, nowChanged }),
+  payments: livePayments({ client, signedInUser, changed }),
+  cardAsks: liveCardAsks({ client, signedInUser, cardAsksChanged, cafesChanged }),
+  checkIn: liveCheckIn({ client, signedInUser, checkInChanged, nowChanged, cafesChanged }),
   season: { ...leaderboard.season, ...challenges.season },
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),
@@ -585,22 +698,28 @@ export const liveSource: DataSource = {
       },
     ),
 
+  async rewardDigits(rewardId) {
+    const db = client();
+    const userId = db && (await signedInUser(db));
+    const device = userId && UUID.test(rewardId) ? await thisDevice(db, userId) : null;
+    if (!db || !device) return null;
+    const { data, error } = await db.rpc('my_reward_digits', {
+      p_reward_id: rewardId,
+      p_device_id: device.id,
+    });
+    if (error) throw error;
+    return rewardDigitsOf(data);
+  },
+
+  rewardEnd,
+
   watchRedeem(_cafeId, rewardId) {
     let done = false;
     return every(async (stopped) => {
-      const db = client();
-      const userId = db && (await signedInUser(db));
-      if (done || !db || !userId || !UUID.test(rewardId)) return;
-      const reward = await db
-        .from('rewards')
-        .select('redeemed_at')
-        .eq('id', rewardId)
-        .eq('user_id', userId)
-        .maybeSingle();
-      if (reward.error) throw reward.error;
-      if (!reward.data?.redeemed_at || stopped()) return;
+      // Taken back counts too: the counter would refuse the code that shows.
+      if (done || !(await rewardEnd(rewardId)) || stopped()) return;
       done = true;
-      // The card reads again without it, and the screen goes back.
+      // The card reads again without it, and the screen says what became of it.
       changed();
     });
   },
@@ -609,38 +728,40 @@ export const liveSource: DataSource = {
     const db = client();
     const userId = db && (await signedInUser(db));
     if (!db || !userId) return null;
-    return walletOf(await walletRows(db, userId), new Date());
+    // The page of a card opens from this one's copy, with its history.
+    return walletOf(await walletRows(db, userId, { names: true }), new Date());
   },
 
   async home() {
     const db = client();
     const userId = db && (await signedInUser(db));
     if (!db || !userId) return null;
-    // Every café the person may read: the live ones for the nearest, and any for their next event.
+    // Every café with a punch card the person may read; the live ones are for the nearest.
     const allCafes = Promise.resolve(
-      db.from('cafes').select(`${PLACED_CAFE_COLUMNS}, status`).then(rows),
+      db.from('cafes').select(`${PLACED_CAFE_COLUMNS}, status`).eq('has_card', true).then(rows),
     );
-    const [user, cards, cafes, place, board, mine, nextEvent] = await Promise.all([
+    const [user, cards, cafes, place, board, mine, theirs] = await Promise.all([
       db.from('users').select('display_name').eq('id', userId).maybeSingle(),
       walletRows(db, userId),
       allCafes,
       position(),
       leaderboard.forOthers(db),
       challenges.forHome(db),
-      nextEventAt(db),
+      homeAnswer(db),
     ]);
     if (user.error) throw user.error;
     const home = homeOf({
       displayName: user.data?.display_name ?? null,
       rows: cards,
       cafes: cafes.filter((cafe) => cafe.status === 'live'),
-      everRewarded: cards.everRewarded,
       position: place,
       now: new Date(),
     });
     return {
       ...home,
-      nextEvent,
+      customer: { ...home.customer, area: theirs.area },
+      event: theirs.event,
+      newOnes: theirs.newOnes,
       season: homeSeasonOf(board, cards.visits),
       ...(mine ? homeChallengeOf(mine, cards.visits) : {}),
     };
@@ -656,7 +777,9 @@ export const liveSource: DataSource = {
   async walletCard(cafeId) {
     const db = client();
     const userId = db && (await signedInUser(db));
-    return db && userId && UUID.test(cafeId) ? cardAtCafe(db, userId, cafeId) : null;
+    return db && userId && UUID.test(cafeId)
+      ? cardAtCafe(db, userId, cafeId, { names: true })
+      : null;
   },
 
   watch(topics, onChange) {

@@ -27,6 +27,9 @@ export const at = (hour: number, minute = 0) => hour * 60 + minute;
 
 type Facts = Omit<MapCafe, keyof Place | 'id' | 'name' | 'shortName' | 'area' | 'city' | 'rank'>;
 
+/** The hours of a café that has not told us its own: the same for all of them, and "Not confirmed". */
+export const GENERAL_HOURS = { opens: at(12), closes: at(24), hoursConfirmed: false };
+
 /** Stars and reviews. The rank comes from them, by the ranking rule (see invented/explore). */
 export const rated = (rating: number, reviews: number) => ({ rating, reviews });
 

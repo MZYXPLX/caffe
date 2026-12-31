@@ -5,6 +5,9 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
+-- The leaderboard's notices as they are once it shows; 190_quiet_xp.test.sql has them hidden.
+create or replace function private.leaderboard_shown() returns boolean language sql stable set search_path = '' as 'select true';
+
 create function pg_temp.id(kind text, n integer) returns uuid language sql immutable as $$
   select (kind || '350000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
 $$;
@@ -39,8 +42,8 @@ insert into private.verification_tries (user_id, turns, expires_at, state, says_
 select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 insert into public.brands (id, name, card_slots, reward_text) values
   (pg_temp.id('b1', 1), 'Job Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status) values
-  (pg_temp.id('c1', 1), pg_temp.id('b1', 1), 'Job Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography,
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status) values
+  (true, pg_temp.id('c1', 1), pg_temp.id('b1', 1), 'Job Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography,
    'Job Area', 'Jobtown', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role) values
   (pg_temp.id('f1', 1), pg_temp.id('c1', 1), 'Barista', 'barista');
@@ -49,13 +52,15 @@ insert into public.cafe_staff (id, cafe_id, display_name, role) values
 select lives_ok($$ select cron.schedule('commotion-quarter-hour', '*/15 * * * *', 'select private.quarter_hour_job()') $$,
   'the migration can schedule the second job again');
 select results_eq($$ select jobname::text, schedule::text, active from cron.job where jobname like 'commotion-%' order by 1 $$,
-  $$ values ('commotion-chat-clean', '38 19 * * *', true), ('commotion-daily-cafe-scores', '21 19 * * *', true), ('commotion-daily-close-seasons', '15 19 * * *', true),
+  $$ values ('commotion-chat-clean', '38 19 * * *', true), ('commotion-community-pictures', '35 19 * * *', true), ('commotion-daily-cafe-scores', '21 19 * * *', true), ('commotion-daily-close-seasons', '15 19 * * *', true),
     ('commotion-daily-erase-accounts', '36 19 * * *', true), ('commotion-daily-erase-files', '39 19 * * *', true),
-    ('commotion-daily-find-flags', '33 19 * * *', true),
+    ('commotion-daily-find-check-in-flags', '51 19 * * *', true), ('commotion-daily-find-flags', '33 19 * * *', true),
+    ('commotion-daily-old-check-ins', '48 19 * * *', true),
     ('commotion-daily-old-notifications', '24 19 * * *', true), ('commotion-daily-open-month', '18 19 * * *', true),
-    ('commotion-daily-rewards-ending', '27 19 * * *', true), ('commotion-daily-season-ending', '30 19 * * *', true),
+    ('commotion-daily-rewards-ending', '0 7 * * *', true), ('commotion-daily-season-ending', '30 19 * * *', true),
     ('commotion-pushes', '* * * * *', true),
-    ('commotion-quarter-hour', '*/15 * * * *', true), ('commotion-share-flags', '42 19 * * *', true) $$,
+    ('commotion-quarter-hour', '*/15 * * * *', true), ('commotion-reward-digits', '*/10 * * * *', true),
+    ('commotion-share-flags', '42 19 * * *', true) $$,
   'one schedule of each name');
 
 -- A reward that ends --------------------------------------------------------------------------
@@ -75,9 +80,9 @@ insert into public.notifications (user_id, kind, title, body, source_key, create
   (pg_temp.uid(10), 'punches', 'Old', '', 'old', now() - interval '30 days'),
   (pg_temp.uid(10), 'punches', 'Recent', 'Kept.', 'recent', now() - interval '29 days');
 
-select is(pg_temp.daily(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending, season_ending, find_flags, erase_accounts, erase_files',
+select is(pg_temp.daily(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending, season_ending, find_flags, erase_accounts, erase_files, old_check_ins, find_check_in_flags',
   'every step of the daily job goes well');
-select is(pg_temp.news(1), 'reward_ending | Your reward at Job Café ends in 7 days | 1 free drink. Redeem at the counter. | reward',
+select is(pg_temp.news(1), 'reward_ending | Your reward at Job Café ends in 7 days | 1 free drink. Get it at the counter. | reward',
   'a reward that ends in 7 days');
 select is((select x.target ->> 'cafeId' from public.notifications x where x.user_id = pg_temp.uid(1)),
   pg_temp.id('c1', 1)::text, 'it opens the reward at its café');
@@ -165,7 +170,7 @@ delete from public.notifications;
 
 select is(pg_temp.quarter(), 'all well', 'the 15-minute job goes well');
 select is(pg_temp.news(1), 'event | Job Readers at Job Café, '
-    || split_part(private.when_text(now() + interval '3 hours'), ', ', 2) || ' | Show your code at the counter. | event',
+    || split_part(private.when_text(now() + interval '3 hours'), ', ', 2) || ' | You have a place at Job event 1. | event',
   'a reminder 3 hours before');
 select is((select x.target ->> 'eventId' from public.notifications x where x.user_id = pg_temp.uid(1)),
   pg_temp.id('e1', 1)::text, 'it opens the event');
@@ -180,7 +185,7 @@ select is(pg_temp.news(10), 'nothing', 'not for who got a place in the last 3 ho
 select is((select status::text from public.events where id = pg_temp.id('e1', 5)), 'lapsed', 'a request unanswered for 48 hours lapses');
 select is((select status from public.event_requests where event_id = pg_temp.id('e1', 5)), 'lapsed', 'so does its row');
 select is((select status::text from public.events where id = pg_temp.id('e1', 6)), 'requested', 'one still in time does not');
-select is(pg_temp.news(12), (select string_agg('community | The request for ' || t
+select is(pg_temp.news(12), (select string_agg('organiser | The request for ' || t
     || ' has lapsed | Job Café did not answer in time. Try another time or another café. | organiser', E'\n' order by t)
     from unnest(array['Job event 5', 'Job event 8', 'Job series']) t),
   'the organiser is told once per request, a repeating one once, and not of one that lapsed days ago');
@@ -235,7 +240,7 @@ insert into public.notifications (user_id, kind, title, body, source_key, create
 values (pg_temp.uid(11), 'punches', 'Old', '', 'old', now() - interval '31 days');
 select is(pg_temp.quarter(), 'lapse_requests P0001 broken for the test', 'lapsing fails');
 select matches(pg_temp.news(1), '^event ', 'and the reminder still goes');
-select is(pg_temp.daily(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending P0001 broken for the test, season_ending, find_flags, erase_accounts, erase_files',
+select is(pg_temp.daily(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending P0001 broken for the test, season_ending, find_flags, erase_accounts, erase_files, old_check_ins, find_check_in_flags',
   'the rewards'' step fails, the others go on');
 select is(pg_temp.news(11), 'nothing', 'the old notification is gone');
 select is((select count(*) from private.daily_job_log where error = 'P0001 broken for the test'), 2::bigint, 'both failures are in the log');

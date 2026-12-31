@@ -8,7 +8,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: 'continue-${PROVIDER}'}
 - extendedWaitUntil:
-    visible: {id: 'sign-in-name|home-profile'}
+    visible: {id: 'sign-in-name|verify-offer'}
     timeout: 15000
 - runFlow:
     when:
@@ -18,16 +18,14 @@ appId: app.thecommotion.staging
       - inputText: 'Sana'
       - runFlow: hide-keyboard.yaml
       - tapOn: {id: name-continue}
+- runFlow: verify-not-now.yaml
 - extendedWaitUntil:
-    visible: '.*, (Sana|Mina)\.'
+    visible: '.*, (Sana|Mina)'
     timeout: 15000
-- tapOn: {id: home-profile}
-- extendedWaitUntil:
-    visible: {id: profile-name}
-    timeout: 15000
-- scrollUntilVisible:
-    element: {id: profile-delete}
-    centerElement: true
+- runFlow: settings.yaml
+- runFlow:
+    file: near-the-end.yaml
+    env: {ID: profile-delete}
 - tapOn: {id: profile-delete}
 - extendedWaitUntil:
     visible: {id: delete-understood}
@@ -55,5 +53,5 @@ appId: app.thecommotion.staging
     element: {id: delete-close}
 - tapOn: {id: delete-close}
 - extendedWaitUntil:
-    visible: {id: home-signed-out}
+    visible: {id: explore}
     timeout: 15000

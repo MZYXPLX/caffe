@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
+  COMMUNITY_REPORT_NOTE_MAX,
   COMMUNITY_REPORT_REASONS,
   type CommunityReportReason,
   type ReportTarget,
@@ -20,6 +21,8 @@ import {
   tapTarget,
   typeScale,
 } from '../../theme';
+import { AboveKeyboard } from '../AboveKeyboard';
+import { cursor } from '../cursor';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
 import { Button, CommunityMark, Heading, Icon, Text } from '../ui';
@@ -65,7 +68,7 @@ export function ReportCommunityView({
   const [note, setNote] = useState('');
 
   return (
-    <View style={styles.screen} testID="report-community">
+    <AboveKeyboard style={styles.screen} testID="report-community">
       <ScreenScroll contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
         <BlockTop />
         <CloseBar title="Report" onClose={onClose} />
@@ -110,9 +113,10 @@ export function ReportCommunityView({
               What happened (optional)
             </Text>
             <TextInput
+              {...cursor}
               value={note}
               onChangeText={setNote}
-              maxLength={600}
+              maxLength={COMMUNITY_REPORT_NOTE_MAX}
               multiline
               accessibilityLabel="What happened, optional"
               placeholder="For the Commotion team only"
@@ -149,7 +153,7 @@ export function ReportCommunityView({
           testID="report-send"
         />
       </View>
-    </View>
+    </AboveKeyboard>
   );
 }
 

@@ -1,15 +1,7 @@
 // Communities and their events (pages 12, 13 and 17, 9.4 and 11.2): what the screens read.
 import type { CafeHours } from '../../lib/eventHours';
 import type { Cafe, MapCafe, Place } from './cafes';
-
-/** The next event the customer is going to. */
-export type NextEvent = {
-  id: string;
-  title: string;
-  community: string;
-  cafe: Cafe;
-  startsAt: string;
-};
+import type { EventPayment, EventPrice, HoldTime } from './payments';
 
 /** A community event at a partner café, as the Explore map shows it. */
 export type MapEvent = {
@@ -25,7 +17,20 @@ export type MapEvent = {
   going: number | null;
   /** Places, 4 to 60 (CLAUDE.md, Events). */
   capacity: number;
+  title?: string;
+  placesLeft?: number | null;
+  audience?: EventAudience;
+  approval?: boolean;
+  /** Now: from 30 minutes before the start to the end, where walk-ins are on. */
+  walkInOpen?: boolean;
+  mine?: MyRsvp;
 };
+
+/**
+ * A picture of a community's own. `uri` is a link that is good for a short time, or null: then the
+ * screens show a marked place for it. `path` stays the same.
+ */
+export type CommunityPhoto = { path: string; uri: string | null };
 
 /** A community as a mark, a row or a header shows it. Its initials until it supplies a mark. */
 export type CommunityMark = { id: string; name: string; kind: string; initials: string };
@@ -36,7 +41,10 @@ export const COMMUNITY_TAGS = ['Books', 'Running', 'Games', 'Writing', 'Poetry']
 /** Where the customer stands with an event. */
 export type MyRsvp =
   | { status: 'none' }
-  | { status: 'going' }
+  /** `walkIn`: they took the place from the event's page or the café's, while it was on. */
+  | { status: 'going'; walkIn?: boolean }
+  /** A place at a paid event that is not theirs yet: they pay, or the organisers look (D127). */
+  | { status: 'held'; walkIn?: boolean }
   | { status: 'waitlist'; position: number }
   | { status: 'pending' }
   | { status: 'declined' }
@@ -46,7 +54,9 @@ export type MyRsvp =
 /**
  * The event button (12.7): one of seven states, always in the same place. `going` offers Going,
  * `youAreGoing` offers Cancel, `joinWaitlist`, `onWaitlist` offers Leave waitlist, `request`,
- * `requestSent`, and `cancelled`.
+ * `requestSent`, and `cancelled`. While it is on, `walkIn` takes a place and `walkedIn` has one that
+ * can be given back until the scan. At a paid event `pay` has a place that is held while they pay, and
+ * `paymentSent` one the organisers are looking at.
  */
 export type EventButtonState =
   | { kind: 'going'; placesLeft: number }
@@ -55,13 +65,17 @@ export type EventButtonState =
   | { kind: 'onWaitlist'; position: number }
   | { kind: 'request' }
   | { kind: 'requestSent' }
+  | { kind: 'walkIn'; placesLeft: number }
+  | { kind: 'walkedIn' }
+  | ({ kind: 'pay' } & HoldTime)
+  | { kind: 'paymentSent' }
   | { kind: 'cancelled' };
 
 /** Before, during (from 30 minutes before the start, 12.12), after (12.13), or called off. */
 export type EventPhase = 'upcoming' | 'now' | 'over' | 'cancelled';
 
-/** Who may come: anyone, or the organiser approves each person. */
-export type EventAudience = 'open' | 'women' | 'adults';
+/** Who may come. Whether the organisers approve each person is apart: `approval`. */
+export type EventAudience = 'open' | 'women';
 
 export type EventPerk = 'none' | 'double_punch';
 
@@ -71,6 +85,8 @@ export type EventCard = {
   title: string;
   community: CommunityMark;
   cafe: Cafe;
+  /** The café has a Commotion punch card. Absent where that is not known: locked, or a copy. */
+  cafeHasCard?: boolean;
   startsAt: string;
   endsAt: string;
   /** Both null in a copy (../copies.ts): there is no Going and no Join waitlist without them. */
@@ -78,6 +94,12 @@ export type EventCard = {
   capacity: number;
   placesLeft: number | null;
   audience: EventAudience;
+  /** The organisers answer each person. */
+  approval: boolean;
+  /** People without a place may walk in while it is on and there is room. */
+  walkIns: boolean;
+  /** Now: from 30 minutes before the start to the end. */
+  walkInOpen: boolean;
   /** What the host café gives at it. */
   perk: EventPerk;
   phase: EventPhase;
@@ -87,7 +109,16 @@ export type EventCard = {
    * neighbourhood, `startsAt` only the day, and `going` and `placesLeft` are null. Never from a copy.
    */
   verification?: 'needed' | null;
+  /** There is no time and no café here: the person may not see them, or it is a copy (../copies.ts). */
+  dayOnly?: boolean;
+  /** Null or absent: it is free, or its price is not for this person to see. */
+  price?: EventPrice | null;
+  /** The person's own newest payment at it. Never from a copy, like the price. */
+  payment?: EventPayment | null;
 };
+
+/** An event's page for a person who may know of it and not where it is: they are not verified. */
+export type LockedEvent = { locked: true; card: EventCard; signedIn: boolean };
 
 /** An event the server has just answered for. */
 export type KnownEvent = EventCard & { going: number; placesLeft: number };
@@ -97,25 +128,24 @@ export type ShownPerson = { id: string; name: string; initials: string };
 
 /** One event's page (12.6, 12.7, 12.12, 12.13). */
 export type EventPage = KnownEvent & {
+  locked?: false;
   description: string;
   cafeDetails: Cafe & Place & Pick<MapCafe, 'punches'>;
   walkMinutes: number | null;
   /** Within 150 m of the café: Check in; elsewhere Route. */
   near: boolean;
-  /** The button; null once it has started or is over. */
+  /** The button; null once it has started or is over, and for whoever runs it: hosts take no place. */
   button: EventButtonState | null;
   /** Only people who chose to show their name, the customer first if they do. */
   shown: ShownPerson[];
   /** Going who did not show their name. */
   hiddenGoing: number;
-  /** Whether the customer's name shows for this community. */
+  /** Whether the customer's name shows: one answer for every community. */
   myNameShown: boolean;
   /** 12.14 asks before the first Going or Request to join. */
   askName: boolean;
   /** On now: the customer was scanned in. */
   checkedIn: boolean;
-  /** On now and not going: they may walk in while there is room. */
-  walkIn: boolean;
   /** Over: how many came, never who; null where it is not counted. */
   attended: number | null;
   /** Over: the event XP the customer got, if scanned; with why it was none. */
@@ -127,7 +157,10 @@ export type EventPage = KnownEvent & {
   organiser: boolean;
   /** First names of who answers a request: "Zara or Omar". */
   organisers: string[];
-  /** Who cancelled it, when, and why if they said; null where that is not kept. */
+  /**
+   * Who cancelled it, when, and why if they said; null where that is not kept. `by` is "Commotion"
+   * when the team did it.
+   */
   cancelled: { by: string; at: string; reason?: string | null } | null;
   signedIn: boolean;
 };
@@ -135,8 +168,10 @@ export type EventPage = KnownEvent & {
 /** Where the customer stands with a community. */
 export type MyMembership = {
   kind: 'none' | 'member' | 'follower';
+  /** What this community may tell them about. Theirs for this community alone. */
   alerts: { events: boolean; announcements: boolean };
   organiser: boolean;
+  /** One answer for every community. */
   showName: boolean;
 };
 
@@ -145,9 +180,15 @@ export type Announcement = {
   author: string;
   role: 'organiser' | 'cohost';
   at: string;
+  /** Empty when `needsVerification`. */
   text: string;
   eventId: string | null;
+  /** It says where an event is, and the person is not verified. */
+  needsVerification?: boolean;
 };
+
+/** A café a community meets at, on its page. */
+export type MeetingCafe = Cafe & Place & Pick<MapCafe, 'punches' | 'rating' | 'reviews'>;
 
 /** A community's page (12.3 to 12.5, 12.8, 13.1). */
 export type CommunityPage = {
@@ -156,20 +197,20 @@ export type CommunityPage = {
     often: string;
     about: string;
     whatsapp: string | null;
-    photos: number;
-    /** It supplied its own mark. Real data has nowhere to keep one yet. */
+    /** Up to 6, in the organisers' order. */
+    photos: CommunityPhoto[];
+    /** It supplied its own mark. The picture: useCommunityMark (../communityMarks.ts). */
     mark?: boolean;
   };
   organisers: { name: string; role: 'organiser' | 'cohost' }[];
   members: number;
-  followers: number;
   me: MyMembership;
   /** Joined from an invite: the welcome line shows once (12.5). */
   welcome: boolean;
   nextEvent: EventCard | null;
   /** Every event to come, soonest first, the next one included. */
   upcoming: EventCard[];
-  meetsAt: { cafe: MapCafe; walkMinutes: number | null }[];
+  meetsAt: { cafe: MeetingCafe; walkMinutes: number | null }[];
   /** How many came, never who. */
   past: { id: string; title: string; startsAt: string; cafe: Cafe; attended: number }[];
   announcements: Announcement[];
@@ -189,7 +230,12 @@ export type CommunityRow = {
 
 /** The Communities tab (12.1, 12.2). Parts with nothing in them are empty and left out. */
 export type CommunitiesTab = {
-  /** Events this week from communities the customer is in, follows or has a place at. */
+  /**
+   * The event on top: today's, else that of the first day that has one. The person's own first, then
+   * the next to start (../eventsTab.ts). It stays until it is over.
+   */
+  top: EventCard | null;
+  /** Every other event of the next 7 days, of all communities, soonest first. */
   week: EventCard[];
   /** Theirs: joined or followed, then by next event. */
   mine: CommunityRow[];
@@ -293,6 +339,7 @@ export type EventRequest = {
   endsAt: string;
   capacity: number;
   audience: EventAudience;
+  approval: boolean;
   repeat: 'none' | 'weekly' | 'monthly';
   note: string;
   answerBy: string;
@@ -302,30 +349,20 @@ export type EventRequest = {
   answered: { by: string; at: string; accepted: boolean } | null;
 };
 
-/** The counter's view of a scan during an event (17.2 to 17.4). */
-export type EventScanView = {
-  eventId: string;
-  title: string;
-  community: CommunityMark;
-  kind: 'listed' | 'walkIn' | 'full' | 'approvalOnly' | 'already';
-  checksIn: boolean;
-  perk: EventPerk;
-  xp: number;
-  noXp: 'organiser' | 'staff' | 'daily_limit' | null;
-  going: number;
-  checkedIn: number;
-  walkIns: number;
-  placesLeft: number;
-};
-
 /** One event in the organiser's list (13.6). */
 export type OrganiserEvent = KnownEvent & {
   state: 'requested' | 'lapsed' | 'confirmed' | 'declined' | 'cancelled' | 'done';
+  /**
+   * Whether the café was asked. Confirmed without being asked is "Posted", with it "Accepted". A café
+   * that got its card later does not change it.
+   */
+  asked: boolean;
   /** People waiting for the organiser's answer. */
   pending: number;
   waitlist: number;
   change: { cafe: Cafe; startsAt: string; endsAt: string; answerBy: string } | null;
-  answerBy: string;
+  /** Until when the café may answer; null where nobody was asked. */
+  answerBy: string | null;
   locked: boolean;
   attended: number;
   /** What the organiser wrote about it; changed in 13.8. */
@@ -334,6 +371,8 @@ export type OrganiserEvent = KnownEvent & {
   repeat?: 'none' | 'weekly' | 'monthly';
   /** Why the café said no, the last time it was asked. */
   declineReason?: string | null;
+  /** Why it was cancelled, as the hosts read it: in their own words, or the team's. */
+  cancelReason?: string | null;
 };
 
 /** A person asking to join an approval event (13.10). Names and past events, never numbers. */
@@ -353,6 +392,9 @@ export type OrganiserView = {
   inviteLink?: string | null;
   /** The organiser on the phone, as the page names them: "Zara Iqbal". */
   you?: string;
-  /** The partner cafés an event can be at, with their hours. */
+  /**
+   * Every active café, with its hours: an event can be at any of them. One with a card (`hasCard`) is
+   * asked first. There can be some hundreds.
+   */
   cafes: (MapCafe & Pick<CafeHours, 'week'>)[];
 };

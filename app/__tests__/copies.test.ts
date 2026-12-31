@@ -6,6 +6,7 @@ import {
   fromCopy,
   NEVER_FROM_A_COPY,
   ONLY_WITH_ITS_AGE,
+  withoutPlaces,
   type Kept,
   type KeptName,
 } from '../src/data/copies';
@@ -36,6 +37,9 @@ const READS: { [N in KeptName]: () => Promise<Kept[N] | null> } = {
   board: () => simSource.communities.board(),
   ownPage: () => simSource.people.own(),
   myPage: () => simSource.people.myPage(),
+  punchShares: () => simSource.friends.history(),
+  hangouts: () => simSource.hangouts.tab(),
+  cardAsks: () => simSource.cardAsks.mine(),
   card: () => simSource.walletCard(id),
   cafe: () => simSource.cafePage(id),
   community: async () => {
@@ -77,6 +81,49 @@ describe('a kept copy', () => {
     const found = await Promise.all(Object.values(READS).map((read) => read()));
     const names = new Set(fields(found).map((field) => field.name));
     for (const name of ['placesLeft', 'going', 'rewards', 'scanned']) expect(names).toContain(name);
+  });
+
+  it('has none that is on now, and says nowhere, however the tab was kept', async () => {
+    await loadWorld();
+    const tab = (await simSource.hangouts.tab())!;
+    expect(tab.onNow.length).toBeGreaterThan(0);
+    expect(tab.yours.some((h) => h.where !== null)).toBe(true);
+    // Kept by a version that knew none of it: the names are there all the same.
+    const { onNow: _on, ownNow: _own, ...before } = tab;
+    for (const kept of [withoutPlaces(tab), fromCopy(tab, true), fromCopy(before, false)]) {
+      expect(kept).toMatchObject({ ownNow: null, onNow: [] });
+      expect(fields(kept).filter(({ name, value }) => name === 'where' && value)).toEqual([]);
+    }
+    // One that is on in any other list of a read.
+    expect(withoutPlaces({ list: [tab.onNow[0], tab.open[0]] }).list).toHaveLength(1);
+  });
+
+  it('of the Communities tab has the day of an event and the city, also of the one on top', async () => {
+    await loadWorld();
+    const tab = (await simSource.communities.tab())!;
+    expect(tab.top).toMatchObject({ cafe: { name: 'Juniper' }, cafeHasCard: true });
+    const kept = withoutPlaces(tab);
+    const events = [kept.top!, ...kept.week];
+    // One for women is in no copy.
+    const open = tab.week.filter((e) => e.audience !== 'women');
+    expect(open).toHaveLength(tab.week.length - 1);
+    expect(events.map((e) => e.id)).toEqual([tab.top!.id, ...open.map((e) => e.id)]);
+    for (const event of events) {
+      expect(event).toMatchObject({ dayOnly: true, cafe: { name: 'Lahore', area: 'Lahore' } });
+      expect(event).not.toHaveProperty('cafeHasCard');
+      // Midnight in Lahore: the day without a time.
+      expect(event.startsAt).toMatch(/T19:00:00\.000Z$/);
+    }
+    // One with its café's name in its title is called after its community.
+    expect(events.map((e) => e.title)).toContain('An event by Night Sketch');
+    expect(JSON.stringify(events)).not.toMatch(/fernhouse|juniper|nightjar/i);
+  });
+
+  it('never says that punches can still be shared, or with whom', () => {
+    const order = { visitId: 'v', canShare: 3, friends: [{ id: 'hira', canReceive: true }] };
+    const shown = { visitId: 'v', canShare: null, friends: [{ id: 'hira', canReceive: null }] };
+    expect(fromCopy(order, false)).toEqual(shown);
+    expect(fromCopy(order, true)).toEqual(shown);
   });
 
   it('keeps an empty list and a plain no, and everything else as it was', () => {

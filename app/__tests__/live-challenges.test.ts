@@ -8,6 +8,9 @@ import { clock } from '../src/lib/dates';
 import type { MapCafe } from '../src/data/types';
 import { hutTone, mapOrder } from '../src/lib/map/cafes';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
+
 const ID = '11111111-1111-4111-8111-111111111111';
 const NOW = new Date('2026-12-22T07:00:00Z'); // Tuesday noon in Lahore.
 
@@ -112,6 +115,8 @@ const cafe = (id: string, area: string, lat: number, hours: unknown = {}) => ({
   lat,
   lon: 74.35,
   hours,
+  has_card: true,
+  hours_confirmed: true,
   slots: 6,
   punches: null,
   rating: null,
@@ -162,9 +167,10 @@ beforeEach(() => {
   mockVisits = [visit('v-1', '2026-12-10T05:00:00Z'), visit('v-2', '2026-12-14T03:12:00Z')];
   mockAnswers = {
     my_events: ok([]),
+    my_home: ok({ area: null, event: null, first_day: false }),
     my_challenges: ok(list([card(), fresh, paid], 80)),
     challenge_detail: ok(null),
-    explore_cafes: ok([]),
+    explore_map: ok([]),
     my_challenge_cafes: ok([]),
   };
 });
@@ -183,7 +189,7 @@ it('gives an error to the screen, so it shows its error state', async () => {
   mockAnswers = {
     my_challenges: down,
     challenge_detail: down,
-    explore_cafes: down,
+    explore_map: down,
     my_challenge_cafes: down,
   };
   await expect(liveSource.season.challenges()).rejects.toEqual(down.error);
@@ -253,7 +259,7 @@ describe('one challenge (11.4)', () => {
     jest.mocked(phonePosition).mockResolvedValue(here);
     jest.mocked(positionIfAllowed).mockResolvedValue(here);
     mockAnswers.challenge_detail = ok(underWay);
-    mockAnswers.explore_cafes = ok(city);
+    mockAnswers.explore_map = ok(city);
     const detail = await liveSource.season.challenge(ID);
     expect(detail!.challenge).toMatchObject({ done: 1, goal: 3, completedAt: null });
     expect(detail!.steps).toEqual([
@@ -277,7 +283,7 @@ describe('one challenge (11.4)', () => {
     jest.mocked(positionIfAllowed).mockResolvedValue(null);
     jest.mocked(phonePosition).mockResolvedValue(null);
     mockAnswers.challenge_detail = ok({ ...underWay, kind: 'new_cafes', goal: 3 });
-    mockAnswers.explore_cafes = ok(city);
+    mockAnswers.explore_map = ok(city);
     const detail = await liveSource.season.challenge(ID);
     expect(detail!.cafes.map((c) => c.cafe.id)).toEqual(['Far', 'Mid']);
     expect(detail!.cafes[0]!.walkMinutes).toBeNull();
@@ -301,7 +307,7 @@ describe('one challenge (11.4)', () => {
     expect(detail!.steps[0]!.earned).toBe(`Grove · ${clock(new Date(at))}`);
     expect(mockRpc.mock.calls.filter(([name]) => name === 'challenge_detail')).toHaveLength(1);
     // The cafés are asked for beside it, before it is known to be finished. It does without them.
-    mockAnswers.explore_cafes = down;
+    mockAnswers.explore_map = down;
     expect(await liveSource.season.challenge(ID)).toMatchObject({ cafes: [] });
   });
 
@@ -394,7 +400,7 @@ describe('the cyan (D107)', () => {
   beforeEach(() => {
     at(HERE);
     mockScores = scores;
-    mockAnswers.explore_cafes = ok(city);
+    mockAnswers.explore_map = ok(city);
   });
 
   it('marks only the nearest still needed where many count; a card stays pink', async () => {
@@ -464,7 +470,7 @@ describe('the cyan (D107)', () => {
     const pageId = ID;
     const placed = city.map((c) => (c.id === 'c2' ? { ...c, id: pageId } : c));
     const all = placed.map((c) => c.id);
-    mockAnswers.explore_cafes = ok(placed);
+    mockAnswers.explore_map = ok(placed);
     mockAnswers.my_challenge_cafes = ok(row('fresh', 'New', 3, all));
     const base = await liveSource.explore();
     const source: DataSource = {

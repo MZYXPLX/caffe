@@ -3,6 +3,7 @@
 // of two cafés, whose reward expires in 5 days; Grove Coffee at 4 of 6, its history as board 8b
 // lists it; Oakline at 3 of 10; and Ferrow, started at the counter with nothing since. Hira was
 // added at the Grove counter a moment ago. Every café, person and number is invented.
+import { hasCard } from '../../lib/cafe';
 import { ferrow, groveCoffee, juniper, lantern, lanternModelTown, oakline } from './cafes';
 import { CITY_CAFES } from './explore';
 
@@ -14,14 +15,14 @@ export type BrandTerms = {
   cafeIds: string[];
   /** Set by the café, 6 to 12. */
   slots: number;
-  /** What a full card gives, in the café's words: "1 standard drink". */
+  /** What a full card gives, in the café's words: "1 free drink". */
   rewardItem: string;
   rewardNote: string | null;
   /** Drinks one scan may carry (D23). */
   maxDrinks: number;
 };
 
-const STANDARD = '1 standard drink';
+const FREE = '1 free drink';
 
 /** The brands with words of their own; every other café is a brand of one, as the map says. */
 const NAMED: BrandTerms[] = [
@@ -31,10 +32,10 @@ const NAMED: BrandTerms[] = [
     shortName: 'Grove',
     cafeIds: [groveCoffee.id],
     slots: 6,
-    rewardItem: STANDARD,
+    rewardItem: FREE,
     // The canvas's own words (board 8c).
     rewardNote:
-      "A standard drink is any regular hot or iced drink on Grove's menu. Extras like a large size or syrup cost more.",
+      "A free drink is any regular hot or iced drink on Grove's menu. Extras like a large size or syrup cost more.",
     maxDrinks: 20,
   },
   {
@@ -54,22 +55,24 @@ const named = new Set(NAMED.flatMap((brand) => brand.cafeIds));
 
 export const BRANDS: readonly BrandTerms[] = [
   ...NAMED,
-  ...CITY_CAFES.filter((cafe) => !named.has(cafe.id)).map((cafe) => ({
-    id: cafe.id,
-    name: cafe.name,
-    shortName: cafe.shortName,
-    cafeIds: [cafe.id],
-    slots: cafe.slots,
-    rewardItem: STANDARD,
-    rewardNote: null,
-    maxDrinks: 20,
-  })),
+  ...CITY_CAFES.filter(hasCard)
+    .filter((cafe) => !named.has(cafe.id))
+    .map((cafe) => ({
+      id: cafe.id,
+      name: cafe.name,
+      shortName: cafe.shortName,
+      cafeIds: [cafe.id],
+      slots: cafe.slots,
+      rewardItem: FREE,
+      rewardNote: null,
+      maxDrinks: 20,
+    })),
 ];
 
 export const brandOfCafe = (cafeId: string): BrandTerms | undefined =>
   BRANDS.find((brand) => brand.cafeIds.includes(cafeId));
 
-/** "6 punches = 1 standard drink". */
+/** "6 punches = 1 free drink". */
 export const rewardTextOf = (brand: Pick<BrandTerms, 'slots' | 'rewardItem'>) =>
   `${brand.slots} punches = ${brand.rewardItem}`;
 
@@ -127,11 +130,14 @@ const MORE_NAMES = [
   'Iqra Latif',
 ];
 
-/** Every café has someone at its counter: the named staff, and one barista at each other café. */
+/** Every café with a card has someone at its counter: the named staff, and one barista at each other. */
 export const STAFF: readonly StaffMember[] = [
   ...NAMED_STAFF,
-  ...CITY_CAFES.filter((cafe) => !NAMED_STAFF.some((s) => s.cafeId === cafe.id)).map((cafe, i) =>
-    barista(`${cafe.id}-barista`, cafe.id, MORE_NAMES[i % MORE_NAMES.length]!, '8888'),
+  ...CITY_CAFES.filter((cafe) => !NAMED_STAFF.some((s) => s.cafeId === cafe.id)).flatMap(
+    (cafe, i) =>
+      hasCard(cafe)
+        ? [barista(`${cafe.id}-barista`, cafe.id, MORE_NAMES[i % MORE_NAMES.length]!, '8888')]
+        : [],
   ),
   // Owners of the cafés that host community events, who answer event requests (14.3, 17.1).
   {
@@ -220,14 +226,14 @@ const visit = (
   method: 'pass' | 'phone' = 'pass',
 ): PastVisit => ({ userId, cafeId, daysAgo, hour, minute, drinks, staffId, method });
 
-/** Oldest first. Each card starts with the visit at the counter that added the customer. */
+/** Oldest first. Grove starts with an ordinary scan (10.3); the other cards, with an add by number. */
 export const PAST_VISITS: readonly PastVisit[] = [
   // Lantern: filled across both cafés 85 days ago, so its reward expires in 5 days.
   visit('ayesha', lanternModelTown.id, 150, [17, 20], 1, null, 'phone'),
   visit('ayesha', lantern.id, 130, [9, 10], 3, 'mahnoor'),
   visit('ayesha', lanternModelTown.id, 110, [18, 45], 2, 'usman'),
   // Grove at 4 of 6, since 3 Sep when it is 15 Dec (board 8b).
-  visit('ayesha', groveCoffee.id, 103, [16, 30], 1, null, 'phone'),
+  visit('ayesha', groveCoffee.id, 103, [16, 30], 1, 'bilal'),
   visit('ayesha', lantern.id, 85, [18, 10], 2, 'mahnoor'),
   visit('ayesha', groveCoffee.id, 64, [8, 5], 2, 'hamza'),
   visit('ayesha', groveCoffee.id, 52, [8, 40], 1, 'bilal'),

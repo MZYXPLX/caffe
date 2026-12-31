@@ -33,14 +33,15 @@ export class SignInProblem extends Error {
 export const BANNED_TEXT =
   'This account was banned from Commotion, so it cannot be used to sign in.';
 
+/** No internet, or Google, Apple or the server could not sign the person in (6.14). */
+export const FAILED_TEXT = 'That did not work. Check your internet and try again.';
+
 export function problemText(reason: SignInReason, provider: Provider): string {
   const name = providerName[provider];
   const other = providerName[provider === 'google' ? 'apple' : 'google'];
   switch (reason) {
     case 'cancelled':
       return 'Sign-in was cancelled. Nothing has changed.';
-    case 'network':
-      return 'Could not reach Commotion. Check your connection and try again.';
     case 'notSetUp':
       return `Signing in with ${name} is not set up yet in this version of the app.`;
     case 'banned':
@@ -55,8 +56,9 @@ export function problemText(reason: SignInReason, provider: Provider): string {
       return `That ${name} account already has a Commotion account of its own. Nothing has changed.`;
     case 'otherAccount':
       return `That ${name} account belongs to someone else on Commotion, or to nobody. Use the one you sign in with here.`;
+    // 'network' and 'failed'.
     default:
-      return 'Sign-in did not work. Try again.';
+      return FAILED_TEXT;
   }
 }
 

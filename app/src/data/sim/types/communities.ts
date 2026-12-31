@@ -1,7 +1,7 @@
 // The communities part: communities, who runs and follows them, their events, RSVPs, attendance,
 // announcements, invites and reports (pages 12, 13 and 17). Its rules are in ../rules/communities.
 import type { CommunityReportReason } from '../../communityTypes';
-import type { CommunityRequest } from '../../types';
+import type { CommunityPhoto, CommunityRequest } from '../../types';
 
 /** What kind of group, for the Communities tab's chips (12.2). */
 export type CommunityTag = 'Books' | 'Running' | 'Games' | 'Writing' | 'Poetry' | 'Drawing';
@@ -20,10 +20,10 @@ export type SimCommunity = {
   about: string;
   /** A WhatsApp group link, or null. */
   whatsapp: string | null;
-  /** Placeholder photos the community has supplied, 0 to 6. */
-  photos: number;
-  /** The organiser picked a mark (13.2). */
-  mark?: boolean;
+  /** What the community has supplied, up to 6 in its order. An invented one has no picture. */
+  photos: CommunityPhoto[];
+  /** The picture the organiser picked as its mark (13.2). */
+  mark?: string | null;
   /** Until a community supplies its mark, its initials show in Lora (CLAUDE.md, Communities). */
   initials: string;
   /** Its partner cafés, most used first ("Meets at"). */
@@ -56,8 +56,8 @@ export type SimEventStatus = 'requested' | 'confirmed' | 'declined' | 'cancelled
 
 export type EventRepeat = 'none' | 'weekly' | 'monthly';
 
-/** Who may come: open, or the organiser approves each person (women-only or 18+). */
-export type EventAudience = 'open' | 'women' | 'adults';
+/** Who may come. */
+export type EventAudience = 'open' | 'women';
 
 /** What the host café gives at the event. Only the café sets it. */
 export type EventPerk = 'none' | 'double_punch';
@@ -82,11 +82,18 @@ export type SimCommunityEvent = {
   /** 4 to 60. */
   capacity: number;
   audience: EventAudience;
+  /** The organisers answer each person. */
+  approval: boolean;
+  walkIns: boolean;
   repeat: EventRepeat;
   /** The events of one repeating run share it; the café says yes once for the run. */
   seriesId: string | null;
   status: SimEventStatus;
   proposedBy: string;
+  /** False: the café has no card, so nobody was asked. Absent means it was asked. */
+  asked?: boolean;
+  /** When it was posted here; absent for the events the world began with. */
+  postedAt?: string;
   /** To the café. */
   note: string;
   requestedAt: string;
@@ -99,14 +106,15 @@ export type SimCommunityEvent = {
   perk: EventPerk;
   change: EventChange | null;
   cancelledAt: string | null;
-  /** The organiser who cancelled it. */
+  /** The organiser who cancelled it, or the team (`TEAM`). */
   cancelledBy: string | null;
   cancelReason: string | null;
   /** Invented people who are not accounts: going, and scanned in from the list or walking in. */
   others: { going: number; checkedIn: number; walkIns: number };
 };
 
-export type RsvpStatus = 'going' | 'waitlist' | 'pending' | 'declined' | 'cancelled';
+/** `held`: a place at an event with a price, while the person pays and the organisers look. */
+export type RsvpStatus = 'going' | 'held' | 'waitlist' | 'pending' | 'declined' | 'cancelled';
 
 export type SimRsvp = {
   eventId: string;
@@ -117,6 +125,10 @@ export type SimRsvp = {
   /** When the organiser moved them onto the waitlist: approval events go in this order (13.11). */
   queuedAt: string | null;
   changedAt: string;
+  /** Going by walking in: it can be given back while the event is on, until the scan. */
+  walkIn?: boolean;
+  /** They had cancelled before: not their first Going (18.3). */
+  again?: boolean;
 };
 
 /** Being there, from a barista's scan: unique on (eventId, userId), written with the visit. */
@@ -177,12 +189,10 @@ export type CommunitiesPart = {
   /** Names of invented people who RSVP or are organisers but are not accounts. */
   people: Record<string, string>;
   /**
-   * The answer to 12.14 Show your name?, by person: it counts for every community until one is
-   * changed in 12.9. Absent means never asked, which is hidden.
+   * The answer to 12.14 Show your name?, by person: one for every community, changed in 12.9. Absent
+   * means never asked, which is hidden.
    */
   nameAnswer: Record<string, boolean>;
-  /** By person, then community: a change made in 12.9. */
-  nameShown: Record<string, Record<string, boolean>>;
   events: SimCommunityEvent[];
   rsvps: SimRsvp[];
   attendance: SimAttendance[];

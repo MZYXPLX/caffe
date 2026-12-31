@@ -10,7 +10,8 @@ import {
   type Parsed,
 } from './validation/form';
 
-export type ReportKind = 'person' | 'photo' | 'hangout' | 'message' | 'payment';
+export type ReportKind =
+  'person' | 'photo' | 'hangout' | 'message' | 'payment' | 'community' | 'event';
 
 export type PagePhoto = { id: string; path: string; held?: boolean };
 export type PagePrompt = { key: string; prompt: string; answer: string };
@@ -34,6 +35,13 @@ export type ReportSnapshot = {
   /** How many it is for and how many were going, both without the starter. */
   people?: number;
   going?: number;
+  /** A community or an event: the community's page here, and the words on its page in the app. */
+  community_id?: string;
+  about?: string;
+  whatsapp?: string | null;
+  /** An event: whose it is and where. Its day is `starts_at`. */
+  community?: string;
+  cafe?: string;
 };
 
 /** The copy a report about a message made, from team_open_chat_report (docs/contracts/chat.md). */
@@ -83,6 +91,8 @@ export type AnsweredPeopleReport = {
   status: keyof typeof PEOPLE_ANSWERS;
   reason: string;
   name: string;
+  /** What the team wrote with the answer, for a community or an event. */
+  note: string;
   answered_at: string;
   answered_by: string | null;
 };
@@ -118,10 +128,13 @@ export const REPORT_KINDS = {
   hangout: 'A hangout',
   message: 'A message',
   payment: 'A payment',
+  community: 'A community',
+  event: 'An event',
 } as const;
 
 export const PEOPLE_ANSWERS = {
   dismissed: 'Dismissed, nothing changed',
+  actioned: 'Dealt with',
   photo_removed: 'Photo removed',
   prompt_cleared: 'Answer removed',
   suspended: 'Person suspended',
@@ -165,6 +178,12 @@ export function hangoutLine({ snapshot }: PeopleReport): string {
   const parts = [[area, city].filter(Boolean).join(', '), `${going ?? 0} of ${people ?? 0} going`];
   if (women_only) parts.push('women only');
   return parts.join(' · ');
+}
+
+/** Whose event it is, where, and for whom, from a report about it, in one line. */
+export function eventLine({ snapshot }: PeopleReport): string {
+  const { community, cafe, women_only } = snapshot;
+  return [community, cafe, women_only ? 'women only' : null].filter(Boolean).join(' · ');
 }
 
 /** The photo of each report and the photos on each page, each path once. */

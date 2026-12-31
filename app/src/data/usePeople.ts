@@ -3,20 +3,22 @@ import { useCallback } from 'react';
 
 import { dataSource } from './active';
 import type { Topic } from './source';
-import type { BlockedPerson, JoinAsk, MyPage, PeopleSource, PersonPage } from './types/people';
+import type { BlockedPerson, MyPage, PeopleSource, PersonPage } from './types/people';
 import { useData, type Loaded } from './useData';
 
 /** The writes: the page, blocking, hiding, reporting. */
 export const peopleData = (): PeopleSource => dataSource().people;
 
 const PAGE: Topic[] = ['account', 'people'];
+/** Being in a hangout together opens a page that is private to others. */
+const OF_OTHERS: Topic[] = [...PAGE, 'hangouts'];
 /** A person's own page also follows their visits, XP and communities. */
 const OWN: Topic[] = [...PAGE, 'cards', 'season', 'events'];
 
 /** Somebody's page. Never kept on the phone (7.30). */
 export function usePersonPage(id: string): Loaded<PersonPage | null> {
   const load = useCallback(() => peopleData().person(id), [id]);
-  return useData(load, PAGE);
+  return useData(load, OF_OTHERS);
 }
 
 /** The person's own page as others see it; the last one shows without internet. */
@@ -33,11 +35,5 @@ export function useMyPage(): Loaded<MyPage | null> {
 
 export function useBlockedPeople(): Loaded<BlockedPerson[] | null> {
   const load = useCallback(() => peopleData().blocked(), []);
-  return useData(load, PAGE);
-}
-
-/** The request the page was opened from; null for none. */
-export function useJoinAsk(id: string | undefined): Loaded<JoinAsk | null> {
-  const load = useCallback(() => (id ? peopleData().joinAsk(id) : Promise.resolve(null)), [id]);
   return useData(load, PAGE);
 }

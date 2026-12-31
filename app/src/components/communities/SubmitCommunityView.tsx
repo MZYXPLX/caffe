@@ -10,10 +10,12 @@ import {
   REQUEST_PEOPLE,
   type CommunityRequestInput,
 } from '../../data';
+import { WORDS_REFUSED } from '../../lib/pageRefusal';
 import { space } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { Field, Input, OrganiserScreen } from '../organiser/parts';
 import { Button, FilterChip, Text } from '../ui';
+import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
 
 export const NAME_MAX = 60;
 export const ABOUT_MAX = 400;
@@ -40,8 +42,12 @@ function sendError(reason: string): string {
       return 'You already organise a community. The Commotion team adds a second one for you.';
     case 'not_allowed':
       return 'You cannot send another request.';
+    case 'words':
+      return WORDS_REFUSED;
     case 'signed_out':
       return 'You are signed out. Sign in and try again.';
+    case 'day':
+      return ENOUGH_FOR_TODAY;
     default:
       return 'Could not send. Try again';
   }
@@ -215,5 +221,5 @@ export function Choices({
 
 const styles = StyleSheet.create({
   choices: { gap: space[1] },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[2] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
 });

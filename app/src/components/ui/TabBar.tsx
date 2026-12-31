@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import {
   borderWidth,
   colors,
@@ -17,38 +18,43 @@ import { Icon } from './Icon';
 import {
   CommunitiesTabIcon,
   ExploreTabIcon,
+  HangoutsTabIcon,
   HomeTabIcon,
   LeaderboardTabIcon,
-  WalletTabIcon,
 } from './tabIcons';
 import { Text } from './Text';
 
-export type TabKey = 'home' | 'explore' | 'communities' | 'wallet' | 'leaderboard';
+export type TabKey = 'home' | 'explore' | 'communities' | 'hangouts' | 'leaderboard';
 
-export const TABS: readonly { key: TabKey; label: string; icon: LucideIcon }[] = [
+type TabLook = { key: TabKey; label: string; icon: LucideIcon };
+const LEADERBOARD: TabLook = {
+  key: 'leaderboard',
+  label: 'Leaderboard',
+  icon: LeaderboardTabIcon,
+};
+
+export const TABS: readonly TabLook[] = [
   { key: 'home', label: 'Home', icon: HomeTabIcon },
   { key: 'explore', label: 'Explore', icon: ExploreTabIcon },
   { key: 'communities', label: 'Communities', icon: CommunitiesTabIcon },
-  { key: 'wallet', label: 'Wallet', icon: WalletTabIcon },
-  { key: 'leaderboard', label: 'Leaderboard', icon: LeaderboardTabIcon },
+  { key: 'hangouts', label: 'Hangouts', icon: HangoutsTabIcon },
+  ...(LEADERBOARD_SHOWN ? [LEADERBOARD] : []),
 ];
 
 export type TabBarProps = {
   active: TabKey;
   onSelect?: (tab: TabKey) => void;
-  /** Draw only these tabs; every tab when left out. */
-  only?: readonly TabKey[];
   /** Gallery only: leave out the bottom safe area, so the bar sits inside a card. */
   inline?: boolean;
   testID?: string;
 };
 
 /**
- * The customer tab bar: Home, Explore, Communities, Wallet, Leaderboard. The active tab is not
- * filled: its icon and label are text white, the label at 600. Inactive tabs are
+ * The customer tab bar: Home, Explore, Communities, Hangouts, and Leaderboard once it shows. The
+ * active tab is not filled: its icon and label are text white, the label at 600. Inactive tabs are
  * text-muted. Staff mode has no tab bar; it shows `StaffBand` instead.
  */
-export function TabBar({ active, onSelect, only, inline = false, testID }: TabBarProps) {
+export function TabBar({ active, onSelect, inline = false, testID }: TabBarProps) {
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -56,7 +62,7 @@ export function TabBar({ active, onSelect, only, inline = false, testID }: TabBa
       accessibilityRole="tablist"
       style={[styles.bar, { paddingBottom: inline ? space[2] : Math.max(insets.bottom, space[2]) }]}
     >
-      {TABS.filter((tab) => !only || only.includes(tab.key)).map((tab) => (
+      {TABS.map((tab) => (
         <Tab
           key={tab.key}
           label={tab.label}

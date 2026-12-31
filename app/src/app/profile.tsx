@@ -1,25 +1,24 @@
-// Profile and settings (7.3), and the café owner's variant (7.4). A switch changes at once; the
-// name has its own Save. The first version (D110, D111) keeps the name, the sign-ins, the two privacy
-// switches, Your café, Delete account and Sign out. Your page and People you blocked come with hangouts.
-import * as ImagePicker from 'expo-image-picker';
+// Settings (7.3), and the café owner's variant (7.4), opened by the gear on Your page. Rows, not
+// boxes. A switch changes at once; the name has its own Save. The first version leaves out Help,
+// the push switches wait for pushes, and hiding from the leaderboard waits for the leaderboard
+// (lib/firstVersion.ts). No phone number and no email show here.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import {
   Ban,
+  BellOff,
   Check,
   ChevronDown,
-  ChevronRight,
-  ContactRound,
   Download,
   FileText,
-  KeyRound,
+  Key,
   MessageCircle,
-  Plus,
+  RectangleEllipsis,
   Smartphone,
   Store,
   Trash2,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Image, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { Group, LinkRow, ReadState } from '../components/account/parts';
 import { AskSheet } from '../components/communities/parts';
@@ -30,22 +29,20 @@ import {
   HomeAreaOutline,
   NoticeSwitchesOutline,
   ProfileOutline,
-  SignInsPartOutline,
 } from '../components/outlines/account';
 import { SignInGate } from '../components/SignInGate';
-import { SignInRows } from '../components/signIn/SignInRows';
 import { ReadFailed } from '../components/states';
 import {
   Body,
   Button,
   Heading,
   Icon,
-  Label,
   PressableScale,
   Text,
   TextField,
   ToggleRow,
 } from '../components/ui';
+import { VerifyRow } from '../components/verify/VerifyRow';
 import {
   accountData,
   NOTICE_SWITCHES,
@@ -53,41 +50,63 @@ import {
   useCounterCafes,
   useOwnedCafes,
   useSignIns,
+  useVerification,
   type AccountSettings,
   type NoticeSwitch,
   type Retryable,
 } from '../data';
 import { useAuth } from '../lib/auth';
-import { PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
+import { useBackName } from '../lib/backName';
+import { LEADERBOARD_SHOWN, PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
 import { forgetPageChanges } from '../lib/pageChanges';
-import { formatE164 } from '../lib/phone';
+import { WORDS_REFUSED } from '../lib/pageRefusal';
 import {
   cleanDisplayName,
   DISPLAY_NAME_MAX,
   useProfile,
   type Profile,
   type ProfilePatch,
+  type ProfileSaved,
 } from '../lib/profile';
 import { missingProviders } from '../lib/signInMethods';
-import { initials } from '../lib/staffCopy';
-import { borderWidth, circle, colors, radii, space, tapTarget } from '../theme';
+import { AND_REWARDS } from '../lib/xpWords';
+import { borderWidth, colors, radii, space, tapTarget } from '../theme';
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const firstVersion = useFirstVersion();
   const { status } = useAuth();
+  const signedOut = status === 'signedOut';
+  const backTo = useBackName(signedOut ? 'Explore' : 'Your page');
   return (
     <FormScreen
       testID="profile"
-      title="Profile"
-      street={!firstVersion}
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
+      backTo={backTo}
+      street
+      onBack={() =>
+        router.canGoBack()
+          ? router.back()
+          : router.replace((signedOut ? '/explore' : '/profile/page') as Href)
+      }
     >
-      <SignInGate title="Sign in to see your profile" next="/profile" outline={<ProfileOutline />}>
+      <Heading accessibilityRole="header">Settings</Heading>
+      <SignInGate title="Sign in to see your settings" next="/profile" outline={<ProfileOutline />}>
         <ProfileForm />
       </SignInGate>
-      {status === 'signedOut' ? <CafesAndCommunities /> : null}
+      {signedOut ? <SignedOutRows /> : null}
     </FormScreen>
+  );
+}
+
+/** Without an account: Help, the two things that start with a code, and the terms. */
+function SignedOutRows() {
+  return (
+    <>
+      <HelpRows />
+      <CafesAndCommunities />
+      <View>
+        <TermsRow />
+      </View>
+    </>
   );
 }
 
@@ -112,15 +131,12 @@ function ProfileEditor({
   save,
 }: {
   profile: Profile;
-  save: (patch: ProfilePatch) => Promise<boolean>;
+  save: (patch: ProfilePatch) => Promise<ProfileSaved>;
 }) {
-  const router = useRouter();
-  const { phone } = useAuth();
-  // The first version leaves out the photo, the neighbourhood, Help, Export and the Terms row.
-  const firstVersion = useFirstVersion();
-  // One read for the photo, the neighbourhood and the notification switches.
-  const account = useAccountSettings(!firstVersion || PUSHES_WORK);
-  const settings = !firstVersion && account.loaded.status === 'ready' ? account.loaded.data : null;
+  // One read for the area and the notification switches.
+  const account = useAccountSettings();
+  const checked = useVerification();
+  const settings = account.loaded.status === 'ready' ? account.loaded.data : null;
   const [draftName, setDraftName] = useState(profile.display_name ?? '');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: 'saved' | 'error'; text: string } | null>(null);
@@ -131,15 +147,17 @@ function ProfileEditor({
   async function saveName() {
     setSaving(true);
     setMessage(null);
-    const ok = await save({ display_name: name });
+    const done = await save({ display_name: name });
     setSaving(false);
-    setMessage(ok ? { kind: 'saved', text: 'Saved.' } : { kind: 'error', text: NOT_SAVED });
+    if (done.ok) setMessage({ kind: 'saved', text: 'Saved.' });
+    else {
+      setMessage({ kind: 'error', text: done.reason === 'words' ? WORDS_REFUSED : NOT_SAVED });
+    }
   }
 
   return (
     <View style={styles.section}>
-      {firstVersion ? null : <PhotoAndName name={profile.display_name} settings={settings} />}
-      {firstVersion ? null : <YourPageRow />}
+      <VerifyRow loaded={checked} />
       <View style={styles.fields}>
         <TextField
           testID="profile-name"
@@ -154,7 +172,6 @@ function ProfileEditor({
           textContentType="name"
           autoCapitalize="words"
           maxLength={DISPLAY_NAME_MAX}
-          helper="Shown in communities only if you turn on Show my name."
         />
         {message?.kind === 'error' ? <ErrorLine text={message.text} /> : null}
         {message?.kind === 'saved' ? (
@@ -170,120 +187,18 @@ function ProfileEditor({
             disabled={saving}
           />
         ) : null}
-        {phone ? (
-          <View style={styles.field}>
-            <Label>Mobile number</Label>
-            <View style={styles.box}>
-              <Text tabular testID="profile-phone" style={styles.flex}>
-                {formatE164(phone)}
-              </Text>
-              <Label color="textMuted">Verified</Label>
-            </View>
-          </View>
-        ) : null}
-        {settings ? <HomeArea settings={settings} /> : null}
-        {!firstVersion && account.loaded.status === 'loading' ? <HomeAreaOutline /> : null}
       </View>
-      <SignIns />
+      {settings ? <HomeArea settings={settings} /> : null}
+      {account.loaded.status === 'loading' ? <HomeAreaOutline /> : null}
       <YourCafeCard />
-      <CafesAndCommunities />
-      <Privacy profile={profile} save={save} />
       {/* The push switches, once there are pushes to switch (D111). */}
       {PUSHES_WORK ? <Notifications {...account} /> : null}
-      {firstVersion ? null : (
-        <Group title="People">
-          <LinkRow
-            icon={Ban}
-            label="People you blocked"
-            onPress={() => router.push('/profile/blocked' as Href)}
-            testID="profile-blocked"
-          />
-        </Group>
-      )}
-      <HelpAndData />
+      <Others profile={profile} save={save} />
+      <HelpRows />
+      <CafesAndCommunities />
+      <YourData />
       <SignOut />
     </View>
-  );
-}
-
-/** The person's photo or initials, large, and their name. */
-function PhotoAndName({
-  name,
-  settings,
-}: {
-  name: string | null;
-  settings: AccountSettings | null;
-}) {
-  const [failed, setFailed] = useState(false);
-
-  async function change() {
-    setFailed(false);
-    try {
-      const picked = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-      });
-      const uri = picked.canceled ? null : picked.assets[0]?.uri;
-      if (uri) await accountData().setPhoto(uri);
-    } catch {
-      setFailed(true);
-    }
-  }
-
-  return (
-    <View style={styles.field}>
-      <View style={styles.person}>
-        <View style={styles.photo} importantForAccessibility="no-hide-descendants">
-          {settings?.photo ? (
-            <Image source={{ uri: settings.photo }} style={styles.picture} testID="profile-photo" />
-          ) : (
-            <Text variant="code">{initials(name ?? '')}</Text>
-          )}
-        </View>
-        <View style={styles.flex}>
-          <Heading level="cafeName" accessibilityRole="header">
-            {name ?? 'Your name'}
-          </Heading>
-          {settings?.canChangePhoto ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => void change()}
-              style={styles.link}
-              testID="profile-change-photo"
-            >
-              <Text variant="small" weight="semibold" style={styles.underline}>
-                {settings.photo ? 'Change photo' : 'Add a photo'}
-              </Text>
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
-      {failed ? <ErrorLine text="Could not change your photo. Try again." /> : null}
-    </View>
-  );
-}
-
-/** The way to your own page (7.22), before you meet people. */
-function YourPageRow() {
-  const router = useRouter();
-  const note = 'What people see before they meet you';
-  return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={`Your page. ${note}`}
-      onPress={() => router.push('/profile/page' as Href)}
-      style={styles.pageRow}
-      testID="profile-page"
-    >
-      <Icon icon={ContactRound} />
-      <View style={styles.flex}>
-        <Text weight="semibold">Your page</Text>
-        <Label color="textMuted">{note}</Label>
-      </View>
-      <Icon icon={ChevronRight} size="inline" color="textMuted" />
-    </PressableScale>
   );
 }
 
@@ -301,10 +216,12 @@ function HomeArea({ settings }: { settings: AccountSettings }) {
   };
   return (
     <View style={styles.field}>
-      <Label>Home neighbourhood</Label>
+      <Text variant="small" weight="semibold">
+        Home area
+      </Text>
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel={`Home neighbourhood, ${settings.area}`}
+        accessibilityLabel={`Home area, ${settings.area}`}
         onPress={() => setPicking(true)}
         style={[styles.box, styles.input]}
         testID="profile-area"
@@ -312,11 +229,13 @@ function HomeArea({ settings }: { settings: AccountSettings }) {
         <Text style={styles.flex}>{settings.area}</Text>
         <Icon icon={ChevronDown} size="inline" />
       </PressableScale>
-      <Label color="textMuted">Used for rankings near you when location is off.</Label>
+      <Body small color="textMuted">
+        Used for cafés near you when location is off.
+      </Body>
       {failed ? <ErrorLine text={NOT_SAVED} /> : null}
       <AskSheet
         visible={picking}
-        title="Home neighbourhood"
+        title="Home area"
         onClose={() => setPicking(false)}
         testID="area-sheet"
       >
@@ -343,13 +262,13 @@ function HomeArea({ settings }: { settings: AccountSettings }) {
   );
 }
 
-/** Hide me from the leaderboard and Show my name: each saves at once, and goes back if it fails. */
-function Privacy({
+/** What others see. Each switch saves at once, and goes back if it fails. */
+function Others({
   profile,
   save,
 }: {
   profile: Profile;
-  save: (patch: ProfilePatch) => Promise<boolean>;
+  save: (patch: ProfilePatch) => Promise<ProfileSaved>;
 }) {
   const [sending, setSending] = useState<ProfilePatch>({});
   const [failed, setFailed] = useState(false);
@@ -358,42 +277,57 @@ function Privacy({
   const change = async (patch: ProfilePatch) => {
     setFailed(false);
     setSending((was) => ({ ...was, ...patch }));
-    const ok = await save(patch);
+    const { ok } = await save(patch);
     setSending((was) => Object.fromEntries(Object.entries(was).filter(([key]) => !(key in patch))));
     if (!ok) setFailed(true);
   };
+  const router = useRouter();
   return (
-    <>
-      <Group title="Leaderboard">
-        <ToggleRow
-          testID="toggle-hide-boards"
-          label="Hide me from the leaderboard"
-          help={'You keep earning XP. Others see "A Commotion member".'}
-          value={shown.hidden_from_boards}
-          onValueChange={(on) => void change({ hidden_from_boards: on })}
-        />
-      </Group>
-      <Group title="Communities">
+    <View style={styles.field}>
+      <Group title="What others see">
+        {LEADERBOARD_SHOWN ? (
+          <ToggleRow
+            testID="toggle-hide-boards"
+            label="Hide me from the leaderboard"
+            help={'You keep earning XP. Others see "A Commotion member".'}
+            value={shown.hidden_from_boards}
+            onValueChange={(on) => void change({ hidden_from_boards: on })}
+            divider
+          />
+        ) : null}
         <ToggleRow
           testID="toggle-show-name"
-          label="Show my name"
-          help="Other members of your communities see your name. Off: you are counted, not named."
+          label="Show my name in communities"
+          help="In member lists and under Going"
           value={shown.show_name}
           onValueChange={(on) => void change({ show_name: on })}
+          divider
+        />
+        <LinkRow
+          icon={Ban}
+          label="People you blocked"
+          onPress={() => router.push('/profile/blocked' as Href)}
+          testID="profile-blocked"
         />
       </Group>
       {failed ? <ErrorLine text={NOT_SAVED} testID="switch-error" /> : null}
-    </>
+    </View>
   );
 }
 
 const SWITCH_ROWS: Record<NoticeSwitch, { label: string; help: string }> = {
-  punches: { label: 'Punches added', help: 'After each check in' },
-  rewards: { label: 'Reward ready', help: 'When a card is complete' },
+  punches: { label: 'Punches added', help: 'After each visit' },
+  rewards: { label: 'Reward ready', help: 'When a card is full' },
   challenges: { label: 'Challenges', help: 'New and completed challenges' },
   events: { label: 'Your events', help: 'Reminders, changes and waitlist places' },
+  hangouts: { label: 'Your hangouts', help: 'Who asks, who is coming, and the chat' },
+  friend_hangouts: { label: "Friends' hangouts", help: 'When a friend starts one' },
   season: { label: 'Season updates', help: 'Your position and season ending' },
 };
+const shownSwitches = () =>
+  NOTICE_SWITCHES.filter(
+    (which) => LEADERBOARD_SHOWN || (which !== 'challenges' && which !== 'season'),
+  );
 
 /** Which notifications come. With the phone's own switch off they are grey, and a line opens it. */
 function Notifications({ loaded, retry }: Retryable<AccountSettings | null>) {
@@ -404,7 +338,7 @@ function Notifications({ loaded, retry }: Retryable<AccountSettings | null>) {
           <ReadState
             status={loaded.status}
             outline={
-              <NoticeSwitchesOutline rows={NOTICE_SWITCHES.map((which) => SWITCH_ROWS[which])} />
+              <NoticeSwitchesOutline rows={shownSwitches().map((which) => SWITCH_ROWS[which])} />
             }
             part
             onRetry={retry}
@@ -435,7 +369,16 @@ function NoticeSwitches({ settings }: { settings: AccountSettings }) {
   return (
     <View style={styles.field}>
       <Group title="Notifications">
-        {NOTICE_SWITCHES.map((which, i) => (
+        {phoneAllows ? null : (
+          <LinkRow
+            icon={BellOff}
+            label="Off for Commotion on this phone. Open phone settings"
+            onPress={() => run(accountData().turnOnNotifications())}
+            divider
+            testID="phone-settings"
+          />
+        )}
+        {shownSwitches().map((which, i, all) => (
           <ToggleRow
             key={which}
             testID={`toggle-${which}`}
@@ -443,30 +386,46 @@ function NoticeSwitches({ settings }: { settings: AccountSettings }) {
             value={switches[which]}
             disabled={!phoneAllows}
             onValueChange={(on) => run(accountData().setSwitch(which, on))}
-            divider={i < NOTICE_SWITCHES.length - 1}
+            divider={i < all.length - 1}
           />
         ))}
       </Group>
-      {phoneAllows ? null : (
-        <>
-          <Label color="textMuted">Notifications are off for Commotion on this phone.</Label>
-          <Button
-            variant="secondary"
-            size="compact"
-            label="Turn on in phone settings"
-            onPress={() => run(accountData().turnOnNotifications())}
-            testID="phone-settings"
-          />
-        </>
-      )}
       {failed ? <ErrorLine text={NOT_SAVED} /> : null}
     </View>
   );
 }
 
-function HelpAndData() {
+function HelpRows() {
   const router = useRouter();
-  const firstVersion = useFirstVersion();
+  // Answered on WhatsApp, and there is no number yet (D132).
+  if (useFirstVersion()) return null;
+  return (
+    <Group title="Help">
+      <LinkRow
+        icon={MessageCircle}
+        label="Answers, and how to reach us"
+        onPress={() => router.push('/profile/help' as Href)}
+        testID="profile-help"
+      />
+    </Group>
+  );
+}
+
+function TermsRow({ divider = false }: { divider?: boolean }) {
+  return (
+    <LinkRow
+      icon={FileText}
+      label="Terms and privacy policy"
+      onPress={() => void openLegal('terms')}
+      divider={divider}
+      testID="profile-terms"
+    />
+  );
+}
+
+/** Another sign-in, the person's data and the end of the account. */
+function YourData() {
+  const router = useRouter();
   const [note, setNote] = useState<string | null>(null);
 
   async function exportData() {
@@ -480,66 +439,42 @@ function HelpAndData() {
     }
   }
   return (
-    <>
-      {firstVersion ? null : (
-        <Group title="Help">
-          <LinkRow
-            icon={MessageCircle}
-            label="Answers, and how to reach us"
-            onPress={() => router.push('/profile/help' as Href)}
-            testID="profile-help"
-          />
-        </Group>
-      )}
-      <View style={styles.field}>
-        <Group
-          title="Your data"
-          note="Deleting signs you out at once and takes away your punch cards, rewards and XP at every café. After 30 days your account is erased for good. You cannot undo it."
-        >
-          {firstVersion ? null : (
-            <>
-              <LinkRow
-                icon={Download}
-                label="Export my data"
-                opens={false}
-                onPress={() => void exportData()}
-                divider
-                testID="profile-export"
-              />
-              <LinkRow
-                icon={FileText}
-                label="Terms and privacy policy"
-                opens={false}
-                onPress={() => void openLegal('terms')}
-                divider
-                testID="profile-terms"
-              />
-            </>
-          )}
-          <LinkRow
-            icon={Trash2}
-            label="Delete my account"
-            danger
-            opens={false}
-            onPress={() => router.push('/profile/delete' as Href)}
-            testID="profile-delete"
-          />
-        </Group>
-        {note ? (
-          <Body small accessibilityLiveRegion="polite" testID="data-note">
-            {note}
-          </Body>
-        ) : null}
-      </View>
-    </>
+    <View style={styles.field}>
+      <Group
+        title="Your data"
+        note={`Deleting takes your account, punch cards${AND_REWARDS} out of sight at once. After 30 days they are erased for good.`}
+      >
+        <AddSignInRow />
+        <LinkRow
+          icon={Download}
+          label="Export my data"
+          onPress={() => void exportData()}
+          divider
+          testID="profile-export"
+        />
+        <TermsRow divider />
+        <LinkRow
+          icon={Trash2}
+          label="Delete my data and account"
+          danger
+          opens={false}
+          onPress={() => router.push('/profile/delete' as Href)}
+          testID="profile-delete"
+        />
+      </Group>
+      {note ? (
+        <Body small accessibilityLiveRegion="polite" testID="data-note">
+          {note}
+        </Body>
+      ) : null}
+    </View>
   );
 }
 
-/** Sign out, with a check first (7.11). The first version signs out at once, as it did. */
+/** Sign out, with a check first (7.11). */
 function SignOut() {
   const router = useRouter();
   const { signOut } = useAuth();
-  const firstVersion = useFirstVersion();
   // `ask` opens the check, for the board preview of 7.11.
   const { ask } = useLocalSearchParams<{ ask?: string }>();
   const [asking, setAsking] = useState(ask === 'signOut');
@@ -550,16 +485,15 @@ function SignOut() {
     await signOut();
     forgetPageChanges();
     setAsking(false);
-    router.dismissTo('/' as Href);
+    router.dismissTo('/explore' as Href);
   }
   return (
     <>
       <Button
         testID="sign-out"
         variant="secondary"
-        size="compact"
         label={signingOut ? 'Signing out' : 'Sign out'}
-        onPress={firstVersion ? () => void onSignOut() : () => setAsking(true)}
+        onPress={() => setAsking(true)}
         disabled={signingOut}
       />
       <AskSheet
@@ -569,8 +503,7 @@ function SignOut() {
         testID="sign-out-sheet"
       >
         <Body small>
-          Your punches, rewards and XP are kept in your account. You cannot check in until you sign
-          in again.
+          {`Your punches${AND_REWARDS} are kept with your account. You cannot show your card until you sign in again.`}
         </Body>
         <View style={styles.answers}>
           <Button
@@ -581,6 +514,7 @@ function SignOut() {
           />
           <Button
             variant="secondary"
+            size="compact"
             label="Stay signed in"
             onPress={() => setAsking(false)}
             disabled={signingOut}
@@ -592,46 +526,37 @@ function SignOut() {
   );
 }
 
-/** Google and Apple: which are connected, and the way to add the other one. */
-function SignIns() {
+/**
+ * The way to add Google or Apple, while one is missing. Which are connected shows behind it, with no
+ * address. Nothing for the hidden test login, which has neither.
+ */
+function AddSignInRow() {
   const router = useRouter();
   const { loaded, retry } = useSignIns();
-  if (loaded.status === 'loading') return <SignInsPartOutline />;
+  if (loaded.status === 'loading') return null;
   if (loaded.status === 'error') {
     return (
-      <Group title="Sign-in">
-        <View style={styles.unready}>
-          <ReadState status="error" outline={null} part onRetry={retry} />
-        </View>
-      </Group>
+      <View style={styles.unready}>
+        <ReadState status="error" outline={null} part onRetry={retry} />
+      </View>
     );
   }
-  // Nothing to show for the hidden test login, which has neither.
-  if (!loaded.data || loaded.data.testLogin) return null;
-  const { methods } = loaded.data;
-  const more = missingProviders(methods).length > 0;
+  const signIns = loaded.data;
+  if (!signIns || signIns.testLogin || missingProviders(signIns.methods).length === 0) return null;
   return (
-    <Group
-      title="Sign-in"
-      note={more ? 'With a second one you can still get in if you lose the first.' : undefined}
-      testID="profile-sign-ins"
-    >
-      <SignInRows methods={methods} divider={more} />
-      {more ? (
-        <LinkRow
-          icon={Plus}
-          label="Add another sign-in"
-          onPress={() => router.push('/profile/sign-ins' as Href)}
-          testID="profile-add-sign-in"
-        />
-      ) : null}
-    </Group>
+    <LinkRow
+      icon={Key}
+      label="Add another sign-in"
+      onPress={() => router.push('/profile/sign-ins' as Href)}
+      divider
+      testID="profile-add-sign-in"
+    />
   );
 }
 
 /**
  * Owners only (7.4): Manage café, one row for each live café they own. A café that is not open yet
- * has only its counter phone to set up. Asked when Profile opens, so Home asks nothing for them.
+ * has only its counter phone to set up. Asked when Settings opens, so Home asks nothing for them.
  */
 function YourCafeCard() {
   const router = useRouter();
@@ -674,7 +599,7 @@ function CafesAndCommunities() {
   return (
     <Group title="For cafés and communities">
       <LinkRow
-        icon={KeyRound}
+        icon={RectangleEllipsis}
         label="Type a code from the Commotion team"
         onPress={() => router.push('/l' as Href)}
         divider
@@ -690,21 +615,7 @@ function CafesAndCommunities() {
   );
 }
 
-const PHOTO = 72;
-
 export const styles = StyleSheet.create({
-  pageRow: {
-    minHeight: 64,
-    paddingVertical: 10,
-    paddingHorizontal: space[4],
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    borderRadius: radii.card,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
   section: {
     gap: space[6],
   },
@@ -719,7 +630,7 @@ export const styles = StyleSheet.create({
     minWidth: 0,
   },
   box: {
-    minHeight: 52,
+    minHeight: 56,
     paddingVertical: space[2],
     paddingHorizontal: 14,
     flexDirection: 'row',
@@ -731,34 +642,6 @@ export const styles = StyleSheet.create({
   },
   input: {
     backgroundColor: colors.surfaceInner,
-  },
-  person: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[4],
-  },
-  photo: {
-    width: PHOTO,
-    height: PHOTO,
-    borderRadius: circle(PHOTO),
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    backgroundColor: colors.surfaceInner,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  picture: {
-    width: PHOTO,
-    height: PHOTO,
-  },
-  link: {
-    alignSelf: 'flex-start',
-    minHeight: tapTarget.regular,
-    justifyContent: 'center',
-  },
-  underline: {
-    textDecorationLine: 'underline',
   },
   areaRow: {
     minHeight: tapTarget.regular,

@@ -12,7 +12,9 @@ import {
   SignInsOutline,
 } from './account';
 import { CafePageOutline, CafeSheetOutline, ReviewsOutline } from './cafe';
-import { CommunitiesOutline, CommunityOutline, EventOutline } from './communities';
+import { ChatOutline, ChatsOutline } from './chats';
+import { CommunitiesOutline, CommunityOutline } from './communities';
+import { EventOutline } from './event';
 import {
   CommunityRequestOutline,
   CommunitySettingsOutline,
@@ -21,6 +23,15 @@ import {
 } from './communityForms';
 import { StaffListOutline } from './counter';
 import { MapCardOutline, RankedListOutline, SearchOutline } from './explore';
+import { AddFriendOutline, FriendCodeOutline, FriendsOutline, ShareOutline } from './friends';
+import {
+  HangoutFormOutline,
+  HangoutOutline,
+  HangoutReportOutline,
+  HangoutsOutline,
+  RequestsOutline,
+} from './hangouts';
+import { HangoutNowOutline, HangoutOnOutline } from './hangoutNow';
 import { HomeOutline } from './home';
 import {
   AnnounceOutline,
@@ -29,8 +40,9 @@ import {
   EditPageOutline,
   ManageEventOutline,
   OrganiserEventsOutline,
-  ProposeEventOutline,
+  PostEventOutline,
 } from './organiser';
+import { PaymentsOutline, PayOutline, PriceOutline } from './payments';
 import {
   CafeLookOutline,
   EventRequestOutline,
@@ -59,15 +71,16 @@ import {
   SeasonResultOutline,
 } from './season';
 import { RoleLinkOutline } from './signIn';
+import { VerifyOutline } from './verify';
 import { CardOutline, RewardOutline, WalletOutline } from './wallet';
 
 const back = () => {};
 
 export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
-  '(tabs)/index': { Home: () => <HomeOutline /> },
+  '(tabs)/home': { Home: () => <HomeOutline /> },
   '(tabs)/explore/index': {
     'the map': () => <MapCardOutline />,
-    'the café': () => <CafeSheetOutline height={320} />,
+    'the café': () => <CafeSheetOutline most={320} />,
   },
   '(tabs)/explore/list': {
     'the cafés': () => <RankedListOutline />,
@@ -80,6 +93,7 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   '(tabs)/wallet/[cafe]/reward': { 'your reward': () => <RewardOutline onBack={back} /> },
   '(tabs)/communities/index': { communities: () => <CommunitiesOutline /> },
   '(tabs)/communities/[id]/index': { 'the community': () => <CommunityOutline /> },
+  '(tabs)/hangouts': { hangouts: () => <HangoutsOutline /> },
   '(tabs)/leaderboard/index': {
     'the leaderboard': () => <PeopleOutline />,
     'the community board': () => <CommunityBoardOutline />,
@@ -88,25 +102,28 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   '(tabs)/leaderboard/challenge/[id]': { 'the challenge': () => <ChallengeOutline /> },
   '(tabs)/leaderboard/seasons': { 'your past seasons': () => <PastSeasonsOutline /> },
   'leaderboard/result/[id]': { 'your season': () => <SeasonResultOutline /> },
-  'check-in': { 'your code': () => <PassOutline own={false} onClose={back} /> },
+  'check-in': { 'your code': () => <PassOutline onClose={back} /> },
   redeem: { 'your reward': () => <RedeemOutline onClose={back} /> },
   'communities/event/[id]': { 'the event': () => <EventOutline /> },
+  'communities/pay/[id]': { 'your payment': () => <PayOutline /> },
   'communities/[id]/settings': {
-    'your settings': () => <CommunitySettingsOutline whole pushes />,
+    'your settings': () => <CommunitySettingsOutline pushes />,
   },
   'communities/report': { 'the report': () => <ReportCommunityOutline /> },
   'communities/request': { 'your request': () => <CommunityRequestOutline /> },
   'communities/submit': { 'your community': () => <SubmitCommunityOutline /> },
   'organiser/[communityId]/index': { 'your events': () => <OrganiserEventsOutline /> },
-  'organiser/[communityId]/edit': { 'your page': () => <EditPageOutline uploads /> },
+  'organiser/[communityId]/edit': { 'your page': () => <EditPageOutline /> },
   'organiser/[communityId]/announce': { 'your announcement': () => <AnnounceOutline /> },
-  'organiser/[communityId]/propose': { 'your new event': () => <ProposeEventOutline /> },
+  'organiser/[communityId]/post': { 'your new event': () => <PostEventOutline /> },
   'organiser/[communityId]/event/[eventId]/index': {
-    'your event': () => <ManageEventOutline whole />,
+    'your event': () => <ManageEventOutline />,
   },
   'organiser/[communityId]/event/[eventId]/change': {
     'the event details': () => <ChangeEventOutline />,
   },
+  'organiser/[communityId]/event/[eventId]/price': { 'the price': () => <PriceOutline /> },
+  'organiser/[communityId]/event/[eventId]/payments': { payments: () => <PaymentsOutline /> },
   'organiser/[communityId]/event/[eventId]/requests': {
     'who wants to join': () => <ApproveOutline />,
   },
@@ -119,7 +136,7 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   'owner/[cafeId]/reviews/[reviewId]/report': {
     'the review to report': () => <OwnerReportOutline />,
   },
-  profile: { 'your profile': () => <ProfileOutline /> },
+  profile: { 'your settings': () => <ProfileOutline /> },
   'profile/blocked': { 'who you blocked': () => <BlockedOutline /> },
   'profile/delete/index': { 'what you have': () => <DeleteAccountOutline /> },
   'profile/delete/confirm': { 'which sign-in to use': () => <DeleteConfirmOutline /> },
@@ -131,6 +148,22 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   notifications: { 'your notifications': () => <NotificationsOutline /> },
   'person/[id]/index': { 'the page': () => <PersonOutline /> },
   'person/[id]/report': { 'the report': () => <ReportPersonOutline /> },
+  'hangouts/now': { 'your hangout': () => <HangoutNowOutline /> },
+  'hangouts/start': { 'your new hangout': () => <HangoutFormOutline /> },
+  'hangouts/[id]/index': {
+    'the hangout': () => <HangoutOutline />,
+    'the hangout that is on': () => <HangoutOnOutline />,
+  },
+  'hangouts/[id]/requests': { 'who asked to join': () => <RequestsOutline /> },
+  'hangouts/[id]/change': { 'your hangout': () => <HangoutFormOutline change /> },
+  'hangouts/[id]/report': { 'what you can report': () => <HangoutReportOutline /> },
+  verify: { 'your check': () => <VerifyOutline /> },
+  'friends/index': { 'your friends': () => <FriendsOutline /> },
+  'friends/code': { 'your friend code': () => <FriendCodeOutline /> },
+  'chats/index': { 'your messages': () => <ChatsOutline /> },
+  'chats/[id]': { 'the chat': () => <ChatOutline /> },
+  'f/[code]': { 'your friend': () => <AddFriendOutline /> },
+  'share-punches/[visit]': { 'your order': () => <ShareOutline /> },
   'write-review/[id]': { 'your review': () => <WriteReviewOutline onClose={back} /> },
   'report-review/[id]': { 'the review to report': () => <ReportReviewOutline onClose={back} /> },
   'l/[code]': { 'your link': () => <RoleLinkOutline /> },
@@ -142,13 +175,17 @@ const SENT = 'It says that something was sent, and knows that already.';
 const SIGN_IN = 'A step of signing in: it reads for a moment and goes on by itself.';
 
 export const NO_OUTLINE: Record<string, string> = {
+  '(tabs)/index': 'It is no screen: it leads to Explore.',
   'ask-location': NOTHING_READ,
   'ask-notifications': NOTHING_READ,
   '+native-intent': 'It shows nothing: it sorts the links that open the app.',
   '+not-found': 'It goes on to Home at once.',
   'counter-setup': NOTHING_READ,
+  'friends/scan':
+    'It opens on the camera. While a code is on its way it shows AddingFriend, as f/[code] does.',
   'i/[code]': 'A link that goes on to its invite.',
   'l/index': NOTHING_READ,
+  'chats/report/[message]': 'It shows the message the chat has already.',
   'communities/submitted': SENT,
   'organiser/[communityId]/posted': SENT,
   'profile/delete/code': 'The code was sent before it opens: it shows whole at once.',

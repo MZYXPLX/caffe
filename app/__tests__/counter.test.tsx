@@ -20,6 +20,7 @@ import {
   counterCopy,
   getCounterConfig,
   saveCounterConfig,
+  turnOffCopy,
   type CounterConfig,
 } from '../src/lib/counter';
 import { getAppEnv } from '../src/lib/appEnv';
@@ -275,7 +276,7 @@ describe('counter mode routing', () => {
     // Nobody signs in on the counter phone.
     ['/sign-in', 'on', '/counter'],
     ['/l/K7P48QMX2RTN', 'on', '/counter'],
-    ['/counter', 'off', '/'],
+    ['/counter', 'off', '/explore'],
     ['/counter-setup', 'off', null],
     ['/', 'off', null],
     ['/profile', 'off', null],
@@ -303,7 +304,7 @@ describe('counter mode routing', () => {
   it('leaves the counter screen when the phone is not a counter', async () => {
     mockPathname = '/counter';
     await renderWithCounter(<CounterGate />);
-    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/'));
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/explore'));
   });
 
   it('stays out of the way on a normal phone', async () => {
@@ -518,15 +519,157 @@ describe('counter screen', () => {
     expect(await getCounterConfig()).toBeNull();
   });
 
-  it('says how to turn counter mode off, and signs nobody in for it', async () => {
-    await renderWithCounter(<CounterScreen />, { rpcs: counterRpcs() });
-    await fireEvent.press(await screen.findByTestId('counter-turn-off'));
-    expect(
-      screen.getByText(/^Only an owner of Larkspur Coffee can turn it off, on their own phone/),
-    ).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('counter-keep'));
-    expect(await screen.findByText('Bilal')).toBeOnTheScreen();
-    expect(mockRouter.push).not.toHaveBeenCalled();
+  describe('turning counter mode off', () => {
+    /** The turn-off page, with these answers to the PINs typed there, in order. */
+    async function turnOffPage(answers: RpcAnswer[] = [], staff = STAFF.staff) {
+      const queue = [...answers];
+      const fake = await renderWithCounter(<CounterScreen />, {
+        rpcs: {
+          counter_staff: () => ({ data: { ...STAFF, staff } }),
+          counter_turn_off: () => queue.shift() ?? { data: [], error: null },
+        },
+      });
+      await fireEvent.press(await screen.findByTestId('counter-turn-off'));
+      return fake;
+    }
+    const isStillTheCounter = async () => {
+      expect(screen.getByTestId('mode')).toHaveTextContent('on');
+      expect(await getCounterConfig()).toEqual(CONFIG);
+    };
+
+    it("asks the café's one owner for their PIN, then clears the phone and opens the map", async () => {
+      const fake = await turnOffPage([
+        { data: [{ status: 'wrong_pin', attempts_left: 4 }] },
+        { data: [{ status: 'ok' }] },
+      ]);
+      expect(screen.getByText('Turn off counter mode')).toBeOnTheScreen();
+      expect(screen.getByText('PIN for Hina')).toBeOnTheScreen();
+      expect(screen.getByText(turnOffCopy.ownersOnly)).toBeOnTheScreen();
+      expect(screen.getByText(turnOffCopy.otherWay)).toBeOnTheScreen();
+      await enterPin('1111');
+      expect(await screen.findByText(turnOffCopy.wrongPin(4))).toBeOnTheScreen();
+      await isStillTheCounter();
+
+      await enterPin('4242');
+      await waitFor(() => expect(screen.getByTestId('mode')).toHaveTextContent('off'));
+      expect(fake.rpc).toHaveBeenLastCalledWith('counter_turn_off', {
+        p_counter_secret: CONFIG.secret,
+        p_staff_id: HINA,
+        p_pin: '4242',
+      });
+      expect(await getCounterConfig()).toBeNull();
+      expect(fake.rpc).not.toHaveBeenCalledWith('counter_unlock', expect.anything());
+    });
+
+    it('opens the map, as for anybody who is signed out', async () => {
+      await renderWithCounter(
+        <>
+          <CounterScreen />
+          <CounterGate />
+        </>,
+        { rpcs: { ...counterRpcs(), counter_turn_off: () => ({ data: [{ status: 'ok' }] }) } },
+      );
+      await fireEvent.press(await screen.findByTestId('counter-turn-off'));
+      await enterPin('4242');
+      await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/explore'));
+    });
+
+    it('asks which owner when there are several, and never lists a barista', async () => {
+      const omar = {
+        id: 'f0000000-0000-4000-8000-000000000003',
+        display_name: 'Omar',
+        role: 'owner',
+      };
+      const fake = await turnOffPage([{ data: [{ status: 'ok' }] }], [...STAFF.staff, omar]);
+      expect(screen.getByTestId('counter-turn-off-owners')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Hina, owner')).toBeOnTheScreen();
+      expect(screen.queryByText('Bilal')).toBeNull();
+      await fireEvent.press(screen.getByText('Omar'));
+      expect(screen.getByText('PIN for Omar')).toBeOnTheScreen();
+      // Back to the owners, then to everybody's names.
+      await fireEvent.press(screen.getByTestId('counter-back'));
+      await fireEvent.press(screen.getByTestId('counter-keep'));
+      expect(await screen.findByText('Bilal')).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByTestId('counter-turn-off'));
+      await fireEvent.press(screen.getByText('Omar'));
+      await enterPin('4242');
+      await waitFor(() => expect(screen.getByTestId('mode')).toHaveTextContent('off'));
+      expect(fake.rpc).toHaveBeenLastCalledWith(
+        'counter_turn_off',
+        expect.objectContaining({ p_staff_id: omar.id }),
+      );
+    });
+
+    it.each<[string, RpcAnswer, string]>([
+      ['no connection', { error: { code: '', message: 'fetch failed' } }, turnOffCopy.network],
+      ['an answer it cannot read', { data: [] }, turnOffCopy.other],
+      ['no PIN set for the owner', { data: [{ status: 'no_pin' }] }, turnOffCopy.noPin('Hina')],
+    ])('changes nothing on the phone for %s, and says so', async (_, answer, words) => {
+      await turnOffPage([answer]);
+      await enterPin('4242');
+      expect(await screen.findByText(words)).toBeOnTheScreen();
+      await isStillTheCounter();
+    });
+
+    it('shows the same block as the start of a shift', async () => {
+      const lockedUntil = new Date(Date.now() + 5 * 60_000).toISOString();
+      await turnOffPage([
+        { data: [{ status: 'locked', locked_until: lockedUntil, attempts_left: 0 }] },
+      ]);
+      await enterPin('0000');
+      expect(await screen.findByTestId('counter-pin-blocked')).toBeOnTheScreen();
+      await fireEvent.press(screen.getByTestId('counter-back-to-names'));
+      await fireEvent.press(screen.getByTestId(`counter-name-${HINA}`));
+      expect(screen.getByTestId('counter-pin-blocked')).toBeOnTheScreen();
+      await isStillTheCounter();
+    });
+
+    it.each<[string, RpcAnswer, string]>([
+      [
+        'an owner who has left',
+        { error: { code: 'CF002', message: 'not on staff' } },
+        counterCopy.notStaff,
+      ],
+      ['somebody who is a barista now', { data: [{ status: 'not_owner' }] }, turnOffCopy.notOwner],
+    ])('goes back to the names, read again, for %s', async (_, answer, words) => {
+      const fake = await turnOffPage([answer]);
+      await enterPin('4242');
+      expect(await screen.findByText(words)).toBeOnTheScreen();
+      expect(await screen.findByTestId('counter-names')).toBeOnTheScreen();
+      expect(fake.rpc.mock.calls.filter(([name]) => name === 'counter_staff')).toHaveLength(2);
+      await isStillTheCounter();
+    });
+
+    it('says it is no longer the counter when it was turned off from elsewhere', async () => {
+      await turnOffPage([{ error: { code: 'CF001', message: 'not a counter' } }]);
+      await enterPin('4242');
+      expect(await screen.findByText('This phone is no longer the counter')).toBeOnTheScreen();
+    });
+
+    it('sends a café with no owner to the Commotion team', async () => {
+      await turnOffPage([], [STAFF.staff[0]!]);
+      expect(screen.getByText(turnOffCopy.noOwner('Larkspur Coffee'))).toBeOnTheScreen();
+      expect(screen.queryByTestId('pin-pad')).toBeNull();
+      await fireEvent.press(screen.getByTestId('counter-keep'));
+      expect(await screen.findByText('Bilal')).toBeOnTheScreen();
+    });
+
+    it('tries the staff list again when it could not be read', async () => {
+      let online = false;
+      await renderWithCounter(<CounterScreen />, {
+        rpcs: {
+          counter_staff: () =>
+            online ? { data: STAFF } : { error: { code: '', message: 'fetch failed' } },
+        },
+      });
+      await screen.findByText(/^Could not load the staff list/);
+      await fireEvent.press(screen.getByTestId('counter-turn-off'));
+      expect(screen.getByText(/^Could not load the staff list/)).toBeOnTheScreen();
+      online = true;
+      await fireEvent.press(screen.getByText('Try again'));
+      expect(await screen.findByText('PIN for Hina')).toBeOnTheScreen();
+    });
   });
 
   it('signs out somebody an older version left signed in on the counter phone', async () => {
@@ -579,6 +722,10 @@ describe('setting up the counter', () => {
     });
     expect(await screen.findByTestId('counter-setup-signed-in')).toBeOnTheScreen();
     await type('K7P4-8QMX');
+    expect(await screen.findByTestId('counter-setup-warning')).toBeOnTheScreen();
+    expect(fake.rpc).not.toHaveBeenCalledWith('use_counter_code', expect.anything());
+    expect(fake.auth.signOut).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('counter-setup-yes'));
     await waitFor(() => expect(fake.auth.signOut).toHaveBeenCalledWith({ scope: 'local' }));
     await waitFor(() => expect(screen.getByTestId('mode')).toHaveTextContent('on'));
   });
@@ -593,7 +740,9 @@ describe('setting up the counter', () => {
       ...options,
       session: fakeSession(),
     });
+    await screen.findByTestId('counter-setup-signed-in');
     await type('K7P4-8QMX');
+    await fireEvent.press(screen.getByTestId('counter-setup-yes'));
     expect(await screen.findByText(words)).toBeOnTheScreen();
     expect(screen.getByTestId('mode')).toHaveTextContent('off');
     expect(fake.auth.signOut).not.toHaveBeenCalled();

@@ -10,9 +10,12 @@ What the server answers, for whoever builds a screen or another server job on it
 | [`pushes.md`](pushes.md) | How any job tells a person something, and what a locked screen may say |
 | [`verification.md`](verification.md) | Verifying people: the app's part, the reviewers' page, and the files that have to go |
 | [`friends.md`](friends.md) | Friends by a code, and sharing an order's punches with them |
-| [`one-time-cards.md`](one-time-cards.md) | Printed cards for bills paid at the table: the counter, the customer and the team |
+| [`check-in.md`](check-in.md) | "Check in", friends at a café, and what a check-in means for reviews and a café's visits |
+| [`home.md`](home.md) | What Home asks: the next event, and whether it is somebody's first day |
 | [`chat.md`](chat.md) | Chats between two friends and in a hangout: messages, photos, reactions, reports, and what is kept for how long |
 | [`hangouts.md`](hangouts.md) | Hangouts: starting, asking and answering, who gets the place, leaving, reports, and the group chat |
+| [`communities.md`](communities.md) | Following a community and its alerts, its photos and mark, invite links, where it meets, its past events |
+| [`posting-events.md`](posting-events.md) | Posting an event at any café, moving it, who is asked and who is told |
 | [`events-access.md`](events-access.md) | Who sees an event and who may come: verified people only, women-only events, walk-ins, and a place that stays hidden until then |
 
 Two functions belong to several contracts. `public.my_data()` returns the part of each, in its newest migration. `public.check_request()` runs before every request, and there can be only one.
@@ -59,8 +62,8 @@ A `CF` code has one meaning. A new job takes numbers that are not in this table 
 | `CF064` | `not_allowed` | An earlier request broke the rules | Asking for a community |
 | `CF070` | `terms` | The terms for meeting people come first | `people.md`, `hangouts.md` |
 | `CF071` | `suspended` | Suspended from hangouts, photos and messages; also from verification | `people.md`, `verification.md` |
-| `CF072` | `six_photos`, `three_prompts` | The page is full | `people.md` |
-| `CF073` | `words` | A word that is not allowed | `people.md` |
+| `CF072` | `six_photos`, `three_prompts`, `pile_full` | The page is full | `people.md` |
+| `CF073` | `words` | A word that is not allowed, in any text that strangers read | `people.md` |
 | `CF074` | `contact` | No phone numbers and no links | `people.md` |
 | `CF075` | `no_file` | No photo was uploaded at this path | `people.md` |
 | `CF100` | `banned` | The caller is banned. Any request can give it: sign them out | `erase-and-ban.md` |
@@ -71,9 +74,9 @@ A `CF` code has one meaning. A new job takes numbers that are not in this table 
 | `CF111` | `too_late` | Punches can be shared for 24 hours | `friends.md` |
 | `CF112` | `not_enough` | Fewer punches are left to share | `friends.md` |
 | `CF113` | `not_friends` | One of them is not a friend | `friends.md` |
-| `CF114` | `cannot_receive` | One of them cannot get punches from this café | `friends.md` |
+| `CF114` | `cannot_receive` | Not answered since `20270128150000_share_names.sql`: it is `CF113` now | `friends.md` |
 | `CF121` | `closed` | Nobody can write in this chat any more | `chat.md` |
-| `CF122` | `minute`, `day`, `photos` | Too many messages, reactions or photos at once, or too many hangouts, requests or changes in a day; `hint` has the time from which it works again | `chat.md`, `hangouts.md` |
+| `CF122` | `minute`, `day`, `photos` | Too many messages, reactions or photos at once, or too much in a day: hangouts and what is asked for them, requests for a community, requests to cafés, postings of a community, reports, blocks, hides, proofs of payment, follows and pictures of a community; `hint` has the time from which it works again | `chat.md`, `hangouts.md`, `people.md`, `communities.md`, `posting-events.md` |
 | `CF123` | `deleted` | The message was deleted, so it takes no reply and no reaction | `chat.md` |
 | `CF160` | `waiting` | A verification is waiting for its answer | `verification.md` |
 | `CF161` | `limit` | Too many tries to be verified | `verification.md` |
@@ -89,14 +92,21 @@ A `CF` code has one meaning. A new job takes numbers that are not in this table 
 | `CF184` | `women` | Only a verified woman can make a hangout women-only | `hangouts.md` |
 | `CF185` | `going`, `who` | Fewer people than are going already, or who can ask is fixed | `hangouts.md` |
 | `CF186` | `place_in_title` | The title says where the hangout is | `hangouts.md` |
+| `CF187` | `hangout_on` | Their hangout is on now; `hint` is its id | `hangouts.md`, `check-in.md` |
+| `CF188` | `not_here` | They are not checked in there any more, so no hangout starts | `hangouts.md` |
+| `CF210` | `changed` | Another organiser changed the photos meanwhile | `communities.md` |
+| `CF211` | `organiser` | Whoever runs a community cannot leave it | `communities.md` |
+| `CF212` | `not_in` | No alerts without joining or following | `communities.md` |
+| `CF213` | `removed` | The team took this picture off the page | `communities.md` |
+| `CF220` | `day_limit`, `too_often` | Five other cafés, or twenty check-ins, today already | `check-in.md` |
 
 These codes are Postgres's own, so many functions share them:
 
 | Code | Meaning | Words |
 |---|---|---|
-| `22023` | A value the app or admin should not have sent. The word names the value. | `about`, `accept`, `adult`, `answer`, `audience`, `below_going`, `cafe`, `cafe_closed`, `capacity`, `client_id`, `closes_at`, `count`, `description`, `drinks`, `ends_before_start`, `event`, `in_the_past`, `kind`, `length`, `name`, `no_title`, `not_partner`, `note`, `often`, `path`, `people`, `photo`, `place`, `point`, `prompt`, `reaction`, `reason`, `repeat`, `reply`, `reports`, `request`, `role`, `scope`, `seconds`, `shares`, `starts_at`, `state`, `step`, `text`, `title`, `version`, `visibility`, `whatsapp`, `woman`, `yourself` |
+| `22023` | A value the app or admin should not have sent. The word names the value. | `about`, `accept`, `adult`, `answer`, `audience`, `below_going`, `cafe`, `cafe_closed`, `capacity`, `client_id`, `closes_at`, `count`, `description`, `drinks`, `ends_before_start`, `event`, `hours`, `in_the_past`, `kind`, `length`, `name`, `no_title`, `not_partner`, `note`, `often`, `path`, `people`, `photo`, `photos`, `picture`, `place`, `point`, `prompt`, `reaction`, `reason`, `repeat`, `reply`, `reports`, `request`, `role`, `scope`, `seconds`, `shares`, `starts_at`, `state`, `step`, `text`, `title`, `version`, `visibility`, `whatsapp`, `woman`, `yourself` |
 | `42501` | Not signed in, or not allowed. | none, `signed_out`, `not_organiser`, `not_owner` |
-| `55000` | Something changed in the meantime, or it cannot be done as things stand. Load again. | `already_banned`, `not_banned`, `on_team`, `last_on_team`, `already_suspended`, `not_suspended`, `already_withdrawn`, `closed`, `answered`, `no_video`, `flag_answered`, `not_waiting`, `changed`, `removed`, `undone`, `no_change`, `cancelled`, `over` |
+| `55000` | Something changed in the meantime, or it cannot be done as things stand. Load again. | `already_banned`, `not_banned`, `on_team`, `last_on_team`, `already_suspended`, `not_suspended`, `already_withdrawn`, `closed`, `answered`, `no_video`, `flag_answered`, `not_waiting`, `changed`, `removed`, `undone`, `no_change`, `cancelled`, `over`, `no_card` |
 | `P0002` | It does not exist, or not for the caller. Never says which. | none, `not_found`, `no_account` |
 | `23505` | It is there already. | `already_runs`, `name_taken` |
 | `23514` | A limit. | `last_one`, `three_already` |

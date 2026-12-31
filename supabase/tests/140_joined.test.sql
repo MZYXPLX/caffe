@@ -45,7 +45,8 @@ select is((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p
               and p.proname !~ '^(staff|counter)_' and has_function_privilege('anon', p.oid, 'execute')),
   -- community_events and event_page are the events job's (docs/contracts/events-access.md): signed out, an
   -- event open to all shows its title, community, day and neighbourhood, and never its café.
-  'app_start cafe_page check_request community_events event_page explore_cafes is_admin is_owner_at is_staff_at is_test_database ranked_cafes search_cafes sign_in_options use_counter_code',
+  -- community_by_invite: an invite link says which community it is before anybody signs in.
+  'app_start cafe_page check_request community_by_invite community_events event_page explore_cafes explore_map is_admin is_owner_at is_staff_at is_test_database ranked_cafes search_cafes sign_in_options use_counter_code',
   'what somebody signed out can call, besides what asks for a shift: add to this list on purpose only');
 select is((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p
             where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')
@@ -54,7 +55,7 @@ select is((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p
 select ok(not has_table_privilege(r::name, 'private.' || t, 'select, insert, update, delete'), r || ' cannot touch private.' || t)
   from unnest(array['anon', 'authenticated']) r, unnest(array['account_bans', 'banned_identities', 'app_terms_acceptances',
     'role_links', 'counter_codes', 'push_outbox', 'verification_reviewers', 'verification_tries', 'friends', 'friend_codes',
-    'punch_shares', 'one_time_cards', 'card_batches', 'removed_roles', 'archived_accounts', 'files_to_erase']) t;
+    'punch_shares', 'removed_roles', 'archived_accounts', 'files_to_erase']) t;
 
 -- What more than one job wrote to -------------------------------------------------------------------------
 create function pg_temp.words(p_table text, p_name text) returns text[] language sql as $$
@@ -62,8 +63,13 @@ create function pg_temp.words(p_table text, p_name text) returns text[] language
    where c.conrelid = p_table::regclass and c.conname = p_name
 $$;
 select ok(pg_temp.words('public.flags', 'flags_kind_check') @> array['large_order', 'review_burst', 'same_customer', 'late_scans',
-    'organiser_staff', 'share_kept', 'share_ring', 'share_receiver', 'card_customer'], 'every kind of flag is allowed');
-select ok(pg_temp.words('public.visits', 'visits_method_check') @> array['pass', 'phone', 'card'], 'every way a visit is recorded');
+    'organiser_staff', 'share_kept', 'share_ring', 'share_receiver'], 'every kind of flag is allowed');
+select ok(pg_temp.words('public.visits', 'visits_method_check') @> array['pass', 'phone'], 'every way a visit is recorded');
+-- One-time cards are gone (20270117100000), and nothing of them is left to call or to fill.
+select ok(not pg_temp.words('public.flags', 'flags_kind_check') @> array['card_customer']
+  and not pg_temp.words('public.visits', 'visits_method_check') @> array['card'], 'no flag and no visit by a one-time card');
+select is((select count(*) from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+             and p.prosrc ~ 'one_time_card|card_batch|card_tries|card_customer'), 0::bigint, 'no function reads one');
 select ok(pg_temp.words('public.punch_ledger', 'punch_ledger_reason_check') @> array['visit', 'event_perk', 'card_full', 'undo',
     'share_out', 'share_in', 'card_open'], 'every reason in the ledger');
 select ok(pg_temp.words('private.people_reports', 'people_reports_status_check') @> array['open', 'dismissed', 'photo_removed',
@@ -77,8 +83,8 @@ delete from public.admins;
 insert into public.admins (user_id) values (pg_temp.uid(8)), (pg_temp.uid(9));
 insert into private.verification_reviewers (user_id, scope) values (pg_temp.uid(7), 'women');
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(101), 'Joined Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status) values
-  (pg_temp.uid(201), pg_temp.uid(101), 'Joined Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Joined Area', 'Joinville', 'live');
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status) values
+  (true, pg_temp.uid(201), pg_temp.uid(101), 'Joined Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Joined Area', 'Joinville', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role) values (pg_temp.uid(301), pg_temp.uid(201), 'Barista', 'barista');
 insert into private.friends (person_a, person_b) values (pg_temp.uid(1), pg_temp.uid(2));
 
@@ -125,8 +131,8 @@ insert into private.hangout_people (hangout_id, user_id) values (pg_temp.uid(701
 create temp table exported as select pg_temp.act(n, 'select public.my_data()')::jsonb as d, n from generate_series(1, 2) n;
 delete from public.event_rsvps where event_id in (pg_temp.uid(601), pg_temp.uid(602));
 delete from private.hangouts where id = pg_temp.uid(701);
-select is((select string_agg(concat_ws(' ', n, d #>> '{hangouts,started,0,title}', d #>> '{hangouts,asked,0,area}'), ', ' order by n) from exported),
-  '1 Example walk, 2 Test area', 'export: the hangouts they started, and only the area of the ones they asked for');
+select is((select string_agg(concat_ws(' ', n, d #>> '{hangouts,started,0,title}', d #>> '{hangouts,asked,0,area}', d #>> '{hangouts,asked,0,city}'), ', ' order by n) from exported),
+  '1 Example walk, 2 Test city', 'export: the hangouts they started, and of the ones they asked for only what a stranger reads: no neighbourhood where it would say which café');
 select ok(d::text not like '%Example walk%', 'and not the title of somebody else''s') from exported where n = 2;
 select is(d -> 'sign_ins', jsonb_build_array(jsonb_build_object('kind', 'google', 'since', now())), 'export: which sign-ins') from exported where n = 1;
 select ok(d -> 'terms' @> '[{"adult": true}]' and jsonb_array_length(d -> 'terms') = 1 and d -> 'review_terms' = '[]', 'export: the terms accepted') from exported where n = 1;
@@ -135,9 +141,9 @@ select is((d #>> '{friends,0,name}') || ' ' || (d #>> '{shared_punches,0,way}') 
 select is((d #>> '{verification,0,woman}') || ' ' || (d #>> '{shared_punches,0,way}'), 'true received', 'export: 2 has their own') from exported where n = 2;
 select ok(d ? 'page' and d ? 'visits' and d ? 'community_requests' and d ? 'suspensions', 'export: and all that was in it before') from exported where n = 1;
 select is(jsonb_typeof(d #> '{chat,chats}') || ' ' || jsonb_typeof(d #> '{chat,reactions}') || ' ' || (d -> 'chat' ? 'show_read'), 'array array true', 'export: their chats, messages and reactions') from exported where n = 1;
-select is((select string_agg(d #>> '{events,0,title}', ' | ' order by n) from exported), 'Joined Circle | Books at Joined Café',
+select is((select string_agg(d #>> '{events,0,title}', ' | ' order by n) from exported), 'An event by Joined Circle | Books at Joined Café',
   'export: an event''s title does not say where it is to somebody who is not verified');
-select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(d #> '{events,1}') k), case n when 1 then 'answered_at' else 'answer answered_at attended starts_at title' end,
+select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(d #> '{events,1}') k), case n when 1 then 'answered_at' else 'answer answered_at attended day starts_at title' end,
   'export: ' || case n when 1 then 'of an event that is not available to them any more, only that they answered it, and when' else 'and all of it for a verified woman' end)
   from exported order by n;
 select ok(d::text !~ 'example\.com|google-140|b1400000|P7', 'export: no address, no id, and not who judged') from exported;

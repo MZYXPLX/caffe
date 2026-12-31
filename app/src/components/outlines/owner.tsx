@@ -54,7 +54,7 @@ function OwnerFrame({
 }
 
 /** Manage café (14.1): the café on its street, the week in four figures, visits by day. */
-export function ManageCafeOutline({ onBack }: { onBack: () => void }) {
+export function ManageCafeOutline({ backTo, onBack }: { backTo?: string; onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const pad = { paddingHorizontal: screenGutter(width) };
@@ -117,7 +117,7 @@ export function ManageCafeOutline({ onBack }: { onBack: () => void }) {
         </Page>
       </Outline>
       <View style={[manage.barOver, { top: insets.top + manage.barOver.top }]}>
-        <OwnerBar label="Profile" onBack={onBack} />
+        <OwnerBar label={backTo} onBack={onBack} />
       </View>
     </View>
   );

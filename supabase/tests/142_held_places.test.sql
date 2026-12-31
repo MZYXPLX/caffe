@@ -72,13 +72,13 @@ grant execute on all functions in schema pg_temp to anon, authenticated, service
 
 -- People: 1 not verified, 2 and 11 to 16 verified men, 3 a verified woman, 4 the organiser and 5 a co-host, 6 a
 -- barista of the host café, not verified, 8 its owner, verified, 9 an admin, 10 another community's organiser.
-insert into auth.users (id, phone) select pg_temp.uid(n), '923001420' || lpad(n::text, 3, '0') from generate_series(1, 45) n;
+insert into auth.users (id, phone) select pg_temp.uid(n), '923001420' || lpad(n::text, 3, '0') from generate_series(1, 47) n;
 update public.users set display_name = 'Person' || right(id::text, 2) || ' Example' where id::text like '14200000-%';
-select pg_temp.verify(n, n = 3) from unnest(array[2, 3, 4, 5, 8, 10, 11, 12, 13, 14, 15, 16] || array(select generate_series(20, 45))) n;
+select pg_temp.verify(n, n = 3) from unnest(array[2, 3, 4, 5, 8, 10, 11, 12, 13, 14, 15, 16] || array(select generate_series(20, 47))) n;
 insert into public.admins (user_id) values (pg_temp.uid(9));
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.id('b', 1), 'Lantern Roasters', 8, '8 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, short_name, location, area, address, status)
-select pg_temp.id('c', n), pg_temp.id('b', 1), name, null, extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Gulberg III', n || ' Copperfield Road, Gulberg III', 'live'
+insert into public.cafes (has_card, id, brand_id, name, short_name, location, area, address, status)
+select true, pg_temp.id('c', n), pg_temp.id('b', 1), name, null, extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Gulberg III', n || ' Copperfield Road, Gulberg III', 'live'
   from (values (1, 'Lantern Coffee House'), (2, 'Bramble Rooms')) x(n, name);
 insert into public.cafe_staff (id, cafe_id, display_name, role, user_id) values
   (pg_temp.id('f', 2), pg_temp.id('c', 1), 'Hina', 'barista', pg_temp.uid(6)),
@@ -96,14 +96,16 @@ select pg_temp.id('e', n), pg_temp.id('a', 1), pg_temp.id('c', 1), 'Evening ' ||
   from (values (1, interval '5 days'), (2, interval '5 days'), (3, interval '10 hours'), (4, interval '5 days'), (5, interval '12 days'), (6, interval '5 days')) x(n, later);
 select pg_temp.as_person(9, format('select public.team_allow_paid_events(%L, true, ''Met her'')', pg_temp.uid(4)));
 select is(pg_temp.price(4, e), '{"held": 0, "events": 1}', 'a price') from unnest(array[1, 2, 6]) e;
+-- Two who were going before it had one: they pay nothing.
+insert into public.event_rsvps (event_id, user_id, status) select pg_temp.id('e', 1), pg_temp.uid(n), 'going' from unnest(array[46, 47]) n;
 
 select is(pg_temp.go(n, 1), got, 'a place: ' || who) from (values (0, '42501 permission denied for function rsvp_going', 'signed out'), (1, 'CF164 verify', 'not verified'),
-  (6, 'CF164 verify', 'the café''s barista, not verified'), (2, 'held', 'verified'), (4, 'going', 'the organiser'), (5, 'going', 'the co-host'), (10, 'held', 'another organiser')) x(n, got, who);
+  (6, 'CF164 verify', 'the café''s barista, not verified'), (2, 'held', 'verified'), (4, 'CF225 host', 'the organiser'), (5, 'CF225 host', 'the co-host'), (10, 'held', 'another organiser')) x(n, got, who);
 select is((select concat_ws(' ', p.hold, p.until between now() + interval '23 hours' and now() + interval '25 hours') from private.payments p where p.id = pg_temp.pay(2, 1)), 'tap t', 'held for a day');
 select is(pg_temp.go(2, 1) || ' ' || (select count(*) from private.payments p where p.user_id = pg_temp.uid(2)), 'held 1', 'a second tap finds the first');
 select is(pg_temp.go(11, 1), 'waitlist', 'held places are taken places');
 select is((select public.going_count(e) || ' ' || public.places_left(e) from public.events e where e.id = pg_temp.id('e', 1)), '2 0', 'but nobody counts as going');
-select is(pg_temp.as_person(n, format('select public.event_button(%L) -> ''button'' ->> ''kind''', pg_temp.id('e', 1))), got, 'the button of ' || n) from (values (2, 'pay'), (4, 'youAreGoing'), (11, 'onWaitlist')) x(n, got);
+select is(pg_temp.as_person(n, format('select public.event_button(%L) -> ''button'' ->> ''kind''', pg_temp.id('e', 1))), got, 'the button of ' || n) from (values (2, 'pay'), (46, 'youAreGoing'), (4, null), (11, 'onWaitlist')) x(n, got);
 select is(pg_temp.as_person(2, $$select x -> 'payment' ->> 'state' from jsonb_array_elements(public.my_events()) x where x ->> 'title' = 'Evening 1'$$), 'holding', 'a held place is among my events');
 
 -- Time runs out ---------------------------------------------------------------------------------------------------
@@ -203,7 +205,7 @@ select is(pg_temp.go(16, 6), 'held', 'a hold');
 update public.events set starts_at = now() + interval '10 minutes', ends_at = now() + interval '2 hours' where id = pg_temp.id('e', 6);
 select is(pg_temp.walk(16, 6), 'held holding', 'walking in keeps the place they hold');
 select is(pg_temp.walk(14, 6), 'CF192 hold_limit', 'no fourth hold by walking in either');
-select is(pg_temp.walk(4, 6), 'going', 'the organiser does not pay');
+select is(pg_temp.walk(4, 6), 'CF225 host', 'the organiser takes no place');
 insert into public.visits (id, user_id, cafe_id, staff_id, code_window, drinks, event_id, created_at)
 select pg_temp.id('9', n), pg_temp.uid(n), pg_temp.id('c', 1), pg_temp.id('f', 2), 142000 + n, 1, pg_temp.id('e', 6), now() from unnest(array[14, 16]) n;
 insert into public.event_attendance (event_id, user_id, visit_id) select pg_temp.id('e', 6), pg_temp.uid(n), pg_temp.id('9', n) from unnest(array[14, 16]) n;

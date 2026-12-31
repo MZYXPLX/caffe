@@ -7,10 +7,16 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { NameList, type StaffList } from '../components/counter/NameList';
 import { PinStep } from '../components/counter/PinStep';
-import { TurnedOff, TurnOffHelp } from '../components/counter/TurnOff';
+import { TurnedOff, TurnOffOwners } from '../components/counter/TurnOff';
 import { useCounterBack } from '../components/counter/useCounterBack';
 import { ShiftFlow } from '../components/staff/ShiftFlow';
-import { fetchCounterStaff, type CounterConfig, type CounterStaffMember } from '../lib/counter';
+import {
+  fetchCounterStaff,
+  turnOffCounter,
+  unlockCounter,
+  type CounterConfig,
+  type CounterStaffMember,
+} from '../lib/counter';
 import { useCounter } from '../lib/counterMode';
 import type { CounterShift } from '../lib/counterShift';
 import type { CounterSource } from '../lib/counterSource';
@@ -46,9 +52,11 @@ export default function CounterScreen() {
         cardName={config.cafeShortName}
         lastVisit={shifts.lastVisit}
         onLastVisit={shifts.setLastVisit}
+        unanswered={shifts.unanswered}
+        onUnanswered={shifts.setUnanswered}
         onActivity={shifts.poke}
         onEndShift={() => shifts.endShift('ended')}
-        onShiftGone={() => shifts.endShift('ended')}
+        onShiftGone={shifts.endShift}
         start={at === startedAt ? {} : previewStaff(params.shift)}
         onStarted={onStarted}
       />
@@ -69,7 +77,8 @@ export default function CounterScreen() {
 type Step =
   | { name: 'list' }
   | { name: 'pin'; member: CounterStaffMember; tryPin?: string }
-  | { name: 'turnOff' };
+  /** No member while it is not known which owner, or when there is only one. */
+  | { name: 'turnOff'; member?: CounterStaffMember };
 
 /** The locked phone: the name list, one person's PIN, and the way to turn counter mode off. */
 function Locked({
@@ -86,7 +95,7 @@ function Locked({
   start: CounterPreview;
   onOpened: () => void;
 }) {
-  const { renameCafe } = useCounter();
+  const { renameCafe, leave } = useCounter();
   const { openShift, setNotice } = shifts;
   const [opening] = useState(start);
   useEffect(onOpened, [onOpened]);
@@ -115,12 +124,15 @@ function Locked({
     };
   }, [source, config.secret, renameCafe, asked, opening, setNotice]);
 
-  /** The name list, fetched again so staff changes show. */
-  const ask = useCallback(() => {
-    setStep({ name: 'list' });
+  const askAgain = useCallback(() => {
     setList({ status: 'loading' });
     setAsked((n) => n + 1);
   }, []);
+  /** The name list, fetched again so staff changes show. */
+  const ask = useCallback(() => {
+    setStep({ name: 'list' });
+    askAgain();
+  }, [askAgain]);
 
   const open = (next: Step) => {
     setNotice(null);
@@ -137,30 +149,73 @@ function Locked({
     },
     clock: source,
   });
-  useCounterBack(step.name === 'pin' ? toList : null);
+  // Several owners: from the PIN of one, back to the names of all.
+  const back = step.name === 'turnOff' && step.member ? () => open({ name: 'turnOff' }) : toList;
+  useCounterBack(step.name === 'list' || list.status === 'revoked' ? null : back);
 
   const { cafeName } = config;
   if (list.status === 'revoked') return <TurnedOff cafeName={cafeName} />;
+
+  /** The same pad for both, so a wrong PIN and a block are the same person's in both places. */
+  const pinOf = (member: CounterStaffMember) => ({
+    source,
+    cafeName,
+    member,
+    blockedUntil: blocks[member.id] ?? null,
+    onBlocked: (until: number) => setBlocks((now) => ({ ...now, [member.id]: until })),
+    onActivity: poke,
+    onBack: back,
+    onRevoked: () => setList({ status: 'revoked' }),
+    onRefused: (why: 'notStaff' | 'notOwner') => {
+      ask();
+      setNotice(why);
+    },
+  });
+
   if (step.name === 'turnOff') {
-    return <TurnOffHelp cafeName={cafeName} onActivity={poke} onKeep={toList} />;
+    const owners = list.status === 'ready' ? list.staff.filter((s) => s.role === 'owner') : [];
+    const owner = step.member ?? (owners.length === 1 ? owners[0] : undefined);
+    if (!owner) {
+      return (
+        <TurnOffOwners
+          cafeName={cafeName}
+          list={list}
+          owners={owners}
+          onActivity={poke}
+          onKeep={toList}
+          onPick={(member) => open({ name: 'turnOff', member })}
+          onRetry={askAgain}
+        />
+      );
+    }
+    return (
+      <PinStep
+        key={`off ${owner.id}`}
+        {...pinOf(owner)}
+        turnsOff
+        check={async (pin) => {
+          const result = await turnOffCounter(source, config.secret, owner.id, pin);
+          // Only now, with the server's word for it, does the phone forget. If it cannot, it says
+          // that it is no longer the counter, and tries again from there.
+          if (result.status === 'ok') {
+            await leave('/explore').catch(() => setList({ status: 'revoked' }));
+          }
+          return result;
+        }}
+      />
+    );
   }
   if (step.name === 'pin') {
     const { member } = step;
     return (
       <PinStep
-        source={source}
-        config={config}
-        member={member}
+        key={member.id}
+        {...pinOf(member)}
         tryPin={step.tryPin}
-        blockedUntil={blocks[member.id] ?? null}
-        onBlocked={(until) => setBlocks((now) => ({ ...now, [member.id]: until }))}
-        onActivity={poke}
-        onBack={toList}
-        onUnlocked={openShift}
-        onRevoked={() => setList({ status: 'revoked' })}
-        onNotStaff={() => {
-          ask();
-          setNotice('notStaff');
+        check={async (pin) => {
+          const result = await unlockCounter(source, config.secret, member, pin);
+          if (result.status === 'ok') openShift(result.shift);
+          return result;
         }}
       />
     );

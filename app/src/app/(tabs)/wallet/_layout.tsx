@@ -2,7 +2,7 @@
 // still showing. A link straight to a card or reward still has the cards under it.
 import { Stack } from 'expo-router';
 
-import { trackScreen } from '../../../components/states';
+import { tabPage } from '../../../components/SwipeBack';
 
 import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { colors } from '../../../theme';
@@ -13,7 +13,7 @@ export default function WalletLayout() {
   const reduceMotion = useReduceMotion();
   return (
     <Stack
-      screenLayout={trackScreen}
+      screenLayout={tabPage}
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.bg },

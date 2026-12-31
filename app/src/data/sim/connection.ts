@@ -75,6 +75,7 @@ const PHONE_ALONE = [
   'turnOnLocation',
   'locationState',
   'now',
+  'simulatedCards',
 ];
 
 /** A barista's scan reaches the phone only once it is back online. */
@@ -104,6 +105,9 @@ export function withConnection(world: DataSource): DataSource {
     challenges: () => world.season.challenges(),
     ownPage: () => world.people.own(),
     myPage: () => world.people.myPage(),
+    punchShares: () => world.friends.history(),
+    hangouts: () => world.hangouts.tab(),
+    cardAsks: () => world.cardAsks.mine(),
   };
   /** The code needs nobody, once the phone has its secret: only the very first one is waited for. */
   const firstCode = simFirstAnswer;
@@ -118,6 +122,12 @@ export function withConnection(world: DataSource): DataSource {
     account: switched(world.account),
     roleLinks: switched(world.roleLinks),
     people: switched(world.people),
+    verification: switched(world.verification, ['refresh', 'camera']),
+    friends: switched(world.friends),
+    cardAsks: switched(world.cardAsks),
+    chats: switched(world.chats, ['listen', 'photoFile', 'personPicture']),
+    hangouts: switched(world.hangouts, ['refresh']),
+    payments: switched(world.payments),
     watch(topics, onChange) {
       // A world left offline is still offline when the app starts again.
       void loadWorld()

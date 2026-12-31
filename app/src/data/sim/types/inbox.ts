@@ -21,11 +21,22 @@ export type PushKind =
   | 'expiring'
   | 'redeemed'
   | 'undone'
+  /** A café the person asked for has its punch card. */
+  | 'card_here'
   | 'challenge'
   | 'season'
   /** A place, a change or an answer about an event the person asked to be at. */
   | 'event'
+  /** To the organisers: somebody is walking in. */
+  | 'walk_in'
+  /** The person's own payment at an event, and to the organisers what waits for them. */
+  | 'payment'
+  | 'hosting'
   | 'community'
+  /** Somebody asks to join, the answer, a change. */
+  | 'hangout'
+  /** A friend started one, with the café in it: it is gone when that hangout is over. */
+  | 'friend_hangout'
   /** A café replied to the customer's review (14.5). */
   | 'review';
 
@@ -42,8 +53,12 @@ export type SimPush = {
   bannered: boolean;
   /** Sent from the counter phone: it waits for that customer's side to show, however long. */
   waits: boolean;
+  /** The person whose picture stands beside it. */
+  personId?: string;
   /** What it is about, so a notice is sent once: a reward id for 'expiring'. */
   about: string | null;
+  /** The list names the friend where the push names nobody: "<name>" and `title`, then `body`. */
+  list?: { from: string; title: string; body: string };
 };
 
 /** What the simulated barista says when the counter refuses, while a customer is played. */

@@ -1,13 +1,11 @@
-# Cancel on the event page: the place is free again and Going is back.
+# "Cancel my place" on the event page: the place is free again and Going is back.
 appId: app.thecommotion.staging
 ---
-- scrollUntilVisible:
-    element: 'Cancel'
-- tapOn: 'Cancel'
+- tapOn: {id: event-give}
 - extendedWaitUntil:
-    visible: 'Going'
+    visible: {id: event-button, text: 'Going'}
     timeout: 15000
-- assertNotVisible: 'You are going'
+- assertNotVisible: "You're going"
 - scrollUntilVisible:
-    element: '5 of 12 going · open to all'
+    element: '4 of 12 going · open to all'
     direction: UP

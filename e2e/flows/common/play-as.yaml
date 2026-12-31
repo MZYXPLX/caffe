@@ -1,0 +1,16 @@
+# Another person on the phone, NAME as the preview says it. Ends on Explore, with the banners of what happened
+# meanwhile gone.
+appId: app.thecommotion.staging
+---
+- runFlow:
+    file: preview-part.yaml
+    env:
+      PARTS: 'on-the-phone'
+- tapOn: '${NAME}'
+- openLink: caffe://
+- extendedWaitUntil:
+    visible: {id: explore}
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible: {id: sim-banner}
+    timeout: 60000

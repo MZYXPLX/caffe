@@ -46,8 +46,8 @@ create function pg_temp.there(n integer) returns boolean language sql as $$ sele
 
 -- A person without a number, at a café ------------------------------------------------------------------
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.id('b1', 1), 'Fresh Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-values (pg_temp.id('c1', 1), pg_temp.id('b1', 1), 'Fresh Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Fresh Area', 'Lahore', 'live');
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+values (true, pg_temp.id('c1', 1), pg_temp.id('b1', 1), 'Fresh Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Fresh Area', 'Lahore', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name) values (pg_temp.id('f1', 1), pg_temp.id('c1', 1), 'Barista');
 insert into public.counter_devices (id, cafe_id) values (pg_temp.id('a7', 1), pg_temp.id('c1', 1));
 insert into private.staff_shifts (token_hash, counter_device_id, cafe_id, cafe_staff_id, expires_at)

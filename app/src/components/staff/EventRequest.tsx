@@ -141,7 +141,7 @@ export function EventRequest({
 
       <Card padding="compact" style={styles.request}>
         <View style={styles.row}>
-          <CommunityMark name={request.community.name} size="card" />
+          <CommunityMark id={request.community.id} name={request.community.name} size="card" />
           <View style={styles.flex}>
             <Text weight="semibold">{request.community.name}</Text>
             <Body small color="textMuted" tabular>

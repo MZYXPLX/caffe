@@ -2,8 +2,11 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { CommunityPageScreen } from '../../../../components/communities/CommunityPageScreen';
+import { startsAfresh } from '../../../../lib/afresh';
 
-export default function CommunityScreen() {
+function CommunityScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return <CommunityPageScreen id={id} />;
 }
+
+export default startsAfresh(CommunityScreen);

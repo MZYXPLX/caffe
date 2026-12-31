@@ -9,7 +9,7 @@ import type { CafeRank, Explore, MapCafe, MapEvent, Place } from '../types';
 import { activityOf } from './activity';
 import { ferrow, groveCoffee, juniper, lantern, oakline } from './cafes';
 import { FARTHER } from './neighbourhoods';
-import { at, made, placeOnMap, rated } from './places';
+import { at, GENERAL_HOURS, made, placeOnMap, rated } from './places';
 
 export { walkMinutesTo };
 export { POSITION } from './places';
@@ -80,10 +80,11 @@ const ON_MAP_CAFES: MapCafe[] = [
     slots: 10,
     ...rated(4.7, 203),
   }),
+  // The one café without a punch card: no brand, no staff, and hours that nobody confirmed.
   placeOnMap(made('Fernhouse', 'Gulberg III'), -260, 520, {
-    opens: at(9),
-    closes: at(21),
-    walkMinutes: 16,
+    ...GENERAL_HOURS,
+    slots: null,
+    walkMinutes: 5,
     ...rated(4, 33),
   }),
   placeOnMap(made('Tiller', 'Gulberg III'), 560, 140, {
@@ -142,6 +143,8 @@ export type Moment = {
   newCafes: readonly string[];
   /** The only cafés there are, with their reviews so far; absent for every one. */
   only?: readonly { id: string; reviews: number; rating: number | null }[];
+  /** Every café is on the map, not only those of its board. */
+  wholeCity?: boolean;
 };
 
 /** The cafés there are at a moment. On launch day only a few, all of them on the map. */
@@ -163,16 +166,20 @@ export function cityAt(moment: Moment): InventedCity {
     all.map((cafe) => {
       const title = moment.challenges.get(cafe.id);
       const punches = moment.punches.get(cafe.id) ?? null;
+      const activity = activityOf(cafe, all, moment);
+      const visits = activity.checkIns30Days ?? 0;
       return {
         ...cafe,
         ...(!only && moment.newCafes.includes(cafe.id) ? NEW_CAFE : null),
         punches,
         // A full card says it here (`facePunches`).
-        rewardReady: punches !== null && punches >= cafe.slots,
+        rewardReady: punches !== null && cafe.slots !== null && punches >= cafe.slots,
         challenge: title !== undefined,
         ...(title !== undefined ? { challengeTitle: title } : null),
         walkMinutes: position ? walkMinutesTo(position, cafe) : null,
-        activity: activityOf(cafe, all, moment),
+        activity,
+        // Said from 10 on, as the server does.
+        visits30Days: visits >= 10 ? visits : null,
       };
     }),
   );
@@ -181,7 +188,8 @@ export function cityAt(moment: Moment): InventedCity {
 
 export function exploreAt(moment: Moment, events: MapEvent[]): Explore {
   const city = cityAt(moment);
-  const cafes = moment.only ? city.cafes : city.cafes.filter((cafe) => ON_MAP.has(cafe.id));
+  const every = moment.only !== undefined || moment.wholeCity === true;
+  const cafes = every ? city.cafes : city.cafes.filter((cafe) => ON_MAP.has(cafe.id));
   return { ...city, cafes, events };
 }
 

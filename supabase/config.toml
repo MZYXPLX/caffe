@@ -483,3 +483,7 @@ verify_jwt = false
 # The database checks the person's token (start_payment_proof).
 [functions.payment-proof]
 verify_jwt = false
+
+# The database checks the person's token (start_community_picture).
+[functions.community-photo]
+verify_jwt = false

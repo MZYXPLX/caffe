@@ -2,14 +2,29 @@
 // app runs on one world on this phone: who is signed in, where they stand, the time, and what the
 // simulated barista does are set here, and every screen follows. A board resets the world and sets
 // what it draws. Opened from the small Preview link at the bottom of Home, and from the bar under
-// the counter phone's screens. The build's status lines are at its top.
+// the counter phone's screens. The build's status lines are at its top. A link can ask for some of
+// its parts only, by their titles: /preview?part=location,simulated-barista (the flows in e2e do).
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { View } from 'react-native';
 
 import { EnvStatus } from '../components/EnvStatus';
 import { FormScreen } from '../components/FormScreen';
 import { Body, Button, FilterChip, Heading, PhoneField, Text, ToggleRow } from '../components/ui';
+import { PaymentControls } from '../components/payments/PaymentControls';
+import {
+  LiveVerificationControls,
+  VerificationControls,
+} from '../components/verify/VerificationControls';
 import { liveCafes } from '../data/live/source';
 import { realDataOn, setRealData } from '../data/realData';
 import {
@@ -52,7 +67,7 @@ import {
 import { getAppEnv } from '../lib/appEnv';
 import { COUNTER_PATH, startAt, useCounterMode } from '../lib/counterMode';
 import { clock, longDay } from '../lib/dates';
-import { setFirstVersion, useFirstVersion } from '../lib/firstVersion';
+import { LEADERBOARD_SHOWN, setFirstVersion, useFirstVersion } from '../lib/firstVersion';
 import { formatE164, normalisePkMobile, pkMobileError } from '../lib/phone';
 import { PHONE_CODES } from '../lib/phoneCodes';
 import { reloadApp } from '../lib/updates';
@@ -65,6 +80,7 @@ const DAY = 24 * 60 * MINUTE;
 const LOCATIONS: { label: string; location: Location }[] = [
   { label: 'At Grove', location: { kind: 'cafe', cafeId: 'grove-coffee' } },
   { label: 'At Juniper', location: { kind: 'cafe', cafeId: 'juniper' } },
+  { label: 'At Fernhouse', location: { kind: 'cafe', cafeId: 'fernhouse' } },
   { label: 'At Lantern', location: { kind: 'cafe', cafeId: 'lantern' } },
   { label: 'At Lantern Model Town', location: { kind: 'cafe', cafeId: 'lantern-model-town' } },
   { label: 'In Gulberg III', location: { kind: 'spot' } },
@@ -113,7 +129,9 @@ function counterLine(result: JsonObject | null): string {
   if (!result) return 'Nothing to do.';
   switch (result.status) {
     case 'undone':
-      return `Undone: ${punchCount(Number(result.punches_removed))} and ${String(result.xp_removed)} XP taken off.`;
+      return LEADERBOARD_SHOWN
+        ? `Undone: ${punchCount(Number(result.punches_removed))} and ${String(result.xp_removed)} XP taken off.`
+        : `Undone: ${punchCount(Number(result.punches_removed))} taken off.`;
     case 'added':
       return result.invite_sent
         ? 'Added. The invite went by WhatsApp: it shows on the banner.'
@@ -152,6 +170,7 @@ export default function PreviewScreen() {
   const [overCounter] = useState(mode === 'on');
   const allowed = getAppEnv() !== 'prod' && worldAllowed();
   const asked = useAskedBoard(allowed);
+  const { part } = useLocalSearchParams<{ part?: string }>();
 
   const go = useCallback(
     (route: BoardRoute) => {
@@ -167,20 +186,40 @@ export default function PreviewScreen() {
   );
 
   // /preview?board=5.1 opens that board at once, and n=2 the second board with that number
-  // (scripts/shoot-boards.mjs). It opens once, even if the router changes.
-  const opened = useRef(false);
+  // (scripts/shoot-boards.mjs). It opens once, even if the router changes; a link to another board
+  // opens that one, also while this page is in front.
+  const opened = useRef<Board | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => {
-    if (!asked.board || opened.current) return;
-    opened.current = true;
-    void asked.board.open().then(go);
-  }, [asked.board, go]);
+    const { board } = asked;
+    if (!board || opened.current === board) return;
+    opened.current = board;
+    board.open().then(
+      (route) => {
+        setFailed(null);
+        go(route);
+      },
+      (error: unknown) => setFailed(`${board.label} did not open: ${String(error)}`),
+    );
+  }, [asked, go]);
 
-  if (!allowed) return <Redirect href={'/' as Href} />;
+  if (!allowed) return <Redirect href={'/explore' as Href} />;
   const back = () => {
-    if (overCounter && mode !== 'on') startAt(router, '/' as Href);
+    if (overCounter && mode !== 'on') startAt(router, '/explore' as Href);
     else if (router.canGoBack()) router.back();
-    else router.replace('/' as Href);
+    else router.replace('/explore' as Href);
   };
+
+  if (part) {
+    return (
+      <AskedParts.Provider value={part.split(',')}>
+        <FormScreen key={part} testID={`preview-${part}`} title="Preview" onBack={back}>
+          <FirstVersionControls />
+          <WorldControls onCounter={() => startAt(router, COUNTER_PATH as Href)} />
+        </FormScreen>
+      </AskedParts.Provider>
+    );
+  }
 
   return (
     <FormScreen testID="preview" title="Preview" onBack={back}>
@@ -197,6 +236,11 @@ export default function PreviewScreen() {
           color="danger"
           accessibilityRole="alert"
         >{`There is no board ${asked.missing}.`}</Text>
+      ) : null}
+      {failed ? (
+        <Text color="danger" accessibilityRole="alert">
+          {failed}
+        </Text>
       ) : null}
       <RealDataControls
         onCheckIn={(cafeId) =>
@@ -245,34 +289,43 @@ export default function PreviewScreen() {
   );
 }
 
-/** The board the page's URL asks for, found once. */
+/** The board the page's URL asks for. */
 function useAskedBoard(allowed: boolean): { board: Board | null; missing: string | null } {
-  const params = useLocalSearchParams<{ board?: string; n?: string }>();
-  const [asked] = useState(() => {
-    const number = allowed && typeof params.board === 'string' ? params.board : null;
-    if (!number) return { board: null, missing: null };
-    const board = findBoard(number, Number(params.n ?? 1) || 1);
+  const { board: number, n } = useLocalSearchParams<{ board?: string; n?: string }>();
+  return useMemo(() => {
+    if (!allowed || typeof number !== 'string' || !number) return { board: null, missing: null };
+    const board = findBoard(number, Number(n ?? 1) || 1);
     return { board, missing: board ? null : number };
-  });
-  return asked;
+  }, [allowed, number, n]);
 }
 
 function Row({ children }: { children: ReactNode }) {
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>{children}</View>;
 }
 
+/** The parts the page's URL asks for, or null for the whole page. */
+const AskedParts = createContext<string[] | null>(null);
+
+/** Something that belongs to a part: not there when the URL asks for others. */
+function InPart({ title, children }: { title: string; children: ReactNode }) {
+  const asked = useContext(AskedParts);
+  return !asked || asked.includes(title.toLowerCase().replaceAll(' ', '-')) ? children : null;
+}
+
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View style={{ gap: space[2] }}>
-      <Text weight="semibold">{title}</Text>
-      {children}
-    </View>
+    <InPart title={title}>
+      <View style={{ gap: space[2] }}>
+        <Text weight="semibold">{title}</Text>
+        {children}
+      </View>
+    </InPart>
   );
 }
 
 /**
  * "Real data" (A1): the screens read the caffe-dev test server, and sign-in uses it, until it is
- * switched back. The app restarts on each change. With it on, the check-in code at each live café
+ * switched back. The app restarts on each change. With it on, Show my card at each live café
  * opens from here, as Explore and the café page do not read the server yet.
  */
 function RealDataControls({ onCheckIn }: { onCheckIn: (cafeId: string) => void }) {
@@ -305,7 +358,7 @@ function RealDataControls({ onCheckIn }: { onCheckIn: (cafeId: string) => void }
       </Row>
       <Body small color="textMuted">
         {on
-          ? 'Home, Wallet, cards and the check-in code read the caffe-dev test server, and sign-in uses it too. Other tabs show nothing yet.'
+          ? 'Home, Wallet, cards and Show my card read the caffe-dev test server, and sign-in uses it too. Other tabs show nothing yet.'
           : 'The screens read the simulated world. Real data reads the caffe-dev test server instead; the app restarts.'}
       </Body>
       {cafes.map((cafe) => (
@@ -313,15 +366,16 @@ function RealDataControls({ onCheckIn }: { onCheckIn: (cafeId: string) => void }
           key={cafe.id}
           variant="secondary"
           size="compact"
-          label={`Check-in code at ${cafe.name}`}
+          label={`Show my card at ${cafe.name}`}
           onPress={() => onCheckIn(cafe.id)}
         />
       ))}
+      {on ? <LiveVerificationControls /> : null}
     </Part>
   );
 }
 
-/** The first version real cafés use, seen in this build: four tabs, with the wallet as a ticket. */
+/** What a production build shows, seen in this build. */
 function FirstVersionControls() {
   const on = useFirstVersion();
   return (
@@ -331,9 +385,9 @@ function FirstVersionControls() {
         <FilterChip label="First version" selected={on} onPress={() => setFirstVersion(true)} />
       </Row>
       <Body small color="textMuted">
-        The first version is what a production build shows: Home, Explore, Communities and
-        Leaderboard, with Manage café and the organiser&apos;s tools for those who have them. It
-        works on real data and on the simulated world.
+        The first version is what a production build shows: everything but Help, reports of a
+        community or an event, and what waits for pushes. It works on real data and on the simulated
+        world.
       </Body>
     </Part>
   );
@@ -382,7 +436,9 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
 
   return (
     <View style={{ gap: space[5] }}>
-      <Heading level="section">The world</Heading>
+      <InPart title="World">
+        <Heading level="section">The world</Heading>
+      </InPart>
 
       <Part title="How full">
         <Row>
@@ -404,8 +460,7 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
           />
         </Row>
         <Body small color="textMuted">
-          Launch day starts the world again with 4 cafés, none ranked, 5 people with XP, one
-          challenge and one community. Hina owns Grove Coffee and Hira runs Margin Notes.
+          {`Launch day starts the world again with 4 cafés, none ranked, 5 people${LEADERBOARD_SHOWN ? ' with XP, one challenge' : ''} and one community. Hina owns Grove Coffee and Hira runs Margin Notes.`}
         </Body>
       </Part>
 
@@ -474,7 +529,7 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
         {services === 'server' ? (
           <Body small color="textMuted">
             On the test server a real counter phone is used: an owner makes a code in Manage café,
-            and this phone takes it in Profile.
+            and this phone takes it in Settings.
           </Body>
         ) : (
           <>
@@ -549,7 +604,7 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
       <Part title="Simulated barista">
         <Body small color="textMuted">
           While a customer is on the phone, the café&apos;s first barista does these. Drinks scanned
-          when a check-in pass shows. 0: nobody scans.
+          when the code of a card shows. 0: nobody scans.
         </Body>
         <Row>
           {SCAN_DRINKS.map((drinks) => (
@@ -592,6 +647,14 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
         {line ? <Body small>{line}</Body> : null}
       </Part>
 
+      <InPart title="Verification">
+        <VerificationControls />
+      </InPart>
+
+      <InPart title="Payments">
+        <PaymentControls />
+      </InPart>
+
       <Part title="Messages and notifications">
         {sent.length === 0 ? (
           <Body small color="textMuted">
@@ -605,15 +668,17 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
         ))}
       </Part>
 
-      <Button
-        variant="secondary"
-        size="compact"
-        label="Reset the world"
-        onPress={() => {
-          setLine(null);
-          void resetWorld();
-        }}
-      />
+      <InPart title="Reset">
+        <Button
+          variant="secondary"
+          size="compact"
+          label="Reset the world"
+          onPress={() => {
+            setLine(null);
+            void resetWorld();
+          }}
+        />
+      </InPart>
     </View>
   );
 }

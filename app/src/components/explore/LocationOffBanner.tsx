@@ -5,6 +5,9 @@ import { borderWidth, colors, explore, radii, space } from '../../theme';
 import { Button, Text } from '../ui';
 import { useLargeText } from '../ui/textScale';
 
+/** How far down the map it usually ends, until it is measured. */
+export const USUAL_BANNER_END = 74;
+
 export function LocationOffBanner({
   ranked,
   onTurnOn,
@@ -16,24 +19,27 @@ export function LocationOffBanner({
   /** How far down the map it ends, so the card over the map stays clear of it. */
   onEnd: (end: number) => void;
 }) {
-  // Beside large words the button leaves them one word a line, so it goes under them.
+  // With large text it says only the first sentence, so that the café in front stays clear of it. The line
+  // over the map says the same, and a screen reader still says all of it.
+  const more = ranked ? 'Best ranked first, no walk times.' : 'No walk times.';
   const large = useLargeText();
   return (
     <View
       testID="location-off"
-      style={[styles.banner, large ? styles.stacked : styles.row]}
+      style={styles.banner}
       onLayout={(event) => onEnd(explore.bannerTop + Math.ceil(event.nativeEvent.layout.height))}
     >
       <Text
         variant="small"
         color="textMuted"
         maxFontSizeMultiplier={explore.maxLabelScale}
-        style={large ? null : styles.words}
+        style={styles.words}
+        accessibilityLabel={`Location is off. ${more}`}
       >
         <Text variant="small" weight="semibold" maxFontSizeMultiplier={explore.maxLabelScale}>
           Location is off.
-        </Text>{' '}
-        {ranked ? 'Best ranked first, no walk times.' : 'No walk times.'}
+        </Text>
+        {large ? null : ` ${more}`}
       </Text>
       <Button label="Turn on" size="compact" onPress={onTurnOn} />
     </View>
@@ -48,20 +54,14 @@ const styles = StyleSheet.create({
     top: explore.bannerTop,
     paddingVertical: space[2],
     paddingLeft: space[4],
+    paddingRight: space[2],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
     borderWidth: borderWidth.hairline,
     borderColor: colors.line,
     borderRadius: radii.inner,
     backgroundColor: colors.surface,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    paddingRight: space[2],
-  },
-  stacked: {
-    gap: space[2],
-    paddingRight: space[4],
   },
   words: {
     flex: 1,

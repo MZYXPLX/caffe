@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { borderWidth, circle, colors, radii, space, type ColorToken } from '../../theme';
@@ -8,27 +9,39 @@ import { Text } from './Text';
 
 export type NotificationRowProps = {
   icon: LucideIcon;
-  /** The colour of what it is about: pink punches and rewards, cyan XP, white cafés. */
+  /** The colour of what it is about: pink punches and rewards, white cafés. */
   tone?: 'pink' | 'cyan' | 'white' | 'text';
+  /** Who or where it is about, in place of the icon: a person, a café's building, a community's mark. */
+  mark?: ReactNode;
   title: string;
   body?: string;
-  /** "8:14 pm", "Yesterday", "31 Oct". */
+  /** Its words are about punches or a reward: pink. */
+  pink?: boolean;
+  /** "8:14 pm", "31 Oct". */
   time: string;
   unread?: boolean;
+  /** A line above it: every row of a group but the first. */
+  divider?: boolean;
   onPress?: () => void;
   testID?: string;
 };
 
 const DOT = 8;
+/** The column on the left: a café's building is this wide. */
+export const NOTICE_MARK = 48;
+const TILE = 44;
 
-/** One notification. Unread rows sit on surface with a white dot; read rows have no fill. */
+/** One notification (7.8): a row, not a box. A white dot marks one that was not read. */
 export function NotificationRow({
   icon,
   tone = 'text',
+  mark,
   title,
   body,
+  pink = false,
   time,
   unread = false,
+  divider = false,
   onPress,
   testID,
 }: NotificationRowProps) {
@@ -41,21 +54,23 @@ export function NotificationRow({
         .filter(Boolean)
         .join(', ')}
       onPress={onPress}
-      style={[styles.row, unread ? styles.unread : null]}
+      style={[styles.row, divider ? styles.divider : null]}
     >
-      <View style={styles.tile}>
-        <Icon icon={icon} size="detail" color={colour} />
+      <View style={styles.mark}>
+        {mark ?? (
+          <View style={styles.tile} testID="notification-icon">
+            <Icon icon={icon} size="detail" color={colour} />
+          </View>
+        )}
       </View>
       <View style={styles.words}>
-        <Text variant="small" weight="semibold">
-          {title}
-        </Text>
+        <Text weight="semibold">{title}</Text>
         {body ? (
-          <Text variant="small" color="textMuted">
+          <Text variant="small" tabular color={pink ? 'pink' : 'text'}>
             {body}
           </Text>
         ) : null}
-        <Text variant="label" color="textMuted">
+        <Text variant="label" tabular color="textMuted">
           {time}
         </Text>
       </View>
@@ -67,18 +82,23 @@ export function NotificationRow({
 export const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    gap: space[3],
-    padding: 14,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    borderRadius: radii.inner,
+    alignItems: 'flex-start',
+    gap: 14,
+    paddingVertical: space[3],
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: 'transparent',
   },
-  unread: {
-    backgroundColor: colors.surface,
+  divider: {
+    borderTopColor: colors.line,
+  },
+  mark: {
+    width: NOTICE_MARK,
+    minHeight: TILE,
+    alignItems: 'center',
   },
   tile: {
-    width: 36,
-    height: 36,
+    width: TILE,
+    height: TILE,
     borderRadius: radii.iconTile,
     backgroundColor: colors.surfaceInner,
     alignItems: 'center',
@@ -92,7 +112,7 @@ export const styles = StyleSheet.create({
   dot: {
     width: DOT,
     height: DOT,
-    marginTop: 6,
+    marginTop: space[2],
     borderRadius: circle(DOT),
     backgroundColor: colors.text,
   },

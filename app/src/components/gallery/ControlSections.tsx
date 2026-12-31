@@ -139,7 +139,7 @@ export function Cards() {
         <InnerBox>
           <View style={styles.rulesRow}>
             <Text variant="small" weight="semibold" color="pink" style={styles.rulesText}>
-              6 punches = 1 standard drink
+              6 punches = 1 free drink
             </Text>
             <Text variant="small" color="pink" tabular>
               Your card 4 of 6

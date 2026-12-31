@@ -60,6 +60,22 @@ begin
   return pg_temp.act(n, format('select public.share_punches(%L, %L, %L, %L)', v, pg_temp.to_people(t),
     array(select (x ->> 'id')::uuid from jsonb_array_elements(p::jsonb -> 'loses') x), req));
 end $$;
+-- A share as it was recorded before 20270128100000_share_once.sql, when an order could be shared more than once. Those
+-- orders can still be undone.
+create function pg_temp.share_before(n integer, v uuid, friend integer, p_punches integer) returns text language plpgsql as $$
+declare
+  s private.punch_shares;
+begin
+  insert into private.punch_shares (request_id, visit_id, brand_id, cafe_id, from_user, to_user, punches)
+  select gen_random_uuid(), x.id, c.brand_id, c.id, pg_temp.uid(n), pg_temp.uid(friend), p_punches
+    from public.visits x join public.cafes c on c.id = x.cafe_id where x.id = v
+  returning * into s;
+  perform private.take_from_card(s.from_user, s.brand_id, s.punches, 'card_open', s.id, null);
+  insert into public.punch_ledger (user_id, brand_id, cafe_id, delta, reason, visit_id, share_id)
+  values (s.from_user, s.brand_id, s.cafe_id, -s.punches, 'share_out', s.visit_id, s.id);
+  perform private.receive_share(s);
+  return 'shared';
+end $$;
 -- "3/6 +1" is 3 punches on a card of 6 and one reward ready.
 create function pg_temp.card(n integer, brand integer default 1) returns text language sql as $$
   select (c ->> 'punches') || '/' || (c ->> 'slots') || case when c ->> 'rewards_ready' <> '0' then ' +' || (c ->> 'rewards_ready') else '' end
@@ -88,8 +104,8 @@ insert into auth.users (id, phone) select pg_temp.uid(n), '92301120' || lpad(n::
 update public.users u set display_name = 'P' || lpad(n::text, 2, '0') || ' Example' from generate_series(1, 40) n where u.id = pg_temp.uid(n);
 insert into public.brands (id, name, card_slots, reward_text) values
   (pg_temp.uid(101), 'Share Brand', 6, '6 punches = 1 free drink'), (pg_temp.uid(102), 'Other Brand', 8, 'One free cake');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.uid(200 + n), pg_temp.uid(case n when 3 then 102 else 101 end), 'Share Café ' || n,
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.uid(200 + n), pg_temp.uid(case n when 3 then 102 else 101 end), 'Share Café ' || n,
        extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Share Area', 'Shareville', 'live' from generate_series(1, 3) n;
 insert into public.cafe_staff (id, cafe_id, display_name, role)
 select pg_temp.uid(300 + n), pg_temp.uid(200 + n), 'Barista', 'barista' from generate_series(1, 3) n;
@@ -125,7 +141,9 @@ select is(pg_temp.card(10) || ' ' || pg_temp.card(11) || ' ' || pg_temp.card(12)
 select is((select count(*)::int from public.cards where user_id in (pg_temp.uid(11), pg_temp.uid(12))), 0, 'a card that only the share started is gone');
 select is((select string_agg(punches || ' ' || taken_back, ', ' order by punches) from private.punch_shares where visit_id = pg_temp.v('a')), '1 1, 2 2', 'the record stays, with what came back');
 select is((select title || ' | ' || body from public.notifications where user_id = pg_temp.uid(12) and kind = 'visit_undone'),
-  'Shared punches taken back at Share Café 1 | 2 punches from a friend went off your card, because the order was undone at the counter.', 'the friend is told');
+  'A visit was undone at Share Café 1 | 2 punches from a friend went off your card, because the order was undone at the counter.', 'the friend is told');
+select is((select title || ' | ' || body from public.notifications where user_id = pg_temp.uid(10) and kind = 'visit_undone'),
+  'A visit was undone at Share Café 1 | 4 punches from that visit were taken off.', 'and so is the payer');
 select is((select count(*)::int from public.season_totals where user_id = pg_temp.uid(10)), 0, 'the XP went as always');
 select is((pg_temp.undo(pg_temp.v('a')) ->> 'status'), 'already_undone', 'once only');
 select is(pg_temp.share(10, pg_temp.v('a'), '11:1'), '55000 undone', 'an undone order is not shared');
@@ -189,9 +207,9 @@ select pg_temp.redeem(21);
 select is(pg_temp.undo(pg_temp.v('g2')), '{"status": "reward_used"}'::jsonb, 'once that reward is collected their order stands');
 select is(pg_temp.undo(pg_temp.v('h2')) ->> 'shared_kept', '1', 'and the friend''s can still be undone');
 
--- Shared twice with one friend, who collected the newer of two rewards -----------------------------------------------
+-- Shared twice with one friend, before an order was shared once, who collected the newer of two rewards --------------
 select pg_temp.befriend(35, 36);
-select ok(pg_temp.order_for('l', 35, 4, '36:1') like '{%' and pg_temp.share(35, pg_temp.v('l'), '36:3') like '{%', '36 gets 1 and then 3 of one order');
+select ok(pg_temp.order_for('l', 35, 4, '36:1') like '{%' and pg_temp.share_before(35, pg_temp.v('l'), 36, 3) = 'shared', '36 gets 1 and then 3 of one order');
 select pg_temp.visit(36, 1, 8);
 select is(pg_temp.card(36), '0/6 +2', 'and buys 8: two rewards');
 update public.rewards set redeemed_at = now(), redeemed_cafe_id = cafe_id, redeemed_staff_id = pg_temp.uid(301)
@@ -264,7 +282,7 @@ begin
         v_kind := 'visit';
         perform pg_temp.visit(a, 1, 1 + floor(random() * 14)::integer);
       when 3, 4, 5, 6 then
-        -- Often the last order again, so that one friend gets punches of it more than once.
+        -- Often the last order again, which is refused when it was shared.
         v_kind := 'share';
         v_last := random() < 0.6;
         select x.id into v_visit from public.visits x where x.user_id = pg_temp.uid(a) and x.undone_at is null
@@ -273,7 +291,7 @@ begin
           from generate_series(c_first + 1, c_first + 4) n where n <> a and random() < 0.6;
         if v_visit is null or r is null then continue; end if;
         r := pg_temp.share(a, v_visit, r);
-        if r not like '{%' and r <> 'CF112 not_enough' then v_wrong := 'gave ' || r; end if;
+        if r not like '{%' and r not in ('CF112 not_enough', 'CF240 already_shared') then v_wrong := 'gave ' || r; end if;
         if r not like '{%' then v_kind := 'refused share'; end if;
       when 7 then
         -- Any that is ready: two that one order filled run out at the same moment, so either can come first.
@@ -316,7 +334,7 @@ begin
        where e.should <> e.has limit 1;
     end if;
     if v_wrong is null and exists (select 1 from private.punch_shares s join public.visits x on x.id = s.visit_id
-                where x.user_id = any (c_people) and x.undone_at is null group by x.id, x.drinks having sum(s.punches) > x.drinks) then
+                where x.user_id = any (c_people) and x.undone_at is null group by x.id, x.drinks having sum(s.punches) > x.drinks or count(distinct s.request_id) > 1) then
       v_wrong := 'an order was shared twice';
     end if;
     if v_wrong is not null then
@@ -329,7 +347,7 @@ exception when others then
 end $$;
 select is(pg_temp.many(seed, case seed when 1 then 400 else 120 end), 'sound',
   'seed ' || seed || ': no punch is lost, made or on the wrong card') from generate_series(1, 30) seed;
--- The case that is rare above: one order shared with one friend two to four times, who buys in between and collects any
+-- What is not above: one order shared with one friend two to four times, before an order was shared once, who buys in between and collects any
 -- one or two of their rewards. Then the undo leaves with them what was in a collected reward, and no more.
 create function pg_temp.again(p_seed integer) returns text language plpgsql as $$
 declare
@@ -345,7 +363,7 @@ begin
   if random() < 0.5 then perform pg_temp.visit(c_to, 1, 1 + floor(random() * 5)::integer); end if;
   v_order := pg_temp.visit(c_from, 1, 12);
   for i in 1..2 + floor(random() * 3)::integer loop
-    perform pg_temp.share(c_from, v_order, c_to || ':' || 1 + floor(random() * 3)::integer);
+    perform pg_temp.share_before(c_from, v_order, c_to, 1 + floor(random() * 3)::integer);
     if random() < 0.7 then perform pg_temp.visit(c_to, 1, 1 + floor(random() * 8)::integer); end if;
   end loop;
   for i in 1..1 + floor(random() * 2)::integer loop

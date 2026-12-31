@@ -1,8 +1,9 @@
 // Counter phone (Manage café): the owner makes a short code here and types it on the phone at the
 // counter, which has no account on it. The code works for 10 minutes, once. The phones that are the
-// counter now are listed under it, and an owner turns one off here.
+// counter now are listed under it, and an owner turns one off here. On the counter phone itself that
+// takes their PIN, so an owner who has none is told not to use the code on this phone.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { Check, Power, Smartphone } from 'lucide-react-native';
+import { Check, Power, Smartphone, TriangleAlert } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -13,6 +14,7 @@ import { OwnerBar, OwnerMessage, OwnerPage, OwnerSignIn } from '../../../compone
 import { Body, Button, Card, formatSeconds, Heading, Icon, Text } from '../../../components/ui';
 import { ownerData, useCounterPhones, type CounterPhones } from '../../../data';
 import { useAuth } from '../../../lib/auth';
+import { useBackName } from '../../../lib/backName';
 import { dayMonth } from '../../../lib/dates';
 import { useSecondsLeft, type Wait } from '../../../lib/otp';
 import { spokenShortCode } from '../../../lib/shortCode';
@@ -28,12 +30,13 @@ type Made = Wait & { code: string; before: string[] };
 
 const STEPS = [
   'Open Commotion on the phone at your counter.',
-  'Tap Profile, then Make this a café\u2019s counter phone.',
+  'Open Settings, then Make this a café\u2019s counter phone.',
   'Type the code there.',
 ];
 
 export default function OwnerCounterScreen() {
   const router = useRouter();
+  const backTo = useBackName('Settings');
   const { cafeId } = useLocalSearchParams<{ cafeId: string }>();
   const { status } = useAuth();
   const loaded = useCounterPhones(cafeId);
@@ -71,7 +74,7 @@ export default function OwnerCounterScreen() {
       <OwnerMessage
         status={loaded.status}
         outline={<OwnerCounterOutline />}
-        label="Manage café"
+        label={backTo}
         missing="Only the café's owner can set up its counter phone."
         onBack={back}
         testID="owner-counter-message"
@@ -119,7 +122,7 @@ export default function OwnerCounterScreen() {
   return (
     <OwnerPage
       testID="owner-counter-screen"
-      top={<OwnerBar label="Manage café" onBack={back} />}
+      top={<OwnerBar label={backTo} onBack={back} />}
       action={
         <Button
           variant={showCode && left > 0 ? 'secondary' : 'primary'}
@@ -137,6 +140,18 @@ export default function OwnerCounterScreen() {
         </Body>
       </View>
 
+      {read.myPinIsSet === false && !setUp ? (
+        <Card bordered="caution" style={styles.warning} testID="counter-my-pin-missing">
+          <Icon icon={TriangleAlert} color="caution" />
+          <View style={[styles.flex, styles.words]}>
+            <Text weight="semibold">You have no PIN yet</Text>
+            <Body small>
+              Use the code on another phone, not on this one. Without a PIN you can only turn a
+              counter phone off here, in Manage café. Ask the Commotion team for a PIN.
+            </Body>
+          </View>
+        </Card>
+      ) : null}
       {showCode ? (
         <Card bordered style={styles.block} testID="counter-code-card">
           <Body small color="textMuted">
@@ -244,5 +259,12 @@ export const styles = StyleSheet.create({
   flex: {
     flex: 1,
     minWidth: 0,
+  },
+  warning: {
+    flexDirection: 'row',
+    gap: space[3],
+  },
+  words: {
+    gap: space[1],
   },
 });

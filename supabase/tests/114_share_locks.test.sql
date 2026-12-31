@@ -75,8 +75,8 @@ select dblink_exec('a', $do$
   insert into private.device_secrets (device_id, totp_secret) select pg_temp.uid(2000 + n), decode(repeat('ab', 20), 'hex') from generate_series(1, 30) n;
   insert into private.friends (person_a, person_b) select pg_temp.uid(a), pg_temp.uid(b) from generate_series(1, 30) a, generate_series(1, 30) b where a < b;
   insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(101), 'Lock Brand', 6, 'One free drink');
-  insert into public.cafes (id, brand_id, name, location, area, city, status)
-  values (pg_temp.uid(201), pg_temp.uid(101), 'Lock Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Lock Area', 'Lockville', 'live');
+  insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+  values (true, pg_temp.uid(201), pg_temp.uid(101), 'Lock Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Lock Area', 'Lockville', 'live');
   insert into public.cafe_staff (id, cafe_id, display_name, role) values (pg_temp.uid(301), pg_temp.uid(201), 'Barista', 'barista');
   insert into public.counter_devices (id, cafe_id) values (pg_temp.uid(401), pg_temp.uid(201));
   insert into private.staff_shifts (token_hash, counter_device_id, cafe_id, cafe_staff_id, started_at, expires_at)
@@ -125,14 +125,16 @@ create function pg_temp.cards(variadic people integer[]) returns text language s
     from unnest(people) with ordinality x(n, o)
 $$;
 
-select is(pg_temp.short(pg_temp.race('pg_temp.share(1, 2, 2, 501)', 'pg_temp.share(1, 3, 2, 502)')), 'waited | shared 2 | CF112 not_enough', 'the same punches, shared twice at once: once');
-select is(pg_temp.cards(1, 2, 3), '0 2 0', 'and they are with the first friend only');
+select is(pg_temp.short(pg_temp.race('pg_temp.share(1, 2, 1, 501)', 'pg_temp.share(1, 3, 1, 502)')), 'waited | shared 1 | CF240 already_shared', 'one order shared twice at once: once, also with a punch left in it');
+select is(pg_temp.cards(1, 2, 3), '1 1 0', 'and it is with the first friend only');
 
 select is(pg_temp.short(pg_temp.race('pg_temp.share(4, 5, 2, 503)', 'pg_temp.share(4, 5, 2, 503)')), 'waited | shared 2 | shared 2 before', 'the same request twice at once: once');
 select is(pg_temp.cards(4, 5), '0 2', 'and 2 punches, not 4');
 
 select is(pg_temp.short(pg_temp.race('pg_temp.share(6, 7, 2, 504)', 'pg_temp.undo(6)')), 'waited | shared 2 | undone 2 0', 'an undo while the payer shares takes them back from the friend');
 select is(pg_temp.cards(6, 7), '0 0', 'nobody has them');
+select is((select string_agg(n.title, ', ') from public.notifications n where n.user_id in (pg_temp.uid(6), pg_temp.uid(7)) and n.kind = 'visit_undone'),
+  'A visit was undone at Lock Café, A visit was undone at Lock Café', 'and both are told');
 
 select is(pg_temp.short(pg_temp.race('pg_temp.undo(8)', 'pg_temp.share(8, 9, 2, 505)')), 'waited | undone | 55000 undone', 'a share while the barista undoes comes too late');
 select is(pg_temp.cards(8, 9), '0 0', 'nobody has them');

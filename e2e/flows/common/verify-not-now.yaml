@@ -1,0 +1,7 @@
+# After a new person's name, the app offers the check once. Not now goes on to where they were going.
+appId: app.thecommotion.staging
+---
+- extendedWaitUntil:
+    visible: {id: verify-offer}
+    timeout: 20000
+- tapOn: {id: verify-not-now}

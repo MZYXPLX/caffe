@@ -7,7 +7,6 @@ import {
   eventCheckInOf,
   eventPageOf,
   eventRequestsAt,
-  eventScanViewOf,
   exploreOf,
   homeOf,
   joinRequestsOf,
@@ -26,6 +25,7 @@ import {
   changeEvent,
   editPage,
   eventOf,
+  eventScanOf,
   eventState,
   follow,
   goingCount,
@@ -34,22 +34,25 @@ import {
   leave,
   needsNameAsk,
   openRequestsAt,
-  proposeEvent,
+  placesLeft,
+  postEvent,
   rsvp,
   setAlerts,
-  setNameShown,
+  setShowName,
   showsName,
   waitlistPosition,
   welcomeShown,
   type EventInput,
 } from '../src/data/sim/rules/communities';
+import { mayAttend } from '../src/data/sim/rules/eventAccess';
 import { passPayload } from '../src/data/sim/rules/loyalty';
 import { HOUR_MS, MINUTE_MS, windowOf } from '../src/data/sim/time';
 import type { CommunitiesPart, World } from '../src/data/sim/types';
+import { lahore, lahoreMoment } from '../src/lib/lahore';
+import { wholeEvent } from '../testing/wholeEvent';
 import { BOARD_START, homeView } from '../testing/world';
 
-const at = (hour: number, minute = 0, days = 0) =>
-  new Date(2026, 11, 15 + days, hour, minute).getTime();
+const at = (hour: number, minute = 0, days = 0) => lahoreMoment(2026, 11, 15 + days, hour, minute);
 
 const MN = 'margin-notes';
 const TONIGHT = 'margin-notes';
@@ -67,14 +70,20 @@ const reasonOf = (done: { result: { ok: boolean } }) =>
   done.result.ok ? 'ok' : (done.result as unknown as { reason: string }).reason;
 
 describe('the seed matches the boards', () => {
-  test('12.1: three communities, Margin Notes tonight first; this week has two events', () => {
+  test('12.1: Margin Notes tonight on top, three communities, and the rest of the week of everyone', () => {
     const tab = communitiesTabOf(view);
     expect(tab.mine.map((r) => r.community.name)).toEqual([
       'Margin Notes',
       'Night Shift Runners',
       'Open Verse',
     ]);
-    expect(tab.week.map((e) => e.community.name)).toEqual(['Margin Notes', 'Tuesday Boards']);
+    expect(tab.top!.id).toBe(TONIGHT);
+    expect(tab.week.map((e) => e.id)).toEqual([
+      'night-sketch-tonight',
+      'tuesday-boards',
+      'womens-drawing',
+      'garden-writing-1',
+    ]);
     const boards = tab.week[1]!;
     expect(boards.mine).toEqual({ status: 'waitlist', position: 2 });
     expect(tab.mine[1]!.next!.going).toBe(31);
@@ -95,12 +104,13 @@ describe('the seed matches the boards', () => {
   });
 
   test('12.6: who is going shows only names chosen, the double punch, and Ayesha going', () => {
-    const page = eventPageOf(view, TONIGHT)!;
+    const page = wholeEvent(eventPageOf(view, TONIGHT));
+    // Zara and Omar run it: hosts take no place.
     expect(page.shown.map((p) => p.name)).toEqual([
-      'Zara Iqbal',
-      'Omar Siddiqui',
       'Fatima Malik',
       'Saad Chaudhry',
+      'Haris Javed',
+      'Mahnoor Khan',
     ]);
     expect(page.hiddenGoing).toBe(10);
     expect(page.perk).toBe('double_punch');
@@ -108,8 +118,19 @@ describe('the seed matches the boards', () => {
     expect(page.askName).toBe(false);
   });
 
+  test('a place can be given back until the start, also in the half hour before it', () => {
+    const buttonAt = (now: number) => wholeEvent(eventPageOf({ ...view, now }, TONIGHT)).button;
+    expect(buttonAt(at(20, 45))).toEqual({ kind: 'youAreGoing' });
+    expect(buttonAt(at(21))).toBeNull();
+  });
+
   test('Home and the map read the same events', () => {
-    expect(homeOf(view)!.nextEvent!.id).toBe(TONIGHT);
+    expect(homeOf(view)!.event).toMatchObject({
+      id: TONIGHT,
+      community: { id: 'margin-notes' },
+      cafe: { id: 'juniper' },
+      hosting: false,
+    });
     const map = exploreOf(view).events;
     expect(map.find((e) => e.id === TONIGHT)).toMatchObject({ day: 0, going: 14, capacity: 20 });
     expect(map.find((e) => e.id === 'tuesday-boards')).toMatchObject({ going: 16, capacity: 16 });
@@ -168,17 +189,17 @@ describe('following, joining and names', () => {
     );
   });
 
-  test('hidden until asked; asked once; the answer counts everywhere until one is changed', () => {
+  test('hidden until asked; asked once; one answer for every community', () => {
     expect(needsNameAsk(part0, 'hira')).toBe(true);
-    expect(showsName(part0, 'hira', MN)).toBe(false);
+    expect(showsName(part0, 'hira')).toBe(false);
     let part = answerNameAsk(part0, 'hira', true);
     expect(needsNameAsk(part, 'hira')).toBe(false);
-    expect(showsName(part, 'hira', 'open-verse')).toBe(true);
+    expect(showsName(part, 'hira')).toBe(true);
     // A second answer changes nothing: it never asks again.
     expect(answerNameAsk(part, 'hira', false)).toBe(part);
-    part = setNameShown(part, 'hira', MN, false);
-    expect(showsName(part, 'hira', MN)).toBe(false);
-    expect(showsName(part, 'hira', 'open-verse')).toBe(true);
+    // The settings change it at any time.
+    part = setShowName(part, 'hira', false);
+    expect(showsName(part, 'hira')).toBe(false);
   });
 
   test('an invite link joins, and the welcome line shows once', () => {
@@ -206,7 +227,7 @@ describe('RSVP and the waitlist', () => {
       repeat: 'none',
       note: '',
     };
-    const proposed = ok(proposeEvent(part, input, 'p:zara', BOARD_START));
+    const proposed = ok(postEvent(part, input, 'p:zara', BOARD_START));
     const id = proposed.result.ok ? proposed.result.eventIds[0]! : '';
     const accepted = ok(
       answerEvent(
@@ -317,27 +338,27 @@ describe('proposing, answering, changing and cancelling', () => {
   };
 
   test('4 to 60 places, partner cafés only, inside their hours, organisers only', () => {
-    expect(reasonOf(proposeEvent(part0, { ...base, capacity: 3 }, 'p:zara', BOARD_START))).toBe(
+    expect(reasonOf(postEvent(part0, { ...base, capacity: 3 }, 'p:zara', BOARD_START))).toBe(
       'capacity',
     );
-    expect(reasonOf(proposeEvent(part0, { ...base, capacity: 61 }, 'p:zara', BOARD_START))).toBe(
+    expect(reasonOf(postEvent(part0, { ...base, capacity: 61 }, 'p:zara', BOARD_START))).toBe(
       'capacity',
     );
     expect(
-      reasonOf(proposeEvent(part0, { ...base, cafeId: 'not-a-partner' }, 'p:zara', BOARD_START)),
+      reasonOf(postEvent(part0, { ...base, cafeId: 'not-a-partner' }, 'p:zara', BOARD_START)),
     ).toBe('not_partner');
     // Juniper opens at 9 am.
     expect(
-      reasonOf(proposeEvent(part0, { ...base, startsAt: at(7, 0, 3) }, 'p:zara', BOARD_START)),
+      reasonOf(postEvent(part0, { ...base, startsAt: at(7, 0, 3) }, 'p:zara', BOARD_START)),
     ).toBe('cafe_closed');
-    expect(reasonOf(proposeEvent(part0, base, 'ayesha', BOARD_START))).toBe('not_organiser');
-    expect(
-      ok(proposeEvent(part0, { ...base, capacity: 60 }, 'p:zara', BOARD_START)).result.ok,
-    ).toBe(true);
+    expect(reasonOf(postEvent(part0, base, 'ayesha', BOARD_START))).toBe('not_organiser');
+    expect(ok(postEvent(part0, { ...base, capacity: 60 }, 'p:zara', BOARD_START)).result.ok).toBe(
+      true,
+    );
   });
 
   test('no answer in 48 hours lapses; the first answer counts', () => {
-    const proposed = ok(proposeEvent(part0, base, 'p:zara', BOARD_START));
+    const proposed = ok(postEvent(part0, base, 'p:zara', BOARD_START));
     const id = (proposed.result as { eventIds: string[] }).eventIds[0]!;
     const event = eventOf(proposed.part, id)!;
     expect(eventState(event, BOARD_START + 47 * HOUR_MS)).toBe('requested');
@@ -380,7 +401,7 @@ describe('proposing, answering, changing and cancelling', () => {
   });
 
   test('a repeating event is one request for the run', () => {
-    const proposed = ok(proposeEvent(part0, { ...base, repeat: 'weekly' }, 'p:zara', BOARD_START));
+    const proposed = ok(postEvent(part0, { ...base, repeat: 'weekly' }, 'p:zara', BOARD_START));
     const ids = (proposed.result as { eventIds: string[] }).eventIds;
     expect(ids).toHaveLength(4);
     expect(
@@ -473,7 +494,7 @@ describe('proposing, answering, changing and cancelling', () => {
 
   test('only an owner of the café asked may answer, for a request and for a new time', () => {
     const inbox = view.world.inbox;
-    const proposed = ok(proposeEvent(part0, base, 'p:zara', BOARD_START));
+    const proposed = ok(postEvent(part0, base, 'p:zara', BOARD_START));
     const id = (proposed.result as { eventIds: string[] }).eventIds[0]!;
     const yes = { accept: true, perk: 'none' } as const;
     for (const staff of ['juniper-barista', 'hina', 'tariq', 'p:zara', 'nobody']) {
@@ -507,7 +528,7 @@ describe('proposing, answering, changing and cancelling', () => {
     const inbox = view.world.inbox;
     // Proposed at 5 pm for 6 pm tomorrow: 25 hours, under 48.
     const soon = { ...base, startsAt: at(18, 0, 1), endsAt: at(20, 0, 1) };
-    const proposed = ok(proposeEvent(part0, soon, 'p:zara', BOARD_START));
+    const proposed = ok(postEvent(part0, soon, 'p:zara', BOARD_START));
     const id = (proposed.result as { eventIds: string[] }).eventIds[0]!;
     const event = eventOf(proposed.part, id)!;
     const start = at(18, 0, 1);
@@ -606,7 +627,8 @@ describe('announcements and the page', () => {
 
   test('About 400 characters, 6 photos, a real WhatsApp group link', () => {
     expect(reasonOf(editPage(part0, MN, { about: 'x'.repeat(401) }, 'p:zara'))).toBe('about');
-    expect(reasonOf(editPage(part0, MN, { photos: 7 }, 'p:zara'))).toBe('photos');
+    const seven = Array.from({ length: 7 }, () => ({ path: null, uri: null }));
+    expect(reasonOf(editPage(part0, MN, { photos: seven }, 'p:zara'))).toBe('photos');
     expect(reasonOf(editPage(part0, MN, { whatsapp: 'https://example.com/x' }, 'p:zara'))).toBe(
       'whatsapp',
     );
@@ -616,9 +638,20 @@ describe('announcements and the page', () => {
       ).part.communities.find((c) => c.id === MN)!.about,
     ).toBe('New about.');
   });
+
+  test('photos keep their order, and nobody undoes what another organiser saved', () => {
+    const photosOf = (part: typeof part0) => part.communities.find((c) => c.id === MN)!.photos;
+    const had = photosOf(part0).map((p) => p.path);
+    const photos = [{ path: null, uri: 'new.jpg' }, ...photosOf(part0).slice(1)];
+    const { part } = ok(editPage(part0, MN, { photos, had }, 'p:zara'));
+    expect(photosOf(part)[0]).toMatchObject({ uri: 'new.jpg' });
+    expect(photosOf(part)[0]!.path).toBeTruthy();
+    expect(photosOf(part).slice(1)).toEqual(photosOf(part0).slice(1));
+    expect(reasonOf(editPage(part, MN, { photos: [], had }, 'p:omar'))).toBe('changed');
+  });
 });
 
-describe('being there: the barista scan', () => {
+describe('being there: the scan at the host café', () => {
   /** Ayesha's world at a moment, with her pass for that moment. */
   function at9(now: number, change?: (w: World) => World) {
     const v = homeView('ayesha', BOARD_START);
@@ -628,19 +661,32 @@ describe('being there: the barista scan', () => {
   }
   const JUNIPER = { cafeId: 'juniper', staffId: 'juniper-barista' };
   const apply = (world: World, patch: Partial<World>): World => ({ ...world, ...patch });
+  /** What a scan made for the event on now means for this person. */
+  const scanFor = (world: World, cafeId: string, userId: string, now: number) =>
+    eventScanOf(world.communities, cafeId, userId, now, (e) => mayAttend(world, e, userId));
+
+  test('only a scan made for the event counts: any other is an ordinary visit', () => {
+    const { world, pass } = at9(0);
+    const now = at(21, 12);
+    const act = recordAt(world, JUNIPER, pass(now), 1, now);
+    expect(act.result).toMatchObject({ status: 'recorded', punches_added: 1 });
+    expect(act.result).not.toHaveProperty('event');
+    expect(apply(world, act.patch).communities.attendance).toEqual(world.communities.attendance);
+    expect(() => recordAt(world, JUNIPER, pass(now), 0, now)).toThrow();
+  });
 
   test('counts from 30 minutes before the start to the end, and only then', () => {
     const { world } = at9(0);
-    expect(eventScanViewOf(world, 'juniper', 'ayesha', at(20, 29))).toBeNull();
-    expect(eventScanViewOf(world, 'juniper', 'ayesha', at(20, 30))!.kind).toBe('listed');
-    expect(eventScanViewOf(world, 'juniper', 'ayesha', at(22, 59))).not.toBeNull();
-    expect(eventScanViewOf(world, 'juniper', 'ayesha', at(23))).toBeNull();
+    expect(scanFor(world, 'juniper', 'ayesha', at(20, 29))).toBeNull();
+    expect(scanFor(world, 'juniper', 'ayesha', at(20, 30))!.kind).toBe('listed');
+    expect(scanFor(world, 'juniper', 'ayesha', at(22, 59))).not.toBeNull();
+    expect(scanFor(world, 'juniper', 'ayesha', at(23))).toBeNull();
   });
 
   test('on the list: checked in with the visit, +30 XP, double punch; undo takes it all back', () => {
     const { world, pass } = at9(0);
     const now = at(21, 12);
-    const act = recordAt(world, JUNIPER, pass(now), 1, now);
+    const act = recordAt(world, JUNIPER, pass(now), 1, now, true);
     expect(act.result).toMatchObject({
       status: 'recorded',
       punches_added: 2,
@@ -654,9 +700,11 @@ describe('being there: the barista scan', () => {
       bonusPunches: 1,
       perk: 'double_punch',
     });
-    expect(eventPageOf({ world: after, now, position: null }, TONIGHT)!.checkedIn).toBe(true);
+    expect(wholeEvent(eventPageOf({ world: after, now, position: null }, TONIGHT)).checkedIn).toBe(
+      true,
+    );
     // A second scan for more drinks is a normal visit, no second check-in.
-    const again = recordAt(after, JUNIPER, pass(now + MINUTE_MS), 1, now + MINUTE_MS);
+    const again = recordAt(after, JUNIPER, pass(now + MINUTE_MS), 1, now + MINUTE_MS, true);
     expect(again.result).not.toHaveProperty('event');
     // Undo: no attendance, no event XP, no extra punch.
     const undone = apply(after, undoAt(after, JUNIPER, visitId, now + 2 * MINUTE_MS).patch);
@@ -670,13 +718,13 @@ describe('being there: the barista scan', () => {
   test('no drinks only at an event; elsewhere refused', () => {
     const { world, pass } = at9(0);
     const now = at(21, 5);
-    expect(recordAt(world, JUNIPER, pass(now), 0, now).result).toMatchObject({
+    expect(recordAt(world, JUNIPER, pass(now), 0, now, true).result).toMatchObject({
       status: 'recorded',
       drinks: 0,
       event: { xp: 30 },
     });
     expect(() =>
-      recordAt(world, { cafeId: 'grove-coffee', staffId: 'bilal' }, pass(at(16)), 0, at(16)),
+      recordAt(world, { cafeId: 'grove-coffee', staffId: 'bilal' }, pass(at(16)), 0, at(16), true),
     ).toThrow();
   });
 
@@ -690,11 +738,11 @@ describe('being there: the barista scan', () => {
     });
     const { world, pass } = at9(0, notGoing);
     const now = at(21, 10);
-    expect(eventScanViewOf(world, 'juniper', 'ayesha', now)).toMatchObject({
+    expect(scanFor(world, 'juniper', 'ayesha', now)).toMatchObject({
       kind: 'walkIn',
-      placesLeft: 7,
     });
-    const walked = recordAt(world, JUNIPER, pass(now), 1, now);
+    expect(placesLeft(world.communities, eventOf(world.communities, TONIGHT)!)).toBe(7);
+    const walked = recordAt(world, JUNIPER, pass(now), 1, now, true);
     expect(walked.result).toMatchObject({ event: { walk_in: true } });
     const full = (w: World): World => {
       const n = notGoing(w);
@@ -709,13 +757,13 @@ describe('being there: the barista scan', () => {
       };
     };
     const f = at9(0, full);
-    expect(eventScanViewOf(f.world, 'juniper', 'ayesha', now)).toMatchObject({
-      kind: 'full',
+    expect(scanFor(f.world, 'juniper', 'ayesha', now)).toMatchObject({
+      kind: 'notOnList',
       checksIn: false,
       xp: 0,
       perk: 'none',
     });
-    const visit = recordAt(f.world, JUNIPER, f.pass(now), 1, now);
+    const visit = recordAt(f.world, JUNIPER, f.pass(now), 1, now, true);
     expect(visit.result).toMatchObject({ punches_added: 1 });
     expect(visit.result).not.toHaveProperty('event');
   });
@@ -735,9 +783,11 @@ describe('being there: the barista scan', () => {
         at: new Date(at(12)).toISOString(),
       })),
     };
-    expect(
-      eventScanViewOf({ ...world, communities: twoToday }, 'juniper', 'ayesha', now),
-    ).toMatchObject({ xp: 0, noXp: 'daily_limit', checksIn: true });
+    expect(scanFor({ ...world, communities: twoToday }, 'juniper', 'ayesha', now)).toMatchObject({
+      xp: 0,
+      noXp: 'daily_limit',
+      checksIn: true,
+    });
     const organiser = {
       ...world.communities,
       roles: [
@@ -745,22 +795,23 @@ describe('being there: the barista scan', () => {
         { communityId: MN, userId: 'ayesha', role: 'cohost' as const },
       ],
     };
-    expect(
-      eventScanViewOf({ ...world, communities: organiser }, 'juniper', 'ayesha', now),
-    ).toMatchObject({ xp: 0, noXp: 'organiser' });
+    expect(scanFor({ ...world, communities: organiser }, 'juniper', 'ayesha', now)).toMatchObject({
+      xp: 0,
+      noXp: 'organiser',
+    });
   });
 
   test('an approval event: someone not on the list is a normal visit', () => {
     const { world } = at9(0);
     const now = at(18, 30, 11);
-    const scan = eventScanViewOf(world, 'lantern', 'ayesha', now)!;
-    expect(scan).toMatchObject({ kind: 'approvalOnly', checksIn: false });
+    const scan = scanFor(world, 'lantern', 'ayesha', now)!;
+    expect(scan).toMatchObject({ kind: 'notOnList', checksIn: false });
   });
 
   test('the community board counts attendances from scans', () => {
     const { world, pass } = at9(0);
     const now = at(21, 12);
-    const after = apply(world, recordAt(world, JUNIPER, pass(now), 1, now).patch);
+    const after = apply(world, recordAt(world, JUNIPER, pass(now), 1, now, true).patch);
     const row = communityBoardOf({ world: after, now, position: null }).rows.find(
       (r) => r.community.id === MN,
     )!;
@@ -772,7 +823,7 @@ describe('the event button', () => {
   test('its states follow the RSVP', () => {
     const v = homeView('hira');
     const page = (part: CommunitiesPart, id: string) =>
-      eventPageOf({ ...v, world: { ...v.world, communities: part } }, id)!;
+      wholeEvent(eventPageOf({ ...v, world: { ...v.world, communities: part } }, id));
     expect(page(v.world.communities, 'open-verse-friday').button).toEqual({
       kind: 'going',
       placesLeft: 19,
@@ -801,7 +852,7 @@ describe('the event button', () => {
   });
 
   test('over: how many came, and "We did not see you" for someone going and not scanned', () => {
-    const after = eventPageOf({ ...view, now: at(23, 30) }, TONIGHT)!;
+    const after = wholeEvent(eventPageOf({ ...view, now: at(23, 30) }, TONIGHT));
     expect(after.phase).toBe('over');
     expect(after.button).toBeNull();
     expect(after.missed).toBe(true);
@@ -826,12 +877,12 @@ describe('events fall on their weekday', () => {
     for (let offset = 0; offset < 7; offset++) {
       const start = new Date(BOARD_START + offset * 24 * HOUR_MS);
       const day = (id: string) => planDay(WORLD_EVENTS.find((e) => e.id === id)!.day, start);
-      const weekday = (id: string) => new Date(start.getTime() + day(id) * 24 * HOUR_MS).getDay();
+      const weekday = (id: string) => lahore(start.getTime() + day(id) * 24 * HOUR_MS).day;
       expect(weekday('runners-saturday')).toBe(6);
       expect(weekday('second-draft-sunday')).toBe(0);
       expect(weekday('open-verse-friday')).toBe(5);
       expect(
-        new Date(start.getTime() + day('open-verse-friday') * 24 * HOUR_MS).getDate(),
+        lahore(start.getTime() + day('open-verse-friday') * 24 * HOUR_MS).date,
       ).toBeLessThanOrEqual(7);
       // After this week, so the map's Events board (5.6) keeps its two cafés.
       expect(day('runners-saturday')).toBeGreaterThanOrEqual(7);
@@ -842,12 +893,12 @@ describe('events fall on their weekday', () => {
   test('Tuesday Boards on the next Tuesday, except from a Tuesday start, when it stays this week', () => {
     const tuesdayBoards = WORLD_EVENTS.find((e) => e.id === 'tuesday-boards')!.day;
     // A Tuesday start (the tests' and pictures'): day 3, so 5.6 keeps it later this week.
-    expect(new Date(BOARD_START).getDay()).toBe(2);
+    expect(lahore(BOARD_START).day).toBe(2);
     expect(planDay(tuesdayBoards, new Date(BOARD_START))).toBe(3);
     // A Thursday start: the Tuesday five days on.
     const thursday = new Date(BOARD_START + 2 * 24 * HOUR_MS);
     const day = planDay(tuesdayBoards, thursday);
     expect(day).toBe(5);
-    expect(new Date(thursday.getTime() + day * 24 * HOUR_MS).getDay()).toBe(2);
+    expect(lahore(thursday.getTime() + day * 24 * HOUR_MS).day).toBe(2);
   });
 });

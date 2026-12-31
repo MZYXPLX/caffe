@@ -1,9 +1,12 @@
-# A fresh world: the app's data is cleared, so Ayesha is signed in, at Grove Coffee, at 5 pm.
+# A fresh world: the app's data is cleared, so Ayesha is signed in, at Grove Coffee, at 5 pm. The app opens
+# on Explore, with the nearest café at the front. A flow that starts on Home runs home.yaml after this.
 appId: app.thecommotion.staging
 ---
 - launchApp:
     clearState: true
     clearKeychain: true
 - extendedWaitUntil:
-    visible: {id: home-check-in}
+    visible: {id: map-card}
     timeout: 90000
+- assertVisible: {id: explore}
+- assertVisible: {id: tab-bar}

@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { PastSeasons, SeasonResult } from '../../data';
 import { dayMonth, monthName } from '../../lib/dates';
+import { lahoreMidnight } from '../../lib/lahore';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { PressableScale, Text } from '../ui';
 import { useLargeText } from '../ui/textScale';
@@ -22,7 +23,7 @@ export const seasonFacts = (s: SeasonResult) =>
 /** "You joined on 3 Nov" and what the list leaves out, and when this season moves here. */
 export function joinedLines(past: PastSeasons): { title: string; body: string } {
   const end = new Date(past.current.endsAt);
-  const moves = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1);
+  const moves = new Date(lahoreMidnight(end, 1));
   const movesLine = `${past.current.month} moves here on ${dayMonth(moves)}.`;
   if (!past.joinedOn || past.seasons.length === 0) {
     return { title: 'This is your first season', body: movesLine };

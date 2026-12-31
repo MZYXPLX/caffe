@@ -3,6 +3,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
+-- The leaderboard is hidden and its board is closed (20270124110000). Opened here, so that the kept code stays tested.
+grant execute on function public.season_board(text, text) to authenticated;
 
 create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
   select ('62000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
@@ -76,8 +78,8 @@ select set_config('commotion.tell_nobody', 'on', true);
 insert into public.communities (id, name, slug, kind, tag, area, often) values (pg_temp.uid(100), 'Safe Circle', 'safe-circle', 'Book circle', 'Books', 'Safe Area', 'Every Thursday');
 insert into public.community_members (community_id, user_id) select pg_temp.uid(100), pg_temp.uid(n) from generate_series(1, 3) n;
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.uid(200), 'Safe Brand', 6, 'One free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-values (pg_temp.uid(201), pg_temp.uid(200), 'Safe Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Safe Area', 'Safeville', 'live');
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+values (true, pg_temp.uid(201), pg_temp.uid(200), 'Safe Café', extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Safe Area', 'Safeville', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role) values (pg_temp.uid(202), pg_temp.uid(201), 'Barista', 'barista');
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status)
 values (pg_temp.uid(300), pg_temp.uid(100), pg_temp.uid(201), 'Evening', now() + interval '2 days', now() + interval '2 days 2 hours', 10, 'confirmed');
@@ -145,7 +147,7 @@ select is((select r.snapshot - 'photos' from private.people_reports r where r.re
 select is((select count(*) from public.notifications n where n.user_id = pg_temp.uid(1)), 0::bigint, 'the person hears nothing');
 select pg_temp.act(n, format('select public.report_page_photo(%L, ''Not their own photo'')', pg_temp.photo(1, 1))) from generate_series(3, 4) n;
 select is(jsonb_array_length(pg_temp.page(5, 1) -> 'photos'), 1, 'two people reported a photo: others do not see it');
-select is(private.person_tag(pg_temp.uid(5), pg_temp.uid(1)) ->> 'photo', pg_temp.file(1, 2), 'the next one takes its place');
+select is(pg_temp.page(5, 1) #>> '{photos,0,path}', pg_temp.file(1, 2), 'the next one takes its place');
 select is(jsonb_array_length(pg_temp.page(1, 1) -> 'photos'), 2, 'its owner is told nothing');
 select pg_temp.report(4, 5);
 update private.people_reports set answer_by = now() - interval '1 hour' where person_id = pg_temp.uid(5);

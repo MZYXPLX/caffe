@@ -1,0 +1,8 @@
+# To the Home tab, for whoever is signed in. What stands first there depends on what is on for them; each
+# of its scenes is named home-first- and what it is (28-home.yaml has them all).
+appId: app.thecommotion.staging
+---
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible: {id: 'home-first-.*'}
+    timeout: 15000

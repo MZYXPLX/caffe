@@ -42,7 +42,7 @@ const rows: WalletRows = {
   ledger: [],
 };
 const none: WalletRows = { ...rows, brands: [], cafes: [], cards: [] };
-const base = { displayName: 'Ayesha Khan', rows, cafes, everRewarded: false, now: NOW };
+const base = { displayName: 'Ayesha Khan', rows, cafes, now: NOW };
 
 it('reads a point as bytes and as GeoJSON, and nothing else', () => {
   expect(EWKB).toMatch(/^0101000020e6100000/);
@@ -66,8 +66,8 @@ it('shows the café the person is at, their card and the first reward, and nothi
     },
     rewards: [],
     cards: [expect.objectContaining({ cafe: expect.objectContaining({ id: 'c-1' }), punches: 2 })],
-    firstReward: { cafeName: 'Grove Coffee', punchesAway: 4 },
-    nextEvent: null,
+    event: null,
+    newOnes: false,
     challenge: null,
     challengeCount: 0,
     suggestion: null,
@@ -106,19 +106,18 @@ it('lists a ready reward, draws its card full, and drops the first-reward line',
       rewards: [reward],
       cards: [{ brand_id: 'b-1', punches: 0, slots: null, created_at: '2026-12-01T09:00:00Z' }],
     },
-    everRewarded: true,
     position: GROVE,
   });
   expect(home.rewards).toEqual([
     {
       id: 'r-1',
       cafe: expect.objectContaining({ id: 'c-1' }),
+      place: GROVE,
       item: '1 free drink',
       walkMinutes: null,
     },
   ]);
   expect(home.cards[0]?.punches).toBe(6);
-  expect(home.firstReward).toBeNull();
 });
 
 it('is bare for a person with no name, card or location', () => {
@@ -127,7 +126,6 @@ it('is bare for a person with no name, card or location', () => {
     nearby: null,
     rewards: [],
     cards: [],
-    firstReward: null,
   });
 });
 

@@ -1,13 +1,14 @@
-// The first version real cafés use (D100, D101, D110): Home, Explore, Communities and Leaderboard, the
-// wallet as the ticket in the top bar, Manage café and the organiser's tools for those who have the
-// role, and nothing unfinished within reach. This file is the one switch and its settings. It is
-// always on in a production build; dev and staging builds turn it on from the preview page, and it
-// is remembered across restarts.
+// What the store version leaves out (D110; opened for the launch by D119 and D130). Everything that
+// works from end to end is in it. Only what has no working end yet stays hidden, each with its reason
+// in HIDDEN_SCREENS or beside its setting. This file is the one switch: it is always on in a
+// production build; dev and staging builds turn it on from the preview page, and it is remembered
+// across restarts.
 import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { getAppEnv } from './appEnv';
+import { LEADERBOARD_SHOWN } from './leaderboardShown';
 import { PHONE_CODES } from './phoneCodes';
 
 /**
@@ -17,14 +18,20 @@ import { PHONE_CODES } from './phoneCodes';
 export const ASK_LOCATION_ON_HOME: boolean = false;
 
 /**
- * Whether pushes reach a phone (D111). False, in every build: the push switches on Profile and the
+ * Whether pushes reach a phone (D111). True only in the Android test app, to try the first real ones
+ * (the owner, 25 Dec 2026). False in every other build: the push switches on Profile and the
  * alerts of a community are left out, with every sentence that promises a push, and the question about
  * notifications (18.3) never opens, so the phone is never asked. The list in the app (7.8) fills all
  * the same. True brings all of it back as it was built, gives the server this phone's token
- * (lib/push.ts) and lets a push open its screen. It becomes true once a real push has arrived on an
- * Android phone and an iPhone. Typed as a boolean, so both ways are checked.
+ * (lib/push.ts) and lets a push open its screen. It becomes true everywhere once a real push has
+ * arrived on an Android phone and an iPhone.
  */
-export const PUSHES_WORK: boolean = false;
+export const PUSHES_WORK: boolean = getAppEnv() === 'staging' && Platform.OS === 'android';
+
+/** The Leaderboard, challenges, season results and XP: hidden in every build (leaderboardShown.ts). */
+export { LEADERBOARD_SHOWN };
+/** The tab, with every page in it, and the result of a season. */
+const LEADERBOARD_SCREENS = ['leaderboard', 'leaderboard/result/[id]'];
 
 /** Signing in with a number and a code, and what only leads there: out of reach while it is off. */
 const PHONE_SCREENS = [
@@ -34,13 +41,43 @@ const PHONE_SCREENS = [
   'sign-in/welcome',
   'profile/delete/code',
 ];
+/** Out of reach in every build, whatever the preview page says. */
 export const switchedOff = (route: string): boolean =>
-  !PHONE_CODES && PHONE_SCREENS.includes(route);
+  (!PHONE_CODES && PHONE_SCREENS.includes(route)) ||
+  (!LEADERBOARD_SHOWN && LEADERBOARD_SCREENS.includes(route));
 
 /**
- * The root screens the first version opens. Any other route goes to Home instead: hangouts, the
- * person page, invite links, reports of a community and Help. The owner's and the
- * organiser's screens refuse anyone without the role themselves.
+ * What no link, typed route or tap opens in the first version, and why. Everything else is open. Parts
+ * of a screen that wait for the same thing are left out with it.
+ */
+export const HIDDEN_SCREENS: Record<string, string> = {
+  'profile/help': 'Help is answered on WhatsApp (D132), and there is no number yet.',
+  ...(PUSHES_WORK ? {} : { 'ask-notifications': 'Pushes do not reach a phone yet (PUSHES_WORK).' }),
+  ...(PHONE_CODES
+    ? {}
+    : Object.fromEntries(
+        PHONE_SCREENS.map((route) => [
+          route,
+          'Signing in with a phone number is switched off (D120).',
+        ]),
+      )),
+  ...(LEADERBOARD_SHOWN
+    ? {}
+    : Object.fromEntries(
+        LEADERBOARD_SCREENS.map((route) => [
+          route,
+          'The leaderboard waits until after the launch (LEADERBOARD_SHOWN).',
+        ]),
+      )),
+  'not-built': 'It stands for a screen that is not there yet.',
+  gallery: 'For the people who build the app: hidden in production alone.',
+  preview: 'For the people who build the app: hidden in production alone.',
+};
+
+/**
+ * The root screens the first version opens. Any other route goes to Explore instead, so that a new screen
+ * is hidden until it is put here. The owner's and the organiser's screens refuse anyone without the
+ * role themselves.
  */
 const ROOT_SCREENS = [
   '(tabs)',
@@ -53,6 +90,31 @@ const ROOT_SCREENS = [
   'profile/delete/done',
   'profile/sign-ins',
   'notifications',
+  'verify',
+  // Hangouts, and the people in them.
+  'hangouts/start',
+  'hangouts/now',
+  'hangouts/[id]/index',
+  'hangouts/[id]/requests',
+  'hangouts/[id]/change',
+  'hangouts/[id]/report',
+  'person/[id]/index',
+  'person/[id]/report',
+  'profile/page/index',
+  'profile/page/edit',
+  'profile/page/prompt',
+  'profile/page/answer',
+  'profile/page/photo',
+  'profile/blocked',
+  // Friends, their codes, shared punches and chat.
+  'friends/index',
+  'friends/code',
+  'friends/scan',
+  'f/[code]',
+  'share-punches/[visit]',
+  'chats/index',
+  'chats/[id]',
+  'chats/report/[message]',
   ...(PUSHES_WORK ? ['ask-notifications'] : []),
   'counter',
   'counter-setup',
@@ -68,13 +130,15 @@ const ROOT_SCREENS = [
   'l/index',
   'l/[code]',
   'communities/event/[id]',
+  'communities/pay/[id]',
+  'communities/report',
   'communities/[id]/settings',
   'communities/submit',
   'communities/submitted',
   'communities/request',
   'write-review/[id]',
   'report-review/[id]',
-  'leaderboard/result/[id]',
+  ...(LEADERBOARD_SHOWN ? ['leaderboard/result/[id]'] : []),
   'owner/[cafeId]/index',
   'owner/[cafeId]/look',
   'owner/[cafeId]/counter',
@@ -88,7 +152,15 @@ const ROOT_SCREENS = [
 /** Dev and staging: the way to switch it off again. */
 const PREVIEW_SCREENS = ['preview', 'gallery'];
 /** The wallet is not a tab, but its pages live in the tab group. */
-const TAB_GROUP_SCREENS = ['index', 'explore', 'communities', 'wallet', 'leaderboard'];
+const TAB_GROUP_SCREENS = [
+  'index',
+  'home',
+  'explore',
+  'communities',
+  'hangouts',
+  ...(LEADERBOARD_SHOWN ? ['leaderboard'] : []),
+  'wallet',
+];
 
 /** Whether the first version opens this screen of the root stack or the tab group. */
 export function inFirstVersion(group: 'root' | 'tabs', route: string): boolean {

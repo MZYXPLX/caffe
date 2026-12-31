@@ -1,0 +1,20 @@
+# Ask for notifications (18.3) is due here: it shows, and is answered with Not now. The iPhone asks
+# nothing yet (PUSHES_WORK in app/src/lib/firstVersion.ts), so there it must stay away.
+appId: app.thecommotion.staging
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: {id: ask-notifications}
+          timeout: 15000
+      - assertVisible: {id: ask-turn-on}
+      - tapOn: {id: ask-not-now}
+      - extendedWaitUntil:
+          notVisible: {id: ask-notifications}
+          timeout: 15000
+- runFlow:
+    when:
+      platform: iOS
+    file: ask-stays-away.yaml

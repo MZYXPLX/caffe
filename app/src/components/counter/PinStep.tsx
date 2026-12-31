@@ -1,5 +1,6 @@
 // One person's PIN (canvas 19b): four dots, the pad, and between them what the server said. A
-// block is that person's own; the pad comes back by itself when their five minutes are up.
+// block is that person's own; the pad comes back by itself when their five minutes are up. It opens
+// a shift, or turns counter mode off when an owner is asked for theirs (15.2).
 import { CircleAlert } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -7,38 +8,42 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import {
   blockEnds,
   counterCopy,
-  unlockCounter,
-  type CounterConfig,
+  turnOffCopy,
   type CounterStaffMember,
-  type Shift,
+  type PinProblem,
 } from '../../lib/counter';
 import { useCounterNow, type CounterSource } from '../../lib/counterSource';
 import { haptics } from '../../lib/haptics';
 import { buttonHeight, space } from '../../theme';
 import { PIN_LENGTH, PinDots, PinPad } from '../PinPad';
-import { Body, Button, Icon } from '../ui';
+import { Body, Button, Icon, Text, useLargeText } from '../ui';
 import { CounterPage } from './CounterPage';
 import { InitialsCircle } from './InitialsCircle';
+import { ROOMY_HEIGHT } from './PinnedActions';
 
-/** Shorter windows give up the room kept under the pad for "Back to names". */
-const ROOMY_HEIGHT = 760;
+/** What the server said to a PIN. What it was for is done by `check`, before it answers ok. */
+export type PinAnswer = { status: 'ok' } | { status: 'notOwner' } | PinProblem;
 
 export function PinStep({
   source,
-  config,
+  cafeName,
   member,
+  turnsOff = false,
+  check,
   tryPin,
   blockedUntil,
   onBlocked,
   onActivity,
   onBack,
-  onUnlocked,
   onRevoked,
-  onNotStaff,
+  onRefused,
 }: {
   source: CounterSource;
-  config: CounterConfig;
+  cafeName: string;
   member: CounterStaffMember;
+  /** The PIN turns counter mode off. Otherwise it opens a shift. */
+  turnsOff?: boolean;
+  check: (pin: string) => Promise<PinAnswer>;
   /** A PIN to try on opening, as if it had been typed (boards of the preview page). */
   tryPin?: string;
   /** When their last block here ends, on the counter's clock. */
@@ -46,31 +51,35 @@ export function PinStep({
   onBlocked: (until: number) => void;
   onActivity: () => void;
   onBack: () => void;
-  onUnlocked: (shift: Shift) => void;
   onRevoked: () => void;
-  onNotStaff: () => void;
+  /** They are no longer on the staff, or no longer an owner where that is asked. */
+  onRefused: (why: 'notStaff' | 'notOwner') => void;
 }) {
   const { height } = useWindowDimensions();
+  const large = useLargeText();
   const [pin, setPin] = useState('');
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [noPin, setNoPin] = useState(false);
   const now = useCounterNow(blockedUntil !== null);
   const blocked = blockedUntil !== null && blockedUntil > now;
-  const title = `PIN for ${member.displayName}`;
+  const who = `PIN for ${member.displayName}`;
+  const copy = turnsOff ? turnOffCopy : counterCopy;
 
   async function submit(value: string) {
     setChecking(true);
-    const result = await unlockCounter(source, config.secret, member, value);
+    const result = await check(value);
     setChecking(false);
     setPin('');
     switch (result.status) {
       case 'ok':
-        onUnlocked(result.shift);
+        return;
+      case 'notOwner':
+        onRefused('notOwner');
         return;
       case 'wrongPin':
         haptics.warning();
-        setError(counterCopy.wrongPin(result.attemptsLeft));
+        setError(copy.wrongPin(result.attemptsLeft));
         return;
       case 'locked':
         haptics.warning();
@@ -81,8 +90,8 @@ export function PinStep({
         return;
       case 'error':
         if (result.kind === 'notCounter') onRevoked();
-        else if (result.kind === 'notStaff') onNotStaff();
-        else setError(result.kind === 'network' ? counterCopy.network : counterCopy.other);
+        else if (result.kind === 'notStaff') onRefused('notStaff');
+        else setError(result.kind === 'network' ? copy.network : copy.other);
     }
   }
 
@@ -106,7 +115,8 @@ export function PinStep({
       />
     );
   } else if (noPin) {
-    message = <Message testID="counter-no-pin" tone="text" text={counterCopy.noPin} />;
+    const text = turnsOff ? turnOffCopy.noPin(member.displayName) : counterCopy.noPin;
+    message = <Message testID="counter-no-pin" tone="text" text={text} />;
   } else if (error) {
     message = <Message testID="counter-pin-error" tone="danger" text={error} />;
   } else if (checking) {
@@ -115,19 +125,38 @@ export function PinStep({
         Checking
       </Body>
     );
+  } else if (turnsOff) {
+    message = (
+      <Body small color="textMuted" style={styles.hint} testID="counter-owners-only">
+        {turnOffCopy.ownersOnly}
+      </Body>
+    );
   }
 
   const stuck = blocked || noPin;
+  const roomy = height >= ROOMY_HEIGHT;
+  // Where there is little room, what stands above the pad is whose PIN it is, the dots and what was
+  // said: the picture goes, and the owner's other way comes after them.
+  const tight = large || !roomy;
+  const otherWay =
+    turnsOff && !stuck ? (
+      <Body small color="textMuted" style={styles.hint}>
+        {turnOffCopy.otherWay}
+      </Body>
+    ) : null;
   return (
     <CounterPage
       testID="counter"
-      cafeName={config.cafeName}
-      title={title}
+      cafeName={cafeName}
+      title={turnsOff ? 'Turn off counter mode' : who}
       onBack={onBack}
       onActivity={onActivity}
       top={space[2]}
+      pinned
+      saying={stuck || error !== null}
       footer={
-        // The pad stands near the foot of the screen, in reach of the thumb (15.9).
+        // The pad stands at the foot of the screen, in reach of the thumb (15.9), also with the
+        // largest text: then the words are above it, and they scroll.
         <>
           {noPin ? null : (
             <PinPad
@@ -149,7 +178,11 @@ export function PinStep({
               label="Back to names"
               onPress={onBack}
             />
-          ) : height >= ROOMY_HEIGHT ? (
+          ) : otherWay ? (
+            tight ? null : (
+              otherWay
+            )
+          ) : roomy ? (
             // The pad stays where it is when the button comes.
             <View style={styles.room} />
           ) : null}
@@ -157,12 +190,16 @@ export function PinStep({
       }
     >
       <View style={styles.who} testID="counter-pin">
-        <InitialsCircle name={member.displayName} size={56} />
-        {noPin ? null : (
-          <PinDots testID="pin-pad-dots" label={title} value={pin} hidden={blocked} />
-        )}
+        {tight && turnsOff ? null : <InitialsCircle name={member.displayName} size={56} />}
+        {turnsOff ? (
+          <Text weight="semibold" style={styles.hint}>
+            {who}
+          </Text>
+        ) : null}
+        {noPin ? null : <PinDots testID="pin-pad-dots" label={who} value={pin} hidden={blocked} />}
       </View>
       <View style={styles.message}>{message}</View>
+      {tight && !error ? otherWay : null}
     </CounterPage>
   );
 }
@@ -210,6 +247,9 @@ const styles = StyleSheet.create({
   },
   lineText: {
     flexShrink: 1,
+    textAlign: 'center',
+  },
+  hint: {
     textAlign: 'center',
   },
   room: {

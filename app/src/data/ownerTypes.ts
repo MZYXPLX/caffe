@@ -56,6 +56,8 @@ export type OwnerReview = {
   name: string;
   initials: string;
   visitedAt: string;
+  /** From a check-in at a café without a punch card ("Checked in"), not from a barista's scan. It stays. */
+  checkedIn: boolean;
   stars: number;
   text: string;
   /** The café's reply, if it wrote one. */
@@ -108,6 +110,11 @@ export type LookView = {
 export type CounterPhones = {
   cafeName: string;
   phones: { id: string; since: string; lastUsedAt: string | null }[];
+  /**
+   * Whether the owner who is reading has a PIN of their own here, which turns a counter phone off on
+   * the phone itself. Null while the server has not said: nothing is claimed then.
+   */
+  myPinIsSet: boolean | null;
 };
 /** What the owner types on the counter phone, and until when: "K7P4-8QMX", 10 minutes. */
 export type CounterCode = { code: string; expiresAt: string };

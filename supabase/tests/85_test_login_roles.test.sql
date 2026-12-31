@@ -31,8 +31,8 @@ insert into auth.users (id, email, created_at, raw_app_meta_data) values
   (pg_temp.uid(1), 'review-85@example.test', now(), '{"provider": "email"}'),
   (pg_temp.uid(2), 'person-85@example.test', now(), '{"provider": "google"}');
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.id('b1', 1), 'Review Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.id('c1', n), pg_temp.id('b1', 1), 'Review Café ' || n, extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Review Area', 'Lahore', 'live' from generate_series(1, 2) n;
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.id('c1', n), pg_temp.id('b1', 1), 'Review Café ' || n, extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Review Area', 'Lahore', 'live' from generate_series(1, 2) n;
 insert into public.communities (id, name, slug, kind, tag, area, often)
 values (pg_temp.id('a1', 1), 'Review Readers', 'review-readers', 'Book circle', 'Books', 'Review Area', 'Every Thursday');
 insert into public.cafe_staff (id, cafe_id, display_name) values (pg_temp.id('f1', 1), pg_temp.id('c1', 2), 'Only A PIN');

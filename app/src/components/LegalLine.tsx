@@ -4,8 +4,9 @@
 import * as WebBrowser from 'expo-web-browser';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import { space, tapTarget } from '../theme';
+import { space, tapTarget, typeScale } from '../theme';
 import { Text } from './ui';
+import { useLargeText, useTextScale } from './ui/textScale';
 
 const PAGES = {
   terms: {
@@ -25,6 +26,8 @@ const WORDS = {
   accepting: 'By accepting you confirm that you are 18 or over and agree to the',
   posting: 'By posting you agree to the',
 } as const;
+/** On its own, so the links follow it on one line as on 6.9. */
+const LEAD = 'agree to the';
 
 /** Over the app, so the person comes straight back; else in the phone's browser. */
 export const openLegal = (page: Page) =>
@@ -33,20 +36,29 @@ export const openLegal = (page: Page) =>
     .catch(() => {});
 
 export function LegalLine({ doing = 'continuing' }: { doing?: keyof typeof WORDS }) {
+  // Under the sign-in buttons it is small text set as one paragraph (6.9): the links keep their
+  // height to tap, over the lines around them.
+  const signingIn = doing === 'continuing';
+  const variant = signingIn ? 'small' : 'label';
+  // Large words need every line whole.
+  const large = useLargeText();
+  const split = signingIn && !large;
+  const line = typeScale.small.lineHeight * useTextScale();
+  const over = signingIn ? Math.max(0, (tapTarget.regular - line) / 2) : 0;
   const link = (page: Page, tail?: string) => (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={PAGES[page].link}
       onPress={() => void openLegal(page)}
       hitSlop={{ left: 6, right: 6 }}
-      style={styles.link}
+      style={[styles.link, { marginVertical: -over }]}
       testID={`legal-${page}`}
     >
-      <Text variant="label" style={styles.underline}>
+      <Text variant={variant} style={styles.underline}>
         {PAGES[page].link}
       </Text>
       {tail ? (
-        <Text variant="label" color="textMuted">
+        <Text variant={variant} color="textMuted">
           {tail}
         </Text>
       ) : null}
@@ -56,11 +68,21 @@ export function LegalLine({ doing = 'continuing' }: { doing?: keyof typeof WORDS
   return (
     <View>
       <View style={styles.row}>
-        <Text variant="label" color="textMuted" style={styles.words}>
-          {WORDS[doing]}
+        <Text
+          variant={variant}
+          color="textMuted"
+          accessibilityLabel={WORDS[doing]}
+          style={styles.words}
+        >
+          {split ? WORDS[doing].slice(0, -LEAD.length).trim() : WORDS[doing]}
         </Text>
+        {split ? (
+          <Text variant={variant} color="textMuted" aria-hidden>
+            {LEAD}
+          </Text>
+        ) : null}
         {link('terms')}
-        <Text variant="label" color="textMuted">
+        <Text variant={variant} color="textMuted">
           and
         </Text>
         {link('privacy', '.')}

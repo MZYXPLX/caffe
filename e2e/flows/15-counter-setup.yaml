@@ -1,18 +1,18 @@
 # A counter phone is set up with a short code: the owner makes it in Manage café, and the phone takes it
-# with nobody signed in. A wrong code changes nothing. One phone plays both here.
+# with nobody signed in. Whoever is signed in is warned first, and going back leaves the code unused. A
+# wrong code changes nothing. Then her PIN turns it off again. One phone plays both here.
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Hina Saleem'
+      PARTS: 'on-the-phone'
 - tapOn: 'Hina Saleem'
-# Home first, so that the owner's page lies over Home and not over the preview page.
+# Off the preview page first, so that the owner's page lies over the map and not over it.
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home}
+    visible: {id: explore}
     timeout: 15000
 - openLink: caffe://owner/grove-coffee/counter
 - extendedWaitUntil:
@@ -28,7 +28,28 @@ appId: app.thecommotion.staging
 # Off the owner's page before she signs out: left open, it would ask for a sign-in, as it should.
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home}
+    visible: {id: explore}
+    timeout: 15000
+# She types it on this same phone: it says what that does before anything happens, and she goes back.
+- openLink: caffe://counter-setup
+- extendedWaitUntil:
+    visible: {id: counter-setup-code}
+    timeout: 15000
+- tapOn: {id: counter-setup-code}
+- inputText: ${output.code}
+- runFlow: common/keyboard-away.yaml
+- tapOn: {id: counter-setup-button}
+- extendedWaitUntil:
+    visible: {id: counter-setup-warning}
+    timeout: 15000
+- assertVisible: 'This phone will show only the counter'
+- tapOn: {id: counter-setup-no}
+- extendedWaitUntil:
+    visible: {id: counter-setup-code}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: explore}
     timeout: 15000
 - runFlow: common/signed-out.yaml
 - openLink: caffe://counter-setup
@@ -37,7 +58,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: counter-setup-code}
 - inputText: 'AAAAAAAA'
-- runFlow: common/hide-keyboard.yaml
+- runFlow: common/keyboard-away.yaml
 - tapOn: {id: counter-setup-button}
 - extendedWaitUntil:
     visible: '.*code is not right.*'
@@ -45,9 +66,31 @@ appId: app.thecommotion.staging
 - tapOn: {id: counter-setup-code}
 - eraseText: 10
 - inputText: ${output.code}
-- runFlow: common/hide-keyboard.yaml
+- runFlow: common/keyboard-away.yaml
 - tapOn: {id: counter-setup-button}
 - extendedWaitUntil:
     visible: {id: counter-names}
     timeout: 15000
 - assertVisible: 'Bilal.*'
+# The way out, on the phone itself. Grove has one owner, so it asks for her PIN at once. Bilal's is refused.
+- tapOn: {id: counter-turn-off}
+- extendedWaitUntil:
+    visible: {id: pin-pad}
+    timeout: 15000
+- assertVisible: 'Only an owner.s PIN turns counter mode off.*'
+- tapOn: {id: pin-pad-2}
+- tapOn: {id: pin-pad-2}
+- tapOn: {id: pin-pad-2}
+- tapOn: {id: pin-pad-2}
+- extendedWaitUntil:
+    visible: 'Wrong PIN. 4 tries left.*'
+    timeout: 15000
+- tapOn: {id: pin-pad-1}
+- tapOn: {id: pin-pad-1}
+- tapOn: {id: pin-pad-1}
+- tapOn: {id: pin-pad-1}
+# An ordinary phone again, with nobody signed in: it opens on the map.
+- extendedWaitUntil:
+    visible: {id: explore}
+    timeout: 15000
+- assertNotVisible: 'Staff mode.*'

@@ -3,6 +3,8 @@
 // numbers. And who lets the phone show them: Hira is on her first day and has not been asked.
 import { AYESHA, CHALLENGES, HINA } from '../../invented';
 import { monthName } from '../../../lib/dates';
+import { LEADERBOARD_SHOWN } from '../../../lib/firstVersion';
+import { lahoreMoment } from '../../../lib/lahore';
 import { sendPush } from '../rules/inbox';
 import { FIRST_PERSON } from '../rules/person';
 import type { InboxPart, LoyaltyPart, PersonPart, SeasonPart } from '../types';
@@ -12,6 +14,7 @@ export function seedNotifications(
   loyalty: LoyaltyPart,
   season: SeasonPart,
 ): InboxPart {
+  if (!LEADERBOARD_SHOWN) return before;
   let inbox = before;
   const add = (
     kind: 'challenge' | 'season',
@@ -30,8 +33,8 @@ export function seedNotifications(
   for (const past of season.history.filter((h) => h.userId === AYESHA.id)) {
     const [year, month] = past.season.split(':')[1]!.split('-').map(Number);
     // The morning after the season ended (7.9).
-    const at = new Date(year!, month!, 1, 9, 0).getTime();
-    const name = monthName(new Date(year!, month! - 1, 1));
+    const at = lahoreMoment(year!, month!, 1, 9);
+    const name = monthName(new Date(lahoreMoment(year!, month! - 1, 1)));
     add(
       'season',
       at,

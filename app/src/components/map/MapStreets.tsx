@@ -9,7 +9,7 @@ import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { ROW } from '../../lib/map/scroll';
-import { streetMap } from '../../lib/map/streets';
+import { streetBand, streetMap } from '../../lib/map/streets';
 import { colors } from '../../theme';
 import { MapStreetsCanvasLoader } from './MapStreetsCanvasLoader';
 import { StreetCanvasLoader } from './StreetCanvasLoader';
@@ -41,7 +41,10 @@ export const MapStreets = memo(function MapStreets({
   front,
   bandsElsewhere = false,
 }: MapStreetsProps) {
-  const streets = useMemo(() => streetMap(width, cafes, height), [width, cafes, height]);
+  const streets = useMemo(
+    () => (bandsElsewhere ? null : streetMap(width, cafes, height)),
+    [bandsElsewhere, width, cafes, height],
+  );
   const shift = useDerivedValue(() => front.value + pos.value * ROW);
 
   return (
@@ -51,9 +54,9 @@ export const MapStreets = memo(function MapStreets({
       importantForAccessibility="no-hide-descendants"
       style={[StyleSheet.absoluteFill, styles.night]}
     >
-      {bandsElsewhere ? null : (
+      {streets ? (
         <MapStreetsCanvasLoader bands={streets.bands} width={width} height={height} shift={shift} />
-      )}
+      ) : null}
       <Svg width={width} height={FADE.height} style={styles.fade}>
         <Defs>
           <LinearGradient id="mapTopFade" x1="0" y1="0" x2="0" y2="1">
@@ -67,45 +70,60 @@ export const MapStreets = memo(function MapStreets({
   );
 });
 
+type StreetBandsProps = {
+  width: number;
+  height: number;
+  cafes: number;
+  world: number;
+  spans: readonly (readonly [near: number, far: number])[];
+};
+
+const sameBands = (a: StreetBandsProps, b: StreetBandsProps) =>
+  a.width === b.width &&
+  a.height === b.height &&
+  a.cafes === b.cafes &&
+  a.world === b.world &&
+  String(a.spans) === String(b.spans);
+
 /**
  * The street bands on a phone: each band's picture in a canvas of its own, drawn once where it
  * stands in the map's world layer (`world` px down it is the map's y = 0). The layer moves them
  * with the cafés by one transform, so streets and cafés land in the same frame. A canvas redrawn
  * as the map moves gives the phone a new street picture a frame after the cafés have moved, and
- * the cafés seem to jitter on the streets. Every band is there from the first frame; the farther
- * bands go first, so the nearer ones' edges lie over them as in the one canvas.
+ * the cafés seem to jitter on the streets. Each canvas keeps a picture as wide as the phone in
+ * memory, so only the bands of `spans` are there, each from its nearest to its furthest: the ones on
+ * screen and the next ones (streetWindow), and on a long move those at its end. The farther bands go
+ * first, so the nearer ones' edges lie over them as in the one canvas.
  */
 export const StreetBands = memo(function StreetBands({
   width,
   height,
   cafes,
   world,
-}: {
-  width: number;
-  height: number;
-  cafes: number;
-  world: number;
-}) {
-  const streets = useMemo(() => streetMap(width, cafes, height), [width, cafes, height]);
-  return (
-    <>
-      {streets.bands.map((band) => {
-        const [, top, , tall] = band.scene.view;
-        return (
-          <View
-            key={band.index}
-            pointerEvents="none"
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={[styles.band, { top: world + top, width, height: tall }]}
-          >
-            <StreetCanvasLoader scene={band.scene} width={width} height={tall} />
-          </View>
-        );
-      })}
-    </>
+  spans,
+}: StreetBandsProps) {
+  const bands = [];
+  const wanted = spans.flatMap(([near, far]) =>
+    Array.from({ length: Math.max(0, far - near + 1) }, (_, k) => near + k),
   );
-});
+  for (const index of wanted.sort((a, b) => b - a)) {
+    const band = streetBand(width, cafes, height, index);
+    if (!band) continue;
+    const [, top, , tall] = band.scene.view;
+    bands.push(
+      <View
+        key={index}
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.band, { top: world + top, width, height: tall }]}
+      >
+        <StreetCanvasLoader scene={band.scene} width={width} height={tall} />
+      </View>,
+    );
+  }
+  return <>{bands}</>;
+}, sameBands);
 
 const styles = StyleSheet.create({
   band: {

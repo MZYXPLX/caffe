@@ -37,9 +37,9 @@ A message that was refused stays on the phone as not sent. Send it again after t
 {
   "id": "uuid", "kind": "friends", "state": "open",
   "title": null, "hangout_id": null, "closes_at": null,
-  "person": { "id": "uuid", "name": "Example", "initials": "EP", "photo": null },
+  "person": { "id": "uuid", "name": "Example", "initials": "EP", "photo": null, "picture": null },
   "count": 2, "muted": false, "unread": 3, "rev": 41, "at": "2027-01-02T10:00:00+00:00",
-  "people": [{ "id": "uuid", "name": "Example", "initials": "EP", "photo": null, "here": true, "from": 0, "delivered": 41, "read": 38 }]
+  "people": [{ "id": "uuid", "name": "Example", "initials": "EP", "photo": null, "picture": null, "here": true, "from": 0, "delivered": 41, "read": 38 }]
 }
 ```
 
@@ -138,6 +138,8 @@ One photo in a message. The client never writes to the bucket: `POST` the file t
 - A photo that is not sent within a day is deleted.
 
 To show one: `supabase.storage.from('chat-photos').createSignedUrls(paths, 60)`. A policy checks who asks each time a link is made; keep it at 60 seconds. Nobody can list a folder. No link is made once the message is deleted, or the photo hidden.
+
+On the phone a photo that was opened stays as a file, in a folder for its chat, and is downloaded once. It goes when the message or the photo is deleted, hidden or removed, when the chat closes or is no longer in `my_chats` (once it is off the screen), and at sign-out. People's pictures are never kept on the phone (`docs/contracts/native.md`, "Pictures from a link").
 
 ### Reporting
 

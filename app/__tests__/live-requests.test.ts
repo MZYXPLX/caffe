@@ -44,9 +44,12 @@ const community = {
   about: 'We read together.',
   whatsapp: null,
   photos: [],
+  mark: null,
   member_count: 1,
   community_roles: [role],
   community_members: [{ user_id: ME }],
+  community_followers: [],
+  community_alerts: [],
 };
 const row = {
   ...cafe,
@@ -54,6 +57,8 @@ const row = {
   lat: 31.51,
   lon: 74.35,
   hours: {},
+  has_card: true,
+  hours_confirmed: true,
   slots: 6,
   punches: 1,
   reward_ready: false,
@@ -137,7 +142,7 @@ const answers: Record<string, unknown> = {
     { cafe_id: CAFE, challenge_id: CHALLENGE, short_title: 'New', steps_left: 2 },
   ],
   'rpc/challenge_detail': { ...challenge, steps: [], cafes: [] },
-  'rpc/explore_cafes': [row],
+  'rpc/explore_map': [row],
   'rpc/cafe_page': { cafe: row, details: { reward_text: '6 punches = 1 tea' } },
   'rpc/cafe_reviews': {
     rating: null,
@@ -151,13 +156,27 @@ const answers: Record<string, unknown> = {
     reviews: [],
   },
   'rpc/community_events': [EVENT_ITEM],
+  'rpc/communities_meet_at': {},
+  'rpc/community_more': { meets_at: [], past: [] },
   'rpc/my_events': [EVENT_ITEM],
+  'rpc/my_home': {
+    area: null,
+    event: { ...EVENT_ITEM, hosting: false, place: null },
+    first_day: false,
+  },
   'rpc/event_page': EVENT_ITEM,
   'rpc/my_community_request': null,
   'rpc/community_announcements': [],
   'rpc/community_board': null,
   'rpc/organiser_events': [
-    { id: EVENT, state: 'requested', pending: 0, cafe_id: CAFE, change: null },
+    {
+      id: EVENT,
+      state: 'requested',
+      pending: 0,
+      cafe_id: CAFE,
+      cafe: { id: CAFE, name: 'Grove Coffee' },
+      change: null,
+    },
   ],
 };
 
@@ -226,15 +245,15 @@ type Read = (s: Source) => Promise<unknown>;
 const explore: Read = (s) => s.explore();
 
 it.each<[string, Read, Read | undefined, number, number]>([
-  ['Home', (s) => s.home(), undefined, 8, 1],
+  ['Home', (s) => s.home(), undefined, 7, 1],
   ['Explore, opened first', explore, undefined, 4, 1],
   ['Explore, after Home', explore, (s) => s.home(), 3, 1],
-  ['Communities', (s) => s.communities.tab(), undefined, 3, 1],
+  ['Communities', (s) => s.communities.tab(), undefined, 4, 1],
   [
     'what waits at a community they run',
     (s) => s.communities.managedNeeds([ROOM]),
     undefined,
-    2,
+    1,
     1,
   ],
   ['Leaderboard, people', (s) => s.season.people(), undefined, 1, 1],
@@ -242,10 +261,10 @@ it.each<[string, Read, Read | undefined, number, number]>([
   ['Leaderboard, challenges', (s) => s.season.challenges(), undefined, 1, 1],
   ['a café page, after Explore', (s) => s.cafePage(CAFE), explore, 3, 1],
   ['a café page, opened first', (s) => s.cafePage(CAFE), undefined, 6, 1],
-  ['a community page', (s) => s.communities.community(ROOM), undefined, 4, 1],
+  ['a community page', (s) => s.communities.community(ROOM), undefined, 5, 1],
   ['an event page', (s) => s.communities.event(EVENT), undefined, 1, 1],
-  ['the wallet', (s) => s.wallet(), undefined, 3, 1],
-  ['one card', (s) => s.walletCard(CAFE), undefined, 3, 1],
+  ['the wallet', (s) => s.wallet(), undefined, 4, 1],
+  ['one card', (s) => s.walletCard(CAFE), undefined, 4, 1],
 ])('%s', async (_screen, read, before, requests, waves) => {
   expect(await cost(read, before)).toEqual({ requests, waves });
 });

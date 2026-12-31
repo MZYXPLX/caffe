@@ -9,7 +9,8 @@ import { AppState, Dimensions, Linking } from 'react-native';
 import TabsLayout from '../src/app/(tabs)/_layout';
 import Communities from '../src/app/(tabs)/communities';
 import CommunitiesLayout from '../src/app/(tabs)/communities/_layout';
-import Home from '../src/app/(tabs)/index';
+import Hangouts from '../src/app/(tabs)/hangouts';
+import Home from '../src/app/(tabs)/home';
 import Explore from '../src/app/(tabs)/explore';
 import ExploreLayout from '../src/app/(tabs)/explore/_layout';
 import CafePage from '../src/app/(tabs)/explore/cafe/[id]';
@@ -25,12 +26,21 @@ import WriteReview from '../src/app/write-review/[id]';
 import { UpdateGate } from '../src/components/states/UpdateGate';
 import { gateRootScreen } from '../src/components/FirstVersionGate';
 import { SLOW_MS } from '../src/data/useData';
-import { loadWorld, setConnection, setLocation, setOldVersion, simSource } from '../src/data/sim';
+import {
+  loadWorld,
+  playSignedOut,
+  setConnection,
+  setLocation,
+  setOldVersion,
+  simSource,
+} from '../src/data/sim';
 import { AuthProvider } from '../src/lib/auth';
 import { NOT_SENT } from '../src/lib/connection';
 import { CounterProvider } from '../src/lib/counterMode';
 import { isOlder } from '../src/lib/updateNeeded';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
 // The version comes from the installed app.
 jest.mock('expo-constants', () => {
@@ -53,7 +63,8 @@ const app = {
     </AuthProvider>
   ),
   '(tabs)/_layout': TabsLayout,
-  '(tabs)/index': Home,
+  '(tabs)/home': Home,
+  '(tabs)/hangouts': Hangouts,
   '(tabs)/explore/_layout': ExploreLayout,
   '(tabs)/explore/index': Explore,
   '(tabs)/explore/list': List,
@@ -85,10 +96,11 @@ beforeEach(async () => {
 
 describe('no internet, with something saved (18.4)', () => {
   it.each([
-    ['/', 'Home'],
+    ['/home', 'Home'],
     ['/explore', 'the map'],
     ['/wallet', 'your cards'],
     ['/communities', 'communities'],
+    ['/hangouts', 'hangouts'],
     ['/leaderboard', 'the leaderboard'],
   ])('says on %s how old it is', async (url, what) => {
     await setConnection('offline');
@@ -105,10 +117,10 @@ describe('no internet, with something saved (18.4)', () => {
     await connection('offline');
     expect(screen.getAllByTestId('wallet-card')).toHaveLength(cards);
     expect(screen.getByTestId('saved-line')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Show my check-in code' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Show my card' })).toBeOnTheScreen();
     await connection('online');
     expect(screen.queryByTestId('saved-line')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Show my check-in code' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show my card' })).toBeNull();
   });
 
   it('says so under a page that draws no line of its own', async () => {
@@ -127,12 +139,13 @@ describe('no internet, with something saved (18.4)', () => {
 
 describe('nothing to show (18.6, 18.9)', () => {
   it.each([
-    '/',
+    '/home',
     '/explore',
     '/explore/list',
     '/wallet',
     '/wallet/grove-coffee',
     '/communities',
+    '/hangouts',
     '/leaderboard',
     '/explore/cafe/grove-coffee',
     '/write-review/grove-coffee',
@@ -140,10 +153,32 @@ describe('nothing to show (18.6, 18.9)', () => {
     await setConnection('nothingSaved');
     await open(url);
     expect(screen.getByText('You are offline')).toBeOnTheScreen();
-    expect(screen.getAllByText(/Your check-in code works without it\.$/)).toHaveLength(1);
+    expect(screen.getAllByText(/Your card works without it\.$/)).toHaveLength(1);
     expect(screen.getByTestId('my-code')).toBeOnTheScreen();
     await connection('online');
     expect(screen.queryByText('You are offline')).toBeNull();
+  });
+
+  it('is a first start with no internet for somebody who is not signed in: no card to show', async () => {
+    await playSignedOut();
+    await setConnection('nothingSaved');
+    await open('/explore');
+    expect(screen.getByText('The map needs the internet the first time.')).toBeOnTheScreen();
+    expect(screen.queryByTestId('my-code')).toBeNull();
+    // Nothing to filter, and the way to try again.
+    expect(screen.queryByTestId('explore-filters')).toBeNull();
+    expect(screen.getByTestId('try-again')).toBeOnTheScreen();
+    await connection('online');
+    expect(screen.queryByText('You are offline')).toBeNull();
+    expect(screen.getByTestId('explore-filters')).toBeOnTheScreen();
+  });
+
+  it('stays where it is while the signal comes and goes', async () => {
+    await setConnection('nothingSaved');
+    await open('/home');
+    for (const to of ['online', 'offline', 'online'] as const) await connection(to);
+    expect(screen.queryByText('You are offline')).toBeNull();
+    expect(screen.queryByTestId('saved-line')).toBeNull();
   });
 
   it('says it is our problem when the server is down, and tries again', async () => {
@@ -209,17 +244,17 @@ describe('the code with no internet (18.5)', () => {
     await open(url);
     expect(screen.getByTestId('pass-qr')).toBeOnTheScreen();
     expect(screen.getByTestId('pass-offline')).toHaveAccessibleName(
-      'No internet. Your code still works. Punches show up when you are back online.',
+      'No connection. This still works.',
     );
   });
 
   it('opens from a screen with nothing saved', async () => {
     await setConnection('nothingSaved');
-    const view = await open('/');
+    const view = await open('/home');
     await fireEvent.press(screen.getByTestId('my-code'));
     await settle();
     expect(view.getPathname()).toBe('/check-in');
-    expect(screen.getByText('Check in')).toBeOnTheScreen();
+    expect(screen.getByText('Show this to the barista')).toBeOnTheScreen();
     expect(screen.getByTestId('pass-qr')).toBeOnTheScreen();
   });
 });
@@ -325,12 +360,12 @@ describe('360px wide with the largest text', () => {
   });
   afterEach(() => size.mockRestore());
 
-  it.each(['/', '/explore', '/wallet', '/communities', '/leaderboard'])(
+  it.each(['/home', '/explore', '/wallet', '/communities', '/leaderboard'])(
     'keeps every word and button of %s with nothing saved',
     async (url) => {
       await setConnection('nothingSaved');
       await open(url);
-      for (const text of ['You are offline', 'Try again', 'Show my check-in code']) {
+      for (const text of ['You are offline', 'Try again', 'Show my card']) {
         expect(screen.getByText(text).props.numberOfLines).toBeUndefined();
       }
     },

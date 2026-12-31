@@ -77,8 +77,8 @@ update public.users set display_name = 'Person' || right(id::text, 2) || ' Examp
 select pg_temp.verify(n, n = 3) from unnest(array[2, 3, 4, 5, 8, 10, 11, 12, 13, 14, 15, 16]) n;
 insert into public.admins (user_id) values (pg_temp.uid(9));
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.id('b', 1), 'Lantern Roasters', 8, '8 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, short_name, location, area, address, status)
-select pg_temp.id('c', n), pg_temp.id('b', 1), name, null, extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Gulberg III', n || ' Copperfield Road, Gulberg III', 'live'
+insert into public.cafes (has_card, id, brand_id, name, short_name, location, area, address, status)
+select true, pg_temp.id('c', n), pg_temp.id('b', 1), name, null, extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Gulberg III', n || ' Copperfield Road, Gulberg III', 'live'
   from (values (1, 'Lantern Coffee House'), (2, 'Bramble Rooms')) x(n, name);
 insert into public.cafe_staff (id, cafe_id, display_name, role, user_id) values
   (pg_temp.id('f', 2), pg_temp.id('c', 1), 'Hina', 'barista', pg_temp.uid(6)),
@@ -122,9 +122,9 @@ select is(pg_temp.as_person(4, format('select public.set_event_price(%L, %s)', p
   ($$500, 'none', '', 'card', 'Sana', '03001234567'$$, 'method'), ($$500, 'none', '', 'jazzcash', 'S', '03001234567'$$, 'account_name'),
   ($$500, 'none', '', 'easypaisa', 'Sana', '+923001234567'$$, 'account_number'), ($$500, 'none', '', 'bank', 'Sana', '03001234567'$$, 'bank'),
   ($$500, 'none', '', 'bank', 'Sana', '1234567', 'Example Bank'$$, 'account_number')) x(args, got);
-select is(pg_temp.go(n, 1), 'going', 'going while it is free: ' || n) from unnest(array[2, 4]) n;
+select is(pg_temp.go(n, 1), got, 'going while it is free: ' || n) from (values (2, 'going'), (4, 'CF225 host')) x(n, got);
 select is(pg_temp.price(4, 1), '{"held": 1, "events": 1}', 'an allowed organiser sets one, and who was going has to pay');
-select is(pg_temp.at(2, 1) || ' ' || pg_temp.at(4, 1), 'held going', 'their place is held, and an organiser does not pay');
+select is(pg_temp.at(2, 1) || ' ' || coalesce(pg_temp.at(4, 1), 'none'), 'held none', 'their place is held, and an organiser has none to pay for');
 select is((select concat_ws(' ', p.hold, p.rs, p.until between now() + interval '23 hours' and now() + interval '25 hours') from private.payments p where p.id = pg_temp.pay(2, 1)), 'early 1500 t', 'for 24 hours, at this price');
 select is(pg_temp.told(2, 'pay_hold'), 1::bigint, 'and they are told');
 select is(pg_temp.told(4, 'pay_details') || ' ' || pg_temp.told(5, 'pay_details') || ' ' || pg_temp.told(10, 'pay_details'), '1 1 0', 'every organiser of it hears of the details');

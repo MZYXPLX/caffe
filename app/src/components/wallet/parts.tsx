@@ -1,18 +1,14 @@
-// Pieces the Wallet pages share (canvas 8a to 8c): the way back to Wallet, a reward's row with its
-// sparkle, the expiry notice, and the box that keeps one action above the tab bar.
-import { ChevronLeft, ChevronRight, Clock } from 'lucide-react-native';
-import { useEffect, type ReactNode } from 'react';
+// Pieces the wallet's pages share (10.1 to 10.7): the café on its street over a card, the ways back, and the
+// box that keeps one action above the tab bar.
+import { ChevronLeft } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
-import type { WalletReward } from '../../data';
 import type { CafeLook } from '../../lib/cafeIcon';
-import { easing, fadeTo, timeTo } from '../../lib/motion';
-import { expiryNotice } from '../../lib/wallet';
-import { borderWidth, colors, duration, moments, radii, space, tapTarget } from '../../theme';
+import { borderWidth, colors, space, tapTarget } from '../../theme';
 import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
 import { sheetMap } from '../map/streets/sheetMap';
-import { CafeIcon, Icon, PressableScale, Sparkle, Text } from '../ui';
+import { CafeIcon, Icon, PressableScale, Text } from '../ui';
 
 /**
  * A piece of the night streets with the café standing in the middle, its pink ring round it
@@ -88,80 +84,17 @@ export function BackToWallet({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** When a reward expires, from 7 days before, in the caution colour. No motion: it is just there. */
-export function ExpiryLine({ text, testID }: { text: string; testID?: string }) {
-  return (
-    <View style={styles.expiry} testID={testID}>
-      <Icon icon={Clock} size="small" color="caution" />
-      <Text variant="small" weight="semibold" color="caution" style={styles.expiryText}>
-        {text}
-      </Text>
-    </View>
-  );
-}
-
-/**
- * The sparkle on a ready reward. It grows from 80% to full once, standard and ease out (canvas
- * Motion, "Reward ready"); with less motion it fades in over 120 ms.
- */
-function GrowingSparkle({ grow }: { grow: boolean | null }) {
-  const shown = useSharedValue(0);
-  useEffect(() => {
-    if (grow === null) return;
-    shown.set(grow ? timeTo(1, duration.standard, easing.out, duration.standard) : fadeTo(1));
-  }, [grow, shown]);
-  const look = useAnimatedStyle(() => ({
-    // Growing, it is there from the start; fading, it arrives.
-    opacity: grow ? 1 : shown.value,
-    transform: [
-      { scale: grow ? interpolate(shown.value, [0, 1], [moments.sparkleFromScale, 1]) : 1 },
-    ],
-  }));
-  return (
-    <Animated.View style={look} testID="reward-sparkle">
-      <Sparkle />
-    </Animated.View>
-  );
-}
-
-/**
- * A ready reward as a row that opens its redeem code (canvas 8c, "Your reward"): pink sparkle,
- * what it gives, a line under it, and, from 7 days before, when it expires.
- */
-export function RewardRow({
-  reward,
-  detail,
-  now,
-  grow,
-  onPress,
-}: {
-  reward: WalletReward;
-  /** The line under the reward: "For a full card · card starts again after". */
-  detail: string;
-  now: Date;
-  /** Whether the sparkle grows (null until the phone says whether it wants less motion). */
-  grow: boolean | null;
-  onPress: () => void;
-}) {
-  const notice = expiryNotice(new Date(reward.expiresAt), now);
+/** The way back at the top of a page that says its own name under it (10.1). */
+export function BackArrow({ onPress }: { onPress: () => void }) {
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={[reward.item, detail, notice].filter(Boolean).join('. ')}
-      accessibilityHint="Shows the code to redeem it"
+      accessibilityLabel="Back"
       onPress={onPress}
-      style={styles.reward}
-      testID="reward-row"
+      style={[styles.chevron, styles.arrow]}
+      testID="top-bar-back"
     >
-      <GrowingSparkle grow={grow} />
-      <View style={styles.rewardWords}>
-        <Text weight="semibold">{reward.item}</Text>
-        <Text variant="label" color="textMuted">
-          {detail}
-        </Text>
-        {notice ? <ExpiryLine text={notice} testID="reward-expiry" /> : null}
-      </View>
-      <Icon icon={ChevronRight} size="inline" color="pink" />
+      <Icon icon={ChevronLeft} />
     </PressableScale>
   );
 }
@@ -196,28 +129,8 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  expiry: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  expiryText: {
-    flexShrink: 1,
-  },
-  reward: {
-    paddingVertical: 14,
-    paddingHorizontal: space[4],
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    borderRadius: radii.inner,
-    backgroundColor: colors.surfaceInner,
-    borderWidth: borderWidth.strong,
-    borderColor: colors.pink,
-  },
-  rewardWords: {
-    flex: 1,
-    gap: 2,
+  arrow: {
+    marginHorizontal: -space[3],
   },
   action: {
     paddingVertical: space[3],

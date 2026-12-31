@@ -1,107 +1,69 @@
-import { View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { CODE_WINDOW_SECONDS } from '../../lib/checkIn';
-import { colors } from '../../theme';
-import { QR_SIZE } from '../checkIn/PassCode';
-import { PassHeader, styles as pass } from '../checkIn/PassView';
-import { FormScreen } from '../FormScreen';
-import { Body, Button, Heading } from '../ui';
-import { styles as code } from '../ui/QrCode';
-import { styles as redeem } from '../wallet/RedeemView';
-import { Block, ChipPlace, Line, Outline, useLineHeight } from './parts';
+import { screenGutter } from '../../theme';
+import { passFrame } from '../checkIn/frame';
+import { passFrameSize, PassPage, styles as pass } from '../checkIn/PassView';
+import { Button } from '../ui';
+import { Block, Line, Outline } from './parts';
 
-/** Room for "Your screen is bright", which comes over the button as soon as the code shows. */
-const BrightPlace = () => <View style={{ height: useLineHeight('label') }} />;
-
-/** Your check-in code (3.1): the code, its timer, and what a drink adds. */
-export const PassOutline = ({ own, onClose }: { own: boolean; onClose: () => void }) => (
-  <FormScreen
-    testID="check-in-loading"
-    footer={
-      <>
-        <BrightPlace />
-        <Button
-          variant="secondary"
-          size="compact"
-          label="Done"
-          onPress={onClose}
-          testID="pass-done"
-        />
-      </>
-    }
-  >
-    <View style={pass.page}>
-      <PassHeader title={own ? 'Check in' : ''} onClose={onClose} />
-      <View style={pass.intro}>
-        <Heading level="cafeName" style={pass.centred}>
-          Show this to the barista
-        </Heading>
-        <Body small color="textMuted" style={pass.centred}>
-          {`Your personal code changes every ${CODE_WINDOW_SECONDS} seconds.`}
-        </Body>
-      </View>
-      <Outline name="your code" style={{ gap: pass.page.gap }}>
-        <View style={pass.card}>
-          <Block width={QR_SIZE} height={QR_SIZE} />
-          <View style={pass.timer}>
-            <View style={code.timer}>
-              <View style={code.track} />
-              <View style={code.timerRow}>
-                <Line variant="small" width={84} />
-                <Line variant="small" width={32} />
-              </View>
-            </View>
-          </View>
+/** The pink frame's place, with the time over it. */
+function FramePlace({ name }: { name: string }) {
+  const { width } = useWindowDimensions();
+  const size = passFrameSize(width);
+  return (
+    <Outline name={name} style={styles.outline}>
+      <View style={[pass.timer, { width: size - 2 * passFrame.timerInset }]}>
+        <View style={pass.timerRow}>
+          <Line variant="small" width={84} />
+          <Line variant="small" width={32} />
         </View>
-        {own ? null : (
-          <View style={pass.adds}>
-            <View style={pass.addsRow}>
-              <Line variant="small" width={74} on="inner" />
-              <Line variant="small" width={112} on="inner" />
-            </View>
-            <Line variant="label" lines={2} large={4} on="inner" />
-          </View>
-        )}
-      </Outline>
-    </View>
-  </FormScreen>
-);
+        <View style={pass.track} />
+      </View>
+      <View style={{ marginTop: pass.frame.marginTop }}>
+        <Block width={size} height={size} />
+      </View>
+    </Outline>
+  );
+}
 
-/** The code for a reward (3.6). */
-export const RedeemOutline = ({ onClose }: { onClose: () => void }) => (
-  <FormScreen
-    testID="redeem-loading"
-    footer={
-      <>
-        <BrightPlace />
+/** Show my card (9.1): the frame of the code, its timer, and the cups. */
+export function PassOutline({ onClose }: { onClose: () => void }) {
+  return (
+    <PassPage
+      testID="check-in-loading"
+      onClose={onClose}
+      under={<Line width={168} style={{ alignSelf: 'center' }} />}
+    >
+      <FramePlace name="your code" />
+    </PassPage>
+  );
+}
+
+const styles = StyleSheet.create({
+  outline: {
+    alignItems: 'center',
+  },
+});
+
+/** A reward's code (10.5): the same frame, and the way back with the reward kept. */
+export function RedeemOutline({ onClose }: { onClose: () => void }) {
+  const { width } = useWindowDimensions();
+  return (
+    <PassPage
+      testID="redeem-loading"
+      onClose={onClose}
+      under={<Line width={210} style={{ alignSelf: 'center' }} />}
+    >
+      <FramePlace name="your reward" />
+      <View style={pass.street} />
+      <View style={[pass.bottom, { paddingHorizontal: screenGutter(width) }]}>
         <Button
           variant="secondary"
-          size="compact"
           label="Not now, keep my reward"
           onPress={onClose}
           testID="keep-reward"
         />
-      </>
-    }
-  >
-    <View style={redeem.page}>
-      <PassHeader title="" onClose={onClose} />
-      <Outline name="your reward" style={{ gap: redeem.page.gap }}>
-        <View style={redeem.intro}>
-          <ChipPlace words={76} />
-          <Heading level="cafeName" style={redeem.centred}>
-            Show this to the barista
-          </Heading>
-          <Line variant="small" width="84%" large={2} />
-        </View>
-        <View style={[redeem.code, { borderColor: colors.line }]}>
-          <Block width={QR_SIZE} height={QR_SIZE} />
-          <View style={redeem.changes}>
-            <Line variant="label" width={64} />
-            <Line width={40} />
-          </View>
-        </View>
-      </Outline>
-    </View>
-  </FormScreen>
-);
+      </View>
+    </PassPage>
+  );
+}

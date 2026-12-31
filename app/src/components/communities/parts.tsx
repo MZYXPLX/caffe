@@ -2,14 +2,17 @@
 // photo placeholders, the Report link and the sheet that asks one thing (12.10, 12.14).
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronLeft, Flag, Image as ImageIcon, Share as ShareIcon, X } from 'lucide-react-native';
-import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { CommunityPhoto } from '../../data';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
+import { AboveKeyboard } from '../AboveKeyboard';
+import { PageModal } from '../PageModal';
 import { SampleDataBandInModal, useSpaceAbove } from '../SampleDataFrame';
 import { ReadFailed } from '../states';
-import { Body, Button, Heading, Icon, PressableScale, Text } from '../ui';
+import { Body, Button, Heading, Icon, PartsText, Picture, PressableScale, Text } from '../ui';
 
 /** Back or Close on the left, a title, and Share on the right. */
 export function ScreenTop({
@@ -102,6 +105,26 @@ export function LinkLine({
   );
 }
 
+/** An icon and a line of an event's card: when, where, how many. */
+export function InfoRow({
+  icon,
+  text,
+  divider = false,
+}: {
+  icon: LucideIcon;
+  text: string;
+  divider?: boolean;
+}) {
+  return (
+    <View style={[styles.infoRow, divider ? styles.divider : null]}>
+      <Icon icon={icon} size="small" />
+      <PartsText beside={70} tabular style={styles.flex}>
+        {text}
+      </PartsText>
+    </View>
+  );
+}
+
 /** Loading, could not load, or not there: Back and one line. */
 export function PageMessage({
   status,
@@ -111,6 +134,7 @@ export function PageMessage({
   close,
   onBack,
   onSignIn,
+  signInText = 'Sign in to see this page.',
   testID,
 }: {
   status: 'loading' | 'error' | 'ready';
@@ -122,6 +146,7 @@ export function PageMessage({
   close?: boolean;
   onBack: () => void;
   onSignIn?: () => void;
+  signInText?: string;
   testID?: string;
 }) {
   const insets = useSafeAreaInsets();
@@ -136,7 +161,7 @@ export function PageMessage({
             <ReadFailed />
           ) : onSignIn ? (
             <View style={styles.signIn}>
-              <Body color="textMuted">Sign in to see this page.</Body>
+              <Body color="textMuted">{signInText}</Body>
               <Button label="Sign in" onPress={onSignIn} />
             </View>
           ) : (
@@ -148,9 +173,10 @@ export function PageMessage({
   );
 }
 
-/** Marked places for the community's own photos until it supplies them. Never stock photos. */
-export function PhotoStrip({ count }: { count: number }) {
-  if (count <= 0) return null;
+/** The community's own photos, in its order. Never stock photos. */
+export function PhotoStrip({ photos }: { photos: CommunityPhoto[] }) {
+  const count = photos.length;
+  if (count === 0) return null;
   return (
     <ScrollView
       horizontal
@@ -158,15 +184,36 @@ export function PhotoStrip({ count }: { count: number }) {
       contentContainerStyle={styles.photos}
       accessibilityLabel={`${count} ${count === 1 ? 'photo' : 'photos'} supplied by the community`}
     >
-      {Array.from({ length: count }, (_, i) => (
-        <View key={i} style={styles.photo} testID="community-photo">
+      {photos.map((photo, i) => (
+        <StripPhoto key={photo.path} photo={photo} of={`Photo ${i + 1} of ${count}`} />
+      ))}
+    </ScrollView>
+  );
+}
+
+/** A marked place while there is no link to it, and where it does not load. */
+function StripPhoto({ photo, of }: { photo: CommunityPhoto; of: string }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const shows = photo.uri !== null && failed !== photo.uri;
+  return (
+    <View
+      style={[styles.photo, shows ? styles.photoShown : null]}
+      accessible={shows}
+      accessibilityRole={shows ? 'image' : undefined}
+      accessibilityLabel={shows ? of : undefined}
+      testID="community-photo"
+    >
+      {shows ? (
+        <Picture uri={photo.uri!} onGone={() => setFailed(photo.uri)} />
+      ) : (
+        <>
           <Icon icon={ImageIcon} size="small" color="textMuted" />
           <Text variant="label" color="textMuted" style={styles.centredText}>
             Photo supplied by the community
           </Text>
-        </View>
-      ))}
-    </ScrollView>
+        </>
+      )}
+    </View>
   );
 }
 
@@ -177,12 +224,18 @@ export function PhotoStrip({ count }: { count: number }) {
 export function AskSheet({
   visible,
   title,
+  untitled = false,
+  picks = false,
   onClose,
   children,
   testID,
 }: {
   visible: boolean;
   title: string;
+  /** A few rows and nothing over them (21.43): the title is spoken and not drawn. */
+  untitled?: boolean;
+  /** One choice of a form (13.15): its title is smaller than that of a question. */
+  picks?: boolean;
   onClose: () => void;
   children: ReactNode;
   testID?: string;
@@ -191,8 +244,8 @@ export function AskSheet({
   const { height } = useWindowDimensions();
   const spaceAbove = useSpaceAbove();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.dim}>
+    <PageModal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <AboveKeyboard inModal style={styles.dim}>
         <Pressable
           accessibilityLabel="Close"
           onPress={onClose}
@@ -204,24 +257,35 @@ export function AskSheet({
             styles.sheet,
             {
               marginBottom: insets.bottom + space[4],
-              maxHeight: height - spaceAbove - insets.top - space[8],
+              // Clear of the island and of the home bar, with 16 at each end.
+              maxHeight: height - spaceAbove - insets.top - insets.bottom - space[8],
             },
           ]}
           accessibilityViewIsModal
           testID={testID}
         >
           {/* Scrolls when large text makes it taller than the screen. */}
-          <ScrollView contentContainerStyle={styles.sheetContent} bounces={false}>
+          <ScrollView
+            contentContainerStyle={styles.sheetContent}
+            keyboardShouldPersistTaps="handled"
+            bounces={false}
+          >
             <View style={styles.handle} />
-            <Heading level="cafeName" accessibilityRole="header">
-              {title}
-            </Heading>
+            {untitled ? null : picks ? (
+              <Text variant="code" accessibilityRole="header">
+                {title}
+              </Text>
+            ) : (
+              <Heading level="cafeName" accessibilityRole="header">
+                {title}
+              </Heading>
+            )}
             {children}
           </ScrollView>
         </View>
         <SampleDataBandInModal />
-      </View>
-    </Modal>
+      </AboveKeyboard>
+    </PageModal>
   );
 }
 
@@ -230,6 +294,17 @@ const PHOTO = 150;
 export const styles = StyleSheet.create({
   signIn: {
     gap: space[4],
+  },
+  infoRow: {
+    minHeight: tapTarget.regular + 2,
+    paddingVertical: space[3],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[4],
+  },
+  divider: {
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
   },
   top: {
     minHeight: tapTarget.regular,
@@ -298,12 +373,18 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space[2],
   },
+  photoShown: {
+    overflow: 'hidden',
+    borderWidth: 0,
+  },
   dim: {
     flex: 1,
     justifyContent: 'flex-end',
     backgroundColor: colors.scrim,
   },
   sheet: {
+    // With a keyboard open there may be less room than the sheet is tall.
+    flexShrink: 1,
     marginHorizontal: space[4],
     borderRadius: radii.card,
     backgroundColor: colors.surface,

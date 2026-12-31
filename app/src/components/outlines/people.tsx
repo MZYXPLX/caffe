@@ -1,80 +1,120 @@
-import { View } from 'react-native';
+import type { ReactNode } from 'react';
+import { useWindowDimensions, View } from 'react-native';
 
-import { styles as own } from '../../app/profile/page';
 import { styles as answer } from '../../app/profile/page/answer';
 import { styles as pick } from '../../app/profile/page/prompt';
 import { PERSON_REPORT_REASONS } from '../../data';
-import { PHOTO_SHAPE } from '../../lib/photoCrop';
-import { space } from '../../theme';
-import { styles as edit } from '../people/EditPageView';
+import { colors, polaroid, screenGutter, space } from '../../theme';
+import { MOVE_PHOTOS, PICTURE, styles as edit } from '../people/EditPageView';
+import { styles as own } from '../people/OwnPageParts';
 import { RowsCard, styles as parts } from '../people/parts';
-import { styles as page } from '../people/PersonPageView';
+import { bigPrint, PILES, styles as page, usePileRoom } from '../people/PersonPageView';
 import { styles as report } from '../people/PersonReportView';
 import { styles as grid } from '../people/PhotoGrid';
+import { pileWidth } from '../people/PolaroidPile';
 import { FilterChip, Heading, Text } from '../ui';
 import { InputPlace, RadioPlace } from './forms';
-import { IconPlace, Line, Mark, Outline } from './parts';
+import { IconPlace, Line, Outline } from './parts';
 
-/** A person's page (11.1): the photo with the name over it, a prompt, communities, three facts. */
-export const PersonOutline = ({ name = 'the page' }: { name?: string }) => (
-  <Outline name={name} style={{ gap: space[4] }}>
-    <View style={[page.main, page.noPhoto, { aspectRatio: PHOTO_SHAPE }]}>
-      <View style={page.band}>
-        <Line variant="cafeName" width="64%" on="inner" />
-        <View style={page.area}>
-          <IconPlace size="small" on="inner" />
-          <Line variant="small" width={128} on="inner" />
-        </View>
-        <View style={page.chips}>
-          {[52, 86].map((words) => (
-            <View key={words} style={page.chip}>
-              <Line variant="label" width={words} on="inner" />
-            </View>
-          ))}
-        </View>
+/** The big polaroid at the top, grey. */
+function BigPrintPlace() {
+  const { width: screen } = useWindowDimensions();
+  const width = bigPrint(screen);
+  const { height } = polaroid(width);
+  return (
+    <View
+      style={[page.big, { height: height + space[5], marginHorizontal: -screenGutter(screen) }]}
+    >
+      <View style={[page.tilted, { left: Math.round(screen / 15) }]}>
+        <View style={{ width, height, backgroundColor: colors.surface }} />
       </View>
     </View>
-    <View style={parts.prompt}>
-      <Line variant="small" width="56%" />
-      <Line variant="section" lines={2} large={3} />
+  );
+}
+
+/** A number and its word. */
+const NumberPlace = () => (
+  <View style={page.number}>
+    <Line variant="pageNumber" width={96} />
+  </View>
+);
+
+/** Coffee: two numbers beside a pile of photos, or over it with large text. */
+function CoffeePlace() {
+  const edge = screenGutter(useWindowDimensions().width);
+  const { under, photo } = usePileRoom([]);
+  const { height } = polaroid(photo);
+  const pile = (
+    <View style={{ width: pileWidth(photo), alignItems: 'center' }}>
+      <View
+        style={{
+          width: photo,
+          height,
+          marginVertical: Math.round(photo * 0.137) / 2,
+          backgroundColor: colors.surface,
+          transform: [{ rotate: '-1.5deg' }],
+        }}
+      />
     </View>
-    <View style={page.section}>
-      <Heading level="section">Communities</Heading>
-      <View style={page.rows}>
-        {[0, 1].map((i) => (
-          <View key={i} style={[page.community, i > 0 ? page.divider : null]}>
-            <Mark size="list" />
-            <View style={page.flex}>
-              <Line width="62%" />
-              <Line variant="label" width="38%" />
-            </View>
-            <IconPlace />
-          </View>
-        ))}
-      </View>
+  );
+  const numbers = (
+    <>
+      <Heading level="section">Coffee</Heading>
+      <NumberPlace />
+      <NumberPlace />
+    </>
+  );
+  return under ? (
+    <View style={page.under}>
+      {numbers}
+      <View style={[page.middle, { marginHorizontal: -edge }]}>{pile}</View>
     </View>
-    <View style={parts.rows}>
-      {['On Commotion since', 'Café visits', 'Hangouts'].map((label, i) => (
-        <View key={label} style={[parts.fact, i > 0 ? parts.divider : null]}>
-          <Text variant="small" color="textMuted">
-            {label}
-          </Text>
-          <Line width={i ? 24 : 72} />
+  ) : (
+    <View style={[page.beside, { marginRight: -edge }]}>
+      <View style={page.numbers}>{numbers}</View>
+      {pile}
+    </View>
+  );
+}
+
+/** A person's page (7.29): the polaroid, the name and where they are from, and the first pile. */
+export const PersonOutline = ({
+  name = 'the page',
+  children,
+}: {
+  name?: string;
+  children?: ReactNode;
+}) => (
+  <Outline name={name} style={page.page}>
+    <BigPrintPlace />
+    <View style={page.first}>
+      <View style={page.who}>
+        <Line variant="pageName" width="77%" />
+        <View style={page.place}>
+          <Line width={220} />
         </View>
-      ))}
+      </View>
+      {children}
     </View>
+    <View style={page.rule} />
+    <CoffeePlace />
   </Outline>
 );
 
-/** Your own page: what everybody sees, under the line that says so. */
+/** Your own page: the same, with your friends under your name. */
 export const YourPageOutline = () => (
-  <View style={own.page}>
-    <Text variant="small" color="textMuted" style={own.line}>
-      This is what people see. The shared line depends on who is looking.
-    </Text>
-    <PersonOutline name="your page" />
-  </View>
+  <PersonOutline name="your page">
+    <View style={own.friends}>
+      <View style={[own.face, { backgroundColor: colors.surface }]} />
+      <View style={own.flex}>
+        <Line width={64} />
+      </View>
+    </View>
+  </PersonOutline>
 );
+
+/** A frame's place in a pile on Edit your page. */
+const FRAME = { aspectRatio: 108 / 131, backgroundColor: colors.surface };
 
 const Head = ({ title, count = true }: { title: string; count?: boolean }) => (
   <View style={edit.sectionHead}>
@@ -88,7 +128,7 @@ const Head = ({ title, count = true }: { title: string; count?: boolean }) => (
 const Row = ({ divider = false }: { divider?: boolean }) => (
   <View style={[edit.row, divider ? edit.divider : null]}>
     <View style={edit.rowWords}>
-      <View style={edit.rowMain}>
+      <View style={edit.flex}>
         <Line variant="label" width="58%" />
         <Line width="80%" />
       </View>
@@ -97,18 +137,47 @@ const Row = ({ divider = false }: { divider?: boolean }) => (
   </View>
 );
 
-/** Edit your page (11.4): six photos, your prompts, where you live. */
+/** Edit your page (7.23): the picture, two piles of three, your prompts, where you live. */
 export const EditYourPageOutline = () => (
   <Outline name="your page" style={{ gap: space[6] }}>
     <View style={edit.section}>
+      <Head title="Profile picture" count={false} />
+      <View style={edit.picture}>
+        <View style={edit.tilted}>
+          <View
+            style={{
+              width: PICTURE,
+              height: polaroid(PICTURE).height,
+              backgroundColor: colors.surface,
+            }}
+          />
+        </View>
+        <View style={edit.flex}>
+          <Line width="70%" />
+          <Line variant="label" width="90%" />
+          <View style={edit.change} />
+        </View>
+      </View>
+    </View>
+    <View style={edit.section}>
       <Head title="Photos" />
-      <View style={grid.grid}>
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <View key={i} style={[grid.tile, grid.third, i < 3 ? grid.filled : grid.empty]} />
+      <View style={grid.piles}>
+        {PILES.map(({ key, name }) => (
+          <View key={key} style={grid.pile}>
+            <View style={grid.head}>
+              <Text weight="semibold">{name}</Text>
+              <Line variant="label" width={36} />
+            </View>
+            <View style={grid.row}>
+              {[0, 1, 2].map((i) => (
+                <View key={i} style={[parts.flex, FRAME]} />
+              ))}
+            </View>
+          </View>
         ))}
       </View>
       <Text variant="label" color="textMuted">
-        Hold a photo and drag it to change the order. The first is your main photo.
+        {MOVE_PHOTOS}
       </Text>
     </View>
     <View style={edit.section}>
@@ -120,7 +189,7 @@ export const EditYourPageOutline = () => (
       </RowsCard>
     </View>
     <View style={edit.section}>
-      <Head title="Home neighbourhood" count={false} />
+      <Head title="Home area" count={false} />
       <RowsCard>
         <Row />
       </RowsCard>
@@ -132,16 +201,16 @@ export const EditYourPageOutline = () => (
 export const AnswerOutline = () => (
   <Outline name="your answer">
     <View style={answer.field}>
-      <Line width="74%" large={2} />
-      <InputPlace lines={2} width="66%" />
-      <View style={answer.under}>
+      <View style={answer.label}>
         <View style={answer.flex}>
-          <Text variant="label" color="textMuted">
-            One line in your own words. No phone numbers or links.
-          </Text>
+          <Line variant="small" width="74%" large={2} />
         </View>
         <Line variant="label" width={48} />
       </View>
+      <InputPlace lines={3} width="66%" />
+      <Text variant="label" color="textMuted">
+        One line in your own words. No phone numbers or links.
+      </Text>
     </View>
   </Outline>
 );

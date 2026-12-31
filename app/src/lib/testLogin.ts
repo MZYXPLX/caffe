@@ -7,6 +7,7 @@ import type { Session } from '@supabase/supabase-js';
 import { getAppEnv } from './appEnv';
 import { clearCounterConfig } from './counter';
 import { clearStoredDevice } from './device';
+import { leaveCafe } from './leaveCafe';
 import { reviewConfig, setReviewServer } from './reviewServer';
 import { sessionKeyOf } from './savedSession';
 import { setSecureItem } from './secureStorage';
@@ -59,7 +60,11 @@ export async function testSignIn(
     const { data, error } = await at.auth.signInWithPassword({ email: email.trim(), password });
     if (error) throw error;
     if (!production) return { ok: true, restarts: false };
-    if (client) await client.auth.signOut({ scope: 'local' }).catch(() => {});
+    if (client) {
+      // Whoever was signed in here: friends no longer see them at a café.
+      await leaveCafe(client);
+      await client.auth.signOut({ scope: 'local' }).catch(() => {});
+    }
     await startAgainOn('review', data.session);
     return { ok: true, restarts: true };
   } catch (error) {

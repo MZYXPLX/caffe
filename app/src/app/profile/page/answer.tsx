@@ -126,29 +126,10 @@ function Answer({
       }
     >
       <View style={styles.field}>
-        <Text weight="semibold">{prompt}</Text>
-        <Input
-          value={answer}
-          onChange={(text) => {
-            setAnswer(text);
-            setError(null);
-          }}
-          label={prompt}
-          max={PAGE_LIMITS.answer}
-          lines={2}
-          invalid={error !== null}
-          testID="answer-text"
-        />
-        <View style={styles.under}>
-          <View style={styles.flex}>
-            {error ? (
-              <ErrorLine text={error} testID="answer-error" />
-            ) : (
-              <Text variant="label" color="textMuted">
-                One line in your own words. No phone numbers or links.
-              </Text>
-            )}
-          </View>
+        <View style={styles.label}>
+          <Text variant="small" weight="semibold" style={styles.flex}>
+            {prompt}
+          </Text>
           <Text
             variant="label"
             color={answer.length >= PAGE_LIMITS.answer ? 'caution' : 'textMuted'}
@@ -159,6 +140,25 @@ function Answer({
             {`${answer.length} of ${PAGE_LIMITS.answer}`}
           </Text>
         </View>
+        <Input
+          value={answer}
+          onChange={(text) => {
+            setAnswer(text);
+            setError(null);
+          }}
+          label={prompt}
+          max={PAGE_LIMITS.answer}
+          lines={3}
+          invalid={error !== null}
+          testID="answer-text"
+        />
+        {error ? (
+          <ErrorLine text={error} testID="answer-error" />
+        ) : (
+          <Text variant="label" color="textMuted">
+            One line in your own words. No phone numbers or links.
+          </Text>
+        )}
       </View>
     </PeopleScreen>
   );
@@ -167,6 +167,6 @@ function Answer({
 export const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   field: { gap: space[2] },
-  under: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
+  label: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   bottom: { gap: 10 },
 });

@@ -10,6 +10,8 @@ import { FormScreen } from '../../components/FormScreen';
 import { Body, Button, Heading, TextField } from '../../components/ui';
 import { useGoOn, type AfterTrip } from '../../lib/afterSignIn';
 import { useAuth } from '../../lib/auth';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
+import { WORDS_REFUSED } from '../../lib/pageRefusal';
 import { useProfile } from '../../lib/profile';
 import { cleanName, NAME_MAX, onwardOf } from '../../lib/signIn';
 import { colors, space } from '../../theme';
@@ -20,10 +22,10 @@ export default function SignInNameScreen() {
   const { state, save } = useProfile();
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const goOn = useGoOn();
 
-  if (status === 'signedOut') return <Redirect href={'/' as Href} />;
+  if (status === 'signedOut') return <Redirect href={'/explore' as Href} />;
   if (status === 'loading' || state.status === 'loading') {
     return (
       <View style={styles.loading}>
@@ -33,7 +35,7 @@ export default function SignInNameScreen() {
   }
   // A name is there already: this person has signed in before. One given here goes on below.
   if (!saving && state.status === 'ready' && state.profile.display_name) {
-    return <Redirect href={(onwardOf(trip) ?? '/') as unknown as Href} />;
+    return <Redirect href={(onwardOf(trip) ?? '/explore') as unknown as Href} />;
   }
 
   const clean = cleanName(name);
@@ -41,10 +43,12 @@ export default function SignInNameScreen() {
   async function submit() {
     if (!clean || saving) return;
     setSaving(true);
-    setFailed(false);
-    if (await save({ display_name: clean })) {
-      await goOn(trip, { needs: null, first: first === '1' });
-    } else setFailed(true);
+    setError(null);
+    const done = await save({ display_name: clean });
+    if (done.ok) await goOn(trip, { needs: null, first: first === '1' });
+    else {
+      setError(done.reason === 'words' ? WORDS_REFUSED : 'Could not save your name. Try again.');
+    }
     setSaving(false);
   }
 
@@ -54,7 +58,7 @@ export default function SignInNameScreen() {
       street
       footer={
         <>
-          {failed ? <ErrorLine text="Could not save your name. Try again." /> : null}
+          {error ? <ErrorLine text={error} /> : null}
           <Button
             label={saving ? 'Saving' : 'Continue'}
             onPress={submit}
@@ -69,7 +73,9 @@ export default function SignInNameScreen() {
       <View style={styles.intro}>
         <Heading>What is your name?</Heading>
         <Body color="textMuted">
-          Baristas see it when they scan you. It also shows on your reviews and on the leaderboard.
+          {LEADERBOARD_SHOWN
+            ? 'Baristas see it when they scan you. It also shows on your reviews and on the leaderboard.'
+            : 'Baristas see it when they scan you. It also shows on your reviews.'}
         </Body>
       </View>
       <TextField
@@ -77,7 +83,11 @@ export default function SignInNameScreen() {
         label="Name"
         value={name}
         onChangeText={setName}
-        helper="You can change it, or hide from the leaderboard, in Profile."
+        helper={
+          LEADERBOARD_SHOWN
+            ? 'You can change it, or hide from the leaderboard, in Settings.'
+            : 'You can change it in Settings.'
+        }
         maxLength={NAME_MAX}
         autoFocus
         autoCapitalize="words"

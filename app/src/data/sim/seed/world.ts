@@ -1,16 +1,15 @@
 // The world at its start: accounts, Ayesha's cards, the season's field, Hira at the counter.
-import {
-  AYESHA,
-  CITY_CAFES,
-  HINA,
-  HIRA,
-  HIRA_ADDED_MINUTES_AGO,
-  PAST_VISITS,
-  PEOPLE,
-} from '../../invented';
+import { lahore, lahoreMoment } from '../../../lib/lahore';
+import { AYESHA, HINA, HIRA, HIRA_ADDED_MINUTES_AGO, PAST_VISITS, PEOPLE } from '../../invented';
 import { registerDevice, signInAs } from '../rules/auth';
 import { startCounter } from '../rules/counter';
-import { cardInviteText, dueNotices, sendMessage, sendPush } from '../rules/inbox';
+import {
+  cardInviteText,
+  dueNotices,
+  rewardReadyWords,
+  sendMessage,
+  sendPush,
+} from '../rules/inbox';
 import {
   recordVisitCore,
   staffAddCustomer,
@@ -24,16 +23,21 @@ import { seedOwner } from '../owner';
 import { seedReviews } from '../reviews';
 import { seedCommunities } from './communities';
 import { seedNotifications, seedPeople } from './notifications';
+import { seedChats } from './chats';
+import { seedFriends } from './friends';
+import { seedHangouts } from './hangouts';
 import { seedPages } from './pages';
+import { seedPayments } from './payments';
+import { seedVerification } from './verification';
 import { seedSeason } from './season';
 
-/** The offset that starts the world at 5 pm on the phone's today. */
+/** The offset that starts the world at 5 pm on Lahore's today. */
 export const startOffset = (realNow: number) => offsetForTimeOfDay(realNow, 0, START_MINUTES);
 
 /** A moment so many calendar days before `start`, at a time of day. */
 export function daysBefore(start: number, days: number, hour: number, minute: number): number {
-  const d = new Date(start);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - days, hour, minute).getTime();
+  const { year, month, date } = lahore(start);
+  return lahoreMoment(year, month, date - days, hour, minute);
 }
 
 /** Invented phones for the invented people: fixed, so a pass reads the same after a reset. */
@@ -158,9 +162,7 @@ export function seedWorld(
       {
         userId: reward.userId,
         kind: 'reward',
-        title: `Reward ready at ${CITY_CAFES.find((c) => c.id === reward.cafeId)?.name ?? 'the café'}`,
-        body: `${reward.item} is waiting for you.`,
-        link: `/wallet/${reward.cafeId}/reward`,
+        ...rewardReadyWords(reward.cafeId, reward.item, reward.id),
         about: reward.id,
       },
       Date.parse(reward.earnedAt),
@@ -198,5 +200,11 @@ export function seedWorld(
     owner: seedOwner(start),
     person: seedPeople(),
     pages: seedPages(),
+    verification: seedVerification(),
+    friends: seedFriends(start),
+    chats: seedChats(start),
+    hangouts: seedHangouts(start),
+    payments: seedPayments(),
+    checkIns: { checkIns: [] },
   };
 }

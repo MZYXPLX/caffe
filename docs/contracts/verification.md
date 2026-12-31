@@ -21,7 +21,7 @@ A person gives a profile picture and a short live video, once. A reviewer compar
 |---|---|
 | `private.is_verified(uuid)`, `private.is_verified_woman(uuid)` | As above. |
 | `private.require_verified(p_user uuid)` | Returns nothing. Raises `CF164 verify` for a person who is not verified. Before a place at an event, a request to join, starting an event or a hangout. The app answers it with the screen "Verify it's you". |
-| `private.profile_picture(p_viewer uuid, p_person uuid) returns text` | The path of the person's approved picture in the bucket `verification-pictures`, or null: none, the person left, or either of the two blocked or hid the other. Your own always. **Give the path only to somebody your job lets see this person:** whoever is signed in and has the path can make a link to the file until the picture changes. |
+| `private.profile_picture(p_viewer uuid, p_person uuid) returns text` | The path of the person's approved picture in the bucket `verification-pictures`, or null: none, the person left, or the viewer may not see it (`people.md`, "The picture"). Your own always. **Give the path only to somebody your job lets see this person:** whoever is signed in and has the path can make a link to the file until the picture changes. |
 
 For women-only events and hangouts, ask `is_verified_woman` and leave the thing out, or answer as if it is not available. Do not raise `CF164`: it would say why.
 
@@ -157,7 +157,7 @@ The reasons are in `private.verification_reasons`: `face_not_clear`, `turns`, `p
 | Bucket | Takes | Who reads |
 |---|---|---|
 | `verification-videos` | mp4 and mov, 20 MB, one per try | A reviewer in whose scope it is, while the request waits, in the two minutes after `open_verification_video`. Nobody else, ever. |
-| `verification-pictures` | jpeg, png and webp, 5 MB, one per try | The person. A reviewer, while it waits or is in use. An approved picture: whoever got its path from the server and is not kept apart from the person. |
+| `verification-pictures` | jpeg, png and webp, 5 MB, one per try | The person. A reviewer, while it waits or is in use. An approved picture: whoever may open the person's page at that moment, and the hosts of an event they have a place at (`people.md`, "The picture"). Knowing the path is not enough. |
 
 - Nobody can list a folder, change a file, or make a signed upload link. The only files a reviewer or an admin can delete are the ones that have to go.
 - **What has to go:** the video once a request is decided; the picture too when it is declined; the old picture once a new one is approved; everything of a try that ran out or was replaced; the video and an unapproved picture of an account that is deleted. The row for it is written in the same transaction, in `private.verification_deletions`.

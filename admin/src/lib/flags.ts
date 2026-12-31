@@ -6,12 +6,12 @@ export const FLAG_KINDS = {
   large_order: 'Large order',
   review_burst: 'Many reviews at once',
   same_customer: 'Same barista, same customer',
-  card_customer: 'Same barista’s cards, same customer',
   late_scans: 'Late check-ins at an event',
   organiser_staff: 'An organiser’s colleagues at an event',
   share_kept: 'Shared punches an undo could not take back',
   share_ring: 'The same people sharing punches',
   share_receiver: 'Gets far more punches than they buy',
+  check_in_burst: 'Check-ins at many cafés in a short time',
 } as const;
 
 export type FlagKind = keyof typeof FLAG_KINDS;
@@ -64,8 +64,6 @@ export function flagText(flag: Pick<Flag, 'kind' | 'detail' | 'barista' | 'custo
       return `${count(d.reviews, 'new review', 'new reviews')} came in within ${count(d.minutes, 'minute', 'minutes')}.`;
     case 'same_customer':
       return `${barista} recorded visits for ${customer} on ${count(d.days, 'day', 'days')} in one week, ${count(d.drinks, 'drink', 'drinks')} in all.`;
-    case 'card_customer':
-      return `${customer === 'a customer' ? 'A customer' : customer} used ${count(d.cards, 'one-time card', 'one-time cards')} that ${flag.barista ?? 'a barista'} switched on, within ${count(d.days, 'day', 'days')}, ${count(d.drinks, 'drink', 'drinks')} in all.`;
     case 'late_scans':
       return `${barista} checked in ${count(d.people, 'person', 'people')} in the last ${count(d.minutes, 'minute', 'minutes')} of the event.`;
     case 'organiser_staff':
@@ -76,6 +74,19 @@ export function flagText(flag: Pick<Flag, 'kind' | 'detail' | 'barista' | 'custo
       return `${person} and ${count(d.people, 'other person', 'other people')} shared punches with each other on ${count(d.days, 'day', 'days')} in one week, ${count(d.punches, 'punch', 'punches')} in all.`;
     case 'share_receiver':
       return `${person} got ${count(d.received, 'punch', 'punches')} from ${count(d.people, 'person', 'people')} in 30 days and bought ${count(d.bought, 'drink', 'drinks')}.`;
+    case 'check_in_burst': {
+      // Which cafés is not said: the team sees no check-in.
+      const quick = typeof d.cafes === 'number' && d.cafes >= 5;
+      const days = typeof d.days === 'number' && d.days >= 3;
+      return [
+        quick &&
+          `${person} checked in at ${count(d.cafes, 'café', 'cafés')} within ${count(d.hours, 'hour', 'hours')}.`,
+        days &&
+          `${person} checked in at 5 cafés a day on ${count(d.days, 'day', 'days')} in one week.`,
+      ]
+        .filter(Boolean)
+        .join(' ');
+    }
   }
 }
 

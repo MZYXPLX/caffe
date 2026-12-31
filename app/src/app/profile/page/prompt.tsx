@@ -1,12 +1,12 @@
 // Pick a prompt (7.24). One that is on the page already is marked Answered and opens its answer.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { PromptsOutline } from '../../../components/outlines/people';
 import { PeopleScreen, PeopleTop, RowsCard } from '../../../components/people/parts';
 import { ReadFailed } from '../../../components/states';
-import { Heading, Icon, PressableScale, Text } from '../../../components/ui';
+import { Icon, PressableScale, Text } from '../../../components/ui';
 import { PAGE_LIMITS, useMyPage } from '../../../data';
 import { usePageChanges } from '../../../lib/pageChanges';
 import { borderWidth, colors, space } from '../../../theme';
@@ -19,13 +19,11 @@ export default function PickPromptScreen() {
   const full = page !== null && page.prompts.length >= PAGE_LIMITS.prompts;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/profile/page' as Href));
   return (
-    <PeopleScreen testID="pick-prompt" top={<PeopleTop close onBack={back} />}>
-      <View style={styles.head}>
-        <Heading>Pick a prompt</Heading>
-        <Text color="textMuted">
-          Pick one and answer it in your own words. Up to three show on your page.
-        </Text>
-      </View>
+    <PeopleScreen
+      testID="pick-prompt"
+      top={<PeopleTop close title="Pick a prompt" onBack={back} />}
+    >
+      <Text>Pick one and answer it in your own words. Up to three show on your page.</Text>
       {page ? (
         <RowsCard>
           {page.choices.map(({ key, prompt }, i) => {
@@ -69,7 +67,6 @@ export default function PickPromptScreen() {
 
 export const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  head: { gap: space[2] },
   row: {
     minHeight: 56,
     paddingVertical: space[2],

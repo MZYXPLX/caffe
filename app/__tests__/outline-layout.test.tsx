@@ -3,7 +3,8 @@
 // 200%, and compared. The outlines use the screens' own style objects, so a box is found by its style.
 // How many lines a name takes and how many rows there are is up to the data, and not compared: every
 // text is laid out on one line, and a box with more or fewer of the same rows only by its width. Only
-// the first screen counts: nobody sees the rest move.
+// the first screen counts: nobody sees the rest move. The Leaderboard's pages are hidden
+// (lib/leaderboardShown): outline-layout-leaderboard.test runs this file for them.
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
@@ -18,6 +19,7 @@ import { GROVE } from '../src/data/sim/boards/kit';
 import { OUTLINE_PAIRS, outlineLabel } from '../src/data/sim/boards/outlines';
 import { SLOW_ANSWER_MS } from '../src/data/sim/connection';
 import { AuthProvider } from '../src/lib/auth';
+import { LEADERBOARD_SHOWN } from '../src/lib/firstVersion';
 import { find, layOut, wears, type Box, type Json, type Phone } from '../testing/layout';
 import { openBoard } from '../testing/world';
 
@@ -45,7 +47,7 @@ const shared: [string, object][] = [...files('app'), ...files('components')]
   );
 
 const MAIN = [
-  '(tabs)/index',
+  '(tabs)/home',
   '(tabs)/explore/index',
   '(tabs)/explore/list',
   '(tabs)/explore/cafe/[id]',
@@ -57,8 +59,8 @@ const MAIN = [
   '(tabs)/communities/index',
   '(tabs)/communities/[id]/index',
   'communities/event/[id]',
-  '(tabs)/leaderboard/index',
-  '(tabs)/leaderboard/challenge/[id]',
+  '(tabs)/hangouts',
+  'hangouts/[id]/index',
   'profile',
   'notifications',
   'person/[id]/index',
@@ -126,12 +128,16 @@ const HIGH_AS_DATA = new Map<string, string>(
     'components/wallet/RewardReady content': 'as the section',
     'components/cafe/ReviewBlock box': 'tags, the words and a reply of the café are all optional',
     'components/cafe/ReviewBlock bordered': 'as the box',
-    'components/communities/CommunityPageView card': 'the café can give a perk',
-    'components/communities/CommunityPageView placesRow': 'the café can give a perk',
-    'components/communities/CommunityPageView placesStack': 'the café can give a perk',
     'components/season/ChallengeView steps': 'as many as the challenge asks for',
     'components/season/ChallengeView box': 'as its steps',
     'components/season/parts content': 'as the challenge in it',
+    'components/hangouts/HangoutRow words':
+      'a long title takes a line more, and one for women says so',
+    'components/hangouts/HangoutRow row': 'as the words in it',
+    'components/hangouts/HangoutsTabView group': 'as the rows in it',
+    'components/hangouts/HangoutsTabView body': 'as the groups in it',
+    'components/people/PersonPageView first': 'the answer under the name is optional',
+    'components/people/PersonPageView numbers': 'how many cafés were new is left out without any',
     'components/owner/ManageCafeView bar': 'a bar of the chart: its height is the number',
     'components/owner/ManageCafeView barColumn': 'a bar of the chart: its height is the number',
   }),
@@ -139,10 +145,10 @@ const HIGH_AS_DATA = new Map<string, string>(
 /** The same, but only with large text. */
 const HIGH_WHEN_LARGE = new Map<string, string>(
   Object.entries({
-    'components/explore/RankedRows row': 'a long name goes under its place',
-    'components/explore/RankedRows words': 'a long name goes under its place',
-    'components/explore/RankedRows nameLine': 'a long name goes under its place',
-    'components/people/PersonPageView band': 'the tick goes under a long name',
+    'components/explore/RankedRows row': 'a long name takes a line more',
+    'components/explore/RankedRows words': 'a long name takes a line more',
+    'components/explore/RankedRows nameLine': 'a long name takes a line more',
+    'components/people/PersonPageView who': 'a long name takes a line more, and the tick another',
     'components/ui/TextField frame': 'only a phone knows how high its text box is',
     'components/ui/TextField wrap': 'as the text box in it',
     'app/profile fields': 'as the text box in it',
@@ -151,8 +157,7 @@ const HIGH_WHEN_LARGE = new Map<string, string>(
 /** Parts that only some people or events have: no outline can know, and what is under them moves down. */
 const ONLY_SOMETIMES = new Map<string, string>(
   Object.entries({
-    'components/communities/EventPageView perk': 'the café gives a perk',
-    'components/people/PersonPageView shared': 'you are both in a community',
+    'components/people/PersonPageView prompt': 'they answered a prompt',
   }),
 );
 /** Boxes that are not in the same place by themselves. */
@@ -164,6 +169,7 @@ const NOT_COMPARED = new Map<string, string>(
     'components/season/ChallengeView segment': 'as many as the challenge asks for, sharing the row',
     'components/communities/CommunitiesTabView icons': 'the plus comes only for who may submit one',
     'components/communities/CommunitiesTabView icon': 'as the row of icons',
+    'components/hangouts/HangoutsTabView chips': 'the third comes only for a verified woman',
   }),
 );
 /** Styles that only say "take the rest", "a line above" or how one row looks, with no place of their own. */
@@ -247,7 +253,12 @@ function differences([before, after]: [Box[], Box[]], phone: Phone): string[] {
   });
 }
 
-const cases = MAIN.flatMap((page) =>
+const LEADERBOARD = ['(tabs)/leaderboard/index', '(tabs)/leaderboard/challenge/[id]'];
+
+/** With the Leaderboard on, Home, Profile and a person's page have their parts about it too. */
+const cases = (
+  LEADERBOARD_SHOWN ? ['(tabs)/home', 'profile', 'person/[id]/index', ...LEADERBOARD] : MAIN
+).flatMap((page) =>
   OUTLINE_PAIRS[page]!.flatMap((pair) =>
     [1, 2].map((fontScale) => ({ page, fontScale, name: pair.name, label: outlineLabel(pair) })),
   ),

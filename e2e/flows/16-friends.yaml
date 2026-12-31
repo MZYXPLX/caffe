@@ -1,0 +1,197 @@
+# Friends and shared punches (D128) on one phone: my code, a scan, a friend removed, an order shared
+# with the warning that a reward goes away, what the friend sees, an undo, and a friend's link, which asks
+# first. The simulated scan stands in for the camera, so the camera is not asked for.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- runFlow: common/home.yaml
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: your-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: profile-friends}
+    centerElement: true
+- tapOn: {id: profile-friends}
+- extendedWaitUntil:
+    visible: {id: friend-hira}
+    timeout: 15000
+- tapOn: {id: friends-add}
+- extendedWaitUntil:
+    visible: {id: friend-qr}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: friend-timer}
+# The code and the camera take turns, and Back leads from both to the list.
+- tapOn: {id: friend-code-scan}
+- extendedWaitUntil:
+    visible: {id: friend-scan-mine}
+    timeout: 15000
+- tapOn: {id: friend-scan-mine}
+- extendedWaitUntil:
+    visible: {id: friend-qr}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: friends-add}
+    timeout: 15000
+- tapOn: {id: friends-add}
+- extendedWaitUntil:
+    visible: {id: friend-code-scan}
+    timeout: 15000
+- tapOn: {id: friend-code-scan}
+- extendedWaitUntil:
+    visible: {id: friend-simulate}
+    timeout: 15000
+- tapOn: {id: friend-simulate}
+- extendedWaitUntil:
+    visible: {id: 'friend-code-Maham Iqbal'}
+    timeout: 15000
+- tapOn: {id: 'friend-code-Maham Iqbal'}
+- extendedWaitUntil:
+    visible: 'Maham is your friend now'
+    timeout: 15000
+- tapOn: {id: add-friends}
+- extendedWaitUntil:
+    visible: {id: 'friend-more-p:maham-iqbal'}
+    timeout: 15000
+# Removed again, quietly.
+- tapOn: {id: 'friend-more-p:maham-iqbal'}
+- extendedWaitUntil:
+    visible: 'Maham is not told, and your chat closes.'
+    timeout: 15000
+- tapOn: {id: remove-confirm}
+- extendedWaitUntil:
+    notVisible: {id: 'friend-more-p:maham-iqbal'}
+    timeout: 15000
+- assertVisible: {id: friend-hira}
+# An order of 3 fills the card: a reward, and 1 punch on a new card.
+- runFlow: common/preview-barista.yaml
+- tapOn: '3'
+- openLink: caffe://
+- extendedWaitUntil:
+    visible: {id: explore}
+    timeout: 15000
+- runFlow: common/home.yaml
+- runFlow: common/show-card.yaml
+- extendedWaitUntil:
+    visible: {id: check-in-success}
+    timeout: 30000
+# A full card asks for one thing, the free drink (9.4). Sharing the order is on the punch card.
+- assertVisible: 'Your card is full'
+- assertNotVisible: {id: success-share}
+- scrollUntilVisible:
+    element: {id: success-done}
+- tapOn: {id: success-done}
+# "Keep it for later": Home, where it waits.
+- extendedWaitUntil:
+    visible: {id: 'home-first-.*'}
+    timeout: 15000
+- openLink: caffe://wallet/grove-coffee
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: share-offer}
+    centerElement: true
+- tapOn: {id: share-offer}
+- extendedWaitUntil:
+    visible: {id: share-order}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: share-give-hira}
+    centerElement: true
+- tapOn: {id: share-give-hira}
+- extendedWaitUntil:
+    visible: {id: share-less-hira}
+    timeout: 15000
+- tapOn: {id: share-give-hira}
+- extendedWaitUntil:
+    visible: {id: share-loses}
+    timeout: 15000
+- assertVisible: 'Share 2 punches and lose the reward'
+- tapOn: {id: share-confirm}
+- extendedWaitUntil:
+    visible: 'Hira has your 2 punches'
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: share-done-back}
+- tapOn: {id: share-done-back}
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: card-share-given}
+- assertVisible: 'Shared 2 punches with Hira.*'
+# What the friend sees: the notice, and the line on her card.
+- runFlow:
+    file: common/preview-part.yaml
+    env:
+      PARTS: 'on-the-phone'
+- tapOn: 'Hira Javed'
+- openLink: caffe://notifications
+- extendedWaitUntil:
+    visible: '.*Ayesha sent you 2 punches at .*'
+    timeout: 15000
+- openLink: caffe://wallet/grove-coffee
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: card-share-received}
+- assertVisible: '2 punches from Ayesha.*'
+# The barista undoes the order: the punches she got go back too.
+- runFlow: common/preview-barista.yaml
+- tapOn: 'Undo the last visit'
+- openLink: caffe://wallet/grove-coffee
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: card-share-undone}
+# A friend's code opened as a link, first inside the app and then from outside: it asks. Not now adds
+# nobody, the button does.
+- openLink: caffe://preview?board=7.3%20A%20code%20opened%3A%20it%20asks
+- extendedWaitUntil:
+    visible: {id: friend-ask}
+    timeout: 60000
+- scrollUntilVisible:
+    element: {id: friend-ask-not-now}
+    centerElement: true
+- tapOn: {id: friend-ask-not-now}
+- extendedWaitUntil:
+    notVisible: {id: friend-ask}
+    timeout: 15000
+- openLink: caffe://f/abababababababababababababababab
+- extendedWaitUntil:
+    visible: 'Add Maham as a friend?'
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: friend-ask-not-now}
+    centerElement: true
+- tapOn: {id: friend-ask-not-now}
+- extendedWaitUntil:
+    notVisible: {id: friend-ask}
+    timeout: 15000
+- openLink: caffe://friends
+- extendedWaitUntil:
+    visible: {id: friend-hira}
+    timeout: 15000
+- assertNotVisible: {id: 'friend-more-p:maham-iqbal'}
+- openLink: caffe://f/abababababababababababababababab
+- extendedWaitUntil:
+    visible: {id: friend-ask}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: friend-ask-add}
+    centerElement: true
+- tapOn: {id: friend-ask-add}
+- extendedWaitUntil:
+    visible: 'Maham is your friend now'
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: add-friends}
+- tapOn: {id: add-friends}
+- extendedWaitUntil:
+    visible: {id: 'friend-more-p:maham-iqbal'}
+    timeout: 15000

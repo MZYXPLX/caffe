@@ -40,8 +40,8 @@ update public.users set display_name = v.name
 insert into public.admins (user_id) values (pg_temp.uid(9));
 insert into public.brands (id, name, card_slots, reward_text)
 values ('b3000000-0000-4000-8000-000000000001', 'Team Page Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-values (pg_temp.cafe(1), 'b3000000-0000-4000-8000-000000000001', 'Team Page Café',
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+values (true, pg_temp.cafe(1), 'b3000000-0000-4000-8000-000000000001', 'Team Page Café',
         extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Test Area', 'Teampur', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role)
 values ('f3000000-0000-4000-8000-000000000001', pg_temp.cafe(1), 'Barista', 'barista');

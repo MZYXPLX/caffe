@@ -125,14 +125,14 @@ insert into public.brands (id, name, card_slots, reward_text, max_drinks_per_sca
   (pg_temp.brand(2), 'Small Brand', 8, '8 punches = 1 free drink', 5),
   (pg_temp.brand(3), 'North Brand', 6, '6 punches = 1 free drink', 20);
 
-insert into public.cafes (id, brand_id, name, location, area, city, status) values
-  (pg_temp.cafe(1), pg_temp.brand(1), 'Chain Gulberg',
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status) values
+  (true, pg_temp.cafe(1), pg_temp.brand(1), 'Chain Gulberg',
    extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Gulberg III', 'Lahore', 'live'),
-  (pg_temp.cafe(2), pg_temp.brand(1), 'Chain DHA',
+  (true, pg_temp.cafe(2), pg_temp.brand(1), 'Chain DHA',
    extensions.st_point(74.40, 31.46, 4326)::extensions.geography, 'DHA Phase 5', 'Lahore', 'live'),
-  (pg_temp.cafe(3), pg_temp.brand(2), 'Small Café',
+  (true, pg_temp.cafe(3), pg_temp.brand(2), 'Small Café',
    extensions.st_point(74.35, 31.52, 4326)::extensions.geography, 'Gulberg III', 'Lahore', 'live'),
-  (pg_temp.cafe(4), pg_temp.brand(3), 'North Café',
+  (true, pg_temp.cafe(4), pg_temp.brand(3), 'North Café',
    extensions.st_point(73.05, 33.72, 4326)::extensions.geography, 'F-7', 'Islamabad', 'live');
 
 insert into public.cafe_staff (id, cafe_id, user_id, display_name, role, removed_at) values
@@ -573,11 +573,9 @@ select is(public.staff_record_visit('tok-a1', pg_temp.got('p20'), 1) ->> 'status
 select pg_temp.as_postgres();
 
 -- =============================================================================
--- Row-level security: customers read their own, staff their café's visits
+-- Row-level security: everybody reads their own visits, staff too, and only the team reads all
 -- =============================================================================
-select pg_temp.put('cafe1_visits', (select count(*) from public.visits where cafe_id = pg_temp.cafe(1))::text);
-select pg_temp.put('u06_visible', (select count(*) from public.visits
-                                    where cafe_id = pg_temp.cafe(3) or user_id = pg_temp.uid(6))::text);
+select pg_temp.put('u06_visible', (select count(*) from public.visits where user_id = pg_temp.uid(6))::text);
 select pg_temp.put('all_visits', (select count(*) from public.visits)::text);
 select pg_temp.put('all_flags', (select count(*) from public.flags)::text);
 
@@ -606,18 +604,18 @@ select pg_temp.login(pg_temp.uid(2));
 select is((select count(*) from public.rewards), 4::bigint, 'customer: reads their own rewards, all of them');
 
 select pg_temp.login(pg_temp.uid(4));
-select is((select count(*) from public.visits)::text, pg_temp.got('cafe1_visits'),
-  'barista with an account: reads their café''s visits');
-select ok(not exists (select 1 from public.visits where cafe_id <> pg_temp.cafe(1)),
-  'barista with an account: not other cafés'' visits');
+select ok(not exists (select 1 from public.visits where user_id <> pg_temp.uid(4)),
+  'barista with an account: nobody else''s visits');
+select ok(not exists (select 1 from public.visits where cafe_id = pg_temp.cafe(1) and user_id <> pg_temp.uid(4)),
+  'barista with an account: not those at their own café either');
 select is((select count(*) from public.cards), 0::bigint, 'barista with an account: reads no customer''s card');
 
 select pg_temp.login(pg_temp.uid(8));
-select is((select count(*) from public.visits)::text, pg_temp.got('cafe1_visits'), 'owner: reads their café''s visits');
+select ok(not exists (select 1 from public.visits where user_id <> pg_temp.uid(8)), 'owner: nobody else''s visits');
 
 select pg_temp.login(pg_temp.uid(6));
 select is((select count(*) from public.visits)::text, pg_temp.got('u06_visible'),
-  'staff at another café: that café''s visits and their own, not this café''s');
+  'staff at another café: only their own visits');
 
 select pg_temp.login(pg_temp.uid(9));
 select is((select count(*) from public.visits)::text, pg_temp.got('all_visits'), 'admin: reads every visit');

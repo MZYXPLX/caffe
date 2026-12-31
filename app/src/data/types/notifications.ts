@@ -8,6 +8,8 @@ export type NoticeKind =
   | 'reward_ending'
   | 'reward_used'
   | 'visit_undone'
+  /** A café the person asked for has its punch card. */
+  | 'card_here'
   | 'challenge'
   | 'season'
   | 'review_reply'
@@ -19,19 +21,31 @@ export type NoticeKind =
   | 'organiser'
   /** Someone took a walk-in place: `picture` in the target is a path in verification-pictures. */
   | 'walk_in'
-  /** Hangouts: who asked, the answer, a change. Its screens are not in this version yet. */
+  /** Hangouts: who asked, the answer, a change. Never the place, and never the area. */
   | 'hangout'
+  /** A friend started one: the café is in it, so it goes from the list when that ends. */
+  | 'friend_hangout'
+  /** One they are in starts soon. */
+  | 'hangout_soon'
+  /** Somebody wrote in the chat of one. Only ever a push, as `message`. */
+  | 'hangout_message'
+  /** A place at a paid event: held, ran out, what the organisers said, a refund. No price in it. */
+  | 'payment'
   /** An event request is waiting, or the team checked a report. */
   | 'owner'
   /** Something waits for the Commotion team. */
-  | 'team';
+  | 'team'
+  /** A chat message. Only ever a push: its row in the list is the app's own (useNoticeChats). */
+  | 'message';
 
 /**
  * The screen it is about, as ids: the app knows its own routes, the server does not. The same goes
  * for a push. How to add a kind or a screen: docs/contracts/pushes.md.
  */
 export type NoticeTarget =
-  | { screen: 'card' | 'reward' | 'reviews'; cafeId: string }
+  | { screen: 'card' | 'reviews' | 'cafe'; cafeId: string }
+  /** Which of the rewards there; left out in older notices: the one that ends first. */
+  | { screen: 'reward'; cafeId: string; rewardId?: string }
   | { screen: 'leaderboard' | 'challenges' }
   /** A finished season, "2026-11". */
   | { screen: 'season'; seasonId: string }
@@ -39,11 +53,21 @@ export type NoticeTarget =
   | { screen: 'community'; communityId: string }
   /** The team's answer to the person's request for a community (12.21). */
   | { screen: 'communityRequest' }
-  /** The organiser's own events, or who is asking to join one of them. */
+  /** The team's answer to the person's picture and video. */
+  | { screen: 'verification' }
+  /** The organiser's own events, one of them, or who is asking to join it. */
   | { screen: 'organiser'; communityId: string }
+  | { screen: 'organiserEvent'; communityId: string; eventId: string; picture?: string | null }
   | { screen: 'joinRequests'; communityId: string; eventId: string }
+  /** The person's own payment at an event, and the organisers' list of them. */
+  | { screen: 'payment'; eventId: string }
+  | { screen: 'eventPayments'; communityId: string; eventId: string }
   | { screen: 'ownerRequest'; cafeId: string; eventId: string }
-  | { screen: 'ownerReviews'; cafeId: string };
+  | { screen: 'ownerReviews'; cafeId: string }
+  /** `hangoutId`: the chat of a hangout that has ended. */
+  | { screen: 'chat'; chatId: string; hangoutId?: string }
+  /** A hangout, or for its starter who asks to join. */
+  | { screen: 'hangout' | 'hangoutRequests'; hangoutId: string };
 
 export type Notice = {
   id: string;
@@ -55,6 +79,8 @@ export type Notice = {
   read: boolean;
   /** Null when there is no screen for it: tapping it only marks it as read. */
   target: NoticeTarget | null;
+  /** Of the person it is about, to show beside it; null when there is none to show. */
+  picture?: string | null;
 };
 
 /** Notifications are kept this long (CLAUDE.md, Account and notifications). */

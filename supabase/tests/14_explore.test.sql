@@ -59,8 +59,8 @@ insert into public.brands (id, name, card_slots, reward_text) values
 
 -- A city of its own. Canal View III has 10 live cafés (1 to 10) and a draft (11); Old Café Road has
 -- 9 live (21 to 29) and one paused (30). Cafés 1, 2 and 21 are the chain's.
-insert into public.cafes (id, brand_id, name, location, area, city, status)
-select pg_temp.cafe(n),
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status)
+select true, pg_temp.cafe(n),
        case when n in (1, 2, 21) then 'b1400000-0000-4000-8000-000000000001'::uuid
             else 'b1400000-0000-4000-8000-000000000002'::uuid end,
        'Place ' || lpad(n::text, 2, '0'),
@@ -103,8 +103,9 @@ select is((select live_at from public.cafes where id = pg_temp.cafe(11)), now(),
   'a draft joins the day it goes live, not the day it was added');
 update public.cafes set status = 'draft', live_at = null where id = pg_temp.cafe(11);
 
-update public.cafes set live_at = now() - interval '29 days 23 hours' where id = pg_temp.cafe(1);
-update public.cafes set live_at = now() - interval '30 days' where id = pg_temp.cafe(2);
+update public.cafes set live_at = now() - interval '29 days 23 hours', card_since = now() - interval '29 days 23 hours' where id = pg_temp.cafe(1);
+update public.cafes set live_at = now() - interval '30 days', card_since = now() - interval '30 days' where id = pg_temp.cafe(2);
+update public.cafes set live_at = now() - interval '20 days', card_since = now() - interval '20 days' where id in (pg_temp.cafe(4), pg_temp.cafe(7), pg_temp.cafe(21));
 
 -- Cards, rewards, visits, events ---------------------------------------------------
 insert into public.cards (user_id, brand_id, punches) values
@@ -145,6 +146,9 @@ select pg_temp.visits(5, 30, pg_temp.last_month());
 select pg_temp.visits(6, 30, pg_temp.last_month());
 select pg_temp.visits(11, 40, now());
 select pg_temp.visits(21, 9, now());
+-- What was yesterday. 3 has its card since today, 7 has one too few.
+select pg_temp.visits(c, n, now() - interval '1 day') from (values (1, 14), (2, 12), (3, 30), (4, 11), (7, 9), (11, 40), (21, 10)) v(c, n);
+select pg_temp.visits(4, 20, now() - interval '1 day', true);
 
 insert into public.communities (id, name, slug, kind, tag, area, often, mark) values
   ('a1400000-0000-4000-8000-000000000001', 'Test Readers', 'test-readers-14', 'Book circle', 'Books',
@@ -190,14 +194,14 @@ select is((select string_agg(name, ', ' order by name) from one where reward_rea
 
 select results_eq(
   $$select name, check_ins_last_hour from one where check_ins_last_hour > 0 order by name$$,
-  $$values ('Grove Café', 10), ('Place 02', 5), ('Place 03', 3), ('Place 04', 3), ('Place 05', 1), ('Place 21', 9)$$,
-  'check-ins in the last hour, leaving out older and undone ones');
+  $$values ('Grove Café', 10)$$,
+  'ten in the last hour, leaving out older and undone ones; of fewer nothing is said');
 select results_eq(
   $$select name, popular_place from one where popular_place is not null order by area, popular_place$$,
-  $$values ('Grove Café', 1), ('Place 02', 2), ('Place 03', 3), ('Place 04', 4), ('Place 05', 5), ('Place 21', 1)$$,
-  'places by check-ins this month: not last month''s, not a draft café''s');
+  $$values ('Grove Café', 1), ('Place 02', 2), ('Place 04', 3), ('Place 21', 1)$$,
+  'places by visits up to yesterday, from ten on: none from before the café had its card, and not a draft café''s');
 select is((select string_agg(name, ', ' order by name) from one where is_popular),
-  'Grove Café, Place 02, Place 03', 'popular is the top three, and only in an area with 10 cafés');
+  'Grove Café, Place 02, Place 04', 'popular is the top three, and only in an area with 10 cafés');
 select results_eq('select distinct area, cafes_in_area from one order by area',
   $$values ('Canal View III', 10), ('Old Café Road', 9)$$, 'live cafés in each area');
 select is((select popular_place from public.explore_cafes('Testpur', 'Canal View III') where name = 'Place 02'), 2,
@@ -238,10 +242,10 @@ create temp table found as
 
 select is((select r - 'query' from found where q = ''),
   '{"city": {"name": "Testpur", "cafes": 19}, "in_area": null, "named": [],
-    "neighbourhoods": [{"name": "Canal View III", "cafes": 10}, {"name": "Old Café Road", "cafes": 9}]}'::jsonb,
+    "neighbourhoods": [{"name": "Canal View III", "cafes": 10}, {"name": "Old Café Road", "cafes": 9}], "groups": [], "named_total": 0}'::jsonb,
   'an empty search lists the city and every neighbourhood, the most cafés first');
 select is((select r - 'in_area' from found where q = 'canal 3'),
-  '{"query": "canal 3", "city": null, "named": [], "neighbourhoods": [{"name": "Canal View III", "cafes": 10}]}'::jsonb,
+  '{"query": "canal 3", "city": null, "named": [], "neighbourhoods": [{"name": "Canal View III", "cafes": 10}], "groups": [], "named_total": 0}'::jsonb,
   'an area by its words, with III as 3');
 select is((select format('%s %s', r #>> '{in_area,area}', jsonb_array_length(r #> '{in_area,cafes}'))
              from found where q = 'canal 3'), 'Canal View III 10', 'with every café in it');
@@ -255,7 +259,7 @@ select is((select pg_temp.names(r -> 'named') from found where q = 'place 2'),
   'every word has to match, and a paused café is not found');
 select is((select r -> 'city' from found where q = 'testp'), '{"name": "Testpur", "cafes": 19}'::jsonb, 'the city by name');
 select is((select r - 'query' from found where q = 'anal'),
-  '{"city": null, "in_area": null, "named": [], "neighbourhoods": []}'::jsonb, 'the middle of a word finds nothing');
+  '{"city": null, "in_area": null, "named": [], "neighbourhoods": [], "groups": [], "named_total": 0}'::jsonb, 'the middle of a word finds nothing');
 select is((select r -> 'neighbourhoods' from found where q = '%'),
   (select r -> 'neighbourhoods' from found where q = ''), 'a search without letters or figures is an empty one');
 

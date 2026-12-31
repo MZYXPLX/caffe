@@ -56,10 +56,10 @@ insert into public.admins (user_id) values (pg_temp.uid(9));
 insert into public.brands (id, name, card_slots, reward_text) values
   (pg_temp.id('b', 1), 'Lantern Roasters', 8, '8 punches = 1 free drink'),
   (pg_temp.id('b', 2), 'Second Brand', 8, '8 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, short_name, location, area, address, status) values
-  (pg_temp.id('c', 1), pg_temp.id('b', 1), 'Lantern Coffee House', 'Lantern',
+insert into public.cafes (has_card, id, brand_id, name, short_name, location, area, address, status) values
+  (true, pg_temp.id('c', 1), pg_temp.id('b', 1), 'Lantern Coffee House', 'Lantern',
    extensions.st_point(74.3417, 31.5133, 4326)::extensions.geography, 'Gulberg III', '12-B, Copperfield Road, Gulberg III', 'live'),
-  (pg_temp.id('c', 2), pg_temp.id('b', 2), 'Quince Café', null,
+  (true, pg_temp.id('c', 2), pg_temp.id('b', 2), 'Quince Café', null,
    extensions.st_point(74.40, 31.47, 4326)::extensions.geography, 'DHA Phase 5', '4 Willow Lane, DHA Phase 5', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role, user_id) values
   (pg_temp.id('f', 1), pg_temp.id('c', 1), 'Bilal', 'barista', null),
@@ -92,7 +92,7 @@ select is(left(pg_temp.go(0, e), 5), '42501', 'signed out: nothing') from unnest
 select is(pg_temp.go(w.n, 1), w.got, 'Going at an open event: ' || w.who)
   from (values (1, 'CF164 verify', 'not verified'), (5, 'CF164 verify', 'the co-host, not verified'),
                (6, 'CF164 verify', 'staff, not verified'), (7, 'CF164 verify', 'banned'), (2, 'going', 'a verified man'), (3, 'going', 'a verified woman'),
-               (4, 'going', 'the organiser')) w(n, got, who);
+               (4, 'CF225 host', 'the organiser')) w(n, got, who);
 select is(pg_temp.go(w.n, 2), w.got, 'asking at one for women: ' || w.who)
   from (values (1, 'P0002 not_found', 'not verified'), (2, 'P0002 not_found', 'a verified man'),
                (4, 'P0002 not_found', 'the organiser, a man'), (5, 'CF164 verify', 'the co-host, not verified'), (7, 'P0002 not_found', 'a banned woman'),

@@ -3,6 +3,7 @@
 // they depend on: when the world changes (a scan, the clock, where the customer stands), they
 // read again and the screen updates.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { dataSource } from './active';
 import { useNext } from './early';
@@ -19,6 +20,7 @@ import type {
   ListScope,
   RankedCafes,
   RedeemPass,
+  RewardEnd,
   Wallet,
   WalletCard,
 } from './types';
@@ -37,6 +39,7 @@ export type {
   CommunityBoard,
   CommunityMark,
   CommunityPage,
+  CommunityPhoto,
   CommunityRequest,
   CommunityRequestInput,
   CommunityRow,
@@ -46,10 +49,10 @@ export type {
   EventCard,
   EventCheckIn,
   EventPage,
+  LockedEvent,
   EventPerk,
   EventPhase,
   EventRequest,
-  EventScanView,
   JoinRequest,
   ManagedNeed,
   MyMembership,
@@ -60,6 +63,8 @@ export type {
   ShownPerson,
   Cafe,
   CafeSearch,
+  AreaGroup,
+  MissingCafeResult,
   ListScope,
   Neighbourhood,
   RankedCafes,
@@ -74,12 +79,13 @@ export type {
   CounterInvite,
   Explore,
   Home,
+  HomeEvent,
   MapCafe,
-  NextEvent,
   Place,
   PunchCard,
   ReadyReward,
   RedeemPass,
+  RewardEnd,
   Season,
   SeasonPeople,
   SeasonChallenges,
@@ -105,6 +111,7 @@ export * from './reviewTypes';
 export * from './useReviews';
 export * from './communityTypes';
 export * from './useCommunities';
+export { readMarksAgain, useCommunityMark } from './communityMarks';
 export * from './useSeason';
 export * from './ownerTypes';
 export * from './useOwner';
@@ -112,8 +119,26 @@ export * from './types/account';
 export * from './types/roleLinks';
 export * from './types/notifications';
 export * from './useAccount';
+export * from './useNoticeSubjects';
+export * from './useNoticeChats';
 export * from './types/people';
 export * from './usePeople';
+export * from './types/verification';
+export * from './useCardAsks';
+export * from './useCheckIn';
+export * from './useVerification';
+export * from './types/friends';
+export * from './useFriends';
+export * from './types/chats';
+export * from './types/hangouts';
+export * from './useHangouts';
+export * from './near';
+export * from './useChats';
+export * from './types/payments';
+export * from './types/cardAsks';
+export * from './types/checkIn';
+export * from './paymentTerms';
+export * from './usePayments';
 
 /** Now, as the data has it: the simulated world's clock in dev and staging. */
 export const dataNow = (): Date => dataSource().now();
@@ -123,9 +148,13 @@ export const turnOnLocation = (): Promise<void> => dataSource().turnOnLocation()
 
 export const locationState = () => dataSource().locationState();
 
+/** "Can't find your café? Tell us". */
+export const tellMissingCafe = (name: string, area?: string) =>
+  dataSource().tellMissingCafe(name, area);
+
 /** What the customer's own reads depend on. */
 const PERSONAL: Topic[] = ['account', 'cards', 'location', 'clock', 'reviews'];
-const EVERYTHING: Topic[] = [...PERSONAL, 'events', 'inbox'];
+const EVERYTHING: Topic[] = [...PERSONAL, 'events', 'inbox', 'verification'];
 
 /** The counter invite for this id; null when there is no id or no such invite. */
 export function useCounterInvite(id: string | undefined): Loaded<CounterInvite | null> {
@@ -145,7 +174,7 @@ export function useHome(): Loaded<Home | null> {
 /** The cafés on the Explore map; null where there is no data. */
 export function useExplore(): Loaded<Explore | null> {
   const load = useCallback(() => dataSource().explore(), []);
-  return useNext('explore', useData(load, [...PERSONAL, 'events'], 'explore'));
+  return useNext('explore', useData(load, [...PERSONAL, 'events', 'verification'], 'explore'));
 }
 
 /**
@@ -197,7 +226,8 @@ export function useCafeSearch(query: string): Loaded<CafeSearch | null> {
 /** One café's full page; null where there is no data or no such café. */
 export function useCafePage(id: string | undefined): Loaded<CafePage | null> {
   const load = useCallback(() => (id ? dataSource().cafePage(id) : Promise.resolve(null)), [id]);
-  return useData(load, PERSONAL, id ? `cafe:${id}` : undefined);
+  const topics: Topic[] = [...PERSONAL, 'checkIn', 'events', 'verification'];
+  return useData(load, topics, id ? `cafe:${id}` : undefined);
 }
 
 /**
@@ -269,6 +299,69 @@ export function useRedeemPass(
     [cafeId, rewardId],
   );
   return useData(load, ['account', 'cards', 'clock']);
+}
+
+/** No digits came: ask again after this long, and at once when the internet is back. */
+const DIGITS_RETRY_MS = 15_000;
+
+/**
+ * The digits of a reward to read out while its code shows (10.5). They change before they end; null while
+ * there are none, as without internet.
+ */
+export function useRewardDigits(rewardId: string | undefined, watching: boolean): string | null {
+  const [digits, setDigits] = useState<string | null>(null);
+  useEffect(() => {
+    if (!rewardId || !watching) return;
+    let active = true;
+    let again: ReturnType<typeof setTimeout> | undefined;
+    let end: ReturnType<typeof setTimeout> | undefined;
+    const ask = async () => {
+      clearTimeout(again);
+      const got = await dataSource()
+        .rewardDigits(rewardId)
+        .catch(() => null);
+      if (!active) return;
+      if (got) {
+        setDigits(got.digits);
+        clearTimeout(end);
+        end = setTimeout(() => setDigits(null), got.goodFor * 1000);
+      }
+      clearTimeout(again);
+      // Digits that are known stay until they end, also when asking again fails.
+      // 0 is less than a second, in which the server still gives the same ones.
+      again = setTimeout(
+        () => void ask(),
+        got ? Math.max(got.askAgainIn, 1) * 1000 : DIGITS_RETRY_MS,
+      );
+    };
+    void ask();
+    const stopBack = onBackOnline(() => void ask());
+    // The phone was away: its timers stood still, and the digits did not.
+    const front = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void ask();
+    });
+    return () => {
+      active = false;
+      clearTimeout(again);
+      clearTimeout(end);
+      stopBack();
+      front.remove();
+      setDigits(null);
+    };
+  }, [rewardId, watching]);
+  return digits;
+}
+
+/**
+ * What became of a reward that has left the card. The server is asked now: a kept copy of the card, or one read
+ * before the counter did anything, cannot say.
+ */
+export function useRewardEnd(rewardId: string | undefined): Loaded<RewardEnd | null> {
+  const load = useCallback(
+    () => (rewardId ? dataSource().rewardEnd(rewardId) : Promise.resolve(null)),
+    [rewardId],
+  );
+  return useData(load, ['account', 'cards']);
 }
 
 /** While a reward's code shows: the counter may redeem it. */

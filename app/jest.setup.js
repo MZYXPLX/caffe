@@ -48,6 +48,7 @@ jest.mock('@shopify/react-native-skia', () => {
     Canvas: host('SkiaCanvas'),
     Group: host('SkiaGroup'),
     Picture: host('SkiaPicture'),
+    Image: host('SkiaImage'),
     Path: host('SkiaPath'),
     Oval: host('SkiaOval'),
     BlurMask: host('SkiaBlurMask'),
@@ -178,8 +179,136 @@ jest.mock('expo-location', () => ({
 
 // Photos are native. By default the customer closes the photo library without choosing one; a
 // test chooses a photo by changing the mock.
+// Files in memory, enough for the chat's photos.
+jest.mock('expo-file-system', () => {
+  const files = new Map();
+  const uriOf = (parts) =>
+    parts.map((part) => (typeof part === 'string' ? part : part.uri)).join('/');
+  class File {
+    constructor(...parts) {
+      this.uri = uriOf(parts);
+    }
+    get exists() {
+      return files.has(this.uri);
+    }
+    create() {
+      files.set(this.uri, new Uint8Array());
+    }
+    async write(bytes) {
+      files.set(this.uri, bytes);
+    }
+    async bytes() {
+      return files.get(this.uri) ?? new Uint8Array();
+    }
+    writeSync(content) {
+      files.set(this.uri, content);
+    }
+    textSync() {
+      return String(files.get(this.uri) ?? '');
+    }
+    delete() {
+      files.delete(this.uri);
+    }
+    upload = jest.fn(async () => ({ status: 200, body: '{"id":"photo-1"}', headers: {} }));
+    static downloadFileAsync = jest.fn(async (_url, to) => {
+      files.set(to.uri, new Uint8Array());
+      return to;
+    });
+  }
+  class Directory {
+    constructor(...parts) {
+      this.uri = uriOf(parts);
+    }
+    get exists() {
+      return true;
+    }
+    create() {}
+    delete() {
+      [...files.keys()]
+        .filter((uri) => uri.startsWith(this.uri))
+        .forEach((uri) => files.delete(uri));
+    }
+    get name() {
+      return this.uri.split('/').at(-1);
+    }
+    list() {
+      const inside = [...files.keys()].filter((uri) => uri.startsWith(`${this.uri}/`));
+      const names = inside.map((uri) => uri.slice(this.uri.length + 1).split('/')[0]);
+      return [...new Set(names)].map((name) =>
+        files.has(`${this.uri}/${name}`) ? new File(this, name) : new Directory(this, name),
+      );
+    }
+  }
+  return {
+    __esModule: true,
+    File,
+    Directory,
+    Paths: { cache: 'file:///cache', document: 'file:///document' },
+    UploadType: { BINARY_CONTENT: 0, MULTIPART: 1 },
+  };
+});
+
+// A picture is React Native's own here, with nothing kept and nothing downloaded.
+jest.mock('expo-image', () => {
+  const { createElement } = require('react');
+  const { Image: Plain } = require('react-native');
+  const Image = (props) => createElement(Plain, props);
+  Image.configureCache = jest.fn();
+  Image.clearMemoryCache = jest.fn(async () => true);
+  Image.clearDiskCache = jest.fn(async () => true);
+  return { __esModule: true, Image };
+});
+
+// The chat list as a plain one: every row, the day lines and the text field, with nothing recycled.
+jest.mock('@kesha-antonov/react-native-chat', () => {
+  const React = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  function Chat(props) {
+    const { messages, listProps, loadEarlierMessagesProps: older } = props;
+    React.useEffect(() => {
+      listProps?.onViewableItemsChanged?.({ viewableItems: messages.map((item) => ({ item })) });
+    }, [messages, listProps]);
+    const day = (at) => new Date(at).toDateString();
+    return React.createElement(
+      View,
+      { style: { flex: 1 } },
+      older?.isAvailable
+        ? React.createElement(
+            View,
+            { testID: 'mock-older', onTouchEnd: older.onPress },
+            props.renderLoadEarlier(older),
+          )
+        : null,
+      messages.length === 0 ? props.renderChatEmpty() : null,
+      [...messages]
+        .reverse()
+        .map((message, i, all) =>
+          React.createElement(
+            React.Fragment,
+            { key: message.rowKey },
+            i === 0 || day(all[i - 1].createdAt) !== day(message.createdAt)
+              ? props.renderDay({ createdAt: message.createdAt })
+              : null,
+            message._id === props.firstUnreadMessageId ? props.renderUnreadSeparator() : null,
+            props.renderMessage({ currentMessage: message }),
+          ),
+        ),
+      props.renderInputToolbar,
+    );
+  }
+  return { __esModule: true, Chat };
+});
+
+// The keyboard's movements are native. A test plays them by calling the handler it was given.
+jest.mock('react-native-keyboard-controller', () => ({
+  __esModule: true,
+  useKeyboardHandler: jest.fn(),
+}));
+
 jest.mock('expo-image-picker', () => ({
   __esModule: true,
+  launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: null })),
+  requestCameraPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
   launchImageLibraryAsync: jest.fn(async () => ({ canceled: true, assets: null })),
   getMediaLibraryPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
   requestMediaLibraryPermissionsAsync: jest.fn(async () => ({
@@ -187,6 +316,12 @@ jest.mock('expo-image-picker', () => ({
     granted: true,
     canAskAgain: true,
   })),
+}));
+
+// The clipboard is native: what is copied goes nowhere.
+jest.mock('expo-clipboard', () => ({
+  __esModule: true,
+  setStringAsync: jest.fn(async () => true),
 }));
 
 // Notifications are native. By default nobody has been asked yet (18.3), no push arrives and none

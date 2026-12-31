@@ -72,25 +72,19 @@ describe('Text scaling', () => {
 });
 
 describe('TabBar', () => {
-  it('has the five tabs in order', async () => {
+  it('has the four tabs in order', async () => {
     await render(<TabBar active="explore" />);
-    expect(TABS.map((t) => t.label)).toEqual([
-      'Home',
-      'Explore',
-      'Communities',
-      'Wallet',
-      'Leaderboard',
-    ]);
-    expect(screen.getAllByRole('tab')).toHaveLength(5);
+    expect(TABS.map((t) => t.label)).toEqual(['Home', 'Explore', 'Communities', 'Hangouts']);
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
   });
 
   it('marks the active tab selected, with a white 600 label, not filled', async () => {
-    await render(<TabBar active="wallet" />);
-    const wallet = screen.getByRole('tab', { name: 'Wallet' });
-    expect(wallet).toBeSelected();
+    await render(<TabBar active="hangouts" />);
+    const hangouts = screen.getByRole('tab', { name: 'Hangouts' });
+    expect(hangouts).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Home' })).not.toBeSelected();
-    expect(flat(wallet).backgroundColor).toBeUndefined();
-    expect(screen.getByText('Wallet')).toHaveStyle({
+    expect(flat(hangouts).backgroundColor).toBeUndefined();
+    expect(screen.getByText('Hangouts')).toHaveStyle({
       fontSize: 12,
       color: colors.text,
       fontFamily: 'AtkinsonHyperlegibleNext_600SemiBold',
@@ -111,8 +105,8 @@ describe('TabBar', () => {
   it('calls onSelect with the tab key', async () => {
     const onSelect = jest.fn();
     await render(<TabBar active="home" onSelect={onSelect} />);
-    await fireEvent.press(screen.getByRole('tab', { name: 'Leaderboard' }));
-    expect(onSelect).toHaveBeenCalledWith('leaderboard');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Hangouts' }));
+    expect(onSelect).toHaveBeenCalledWith('hangouts');
   });
 });
 
@@ -222,7 +216,7 @@ describe('QrCode and CodeTimer', () => {
       opacity: 1,
     });
     expect(screen.getByTestId('old')).toHaveStyle({ opacity: opacity.expired });
-    expect(screen.getByRole('image', { name: 'Expired check-in code' })).toBeOnTheScreen();
+    expect(screen.getByRole('image', { name: 'Expired code' })).toBeOnTheScreen();
   });
 
   it('fills the pink timer bar from the seconds left', async () => {

@@ -4,24 +4,35 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'First version'
+      PARTS: 'version'
 - tapOn: 'First version'
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home-ticket}
+    visible: {id: explore}
     timeout: 15000
 # From the café page to all its reviews.
 - openLink: caffe://explore/cafe/oakline
 - extendedWaitUntil:
     visible: {id: cafe-page}
     timeout: 15000
-- scrollUntilVisible:
-    element: 'See all 203 reviews'
-    centerElement: true
+# The last thing on the page. An iPhone is tall enough to show the page's end with it below the middle,
+# so there it cannot come to the middle.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element: 'See all 203 reviews'
+          centerElement: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: 'See all 203 reviews'
 - tapOn: 'See all 203 reviews'
 - extendedWaitUntil:
     visible: {id: reviews-screen}

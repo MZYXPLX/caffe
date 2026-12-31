@@ -9,6 +9,7 @@ import EditPageScreen from '../src/app/organiser/[communityId]/edit';
 import ManageEventScreen from '../src/app/organiser/[communityId]/event/[eventId]';
 import PostedScreen from '../src/app/organiser/[communityId]/posted';
 import { communitiesData, dataSource } from '../src/data';
+import { lahoreMidnight } from '../src/lib/lahore';
 import { selected, type InnerFilter } from '../testing/embeds';
 
 const id = (n: number) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
@@ -21,10 +22,7 @@ const NEWS = id(8);
 type Row = Record<string, unknown>;
 type Answer = { data: unknown; error: unknown };
 const hours = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString();
-const midnight = () => {
-  const d = new Date();
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).toISOString();
-};
+const midnight = () => new Date(lahoreMidnight(new Date(), 1)).toISOString();
 const ok = (data: unknown): Answer => ({ data, error: null });
 const no = (code: string, details: string | null = null): Answer => ({
   data: null,
@@ -75,8 +73,17 @@ async function mockRpc(name: string, args: Row = {}): Promise<Answer> {
   return answers[name]?.(args) ?? ok([]);
 }
 
+const mockInvoke = jest.fn();
 jest.mock('../src/lib/supabase', () => ({
   getSupabase: () => ({
+    functions: { invoke: (...args: unknown[]) => mockInvoke(...args) },
+    storage: {
+      from: () => ({
+        createSignedUrls: async (paths: string[]) => ({
+          data: paths.map((path) => ({ path, signedUrl: `https://pictures.test/${path}` })),
+        }),
+      }),
+    },
     from: (table: string) => mockFrom(table),
     rpc: (name: string, args?: Record<string, unknown>) => mockRpc(name, args),
     auth: {
@@ -150,7 +157,9 @@ beforeEach(() => {
         often: 'Every Thursday',
         about: 'We read together.',
         whatsapp: 'https://chat.whatsapp.com/AbCdEfGhIjKl',
-        photos: ['a.jpg'],
+        photos: ['a.jpg', 'b.jpg'],
+        mark: null,
+        slug: 'reading-room',
         member_count: 12,
       },
     ],
@@ -158,6 +167,8 @@ beforeEach(() => {
       { community_id: ROOM, user_id: mockMe, role: 'organiser', display_name: 'Ayesha Khan' },
     ],
     community_members: [{ community_id: ROOM, user_id: mockMe }],
+    community_followers: [],
+    community_alerts: [],
     users: [{ id: mockMe, show_name: false, show_name_asked: true }],
   };
   answers = {
@@ -166,7 +177,8 @@ beforeEach(() => {
     community_announcements: () => ok([news()]),
     post_announcement: () => ok({ id: NEWS, members: 12, followers: 0 }),
     delete_announcement: () => ok(true),
-    edit_community_page: () => ok({}),
+    save_community_page: () => ok({}),
+    community_more: () => ok({ meets_at: [], past: [] }),
   };
 });
 
@@ -195,7 +207,8 @@ describe('the page', () => {
       'communities',
       'community_announcements',
       'community_events',
-      // Only for an organiser whose page has no event or no About: is it just approved (13.13)?
+      'community_more',
+      // Only for an organiser whose page has no event, About or mark: is it just approved (13.13)?
       'my_community_request',
       'users',
     ]);
@@ -331,7 +344,7 @@ describe('an announcement', () => {
   it('is offered for an event the café accepted, and not before', async () => {
     await show(ManageEventScreen, { communityId: ROOM, eventId: EVENT });
     expect(screen.getByText('An announcement on your page')).toBeOnTheScreen();
-    expect(screen.queryByTestId('manage-qr')).toBeNull();
+    expect(screen.getByTestId('manage-qr')).toBeOnTheScreen();
     await tap('manage-announce');
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/organiser/[communityId]/announce',
@@ -345,16 +358,12 @@ describe('an announcement', () => {
 });
 
 describe('Edit page', () => {
-  it('saves what the server keeps, and offers no mark or photos', async () => {
+  it('saves the words, and says nothing of pictures that were not touched', async () => {
     await show(EditPageScreen);
-    for (const gone of ['edit-mark', 'edit-photo-0', 'edit-photo-add']) {
-      expect(screen.queryByTestId(gone)).toBeNull();
-    }
-    expect(screen.queryByText('Photos')).toBeNull();
     await fireEvent.changeText(screen.getByTestId('edit-about'), 'We read aloud. ');
     await fireEvent.changeText(screen.getByTestId('edit-whatsapp'), '');
     await tap('edit-save');
-    expect(called('edit_community_page')).toEqual([
+    expect(called('save_community_page')).toEqual([
       {
         p_community_id: ROOM,
         p_kind: 'Book circle',
@@ -368,14 +377,98 @@ describe('Edit page', () => {
 
   it('leaves alone what is not given', async () => {
     await data().editPage(ROOM, { kind: 'Poetry nights' });
-    expect(called('edit_community_page')).toEqual([
+    expect(called('save_community_page')).toEqual([
       { p_community_id: ROOM, p_kind: 'Poetry nights' },
     ]);
   });
 
+  it('puts the photos in another order and takes one off', async () => {
+    await show(EditPageScreen);
+    expect(screen.queryByTestId('edit-photo-invented')).toBeNull();
+    await tap('edit-photo-0');
+    expect(screen.getByText('Photo 1 of 2')).toBeOnTheScreen();
+    expect(screen.queryByTestId('photo-earlier')).toBeNull();
+    await tap('photo-later');
+    expect(screen.getByText('Photo 2 of 2')).toBeOnTheScreen();
+    await tap('photo-done');
+    await tap('edit-save');
+    expect(called('save_community_page')[0]).toMatchObject({
+      p_photos: ['b.jpg', 'a.jpg'],
+      p_had: ['a.jpg', 'b.jpg'],
+    });
+    await tap('edit-photo-1');
+    await tap('photo-remove');
+    expect(screen.getByText('1 of 6')).toBeOnTheScreen();
+    await tap('edit-save');
+    expect(called('save_community_page')[1]).toMatchObject({
+      p_photos: ['b.jpg'],
+      p_had: ['a.jpg', 'b.jpg'],
+    });
+  });
+
+  it('sends a new photo and the mark first, then saves the page with their paths', async () => {
+    const bytes = new Uint8Array([1, 2, 3]);
+    const page = {
+      photos: [
+        { path: 'a.jpg', uri: null },
+        { path: null, uri: 'file:///new.jpg', bytes },
+      ],
+      had: ['a.jpg', 'b.jpg'],
+      mark: { uri: 'file:///mark.jpg', bytes },
+    };
+    mockInvoke
+      .mockResolvedValueOnce({ data: { path: 'new' }, error: null })
+      .mockResolvedValueOnce({ data: { path: 'mark' }, error: null });
+    answers.save_community_page = () => ({
+      data: null,
+      error: { message: 'Network request failed' },
+    });
+    expect(await data().editPage(ROOM, page)).toEqual({ ok: false, reason: 'not_saved' });
+    expect(mockInvoke.mock.calls.map(([to]) => to)).toEqual([
+      `community-photo?community=${ROOM}&kind=photo`,
+      `community-photo?community=${ROOM}&kind=mark`,
+    ]);
+    // The files are there already: the next try sends the page only.
+    answers.save_community_page = () => ok({});
+    expect(await data().editPage(ROOM, page)).toEqual({ ok: true });
+    expect(mockInvoke).toHaveBeenCalledTimes(2);
+    expect(called('save_community_page')[1]).toEqual({
+      p_community_id: ROOM,
+      p_photos: ['a.jpg', 'new'],
+      p_had: ['a.jpg', 'b.jpg'],
+      p_mark: 'mark',
+    });
+    await data().editPage(ROOM, { mark: null });
+    expect(called('save_community_page')[2]).toEqual({ p_community_id: ROOM, p_mark: '' });
+  });
+
+  it('names what was wrong with a picture, and leaves the page as it was', async () => {
+    const refused = (status: number, body: unknown) => ({
+      data: null,
+      error: { context: { status, json: async () => body } },
+    });
+    const mark = { uri: 'file:///mark.jpg', bytes: new Uint8Array([1]) };
+    for (const [status, body, reason] of [
+      [413, {}, 'too_big'],
+      [415, {}, 'not_a_picture'],
+      [422, { code: null, details: 'small' }, 'small'],
+      [403, { code: '42501', details: 'not_organiser' }, 'not_organiser'],
+      [500, {}, 'not_saved'],
+    ] as const) {
+      mockInvoke.mockResolvedValueOnce(refused(status, body));
+      expect(await data().editPage(ROOM, { mark })).toEqual({ ok: false, reason });
+    }
+    expect(called('save_community_page')).toEqual([]);
+    answers.save_community_page = () => no('CF210', 'changed');
+    expect(await data().editPage(ROOM, { photos: [], had: ['a.jpg'] })).toEqual({
+      ok: false,
+      reason: 'changed',
+    });
+  });
+
   it('says what is wrong under the link, and keeps what was typed', async () => {
     await show(EditPageScreen);
-    answers.edit_community_page = () => no('22023', 'whatsapp');
+    answers.save_community_page = () => no('22023', 'whatsapp');
     await fireEvent.changeText(screen.getByTestId('edit-whatsapp'), 'https://example.com');
     await tap('edit-save');
     expect(
@@ -384,7 +477,7 @@ describe('Edit page', () => {
       ),
     ).toBeOnTheScreen();
     expect(screen.getByDisplayValue('https://example.com')).toBeOnTheScreen();
-    answers.edit_community_page = () => no('22023', 'kind');
+    answers.save_community_page = () => no('22023', 'kind');
     await tap('edit-save');
     expect(screen.getByText('Say what you are in two or three words.')).toBeOnTheScreen();
     expect(mockRouter.back).not.toHaveBeenCalled();
@@ -409,7 +502,7 @@ it('tells every screen after a write, and not when nothing was saved', async () 
   await data().deleteAnnouncement(NEWS);
   await data().editPage(ROOM, { about: 'x' });
   expect(changed).toHaveBeenCalledTimes(3);
-  answers.edit_community_page = () => no('');
+  answers.save_community_page = () => no('');
   await data().editPage(ROOM, { about: 'x' });
   expect(changed).toHaveBeenCalledTimes(3);
   stop();

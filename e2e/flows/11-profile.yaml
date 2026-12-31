@@ -1,19 +1,20 @@
-# Profile and account (7.3 to 7.11), in the whole app: a new name and a switch are kept, a notification
+# Settings and account (7.3 to 7.11), in the whole app: a new name and a switch are kept, a notification
 # opens its screen and is read, Help, another sign-in is added, Delete account up to the fresh sign-in and
 # back out, the check before signing out. Then a new person signs in and deletes that account for good
 # (7.7), and once more in the first version (D111).
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- tapOn: {id: home-profile}
-- extendedWaitUntil:
-    visible: {id: profile-name}
-    timeout: 15000
+- runFlow: common/home.yaml
+- runFlow: common/settings.yaml
+- assertVisible: 'Settings'
 - assertVisible: 'Ayesha Rana'
+# Friends and the picture are on Your page now.
+- assertNotVisible: {id: profile-friends}
 - tapOn: {id: profile-name}
 - eraseText: 30
 - inputText: 'Ayesha Malik'
-- runFlow: common/hide-keyboard.yaml
+- runFlow: common/keyboard-away.yaml
 - scrollUntilVisible:
     element: {id: profile-save}
 - tapOn: {id: profile-save}
@@ -21,39 +22,47 @@ appId: app.thecommotion.staging
     visible: {id: profile-saved}
     timeout: 15000
 - scrollUntilVisible:
-    element: {id: toggle-hide-boards}
+    element: {id: toggle-show-name}
     centerElement: true
-- assertVisible: {id: toggle-hide-boards, checked: false}
-- tapOn: {id: toggle-hide-boards}
+- assertVisible: {id: toggle-show-name, checked: true}
+- tapOn: {id: toggle-show-name}
 - extendedWaitUntil:
-    visible: {id: toggle-hide-boards, checked: true}
+    visible: {id: toggle-show-name, checked: false}
     timeout: 15000
-# Both are kept after leaving.
+# Both are kept after leaving. Back leads over Your page to Home, as she came.
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: home-check-in}
+    visible: {id: your-page-settings}
     timeout: 15000
-- tapOn: {id: home-profile}
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: 'home-first-.*'}
+    timeout: 15000
+- runFlow: common/settings.yaml
 - extendedWaitUntil:
     visible: {id: profile-name, text: 'Ayesha Malik'}
     timeout: 15000
 - scrollUntilVisible:
-    element: {id: toggle-hide-boards}
+    element: {id: toggle-show-name}
     centerElement: true
-- assertVisible: {id: toggle-hide-boards, checked: true}
+- assertVisible: {id: toggle-show-name, checked: false}
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: your-page-settings}
+    timeout: 15000
 - runFlow: common/back.yaml
 # A notification: unread, opens the reward it is about, and is read after that.
 - extendedWaitUntil:
-    visible: {id: home-check-in}
+    visible: {id: 'home-first-.*'}
     timeout: 15000
 - tapOn: 'Notifications.*'
 - extendedWaitUntil:
     visible: {id: notifications}
     timeout: 15000
 - scrollUntilVisible:
-    element: 'Unread, Your reward at Lantern expires soon.*'
+    element: 'Unread, Your reward at Lantern ends in .*'
     centerElement: true
-- tapOn: 'Unread, Your reward at Lantern expires soon.*'
+- tapOn: 'Unread, Your reward at Lantern ends in .*'
 - extendedWaitUntil:
     visible: {id: reward-ready}
     timeout: 15000
@@ -62,17 +71,17 @@ appId: app.thecommotion.staging
     visible: {id: notifications}
     timeout: 15000
 - scrollUntilVisible:
-    element: 'Your reward at Lantern expires soon, .*'
+    element: 'Your reward at Lantern ends in .*, .*'
     centerElement: true
-- assertNotVisible: 'Unread, Your reward at Lantern expires soon.*'
+- assertNotVisible: 'Unread, Your reward at Lantern ends in .*'
 # Help: a question opens its answer.
 - openLink: caffe://profile
 - extendedWaitUntil:
     visible: {id: profile-name}
     timeout: 15000
-- scrollUntilVisible:
-    element: {id: profile-help}
-    centerElement: true
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: profile-help}
 - tapOn: {id: profile-help}
 - extendedWaitUntil:
     visible: {id: help}
@@ -89,7 +98,6 @@ appId: app.thecommotion.staging
     timeout: 15000
 - scrollUntilVisible:
     element: {id: profile-add-sign-in}
-    direction: UP
     centerElement: true
 - tapOn: {id: profile-add-sign-in}
 - extendedWaitUntil:
@@ -106,9 +114,9 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: profile}
     timeout: 15000
-- scrollUntilVisible:
-    element: {id: profile-delete}
-    centerElement: true
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: profile-delete}
 - tapOn: {id: profile-delete}
 - extendedWaitUntil:
     visible: {id: delete-account}
@@ -135,14 +143,24 @@ appId: app.thecommotion.staging
     timeout: 15000
 - assertNotVisible: {id: delete-account-confirm}
 # Sign out asks first (7.11): staying keeps her here.
-- scrollUntilVisible:
-    element: {id: sign-out}
-    centerElement: true
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: sign-out}
 - tapOn: {id: sign-out}
 - extendedWaitUntil:
     visible: {id: sign-out-sheet}
     timeout: 15000
 - assertVisible: 'Sign out\?'
+# Another page opens while the question is there: the sheet goes with its page, and comes back with it.
+- openLink: caffe://friends
+- extendedWaitUntil:
+    visible: {id: friends}
+    timeout: 15000
+- assertNotVisible: {id: sign-out-sheet}
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: sign-out-sheet}
+    timeout: 15000
 - tapOn: {id: sign-out-stay}
 - extendedWaitUntil:
     notVisible: {id: sign-out-sheet}
@@ -153,6 +171,10 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: sign-out-confirm}
 - extendedWaitUntil:
+    visible: {id: explore}
+    timeout: 15000
+- tapOn: 'Home'
+- extendedWaitUntil:
     visible: {id: home-signed-out}
     timeout: 15000
 # A throwaway person signs in and deletes that account (7.7), here and in the first version.
@@ -161,24 +183,19 @@ appId: app.thecommotion.staging
     env: {PROVIDER: google}
 # The phone's Apple account is Ayesha's since she added it above, so it would open her account. A new
 # world makes it nobody's again.
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Reset the world'
+      PARTS: 'version,on-the-phone,reset'
 - tapOn: 'Reset the world'
-- runFlow: common/preview-top.yaml
-- runFlow:
-    file: common/preview-find.yaml
-    env:
-      TEXT: 'First version'
 - tapOn: 'First version'
-- runFlow:
-    file: common/preview-find.yaml
-    env:
-      TEXT: 'Signed out'
 - tapOn: 'Signed out'
 - runFlow: common/back.yaml
+# Closing "Your account is deleted" left the app on the map (7.7), so back is the map.
+- extendedWaitUntil:
+    visible: {id: explore}
+    timeout: 15000
+- tapOn: 'Home'
 - extendedWaitUntil:
     visible: {id: home-signed-out}
     timeout: 15000

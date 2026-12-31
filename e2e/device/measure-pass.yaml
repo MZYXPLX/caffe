@@ -1,0 +1,11 @@
+# For measure.mjs, not a flow of its own: the pass is up, and no barista scans it.
+appId: app.thecommotion.staging
+---
+- runFlow: ../flows/common/start.yaml
+- runFlow: ../flows/common/preview-barista.yaml
+- tapOn: '0'
+- runFlow: ../flows/common/back.yaml
+- tapOn: {id: check-in}
+- extendedWaitUntil:
+    visible: {id: check-in-pass}
+    timeout: 15000

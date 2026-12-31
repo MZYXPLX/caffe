@@ -3,6 +3,7 @@
 import { useContext, useEffect } from 'react';
 
 import { isOnline } from '../lib/connection';
+import { LEADERBOARD_SHOWN } from '../lib/firstVersion';
 import { OnScreen } from '../lib/onScreen';
 import { dataSource } from './active';
 import type { KeptName } from './copies';
@@ -30,7 +31,7 @@ const READS: Record<Tab, (source: DataSource) => Promise<unknown>> = {
 const NEXT: Partial<Record<Tab, Tab[]>> = {
   home: ['explore'],
   explore: ['communities'],
-  communities: ['people'],
+  communities: LEADERBOARD_SHOWN ? ['people'] : [],
   people: ['board', 'challenges'],
 };
 

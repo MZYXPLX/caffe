@@ -64,8 +64,8 @@ update public.users set display_name = 'Customer Name' where id in (select pg_te
 insert into public.brands (id, name, card_slots, reward_text) values
   (pg_temp.brand(1), 'Owner Brand', 8, '8 punches = 1 free drink'),
   (pg_temp.brand(2), 'Other Owner Brand', 6, '6 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, city, status, building, paint)
-select pg_temp.cafe(n), pg_temp.brand(b), nm, extensions.st_point(74.34, 31.51, 4326)::extensions.geography,
+insert into public.cafes (has_card, id, brand_id, name, location, area, city, status, building, paint)
+select true, pg_temp.cafe(n), pg_temp.brand(b), nm, extensions.st_point(74.34, 31.51, 4326)::extensions.geography,
        'Test Area', 'Ownerpur', st::public.cafe_status, 'cottage', 'olive'
   from (values (1, 1, 'Owner Café B', 'live'), (2, 1, 'Owner Café A', 'live'), (3, 2, 'Owner Café C', 'live'),
                (4, 1, 'Owner Café D', 'paused')) t(n, b, nm, st);

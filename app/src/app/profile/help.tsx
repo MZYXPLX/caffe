@@ -17,15 +17,15 @@ import { StyleSheet, View } from 'react-native';
 import { useTeamMessage } from '../../components/account/parts';
 import { FormScreen } from '../../components/FormScreen';
 import { Body, Button, Card, Heading, Icon, PressableScale, Text } from '../../components/ui';
-import { useAuthIfAny } from '../../lib/auth';
+import { useBackName } from '../../lib/backName';
+import { AND_REWARDS } from '../../lib/xpWords';
 import { borderWidth, colors, space } from '../../theme';
 
 const QUESTIONS: { icon: LucideIcon; question: string; answer: string }[] = [
   {
     icon: Smartphone,
     question: 'I have a new phone',
-    answer:
-      'Sign in there with the same Google or Apple account. Your cards, rewards and XP come with you, and the code on your old phone stops working.',
+    answer: `Sign in there with the same Google or Apple account. Your cards${AND_REWARDS} come with you, and the code on your old phone stops working.`,
   },
   {
     icon: Coffee,
@@ -40,9 +40,9 @@ const QUESTIONS: { icon: LucideIcon; question: string; answer: string }[] = [
   },
   {
     icon: Pencil,
-    question: 'I cannot get into my Google or Apple account',
+    question: 'I want another way to sign in',
     answer:
-      'Get it back with Google or Apple first. If you added the other one in Profile, sign in with that. Otherwise message us.',
+      'In Settings, under Your data, tap Add another sign-in. Google and Apple then open the same account.',
   },
 ];
 
@@ -50,16 +50,15 @@ export default function HelpScreen() {
   const router = useRouter();
   const [open, setOpen] = useState<number | null>(0);
   const { message, toast } = useTeamMessage();
-  // Opened from sign-in there is no profile behind it to name.
-  const fromProfile = useAuthIfAny()?.status === 'signedIn';
+  const backTo = useBackName('Explore');
 
   return (
     <View style={styles.screen}>
       <FormScreen
         testID="help"
         street
-        title={fromProfile ? 'Profile' : undefined}
-        onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
+        backTo={backTo}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/explore' as Href))}
       >
         <Heading accessibilityRole="header">Help</Heading>
         <Card bordered style={styles.questions}>
@@ -106,7 +105,7 @@ export default function HelpScreen() {
             />
           ) : null}
           <Body small color="textMuted">
-            Every day, 12 to 8 pm. We reply within a day.
+            Every day, 12 to 8{'\u00a0'}pm. We reply within a day.
           </Body>
         </Card>
         <Body small color="textMuted">

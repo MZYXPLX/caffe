@@ -30,10 +30,10 @@ insert into public.admins (user_id) values ('61010000-0000-4000-8000-00000000000
 insert into public.brands (id, name, card_slots, reward_text) values
   ('b6100000-0000-4000-8000-000000000001', 'Pin Brand', 8, '8 punches = 1 free drink');
 
-insert into public.cafes (id, brand_id, name, location, area, status) values
-  ('c6100000-0000-4000-8000-000000000001', 'b6100000-0000-4000-8000-000000000001', 'Pin Café One',
+insert into public.cafes (has_card, id, brand_id, name, location, area, status) values
+  (true, 'c6100000-0000-4000-8000-000000000001', 'b6100000-0000-4000-8000-000000000001', 'Pin Café One',
    extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Gulberg III', 'live'),
-  ('c6100000-0000-4000-8000-000000000002', 'b6100000-0000-4000-8000-000000000001', 'Pin Café Two',
+  (true, 'c6100000-0000-4000-8000-000000000002', 'b6100000-0000-4000-8000-000000000001', 'Pin Café Two',
    extensions.st_point(74.35, 31.52, 4326)::extensions.geography, 'Gulberg III', 'live');
 
 -- Café one: owner (PIN), Bilal (PIN), Sana (no PIN). Café two: Zoya (PIN).

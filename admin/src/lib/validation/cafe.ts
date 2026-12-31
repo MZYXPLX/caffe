@@ -63,7 +63,8 @@ export const PAKISTAN_BOUNDS = { latMin: 23.5, latMax: 37.5, lngMin: 60.5, lngMa
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type CafeInput = {
-  brand_id: string;
+  /** Null for a café without a brand. The database asks for one with a punch card. */
+  brand_id: string | null;
   name: string;
   short_name: string | null;
   description: string | null;
@@ -103,7 +104,7 @@ export function parseCafeForm(form: FormSource): Parsed<CafeInput> {
   const B = PAKISTAN_BOUNDS;
 
   const brandId = text(form, 'brand_id');
-  if (!UUID.test(brandId)) errors.brand_id = 'Choose a brand.';
+  if (brandId !== '' && !UUID.test(brandId)) errors.brand_id = 'Choose a brand.';
 
   const name = text(form, 'name');
   const nameError = requiredText(name, 'a name', L.nameMax);
@@ -178,7 +179,7 @@ export function parseCafeForm(form: FormSource): Parsed<CafeInput> {
   return {
     ok: true,
     data: {
-      brand_id: brandId,
+      brand_id: brandId === '' ? null : brandId,
       name,
       short_name: shortName === '' ? null : shortName,
       description: description === '' ? null : description,

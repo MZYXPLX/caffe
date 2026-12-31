@@ -1,0 +1,92 @@
+# Start a hangout where you are (21.27 to 21.31). Ayesha checks in at Grove and starts one with one tap: two
+# people ask by themselves, she accepts one and declines the other, and opens the chat. The map says that it is
+# on and leads back to it, and "I've left" ends it. Then checking in at another café asks before it ends one.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- tapOn: {id: map-card-cafe}
+- extendedWaitUntil:
+    visible: {id: cafe-second-action}
+    timeout: 15000
+- tapOn: {id: cafe-second-action}
+- extendedWaitUntil:
+    visible: {id: allow-friends}
+    timeout: 15000
+- tapOn: {id: allow-friends}
+- extendedWaitUntil:
+    visible: 'Start a hangout'
+    timeout: 15000
+- tapOn: 'Start a hangout'
+# The rules come before a first hangout (D117).
+- extendedWaitUntil:
+    visible: {id: meeting-terms-accept}
+    timeout: 15000
+- tapOn: {id: meeting-terms-accept}
+# Everything is chosen already.
+- extendedWaitUntil:
+    visible: {id: start-now}
+    timeout: 15000
+- assertVisible: 'Up to 3 people'
+- tapOn: {id: start-now}
+- extendedWaitUntil:
+    visible: {id: hangout-now}
+    timeout: 15000
+# Zain asks, then Maham.
+- extendedWaitUntil:
+    visible: 'Zain would like to join.*'
+    timeout: 30000
+- tapOn: {id: ask-accept}
+- extendedWaitUntil:
+    visible: 'Maham would like to join.*'
+    timeout: 30000
+# Each is a notice too, which has no banner here: it would lie over the way back to the map.
+- assertNotVisible: {id: sim-banner}
+- tapOn: {id: ask-decline}
+- extendedWaitUntil:
+    visible: {id: hangout-now-title, text: 'Zain is coming'}
+    timeout: 15000
+- tapOn: {id: hangout-now-chat}
+- extendedWaitUntil:
+    visible: {id: chat-hangout}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: hangout-now-title, text: 'Zain is coming'}
+    timeout: 15000
+# On the map its café is in front, and its box leads back.
+- tapOn: {id: hangout-now-close}
+- extendedWaitUntil:
+    visible: '.*Your hangout is on.*'
+    timeout: 15000
+- assertVisible: {id: map-card}
+- tapOn: {id: map-card-cafe}
+- extendedWaitUntil:
+    visible: {id: hangout-now-left}
+    timeout: 15000
+- tapOn: {id: hangout-now-left}
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 15000
+- assertNotVisible: '.*Your hangout is on.*'
+# At another café: no keeps it, yes ends it.
+- openLink: caffe://preview?board=21.29%20Another%20caf%C3%A9%20while%20your%20hangout%20is%20on
+- extendedWaitUntil:
+    visible: {id: cafe-main-action}
+    timeout: 60000
+- tapOn: {id: cafe-main-action}
+- extendedWaitUntil:
+    visible: {id: end-hangout-no}
+    timeout: 15000
+- tapOn: {id: end-hangout-no}
+- extendedWaitUntil:
+    notVisible: {id: end-hangout-no}
+    timeout: 15000
+- assertNotVisible: {id: check-in-ask}
+- tapOn: {id: cafe-main-action}
+- extendedWaitUntil:
+    visible: {id: end-hangout-yes}
+    timeout: 15000
+- tapOn: {id: end-hangout-yes}
+- extendedWaitUntil:
+    visible: {id: check-in-ask}
+    timeout: 15000

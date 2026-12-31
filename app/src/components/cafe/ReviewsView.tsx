@@ -6,7 +6,8 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CafeReviews, ReviewSort } from '../../data';
-import { isRanked, RANKED_FROM_REVIEWS } from '../../lib/cafe';
+import { hasCard, isRanked, RANKED_FROM_REVIEWS } from '../../lib/cafe';
+import { reviewButton } from '../../lib/mayReview';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
@@ -30,23 +31,6 @@ export type ReviewsViewProps = {
   onSignIn: () => void;
 };
 
-/** The main button's words and whether it works, from who may review (CLAUDE.md, Reviews). */
-export function writeButton(
-  access: CafeReviews['access'],
-  hasOwn: boolean,
-): { label: string; disabled: boolean; signIn?: boolean } {
-  switch (access.kind) {
-    case 'open':
-      return { label: hasOwn ? 'Edit your review' : 'Write a review', disabled: false };
-    case 'noVisit':
-      return { label: 'Check in to review', disabled: true };
-    case 'staff':
-      return { label: 'Staff cannot review their own café', disabled: true };
-    case 'signedOut':
-      return { label: 'Sign in to review', disabled: false, signIn: true };
-  }
-}
-
 export function ReviewsView({
   data,
   sort,
@@ -66,7 +50,7 @@ export function ReviewsView({
     spread.reduce((a, b) => a + b, 0),
   );
   const hasOwn = reviews.some((r) => r.mine);
-  const button = writeButton(access, hasOwn);
+  const button = reviewButton(access, hasOwn);
   const count = `${cafe.reviews} ${cafe.reviews === 1 ? 'review' : 'reviews'}`;
   const rank = cafe.rank ? ` · #${cafe.rank.inArea} in ${cafe.rank.area}` : '';
   const pad = { paddingHorizontal: gutter };
@@ -79,7 +63,9 @@ export function ReviewsView({
         <View style={[styles.head, pad]}>
           <Heading>Reviews</Heading>
           <Text variant="small" color="textMuted">
-            Only people with a verified visit can review.
+            {hasCard(cafe)
+              ? 'Only people with a verified visit can review.'
+              : 'Only people who checked in here can review.'}
           </Text>
         </View>
 

@@ -30,7 +30,11 @@ import {
   type View,
 } from '../src/data/sim/read';
 import { seedWorld } from '../src/data/sim/seed';
+import { lahoreMoment } from '../src/lib/lahore';
 import { BOARD_START } from '../testing/world';
+
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
 
 jest.mock(
   'react-native-safe-area-context',
@@ -40,7 +44,7 @@ jest.mock(
 const world = seedWorld(BOARD_START, 0);
 const view = (now = BOARD_START): View => ({ world, now, position: null });
 const NOW = new Date(BOARD_START);
-const JANUARY = new Date(2027, 0, 1, 10, 0).getTime();
+const JANUARY = lahoreMoment(2027, 0, 1, 10, 0);
 
 describe('11.1 people', () => {
   test('shows the season, the top three, Ayesha and the footnote, and opens Past seasons', async () => {
@@ -156,7 +160,7 @@ describe('11.6 the season is over', () => {
   });
 
   test('never opens over a web link being opened, of any kind', () => {
-    for (const path of ['/c/CARD2345', '/f/FRND2345', '/i/margin-notes', '/l/K7P4-8QMX-2RTN']) {
+    for (const path of ['/f/FRND2345', '/i/margin-notes', '/l/K7P4-8QMX-2RTN']) {
       expect(resultMayOpenOver(path)).toBe(false);
     }
     expect(resultMayOpenOver('/go/event/EVNT2345')).toBe(false);

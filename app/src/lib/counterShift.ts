@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState, type SetStateAction } from 'react';
 
 import { lockCounter, type CounterConfig, type Shift } from './counter';
 import type { CounterSource } from './counterSource';
-import type { LastVisit } from './staffCopy';
+import type { LastVisit, Unanswered } from './staffCopy';
 import { useIdleLock } from './useIdleLock';
 
 /** A shift ends by itself after this long (D47). The server ends it too, on its own clock. */
@@ -10,9 +10,11 @@ export const SHIFT_MS = 12 * 60 * 60 * 1000;
 
 /**
  * Why the phone is back on the name list: the shift ended, nobody used the phone, or the person
- * tapped is no longer on the staff.
+ * tapped is no longer on the staff, or no longer the owner that turning counter mode off takes.
+ * `endedFirst`: the server ended it before something the barista had just tapped, which did not
+ * happen; `endedUnsure`: an earlier try of it had got no answer.
  */
-export type ShiftNotice = 'ended' | 'idle' | 'notStaff';
+export type ShiftNotice = 'ended' | 'endedFirst' | 'endedUnsure' | 'idle' | 'notStaff' | 'notOwner';
 
 export type CounterShift = {
   /** The open shift, or null while the phone is locked. */
@@ -21,12 +23,17 @@ export type CounterShift = {
   /** The last visit this phone recorded. It outlives the shift, so the next barista can undo it. */
   lastVisit: LastVisit | null;
   setLastVisit(next: SetStateAction<LastVisit | null>): void;
+  /** The tries that got no answer, one for each customer. They outlive the shift too. */
+  unanswered: readonly Unanswered[];
+  setUnanswered(next: readonly Unanswered[]): void;
   openShift(shift: Shift): void;
   /** Locks the phone: on the server too, and back to the name list with a line saying why. */
   endShift(why: ShiftNotice): void;
   setNotice(notice: ShiftNotice | null): void;
   /** Every touch on the counter: the 10 minutes without use start again. */
   poke(): void;
+  /** The phone is no longer a counter: nothing of its shifts stays in memory. */
+  forget(): void;
 };
 
 /** What the counter phone holds in memory, for the counter it was when it held it. */
@@ -38,7 +45,10 @@ type Held = {
   endsAt: number | null;
   notice: ShiftNotice | null;
   lastVisit: LastVisit | null;
+  unanswered: readonly Unanswered[];
 };
+
+const NONE: readonly Unanswered[] = [];
 
 /**
  * The open shift on the counter phone. It lives above the screens, so the shift stays open when
@@ -61,7 +71,15 @@ export function useCounterShift(
         const from: Held =
           now && now.deviceId === deviceId && now.source === source
             ? now
-            : { deviceId, source, shift: null, endsAt: null, notice: null, lastVisit: null };
+            : {
+                deviceId,
+                source,
+                shift: null,
+                endsAt: null,
+                notice: null,
+                lastVisit: null,
+                unanswered: NONE,
+              };
         return { ...from, ...next(from) };
       });
     },
@@ -93,6 +111,10 @@ export function useCounterShift(
       change((now) => ({ lastVisit: typeof next === 'function' ? next(now.lastVisit) : next })),
     [change],
   );
+  const setUnanswered = useCallback(
+    (unanswered: readonly Unanswered[]) => change(() => ({ unanswered })),
+    [change],
+  );
   const openShift = useCallback(
     (shift: Shift) =>
       change(() => ({ shift, endsAt: source ? source.now() + SHIFT_MS : null, notice: null })),
@@ -102,6 +124,7 @@ export function useCounterShift(
     (notice: ShiftNotice | null) => change(() => ({ notice })),
     [change],
   );
+  const forget = useCallback(() => setHeld(null), []);
 
   return useMemo(
     () => ({
@@ -109,11 +132,14 @@ export function useCounterShift(
       notice: mine?.notice ?? null,
       lastVisit: mine?.lastVisit ?? null,
       setLastVisit,
+      unanswered: mine?.unanswered ?? NONE,
+      setUnanswered,
       openShift,
       endShift: lock,
       setNotice,
       poke,
+      forget,
     }),
-    [mine, setLastVisit, openShift, lock, setNotice, poke],
+    [mine, setLastVisit, setUnanswered, openShift, lock, setNotice, poke, forget],
   );
 }

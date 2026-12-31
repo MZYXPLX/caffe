@@ -1,0 +1,73 @@
+// The price of an event that is there, what happens when somebody cancels, and where people pay (D127).
+// The price of a new one is a step of its form, and goes out with it.
+import { useState } from 'react';
+
+import { PageMessage } from '../../../../../components/communities/parts';
+import {
+  NOT_ORGANISER,
+  useOrganiserRoute,
+} from '../../../../../components/organiser/useOrganiserRoute';
+import { PriceOutline } from '../../../../../components/outlines/payments';
+import { paymentRefusal } from '../../../../../components/payments/copy';
+import { PriceView } from '../../../../../components/payments/PriceView';
+import {
+  paymentsData,
+  useEventPayments,
+  useMayCharge,
+  type PaymentResult,
+} from '../../../../../data';
+import { needsVerification, useVerifyGate } from '../../../../../lib/verify/gate';
+
+export default function EventPriceScreen() {
+  const { view, loaded, params, back } = useOrganiserRoute<{ eventId: string }>();
+  const payments = useEventPayments(params.eventId);
+  const may = useMayCharge();
+  const verify = useVerifyGate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const event = view?.events.find((e) => e.id === params.eventId) ?? null;
+  const waiting = [loaded, payments, may].find((read) => read.status !== 'ready');
+
+  if (!event || waiting || may.status !== 'ready' || payments.status !== 'ready') {
+    return (
+      <PageMessage
+        testID="event-price-form"
+        title="Your event"
+        outline={<PriceOutline />}
+        status={waiting?.status ?? 'ready'}
+        missing={view ? 'This event is not one of yours any more.' : NOT_ORGANISER}
+        onBack={() => back()}
+      />
+    );
+  }
+
+  const save = async (what: () => Promise<PaymentResult>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const done = await what();
+      if (needsVerification(done)) return verify.open(() => void save(what));
+      if (!done.ok) return setError(paymentRefusal(done.reason));
+      back();
+    } catch {
+      setError(paymentRefusal('not_saved'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <PriceView
+      event={event}
+      terms={payments.data?.terms ?? null}
+      mayCharge={may.data}
+      busy={busy || verify.checking}
+      error={error ?? verify.error}
+      onBack={() => back()}
+      onSave={(terms, wholeRun) =>
+        void save(() => paymentsData().setPrice(event.id, terms, wholeRun))
+      }
+      onFree={(wholeRun) => void save(() => paymentsData().clearPrice(event.id, wholeRun))}
+    />
+  );
+}

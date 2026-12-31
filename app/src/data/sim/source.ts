@@ -4,6 +4,7 @@
 import { AppState } from 'react-native';
 
 import { cardCheckInAt } from '../../lib/cafe';
+import { normalise } from '../../lib/search';
 import { brandOfCafe } from '../invented/people';
 import { phoneLocationState, phonePosition, positionIfAllowed, turnOnLocation } from '../location';
 import { withConnection } from './connection';
@@ -32,14 +33,22 @@ import {
   type View,
 } from './read';
 import { simAccount } from './accountSource';
+import { simCardAsks } from './cardAsksSource';
+import { simCheckIn } from './checkInSource';
 import { simRoleLinks } from './roleLinks';
 import { simCommunities } from './communitySource';
 import { simOwner, withSavedLooks } from './ownerSource';
+import { simChats } from './chatsSource';
+import { simPayments } from './paymentSource';
+import { simFriends } from './friendsSource';
+import { simHangouts } from './hangoutsSource';
 import { simPeople } from './peopleSource';
 import { simReviews } from './reviewSource';
 import { simSeason } from './seasonSource';
+import { simVerification } from './verificationSource';
 import { passPayload } from './rules/loyalty';
-import { currentWorld, loadWorld, updateWorld, watchWorld } from './store';
+import { giveDigits } from './rules/rewardDigits';
+import { actOnWorld, currentWorld, loadWorld, updateWorld, watchWorld } from './store';
 import { WINDOW_MS } from './time';
 import type { PartName, World } from './types';
 import { cafeById } from './read/view';
@@ -51,12 +60,17 @@ const PARTS: Record<Topic, PartName[]> = {
   location: ['place'],
   clock: ['clock'],
   // A café's saved look (14.8) is in the owner part: the map and lists read it again.
-  events: ['catalogue', 'communities', 'owner'],
+  events: ['catalogue', 'communities', 'owner', 'payments'],
   inbox: ['inbox'],
-  notices: ['inbox', 'auth', 'person'],
+  notices: ['inbox', 'auth', 'person', 'hangouts'],
   reviews: ['reviews'],
   season: ['season'],
-  people: ['pages'],
+  people: ['pages', 'friends'],
+  verification: ['verification'],
+  hangouts: ['hangouts', 'friends'],
+  cardAsks: ['person'],
+  // A hangout that is on now is in a check-in, and shows friends where its starter is.
+  checkIn: ['checkIns', 'hangouts'],
 };
 
 /** The last time the phone was asked where it is, and for which setting of the world. */
@@ -110,6 +124,14 @@ const world: DataSource = withSavedLooks({
   explore: async () => exploreOf(await viewNow()),
   rankedCafes: async (scope) => rankedOf(await viewNow(), scope),
   searchCafes: async (query) => searchOf(await viewNow(), query),
+  // Nobody reads it here, so nothing is kept.
+  async tellMissingCafe(name, area) {
+    const { auth } = await loadWorld();
+    if (!auth.session) return { ok: false, reason: 'signed_out' };
+    if (!normalise(name) || name.trim().length > 80) return { ok: false, reason: 'name' };
+    if ((area ?? '').trim().length > 60) return { ok: false, reason: 'area' };
+    return { ok: true };
+  },
   cafePage: async (id) => cafePageOf(await viewNow(), id),
   async cardCheckIn(cafeId) {
     const view = await viewNow();
@@ -125,6 +147,9 @@ const world: DataSource = withSavedLooks({
   },
 
   watchCheckIns(cafeId, onScan) {
+    // The code with no café named works everywhere, so whoever scans it, it lands. In this world the
+    // phone is at Grove Coffee, and so is the barista.
+    const scansAt = cafeId || 'grove-coffee';
     let stopped = false;
     let stopWatch = () => {};
     let stopScan = () => {};
@@ -138,7 +163,7 @@ const world: DataSource = withSavedLooks({
         // A chain's branches share one card, so a scan at any of them lands (D48).
         const brandId = brandOfCafe(cafeId)?.id;
         const fresh = now.loyalty.visits.find(
-          (v) => !seen.has(v.id) && v.brandId === brandId && v.deviceId === deviceId,
+          (v) => !seen.has(v.id) && (!cafeId || v.brandId === brandId) && v.deviceId === deviceId,
         );
         for (const v of now.loyalty.visits) seen.add(v.id);
         const visit = fresh && checkInVisitOf(now, fresh, worldNow(now));
@@ -152,7 +177,7 @@ const world: DataSource = withSavedLooks({
         const drinks = settings?.counter.scanDrinks ?? 0;
         const atEvent = drinks <= 0 && settings?.counter.scanAtEvent === true;
         if ((drinks <= 0 && !atEvent) || settings?.side !== 'customer') return;
-        const result = await counterScanPass(cafeId, drinks);
+        const result = await counterScanPass(scansAt, drinks);
         const now = currentWorld();
         if (stopped || !now || !result || !codeWasUsed(result)) return;
         stopScan = later(() => void scan(), untilNextCode(worldNow(now)));
@@ -172,6 +197,22 @@ const world: DataSource = withSavedLooks({
     const card = walletCardAt(await viewNow(), cafeId);
     const reward = card?.rewards.find((r) => r.id === rewardId);
     return card && reward ? { card, reward, codeFor: passCodeFor } : null;
+  },
+  rewardDigits: (rewardId) =>
+    actOnWorld((world) => {
+      const { session } = world.auth;
+      return session
+        ? giveDigits(world, session, rewardId, worldNow(world))
+        : { patch: null, result: null };
+    }),
+
+  rewardEnd: async (rewardId) => {
+    const { auth, loyalty } = await loadWorld();
+    const reward = loyalty.rewards.find(
+      (r) => r.id === rewardId && r.userId === auth.session?.userId,
+    );
+    const at = reward?.redeemedAt ?? reward?.voidedAt;
+    return at ? { how: reward?.redeemedAt ? 'used' : 'takenBack', at } : null;
   },
 
   watchRedeem(cafeId, rewardId) {
@@ -225,6 +266,13 @@ const world: DataSource = withSavedLooks({
   account: simAccount,
   roleLinks: simRoleLinks,
   people: simPeople,
+  verification: simVerification,
+  friends: simFriends,
+  chats: simChats,
+  hangouts: simHangouts,
+  payments: simPayments,
+  cardAsks: simCardAsks,
+  checkIn: simCheckIn,
 
   now: () => {
     const world = currentWorld();

@@ -5,71 +5,68 @@ import { styles as approve } from '../organiser/ApproveView';
 import { styles as change } from '../organiser/ChangeEventView';
 import { ABOUT_MAX, styles as edit, useTileSize } from '../organiser/EditPageView';
 import { styles as manage } from '../organiser/ManageEventView';
+import { MARK_HELP } from '../organiser/copy';
 import { styles as events } from '../organiser/OrganiserEventsView';
 import { Field, styles as parts } from '../organiser/parts';
-import { styles as propose } from '../organiser/ProposeEventView';
+import { styles as post } from '../organiser/PostEventView';
 import { Heading, Text } from '../ui';
 import { useLargeText } from '../ui/textScale';
-import { InputPlace, OrganiserFrame, RadioPlace } from './forms';
+import { InputPlace, OrganiserFrame } from './forms';
 import { Building, ButtonPlace, IconPlace, Line, Mark, Round } from './parts';
 
-/** Your events (13.4): a row each, with what is happening to it. */
+/** Your events (13.6): the café, the event and where it stands, a row each. */
 export const OrganiserEventsOutline = () => (
-  <OrganiserFrame name="your events" bottom={<ButtonPlace words={128} />}>
+  <OrganiserFrame name="your events" bottom={<ButtonPlace words={104} />}>
     <View style={events.head}>
       <Heading>Your events</Heading>
-      <Line variant="small" width="72%" />
+      <Line variant="small" width="36%" />
     </View>
-    <View style={events.list}>
+    <View>
       {[0, 1, 2, 3].map((i) => (
         <View key={i} style={[events.row, i > 0 ? events.divider : null]}>
-          <View style={events.flex}>
-            <Line width="58%" />
-            <Line variant="small" width="82%" large={2} />
-            <Line variant="small" width="46%" />
+          <Building width={60} />
+          <View style={events.words}>
+            <View style={events.event}>
+              <Line width="62%" />
+              <Line variant="small" width="82%" large={2} />
+              <Line variant="small" width="54%" />
+            </View>
           </View>
-          <IconPlace />
         </View>
       ))}
     </View>
   </OrganiserFrame>
 );
 
-const Places = ({ chip = false }: { chip?: boolean }) => (
+const Places = () => (
   <View style={parts.places}>
     <View style={parts.placesRow}>
       <View style={parts.grow}>
         <Line width={104} />
       </View>
-      {chip ? (
-        <View style={manage.chip}>
-          <Line variant="label" width={128} on="inner" />
-        </View>
-      ) : null}
     </View>
     <View style={parts.track} />
   </View>
 );
 
-/** One of your events (13.5): who is going, then what you can do with it. */
-export function ManageEventOutline({ whole }: { whole: boolean }) {
+/** One of your events (13.7): who is going, then what you can do with it. */
+export function ManageEventOutline() {
   return (
-    <OrganiserFrame name="your event" bottom={<ButtonPlace kind="secondary" words={94} />}>
+    <OrganiserFrame name="your event">
       <View style={manage.head}>
         <Line variant="headline" width="78%" large={2} />
         <Line variant="small" width="88%" large={2} />
       </View>
-      <View style={manage.card}>
-        <Places chip />
-        {whole ? <Line variant="small" width="76%" large={2} /> : null}
+      <View style={manage.stands}>
+        <Line width={118} />
       </View>
-      <View style={manage.tools}>
-        {Array.from({ length: whole ? 4 : 3 }, (_, i) => (
+      <View>
+        {Array.from({ length: 4 }, (_, i) => (
           <View key={i} style={[manage.tool, i > 0 ? manage.divider : null]}>
             <IconPlace />
             <View style={manage.flex}>
-              <Line width="46%" />
-              <Line variant="small" width="78%" large={2} />
+              <Line width="42%" />
+              <Line variant="label" width="66%" large={2} />
             </View>
             <IconPlace />
           </View>
@@ -79,7 +76,7 @@ export function ManageEventOutline({ whole }: { whole: boolean }) {
   );
 }
 
-/** Who wants to join (13.8): the places, then a person with two buttons each. */
+/** Who wants to join (13.10): the places, then a person with two buttons each. */
 export function ApproveOutline() {
   const large = useLargeText();
   return (
@@ -123,19 +120,32 @@ export function ApproveOutline() {
   );
 }
 
-/** The cafés to choose a host from. */
-const Cafes = ({ count }: { count: number }) => (
-  <View style={parts.cafes}>
-    {Array.from({ length: count }, (_, i) => (
-      <View key={i} style={[parts.cafe, i > 0 ? parts.divider : null]}>
-        <Building width={44} />
-        <View style={parts.flex}>
-          <Line width="54%" />
-          <Line variant="label" width="68%" />
-        </View>
-        <RadioPlace />
+/** The café it is at, which opens the list of them. */
+const Cafe = () => (
+  <View style={parts.cafeField}>
+    <Text variant="small" weight="semibold">
+      Café
+    </Text>
+    <View style={parts.cafePicked}>
+      <Building width={60} />
+      <View style={parts.cafeWords}>
+        <Line variant="section" width="58%" />
+        <Line variant="small" width="70%" large={2} />
       </View>
-    ))}
+      <IconPlace />
+    </View>
+  </View>
+);
+
+/** A row that opens: what it is about, and what it says now. */
+const Row = ({ label, first = false }: { label: string; first?: boolean }) => (
+  <View style={[parts.openRow, first ? null : parts.divider]}>
+    <View style={parts.openWords}>
+      <Text style={parts.openLabel}>{label}</Text>
+      <View style={parts.grow} />
+      <Line variant="small" width={72} />
+    </View>
+    <IconPlace />
   </View>
 );
 
@@ -158,74 +168,72 @@ const When = () => {
   );
 };
 
-/** Propose an event (13.1). */
-export const ProposeEventOutline = () => (
+/** Post an event (13.5). */
+export const PostEventOutline = () => (
   <OrganiserFrame name="your new event">
-    <View style={propose.head}>
-      <Heading>Propose an event</Heading>
-      <Line variant="small" width="72%" />
+    <View style={post.head}>
+      <Heading>Post an event</Heading>
+      <Line variant="small" width="36%" />
     </View>
     <Field label="Title">
       <InputPlace />
     </Field>
+    <Cafe />
+    <When />
+    <View style={post.places}>
+      <Text variant="small" weight="semibold" style={post.grow}>
+        Places
+      </Text>
+      <View style={post.steps}>
+        <InputPlace width="18%" />
+      </View>
+    </View>
     <Field label="Description">
       <InputPlace lines={3} width="80%" />
     </Field>
-    <View style={propose.group}>
-      <View>
-        <Text variant="small" weight="semibold">
-          Host café
-        </Text>
-        <Text variant="label" color="textMuted">
-          Partner cafés only. The café accepts or declines.
-        </Text>
-      </View>
-      <Cafes count={5} />
+    <View>
+      <Row first label="Who can come" />
+      <Row label="Walk-ins" />
+      <Row label="Repeats" />
     </View>
   </OrganiserFrame>
 );
 
-/** Change an event's details (13.6). */
+/** Change an event's details (13.8). */
 export const ChangeEventOutline = () => (
   <OrganiserFrame name="the event details">
     <Line variant="headline" width="78%" large={2} />
     <When />
-    <View style={change.group}>
-      <Text variant="small" weight="semibold">
-        Host café
-      </Text>
-      <Cafes count={2} />
-    </View>
+    <Cafe />
     <Field label="Places">
       <InputPlace width="12%" />
     </Field>
     <Field label="Description">
       <InputPlace lines={3} width="80%" />
     </Field>
+    <View style={change.group}>
+      <Row first label="Walk-ins" />
+    </View>
   </OrganiserFrame>
 );
 
-/** Edit your community's page (13.2). `uploads` as on the page: its mark and photos. */
-export function EditPageOutline({ uploads }: { uploads: boolean }) {
+/** Edit your community's page (13.2). */
+export function EditPageOutline() {
   const tile = useTileSize();
   return (
     <OrganiserFrame name="your page">
-      {uploads ? (
-        <>
-          <View style={edit.markRow}>
-            <Mark size="page" />
-            <View style={edit.flex}>
-              <Text weight="semibold">Your mark</Text>
-              <View style={edit.link}>
-                <Line variant="small" width={96} />
-              </View>
-            </View>
+      <View style={edit.markRow}>
+        <Mark size="page" />
+        <View style={edit.flex}>
+          <Text weight="semibold">Your mark</Text>
+          <View style={edit.link}>
+            <Line variant="small" width={96} />
           </View>
-          <Text variant="label" color="textMuted" style={edit.tight}>
-            Square, at least 512 px, plain background. Until then people see your initials.
-          </Text>
-        </>
-      ) : null}
+        </View>
+      </View>
+      <Text variant="label" color="textMuted" style={edit.tight}>
+        {MARK_HELP}
+      </Text>
       <Field label="Name" help="To change the name, message the Commotion team.">
         <InputPlace />
       </Field>
@@ -235,18 +243,16 @@ export function EditPageOutline({ uploads }: { uploads: boolean }) {
       <Field label="About" right={`0 of ${ABOUT_MAX}`}>
         <InputPlace lines={5} width="86%" />
       </Field>
-      {uploads ? (
-        <View style={edit.photos}>
-          {[0, 1, 2, 3].map((i) => (
-            <View key={i} style={[edit.photo, tile]} />
-          ))}
-        </View>
-      ) : null}
+      <View style={edit.photos}>
+        {[0, 1, 2, 3].map((i) => (
+          <View key={i} style={[edit.photo, tile]} />
+        ))}
+      </View>
     </OrganiserFrame>
   );
 }
 
-/** Write an announcement (13.9). */
+/** Write an announcement (13.3). */
 export const AnnounceOutline = () => (
   <OrganiserFrame name="your announcement" bottom={<ButtonPlace words={148} />}>
     <Heading>Tell your community</Heading>

@@ -1,5 +1,5 @@
 // Check-in, punch cards, rewards and the wallet (pages 9 and 10). Punches and XP stay apart.
-import type { Cafe } from './cafes';
+import type { Cafe, Place } from './cafes';
 
 /** A customer's punch card at one café brand. Punches and XP are separate currencies. */
 export type PunchCard = {
@@ -26,7 +26,10 @@ export const CHECK_IN_RADIUS_METRES = 150;
 /** A reward that is ready to claim at a café brand. */
 export type ReadyReward = {
   id: string;
+  /** The brand's nearest café; one of them with location off. */
   cafe: Cafe;
+  /** Where that café is. */
+  place: Place | null;
   /** The café's own words, for example "1 free drink". */
   item: string;
   /** The walk to the brand's nearest café; null with location off. */
@@ -73,7 +76,7 @@ export type CheckInVisit = {
    * café has changed them since this card was started.
    */
   card: { slots: number; punchesBefore: number; nextSlots?: number };
-  /** What a full card gives, in the café's words: "1 standard drink". */
+  /** What a full card gives, in the café's words: "1 free drink". */
   rewardItem: string;
   xp: {
     /** XP the same visit added to the season. */
@@ -107,7 +110,7 @@ export type Brand = {
 /** A reward a full card made, ready to use at any café of its brand (D48). */
 export type WalletReward = {
   id: string;
-  /** What it gives, in the café's words when the card filled: "1 standard drink". */
+  /** What it gives, in the café's words when the card filled: "1 free drink". */
   item: string;
   /** When the card filled (ISO). */
   earnedAt: string;
@@ -115,6 +118,12 @@ export type WalletReward = {
   expiresAt: string;
   /** The café whose visit filled the card. */
   cafe: Cafe;
+};
+
+/** A reward that waits no more: used at the counter, or not used in its 90 days. */
+export type PastReward = Pick<WalletReward, 'id' | 'item' | 'expiresAt'> & {
+  /** When the barista gave it (ISO); null for one that ended. */
+  usedAt: string | null;
 };
 
 /** A visit that punched a card, as the card's history lists it. */
@@ -144,9 +153,9 @@ export type WalletCard = {
   slots: number;
   /** Punches on the card now. */
   punches: number;
-  /** The café's own words, for example "6 punches = 1 standard drink". */
+  /** The café's own words, for example "6 punches = 1 free drink". */
   rewardText: string;
-  /** What a full card gives, in the café's words: "1 standard drink". */
+  /** What a full card gives, in the café's words: "1 free drink". */
   rewardItem: string;
   /** The café's note on what the reward covers, if it wrote one. */
   rewardNote: string | null;
@@ -154,6 +163,13 @@ export type WalletCard = {
   joinedAt: string;
   /** Rewards ready to use: not used and not expired. Null while only a copy is known. */
   rewards: WalletReward[] | null;
+  /**
+   * The rewards a kept copy had (../copies.ts): shown as saved, never as ready. Left out once the server has
+   * answered.
+   */
+  savedRewards?: WalletReward[];
+  /** For whoever opens one of them from an older notice. One whose punches were taken back is not among them. */
+  pastRewards?: PastReward[];
   /** Every visit that punched this card, newest first. */
   history: CardVisit[];
   /** The walk to the brand's nearest café; null with location off. */
@@ -181,3 +197,9 @@ export type RedeemPass = {
   /** The QR code's text for one 30-second code window (see lib/checkIn). */
   codeFor(window: number): string;
 };
+
+/** The 4 digits to read out when the camera does not work (10.5). In seconds from now, whatever the phone's clock says. */
+export type RewardDigits = { digits: string; goodFor: number; askAgainIn: number };
+
+/** What became of a reward that is not on the card any more. `takenBack`: it went with the order that filled the card. */
+export type RewardEnd = { how: 'used' | 'takenBack'; at: string };

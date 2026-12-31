@@ -37,9 +37,11 @@ export async function saveCafe(
   };
 
   if (cafeId) {
+    // A café without a punch card has no brand field: whatever brand it has stays.
+    const { brand_id: brandId, ...rest } = row;
     const { error } = await supabase
       .from('cafes')
-      .update(row)
+      .update(form.has('brand_id') ? { ...rest, brand_id: brandId } : rest)
       .eq('id', cafeId)
       .select('id')
       .single();
@@ -49,7 +51,12 @@ export async function saveCafe(
     return { attempt: prev.attempt + 1, values, notice: 'Café saved.' };
   }
 
-  const { data, error } = await supabase.from('cafes').insert(row).select('id').single();
+  // A brand is chosen only for a café that has its punch card from today.
+  const { data, error } = await supabase
+    .from('cafes')
+    .insert({ ...row, has_card: row.brand_id !== null })
+    .select('id')
+    .single();
   if (error) return fail({ message: dbErrorMessage(error) });
   revalidatePath('/cafes');
   revalidatePath('/brands');

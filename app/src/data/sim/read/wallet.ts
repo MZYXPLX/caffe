@@ -8,6 +8,7 @@ import type {
   KnownCard,
   WalletReward,
 } from '../../types';
+import { sharesOf } from '../rules/cards';
 import {
   brandById,
   cardOf,
@@ -49,8 +50,11 @@ function walletCardOf(view: View, brand: BrandTerms, card: SimCard): KnownCard |
       cafe: asCafe(cafeById(r.cafeId) ?? nearest),
     }),
   );
-  if (visits.length === 0 && rewards.length === 0) return null;
-  const firstLive = visits[0]?.id;
+  // A friend's punches can start a card before the first visit.
+  const given = sharesOf(world.loyalty).some(
+    (s) => s.to === card.userId && s.brandId === brand.id && s.takenBack !== s.punches,
+  );
+  if (visits.length === 0 && rewards.length === 0 && !given) return null;
   const history: CardVisit[] = world.loyalty.visits
     .filter((v) => v.userId === card.userId && v.brandId === brand.id)
     .map((v) => ({
@@ -58,7 +62,8 @@ function walletCardOf(view: View, brand: BrandTerms, card: SimCard): KnownCard |
       at: v.at,
       punches: v.drinks,
       by: staffName(v.staffId),
-      joined: v.id === firstLive,
+      // Only a customer added by number at the counter; any other first punch is an ordinary one.
+      joined: v.method === 'phone',
       cafe: asCafe(cafeById(v.cafeId) ?? nearest),
       ...(v.undoneAt
         ? { undone: { reason: `Taken back by ${staffName(v.undoneStaffId) ?? 'the barista'}` } }
@@ -81,6 +86,15 @@ function walletCardOf(view: View, brand: BrandTerms, card: SimCard): KnownCard |
     rewardNote: brand.rewardNote,
     joinedAt: card.joinedAt,
     rewards,
+    pastRewards: world.loyalty.rewards
+      .filter((r) => r.userId === card.userId && r.brandId === brand.id && !r.voidedAt)
+      .filter((r) => r.redeemedAt || Date.parse(r.expiresAt) <= now)
+      .map((r) => ({
+        id: r.id,
+        item: r.item,
+        expiresAt: r.expiresAt,
+        usedAt: r.redeemedAt ?? null,
+      })),
     history,
     walkMinutes: walk ?? null,
     place: { lat: nearest.lat, lon: nearest.lon },

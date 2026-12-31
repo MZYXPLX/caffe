@@ -1,4 +1,5 @@
-// Small screens and large text: `node e2e/small-screens.mjs [--font 2] [--one] [board ...]`, with the
+// Small screens and large text: `node e2e/small-screens.mjs [--font 2] [--size 390x844/360x780]
+// [--one] [board ...]`, with the
 // emulator already up (`node e2e/run.mjs 01 --keep`). Opens every board of the preview page at 360
 // wide, scrolls it to its end and lists what looks wrong. It only points at places: look at the
 // pictures in e2e/.out/small/<font>/ before calling something broken. README.md has more.
@@ -6,6 +7,8 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { boardFile, boardLink, boards } from './boards.mjs';
 
 const E2E = path.dirname(fileURLToPath(import.meta.url));
 const ADB =
@@ -15,13 +18,19 @@ const ADB =
 const SERIAL = 'emulator-5580';
 const SCHEME = 'caffe';
 const WIDTH_DP = 360;
-/** Pages of one screen. A long list (the leaderboard) says nothing new after these. */
+/** Pages of one screen. A long list (all of Lahore) says nothing new after these. */
 const MAX_PAGES = 7;
 
 const args = process.argv.slice(2);
 const fontAt = args.indexOf('--font');
 const font = fontAt < 0 ? 2 : Number(args[fontAt + 1]);
-const wanted = args.filter((arg, i) => !arg.startsWith('--') && (fontAt < 0 || i !== fontAt + 1));
+const sizeAt = args.indexOf('--size');
+/** Another phone, in dp, and after a slash one for large text. Left out: this one, 360 wide. */
+const sizes = sizeAt < 0 ? [`${WIDTH_DP}`] : args[sizeAt + 1].split('/');
+const [wide, high] = sizes.at(font > 1 ? -1 : 0).split('x').map(Number);
+const wanted = args.filter(
+  (arg, i) => !arg.startsWith('--') && ![fontAt, sizeAt].some((at) => at >= 0 && i === at + 1),
+);
 /** Only the first board of each number: most of the others differ by a line. */
 const one = args.includes('--one');
 const OUT = path.join(E2E, '.out', 'small', String(font));
@@ -37,26 +46,6 @@ const adb = (...rest) =>
 const shell = (command) => adb('shell', command).toString().trim();
 /** The app's id, which run.mjs left on the phone when it put the app there. */
 const PACKAGE = shell('cat /data/local/tmp/e2e-app-id');
-
-/** Every board of the preview page, by its full label. A name after `/` is opened as a link. */
-function boards() {
-  const dir = path.join(E2E, '..', 'app', 'src', 'data', 'sim', 'boards');
-  const labels = fs
-    .readdirSync(dir)
-    .flatMap((file) => [
-      ...fs.readFileSync(path.join(dir, file), 'utf8').matchAll(/(['"])(\d{1,2}\.\d{1,2} .{2,80}?)\1/g),
-    ])
-    .map((match) => match[2]);
-  const number = (label) => label.split(' ')[0];
-  const all = [...new Set(labels)].filter(
-    (label, i, list) => !one || list.findIndex((other) => number(other) === number(label)) === i,
-  );
-  if (!wanted.length) return all;
-  // "8.7" is that board, "8." the whole of page 8, and "/profile" a link.
-  return wanted.flatMap((want) =>
-    want.startsWith('/') ? [want] : all.filter((label) => (want.endsWith('.') ? label : `${number(label)} `).startsWith(want.endsWith('.') ? want : `${want} `)),
-  );
-}
 
 /** What is on screen, as a flat list of nodes that know their parent. Null while it still moves. */
 function read() {
@@ -165,21 +154,26 @@ async function firstVersion(width, height) {
 }
 
 async function main() {
-  const before = { font: shell('settings get system font_scale'), density: shell('wm density') };
+  const before = {
+    font: shell('settings get system font_scale'),
+    density: shell('wm density'),
+    size: shell('wm size'),
+  };
   fs.mkdirSync(OUT, { recursive: true });
   const report = {};
   try {
+    if (high) shell(`wm size ${wide * 2}x${high * 2}`);
     const [width, height] = shell('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).map(Number);
-    shell(`wm density ${Math.round((width / WIDTH_DP) * 160)}`);
+    shell(`wm density ${Math.round((width / wide) * 160)}`);
     shell(`settings put system font_scale ${font}`);
-    const dp = width / WIDTH_DP;
+    const dp = width / wide;
     await firstVersion(width, height);
-    const list = boards();
+    const list = boards(wanted, one);
     const startedAt = Date.now();
     let afresh = true;
     for (const [index, label] of list.entries()) {
-      const file = label.replace(/[^\w.]+/g, '-').slice(0, 60);
-      const link = label.startsWith('/') ? label : `/preview?board=${encodeURIComponent(label)}`;
+      const file = boardFile(label);
+      const link = boardLink(label);
       // A link opens a new preview page over the last board. Now and then the app starts afresh, so
       // the pages under it do not pile up.
       const cold = afresh || index % 12 === 0;
@@ -187,10 +181,18 @@ async function main() {
       if (cold) shell(`am force-stop ${PACKAGE}`);
       shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${link}" ${PACKAGE}`);
       await sleep(cold ? 3000 : 1500);
+      // What shows while it loads is gone before the first look at the words.
+      if (/loading|in grey/i.test(label)) {
+        for (const nth of [1, 2, 3, 4, 5]) {
+          fs.writeFileSync(path.join(OUT, `${file}~first${nth}.png`), adb('exec-out', 'screencap', '-p'));
+          await sleep(500);
+        }
+      }
       // The board has opened once the preview page is gone and two looks agree. A page with next to
       // no words is still loading: it gets longer.
       let nodes = null;
       let mark = '';
+      let opened = false;
       const started = Date.now();
       while (Date.now() - started < 40_000) {
         nodes = read();
@@ -202,14 +204,25 @@ async function main() {
           afresh = true;
           break;
         }
+        opened ||= there;
         if (there && next === mark && (words > 6 || Date.now() - started > 9000)) break;
         // Something on it never rests, such as the pass timer: only its picture can be looked at.
         if (nodes === null && Date.now() - started > 15_000) break;
+        if (nodes?.some((n) => / did not open: /.test(n.text))) break;
         mark = next;
         await sleep(300);
       }
       if (afresh) {
         console.log(`${index + 1}/${list.length} ${label}: not a board of this version`);
+        continue;
+      }
+      // The preview page is still in front: a picture of it says nothing about the board.
+      if (!opened && nodes?.some((n) => n.name === 'Preview')) {
+        const why = nodes.find((n) => / did not open: /.test(n.text))?.text ?? 'did not open';
+        console.log(`${index + 1}/${list.length} ${label}: NOT OPENED\n   ${why}`);
+        report[label] = [why];
+        fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
+        afresh = true;
         continue;
       }
       const flags = new Set();
@@ -238,6 +251,8 @@ async function main() {
     }
   } finally {
     shell(`settings put system font_scale ${/^[\d.]+$/.test(before.font) ? before.font : '1.0'}`);
+    const size = before.size.match(/Override size: (\S+)/)?.[1];
+    if (high) shell(size ? `wm size ${size}` : 'wm size reset');
     const density = before.density.match(/Override density: (\d+)/)?.[1];
     shell(density ? `wm density ${density}` : 'wm density reset');
   }

@@ -66,8 +66,8 @@ update public.users set display_name = 'Person ' || right(id::text, 2)::int wher
 
 insert into public.brands (id, name, card_slots, reward_text) values
   ('b4200000-0000-4000-8000-000000000001', 'Test Brand', 8, '8 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, location, area, status, hours)
-select pg_temp.cafe(n), 'b4200000-0000-4000-8000-000000000001', 'Test Café ' || n,
+insert into public.cafes (has_card, id, brand_id, name, location, area, status, hours)
+select true, pg_temp.cafe(n), 'b4200000-0000-4000-8000-000000000001', 'Test Café ' || n,
        extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Gulberg III', s::public.cafe_status, h::jsonb
   from (values (1, 'live', '{}'), (3, 'draft', '{}'),
     (2, 'live', '{"mon": [["09:00", "23:00"]], "tue": [["09:00", "23:00"]], "wed": [["09:00", "23:00"]],

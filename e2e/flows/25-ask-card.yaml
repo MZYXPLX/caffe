@@ -1,0 +1,43 @@
+# A café without a punch card (8.14 to 8.16): Ayesha finds Fernhouse in the list, reads that it has none
+# yet, asks for one with one tap, and is thanked. Back and in again, the thanks are still there.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- tapOn: 'Show as a list'
+- extendedWaitUntil:
+    visible: {id: cafe-list}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: list-row-fernhouse}
+    centerElement: true
+- tapOn: {id: list-row-fernhouse}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+# A friend is here, so the opening hours are a little further down.
+- scrollUntilVisible:
+    element: 'Today 12.pm to 12.am · Not confirmed'
+- assertVisible: 'Today 12.pm to 12.am · Not confirmed'
+# The same two buttons as every café.
+- assertVisible: {id: cafe-main-action}
+- assertVisible: {id: cafe-second-action}
+- scrollUntilVisible:
+    element: {id: ask-card}
+    centerElement: true
+- assertVisible: 'No punch card here yet'
+- tapOn: {id: ask-card}
+- extendedWaitUntil:
+    visible: "Thanks for asking. We'll tell you if Fernhouse gets one."
+    timeout: 15000
+- assertNotVisible: {id: ask-card}
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: list-row-fernhouse}
+    timeout: 15000
+- tapOn: {id: list-row-fernhouse}
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Thanks for asking. We'll tell you if Fernhouse gets one."
+- assertNotVisible: {id: ask-card}

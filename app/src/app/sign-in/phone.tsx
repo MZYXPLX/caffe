@@ -35,7 +35,7 @@ export default function SignInPhoneScreen() {
     <FormScreen
       testID="sign-in-phone"
       street
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/explore' as Href))}
       footer={
         <>
           {/* No landing came first, so the terms are agreed to here (6.9). */}

@@ -9,6 +9,7 @@ import { Linking } from 'react-native';
 import { clearStoredDevice } from '../../lib/device';
 import { dayMonth } from '../../lib/dates';
 import { confirmItIsThem, forgetFresh, freshFor } from '../../lib/freshSignIn';
+import { lahore } from '../../lib/lahore';
 import { linkProvider } from '../../lib/providerSignIn';
 import { onReviewServer, setReviewServer } from '../../lib/reviewServer';
 import type { SignInMethod } from '../../lib/signInMethods';
@@ -30,6 +31,8 @@ type Tools = {
   signedInUser: (db: TypedSupabaseClient) => Promise<string | null>;
   /** The list or the settings changed: only the screens that show them read again. */
   noticesChanged: () => void;
+  /** The hangouts, and what is on now: who is at a café with them. */
+  hangoutsChanged: () => void;
   /** Something about the account itself changed. */
   changed: () => void;
 };
@@ -87,7 +90,7 @@ const phoneAllows = (): Promise<boolean> =>
 
 /** The person's data as text, a heading for each part they have something in. */
 export function exportTextOf(data: DataJson): string {
-  const day = (at: string) => `${dayMonth(new Date(at))} ${new Date(at).getFullYear()}`;
+  const day = (at: string) => `${dayMonth(new Date(at))} ${lahore(Date.parse(at)).year}`;
   const yes = (on: boolean) => (on ? 'yes' : 'no');
   const part = (title: string, lines: string[]) => (lines.length ? ['', title, ...lines] : []);
   return [
@@ -160,10 +163,14 @@ export function exportTextOf(data: DataJson): string {
   ].join('\n');
 }
 
+/** A link to a person's picture works this long: long enough to show, not to pass on. */
+const PICTURE_LINK_SECONDS = 60;
+
 export function liveAccount({
   client,
   signedInUser,
   noticesChanged,
+  hangoutsChanged,
   changed,
 }: Tools): AccountSource {
   /** Runs `call` for the signed-in person and throws its error; `none` when nobody is. */
@@ -176,6 +183,26 @@ export function liveAccount({
     if (error) throw error;
     return data;
   }
+  /** Links to the pictures of people notices are about. Without one the notice shows its icon. */
+  async function noticePictures(
+    rows: readonly { id: number; target: unknown }[],
+  ): Promise<Record<number, string>> {
+    const asked = rows.flatMap(({ id, target }) => {
+      const path = (target as { picture?: string | null } | null)?.picture;
+      return path ? [{ id, path }] : [];
+    });
+    const db = client();
+    if (!db || asked.length === 0) return {};
+    const { data } = await db.storage
+      .from('verification-pictures')
+      .createSignedUrls([...new Set(asked.map((a) => a.path))], PICTURE_LINK_SECONDS)
+      .catch(() => ({ data: null }));
+    const links = new Map(data?.map((d) => [d.path, d.signedUrl]));
+    return Object.fromEntries(
+      asked.flatMap(({ id, path }) => (links.get(path) ? [[id, links.get(path)!]] : [])),
+    );
+  }
+
   const write = async (call: Parameters<typeof asMe>[0]) => {
     await asMe(call);
     noticesChanged();
@@ -213,6 +240,7 @@ export function liveAccount({
           .order('id', { ascending: false })
           .limit(NOTICE_LIMIT),
       );
+      const pictures = await noticePictures(found ?? []);
       return (
         found?.map((row): Notice => ({
           id: String(row.id),
@@ -222,13 +250,18 @@ export function liveAccount({
           at: row.created_at,
           read: row.read_at !== null,
           target: row.target as NoticeTarget | null,
+          ...(pictures[row.id] ? { picture: pictures[row.id] } : {}),
         })) ?? null
       );
     },
     // When these do not reach the server the dots stay, which says it already.
     markNoticeRead: (id) => read((db) => db.rpc('mark_notification_read', { p_id: Number(id) })),
     markAllNoticesRead: () => read((db) => db.rpc('mark_all_notifications_read')),
-    noticeArrived: noticesChanged,
+    noticeArrived(about) {
+      noticesChanged();
+      const hangout = about && ('hangoutId' in about ? about.hangoutId : null);
+      if (hangout) hangoutsChanged();
+    },
 
     async settings() {
       const [kept, allows] = await Promise.all([

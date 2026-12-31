@@ -78,6 +78,25 @@ export const iconSize = {
   tile: 32,
 } as const;
 
+/**
+ * The logo. The centred one is a square picture with empty space around it, and its sizes are shares
+ * of that picture (boards 6.9 and 6.15: 349 wide on a 390 phone, 322 on a 360 one).
+ */
+export const logo = {
+  /** The mark alone, beside "Explore cafés" (3.13), and the gap to the title. */
+  mark: 24,
+  markGap: 10,
+  /** The picture's share of the screen's width: the name in it is two thirds of the screen. */
+  share: 0.895,
+  /** The name's share of the picture's width. */
+  name: 760 / 1024,
+  /** The empty space over and under the logo. */
+  over: 75 / 349,
+  under: 83 / 349,
+  /** On 6.9 it shrinks to this for the words and the buttons; then the page scrolls. */
+  least: 160,
+} as const;
+
 /** Icon stroke: a 1.5px outline set, Lucide style. */
 export const ICON_STROKE = 1.5;
 
@@ -128,8 +147,14 @@ export const opacity = {
 /** bg at 80%: the flat band behind a name on a photo, so the name always passes 4.5 to 1 (7.12). */
 export const photoBand = 'rgba(9, 12, 16, 0.8)';
 
-/** The one shadow: a sheet over the map, 0 -12 32, black at 50% (canvas tokens, Elevation). */
+/** The shadow of a sheet over the map, 0 -12 32, black at 50% (canvas tokens, Elevation). */
 export const sheetShadow = '0px -12px 32px rgba(0, 0, 0, 0.5)';
+
+/** Under a photo print, which lies on the screen like paper (boards 7.43 and 7.45). */
+export const paperShadow = '0px 1px 5px rgba(0, 0, 0, 0.35), 0px 10px 24px rgba(0, 0, 0, 0.5)';
+
+/** Under the saucer that stands on such a print. */
+export const saucerShadow = '0px 8px 28px rgba(0, 0, 0, 0.5)';
 
 /** Bottom sheet sizes from the canvas (CafeSheet, MapKit). */
 export const sheet = {
@@ -170,6 +195,12 @@ export const communityMarkSize = {
   list: 40,
   /** On Home, beside the next event. */
   card: 44,
+  /** In the list behind the line above the map (5.19). */
+  near: 36,
+  /** Over a café on the street at the top of the Communities tab (12.1). */
+  street: 48,
+  /** The same behind a whole screen, and on the street without a café (12.22, 13.16). */
+  scene: 56,
   page: 72,
 } as const;
 
@@ -207,11 +238,6 @@ export const HEADING_MAX_FONT_SCALE = 1.5;
 export const home = {
   /** Initials circle and the tile behind the reward icon. */
   avatar: 40,
-  /** A punch card tile in the row of cards. It widens with large text, up to 150%. */
-  cardTileWidth: 176,
-  cardTileMinHeight: 132,
-  cardTileHut: 48,
-  maxTileScale: 1.5,
   progressHeight: 8,
   /** The narrowest a column of words gets before it takes its own line. */
   textColumn: 160,
@@ -238,13 +264,37 @@ export const explore = {
   cardGap: 16,
   /** "Location is off" sits this far below the top of the map (canvas 3e). */
   bannerTop: 8,
+  /** Search and the list on the map, top right (5.1): how far down it, and under the banner (5.9). */
+  listTop: 8,
+  buttonsUnderBanner: 6,
+  listTile: 40,
+} as const;
+
+/** The list behind the line above the map (5.18 to 5.21), and how much of the map it takes. */
+export const nearList = {
+  /** The circle in front of a row. */
+  mark: 36,
+  paddingTop: 10,
+  /** Whole, it stops this far under the top of the map, and covers the name of the café in front. */
+  topGap: 8,
+  /** At its peek: at most this share of the map, and on a short one at least this. */
+  peekMost: 0.72,
+  peekLeast: 0.6,
+  /** A list this much taller than that shows all of itself. The front café has 30 to spare. */
+  slack: 24,
+  /** From this height on its title and its buttons stand still while the rows scroll, and with large text
+   * the button at its foot. */
+  staysFrom: 300,
+  staysFromLarge: 420,
+  /** Usual heights, until its parts are measured: a row, the head, the head with Verify, the foot. */
+  row: 76,
+  head: 66,
+  headLocked: 158,
+  foot: 80,
 } as const;
 
 /** The full café page (canvas 4e). */
 export const cafePage = {
-  /** Photo placeholders, side by side; the next one peeks in from the right. */
-  photoWidth: 300,
-  photoHeight: 210,
   /** Initials beside a review. */
   avatar: 40,
   /** The bars for coffee, atmosphere and service. */

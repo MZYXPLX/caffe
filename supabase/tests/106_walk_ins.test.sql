@@ -55,10 +55,10 @@ insert into public.admins (user_id) values (pg_temp.uid(9));
 insert into public.brands (id, name, card_slots, reward_text) values
   (pg_temp.id('b', 1), 'Lantern Roasters', 8, '8 punches = 1 free drink'),
   (pg_temp.id('b', 2), 'Second Brand', 8, '8 punches = 1 free drink');
-insert into public.cafes (id, brand_id, name, short_name, location, area, address, status) values
-  (pg_temp.id('c', 1), pg_temp.id('b', 1), 'Lantern Coffee House', 'Lantern',
+insert into public.cafes (has_card, id, brand_id, name, short_name, location, area, address, status) values
+  (true, pg_temp.id('c', 1), pg_temp.id('b', 1), 'Lantern Coffee House', 'Lantern',
    extensions.st_point(74.3417, 31.5133, 4326)::extensions.geography, 'Gulberg III', '12-B, Copperfield Road, Gulberg III', 'live'),
-  (pg_temp.id('c', 2), pg_temp.id('b', 2), 'Quince Café', null,
+  (true, pg_temp.id('c', 2), pg_temp.id('b', 2), 'Quince Café', null,
    extensions.st_point(74.40, 31.47, 4326)::extensions.geography, 'DHA Phase 5', '4 Willow Lane, DHA Phase 5', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role, user_id) values
   (pg_temp.id('f', 1), pg_temp.id('c', 1), 'Bilal', 'barista', null),
@@ -93,8 +93,10 @@ create function pg_temp.button(n integer, e integer) returns text language sql a
 $$;
 
 -- Who, and when ----------------------------------------------------------------------------------------
+-- Who is not verified has an event until the end of its day: in the first hour after midnight this one began yesterday.
 select is(pg_temp.button(w.n, 1), w.got, 'the button: ' || w.who)
-  from (values (0, 'verify', 'signed out'), (1, 'verify', 'not verified'), (6, 'verify', 'staff, not verified'), (2, 'walkIn', 'a verified man'), (3, 'walkIn', 'a verified woman')) w(n, got, who);
+  from (values (0, case when private.lahore_date(now() - interval '1 hour') = private.lahore_date(now()) then 'verify' end, 'signed out'),
+               (1, case when private.lahore_date(now() - interval '1 hour') = private.lahore_date(now()) then 'verify' end, 'not verified'), (6, 'verify', 'staff, not verified'), (2, 'walkIn', 'a verified man'), (3, 'walkIn', 'a verified woman')) w(n, got, who);
 select is(left(pg_temp.walk(0, 1), 5), '42501', 'walking in: signed out');
 select is(pg_temp.walk(w.n, 1), w.got, 'walking in: ' || w.who)
   from (values (1, 'CF164 verify', 'not verified'), (5, 'CF164 verify', 'the co-host, not verified'),
@@ -196,7 +198,7 @@ select is((select count(*) from public.notifications x where x.kind = 'walk_in' 
 select is((select count(*) from private.push_outbox o where o.user_id = pg_temp.uid(4) and o.kind = 'walk_in' and o.urgent), (select count(*) from public.notifications x where x.user_id = pg_temp.uid(4) and x.kind = 'walk_in'),
   'each is queued as an urgent push');
 select is((select x.target - 'picture' from public.notifications x where x.user_id = pg_temp.uid(4) and x.title like 'Person02%' order by x.id limit 1),
-  jsonb_build_object('screen', 'event', 'eventId', pg_temp.id('e', 1)), 'it opens the event');
+  jsonb_build_object('screen', 'organiserEvent', 'communityId', pg_temp.id('a', 1), 'eventId', pg_temp.id('e', 1)), 'it opens the hosts'' page of the event');
 insert into private.person_blocks (user_id, blocked_user_id) values (pg_temp.uid(4), pg_temp.uid(21));
 select is(pg_temp.walk(21, 5), 'going true 2', 'a person the organiser blocked');
 select is(pg_temp.heard(4, 21, 5), 'Someone is walking in / Evening 5.', 'has no name for that organiser');

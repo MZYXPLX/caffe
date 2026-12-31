@@ -91,8 +91,8 @@ beforeEach(() => {
     {
       id: 12,
       kind: 'reward_ready',
-      title: 'Reward ready at Grove Coffee',
-      body: '1 free drink. Redeem at the counter.',
+      title: 'Your reward is ready at Grove Coffee',
+      body: '1 free drink. Get it at the counter.',
       target: { screen: 'reward', cafeId: CAFE },
       created_at: now,
       read_at: null,
@@ -125,9 +125,9 @@ describe('Notifications (7.8)', () => {
   it('lists what the server told the person, and reads one on a tap', async () => {
     await render(<NotificationsScreen />);
     await settle();
-    expect(screen.getByText('Reward ready at Grove Coffee')).toBeTruthy();
+    expect(screen.getByText('Your reward is ready at Grove Coffee')).toBeTruthy();
     expect(screen.getAllByLabelText(/^Unread/)).toHaveLength(1);
-    await fireEvent.press(screen.getByText('Reward ready at Grove Coffee'));
+    await fireEvent.press(screen.getByText('Your reward is ready at Grove Coffee'));
     await settle();
     expect(calls).toContainEqual(['mark_notification_read', { p_id: 12 }]);
     expect(mockOpen).toHaveBeenCalledWith(expect.stringContaining(CAFE));
@@ -301,4 +301,26 @@ it('exports the person’s data as text, with only the parts they have', () => {
   expect(text).toContain('1 Dec 2026, Grove Coffee, stars: 5, Quiet, Good coffee.');
   expect(text).toContain('1 Dec 2026, October read: attended');
   expect(text).not.toContain('Rewards');
+});
+
+it('reads what is on now again when a push about a hangout comes, and for no other push', () => {
+  const read = { hangouts: jest.fn(), checkIn: jest.fn(), notices: jest.fn(), home: jest.fn() };
+  const stops = [
+    liveSource.watch(['account', 'hangouts'], read.hangouts),
+    liveSource.watch(['account', 'checkIn'], read.checkIn),
+    liveSource.watch(['account', 'notices'], read.notices),
+    liveSource.watch(['account', 'cards'], read.home),
+  ];
+  const times = () => Object.values(read).map((one) => one.mock.calls.length);
+  account.noticeArrived({ screen: 'card', cafeId: CAFE });
+  account.noticeArrived();
+  expect(times()).toEqual([0, 0, 2, 0]);
+  account.noticeArrived({ screen: 'hangout', hangoutId: CAFE });
+  account.noticeArrived({ screen: 'hangoutRequests', hangoutId: CAFE });
+  expect(times()).toEqual([2, 2, 4, 0]);
+  // "The hangout has ended", which opens its chat; and a new message.
+  account.noticeArrived({ screen: 'chat', chatId: CAFE, hangoutId: CAFE });
+  account.noticeArrived({ screen: 'chat', chatId: CAFE });
+  expect(times()).toEqual([3, 3, 6, 0]);
+  stops.forEach((stop) => stop());
 });

@@ -3,12 +3,13 @@
 import { hoursNow, weekOf, type ExploreRow } from '../src/data/live/explore';
 import { forgetPositionForTests, liveSource } from '../src/data/live/source';
 import { positionIfAllowed, turnOnLocation } from '../src/data/location';
-import { hoursLine, mainAction } from '../src/lib/cafe';
+import { cafeButtons, hoursLine } from '../src/lib/cafe';
 import { cafeAdditions } from '../src/lib/map/additions';
 import {
   eventHours,
   eventsAt,
   focusNote,
+  focusOffer,
   isOpen,
   mapOrder,
   NO_FILTERS,
@@ -17,7 +18,6 @@ import {
   spokenCafe,
   subLine,
 } from '../src/lib/map/cafes';
-import { cardLine } from '../src/lib/rankedList';
 import { foundNothing } from '../src/lib/search';
 
 const NEAR = '22222222-2222-4222-8222-222222222222';
@@ -75,6 +75,10 @@ const row = (over: Partial<ExploreRow> = {}): ExploreRow => ({
   rank_in_area: null,
   rank_in_city: null,
   events: [],
+  has_card: true,
+  hours_confirmed: true,
+  visits_30_days: null,
+  reward_text: '6 punches = 1 free drink',
   ...over,
 });
 const far = (over: Partial<ExploreRow> = {}) =>
@@ -104,7 +108,7 @@ beforeEach(() => {
   at('2026-12-22T13:00:00Z');
   mockSignedIn = true;
   answers = {};
-  answer('explore_cafes', [far(), row()]);
+  answer('explore_map', [far(), row()]);
   answer('cafe_reviews', null);
   mockRpc.mockReset().mockImplementation(async (name: string) => answers[name]);
   jest.mocked(positionIfAllowed).mockReset().mockResolvedValue(null);
@@ -131,16 +135,17 @@ describe('the map', () => {
       reviews: 0,
       rank: null,
     });
-    expect(focusNote(explore.cafes[0]!)).toEqual({ tone: 'white', text: 'New, not ranked yet' });
-    expect(mainAction(located, explore.cafes[0]!, explore.clock)).toBe('checkIn');
-    expect(mockRpc).toHaveBeenCalledWith('explore_cafes', {});
+    expect(focusNote(explore.cafes[0]!)).toEqual({ tone: 'white', text: 'New' });
+    expect(cafeButtons(located, explore.cafes[0]!)).toEqual(['showCard', 'checkIn']);
+    expect(focusOffer(explore.cafes[0]!)).toBe('6 punches = 1 free drink');
+    expect(mockRpc).toHaveBeenCalledWith('explore_map', {});
   });
 
   it('with location off keeps the order given, by name, with no walk, and names the city', async () => {
     const explore = (await liveSource.explore())!;
     expect(mapOrder(explore).map((c) => c.name)).toEqual(['Anar', 'Grove Coffee']);
     expect(explore.cafes.every((c) => c.walkMinutes === null)).toBe(true);
-    expect(subLine(explore, NO_FILTERS, 2)).toBe('Lahore · location is off');
+    expect(subLine(explore, NO_FILTERS, explore.cafes)).toBe('Lahore · location is off');
   });
 
   it('answers a signed-out person, who has no card', async () => {
@@ -151,7 +156,7 @@ describe('the map', () => {
   });
 
   it('takes a waiting reward from the server, never from the punches', async () => {
-    answer('explore_cafes', [
+    answer('explore_map', [
       // An emptied card with its reward, a reward kept while a new card runs, a card begun, and
       // one begun before the café lowered its slots.
       row({ id: 'ready', punches: 0, reward_ready: true }),
@@ -161,27 +166,27 @@ describe('the map', () => {
       row({ id: 'none' }),
     ]);
     const { cafes } = (await liveSource.explore())!;
-    expect(cafes.map((c) => [c.id, c.punches, rewardReady(c), cardLine(c).text])).toEqual([
-      ['ready', 6, true, 'Reward ready'],
-      ['kept', 2, true, 'Reward ready'],
-      ['begun', 0, false, 'Your card 0 of 6'],
-      ['over', 5, false, 'Your card 5 of 6'],
-      ['none', null, false, '6-punch card'],
+    expect(cafes.map((c) => [c.id, c.punches, rewardReady(c)])).toEqual([
+      ['ready', 6, true],
+      ['kept', 2, true],
+      ['begun', 0, false],
+      ['over', 5, false],
+      ['none', null, false],
     ]);
-    expect(cafes.slice(0, 4).map((c) => focusNote(c).text)).toEqual([
-      'Reward ready',
-      'Reward ready',
+    expect(cafes.slice(0, 4).map((c) => focusNote(c)?.text)).toEqual([
+      'Reward ready · 1 free drink',
+      'Reward ready · 1 free drink',
       '6 more for your reward',
       '1 more for your reward',
     ]);
     expect(spokenCafe(cafes[1]!, 18 * 60)).toBe(
-      'Grove Coffee, your card, reward ready, open until 11 pm',
+      'Grove Coffee, your card, reward ready, open until 11\u00a0pm',
     );
   });
 
   it('draws the first two additions the server says are true', async () => {
     const busy = { check_ins_last_hour: 10, is_popular: true, days_since_joined: 3 };
-    answer('explore_cafes', [
+    answer('explore_map', [
       row({ id: 'a', reward_ready: true, punches: 0, events: [event()], ...busy }),
       row({ id: 'b', ...busy }),
       row({ id: 'c', is_popular: true, days_since_joined: 29 }),
@@ -205,7 +210,7 @@ describe('the map', () => {
       starts_at: '2026-12-25T18:00:00Z',
       ends_at: '2026-12-25T20:00:00Z',
     });
-    answer('explore_cafes', [far(), row({ events: [event(), later] })]);
+    answer('explore_map', [far(), row({ events: [event(), later] })]);
     const explore = (await liveSource.explore())!;
     expect(shownCafes(explore, { ...NO_FILTERS, events: true }).map((c) => c.id)).toEqual([NEAR]);
     expect(eventsAt(explore, NEAR)).toEqual([
@@ -227,16 +232,27 @@ describe('the map', () => {
     // 00:20 on Wednesday; it runs 10:30 pm to 1 am.
     at('2026-12-22T19:20:00Z');
     const late = event({ starts_at: '2026-12-22T17:30:00Z', ends_at: '2026-12-22T20:00:00Z' });
-    answer('explore_cafes', [row({ events: [late] })]);
+    answer('explore_map', [row({ events: [late] })]);
     const { events } = (await liveSource.explore())!;
     expect(events[0]).toMatchObject({ day: 0, starts: -90, ends: 60 });
-    expect(eventHours(events[0]!)).toBe('10:30 pm to 1 am');
+    expect(eventHours(events[0]!)).toBe('10:30\u00a0pm to 1\u00a0am');
+  });
+
+  it('says a café’s visits in the last 30 days, or nothing where the server does not', async () => {
+    answer('explore_map', [row({ visits_30_days: 42 }), far()]);
+    const { cafes } = (await liveSource.explore())!;
+    expect(cafes.map((c) => c.visits30Days)).toEqual([42, null]);
+    answer('cafe_page', {
+      cafe: row({ visits_30_days: 42 }),
+      details: { description: null, address: null, phone: null, reward_text: null },
+    });
+    expect((await liveSource.cafePage(NEAR))!.cafe.visits30Days).toBe(42);
   });
 
   it('is empty with no cafés, and fails when the server does', async () => {
-    answer('explore_cafes', []);
+    answer('explore_map', []);
     expect(await liveSource.explore()).toBeNull();
-    answers.explore_cafes = { data: null, error: new Error('down') };
+    answers.explore_map = { data: null, error: new Error('down') };
     await expect(liveSource.explore()).rejects.toThrow('down');
     await expect(liveSource.rankedCafes({ kind: 'city' })).rejects.toThrow('down');
   });
@@ -253,6 +269,24 @@ describe('the map', () => {
   });
 });
 
+describe('a city of 3,000 cafés', () => {
+  it('shows every one, the nearest first', async () => {
+    jest.mocked(positionIfAllowed).mockResolvedValue(located);
+    // Evenly spread, in an order that has nothing to do with how far they are.
+    answer(
+      'explore_map',
+      Array.from({ length: 3000 }, (_, i) => {
+        const n = (i * 7919) % 3000;
+        return row({ id: `cafe-${n}`, name: `Café ${i}`, lat: 31.51 + n * 0.0001 });
+      }),
+    );
+    const { cafes } = (await liveSource.explore())!;
+    expect(cafes).toHaveLength(3000);
+    expect(cafes.map((c) => c.id)).toEqual(Array.from({ length: 3000 }, (_, n) => `cafe-${n}`));
+    expect((await liveSource.rankedCafes({ kind: 'city' }))!.cafes).toHaveLength(3000);
+  });
+});
+
 describe('the ranked lists', () => {
   it('lists the nearest neighbourhood, the city, and one by name', async () => {
     jest.mocked(positionIfAllowed).mockResolvedValue(located);
@@ -265,17 +299,17 @@ describe('the ranked lists', () => {
       city: 'Lahore',
       cafes: [{ name: 'Anar' }, { name: 'Grove Coffee' }],
     });
-    answer('explore_cafes', [far()]);
+    answer('explore_map', [far()]);
     expect(await liveSource.rankedCafes({ kind: 'area', area: 'Model Town' })).toMatchObject({
       area: 'Model Town',
       cafes: [{ id: FAR }],
     });
-    expect(mockRpc).toHaveBeenCalledWith('explore_cafes', { p_area: 'Model Town' });
+    expect(mockRpc).toHaveBeenCalledWith('explore_map', { p_area: 'Model Town' });
   });
 
   it('lists the city with location off, and nothing for an area with no cafés', async () => {
     expect(await liveSource.rankedCafes({ kind: 'nearby' })).toMatchObject({ area: null });
-    answer('explore_cafes', []);
+    answer('explore_map', []);
     expect(await liveSource.rankedCafes({ kind: 'area', area: 'Nowhere' })).toBeNull();
   });
 });
@@ -285,27 +319,74 @@ describe('search', () => {
     answer('search_cafes', {
       query: 'gulb',
       city: null,
+      groups: [{ name: 'Gulberg', cafes: 2, areas: ['Gulberg III', 'Gulberg II'] }],
       neighbourhoods: [{ name: 'Gulberg III', cafes: 1 }],
-      in_area: { area: 'Gulberg III', cafes: [row({ punches: 0, reward_ready: true })] },
+      in_area: {
+        area: 'Gulberg',
+        areas: ['Gulberg III', 'Gulberg II'],
+        total: 2,
+        cafes: [row({ punches: 0, reward_ready: true })],
+      },
       named: [far()],
+      named_total: 51,
     });
     const found = (await liveSource.searchCafes('gulb'))!;
     expect(mockRpc).toHaveBeenCalledWith('search_cafes', { p_query: 'gulb' });
     expect(found).toMatchObject({
       query: 'gulb',
+      groups: [{ name: 'Gulberg', cafes: 2, areas: ['Gulberg III', 'Gulberg II'] }],
       neighbourhoods: [{ name: 'Gulberg III', cafes: 1 }],
-      inArea: { area: 'Gulberg III', cafes: [{ id: NEAR, rewardReady: true }] },
+      inArea: {
+        area: 'Gulberg',
+        areas: ['Gulberg III', 'Gulberg II'],
+        total: 2,
+        cafes: [{ id: NEAR, rewardReady: true }],
+      },
       named: [{ id: FAR }],
+      namedTotal: 51,
       clock: 18 * 60,
     });
   });
 
   it('finds nothing, and fails when the server does', async () => {
-    const none = { query: 'zz', city: null, neighbourhoods: [], in_area: null, named: [] };
+    const none = {
+      query: 'zz',
+      city: null,
+      groups: [],
+      neighbourhoods: [],
+      in_area: null,
+      named: [],
+      named_total: 0,
+    };
     answer('search_cafes', none);
     expect(foundNothing((await liveSource.searchCafes('zz'))!)).toBe(true);
     answers.search_cafes = { data: null, error: new Error('down') };
     await expect(liveSource.searchCafes('zz')).rejects.toThrow('down');
+  });
+});
+
+describe('a café that is missing', () => {
+  it('goes to the server, with the neighbourhood only when there is one', async () => {
+    answer('tell_missing_cafe', null);
+    expect(await liveSource.tellMissingCafe('Fernhouse', ' ')).toEqual({ ok: true });
+    expect(mockRpc).toHaveBeenLastCalledWith('tell_missing_cafe', { p_name: 'Fernhouse' });
+    expect(await liveSource.tellMissingCafe('Fernhouse', 'Gulberg')).toEqual({ ok: true });
+    expect(mockRpc).toHaveBeenLastCalledWith('tell_missing_cafe', {
+      p_name: 'Fernhouse',
+      p_area: 'Gulberg',
+    });
+  });
+
+  it.each([
+    [{ code: '22023', details: 'name' }, 'name'],
+    [{ code: '22023', details: 'area' }, 'area'],
+    [{ code: 'CF073', details: 'words' }, 'words'],
+    [{ code: 'CF122', details: 'day' }, 'day'],
+    [{ code: '42501', details: null }, 'signed_out'],
+    [{ code: '', details: 'TypeError: Network request failed' }, 'not_saved'],
+  ])('says why it was not sent: %o', async (error, reason) => {
+    answers.tell_missing_cafe = { data: null, error };
+    expect(await liveSource.tellMissingCafe('Fernhouse')).toEqual({ ok: false, reason });
   });
 });
 
@@ -331,7 +412,7 @@ describe('the café page', () => {
       description: 'Quiet upstairs.',
       address: '18-B Example Road',
       photos: [],
-      week: [{ days: 'Every day', hours: '8 am to 11 pm', today: true }],
+      week: [{ days: 'Every day', hours: '8\u00a0am to 11\u00a0pm', today: true }],
       rewardText: '6 punches = 1 free drink',
       scores: null,
       tags: [],
@@ -373,26 +454,26 @@ describe('opening hours', () => {
   };
 
   it.each([
-    [22, '01:00', true, 'Open until 2 am'],
-    [22, '03:00', false, 'Closed now · opens 8 am'],
-    [22, '11:45', true, 'Closing at 12 pm, in 15 min'],
-    [22, '13:00', false, 'Closed now · opens 2 pm'],
-    [22, '21:00', false, 'Closed now · opens 9 am tomorrow'],
+    [22, '01:00', true, 'Open until 2\u00a0am'],
+    [22, '03:00', false, 'Closed now · opens 8\u00a0am'],
+    [22, '11:45', true, 'Closes at 12\u00a0pm, in 15 min'],
+    [22, '13:00', false, 'Closed now · opens 2\u00a0pm'],
+    [22, '21:00', false, 'Closed now · opens 9\u00a0am tomorrow'],
     // Thursday closes at 1:30 am on Friday; the night before Thursday it was closed.
-    [24, '01:00', false, 'Closed now · opens 9 am'],
-    [24, '23:00', true, 'Open until 1:30 am'],
-    [25, '15:00', true, 'Open until midnight'],
+    [24, '01:00', false, 'Closed now · opens 9\u00a0am'],
+    [24, '23:00', true, 'Open until 1:30\u00a0am'],
+    [25, '15:00', true, 'Open 24 hours'],
   ])('on the %i at %s', (day, time, open, line) => {
     expect(says(day, time)).toEqual([open, line]);
   });
 
   it('writes the week, days alike together, with today marked', () => {
     expect(weekOf(hours, lahore(27, '10:00'))).toEqual([
-      { days: 'Monday', hours: '6 pm to 2 am', today: false },
-      { days: 'Tuesday', hours: '8 am to 12 pm, 2 pm to 8 pm', today: false },
+      { days: 'Monday', hours: '6\u00a0pm to 2\u00a0am', today: false },
+      { days: 'Tuesday', hours: '8\u00a0am to 12\u00a0pm, 2\u00a0pm to 8\u00a0pm', today: false },
       { days: 'Wednesday', hours: 'Closed', today: false },
-      { days: 'Thursday', hours: '9 am to 1:30 am', today: false },
-      { days: 'Friday', hours: '12 am to midnight', today: false },
+      { days: 'Thursday', hours: '9\u00a0am to 1:30\u00a0am', today: false },
+      { days: 'Friday', hours: 'Open 24 hours', today: false },
       { days: 'Saturday and Sunday', hours: 'Closed', today: true },
     ]);
   });

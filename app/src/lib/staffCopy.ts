@@ -1,25 +1,23 @@
 // What the staff screens (canvas 12 to 15, 21 to 24) work out and say. All pure, so it is tested.
 // The server decides everything; these previews only describe what it will do or did.
-import type { EventScanView } from '../data/types';
+import { dayMonth } from './dates';
+import { lahore, lahoreMidnight } from './lahore';
 import type {
   Added,
   CardReward,
   CardState,
-  CheckedIn,
-  EventRefusal,
   PassProblem,
   Recorded,
   RecordResult,
   RedeemResult,
+  ScanOk,
+  SharedBack,
   UndoRefusal,
 } from './staffVisits';
 
 /** A visit can be undone for this long (staff_undo_visit). */
 export const UNDO_WINDOW_MS = 10 * 60_000;
 export const UNDO_WINDOW_MINUTES = UNDO_WINDOW_MS / 60_000;
-
-const XP_PER_DRINK = 10;
-const FIRST_VISIT_XP = 40;
 
 /** The last visit this phone recorded: enough to describe it and to undo it. */
 export type LastVisit = {
@@ -33,29 +31,21 @@ export type LastVisit = {
   punchesAfter: number;
   punchesAdded: number;
   rewardsCreated: number;
-  xpAdded: number;
   /** When this phone heard it was recorded (the phone's clock). */
   recordedAt: number;
-  /** The barista who recorded it. */
-  by: string;
-  /** The event it checked them in to, and the event XP that gave. */
-  event?: VisitEvent;
+  /** The barista who recorded it, or null when another counter phone did. */
+  by: string | null;
 };
 
-export type VisitEvent = Pick<CheckedIn, 'xp' | 'noXp' | 'already'> & { communityName: string };
-
+/** `by` is null for a first result that this phone did not ask for. */
 export function lastVisitFrom(
   record: Recorded,
-  by: string,
+  by: string | null,
   previous: LastVisit | null,
   now = Date.now(),
-  /** The community the barista checked them in to, where the answer does not name it. */
-  communityName?: string,
 ): LastVisit {
   // A repeat of the visit already held keeps its time and barista.
   if (previous && previous.visitId === record.visitId) return previous;
-  const { checkedIn } = record;
-  const community = checkedIn?.communityName ?? communityName;
   return {
     visitId: record.visitId,
     customerName: record.customerName,
@@ -65,19 +55,8 @@ export function lastVisitFrom(
     punchesAfter: record.card.punches,
     punchesAdded: record.punchesAdded,
     rewardsCreated: record.rewardsCreated,
-    xpAdded: record.xpAdded,
     recordedAt: now,
     by,
-    ...(checkedIn && community
-      ? {
-          event: {
-            communityName: community,
-            xp: checkedIn.xp,
-            noXp: checkedIn.noXp,
-            already: checkedIn.already,
-          },
-        }
-      : null),
   };
 }
 
@@ -85,13 +64,6 @@ export function lastVisitFrom(
 export function undoMinutesLeft(recordedAt: number, now = Date.now()): number {
   const left = UNDO_WINDOW_MS - (now - recordedAt);
   return left <= 0 ? 0 : Math.min(UNDO_WINDOW_MINUTES, Math.ceil(left / 60_000));
-}
-
-/** What a visit of `drinks` will earn, from staff_scan's xp_drinks_left and first_visit. */
-export function xpPreview(drinks: number, xpDrinksLeft: number, firstVisit: boolean) {
-  const drinksXp = Math.max(0, Math.min(drinks, xpDrinksLeft)) * XP_PER_DRINK;
-  const firstVisitXp = firstVisit ? FIRST_VISIT_XP : 0;
-  return { total: drinksXp + firstVisitXp, firstVisitXp, capped: drinks > xpDrinksLeft };
 }
 
 /**
@@ -105,16 +77,15 @@ export function cardPreview(punches: number, slots: number, added: number, newSl
   return { rewards: 1 + Math.floor(rest / newSlots), after: rest % newSlots };
 }
 
-/**
- * Whether the card shows full: its last punch made a reward that still waits, and nothing is on
- * the new card yet (canvas 13 with a reward, as on 8a).
- */
+/** Whether its last punch made a reward that still waits, and nothing is on the new card yet. */
 export const showsFull = (card: CardState): boolean =>
   card.punches === 0 && card.rewards.length > 0;
 
-/** The cups on the card, punched and about to be punched by `drinks` more. */
+/**
+ * The cups on the card, punched and about to be punched by `drinks` more. A card that filled is a
+ * reward and a new card at 0 (16.4).
+ */
 export function cardCups(card: CardState, drinks = 0): { have: number; pending: number } {
-  if (showsFull(card)) return { have: card.slots, pending: 0 };
   return { have: card.punches, pending: Math.min(drinks, card.slots - card.punches) };
 }
 
@@ -129,6 +100,27 @@ export function punchesBefore(
   const filled = rewards > 0 ? slotsBefore + (rewards - 1) * slots : 0;
   return visit.punchesAfter + filled - visit.punchesAdded;
 }
+
+/** The name of what a reward gives, "free drink" from "1 free drink", where it is one of something. */
+export const oneOf = (item: string | null): string | null =>
+  item?.match(/^1 +(\S.*)$/)?.[1] ?? null;
+
+/** "2 free drinks", in the café's words where they have a plural, and "2 rewards" where not. */
+function rewardsNamed(count: number, item: string | null): string {
+  const name = oneOf(item);
+  if (count === 1) return name ? `1 ${name}` : '1 reward';
+  return name && /^free (drink|coffee|tea)$/i.test(name) ? `${count} ${name}s` : `${count} rewards`;
+}
+
+/** "a free drink", or "a reward". `short` leaves "free" out: "a drink" (16.3). */
+function aReward(item: string | null, short = false): string {
+  const words = oneOf(item) ?? 'reward';
+  const name = short ? words.replace(/^free /i, '') : words;
+  return `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
+}
+
+/** The main button while a reward waits: "Redeem free drink". */
+export const redeemLabel = (item: string): string => `Redeem ${oneOf(item) ?? 'reward'}`;
 
 export const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
 export const punchCount = (n: number) => `${n} ${punchWord(n)}`;
@@ -151,21 +143,18 @@ export function initials(name: string): string {
     .toUpperCase();
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 /** "3 Sep", with the year when it is not this year. */
 export function formatDay(iso: string, now = new Date()): string {
   const date = new Date(iso);
-  const day = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
-  return date.getFullYear() === now.getFullYear() ? day : `${day} ${date.getFullYear()}`;
+  const day = dayMonth(date);
+  const { year } = lahore(date);
+  return year === lahore(now).year ? day : `${day} ${year}`;
 }
 
 /** "8:14 pm". */
 export function formatTime(at: number): string {
-  const date = new Date(at);
-  const hours = date.getHours();
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'am' : 'pm'}`;
+  const { hour, minute } = lahore(at);
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'am' : 'pm'}`;
 }
 
 /** Under the customer's name: masked number and when their card started. */
@@ -176,34 +165,28 @@ export function customerLine(phoneMasked: string | null, memberSince: string | n
 }
 
 export function cardLine(card: CardState): string {
-  const { brandName, punches, slots } = card;
-  if (showsFull(card)) return `${brandName} card full · ${slots} of ${slots}`;
-  return `${brandName} card ${punches} of ${slots} · ${slots - punches} more for a reward`;
+  const { brandName, punches, slots, gives } = card;
+  const line = `${brandName} card ${punches} of ${slots}`;
+  // With a reward waiting, that is what matters, and the card is a new one.
+  if (card.rewards.length > 0) return line;
+  return `${line} · ${slots - punches} more for ${aReward(gives, true)}`;
 }
 
-/** What Add will do. After a full card whose reward still waits, the punches start a new one. */
+/** What Add will do, also when the order goes past the end of the card. */
 export function previewLine(card: CardState, drinks: number): string {
-  const { punches, slots, newSlots = slots } = card;
+  const { punches, slots, newSlots = slots, gives } = card;
   const { rewards, after } = cardPreview(punches, slots, drinks, newSlots);
-  if (showsFull(card) && rewards === 0) return 'Punches go on a new card after the reward.';
   const adds = `Adds ${punchCount(drinks)}.`;
   if (rewards === 0) return `${adds} Card goes to ${after} of ${slots}.`;
   if (rewards === 1 && after === 0) {
-    return `${adds} Card goes to ${slots} of ${slots}, a reward will be ready.`;
+    return `${adds} Card goes to ${slots} of ${slots}, ${aReward(gives)} will be ready.`;
   }
-  const ready = rewards === 1 ? 'A reward' : `${rewards} rewards`;
-  return `${adds} ${ready} will be ready and the card goes to ${after} of ${newSlots}.`;
+  const rest =
+    after > 0 ? `, and ${punchCount(after)} ${after === 1 ? 'goes' : 'go'} on a new card` : '';
+  return `${adds} ${rewardsNamed(rewards, gives)} will be ready${rest}.`;
 }
 
-export function xpLine(customerName: string, xp: ReturnType<typeof xpPreview>): string {
-  const who = shortName(customerName);
-  if (xp.total === 0) return `No more XP for ${who} here today.`;
-  const bonus = xp.firstVisitXp ? `, including ${xp.firstVisitXp} for a first visit` : '';
-  const cap = xp.capped ? ', 3 drinks a day count' : '';
-  return `+${xp.total} XP for ${who}${bonus}${cap}.`;
-}
-
-/** The pink bar over the stepper: "Reward ready: 1 standard drink". */
+/** The pink bar over the stepper: "Reward ready: 1 free drink". */
 export function rewardLine(rewards: readonly CardReward[]): string {
   const item = rewards[0]?.item ?? '';
   return rewards.length > 1
@@ -211,64 +194,72 @@ export function rewardLine(rewards: readonly CardReward[]): string {
     : `Reward ready: ${item}`;
 }
 
-/** Why a reward was not used, in place of its bar and button (canvas 23). */
+/** Why a reward was not used, in place of its button (16.6), and what to tell the customer. */
+export type RewardProblem = { title: string; message: string };
+
 export function redeemProblem(
   result: Extract<
     RedeemResult,
     { status: 'already_redeemed' | 'expired' | 'not_found' | 'not_this_customer' | 'other_brand' }
   >,
   now?: Date,
-): string {
+): RewardProblem {
   switch (result.status) {
     case 'already_redeemed': {
       const where = result.cafeName ? ` at ${result.cafeName}` : '';
-      return `Reward used on ${formatDay(result.redeemedAt, now)}${where}`;
+      return {
+        title: `Reward used ${usedOn(result.redeemedAt, now)}${where}`,
+        message: 'Nothing was added. A reward works once.',
+      };
     }
     case 'expired':
-      return `This reward expired on ${formatDay(result.expiresAt, now)}`;
-    default:
-      return 'This reward cannot be used here';
+      return {
+        title: `This reward expired on ${formatDay(result.expiresAt, now)}`,
+        message: 'Nothing was added. A reward lasts 90 days.',
+      };
+    case 'not_found':
+      return {
+        title: 'This reward is gone',
+        message:
+          'Nothing was added. Its punches were undone at the counter, or shared with a friend.',
+      };
+    case 'not_this_customer':
+      return {
+        title: 'This reward is somebody else\u2019s',
+        message: 'Nothing was added. Scan the code of the person it belongs to.',
+      };
+    case 'other_brand':
+      return {
+        title: 'This reward is from another café',
+        message: 'Nothing was added. They can use it where they got it.',
+      };
   }
 }
 
-export const NO_EVENT_XP: Record<NonNullable<EventScanView['noXp']>, string> = {
-  organiser: 'no event XP for an organiser',
-  staff: 'no event XP for staff here',
-  daily_limit: '2 events a day count for XP',
-};
-
-/** What being there gave: "+30 XP", or why it gave none. */
-export const eventXpLine = ({ xp, noXp }: VisitEvent): string =>
-  xp > 0 ? `+${xp} XP` : noXp ? NO_EVENT_XP[noXp] : 'no event XP';
-
-/** The "Event" row on the punches added screen. */
-export const eventLine = (event: VisitEvent): string =>
-  event.already
-    ? `Already checked in to ${event.communityName}`
-    : `Checked in to ${event.communityName}, ${eventXpLine(event)}`;
-
-/** The community whose check-in goes when the visit is undone. */
-const undoesCheckIn = (visit: Pick<LastVisit, 'event'>): string | null =>
-  visit.event && !visit.event.already ? visit.event.communityName : null;
-
-/** A check-in without a drink: there are no punches to speak of. */
-export const checkInOnly = (visit: LastVisit): boolean =>
-  visit.punchesAdded === 0 && undoesCheckIn(visit) !== null;
+/** "on 3 Sep", and "today at 5:14 pm" when it was just now. */
+function usedOn(iso: string, now = new Date()): string {
+  const at = new Date(iso);
+  return lahoreMidnight(at) === lahoreMidnight(now)
+    ? `today at ${formatTime(at.getTime())}`
+    : `on ${formatDay(iso, now)}`;
+}
 
 /** The "Added" row on the punches added screen. */
 export function addedLine(visit: LastVisit): string {
-  if (checkInOnly(visit)) return `No punches, card at ${visit.punchesAfter} of ${visit.slots}`;
   const added = punchCount(visit.punchesAdded);
   const { rewardsCreated: rewards, punchesAfter: after, slots } = visit;
   if (rewards === 0) return `${added}, card now ${after} of ${slots}`;
   const ready = `${rewards} ${rewards === 1 ? 'reward' : 'rewards'} ready`;
-  return after === 0
-    ? `${added}, ${ready}`
-    : `${added}, ${ready}, new card at ${after} of ${slots}`;
+  if (after > 0) return `${added}, ${ready}, new card at ${after} of ${slots}`;
+  const { slotsBefore: full = slots } = visit;
+  return rewards === 1 ? `${added}, card now ${full} of ${full}, ${ready}` : `${added}, ${ready}`;
 }
 
+/** The "When" row: "5:14 pm by Bilal". */
+export const whenLine = ({ recordedAt, by }: LastVisit): string =>
+  `${formatTime(recordedAt)}${by ? ` by ${by.split(' ')[0]}` : ''}`;
+
 export function undoTitle(visit: LastVisit): string {
-  if (checkInOnly(visit)) return `Undo the check-in for ${shortName(visit.customerName)}?`;
   return `Undo ${punchCount(visit.punchesAdded)} for ${shortName(visit.customerName)}?`;
 }
 
@@ -277,38 +268,45 @@ export function undoBody(visit: LastVisit): string {
   const owner = isUnnamed(visit.customerName)
     ? "This customer's"
     : `${shortName(visit.customerName)}'s`;
-  const community = undoesCheckIn(visit);
-  const parts = checkInOnly(visit)
-    ? [`${owner} check-in to ${community} is removed`]
-    : [
-        `${owner} ${visit.brandName} card goes back to ${punchesBefore(visit)} of ${visit.slotsBefore ?? visit.slots}`,
-      ];
-  if (community && !checkInOnly(visit)) parts.push(`the check-in to ${community} is removed`);
+  const parts = [
+    `${owner} ${visit.brandName} card goes back to ${punchesBefore(visit)} of ${visit.slotsBefore ?? visit.slots}`,
+  ];
   if (visit.rewardsCreated === 1) parts.push('the reward is removed');
   if (visit.rewardsCreated > 1) parts.push(`the ${visit.rewardsCreated} rewards are removed`);
-  if (visit.xpAdded > 0) parts.push(`the ${visit.xpAdded} XP from this visit is taken off`);
   const last = parts.pop();
-  const list = parts.length ? `${parts.join(', ')} and ${last}` : last;
-  return `${list}. You cannot redo this.`;
+  const list = parts.length ? `${parts.join(', ')}, and ${last}` : last;
+  // The counter is not told whether they shared any: it can happen on their phone at any moment.
+  return `${list}. Punches they shared from this order go too. You cannot redo this.`;
 }
 
+/**
+ * After an undo. Punches the payer had shared came back from their friends too, but for those in a
+ * reward a friend has used.
+ */
 export function undoneNotice(
   customerName: string,
   punches: number,
   slots: number,
-  /** The visit undone, when it may have had a check-in. */
-  visit?: LastVisit,
+  shared: SharedBack = { back: 0, kept: 0 },
 ): string {
   const owner = isUnnamed(customerName) ? 'The' : `${shortName(customerName)}'s`;
-  const community = visit ? undoesCheckIn(visit) : null;
-  if (visit && checkInOnly(visit)) return `Undone. ${owner} check-in to ${community} is removed.`;
-  const checkIn = community ? ` and the check-in to ${community} is removed` : '';
-  return `Undone. ${owner} card is back to ${punches} of ${slots}${checkIn}.`;
+  const lines = [`Undone. ${owner} card is back to ${punches} of ${slots}.`];
+  if (shared.back > 0) {
+    lines.push(
+      `The ${punchCount(shared.back)} they shared from this order ${shared.back === 1 ? 'is' : 'are'} off the friend's card too.`,
+    );
+  }
+  if (shared.kept > 0) {
+    lines.push(
+      `${punchCount(shared.kept)} they shared ${shared.kept === 1 ? 'stays' : 'stay'}: the friend has used the reward.`,
+    );
+  }
+  return lines.join(' ');
 }
 
 // Statuses ------------------------------------------------------------------------------
 
-/** Each scan problem has its own icon (canvas 21). */
+/** Each scan problem has its own icon (16.7). `unsure`: a try with no answer, and no way to ask again. */
 export type ProblemKind =
   | 'notCommotion'
   | 'stale'
@@ -316,129 +314,298 @@ export type ProblemKind =
   | 'used'
   | 'undone'
   | 'staff'
-  | 'event'
   | 'offline'
+  | 'unsure'
   | 'other';
 
 export type Problem = { kind: ProblemKind; title: string; message: string };
 
-type Refused = PassProblem | EventRefusal | Extract<RecordResult, { status: 'staff_here' }>;
+type Refused = PassProblem | Extract<RecordResult, { status: 'staff_here' }>;
 
-/** After a check-in was refused: the next scan is told how things stand now. */
-const ADD_WITHOUT_EVENT = 'Nothing was added. Scan again to add their drinks.';
+/** What the barista was doing with the code when it was refused. */
+export type Doing = 'scan' | 'add' | 'redeem';
 
-/** A scan or record that added nothing. */
-export function scanProblem(result: Refused, now = Date.now()): Problem {
+const NOTHING = 'Nothing was added.';
+
+/** A scan, an Add or a Redeem that changed nothing, and what to say to the customer. */
+export function scanProblem(result: Refused, doing: Doing = 'scan', typed = false): Problem {
+  const nothing = doing === 'redeem' ? 'The reward was not used.' : NOTHING;
   switch (result.status) {
-    case 'event_full':
-      return {
-        kind: 'event',
-        title: 'Event is full',
-        message: `There is no room for a walk-in. ${ADD_WITHOUT_EVENT}`,
-      };
-    case 'event_not_here':
-      return {
-        kind: 'event',
-        title: 'Event is not at this café',
-        message: `It may have moved. ${ADD_WITHOUT_EVENT}`,
-      };
-    case 'event_not_confirmed':
-      return {
-        kind: 'event',
-        title: 'Event is not on',
-        message: `It was cancelled or changed. ${ADD_WITHOUT_EVENT}`,
-      };
-    case 'event_outside_window': {
-      const { opensAt, endsAt } = result;
-      if (opensAt && now < Date.parse(opensAt)) {
-        return {
-          kind: 'event',
-          title: 'Check-in is not open yet',
-          message: `It opens at ${formatTime(Date.parse(opensAt))}. ${ADD_WITHOUT_EVENT}`,
-        };
-      }
-      const ended = endsAt ? `It ended at ${formatTime(Date.parse(endsAt))}. ` : '';
-      return { kind: 'event', title: 'Event has ended', message: `${ended}${ADD_WITHOUT_EVENT}` };
-    }
-    case 'already_attended':
-      return {
-        kind: 'event',
-        title: 'Already checked in',
-        message: 'They were checked in to this event before. Nothing was added twice.',
-      };
     case 'invalid_pass':
       return {
         format: {
           kind: 'notCommotion' as const,
           title: 'Not a Commotion code',
-          message: 'Ask them to open Check in in the Commotion app and show that code.',
+          message: `${nothing} Ask them to tap Show my card in the Commotion app.`,
         },
         device: {
           kind: 'signedOut' as const,
           title: 'Signed out of Commotion',
-          message: 'Ask them to sign in again on their phone, then show the new code.',
+          message: `${nothing} Ask them to sign in again on their phone, then show the new code.`,
         },
         code: {
           kind: 'stale' as const,
           title: 'That code is out of date',
-          message: 'Ask them to show the code on their screen now. A screenshot does not work.',
+          message:
+            doing === 'scan'
+              ? `${nothing} Ask them to show the code on their screen now. A screenshot does not work.`
+              : // It was good when it was scanned, and changed while the barista was busy.
+                typed
+                ? `${nothing} It changed after you typed it. Ask them to read out the new one.`
+                : `${nothing} It changed after you scanned it. Ask them to show the new code.`,
         },
       }[result.reason];
     case 'code_used':
       return {
         kind: 'used',
         title: 'Code already used',
-        message: 'It was used at another café. Ask them for the next code.',
+        message: `${nothing} It was used at another café. Ask them for the next code.`,
       };
     case 'undone':
       return {
         kind: 'undone',
         title: 'That punch was undone',
-        message: 'Ask them for the next code.',
+        message: `${nothing} Ask them for the next code.`,
       };
     case 'staff_here':
       return {
         kind: 'staff',
         title: 'They work here',
-        message: 'Staff cannot earn punches or XP where they work. Nothing was added.',
+        message: `${nothing} Staff cannot earn punches where they work.`,
       };
   }
 }
 
+// The digits of a reward ---------------------------------------------------------------
+
+/** What the screen for the digits says under them. `waits`: seconds until this phone may try again. */
+export type DigitsSaid = { tone: 'caution' | 'danger'; text: string; waits?: number };
+
+export const digitsCopy = {
+  title: "Type a reward's code",
+  lead: 'The 4 digits under the code on their phone.',
+  typed: 'Digits typed',
+  wrong: {
+    tone: 'caution',
+    text: 'Nothing was used. No reward here has that code now. Ask them to read out the 4 digits on their screen.',
+  },
+  network: {
+    tone: 'danger',
+    text: 'No connection. Nothing was used. Check the connection, then type the code again.',
+  },
+  other: {
+    tone: 'danger',
+    text: 'Nothing was used. The fault is ours, not theirs. Type the code again.',
+  },
+} satisfies Record<string, string | DigitsSaid>;
+
+/** After too many wrong ones on this phone. A scan works all the while. */
+export function digitsWait(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  return `Too many wrong codes. Nothing was used. Scan their code, or type again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
+}
+
+/** A scan that got no answer, or an error. A scan by itself never adds anything. */
 export function connectionProblem(kind: string): Problem {
   return kind === 'network'
     ? {
         kind: 'offline',
         title: 'No connection',
-        message: 'Nothing was added. Check the connection, then try again.',
+        message: `${NOTHING} Check the connection, then try again.`,
       }
-    : { kind: 'other', title: 'Something went wrong', message: 'Nothing was added. Try again.' };
+    : {
+        kind: 'other',
+        title: 'The code could not be checked',
+        message: `${NOTHING} The fault is ours, not theirs. Try again.`,
+      };
 }
+
+/** The scan said this code is recorded already, and then the first result could not be shown. */
+export const recordedProblem = (kind: string): Problem => ({
+  kind: kind === 'network' ? 'offline' : 'used',
+  title: kind === 'network' ? 'No connection' : 'Code already recorded',
+  message:
+    kind === 'network'
+      ? 'This code was already recorded, and nothing was added twice. Try again to see what was added.'
+      : 'Nothing was added twice. For another order, ask them for the next code.',
+});
+
+// Tries with no answer ------------------------------------------------------------------
+
+/**
+ * An Add or a Redeem that got no answer. The server may have done it: the phone never says that
+ * nothing was added, and the next scan of that person says what became of it.
+ */
+export type Unanswered = {
+  payload: string;
+  /** When the counter stopped waiting, on its own clock. */
+  at: number;
+  customerName: string;
+  memberSince: string | null;
+  card: CardState;
+  /** Their newest visit here before it (`ScanOk`). */
+  lastVisit?: ScanOk['lastVisit'];
+  /** A scan has said what became of it: it is not asked about again. */
+  told?: boolean;
+} & ({ what: 'add'; drinks: number } | { what: 'redeem'; reward: CardReward });
+
+/** After this long a card may have changed for any reason. */
+export const UNANSWERED_MS = 30 * 60_000;
+
+/** Until then the server may still be at work on a request that this phone has stopped. */
+export const NOT_YET_MS = 60_000;
+
+/** Whose code it was, as far as a counter knows: a code names the phone that shows it. */
+type Holder = Pick<Unanswered, 'payload' | 'customerName' | 'memberSince'>;
+const phoneOf = (payload: string) => payload.split(':')[1];
+
+/** The same phone, or somebody who signed in again since: the same name and first visit here. */
+export const samePerson = (a: Holder, b: Holder): boolean =>
+  a.customerName === b.customerName &&
+  (phoneOf(a.payload) === phoneOf(b.payload) ||
+    (a.memberSince !== null && a.memberSince === b.memberSince));
+
+/** The tries nobody knows the end of yet. */
+export const stillOpen = (tries: readonly Unanswered[], now: number): Unanswered[] =>
+  tries.filter((one) => !one.told && now - one.at <= UNANSWERED_MS);
+
+/** No answer, and the code can no longer be sent again: only their card can say. */
+export function unsureProblem(tried: Unanswered, reason: 'format' | 'device' | 'code'): Problem {
+  const scan =
+    reason === 'device'
+      ? 'They have signed out since. Ask them to sign in again, then scan their new code'
+      : 'The code has changed since. Scan their new code';
+  return tried.what === 'add'
+    ? {
+        kind: 'unsure',
+        title: 'It may have been added',
+        message: `The first try got no answer. ${scan}: you see if the ${punchCount(tried.drinks)} ${tried.drinks === 1 ? 'is' : 'are'} on their card.`,
+      }
+    : {
+        kind: 'unsure',
+        title: 'It may have been used',
+        message: `The first try got no answer. ${scan}: you see if the reward was used.`,
+      };
+}
+
+/** On the scanner, when the barista leaves a try that got no answer. */
+export function unansweredNotice(tries: readonly Unanswered[]): string {
+  const [tried] = tries;
+  const names = [...new Set(tries.map((one) => shortName(one.customerName)))];
+  if (!tried) return '';
+  if (names.length > 1) {
+    return `No answer yet for ${names.slice(0, -1).join(', ')} and ${names.at(-1)}. Scan their codes again to see what went through.`;
+  }
+  const who = shortName(tried.customerName);
+  return tried.what === 'add'
+    ? `No answer yet for ${who}. Scan their code again to see if the ${punchCount(tried.drinks)} ${tried.drinks === 1 ? 'is' : 'are'} on the card.`
+    : `No answer yet for ${who}. Scan their code again to see if the reward was used.`;
+}
+
+/** Digits that open nothing. After a Redeem with no answer they may be the ones it used up. */
+export function digitsWrong(tries: readonly Unanswered[]): DigitsSaid {
+  const redeem = tries.find((one) => one.what === 'redeem');
+  if (!redeem) return digitsCopy.wrong;
+  return {
+    tone: 'caution',
+    text: `No reward here has that code now. ${shortName(redeem.customerName)}'s may have been used by the last try. Their phone shows it.`,
+  };
+}
+
+/** What became of a try with no answer. `yet`: that could still change. */
+export type Settled = { tone: 'pink' | 'caution'; text: string; yet?: boolean };
+
+/**
+ * Told from the next scan of the same person, by their visits and not by the number on the card: a punch that
+ * was added and given to a friend leaves the number as it was. `redeemed` is left out where the
+ * server said only what is on the card.
+ */
+export function settle(
+  tried: Unanswered,
+  scan: Holder & Pick<ScanOk, 'card' | 'lastVisit' | 'redeemed'>,
+  now: number,
+): Settled | null {
+  if (!samePerson(tried, scan) || now - tried.at > UNANSWERED_MS) return null;
+  const { card, lastVisit, redeemed } = scan;
+  const yet = now - tried.at < NOT_YET_MS;
+  if (tried.what === 'redeem') {
+    const { id, item } = tried.reward;
+    if (card.rewards.some((reward) => reward.id === id)) {
+      return yet
+        ? { tone: 'caution', text: 'The reward is not used yet.', yet }
+        : { tone: 'caution', text: 'The last try did not go through. The reward was not used.' };
+    }
+    return redeemed && !redeemed.includes(id)
+      ? {
+          tone: 'caution',
+          text: 'The last try did not go through. The reward is no longer on their card.',
+        }
+      : { tone: 'pink', text: `The last try went through: ${item} was redeemed.` };
+  }
+  const added = punchCount(tried.drinks);
+  const [is, was] = tried.drinks === 1 ? ['is', 'was'] : ['are', 'were'];
+  const seen = tried.lastVisit ? Date.parse(tried.lastVisit.at) : 0;
+  if (lastVisit === null || (lastVisit && Date.parse(lastVisit.at) <= seen)) {
+    return yet
+      ? { tone: 'caution', text: `The ${added} ${is} not on the card yet.`, yet }
+      : {
+          tone: 'caution',
+          text: `The last try did not go through. The ${added} ${is} not on the card.`,
+        };
+  }
+  if (lastVisit?.drinks !== tried.drinks) {
+    return {
+      tone: 'caution',
+      text: 'The card has changed since the last try. Check it before you add more.',
+    };
+  }
+  const { card: before } = tried;
+  const moved = card.punches !== before.punches || card.rewards.length !== before.rewards.length;
+  return {
+    tone: 'pink',
+    // They may have given it to a friend since: then it is not on this card.
+    text: `The last try went through: the ${added} ${moved ? `${is} on the card` : `${was} added`} already.`,
+  };
+}
+
+/** The first try had gone through with another number of drinks than the second. */
+export const firstTryCounted = (added: number, asked: number): string =>
+  `The first try had gone through with ${punchCount(added)}, so the ${asked} ${asked === 1 ? 'was' : 'were'} not added. To change it, undo and scan their next code.`;
+
+/** Under the stepper when Add got no answer, or an error. The retry is safe. */
+export const addFailed = (kind: string) =>
+  kind === 'other'
+    ? 'Nothing was added. The fault is ours. Tap Add again.'
+    : 'No answer from Commotion. Tap Add again: it is never added twice.';
+
+export const redeemFailed = (kind: string) =>
+  kind === 'other'
+    ? 'The reward was not used. The fault is ours. Tap Redeem again.'
+    : 'No answer from Commotion. Tap Redeem again: a reward is never used twice.';
+
+export const undoFailed = (kind: string) =>
+  kind === 'other'
+    ? 'Nothing was undone. The fault is ours. Tap Undo again.'
+    : 'No answer from Commotion. Tap Undo again: it never comes off twice.';
 
 const whatFailed = (kind: string) =>
   kind === 'network' ? 'Could not reach Commotion.' : 'Something went wrong.';
-
-/** When recording did not reach the server. The retry is safe. */
-export const addFailed = (kind: string) =>
-  `${whatFailed(kind)} Tap Add again. The same code is never counted twice.`;
-
-export const redeemFailed = (kind: string) =>
-  `${whatFailed(kind)} Tap Redeem again. A reward is never used twice.`;
 
 export const inviteFailed = (kind: string) =>
   `${whatFailed(kind)} Tap Send invite again. Nobody is added twice.`;
 
 export function tooManyDrinks(maxDrinks: number): string {
-  return `This café allows up to ${maxDrinks} drinks per scan. Check the number and add again.`;
+  return `Nothing was added. This café allows up to ${maxDrinks} drinks for one scan. Check the number and add again.`;
 }
 
 export const undoRefusalCopy: Record<UndoRefusal, string> = {
-  too_late: 'More than 10 minutes have passed, so this punch cannot be undone.',
+  too_late:
+    'More than 10 minutes have passed, so this punch cannot be undone. For anything older, message the Commotion team.',
   not_latest: 'They have had a newer visit since, so this one cannot be undone.',
   reward_used: 'A reward from this visit has been used, so it cannot be undone.',
-  already_undone: 'This visit was already undone.',
-  not_found: 'This visit was not found.',
-  other_cafe: 'This visit was recorded at another café.',
+  already_undone: 'This punch was already undone, so nothing more came off.',
+  not_found: 'Commotion no longer has this punch, so there is nothing to undo.',
+  other_cafe: 'This punch was added at another café. Only that café can undo it.',
 };
 
 export const repeatNotice = 'This code was already recorded. Nothing was added twice.';
@@ -479,7 +646,7 @@ export function notAddedCopy(status: NotAdded, cafeName: string) {
     case 'has_app':
       return {
         title: 'Already on Commotion',
-        message: 'This number already uses Commotion. Scan their check-in code instead.',
+        message: 'This number already uses Commotion. Scan their card instead.',
       };
     case 'staff_here':
       return {
@@ -490,7 +657,7 @@ export function notAddedCopy(status: NotAdded, cafeName: string) {
       return {
         title: 'No more numbers today',
         message:
-          '50 customers were added by number here today, the most for one day. Ask them to download Commotion and show their check-in code.',
+          '50 customers were added by number here today, the most for one day. Ask them to download Commotion and show their card.',
       };
   }
 }

@@ -1,12 +1,33 @@
 // Boards of pages 6 (Sign in) and 7 (Home, profile and notifications), and 18.3.
 import { PUSHES_WORK } from '../../../lib/firstVersion';
+import { lahoreMidnight } from '../../../lib/lahore';
 import { PHONE_CODES } from '../../../lib/phoneCodes';
 import { AYESHA, HINA, HIRA, MARGIN_NOTES } from '../../invented';
-import { playAsCustomer, setLocation, simSaveProfile, simSendCode, simSignOut } from '../actions';
+import {
+  playAsCustomer,
+  setLocation,
+  setTimeOfDay,
+  simSaveProfile,
+  simSendCode,
+  simSignInWith,
+  simSignOut,
+} from '../actions';
+import { counterScanPass, worldNow } from '../counter';
 import { SIM_LINKS } from '../roleLinks';
+import { sendPush } from '../rules/inbox';
 import { changePerson } from '../rules/person';
 import { currentWorld, updateWorld } from '../store';
-import { board, fresh, none, type BoardRoute, type BoardSection } from './kit';
+import { checkedIn, friendsAt } from './atCafes';
+import {
+  board,
+  fresh,
+  GROVE,
+  minutes,
+  none,
+  SPOT,
+  type BoardRoute,
+  type BoardSection,
+} from './kit';
 
 /** Hira's counter invite, as the WhatsApp link opens it. */
 function hiraInvite(): string {
@@ -16,7 +37,48 @@ function hiraInvite(): string {
   return invite?.id ?? '';
 }
 
-const home = (): BoardRoute => ({ pathname: '/', tab: true });
+/** From its first moment: at its top, and with the clock the board has set. */
+const home = (): BoardRoute => ({ pathname: '/home', params: { afresh: fresh() }, tab: true });
+
+/** Ayesha is at a café without friends there and has checked in; `share`: whether her friends see it. */
+async function hereAt(cafeId: string, share = true) {
+  await setLocation({ kind: 'cafe', cafeId });
+  await setTimeOfDay(minutes(14, 30));
+  await friendsAt('', 0);
+  await checkedIn(cafeId, share);
+}
+
+/** 7.36: seven in the evening, away from a café, with nobody out. The October read starts at nine. */
+async function readTonight(hosting: boolean) {
+  await setLocation(SPOT);
+  await setTimeOfDay(minutes(19));
+  await friendsAt('', 0);
+  if (!hosting) return;
+  updateWorld(({ communities }) => ({
+    communities: {
+      ...communities,
+      roles: [
+        ...communities.roles,
+        { communityId: MARGIN_NOTES, userId: AYESHA.id, role: 'cohost' as const },
+      ],
+      rsvps: communities.rsvps.filter((r) => r.userId !== AYESHA.id),
+    },
+  }));
+}
+
+/** An afternoon away from a café with nobody out and no event: what is left is a reward, or the nearest café. */
+async function nothingOn({ reward }: { reward: boolean }) {
+  await setLocation(SPOT);
+  await setTimeOfDay(minutes(14, 30));
+  await friendsAt('', 0);
+  updateWorld(({ communities, loyalty }) => ({
+    communities: {
+      ...communities,
+      rsvps: communities.rsvps.filter((r) => r.userId !== AYESHA.id),
+    },
+    loyalty: reward ? loyalty : { ...loyalty, rewards: [] },
+  }));
+}
 
 /** Signed out, so the invite's sign-in runs as it would on Hira's own phone. */
 const signedOut = () => simSignOut();
@@ -49,7 +111,66 @@ async function phoneOff() {
 
 /** Nothing was sent to Ayesha in the last 30 days. */
 async function nothingSent() {
-  updateWorld((world) => ({ inbox: { ...world.inbox, pushes: [] } }));
+  updateWorld((world) => ({
+    inbox: { ...world.inbox, pushes: [] },
+    // A chat with something new has a row of its own.
+    chats: {
+      ...world.chats,
+      chats: world.chats.chats.map((chat) => ({
+        ...chat,
+        members: chat.members.map((member) => ({ ...member, read: chat.seq })),
+      })),
+    },
+  }));
+}
+
+/** 7.8 as the board draws it: people, cafés and a community, today, yesterday and earlier. */
+async function oneOfEach() {
+  await nothingSent();
+  updateWorld((world) => {
+    if (!world.auth.session) return null;
+    const { userId } = world.auth.session;
+    const midnight = lahoreMidnight(worldNow(world));
+    const sent = [
+      [
+        -120,
+        'review',
+        'Grove Coffee replied to your review',
+        'Thank you.',
+        '/explore/reviews/grove-coffee',
+      ],
+      [-7, 'reward', 'Your reward is ready at Lantern', '1 free drink', '/wallet/lantern/reward'],
+      [
+        -6,
+        'community',
+        'Margin Notes has a new event',
+        'October read, 9 pm',
+        '/communities/margin-notes',
+      ],
+      [0.1, 'punch', '2 punches at Grove Coffee', '2 more for your reward', '/wallet/grove-coffee'],
+      [
+        0.2,
+        'card_here',
+        'Juniper now has a punch card',
+        'You asked for one.',
+        '/explore/cafe/juniper',
+      ],
+      [
+        0.3,
+        'hangout',
+        'Hira would like to join your hangout',
+        'Coffee and a chat, on now',
+        '/hangouts/h1/requests',
+      ],
+    ] as const;
+    return {
+      inbox: sent.reduce(
+        (inbox, [hours, kind, title, body, link]) =>
+          sendPush(inbox, { userId, kind, title, body, link }, midnight + hours * 3_600_000, true),
+        world.inbox,
+      ),
+    };
+  });
 }
 
 const link = (code: string): BoardRoute => ({ pathname: '/l/[code]', params: { code } });
@@ -117,7 +238,7 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
     boards: [
       board('6.9 Sign in, from Check in on the map', signedOut, () => ({
         pathname: '/sign-in',
-        params: { why: 'checkIn', next: '/explore' },
+        params: { why: 'card', next: '/explore' },
       })),
       board('6.8 Invite link from Margin Notes', signedOut, () => ({
         pathname: '/sign-in/invite',
@@ -144,21 +265,62 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
     boards: [
       board('7.1 Home, a returning customer', none, home),
       board('7.2 Home, the first day', () => playAsCustomer(HIRA.id), home),
+      board('7.1 Home, checked in at a café', () => hereAt(GROVE), home),
+      board('7.1 Home, checked in and friends do not see it', () => hereAt(GROVE, false), home),
+      board(
+        '7.2 Home, somebody new',
+        async () => {
+          await simSignOut();
+          await setLocation(SPOT);
+          await simSignInWith('google');
+        },
+        home,
+      ),
+      board(
+        '7.35 Home, an ordinary evening',
+        async () => {
+          await setLocation(SPOT);
+          await setTimeOfDay(minutes(17, 30));
+          await friendsAt(GROVE, 1);
+        },
+        home,
+      ),
+      board('7.36 Home, your event is tonight', () => readTonight(false), home),
+      board('7.36 Home, an event you host', () => readTonight(true), home),
+      board(
+        '7.38 Home, after your card is full',
+        async () => {
+          await hereAt(GROVE);
+          await counterScanPass(GROVE, 2);
+        },
+        home,
+      ),
+      board('7.39 Home, at a café without a punch card', () => hereAt('fernhouse'), home),
       // The map's start place: Grove 4 min, Lantern 9 min, as on the board.
       board('7.1 Home, not near a café', () => setLocation({ kind: 'spot' }), home),
       board('7.1 Home, nobody signed in', signedOut, home),
+      board('7.1 Home, a free drink is ready', () => nothingOn({ reward: true }), home),
+      board('7.1 Home, only the nearest café', () => nothingOn({ reward: false }), home),
+      board(
+        '7.1 Home, location off',
+        async () => {
+          await nothingOn({ reward: false });
+          await setLocation({ kind: 'off' });
+        },
+        home,
+      ),
     ],
   },
   {
-    title: 'Profile and notifications',
+    title: 'Settings and notifications',
     boards: [
-      board('7.3 Profile and settings', none, () => profile()),
+      board('7.3 Settings', none, () => profile()),
       // The push switches, and the question about them, once pushes work (D111).
       ...(PUSHES_WORK
-        ? [board('7.3 Profile, notifications off on the phone', phoneOff, () => profile())]
+        ? [board('7.3 Settings, notifications off on the phone', phoneOff, () => profile())]
         : []),
       board(
-        '7.4 Profile, a café owner',
+        '7.4 Settings, a café owner',
         () => playAsCustomer(HINA.id),
         () => profile(),
       ),
@@ -168,9 +330,13 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
         () => playAsCustomer(HINA.id),
         () => ({ pathname: '/profile/delete' }),
       ),
-      board('7.3 Profile, add another sign-in', none, () => ({ pathname: '/profile/sign-ins' })),
+      board('7.3 Settings, add another sign-in', none, () => ({ pathname: '/profile/sign-ins' })),
       board('7.6 Delete account, make sure it is you', none, () => ({
         pathname: '/profile/delete/confirm',
+      })),
+      board('7.33 Delete account, the sign-in failed', none, () => ({
+        pathname: '/profile/delete/confirm',
+        params: { preview: 'failed' },
       })),
       ...(PHONE_CODES
         ? [
@@ -186,6 +352,9 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
         : []),
       board('7.7 Delete account, done', signedOut, () => ({ pathname: '/profile/delete/done' })),
       board('7.8 Notifications', none, () => ({ pathname: '/notifications' })),
+      board('7.8 Notifications, people, cafés and a community', oneOfEach, () => ({
+        pathname: '/notifications',
+      })),
       board('7.8 Notifications, nothing yet', nothingSent, () => ({ pathname: '/notifications' })),
       board('7.10 Help', none, () => ({ pathname: '/profile/help' })),
       board('7.11 Sign out, are you sure', none, () => profile({ ask: 'signOut' })),

@@ -12,15 +12,18 @@ import { SignInRows } from '../../components/signIn/SignInRows';
 import { SignInGate } from '../../components/SignInGate';
 import { Body, Heading } from '../../components/ui';
 import { accountData, useSignIns } from '../../data';
+import { useBackName } from '../../lib/backName';
 import { missingProviders } from '../../lib/signInMethods';
 import { problemText, providerName, type Provider } from '../../lib/signInProblem';
+import { AND_REWARDS } from '../../lib/xpWords';
 
 export default function SignInsScreen() {
   const router = useRouter();
+  const backTo = useBackName('Settings');
   return (
     <FormScreen
       testID="sign-ins"
-      title="Profile"
+      backTo={backTo}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
     >
       <Heading accessibilityRole="header">Add another sign-in</Heading>
@@ -59,7 +62,7 @@ function Methods() {
     <>
       <Body color="textMuted">
         {missing.length > 0
-          ? 'Connect the other one too. Then either of them opens this account, with the same cards, rewards and XP.'
+          ? `Connect the other one too. Then either of them opens this account, with the same cards${AND_REWARDS}.`
           : 'Both are connected. Either of them opens this account.'}
       </Body>
       {methods.length > 0 ? (

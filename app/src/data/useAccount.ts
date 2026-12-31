@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { dataSource } from './active';
 import type { Topic } from './source';
 import type { AccountLosses, AccountSettings, AccountSource } from './types/account';
+import { LEADERBOARD_SHOWN } from '../lib/firstVersion';
 import type { SignInMethods } from '../lib/signInMethods';
 import type { Notice } from './types/notifications';
 import { useData, type Loaded } from './useData';
@@ -21,22 +22,22 @@ function useRetryable<T>(read: () => Promise<T>, topics: readonly Topic[]): Retr
   return { loaded: useData(load, topics), retry };
 }
 
-const readNotices = () => accountData().notices();
+/** Finished challenges and seasons are in no list while the leaderboard is hidden. */
+const inList = ({ kind }: Notice) =>
+  LEADERBOARD_SHOWN || (kind !== 'challenge' && kind !== 'season');
+const readNotices = async () => (await accountData().notices())?.filter(inList) ?? null;
 const readSettings = () => accountData().settings();
-const noSettings = () => Promise.resolve(null);
 const readLosses = () => accountData().losses();
 const readSignIns = () => accountData().signIns();
 
 /** The last 30 days, newest first; null where notifications are not connected yet. */
 export const useNotices = (): Retryable<Notice[] | null> =>
-  useRetryable(readNotices, ['account', 'inbox', 'notices', 'clock']);
+  // Also with the hangouts: the notice of one that is on now goes when it is over.
+  useRetryable(readNotices, ['account', 'inbox', 'notices', 'hangouts', 'clock']);
 
-/**
- * Photo, neighbourhood and notification switches; null where they are not connected yet, or while
- * `on` is false, which reads nothing.
- */
-export const useAccountSettings = (on = true): Retryable<AccountSettings | null> =>
-  useRetryable(on ? readSettings : noSettings, ['account', 'notices']);
+/** Photo, neighbourhood and notification switches; null where they are not connected yet. */
+export const useAccountSettings = (): Retryable<AccountSettings | null> =>
+  useRetryable(readSettings, ['account', 'notices']);
 
 /** The person's own Google and Apple sign-ins. */
 export const useSignIns = (): Retryable<SignInMethods | null> =>

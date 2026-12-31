@@ -56,7 +56,10 @@ const good: ReviewInput = { stars: 5, parts: {}, tags: [], text: 'Lovely.' };
 
 describe('who may review', () => {
   test('Ayesha last visited Grove 52 days ago: no review until she checks in again', () => {
-    expect(reviewAccess(base, 'ayesha', GROVE, NOW)).toEqual({ kind: 'noVisit' });
+    const access = reviewAccess(base, 'ayesha', GROVE, NOW);
+    expect(access).toMatchObject({ kind: 'noVisit', needs: 'scan' });
+    const last = access.kind === 'noVisit' ? Date.parse(access.lastVisitAt!) : NOW;
+    expect(Math.floor((NOW - last) / DAY_MS)).toBe(52);
     expect(writeReview(base, 'ayesha', GROVE, good, NOW)).toBeNull();
   });
 
@@ -167,6 +170,7 @@ describe('score and rank', () => {
       tags: [],
       text: '',
       reply: null,
+      checkedIn: false,
       seeded: false,
     }));
     const moved = withReviews(city, { ...base.reviews, reviews: many });
@@ -234,7 +238,7 @@ describe('what the screens read', () => {
 
   test('the café page shows the two latest reviews', () => {
     const view = boardView();
-    const page = pageWithReviews(cafePageOf(view, GROVE)!, view.world, 'ayesha');
+    const page = pageWithReviews(cafePageOf(view, GROVE)!, view.world, 'ayesha', NOW);
     expect(page.details.reviews.map((r) => r.name)).toEqual(['Zainab Qureshi', 'Usman Tariq']);
   });
 

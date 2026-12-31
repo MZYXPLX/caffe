@@ -7,7 +7,11 @@ import { seasonPeopleOf, type BoardJson } from '../src/data/live/leaderboard';
 import { seasonPeopleOf as simPeopleOf } from '../src/data/sim/read';
 import { seedWorld } from '../src/data/sim/seed';
 import { signInAs } from '../src/data/sim/rules/auth';
+import { lahoreMoment } from '../src/lib/lahore';
 import { BOARD_START } from '../testing/world';
+
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
 
 let mockWindow = { width: 390, height: 844, scale: 3, fontScale: 1 };
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -22,8 +26,8 @@ beforeEach(() => {
   mockWindow = { width: 390, height: 844, scale: 3, fontScale: 1 };
 });
 
-const NOW = new Date(2026, 11, 15, 17);
-const JANUARY = new Date(2027, 0, 1, 10);
+const NOW = new Date(lahoreMoment(2026, 11, 15, 17));
+const JANUARY = new Date(lahoreMoment(2027, 0, 1, 10));
 
 /** What the server answers for so many people with you at `rank`; null is no XP yet. */
 function board(count: number, rank: number | null): BoardJson {

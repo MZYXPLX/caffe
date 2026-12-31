@@ -15,13 +15,33 @@ export function previewTooSoon(param: string | undefined): boolean {
   return getAppEnv() !== 'prod' && param === 'tooSoon';
 }
 
+/** Whether "Make sure it is you" opens with a sign-in that did not work (7.33). */
+export function previewFailed(param: string | undefined): boolean {
+  return getAppEnv() !== 'prod' && param === 'failed';
+}
+
 /**
  * How Explore opens from the preview page: the map as it is (canvas 3a), with a café in focus
  * (3b), 360 wide (3f), a filter on (My cards, Events on in C1a to C1c, Open now in 3d), Grove's
- * sheet raised (4a to 4d and 4f), or Grove's full page opened over its sheet (4e).
+ * sheet raised (4a to 4d and 4f), or Grove's full page opened over its sheet (4e). Two are what a tap on
+ * the sheet leads to: `seen`, a moment after the yes (9.6), and `notIn`, without internet (9.11). `near` has
+ * the list behind the line up (5.18), and `nearAll` the whole of it (5.20). `starting` has the start of a hangout
+ * open on the sheet (21.27).
  */
 export type ExplorePreview =
-  'default' | 'focus' | 'narrow' | 'myCards' | 'events' | 'openNow' | 'selected' | 'page';
+  | 'default'
+  | 'focus'
+  | 'narrow'
+  | 'myCards'
+  | 'events'
+  | 'openNow'
+  | 'selected'
+  | 'page'
+  | 'seen'
+  | 'starting'
+  | 'notIn'
+  | 'near'
+  | 'nearAll';
 
 const EXPLORE_PREVIEWS: readonly ExplorePreview[] = [
   'focus',
@@ -31,6 +51,11 @@ const EXPLORE_PREVIEWS: readonly ExplorePreview[] = [
   'openNow',
   'selected',
   'page',
+  'seen',
+  'starting',
+  'notIn',
+  'near',
+  'nearAll',
 ];
 
 export function previewExplore(param: string | undefined): ExplorePreview {
@@ -46,7 +71,7 @@ export function previewExpired(param: string | undefined): boolean {
 /**
  * How the counter opens from the preview page (canvas 19 and 20): on one person's PIN, with a PIN
  * tried as if it had been typed; with the line that says why the phone locked; or on "Turn off
- * counter mode". Who is blocked, has no PIN or is signed in comes from the simulated world.
+ * counter mode". Who is blocked or has no PIN comes from the simulated world.
  */
 export type CounterPreview = {
   staffId?: string;
@@ -70,6 +95,10 @@ export function previewCounter(params: {
   };
 }
 
+/** A code on "Set up this phone" as if it had been typed and sent (15.12). */
+export const previewSetUpCode = (param: string | undefined): string | undefined =>
+  getAppEnv() === 'prod' ? undefined : param;
+
 /**
  * How a shift opens from the preview page (canvas 12 to 15, 21 to 24), once its PIN is in. The
  * flow then makes the same calls a barista's taps would, so what it shows is the rules' answer.
@@ -80,6 +109,14 @@ export type StaffPreview = {
   drinks?: number;
   /** What to tap on the result. */
   then?: 'add' | 'redeem';
+  /** Taps it a second time, with this many drinks, after a first try that got no answer. */
+  again?: number;
+  /** The screen for the digits of a reward, or these digits typed there. With `then`, Redeem after them. */
+  typing?: boolean;
+  digits?: string;
+  /** Then leaves the result, or scans the same person's next code. */
+  leave?: boolean;
+  next?: string;
   /** As if the phone had refused the camera. */
   cameraOff?: boolean;
   /** The last visit this phone recorded, and what of it to show: nothing leaves the scanner. */

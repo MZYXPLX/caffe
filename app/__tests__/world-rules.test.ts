@@ -17,10 +17,11 @@ import {
   type Shift,
 } from '../src/data/sim/rules/loyalty';
 import { createAccount } from '../src/data/sim/rules/auth';
+import { giveDigits, MAX_DIGIT_TRIES, staffScanDigits } from '../src/data/sim/rules/rewardDigits';
 import { seedWorld } from '../src/data/sim/seed';
 import { DAY_MS, MINUTE_MS, seasonKey, windowOf } from '../src/data/sim/time';
 import { base32Encode, passCode } from '../src/lib/totp';
-import type { JsonObject, LoyaltyPart } from '../src/data/sim/types';
+import type { JsonObject, LoyaltyPart, World } from '../src/data/sim/types';
 import { BOARD_START } from '../testing/world';
 
 const START = BOARD_START;
@@ -433,5 +434,119 @@ describe('the seeded world', () => {
     expect(Math.round((Date.parse(reward[0]!.expiresAt) - START) / DAY_MS)).toBe(5);
     expect(seasonXp(base, 'ayesha')).toBe(890);
     expect(cardOf(base, 'hira', 'grove')).toMatchObject({ punches: 1 });
+  });
+});
+
+describe('the digits of a reward (my_reward_digits, staff_scan_digits)', () => {
+  const phone = { userId: 'ayesha', deviceId: deviceOf('ayesha').id };
+  const reward = ready(base, 'ayesha', 'lantern')[0]!;
+  const SECOND = 1000;
+  const iso = (at: number) => new Date(at).toISOString();
+  /** Counter phones of Lantern (two) and Grove, each with a shift: the token is the phone's id. */
+  const counters = [MAHNOOR, USMAN, BILAL].map((shift, i) => ({ ...shift, id: `counter-${i}` }));
+  const [here, sister, elsewhere] = counters.map(({ id }) => id) as [string, string, string];
+  const open: World = {
+    ...world,
+    counter: {
+      ...world.counter,
+      devices: counters.map(({ id, cafeId }) => ({
+        id,
+        secret: id,
+        cafeId,
+        createdBy: null,
+        createdAt: iso(START),
+        revokedAt: null,
+      })),
+      shifts: counters.map(({ id, cafeId, staffId }) => ({
+        token: id,
+        counterDeviceId: id,
+        cafeId,
+        staffId,
+        startedAt: iso(START),
+        expiresAt: iso(START + DAY_MS),
+      })),
+    },
+  };
+  const ask = (w: World, at = START, pick?: () => string) => {
+    const { patch, result } = giveDigits(w, phone, reward.id, at, pick);
+    return { w: { ...w, ...patch }, digits: result?.digits, result };
+  };
+  const type = (w: World, token: string, digits: string, at = START) => {
+    const { patch, result } = staffScanDigits(w, token, digits, at);
+    return { w: { ...w, ...patch }, result };
+  };
+
+  it('stay the same until their last 30 seconds, when new ones come and both work', () => {
+    const first = ask(open);
+    expect(first.result).toEqual({
+      digits: expect.stringMatching(/^\d{4}$/),
+      goodFor: 120,
+      askAgainIn: 90,
+    });
+    expect(ask(first.w, START + 89 * SECOND).digits).toBe(first.digits);
+    const next = ask(first.w, START + 90 * SECOND);
+    expect(next.digits).not.toBe(first.digits);
+    for (const digits of [first.digits!, next.digits!]) {
+      expect(type(next.w, here, digits, START + 119 * SECOND).result.status).toBe('ok');
+    }
+    expect(type(next.w, here, first.digits!, START + 120 * SECOND).result).toEqual({
+      status: 'wrong_digits',
+    });
+  });
+
+  it('are never those of somebody else, nor ones that just ended', () => {
+    const { w } = ask(open, START, () => '4821');
+    const ended = { ...w, counter: { ...w.counter, digits: [...w.counter.digits!] } };
+    const again = ask(ended, START + 5 * MINUTE_MS, () => '4821');
+    expect(again.digits).not.toBe('4821');
+    expect(ask(ended, START + 13 * MINUTE_MS, () => '4821').digits).toBe('4821');
+  });
+
+  it('lead to the pass of that phone at any café of the brand, and use nothing up', () => {
+    const { w, digits } = ask(open);
+    for (const token of [here, sister]) {
+      expect(type(w, token, digits!).result).toMatchObject({
+        status: 'ok',
+        payload: pass('ayesha'),
+        reward_id: reward.id,
+        already_recorded: false,
+      });
+    }
+    expect(type(w, elsewhere, digits!).result).toEqual({ status: 'wrong_digits' });
+    expect(ready(w.loyalty, 'ayesha', 'lantern')).toHaveLength(
+      ready(base, 'ayesha', 'lantern').length,
+    );
+  });
+
+  it('go when the reward is used, and open it straight after an order too', () => {
+    const { w, digits } = ask(open);
+    const ordered = { ...w, loyalty: record(w.loyalty, MAHNOOR, 'ayesha', 1).loyalty };
+    const { result } = type(ordered, here, digits!);
+    expect(result).toMatchObject({
+      status: 'ok',
+      already_recorded: false,
+      payload: pass('ayesha', later(1)),
+    });
+    const used = staffRedeemReward(
+      ordered.loyalty,
+      people,
+      MAHNOOR,
+      String(result.payload),
+      reward.id,
+      START,
+    );
+    expect(used.result.status).toBe('redeemed');
+    const after = { ...ordered, loyalty: used.loyalty };
+    expect(type(after, here, digits!).result).toEqual({ status: 'wrong_digits' });
+    expect(ask(after).result).toBeNull();
+  });
+
+  it('make a counter phone wait after 10 wrong ones in 15 minutes, and no other', () => {
+    let { w, digits } = ask(open);
+    for (let i = 0; i < MAX_DIGIT_TRIES; i++) w = type(w, here, 'none', START + i * SECOND).w;
+    const at = START + 60 * SECOND;
+    expect(type(w, here, digits!, at).result).toEqual({ status: 'wait', try_again_in: 14 * 60 });
+    expect(type(w, sister, digits!, at).result.status).toBe('ok');
+    expect(type(w, here, 'none', START + 15 * MINUTE_MS).result.status).toBe('wrong_digits');
   });
 });

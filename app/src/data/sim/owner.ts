@@ -293,6 +293,7 @@ function ownerReviewOf(world: World, review: SimReview): OwnerReview {
     name: review.name,
     initials: initialsOf(review.name),
     visitedAt: review.visitedAt,
+    checkedIn: review.checkedIn,
     stars: review.stars,
     text: review.text,
     reply: review.reply,

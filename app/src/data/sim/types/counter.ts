@@ -43,6 +43,15 @@ export type SimCounterCode = {
   tries: number;
 };
 
+/** The 4 digits a phone shows for a reward, as private.reward_digits. */
+export type SimRewardDigits = {
+  brandId: string;
+  digits: string;
+  rewardId: string;
+  deviceId: string;
+  expiresAt: string;
+};
+
 /** The counter phone (D44): the server's side of it, and what the phone itself keeps. */
 export type CounterPart = {
   /** By staff id. */
@@ -53,4 +62,7 @@ export type CounterPart = {
   phone: CounterConfig | null;
   /** Codes that owners have made. Absent until the first. */
   codes?: SimCounterCode[];
+  /** Digits of rewards, and wrong ones typed at a counter phone. Absent until the first. */
+  digits?: SimRewardDigits[];
+  digitTries?: { counterDeviceId: string; at: string }[];
 };

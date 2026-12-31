@@ -2,12 +2,15 @@
 // preview build's APK, puts it on a headless emulator that has no network, and runs the flows.
 // e2e/README.md has the set-up. GitHub runs the same script in parts, with an app it built itself
 // (.github/workflows/android-flows.yml): --build <file>, --phone, --apk <file> and --install-only.
+// --build <file> --measure makes the app that measure.mjs reads.
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+
+import { SILENT, silence } from './silence.mjs';
 
 const E2E = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.dirname(E2E);
@@ -29,6 +32,8 @@ const JAR = path.join(JAVA_HOME, 'bin', `jar${EXE}`);
 const SCRCPY = path.join(HOME, 'scrcpy', 'scrcpy.exe');
 const KEYSTORE = path.join(HOME, 'e2e.keystore');
 const PRELUDE = path.join(E2E, 'device', 'prelude.js');
+// --measure: what counts the app's work, for measure.mjs. In front of the bundle, never in the app.
+const COUNTER = path.join(E2E, 'device', 'measure.js');
 
 // The preview build the flows run inside (docs/STATUS.md). Change both lines after a new build.
 const BUILD_ID = '449496d1-adbd-4798-9c9e-f642ca9b806c';
@@ -139,6 +144,10 @@ function checkBundle(bundle, sourceMap) {
   console.log(`Bundle ${hash}: ${sources.length} modules, ${ours} from app/src, all from this checkout.`);
 }
 
+/** What goes in front of the app's own JavaScript. */
+const prelude = () =>
+  [PRELUDE, ...(options.measure ? [COUNTER] : [])].map((file) => fs.readFileSync(file, 'utf8')).join('\n');
+
 /** What the app under test is made of, and a key that changes when any of it does. */
 function appVersion() {
   const commit = git('rev-parse', '--short', 'HEAD');
@@ -150,7 +159,7 @@ function appVersion() {
   for (const file of git('ls-files', '--others', '--exclude-standard', '--', 'app').split('\n')) {
     if (file) hash.update(file).update(fs.readFileSync(path.join(REPO, file)));
   }
-  hash.update(BUILD_ID).update(BASE_APK).update(fs.readFileSync(PRELUDE));
+  hash.update(BUILD_ID).update(BASE_APK).update(prelude());
   // How and from what it is built: this script, and where the packages are and which they are.
   hash.update(fs.readFileSync(fileURLToPath(import.meta.url))).update(fs.realpathSync.native(MODULES));
   const installed = path.join(MODULES, '.package-lock.json');
@@ -215,7 +224,7 @@ function buildApk(key) {
   const source = path.join(stage, 'test-bundle.js');
   fs.writeFileSync(
     source,
-    fs.readFileSync(PRELUDE, 'utf8') + fs.readFileSync(path.join(stage, 'bundle.js'), 'utf8'),
+    prelude() + fs.readFileSync(path.join(stage, 'bundle.js'), 'utf8'),
   );
   const hermes = path.join(WINDOWS ? 'win64-bin' : 'linux64-bin', `hermesc${EXE}`);
   run(path.join(MODULES, 'hermes-compiler', 'hermesc', hermes), [
@@ -370,11 +379,56 @@ async function settle() {
   }
 }
 
+/** Waits until the processor has had little to do for three seconds in a row, a minute at most. */
+async function calm() {
+  const read = () => tryAdb('shell', 'head', '-1', '/proc/stat').split(/ +/).slice(1, 9).map(Number);
+  let before = read();
+  for (let second = 0, quiet = 0; second < 60 && quiet < 3; second += 1) {
+    await sleep(1000);
+    const now = read();
+    const spent = now.map((ticks, i) => ticks - before[i]);
+    const idle = (spent[3] + spent[4]) / spent.reduce((sum, ticks) => sum + ticks, 0);
+    quiet = idle > 0.75 ? quiet + 1 : 0;
+    before = now;
+  }
+}
+
+/**
+ * Opens a newly installed app once and closes it. The very first start is the slowest there is, and on a
+ * slow machine one in four got Android's opening animation stuck (see STUCK). After this it is rare. What it
+ * keeps out of the flows is said out loud instead: how long that start held the app's main thread.
+ */
+async function openOnce(id) {
+  tryAdb('logcat', '-c');
+  adb('shell', 'am', 'start', '-W', '-n', `${id}/.MainActivity`);
+  await sleep(3000);
+  await calm();
+  const process = tryAdb('shell', 'pidof', id);
+  const said = tryAdb('logcat', '-d', '-v', 'threadtime').split('\n');
+  const skipped = said
+    .filter((line) => line.includes(` ${process} `))
+    .map((line) => Number(line.match(/Skipped (\d+) frames/)?.[1] ?? 0));
+  firstStart = {
+    // Android counts the frames that were not drawn, 60 to a second.
+    busy: Math.round((Math.max(0, ...skipped) * 1000) / 60),
+    late: said.some((line) => line.includes('transferring splash screen timeout') && line.includes(id)),
+  };
+  console.log(
+    `Very first start: the app's main thread was busy for ${firstStart.busy} ms at a stretch` +
+      (firstStart.late ? ', and Android gave up waiting for it after 2 s.' : '.'),
+  );
+  adb('shell', 'am', 'force-stop', id);
+}
+
+/** What openOnce saw, for the table on the run's page. */
+let firstStart;
+
 /**
  * Puts the APK on the emulator unless it is there already (or `fresh`), and saves the snapshot
- * (`keep`: not on a machine that is thrown away afterwards).
+ * (`keep`: not on a machine that is thrown away afterwards). Without `open` the app is left never opened,
+ * for the flow FIRST.
  */
-async function install(apk, id, key, fresh, keep) {
+async function install(apk, id, key, fresh, keep, { open = true } = {}) {
   const marker = '/data/local/tmp/e2e-app';
   if (!fresh && tryAdb('shell', 'cat', marker) === key && tryAdb('shell', 'pm', 'path', id)) return;
   console.log('Installing the app on the emulator.');
@@ -398,39 +452,128 @@ async function install(apk, id, key, fresh, keep) {
   // small-screens.mjs reads the id from the phone.
   adb('shell', `echo ${id} > ${marker}-id`);
   adb('shell', `echo ${key} > ${marker}`);
+  if (open) {
+    await openOnce(id);
+    await saveInstalled(keep);
+  }
+}
+
+/** Off the app and, on a machine that is kept, the phone saved as it is with the app on it. */
+async function saveInstalled(keep) {
   adb('shell', 'input', 'keyevent', 'HOME');
   await sleep(3000);
   if (keep) adb('emu', 'avd', 'snapshot', 'save', SNAPSHOT);
 }
 
-/** One flow with Maestro. Returns its time and, when it failed, the step it failed on. */
-async function runFlow(file) {
+/** The flow that is the app's very first start. It takes openOnce's place on the machine that runs it. */
+const FIRST = '00-first-start';
+
+/** What the phone says is wrong with the app, whatever the time taken: a crash, gone, or not on top. */
+function appFault(id) {
+  if (tryAdb('logcat', '-b', 'crash', '-d').includes(id)) return 'The app crashed (crash.txt has its entry)';
+  if (!tryAdb('shell', 'pidof', id)) return 'The app closed: its process is not running';
+  const top = tryAdb('shell', 'dumpsys', 'activity', 'activities')
+    .split('\n')
+    .find((line) => line.includes('topResumedActivity'));
+  if (!top?.includes(`${id}/`)) return `The app is not on top: ${top?.trim() ?? 'Android names nothing there'}`;
+}
+
+/** Maestro's own log of a run, wherever it put it. */
+function maestroLog(scratch) {
+  const file = fs.existsSync(scratch)
+    ? fs.readdirSync(scratch, { recursive: true }).find((one) => path.basename(one) === 'maestro.log')
+    : undefined;
+  return file ? path.join(scratch, file) : undefined;
+}
+
+/** What one flow may take in all. */
+const FLOW_LIMIT = 10 * 60_000;
+
+/**
+ * Android's own word for a fault of the phone: it believes that the app is still opening, for as long as the
+ * app runs. Maestro's touches wait for that, 5 s for the finger down and 5 s for up, so every tap takes 10 s
+ * and nothing that shows for a few seconds can be checked. A finger does not wait. See e2e/README.md, "When
+ * the phone is at fault".
+ */
+const STUCK = /Timed out waiting for animations to complete.*starting_reveal/;
+/** How often a flow starts again for that. After it the flow goes on as it is, and says so. */
+const STARTS = 2;
+
+/**
+ * One flow with Maestro. Returns its time and, when it failed, the step it failed on. A flow that went
+ * silent has `silent` as well: who had stopped answering (silence.mjs). `again`: its second run.
+ * `cut`: Maestro was stopped in the middle, so it has to be cleaned up after. `stuck`: see STUCK;
+ * with `leave` the flow goes on all the same.
+ */
+async function runFlow(file, quiet, { again = false, leave = false } = {}) {
   const name = path.basename(file, '.yaml');
   const dir = path.join(OUT, 'fail', name);
-  fs.rmSync(dir, { recursive: true, force: true });
+  const quietDir = path.join(dir, again ? 'silent-again' : 'silent');
+  if (!again) fs.rmSync(dir, { recursive: true, force: true });
   const scratch = path.join(OUT, 'maestro', name);
   fs.rmSync(scratch, { recursive: true, force: true });
   tryAdb('logcat', '-c');
   const started = Date.now();
-  const { code, output } = await new Promise((resolve) => {
+  const { code, output, silent, cut, stuck } = await new Promise((resolve) => {
     let text = '';
+    let last = Date.now();
+    let asked;
+    let cut = false;
+    let stuck = false;
     const child = spawn(
       ...maestro(['--device', SERIAL, 'test', '--test-output-dir', scratch, '--debug-output', scratch, file]),
       { env, cwd: E2E, windowsHide: true, detached: !WINDOWS },
     );
-    child.stdout.on('data', (chunk) => (text += chunk));
-    child.stderr.on('data', (chunk) => (text += chunk));
-    const limit = setTimeout(() => {
-      text += '\nTimed out after 6 minutes.';
+    for (const from of [child.stdout, child.stderr]) {
+      from.on('data', (chunk) => {
+        text += chunk;
+        last = Date.now();
+      });
+    }
+    const closed = new Promise((done) => child.on('close', done));
+    const stop = async () => {
       try {
-        stopTree(child);
+        if (child.exitCode === null && child.signalCode === null) {
+          stopTree(child);
+          cut = true;
+        }
       } catch {
         // It stopped by itself just now.
       }
-    }, 6 * 60_000);
-    child.on('close', (status) => {
-      clearTimeout(limit);
-      resolve({ code: status, output: text });
+      await closed;
+    };
+    const ask = (alive) =>
+      quiet.ask(quietDir, { alive, stop, opened: /Launch app .*COMPLETED/.test(text) });
+    let heard = '';
+    const phone = spawn(ADB, ['-s', SERIAL, 'logcat', '-s', 'WindowManager:W'], { env, windowsHide: true });
+    phone.on('error', () => {});
+    phone.stdout.on('data', (chunk) => {
+      heard = (heard + chunk).slice(-4000);
+      if (stuck || !STUCK.test(heard)) return;
+      stuck = true;
+      // A check that has failed stays failed.
+      if (!leave && !asked && !/FAILED|Exception:/.test(text)) void stop();
+    });
+    const watch = setInterval(() => {
+      if (asked || cut) return;
+      if (Date.now() - started > FLOW_LIMIT) {
+        // Without the times one reads this as a hang at the last step: maestro.log has them.
+        text += `\nTimed out after ${FLOW_LIMIT / 60_000} minutes, ${Math.round((Date.now() - last) / 1000)} s into this step.`;
+        void stop();
+      } else if (Date.now() - last > SILENT) {
+        text += `\nNothing more for ${SILENT / 1000} s.`;
+        asked = ask(true);
+      }
+    }, 1000);
+    void closed.then(async (status) => {
+      clearInterval(watch);
+      phone.kill();
+      // Maestro that loses its driver ends without a word: no step says FAILED and no check was made.
+      if (!asked && !cut && status !== 0 && /> Flow /.test(text) && !/FAILED|Exception:|is not connected/.test(text)) {
+        text += '\nMaestro stopped without a word.';
+        asked = ask(false);
+      }
+      resolve({ code: status, output: text, silent: await asked, cut, stuck });
     });
   });
   const seconds = Math.round((Date.now() - started) / 1000);
@@ -439,20 +582,48 @@ async function runFlow(file) {
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => /WARNED$|^Looking again from the top.*(COMPLETED|FAILED)$/.test(line));
-  if (code === 0) {
-    fs.rmSync(scratch, { recursive: true, force: true });
-    return { name, seconds, passed: true, retried };
+  const log = maestroLog(scratch);
+  if (log) {
+    fs.mkdirSync(path.join(OUT, 'logs'), { recursive: true });
+    fs.copyFileSync(log, path.join(OUT, 'logs', `${name}${again ? '-again' : ''}.log`));
   }
+  if (code === 0 && !silent) {
+    fs.rmSync(scratch, { recursive: true, force: true });
+    return { name, seconds, passed: true, retried, stuck };
+  }
+  if (stuck && cut && !silent && !leave) return { name, seconds, passed: false, retried, cut, stuck };
   // Kept only for a failure: the picture, the app's log and Maestro's output.
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'maestro.txt'), output);
+  const to = silent ? quietDir : dir;
+  fs.writeFileSync(path.join(to, 'maestro.txt'), output);
+  if (log) fs.copyFileSync(log, path.join(to, 'maestro.log'));
+  // silence.mjs has the pictures and the logs of a silent one.
+  if (!silent) keepScreen(dir);
+  fs.rmSync(scratch, { recursive: true, force: true });
+  // The first step Maestro did not complete.
+  const lines = output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  // A step that failed says FAILED; a script that threw says Exception on its own line.
+  const at = lines.findIndex((line) => /FAILED$|Exception:/.test(line));
+  const found = at >= 0 ? lines.slice(at, at + 2).join(' ') : (lines.at(-1) ?? '');
+  // What it was doing when it went silent: the last line before the one that says so.
+  const doing = lines.filter((line) => /\.\.\.( COMPLETED)?$/.test(line)).at(-1) ?? 'its start';
+  const step = silent ? `silent at: ${doing} (${silent.words})` : found.slice(0, 200);
+  return { name, seconds, passed: false, step, retried, cut, stuck, ...(silent && { silent: silent.app }) };
+}
+
+/** What a failure needs beside Maestro's words: the picture, the words on screen and the app's log. */
+function keepScreen(dir) {
   try {
+    fs.writeFileSync(
+      path.join(dir, 'logcat.txt'),
+      adb('logcat', '-d', '-v', 'brief', 'ReactNativeJS:V', 'AndroidRuntime:E', 'DEBUG:F', '*:S'),
+    );
     fs.writeFileSync(
       path.join(dir, 'screen.png'),
       run(ADB, ['-s', SERIAL, 'exec-out', 'screencap', '-p'], { encoding: 'buffer' }),
     );
     // What was on screen as words: cheaper to read than the picture.
-    const tree = run(...maestro(['--device', SERIAL, 'hierarchy', '--compact']));
+    const tree = run(...maestro(['--device', SERIAL, 'hierarchy', '--compact']), { timeout: 60_000 });
     fs.writeFileSync(
       path.join(dir, 'screen.txt'),
       [...tree.matchAll(/(?:resource-id|text|accessibilityText)=[^;"]+/g)]
@@ -460,20 +631,9 @@ async function runFlow(file) {
         .filter((word) => !word.includes('com.android.systemui'))
         .join('\n'),
     );
-    fs.writeFileSync(
-      path.join(dir, 'logcat.txt'),
-      adb('logcat', '-d', '-v', 'brief', 'ReactNativeJS:V', 'AndroidRuntime:E', 'DEBUG:F', '*:S'),
-    );
   } catch {
     // The emulator may be the thing that failed: Maestro's output is still there.
   }
-  fs.rmSync(scratch, { recursive: true, force: true });
-  // The first step Maestro did not complete.
-  const lines = output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  // A step that failed says FAILED; a script that threw says Exception on its own line.
-  const at = lines.findIndex((line) => /FAILED$|Exception:/.test(line));
-  const step = (at >= 0 ? lines.slice(at, at + 2).join(" ") : (lines.at(-1) ?? "")).slice(0, 200);
-  return { name, seconds, passed: false, step, retried };
 }
 
 const { values: options, positionals: wanted } = parseArgs({
@@ -484,6 +644,7 @@ const { values: options, positionals: wanted } = parseArgs({
     watch: { type: 'boolean', default: false },
     // The parts GitHub runs on different machines.
     build: { type: 'string' },
+    measure: { type: 'boolean', default: false },
     phone: { type: 'boolean', default: false },
     apk: { type: 'string' },
     'install-only': { type: 'boolean', default: false },
@@ -556,12 +717,10 @@ async function main() {
   }
 
   need(ADB, EMULATOR, MAESTRO, java);
-  const flows = fs
-    .readdirSync(path.join(E2E, 'flows'))
-    .filter((file) => file.endsWith('.yaml'))
-    .filter((file) => !wanted.length || wanted.some((name) => file.includes(name)))
-    .sort()
-    .map((file) => path.join(E2E, 'flows', file));
+  const all = fs.readdirSync(path.join(E2E, 'flows')).filter((file) => file.endsWith('.yaml')).sort();
+  // In the order asked for, or by name.
+  const chosen = wanted.length ? wanted.flatMap((name) => all.filter((file) => file.includes(name))) : all;
+  const flows = [...new Set(chosen)].map((file) => path.join(E2E, 'flows', file));
   if (!flows.length) fail(`No flow matches ${wanted.join(', ')}.`);
 
   const started = Date.now();
@@ -574,26 +733,77 @@ async function main() {
   const results = [];
   try {
     if (options.watch) watch();
-    await install(apk, id, key, options.fresh || cold, !options.apk);
+    const first = !options['install-only'] && flows.find((file) => path.basename(file, '.yaml') === FIRST);
+    // First of all, on an app that nobody has opened.
+    if (first) flows.splice(0, 0, ...flows.splice(flows.indexOf(first), 1));
+    await install(apk, id, key, options.fresh || cold || Boolean(first), !options.apk, { open: !first });
     console.log(`Ready after ${Math.round((Date.now() - started) / 1000)} s.`);
     if (options['install-only']) return;
+    const quiet = silence({ adb: ADB, serial: SERIAL, javaHome: JAVA_HOME, env, app: id, maestro });
     for (const flow of flows) {
-      let result = await runFlow(flow);
+      let result = await runFlow(flow, quiet);
+      let lostTime = 0;
+      // FIRST is asked again what the phone says: only an app that is alive and well may start again.
+      let fault = flow === first ? appFault(id) : undefined;
+      for (let start = 1; start <= STARTS && result.stuck && result.cut && !result.silent && !fault; start += 1) {
+        console.log(`      ${result.name}: Android's opening animation is stuck, starting again.`);
+        lostTime += result.seconds;
+        await quiet.clean();
+        // A second try of the first start is a first start too.
+        if (flow === first) await install(apk, id, key, true, false, { open: false });
+        result = await runFlow(flow, quiet, { leave: start === STARTS });
+        if (flow === first) fault = appFault(id);
+        result.retried.unshift(`Second try, after: Android's opening animation was stuck, so every touch took 10 s (${lostTime} s lost)`);
+      }
+      if (result.stuck && !result.cut) result.retried.unshift("Android's opening animation was stuck all along: every touch took 10 s.");
       // Maestro now and then loses the device between flows. That alone is tried once more, and a
       // flow that then passes is reported as unsteady.
       if (!result.passed && /is not connected/.test(result.step)) {
         console.log(`      ${result.name}: the device was lost, trying once more.`);
         run(ADB, ['wait-for-device'], { timeout: 60_000 });
         const lost = result.step;
-        result = await runFlow(flow);
+        if (flow === first) await install(apk, id, key, true, false, { open: false });
+        result = await runFlow(flow, quiet);
         result.retried.unshift(`Second try, after: ${lost}`);
       }
+      // Silent: no check has failed. Unless the app itself was the one that froze or stopped, the flow
+      // runs once more on a clean phone, and the result says so. A check that failed is never repeated.
+      if (result.silent) {
+        const before = result;
+        console.log(`      ${before.name}: ${before.step}`);
+        const again = before.silent === 'fine' || before.silent === 'unknown';
+        const how = await quiet.restore();
+        console.log(`      ${before.name}: ${how}${again ? ', running it once more' : ', no second run'}.`);
+        if (again) {
+          if (flow === first) await install(apk, id, key, true, false, { open: false });
+          result = await runFlow(flow, quiet, { again: true, leave: true });
+          if (result.silent) await quiet.restore();
+          result.retried.unshift(...before.retried, `Second run, after it went ${before.step}; ${how}`);
+          result.seconds += before.seconds;
+          result.second = true;
+        }
+      }
+      if (flow === first) {
+        // Also after a pass: the app may have closed behind the last step. A second run may have changed it.
+        fault = appFault(id);
+        if (fault) {
+          const dir = path.join(OUT, 'fail', result.name);
+          fs.mkdirSync(dir, { recursive: true });
+          fs.writeFileSync(path.join(dir, 'crash.txt'), tryAdb('logcat', '-b', 'crash', '-d'));
+          if (result.passed) keepScreen(dir);
+          result.passed = false;
+          result.step = [fault, result.step].filter(Boolean).join('. At: ');
+        }
+        await saveInstalled(!options.apk);
+      }
+      if (result.cut) await quiet.clean();
+      if (firstStart && !results.length) result.firstStart = firstStart;
       results.push(result);
       fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 1));
       for (const line of result.retried) console.log(`      ${result.name}: ${line}`);
       console.log(
-        `${result.passed ? 'PASS' : 'FAIL'}  ${result.name}  ${result.seconds} s` +
-          (result.passed ? '' : `  at: ${result.step}  (e2e/.out/fail/${result.name})`),
+        `${result.passed ? (result.second ? 'PASS after silence' : 'PASS') : 'FAIL'}  ${result.name}  ${result.seconds} s` +
+          (result.passed && !result.second ? '' : result.passed ? `  (e2e/.out/fail/${result.name}/silent)` : `  at: ${result.step}  (e2e/.out/fail/${result.name})`),
       );
     }
   } finally {

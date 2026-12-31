@@ -4,29 +4,34 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'Hira Javed'
+      PARTS: 'on-the-phone'
 - tapOn: 'Hira Javed'
 - runFlow: common/back.yaml
-- extendedWaitUntil:
-    visible: '.*, Hira\.'
-    timeout: 15000
+- runFlow: common/home.yaml
+- assertVisible: '.*, Hira'
 - tapOn: 'Communities'
 - extendedWaitUntil:
     visible: {id: communities}
     timeout: 15000
-- assertVisible: {id: submit-community-line}
+- extendedWaitUntil:
+    visible: {id: submit-community}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: communities-none}
 - assertNotVisible: {id: community-waiting}
+- scrollUntilVisible:
+    element: {id: submit-community}
+    direction: UP
 - tapOn: {id: submit-community}
 - extendedWaitUntil:
     visible: {id: ask-name}
     timeout: 15000
 - tapOn: {id: ask-name}
 - inputText: 'Gulberg Chess Nights'
-- runFlow: common/hide-keyboard.yaml
+- runFlow: common/keyboard-away.yaml
 - scrollUntilVisible:
     element: {id: ask-kind-Games}
 - tapOn: {id: ask-kind-Games}
@@ -35,7 +40,7 @@ appId: app.thecommotion.staging
     centerElement: true
 - tapOn: {id: ask-about}
 - inputText: 'A friendly chess night for all levels.'
-- runFlow: common/hide-keyboard.yaml
+- runFlow: common/keyboard-away.yaml
 # Closed before it is sent: what was typed is there again.
 - scrollUntilVisible:
     element: {id: top-back}
@@ -53,7 +58,7 @@ appId: app.thecommotion.staging
     centerElement: true
 - tapOn: {id: ask-link}
 - inputText: 'instagram.com/example'
-- runFlow: common/hide-keyboard.yaml
+- runFlow: common/keyboard-away.yaml
 - scrollUntilVisible:
     element: {id: 'ask-people-10 to 30'}
 - tapOn: {id: 'ask-people-10 to 30'}
@@ -71,11 +76,14 @@ appId: app.thecommotion.staging
     element: {id: sent-done}
 - tapOn: {id: sent-done}
 # The waiting row, and no way to send another.
-- extendedWaitUntil:
-    visible: {id: community-waiting}
-    timeout: 15000
+- scrollUntilVisible:
+    element: {id: community-waiting}
+- scrollUntilVisible:
+    element: {id: top-ticket}
+    direction: UP
 - assertNotVisible: {id: submit-community}
-- assertNotVisible: {id: submit-community-line}
+- scrollUntilVisible:
+    element: {id: community-waiting}
 - tapOn: {id: community-waiting}
 - extendedWaitUntil:
     visible: {id: community-request}
@@ -89,16 +97,18 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: withdraw-confirm}
 - extendedWaitUntil:
-    visible: {id: submit-community}
+    visible: {id: communities}
     timeout: 15000
+- scrollUntilVisible:
+    element: {id: submit-community}
+    direction: UP
 - assertNotVisible: {id: community-waiting}
 # The first version has it too.
 - tapOn: 'Home'
-- runFlow: common/preview.yaml
 - runFlow:
-    file: common/preview-find.yaml
+    file: common/preview-part.yaml
     env:
-      TEXT: 'First version'
+      PARTS: 'version'
 - tapOn: 'First version'
 - runFlow: common/back.yaml
 - tapOn: 'Communities'

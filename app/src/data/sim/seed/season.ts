@@ -1,6 +1,7 @@
 // The season and challenges at the start of the world (page 11): the board's field around
 // Ayesha's 890 XP, her challenges this month as board 11.3 draws them, and her first season,
 // November on board 11.5, from before the world began.
+import { lahore, lahoreMoment } from '../../../lib/lahore';
 import {
   AYESHA,
   AYESHA_SEASON_XP,
@@ -17,14 +18,14 @@ import { MINUTE_MS, seasonKey } from '../time';
 import type { LoyaltyPart, SeasonPart, XpRow } from '../types';
 
 const monthStartOf = (ms: number, back = 0) => {
-  const d = new Date(ms);
-  return new Date(d.getFullYear(), d.getMonth() - back, 1).getTime();
+  const { year, month } = lahore(ms);
+  return lahoreMoment(year, month - back, 1);
 };
 
 /** A day of the month `monthStart` begins, at a time. */
 const dayAt = (monthStart: number, day: number, hour: number, minute: number) => {
-  const d = new Date(monthStart);
-  return new Date(d.getFullYear(), d.getMonth(), day, hour, minute).getTime();
+  const { year, month } = lahore(monthStart);
+  return lahoreMoment(year, month, day, hour, minute);
 };
 
 /**

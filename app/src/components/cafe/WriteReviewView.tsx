@@ -16,7 +16,10 @@ import {
 } from '../../data';
 import { dayMonth } from '../../lib/dates';
 import { haptics } from '../../lib/haptics';
+import { lockedTitle, lockedWhy } from '../../lib/mayReview';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget, typeScale } from '../../theme';
+import { AboveKeyboard } from '../AboveKeyboard';
+import { cursor } from '../cursor';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
 import { Button, FilterChip, Heading, Icon, Text } from '../ui';
@@ -150,26 +153,20 @@ export function WriteReviewView({
   const header = <WriteTop title={`Review ${cafe.name}`} onClose={close} />;
 
   if (access.kind !== 'open') {
-    const why =
-      access.kind === 'staff'
-        ? `Staff cannot review their own café.`
-        : access.kind === 'signedOut'
-          ? 'Sign in to review a café.'
-          : `Only people with a verified visit in the last 30 days can review. Check in at ${cafe.shortName}, then come back.`;
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]} testID="write-review">
         <BlockTop />
         {header}
         <View style={[styles.locked, pad]}>
-          <Heading level="section">Check in to review</Heading>
-          <Text color="textMuted">{why}</Text>
+          <Heading level="section">{lockedTitle(access)}</Heading>
+          <Text color="textMuted">{lockedWhy(access, cafe.shortName)}</Text>
         </View>
       </View>
     );
   }
 
   return (
-    <View style={styles.screen} testID="write-review">
+    <AboveKeyboard style={styles.screen} testID="write-review">
       <ScreenScroll
         contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
         keyboardShouldPersistTaps="handled"
@@ -179,7 +176,7 @@ export function WriteReviewView({
         <View style={[styles.body, pad]}>
           <View style={styles.verified} accessible>
             <Icon icon={Check} size="small" />
-            <Text variant="small">{`Verified visit on ${dayMonth(new Date(access.visitedAt))}`}</Text>
+            <Text variant="small">{`${access.checkedIn ? 'Checked in' : 'Verified visit'} on ${dayMonth(new Date(access.visitedAt))}`}</Text>
           </View>
 
           <View style={styles.group}>
@@ -227,6 +224,7 @@ export function WriteReviewView({
           <View style={styles.group}>
             <Heading level="section">Your review</Heading>
             <TextInput
+              {...cursor}
               value={text}
               onChangeText={(t) => setText(t.slice(0, REVIEW_MAX_CHARS))}
               maxLength={REVIEW_MAX_CHARS}
@@ -289,7 +287,7 @@ export function WriteReviewView({
           </>
         )}
       </View>
-    </View>
+    </AboveKeyboard>
   );
 }
 

@@ -1,7 +1,11 @@
 import { create, type QRCodeErrorCorrectionLevel } from 'qrcode';
 import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import { PixelRatio, StyleSheet, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { colors, opacity, radii, space, timerBar } from '../../theme';
@@ -35,7 +39,7 @@ function modulesPath(rows: boolean[][]): string {
 }
 
 export type QrCodeProps = {
-  /** The string to encode. The real check-in code comes later (M5, M6). */
+  /** The string to encode. */
   value: string;
   /** Overall width and height, including the white quiet zone. Default 240 (canvas QR). */
   size?: number;
@@ -65,9 +69,7 @@ export function QrCode({
       testID={testID}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={
-        accessibilityLabel ?? (expired ? 'Expired check-in code' : 'Your personal check-in code')
-      }
+      accessibilityLabel={accessibilityLabel ?? (expired ? 'Expired code' : 'Your personal code')}
       style={[styles.tile, { width: size, height: size, opacity: expired ? opacity.expired : 1 }]}
     >
       <Svg width={inner} height={inner} viewBox={`0 0 ${rows.length} ${rows.length}`}>
@@ -87,6 +89,10 @@ export type CodeTimerProps = {
    * seconds. Without it the bar follows `secondsLeft`.
    */
   progress?: SharedValue<number>;
+  /** Pink is the check-in pass's. 'text' is for any other code. */
+  tone?: 'pink' | 'text';
+  /** The words over a thinner bar, as under a friend's code (7.43). */
+  slim?: boolean;
   /** The code has expired: an empty bar, "Expired" in danger and 0:00 (canvas 7c). */
   expired?: boolean;
   testID?: string;
@@ -99,13 +105,15 @@ export function formatSeconds(seconds: number): string {
 }
 
 /**
- * The pink timer under the check-in code: a 6px bar and "New code in 0:18" (canvas CheckInPass).
+ * The pink timer over your card's code: a 6px bar and "New code in 0:18" (canvas CheckInPass).
  * The bar moves by transform only, so `progress` runs on the UI thread.
  */
 export function CodeTimer({
   secondsLeft,
   period = 30,
   progress,
+  tone = 'pink',
+  slim = false,
   expired = false,
   testID,
 }: CodeTimerProps) {
@@ -114,24 +122,27 @@ export function CodeTimer({
   const [width, setWidth] = useState(0);
   const fillId = testID ? `${testID}-fill` : undefined;
   return (
-    <View style={styles.timer} testID={testID}>
+    <View style={[styles.timer, slim ? styles.slim : null]} testID={testID}>
       <View
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel="Time until a new code"
         accessibilityValue={{ min: 0, max: period, now: Math.round(left) }}
-        style={styles.track}
+        style={[styles.track, slim ? styles.slimTrack : null]}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       >
         {expired ? null : progress ? (
-          <RunningFill progress={progress} width={width} testID={fillId} />
+          <RunningFill progress={progress} width={width} tone={tone} testID={fillId} />
         ) : (
-          <View testID={fillId} style={[styles.fill, { width: `${fraction * 100}%` }]} />
+          <View
+            testID={fillId}
+            style={[styles.fill, { width: `${fraction * 100}%`, backgroundColor: colors[tone] }]}
+          />
         )}
       </View>
       <View style={styles.timerRow}>
-        <Text variant="small" color={expired ? 'danger' : 'textMuted'} tabular>
-          {expired ? 'Expired' : 'New code in'}
+        <Text variant="small" color="textMuted" tabular>
+          {expired ? 'This code ran out' : 'New code in'}
         </Text>
         <Text variant="small" weight="semibold" tabular>
           {formatSeconds(left)}
@@ -157,22 +168,31 @@ export function CheckInCode({ secondsLeft, period, testID, ...qr }: CheckInCodeP
   );
 }
 
-/** The bar's fill, slid left as `progress` runs from 1 to 0. Transform only, on the UI thread. */
+/**
+ * The bar's fill, slid left as `progress` runs from 1 to 0. Transform only, on the UI thread, and by
+ * whole pixels: a bar that takes 30 seconds moves about 20 of them a second, and a frame that would
+ * move it by less draws nothing.
+ */
 function RunningFill({
   progress,
   width,
+  tone,
   testID,
 }: {
   progress: SharedValue<number>;
   width: number;
+  tone: 'pink' | 'text';
   testID?: string;
 }) {
+  const pixel = PixelRatio.get();
+  const left = useDerivedValue(() => Math.round((progress.value - 1) * width * pixel) / pixel);
   const look = useAnimatedStyle(() => ({
     // Hidden until the track is measured, so it never shows full by mistake.
     opacity: width > 0 ? 1 : 0,
-    transform: [{ translateX: (progress.value - 1) * width }],
+    transform: [{ translateX: left.value }],
   }));
-  return <Animated.View testID={testID} style={[styles.fill, { width: '100%' }, look]} />;
+  const fill = [styles.fill, { width: '100%' as const, backgroundColor: colors[tone] }, look];
+  return <Animated.View testID={testID} style={fill} />;
 }
 
 export const styles = StyleSheet.create({
@@ -200,8 +220,9 @@ export const styles = StyleSheet.create({
   fill: {
     height: '100%',
     borderRadius: timerBar.radius,
-    backgroundColor: colors.pink,
   },
+  slim: { flexDirection: 'column-reverse', gap: 6 },
+  slimTrack: { height: 4, borderRadius: 2, backgroundColor: colors.line },
   timerRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

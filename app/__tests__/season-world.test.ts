@@ -26,7 +26,11 @@ import { seedWorld } from '../src/data/sim/seed';
 import { signInAs } from '../src/data/sim/rules/auth';
 import { seasonKey, windowOf } from '../src/data/sim/time';
 import type { LoyaltyPart, World } from '../src/data/sim/types';
+import { lahore, lahoreMoment } from '../src/lib/lahore';
 import { BOARD_START } from '../testing/world';
+
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
 
 const START = BOARD_START;
 const seeded = seedWorld(START, 0);
@@ -55,7 +59,7 @@ const xpOf = (loyalty: LoyaltyPart, userId: string, at = START) =>
   seasonBoard(loyalty, seasonKey('Lahore', at), at).find((t) => t.userId === userId)?.xp ?? 0;
 
 /** 10 am on a day of January 2027. */
-const jan = (day: number, hour = 10) => new Date(2027, 0, day, hour, 0).getTime();
+const jan = (day: number, hour = 10) => lahoreMoment(2027, 0, day, hour, 0);
 
 describe('11.1 the board', () => {
   const board = seasonPeopleOf(view());
@@ -245,7 +249,7 @@ describe('11.5 past seasons and 11.6 the result', () => {
       ['November', 52, 760, 2610],
     ]);
     expect(past).toMatchObject({ bestRank: 52, challengesDone: 4 });
-    expect(new Date(past.joinedOn!).getDate()).toBe(3);
+    expect(lahore(new Date(past.joinedOn!)).date).toBe(3);
     expect(past.current.month).toBe('December');
   });
 
@@ -338,7 +342,7 @@ describe('the map’s cyan follows the real challenges (D107)', () => {
   it('colours only as many cafés as are left to do, named by the first challenge', () => {
     // Two new cafés and two neighbourhoods. Early bird is done.
     expect([...marked(here(ayesha))].sort()).toEqual(['cinderwick', 'juniper', 'owlet', 'saltbox']);
-    expect(title(here(ayesha), 'juniper')).toBe('Try 3 partner cafés you have not visited');
+    expect(title(here(ayesha), 'juniper')).toBe('Try 3 new cafés with a punch card');
   });
 
   it('takes the best ranked with location off, one in each neighbourhood', () => {

@@ -1,0 +1,127 @@
+# Following a community and what it may tell you, then an organiser's photos (D67, D98).
+# First Ayesha, who is not in Margin Notes: she follows it, turns its new events off, and stops
+# following. Then Zara, who runs it: she adds an invented photo, moves it one earlier, saves, and takes
+# it off again. The phone's own photo picker is not used: it differs per phone, and a real picture
+# needs a real server.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- openLink: caffe://preview?board=12.3
+- extendedWaitUntil:
+    visible: {id: community-page}
+    timeout: 60000
+- scrollUntilVisible:
+    element: {id: follow}
+    centerElement: true
+- assertNotVisible: {id: following}
+- tapOn: {id: follow}
+- extendedWaitUntil:
+    visible: {id: following}
+    timeout: 15000
+- assertVisible: {id: join}
+- assertNotVisible: {id: joined}
+# Your settings: both on, for this community only.
+- tapOn: {id: following}
+- extendedWaitUntil:
+    visible: {id: community-settings}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: alerts-events}
+    centerElement: true
+- assertVisible: {id: alerts-events, checked: true}
+- tapOn: {id: alerts-events}
+- extendedWaitUntil:
+    visible: {id: alerts-events, checked: false}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: alerts-announcements}
+    centerElement: true
+- assertVisible: {id: alerts-announcements, checked: true}
+# It is kept: away and back again.
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: following}
+    timeout: 15000
+- tapOn: {id: following}
+- extendedWaitUntil:
+    visible: {id: community-settings}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: alerts-events}
+    centerElement: true
+- assertVisible: {id: alerts-events, checked: false}
+# Stop following: at once, without a question.
+- assertVisible: 'Unfollow Margin Notes'
+- tapOn: {id: leave}
+- extendedWaitUntil:
+    visible: {id: follow}
+    timeout: 15000
+- assertNotVisible: {id: following}
+
+# Zara runs Margin Notes. It has three photos.
+- openLink: caffe://preview?board=13.1
+- extendedWaitUntil:
+    visible: {id: organiser-tools}
+    timeout: 60000
+- scrollUntilVisible:
+    element: 'Edit page'
+    centerElement: true
+- tapOn: 'Edit page'
+- extendedWaitUntil:
+    visible: {id: edit-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: edit-photo-invented}
+    centerElement: true
+- assertVisible: '3 of 6'
+- tapOn: {id: edit-photo-invented}
+- extendedWaitUntil:
+    visible: '4 of 6'
+    timeout: 15000
+- tapOn: {id: edit-photo-3}
+- extendedWaitUntil:
+    visible: 'Photo 4 of 4'
+    timeout: 15000
+- assertNotVisible: {id: photo-later}
+- tapOn: {id: photo-earlier}
+- extendedWaitUntil:
+    visible: 'Photo 3 of 4'
+    timeout: 15000
+- tapOn: {id: photo-done}
+- extendedWaitUntil:
+    notVisible: {id: photo-sheet}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: edit-save}
+    centerElement: true
+- tapOn: {id: edit-save}
+- extendedWaitUntil:
+    visible: {id: organiser-tools}
+    timeout: 15000
+# It was saved, and it goes again.
+- scrollUntilVisible:
+    element: 'Edit page'
+    centerElement: true
+- tapOn: 'Edit page'
+- extendedWaitUntil:
+    visible: {id: edit-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: edit-photo-2}
+    centerElement: true
+- assertVisible: '4 of 6'
+- tapOn: {id: edit-photo-2}
+- extendedWaitUntil:
+    visible: {id: photo-remove}
+    timeout: 15000
+- tapOn: {id: photo-remove}
+- extendedWaitUntil:
+    visible: '3 of 6'
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: edit-save}
+    centerElement: true
+- tapOn: {id: edit-save}
+- extendedWaitUntil:
+    visible: {id: organiser-tools}
+    timeout: 15000

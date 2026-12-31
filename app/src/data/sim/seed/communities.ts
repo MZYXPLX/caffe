@@ -1,14 +1,17 @@
 // The communities part at the start of the world (pages 12, 13, 17 and 11.2), from the invented
 // plans. Ayesha belongs to three communities and is going to Margin Notes tonight, with her name
 // hidden; she is second on Tuesday Boards' waitlist. Margin Notes has an approval event with three
-// people waiting, a request Juniper has not answered, one it declined, and three past events.
+// people waiting, a request Juniper has not answered, one Nightjar declined, one posted at Fernhouse,
+// which has no card and was not asked, and three past events.
 import {
   AYESHA,
   AYESHA_COMMUNITIES,
+  CITY_CAFES,
   BOOK_SWAP_EVENT,
   COMMUNITY_PEOPLE,
   COMMUNITY_PLANS,
   EVENT_PLANS,
+  GARDEN_EVENT,
   HIRA,
   MARGIN_NOTES,
   MARGIN_NOTES_EVENT,
@@ -20,6 +23,7 @@ import {
   planDay,
   type EventSet,
 } from '../../invented';
+import { hasCard } from '../../../lib/cafe';
 import { ANSWER_WITHIN_MS } from '../rules/communities';
 import { HOUR_MS, MINUTE_MS, seasonKey } from '../time';
 import type { CommunitiesPart, SimCommunityEvent, SimMembership, SimRsvp } from '../types';
@@ -36,6 +40,8 @@ export function eventFrom(plan: EventPlan, start: number): SimCommunityEvent {
   // Asked a week before, or six hours ago for a request still waiting.
   const requestedAt = status === 'requested' ? start - 6 * HOUR_MS : startsAt - 7 * 24 * HOUR_MS;
   const begins = new Date(startsAt);
+  const cafe = CITY_CAFES.find((c) => c.id === plan.cafeId);
+  const asked = cafe !== undefined && hasCard(cafe);
   return {
     id: plan.id,
     communityId: plan.community.id,
@@ -46,15 +52,18 @@ export function eventFrom(plan: EventPlan, start: number): SimCommunityEvent {
     endsAt: iso(endsAt),
     capacity: plan.capacity,
     audience: plan.audience ?? 'open',
-    repeat: 'none',
-    seriesId: null,
+    approval: plan.approval ?? plan.audience === 'women',
+    walkIns: plan.walkIns ?? plan.audience !== 'women',
+    repeat: plan.run?.repeat ?? 'none',
+    seriesId: plan.run?.id ?? null,
     status,
+    asked,
     proposedBy: COMMUNITY_PLANS.find((c) => c.id === plan.community.id)!.organisers[0]!,
     note: plan.note ?? '',
     requestedAt: iso(requestedAt),
     answerBy: iso(requestedAt + ANSWER_WITHIN_MS),
-    answeredAt: status === 'requested' ? null : iso(requestedAt + 3 * HOUR_MS),
-    answeredBy: status === 'requested' ? null : `${plan.cafeId}-owner`,
+    answeredAt: status === 'requested' || !asked ? null : iso(requestedAt + 3 * HOUR_MS),
+    answeredBy: status === 'requested' || !asked ? null : `${plan.cafeId}-owner`,
     declineReason: null,
     perk: plan.perk ?? 'none',
     change: null,
@@ -95,8 +104,8 @@ export function seedCommunities(start: number): CommunitiesPart {
   }));
 
   const rsvps: SimRsvp[] = [
-    // Margin Notes tonight: 14 going with these five; Zara, Omar, Fatima and Saad show names.
-    ...[AYESHA.id, 'p:zara', 'p:omar', 'p:fatima', 'p:saad'].map((userId, i) =>
+    // Margin Notes tonight: 14 going with these five; Fatima, Saad, Haris and Mahnoor show names.
+    ...[AYESHA.id, 'p:fatima', 'p:saad', 'p:haris', 'p:mahnoor'].map((userId, i) =>
       rsvpRow(MARGIN_NOTES_EVENT, userId, 'going', day(10 - i)),
     ),
     // Tuesday Boards is full: Kamran's friend Ali is first on the waitlist, Ayesha second.
@@ -119,7 +128,10 @@ export function seedCommunities(start: number): CommunitiesPart {
       often: p.often,
       about: p.about,
       whatsapp: p.whatsapp,
-      photos: p.photos,
+      photos: Array.from({ length: p.photos }, (_, i) => ({
+        path: `${p.id}/photo-${i + 1}`,
+        uri: null,
+      })),
       initials: p.initials,
       cafeIds: p.cafeIds,
       others: p.others,
@@ -142,8 +154,9 @@ export function seedCommunities(start: number): CommunitiesPart {
       'p:omar': true,
       'p:fatima': true,
       'p:saad': true,
+      'p:haris': true,
+      'p:mahnoor': true,
     },
-    nameShown: {},
     events: WORLD_EVENTS.map((plan) => eventFrom(plan, start)),
     rsvps,
     attendance: [],
@@ -181,6 +194,7 @@ export function seedCommunities(start: number): CommunitiesPart {
 
 /** Request ids of the boards, for other groups' tests and boards. */
 export const SEEDED = {
+  GARDEN_EVENT,
   BOOK_SWAP_EVENT,
   MARGIN_NOTES_EVENT,
   TUESDAY_BOARDS_EVENT,

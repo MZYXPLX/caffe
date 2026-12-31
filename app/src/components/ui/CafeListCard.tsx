@@ -1,13 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { CafeLook } from '../../lib/cafeIcon';
-import { borderWidth, colors, radii, space } from '../../theme';
+import { space } from '../../theme';
 import { CafeIcon } from './CafeIcon';
 import { PressableScale } from './PressableScale';
-import { ratingWords } from './RatingRow';
+import { RANKED_FROM } from './RatingRow';
 import { Text } from './Text';
 
-/** What the pink chip on a list card says about punches at this café. */
+/** The person's punch card at this café: its icon is pink, and a star says a reward is ready. */
 export type CafeListCardPunches =
   | { kind: 'card'; punched: number; slots: number }
   | { kind: 'reward' }
@@ -19,7 +19,7 @@ export type CafeListCardProps = {
   rank?: number;
   rating?: number;
   reviews: number;
-  /** Walk and hours, for example "4 min walk · Open until 6 pm". */
+  /** Walk and hours, for example "4 min · Open until 6 pm". */
   meta: string;
   punches?: CafeListCardPunches;
   closed?: boolean;
@@ -29,20 +29,21 @@ export type CafeListCardProps = {
   testID?: string;
 };
 
-function chipWords(punches: CafeListCardPunches): string {
-  switch (punches.kind) {
+/** What a screen reader hears of the card, which only the icon's colour shows. */
+function cardWords(punches: CafeListCardPunches | undefined): string | undefined {
+  switch (punches?.kind) {
     case 'card':
       return `Your card ${punches.punched} of ${punches.slots}`;
     case 'reward':
       return 'Reward ready';
-    case 'offer':
-      return `${punches.slots}-punch card`;
+    default:
+      return undefined;
   }
 }
 
 /**
- * A café in a list: its icon at 56, rank and name, rating, walk and hours, and a pink chip about
- * punches. Surface with a 1px line border, radius 24 (board 3.1).
+ * A café in a list: a row, not a box (board 3.1). Its icon at 60, its name with the rating and place on
+ * the first line, the walk and hours on the second. A café without a punch card looks the same.
  */
 export function CafeListCard({
   cafe,
@@ -56,15 +57,15 @@ export function CafeListCard({
   onPress,
   testID,
 }: CafeListCardProps) {
-  const ranked = rank !== undefined;
+  const rated = reviews >= RANKED_FROM && rating !== undefined ? rating.toFixed(1) : null;
   const rewardReady = punches?.kind === 'reward';
   const hasCard = punches?.kind === 'card' || rewardReady;
-  const rated = ratingWords({ rating, reviews }).replace(/ · \d+ reviews?$/, '');
   const spoken = [
-    ranked ? `Number ${rank}, ${cafe.name}` : cafe.name,
-    rated,
+    cafe.name,
+    rated === null ? 'New' : `rated ${rated}`,
+    rated !== null && rank !== undefined ? `number ${rank}` : undefined,
     meta,
-    punches ? chipWords(punches) : undefined,
+    cardWords(punches),
   ]
     .filter(Boolean)
     .join(', ');
@@ -75,78 +76,56 @@ export function CafeListCard({
       accessibilityRole="button"
       accessibilityLabel={spoken}
       onPress={onPress}
-      style={styles.card}
+      style={styles.row}
     >
       <CafeIcon
         cafe={cafe}
-        width={56}
+        width={60}
         tone={hasCard ? 'pink' : inChallenge ? 'cyan' : 'white'}
         closed={closed}
         rewardReady={rewardReady}
       />
-      <View style={styles.body}>
-        <View style={styles.nameRow}>
-          {ranked ? (
-            <Text variant="small" weight="semibold" color="white" tabular>
-              {`#${rank}`}
-            </Text>
-          ) : null}
+      <View style={styles.words}>
+        <View style={styles.first}>
           <Text variant="section" style={styles.name}>
             {cafe.name}
           </Text>
+          <Text weight="semibold" color="white" tabular>
+            {rated ?? 'New'}
+            {rated !== null && rank !== undefined ? (
+              <Text variant="small" color="textMuted" tabular>{` · #${rank}`}</Text>
+            ) : null}
+          </Text>
         </View>
-        <Text variant="small" color="white" tabular>
-          {rated}
-        </Text>
-        <Text variant="label" color="textMuted">
+        <Text variant="small" color="textMuted" tabular>
           {meta}
         </Text>
-        {punches ? (
-          <View style={[styles.chip, rewardReady ? styles.chipFilled : null]}>
-            <Text variant="label" weight="semibold" color={rewardReady ? 'onNeon' : 'pink'}>
-              {chipWords(punches)}
-            </Text>
-          </View>
-        ) : null}
       </View>
     </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  row: {
+    minHeight: 80,
     flexDirection: 'row',
-    gap: space[3],
-    padding: space[3],
-    backgroundColor: colors.surface,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    borderRadius: radii.card,
+    alignItems: 'center',
+    gap: 14,
   },
-  body: {
+  words: {
     flex: 1,
     minWidth: 0,
     gap: 2,
   },
-  nameRow: {
+  // With large text the rating goes under a long name rather than cutting it.
+  first: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'baseline',
-    columnGap: 6,
+    justifyContent: 'space-between',
+    columnGap: space[3],
   },
   name: {
     flexShrink: 1,
-  },
-  chip: {
-    alignSelf: 'flex-start',
-    marginTop: space[1],
-    paddingVertical: 2,
-    paddingHorizontal: space[2],
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.pink,
-    borderRadius: radii.chip,
-  },
-  chipFilled: {
-    backgroundColor: colors.pink,
   },
 });

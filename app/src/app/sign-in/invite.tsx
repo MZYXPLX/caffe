@@ -21,7 +21,7 @@ export default function SignInInviteScreen() {
   const { code } = useLocalSearchParams<{ code?: string }>();
   const { status } = useAuth();
   const [tries, setTries] = useState(0);
-  if (!code) return <Redirect href={(status === 'signedIn' ? '/' : '/sign-in') as Href} />;
+  if (!code) return <Redirect href={(status === 'signedIn' ? '/explore' : '/sign-in') as Href} />;
   return <Invite key={`${code} ${tries}`} code={code} onRetry={() => setTries(tries + 1)} />;
 }
 
@@ -70,19 +70,18 @@ function Invite({ code, onRetry }: { code: string; onRetry: () => void }) {
     <FormScreen
       testID="sign-in-invite"
       street
-      bottomSpace={space[4]}
       footer={
-        <>
-          {error ? <ErrorLine text={error} testID="sign-in-error" /> : null}
+        <View style={styles.ways}>
           <ProviderButtons onPick={start} disabled={busy} />
+          {error ? <ErrorLine text={error} testID="sign-in-error" /> : null}
           <LegalLine />
-        </>
+        </View>
       }
     >
       <View style={styles.intro}>
         {/* The board puts the mark 92 from the top, a back button's height lower. */}
         <View style={styles.mark}>
-          <CommunityMark name={community.name} size="page" />
+          <CommunityMark id={community.id} name={community.name} size="page" />
         </View>
         <Heading>{`${community.name} invited you to Commotion`}</Heading>
         <Body color="textMuted">Sign in to join.</Body>
@@ -94,7 +93,7 @@ function Invite({ code, onRetry }: { code: string; onRetry: () => void }) {
 /** The invite does not work any more, or (with `again`) nothing answered. */
 function NotOpened({ again }: { again?: () => void }) {
   const router = useRouter();
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
   return (
     <FormScreen
       testID="invite-problem"
@@ -133,6 +132,10 @@ const styles = StyleSheet.create({
   },
   intro: {
     gap: space[4],
+  },
+  /** As on 6.9: the buttons, what went wrong, and the line, apart. */
+  ways: {
+    gap: space[6],
   },
   mark: {
     marginTop: 48 - space[2],

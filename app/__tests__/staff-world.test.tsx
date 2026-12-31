@@ -22,9 +22,10 @@ import {
 import { homeOf, walletCardAt, type View } from '../src/data/sim/read';
 import { readyRewardsOf } from '../src/data/sim/rules/loyalty';
 import { forgetWorldForTests } from '../src/data/sim/store';
+import { digitsCopy } from '../src/lib/staffCopy';
 import { getAppEnv } from '../src/lib/appEnv';
 import { AuthProvider } from '../src/lib/auth';
-import { saveCounterConfig } from '../src/lib/counter';
+import { counterCopy, saveCounterConfig } from '../src/lib/counter';
 import { CounterProvider } from '../src/lib/counterMode';
 import { addCustomer } from '../src/lib/staffVisits';
 import { fakeSupabase } from '../testing/fakeSupabase';
@@ -172,7 +173,7 @@ describe('a shift with one phone', () => {
     await simulate('Ayesha Rana');
     await fireEvent.press(await screen.findByTestId('drinks-more'));
     await press('scan-add');
-    await screen.findByText('2 punches, 1 reward ready');
+    await screen.findByText('2 punches, card now 6 of 6, 1 reward ready');
 
     expect(readyAt('ayesha')).toHaveLength(1);
     expect(ayeshas()).toHaveLength(before.visits + 1);
@@ -211,11 +212,11 @@ describe('a shift with one phone', () => {
     // Her next code: a window has passed.
     jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 31_000);
     await simulate('Ayesha Rana');
-    expect(await screen.findByText('Reward ready: 1 standard drink')).toBeOnTheScreen();
-    expect(screen.getByText('Grove card full · 6 of 6')).toBeOnTheScreen();
+    expect(await screen.findByText('Reward ready: 1 free drink')).toBeOnTheScreen();
+    expect(screen.getByText('Grove card 0 of 6')).toBeOnTheScreen();
     const waiting = pushesTo('ayesha').length;
     await press('scan-redeem');
-    expect(await screen.findByText('Reward redeemed: 1 standard drink')).toBeOnTheScreen();
+    expect(await screen.findByText('Reward redeemed: 1 free drink')).toBeOnTheScreen();
     expect(readyAt('ayesha')).toHaveLength(0);
     expect(pushesTo('ayesha')).toHaveLength(waiting + 1);
     expect(pushesTo('ayesha').at(-1)).toMatchObject({ waits: true });
@@ -434,11 +435,30 @@ describe('the staff boards on the preview page', () => {
   const EXPECTED: Record<string, string | RegExp> = {
     '16.1 Scanner': /7 min left/,
     '16.2 Scanner, camera off': 'Commotion needs the camera to scan codes.',
-    '16.3 Scan result': 'Grove card 4 of 6 · 2 more for a reward',
-    '16.4 Scan result, reward ready': 'Reward ready: 1 standard drink',
-    '16.4 Reward redeemed': 'Reward redeemed: 1 standard drink',
+    '16.3 Scan result': 'Grove card 4 of 6 · 2 more for a drink',
+    '16.3 Scan result, past the end of the card':
+      'Adds 5 punches. 1 free drink will be ready, and 3 punches go on a new card.',
+    '16.3 Scan result, two full cards': 'Adds 14 punches. 3 free drinks will be ready.',
+    '16.3 Add, no answer': /^No answer from Commotion\. Tap Add again/,
+    '16.3 The next scan, after an Add with no answer':
+      'The last try went through: the 2 punches are on the card already.',
+    '16.1 Scanner, after an Add with no answer': /^No answer yet for Ayesha\./,
+    '16.4 Scan result, reward ready': 'Reward ready: 1 free drink',
+    '16.4 Scan result, two rewards ready': '2 rewards ready: 1 free drink each',
+    '16.4 Code of a reward, to type': 'The 4 digits under the code on their phone.',
+    '16.4 Code of a reward, wrong': digitsCopy.wrong.text,
+    '16.4 Code of a reward, too many wrong': /^Too many wrong codes\. .* in 15 minutes\.$/,
+    '16.4 Code of a reward, no connection': digitsCopy.network.text,
+    '16.5 Code of a reward, changed before Redeem':
+      'The reward was not used. It changed after you typed it. Ask them to read out the new one.',
+    '16.4 Redeem, no answer': /^No answer from Commotion\. Tap Redeem again/,
+    '16.4 Reward redeemed': 'Reward redeemed: 1 free drink',
     '16.9 Punches added': 'Undo is available for 7 more minutes',
+    '16.9 Punches added, over the end of the card': '5 punches, 1 reward ready, new card at 3 of 6',
+    '16.9 Punches added, the first try counted': /^The first try had gone through with 1 punch/,
     '16.10 Undo, are you sure': 'Undo 2 punches for Ayesha?',
+    '16.10 Undone': "Undone. Ayesha's card is back to 4 of 6.",
+    '16.10 Undone, with punches that were shared': /off the friend's card too\.$/,
     '16.5 Not a Commotion code': 'Not a Commotion code',
     '16.5 Code out of date': 'That code is out of date',
     '16.5 Signed out of Commotion': 'Signed out of Commotion',
@@ -446,12 +466,18 @@ describe('the staff boards on the preview page', () => {
     '16.5 Punch undone': 'That punch was undone',
     '16.5 They work here': 'They work here',
     '16.5 No connection': 'No connection',
+    '16.5 The code changed before Add': /^Nothing was added\. It changed after you scanned it/,
+    '16.5 It may have been added': 'It may have been added',
+    '16.5 The reward may have been used': 'It may have been used',
+    '15.10 The shift ended before Add': counterCopy.shiftEndedFirst,
     '16.8 Same code scanned twice': 'This code was already recorded. Nothing was added twice.',
     '16.11 Undo refused, too late': /^More than 10 minutes have passed/,
     '16.11 Undo refused, newer visit': /^They have had a newer visit since/,
     '16.11 Undo refused, reward used': /^A reward from this visit has been used/,
-    '16.6 Reward already used': /^Reward used on .* at Grove Coffee$/,
+    '16.11 Undo, no answer': /^No answer from Commotion\. Tap Undo again/,
+    '16.6 Reward already used': /^Reward used today at .* at Grove Coffee$/,
     '16.6 Reward expired': /^This reward expired on/,
+    '16.6 Reward gone with its order': 'This reward is gone',
     '16.12 Add a customer': 'Their card starts with 1 punch.',
     '16.12 Add a customer, number too short': 'Type 10 digits starting with 3.',
     '16.13 Customer added': /A link is on its way to \+92 300 ••• 0031\.$/,

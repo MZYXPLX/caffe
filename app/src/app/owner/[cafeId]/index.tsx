@@ -1,4 +1,4 @@
-// Manage café (14.1), or its first week (14.2) until the first scan. Opened from Profile (7.4)
+// Manage café (14.1), or its first week (14.2) until the first scan. Opened from Settings (7.4)
 // by the café's owner on their own phone, signed in as themselves: no PIN here.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { MessageCircle } from 'lucide-react-native';
@@ -13,6 +13,7 @@ import { Toast } from '../../../components/ui';
 import { useManageCafe } from '../../../data';
 import { getAppEnv } from '../../../lib/appEnv';
 import { useAuth } from '../../../lib/auth';
+import { useBackName } from '../../../lib/backName';
 import { screenGutter, space } from '../../../theme';
 
 /** Until there is a real number, dev and staging say what would happen (as Help does, 7.10). */
@@ -20,6 +21,7 @@ const SIMULATED_MESSAGE = 'Simulated: this opens WhatsApp with the Commotion tea
 
 export default function ManageCafeScreen() {
   const router = useRouter();
+  const backTo = useBackName('Settings');
   const { cafeId } = useLocalSearchParams<{ cafeId: string }>();
   const auth = useAuth();
   const loaded = useManageCafe(cafeId);
@@ -38,12 +40,12 @@ export default function ManageCafeScreen() {
   if (auth.status === 'signedOut') return <OwnerSignIn />;
 
   const manage = loaded.status === 'ready' ? loaded.data : null;
-  if (loaded.status === 'loading') return <ManageCafeOutline onBack={back} />;
+  if (loaded.status === 'loading') return <ManageCafeOutline backTo={backTo} onBack={back} />;
   if (!manage) {
     return (
       <OwnerMessage
         status={loaded.status}
-        label="Profile"
+        label={backTo}
         missing="Only the café's owner can open Manage café."
         onBack={back}
         testID="manage-cafe-message"
@@ -59,6 +61,7 @@ export default function ManageCafeScreen() {
     <View style={styles.screen}>
       <ManageCafeView
         manage={manage}
+        backTo={backTo}
         onBack={back}
         onSwitch={(id) =>
           router.replace({ pathname: '/owner/[cafeId]', params: { cafeId: id } } as unknown as Href)

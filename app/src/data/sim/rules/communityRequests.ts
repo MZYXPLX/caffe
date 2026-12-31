@@ -121,7 +121,7 @@ export function answerAsTeam(
     // What they wrote waits in 13.2 as a draft.
     about: '',
     whatsapp: asked.link.startsWith('chat.whatsapp.com') ? `https://${asked.link}` : null,
-    photos: 0,
+    photos: [],
     initials: asked.name
       .split(' ')
       .slice(0, 2)

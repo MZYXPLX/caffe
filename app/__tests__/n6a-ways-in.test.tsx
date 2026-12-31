@@ -68,16 +68,16 @@ const me = () => sessionAccount(currentWorld()!)!;
 
 describe('6.9 from the map', () => {
   it('says why, signs in with Google, and goes back to what was tapped', async () => {
-    mockParams = { why: 'checkIn', next: '/check-in?cafe=grove-coffee' };
+    mockParams = { why: 'card', next: '/check-in?cafe=grove-coffee' };
     await withAuth(<SignInScreen />);
-    expect(screen.getByText('Sign in to check in')).toBeOnTheScreen();
-    expect(screen.getByText(/you are 18 or over and agree to the/)).toBeOnTheScreen();
+    expect(screen.getByText('Sign in to get your card')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/you are 18 or over and agree to the/)).toBeOnTheScreen();
     expect(screen.queryByTestId('phone-input')).toBeNull();
     await pick('google');
     await waitFor(() =>
       expect(mockRouter.push).toHaveBeenCalledWith('/check-in?cafe=grove-coffee'),
     );
-    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/explore');
     expect(me()).toMatchObject({ name: 'Mina Farooqi', phone: null });
     // Her phone is registered: it can show a code, and only it.
     expect(
@@ -89,7 +89,7 @@ describe('6.9 from the map', () => {
     mockParams = { next: '/explore' };
     await withAuth(<SignInScreen />);
     await pick('google');
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/explore'));
+    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/explore'));
     // The verification screens offer themselves once, over the screen the person came to.
     expect(mockRouter.push).not.toHaveBeenCalledWith(
       expect.objectContaining({ pathname: '/verify' }),
@@ -101,7 +101,9 @@ describe('6.9 from the map', () => {
     await setConnection('offline');
     await withAuth(<SignInScreen />);
     await pick('google');
-    expect(await screen.findByTestId('sign-in-error')).toHaveTextContent(/connection/i);
+    expect(await screen.findByTestId('sign-in-error')).toHaveTextContent(
+      'That did not work. Check your internet and try again.',
+    );
     expect(mockRouter.push).not.toHaveBeenCalled();
     expect(currentWorld()!.auth.session).toBeNull();
     await setConnection('online');
@@ -194,7 +196,7 @@ it('6.10 somebody with a name is not asked again', async () => {
   await resetWorld();
   mockParams = { next: '/explore' };
   await withAuth(<SignInNameScreen />);
-  expect(await screen.findByTestId('redirect')).toHaveTextContent('{"pathname":"/explore"}');
+  expect(await screen.findByTestId('redirect')).toHaveTextContent('"/explore"');
   expect(screen.queryByTestId('name-input')).toBeNull();
 });
 

@@ -197,6 +197,8 @@ function Row({
 
 export type ManageCafeViewProps = {
   manage: ManageCafe;
+  /** The name of the screen Back leads to. */
+  backTo?: string;
   onBack: () => void;
   onSwitch: (cafeId: string) => void;
   onEvents: () => void;
@@ -209,6 +211,7 @@ export type ManageCafeViewProps = {
 
 export function ManageCafeView({
   manage,
+  backTo,
   onBack,
   onSwitch,
   onEvents,
@@ -245,7 +248,7 @@ export function ManageCafeView({
         <View>
           <OwnerHero cafe={cafe} />
           <View style={styles.barOver}>
-            <OwnerBar label="Profile" onBack={onBack} />
+            <OwnerBar label={backTo} onBack={onBack} />
           </View>
         </View>
       }

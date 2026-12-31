@@ -11,27 +11,44 @@ import {
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
 import { ManageEventOutline } from '../../../../../components/outlines/organiser';
-import { communitiesData, useCommunityPushes, useWholeCommunities } from '../../../../../data';
+import { rupees, waitingText } from '../../../../../components/payments/copy';
+import {
+  communitiesData,
+  useCommunityPushes,
+  useEventPayments,
+  useMayCharge,
+} from '../../../../../data';
+import { readAgain } from '../../../../../data/useData';
+import { needsCafe } from '../../../../../components/organiser/OrganiserEventsView';
+import { failedText } from '../../../../../lib/connection';
+import { useVerifyGate } from '../../../../../lib/verify/gate';
 
 export default function ManageEventScreen() {
-  const { view, loaded, now, params, go, swap, back } = useOrganiserRoute<{
+  const { view, loaded, now, params, go, swap, back, events } = useOrganiserRoute<{
     eventId: string;
     cancel?: string;
   }>();
   const [asking, setAsking] = useState(params.cancel === '1');
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // The first version has no invite links, whatever the source can do.
-  const whole = useWholeCommunities();
+  const verify = useVerifyGate();
   const pushes = useCommunityPushes();
   const event = view?.events.find((e) => e.id === params.eventId) ?? null;
+  const loadedPayments = useEventPayments(params.eventId);
+  const may = useMayCharge();
+  const payments = loadedPayments.status === 'ready' ? loadedPayments.data : null;
+  const terms = payments?.terms ?? null;
+  const mayPrice = may.status === 'ready' && may.data && payments !== null;
+  const paid = (payments?.payments ?? []).filter(
+    (p) => p.ended === null && (p.state === 'sent' || p.state === 'received'),
+  ).length;
 
   if (!view || !event) {
     return (
       <PageMessage
         testID="manage-event"
         title="Your events"
-        outline={<ManageEventOutline whole={whole} />}
+        outline={<ManageEventOutline />}
         status={loaded.status}
         missing={view ? 'This event is not one of yours any more.' : NOT_ORGANISER}
         onBack={() => back()}
@@ -44,13 +61,26 @@ export default function ManageEventScreen() {
       event={event}
       now={now}
       community={view.community.name}
-      whole={whole}
       pushes={pushes}
       inviteLink={view.inviteLink ?? null}
+      price={terms ? `${rupees(terms.rs)} for a place` : mayPrice ? 'Free' : null}
+      paymentsWait={payments !== null && payments.counts.waiting + payments.counts.refundsOwed > 0}
+      payments={
+        terms || (payments && payments.payments.length > 0)
+          ? (waitingText(payments!.counts.waiting, payments!.counts.refundsOwed) ??
+            'Nothing waits for you')
+          : null
+      }
+      paid={paid}
+      again={needsCafe(event, view.events, now)}
+      onAgain={() => go('/organiser/[communityId]/post', { from: eventId })}
+      onPrice={() => go('/organiser/[communityId]/event/[eventId]/price', { eventId })}
+      onPayments={() => go('/organiser/[communityId]/event/[eventId]/payments', { eventId })}
       showCancel={asking}
       cancelling={cancelling}
       error={error}
       onBack={() => back()}
+      onVerify={() => void verify.run(readAgain)}
       onChange={() => go('/organiser/[communityId]/event/[eventId]/change', { eventId })}
       onRequests={() => go('/organiser/[communityId]/event/[eventId]/requests', { eventId })}
       onAnnounce={() => go('/organiser/[communityId]/announce', { eventId })}
@@ -67,11 +97,18 @@ export default function ManageEventScreen() {
       onCancelClose={() => setAsking(false)}
       onCancel={async (reason, scope) => {
         setCancelling(true);
+        setError(null);
         try {
           const result = await communitiesData().cancelEvent(eventId, reason, scope);
           if (!result.ok) return setError(refusalText(result.reason));
           setAsking(false);
-          swap('/organiser/[communityId]');
+          // Who paid and must be refunded comes next.
+          if (paid > 0) {
+            return swap('/organiser/[communityId]/event/[eventId]/payments', { eventId });
+          }
+          events();
+        } catch {
+          setError(failedText('It was not cancelled. Try again.'));
         } finally {
           setCancelling(false);
         }

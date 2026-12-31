@@ -130,6 +130,7 @@ describe('with a kept copy', () => {
       status: 'ready',
       data: { cards: [expect.objectContaining({ punches: 3, rewards: null })] },
       updating: true,
+      savedAt: expect.any(Number),
     });
     const fresh = { cards: [card(4, true)] };
     await act(async () => reads[0]!.answer(fresh));

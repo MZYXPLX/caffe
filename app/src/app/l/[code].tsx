@@ -20,6 +20,7 @@ import {
 } from '../../data';
 import { useAuth } from '../../lib/auth';
 import { dayMonth } from '../../lib/dates';
+import { PUNCHES_OR_XP } from '../../lib/xpWords';
 import { space } from '../../theme';
 
 const TITLES: Record<LinkRole, (place: string) => string> = {
@@ -30,11 +31,9 @@ const TITLES: Record<LinkRole, (place: string) => string> = {
   team: () => 'Join the Commotion team',
 };
 const DOES: Record<LinkRole, string> = {
-  owner:
-    'You see the café\u2019s numbers, answer its event requests and reviews, and set up its counter phone. You no longer earn punches or XP there, and cannot review it.',
-  barista:
-    'You are on the staff list. You no longer earn punches or XP there, and cannot review it.',
-  organiser: 'You edit the community\u2019s page, propose events and post announcements.',
+  owner: `You see the café\u2019s numbers, answer its event requests and reviews, and set up its counter phone. You no longer earn ${PUNCHES_OR_XP} there, and cannot review it.`,
+  barista: `You are on the staff list. You no longer earn ${PUNCHES_OR_XP} there, and cannot review it.`,
+  organiser: 'You edit the community\u2019s page, post events and write announcements.',
   'co-host': 'You help run the community: its page, its events and its announcements.',
   team: 'You can open the team\u2019s admin pages with this account.',
 };
@@ -102,7 +101,7 @@ export default function RoleLinkScreen() {
 
   if (status === 'signedOut') return <Redirect href={signInHref(`/l/${code}`, 'link')} />;
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
 
   async function accept() {
     setAccepting(true);
@@ -134,7 +133,7 @@ export default function RoleLinkScreen() {
 
   if (done) {
     const place = placeHref(done);
-    const home = () => router.dismissTo('/' as Href);
+    const toExplore = () => router.dismissTo('/explore' as Href);
     return (
       <FormScreen
         testID="link-done"
@@ -144,7 +143,7 @@ export default function RoleLinkScreen() {
               <Button
                 label={place.label}
                 onPress={() => {
-                  home();
+                  toExplore();
                   router.push(place.href);
                 }}
                 testID="link-open"
@@ -153,7 +152,7 @@ export default function RoleLinkScreen() {
             <Button
               variant={place ? 'secondary' : 'primary'}
               label="Go to Home"
-              onPress={home}
+              onPress={toExplore}
               testID="link-home"
             />
           </>

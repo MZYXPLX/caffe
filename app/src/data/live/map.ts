@@ -13,6 +13,7 @@ import type {
   Home,
   KnownCard,
   KnownPunchCard,
+  PastReward,
   Place,
   PunchCard,
   WalletReward,
@@ -43,7 +44,7 @@ export type XpRow = Pick<Row<'xp_ledger'>, 'season_id' | 'delta' | 'source'>;
 /** XP one drink adds to the season (CLAUDE.md, XP). */
 export const XP_PER_DRINK = 10;
 
-/** Customers cannot read cafe_staff, so a visit names no barista. */
+/** For a visit whose barista has no name to show, and where none is asked for. */
 export const UNNAMED_BARISTA = 'the barista';
 
 /**
@@ -165,11 +166,19 @@ export type WalletRows = {
   rewards: RewardRow[];
   visits: VisitRow[];
   ledger: LedgerRow[];
+  /** Redeemed ones. */
+  used?: (RewardRow & { redeemed_at: string | null })[];
+  /** Who gave the punches of a visit and who took them back (`my_visit_baristas`). */
+  baristas?: { visit_id: string; given_by: string | null; undone_by: string | null }[];
 };
 
 /** Every visit that punched the brand's card, newest first. */
-export function historyOf(brand: Brand, rows: Pick<WalletRows, 'visits' | 'ledger'>): CardVisit[] {
+export function historyOf(
+  brand: Brand,
+  rows: Pick<WalletRows, 'visits' | 'ledger' | 'baristas'>,
+): CardVisit[] {
   const cafes = new Map(brand.cafes.map((c) => [c.id, c]));
+  const names = new Map(rows.baristas?.map((b) => [b.visit_id, b]));
   return rows.visits
     .flatMap((v): CardVisit[] => {
       const cafe = cafes.get(v.cafe_id);
@@ -180,10 +189,16 @@ export function historyOf(brand: Brand, rows: Pick<WalletRows, 'visits' | 'ledge
           id: v.id,
           at: v.created_at,
           punches,
-          by: null,
+          by: names.get(v.id)?.given_by ?? null,
           joined: v.method === 'phone',
           cafe,
-          ...(v.undone_at ? { undone: { reason: `Taken back by ${UNNAMED_BARISTA}` } } : {}),
+          ...(v.undone_at
+            ? {
+                undone: {
+                  reason: `Taken back by ${names.get(v.id)?.undone_by ?? UNNAMED_BARISTA}`,
+                },
+              }
+            : {}),
         },
       ];
     })
@@ -200,6 +215,21 @@ function rewardOf(row: RewardRow, cafes: ReadonlyMap<string, Cafe>): WalletRewar
     expiresAt: row.expires_at,
     cafe,
   };
+}
+
+/** Those that were used, and those that ended before they were. */
+function pastRewardsOf(brandId: string, rows: WalletRows, now: Date): PastReward[] {
+  return [
+    ...(rows.used ?? []),
+    ...rows.rewards.filter((r) => Date.parse(r.expires_at) <= now.getTime()),
+  ]
+    .filter((r) => r.brand_id === brandId)
+    .map((r) => ({
+      id: r.id,
+      item: rewardItemOf(r.reward_text),
+      expiresAt: r.expires_at,
+      usedAt: ('redeemed_at' in r ? (r.redeemed_at as string | null) : null) ?? null,
+    }));
 }
 
 /**
@@ -231,6 +261,7 @@ export function walletCardOf(brandId: string, rows: WalletRows, now: Date): Know
     rewardNote: null,
     joinedAt: card?.created_at ?? earliest ?? now.toISOString(),
     rewards,
+    pastRewards: pastRewardsOf(brandId, rows, now),
     history: historyOf(brand, rows),
     walkMinutes: null,
     place: null,
@@ -258,6 +289,8 @@ export function checkInVisitOf(input: {
   cafe: CafeRow;
   brand: BrandRow;
   card: CardRow | null;
+  /** The first name of the barista (`my_visit_baristas`); null when it is not known (yet). */
+  by?: string | null;
   /** Every ledger row of this visit, in the order written. */
   ledger: readonly LedgerRow[];
   /** Every XP row of this visit. */
@@ -288,7 +321,7 @@ export function checkInVisitOf(input: {
   return {
     visitId: visit.id,
     cafe: cafeOf(input.cafe),
-    confirmedBy: UNNAMED_BARISTA,
+    confirmedBy: input.by ?? UNNAMED_BARISTA,
     at: visit.created_at,
     punches: visitPunches(visit.id, mine, ['visit']),
     ...(perkPunches > 0 ? { perkPunches } : {}),
@@ -360,8 +393,6 @@ export function homeOf(input: {
   rows: WalletRows;
   /** Every live café. */
   cafes: readonly PlacedCafeRow[];
-  /** Whether the person ever earned a reward, used or not. */
-  everRewarded: boolean;
   position: Place | null;
   now: Date;
 }): Home {
@@ -385,22 +416,19 @@ export function homeOf(input: {
       joinedAt: card.joinedAt,
     };
     const last = Date.parse(card.history.find((v) => !v.undone)?.at ?? card.joinedAt);
-    return { card, cafe, face, last, metres: nearest?.metres ?? Infinity };
+    const place = placed.find((p) => p.row.id === cafe.id)?.place ?? null;
+    return { card, cafe, place, face, last, metres: nearest?.metres ?? Infinity };
   });
   // Nearest first where the person is known; otherwise the card punched last first.
   held.sort((a, b) => (position && a.metres !== b.metres ? a.metres - b.metres : b.last - a.last));
 
   // Two cafés within 150 m: the one where the person holds a card, then the nearest.
-  const cardAt = (brandId: string) => held.find((h) => h.card.brand.id === brandId);
+  const cardAt = (brandId: string | null) => held.find((h) => h.card.brand.id === brandId);
   const here = placed.filter((p) => isHere(position, p.place));
   const closest = position
     ? (here.find((p) => cardAt(p.row.brand_id)) ?? here[0] ?? placed[0])
     : undefined;
   const there = closest && cardAt(closest.row.brand_id);
-
-  const nextReward = [...held].sort(
-    (a, b) => a.card.slots - a.card.punches - (b.card.slots - b.card.punches),
-  )[0];
 
   return {
     customer: { ...nameParts(input.displayName), area: '', newNotifications: 0 },
@@ -413,18 +441,18 @@ export function homeOf(input: {
           walkMinutes: null,
         }
       : null,
-    rewards: held.flatMap(({ card, cafe }) =>
-      card.rewards.map((reward) => ({ id: reward.id, cafe, item: reward.item, walkMinutes: null })),
+    rewards: held.flatMap(({ card, cafe, place }) =>
+      card.rewards.map((reward) => ({
+        id: reward.id,
+        cafe,
+        place,
+        item: reward.item,
+        walkMinutes: null,
+      })),
     ),
-    nextEvent: null,
+    event: null,
     cards: held.map((h) => h.face),
-    firstReward:
-      !input.everRewarded && nextReward
-        ? {
-            cafeName: nextReward.cafe.name,
-            punchesAway: nextReward.card.slots - nextReward.card.punches,
-          }
-        : null,
+    newOnes: false,
     challenge: null,
     challengeCount: 0,
     suggestion: null,

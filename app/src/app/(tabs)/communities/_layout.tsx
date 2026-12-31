@@ -3,7 +3,7 @@
 // tab bar, so they live in the root stack at app/communities, on the same paths.
 import { Stack } from 'expo-router';
 
-import { trackScreen } from '../../../components/states';
+import { tabPage } from '../../../components/SwipeBack';
 
 import { colors } from '../../../theme';
 
@@ -13,7 +13,7 @@ export const unstable_settings = { initialRouteName: 'index' };
 export default function CommunitiesLayout() {
   return (
     <Stack
-      screenLayout={trackScreen}
+      screenLayout={tabPage}
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
     >
       <Stack.Screen name="index" />

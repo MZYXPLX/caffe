@@ -91,6 +91,22 @@ export type SeasonVisit = { userId: string; cafeId: string; at: string };
 /** Season XP of the invented people on the leaderboard: [id, xp, reached at (ms)]. */
 export type FieldEntry = [string, number, number];
 
+/** Punches of an order given to a friend (docs/contracts/friends.md). */
+export type SimShare = {
+  id: string;
+  /** One for each time the payer confirmed: the same one shares once. */
+  requestId: string;
+  visitId: string;
+  brandId: string;
+  cafeId: string;
+  from: string;
+  to: string;
+  punches: number;
+  at: string;
+  /** How many came back when a barista undid the order; null while it stands. */
+  takenBack: number | null;
+};
+
 export type LoyaltyPart = {
   visits: SimVisit[];
   cards: SimCard[];
@@ -102,6 +118,8 @@ export type LoyaltyPart = {
   /** Adds by phone, per café and request id, so a retry returns the first result. */
   addRequests: { cafeId: string; requestId: string; visitId: string; result: JsonObject }[];
   invites: CardInvite[];
+  /** In the order they were made. Left out: none yet. */
+  shares?: SimShare[];
   /** Everyone else on this season's board. */
   field: { season: string; entries: FieldEntry[] };
   /** Visits before the world began that count toward challenges (N8). */

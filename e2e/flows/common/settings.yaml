@@ -1,0 +1,11 @@
+# From Home to Settings: the round at the top left is Your page, and the gear there leads on.
+appId: app.thecommotion.staging
+---
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: your-page-settings}
+    timeout: 15000
+- tapOn: {id: your-page-settings}
+- extendedWaitUntil:
+    visible: {id: profile-name}
+    timeout: 15000

@@ -27,12 +27,14 @@ import {
   CounterError,
   counterLock,
   counterStaff,
+  counterTurnOff,
   counterUnlock,
   liveShift,
   spendCounterCode,
 } from './rules/counter';
 import { markNewPushes } from './rules/inbox';
 import { LoyaltyError, staffScan, type Shift } from './rules/loyalty';
+import { staffScanDigits } from './rules/rewardDigits';
 import { simulatedCodes } from './scans';
 import { actOnWorld, currentWorld, loadWorld, updateWorld, watchWorld } from './store';
 import type { World } from './types';
@@ -82,6 +84,12 @@ const FUNCTIONS: Functions = {
     return { patch: { counter }, result: [row] as FunctionReturns<'counter_unlock'> };
   },
 
+  counter_turn_off: (world, args, now) => {
+    const { p_counter_secret: secret, p_staff_id: staffId, p_pin: pin } = args;
+    const { counter, row } = counterTurnOff(world.counter, secret, staffId, pin, now);
+    return { patch: { counter }, result: [row] as FunctionReturns<'counter_turn_off'> };
+  },
+
   counter_lock: (world, args) => {
     const { counter, ended } = counterLock(world.counter, args.p_shift_token);
     return { patch: { counter }, result: ended };
@@ -92,6 +100,9 @@ const FUNCTIONS: Functions = {
     const result = staffScan(world.loyalty, peopleOf(world), shift, args.p_payload, now);
     return { patch: null, result };
   },
+
+  staff_scan_digits: (world, args, now) =>
+    staffScanDigits(world, args.p_shift_token, args.p_digits, now),
 
   staff_record_visit: (world, args, now) => {
     const shift = shiftOf(world, args.p_shift_token, now);
@@ -125,7 +136,8 @@ async function answer<T>(
       const done = act(other ? { ...world, ...other } : world, now, due !== 'inviteFails');
       return { patch: other ? { ...other, ...done.patch } : done.patch, result: done.result };
     });
-    return { data, error: null };
+    // Done, but the phone never hears it.
+    return due === 'answerLost' ? NO_ANSWER : { data, error: null };
   } catch (error) {
     if (error instanceof CounterError || error instanceof LoyaltyError) {
       return { data: null, error: { code: error.code, message: error.message } };
@@ -172,7 +184,9 @@ export const simCounterSource: CounterSource = counterWithConnection({
   },
   watchClock: (onChange) => watchWorld(['clock'], onChange),
 
-  loadSetUp: async () => setUpOf(await loadWorld()),
+  // As the world is once it has loaded, which may be a new one: the preview page starts it again as
+  // the app opens. Taken from the old one, the phone would be a counter with somebody signed in.
+  loadSetUp: () => loadWorld().then(() => setUpOf(currentWorld())),
   watchSetUp: (onChange) =>
     watchWorld(['settings', 'counter'], () => onChange(setUpOf(currentWorld()))),
 

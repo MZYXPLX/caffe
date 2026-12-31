@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 
 import { requireAdmin } from '@/lib/auth';
 import { dbErrorMessage } from '@/lib/dbErrors';
+import { parseTeamReason } from '@/lib/peopleReports';
 import { parseCommunityForm, type CommunityRoleValue } from '@/lib/validation/community';
 import { formValues, type FormState } from '@/lib/validation/form';
 
@@ -58,6 +59,27 @@ export async function showCommunity(communityId: string): Promise<FormState> {
   const { error } = await supabase.rpc('team_show_community', { p_community_id: communityId });
   refresh(communityId);
   return error ? { attempt: 1, message: dbErrorMessage(error) } : { attempt: 1 };
+}
+
+/** Takes a photo or the mark off the community's page. Everybody who runs it reads the reason. */
+export async function removePicture(
+  communityId: string,
+  path: string,
+  prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const attempt = prev.attempt + 1;
+  const reason = parseTeamReason(form);
+  if (!reason.ok) return { attempt, values: formValues(form), errors: reason.errors };
+  const { error } = await supabase.rpc('team_remove_community_picture', {
+    p_path: path,
+    p_reason: reason.data.reason,
+  });
+  refresh(communityId);
+  return error
+    ? { attempt, values: formValues(form), message: dbErrorMessage(error) }
+    : { attempt };
 }
 
 export async function setOrganiserRole(

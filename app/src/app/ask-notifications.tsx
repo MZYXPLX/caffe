@@ -1,6 +1,6 @@
 // Ask for notifications (18.3): right after the first punch or the first Going, once more after the
 // first full card since, then never. Opened by useAskNotifications, never at launch. While pushes do
-// not work (D111) nothing opens it, and a link to it goes to Home.
+// not work (D111) nothing opens it, and a link to it goes to Explore.
 import { Redirect, useRouter, type Href } from 'expo-router';
 import { Bell, Coffee, Gift, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -29,7 +29,7 @@ function Example({ mark, title, line }: { mark: ReactNode; title: string; line: 
 const pink = (icon: LucideIcon) => <Icon icon={icon} color="pink" />;
 
 export default function AskNotificationsScreen() {
-  return PUSHES_WORK ? <AskNotifications /> : <Redirect href={'/' as Href} />;
+  return PUSHES_WORK ? <AskNotifications /> : <Redirect href={'/explore' as Href} />;
 }
 
 function AskNotifications() {
@@ -42,7 +42,7 @@ function AskNotifications() {
       .catch(() => {});
   }, []);
 
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
   const turnOn = async () => {
     setBusy(true);
     await accountData()
@@ -54,6 +54,7 @@ function AskNotifications() {
   return (
     <FormScreen
       testID="ask-notifications"
+      pinFooter
       footer={
         <>
           <Button
@@ -66,8 +67,9 @@ function AskNotifications() {
         </>
       }
     >
-      {/* Pictures of what a push looks like: a screen reader goes straight to the question. The
-          event's café is on the board and not here: a push never says where an event is. */}
+      {/* Pictures of three pushes, in the words we send: a screen reader goes straight to the question.
+          The event's café is on the board and not here: a push never says where an event is. Its ticket
+          comes with the tickets. */}
       <View
         style={styles.examples}
         accessibilityElementsHidden
@@ -75,24 +77,24 @@ function AskNotifications() {
       >
         <Example
           mark={pink(Gift)}
-          title="Reward ready at Lantern"
-          line="Your free drink is waiting."
+          title="Your reward is ready at Lantern"
+          line="1 free drink. Get it at the counter."
         />
         <Example
           mark={<CommunityMark name="Margin Notes" />}
-          title="Margin Notes, 9 pm"
-          line="Show your code at the counter."
+          title={'Margin Notes at Juniper, 9\u00a0pm'}
+          line="You have a place at October read."
         />
         <Example
           mark={pink(Coffee)}
-          title="2 punches added at Grove Coffee"
-          line="Two more for your reward."
+          title="2 punches at Grove Coffee"
+          line="2 more for your reward."
         />
       </View>
       <Heading accessibilityRole="header">Know when a reward is ready</Heading>
       <Body color="textMuted">
         We send a push for your punches, rewards, and events you said you are going to. You choose
-        which ones in Profile.
+        which ones in Settings.
       </Body>
       <View style={styles.promise}>
         <Icon icon={Bell} size="inline" />

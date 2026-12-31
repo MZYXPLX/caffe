@@ -1,6 +1,7 @@
 // What the preview page's controls and the simulated sign-in do to the world (D63). Each changes
 // the world through the store, so every screen reading the parts it changes reads again.
-import { CITY_CAFES, counterStaffAt, STAFF } from '../invented';
+import { lahore, lahoreMoment } from '../../lib/lahore';
+import { CITY_CAFES, STAFF } from '../invented';
 import { worldNow } from './counter';
 import type { Provider } from '../../lib/signInProblem';
 import { cafeById } from './read';
@@ -15,6 +16,7 @@ import {
 } from './rules/auth';
 import { addCounterDevice, revokeCounterDevice } from './rules/counter';
 import { dueNotices, sendMessage, signInCodeText } from './rules/inbox';
+import { settled } from './rules/payments';
 import { actOnWorld, currentWorld, loadWorld, updateWorld } from './store';
 import { offsetForTimeOfDay, roundToWindows } from './time';
 import type { InboxPart, Location, Services, SettingsPart, Side, SimPush, World } from './types';
@@ -63,7 +65,9 @@ export async function setLocation(location: Location): Promise<void> {
 
 function moveClock(world: World, offsetMs: number): Partial<World> {
   const moved: World = { ...world, clock: { offsetMs } };
-  return { clock: moved.clock, inbox: withDueNotices(moved) };
+  const inbox = withDueNotices(moved);
+  // Places at paid events whose time ran out meanwhile.
+  return { clock: moved.clock, inbox, ...settled({ ...moved, inbox }, worldNow(moved)) };
 }
 
 /** Puts the world's clock at a time of day, today: minutes after midnight. */
@@ -87,9 +91,10 @@ export async function skipAhead(ms: number): Promise<void> {
 export async function skipToNextMonth(): Promise<void> {
   await loadWorld();
   updateWorld((world) => {
-    const now = new Date(worldNow(world));
-    const target = new Date(now.getFullYear(), now.getMonth() + 1, 1, 10, 0).getTime();
-    return moveClock(world, world.clock.offsetMs + roundToWindows(target - now.getTime()));
+    const now = worldNow(world);
+    const { year, month } = lahore(now);
+    const target = lahoreMoment(year, month + 1, 1, 10);
+    return moveClock(world, world.clock.offsetMs + roundToWindows(target - now));
   });
 }
 
@@ -283,8 +288,8 @@ export async function simSaveProfile(
 }
 
 /** The cafés whose counter the preview page can be: the ones with staff of their own names. */
-export const PLAYABLE_COUNTERS: { cafeId: string; cafeName: string }[] = CITY_CAFES.filter(
-  (cafe) => counterStaffAt(cafe.id)?.id.endsWith('-barista') === false,
+export const PLAYABLE_COUNTERS: { cafeId: string; cafeName: string }[] = CITY_CAFES.filter((cafe) =>
+  STAFF.some((s) => s.cafeId === cafe.id && !s.id.endsWith('-barista')),
 ).map((cafe) => ({ cafeId: cafe.id, cafeName: cafe.name }));
 
 /** A café's owner with an account of their own, who can turn its counter off. */

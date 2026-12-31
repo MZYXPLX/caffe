@@ -5,9 +5,13 @@ import {
   type NoticeKind,
   type NoticeTarget,
 } from '../../types/notifications';
+import { areFriends, tagOf } from '../rules/friends';
+import { hangoutById, isOnNow } from '../rules/hangoutTie';
+import { apart } from '../rules/pages';
 import { lets } from '../rules/person';
+import { shareTag } from '../rules/shares';
 import { DAY_MS } from '../time';
-import type { PushKind, Side, World } from '../types';
+import type { PushKind, Side, SimPush, World } from '../types';
 
 /** What the in-app banner shows next: a message to any number, or a push or note for the phone. */
 export type BannerItem = {
@@ -19,6 +23,16 @@ export type BannerItem = {
   text: string;
   link: string | null;
 };
+
+/**
+ * "Ayesha started a hangout" has the café in it: it goes when the hangout is over, and when the two are
+ * not friends any more or one blocked the other.
+ */
+function isStillTrue(world: World, p: SimPush, now: number): boolean {
+  if (p.kind !== 'friend_hangout') return true;
+  const h = p.about ? hangoutById(world, p.about) : undefined;
+  return h !== undefined && isOnNow(h, now) && areFriends(world, h.by, p.userId);
+}
 
 /**
  * The oldest item not yet on the banner of the phone that is showing. The counter phone shows only
@@ -44,7 +58,11 @@ export function nextBanner(world: World, side: Side = world.settings.side): Bann
     ...world.inbox.pushes
       .filter(
         (p) =>
-          customers && !p.bannered && p.userId === userId && lets(world.person, p.userId, p.kind),
+          customers &&
+          !p.bannered &&
+          p.userId === userId &&
+          lets(world.person, p.userId, p.kind) &&
+          isStillTrue(world, p, Date.now() + world.clock.offsetMs),
       )
       .map((p) => ({
         kind: 'push' as const,
@@ -87,26 +105,56 @@ const KIND: Record<PushKind, NoticeKind> = {
   expiring: 'reward_ending',
   redeemed: 'reward_used',
   undone: 'visit_undone',
+  card_here: 'card_here',
   challenge: 'challenge',
   season: 'season',
   event: 'event',
+  walk_in: 'walk_in',
+  payment: 'payment',
+  hosting: 'organiser',
   community: 'community',
   review: 'review_reply',
+  hangout: 'hangout',
+  friend_hangout: 'friend_hangout',
 };
 
 /** What a push's link is about, as the server would name it. */
 export function targetOf(link: string | null): NoticeTarget | null {
   const [path = '', query] = (link ?? '').split('?');
-  const [area, first, second] = path.split('/').filter(Boolean).map(decodeURIComponent);
-  if (area === 'wallet' && first) return { screen: second ? 'reward' : 'card', cafeId: first };
+  const [area, first, second, third, fourth] = path
+    .split('/')
+    .filter(Boolean)
+    .map(decodeURIComponent);
+  if (area === 'wallet' && first) {
+    if (!second) return { screen: 'card', cafeId: first };
+    const [, rewardId] = (query ?? '').split('reward=');
+    return {
+      screen: 'reward',
+      cafeId: first,
+      ...(rewardId ? { rewardId: decodeURIComponent(rewardId) } : {}),
+    };
+  }
+  if (area === 'chats' && first) return { screen: 'chat', chatId: first };
   if (area === 'communities' && first === 'event' && second) {
     return { screen: 'event', eventId: second };
   }
+  if (area === 'hangouts' && first) {
+    return { screen: second ? 'hangoutRequests' : 'hangout', hangoutId: first };
+  }
+  if (area === 'communities' && first === 'pay' && second) {
+    return { screen: 'payment', eventId: second };
+  }
+  if (area === 'organiser' && first && second === 'event' && third) {
+    const event = { communityId: first, eventId: third };
+    return { screen: fourth === 'payments' ? 'eventPayments' : 'organiserEvent', ...event };
+  }
+  if (area === 'verify') return { screen: 'verification' };
   if (area === 'communities' && first === 'request') return { screen: 'communityRequest' };
   if (area === 'communities' && first) return { screen: 'community', communityId: first };
   if (area === 'explore' && first === 'reviews' && second) {
     return { screen: 'reviews', cafeId: second };
   }
+  if (area === 'explore' && first === 'cafe' && second) return { screen: 'cafe', cafeId: second };
   if (area === 'leaderboard' && first === 'result' && second) {
     return { screen: 'season', seasonId: second };
   }
@@ -114,20 +162,38 @@ export function targetOf(link: string | null): NoticeTarget | null {
   return null;
 }
 
+/** Who it is from. Shared punches have a rule of their own; the others say nobody once either hid or blocked the other. */
+const friendName = (world: World, me: string, from: string, kind: PushKind) =>
+  (kind === 'punch'
+    ? shareTag(world, me, from)
+    : apart(world, me, from)
+      ? null
+      : tagOf(world, from)
+  )?.name ?? 'A friend';
+
 /** 7.8: what a person was sent in the last 30 days, newest first. */
-export function noticesOf(world: World, userId: string, now: number): Notice[] {
+export function noticesOf(
+  world: World,
+  userId: string,
+  now: number,
+  pictureOf: (userId: string) => string | null = () => null,
+): Notice[] {
   const since = now - NOTICE_DAYS * DAY_MS;
   return world.inbox.pushes
     .filter((p) => p.userId === userId && Date.parse(p.at) > since && Date.parse(p.at) <= now)
+    .filter((p) => isStillTrue(world, p, now))
     .map((p, i) => ({ p, i }))
     .sort((a, b) => Date.parse(b.p.at) - Date.parse(a.p.at) || b.i - a.i)
     .map(({ p }) => ({
       id: p.id,
       kind: KIND[p.kind],
-      title: p.title,
-      body: p.body,
+      title: p.list
+        ? `${friendName(world, p.userId, p.list.from, p.kind)} ${p.list.title}`
+        : p.title,
+      body: p.list?.body ?? p.body,
       at: p.at,
       read: p.readAt !== null,
       target: targetOf(p.link),
+      ...(p.personId ? { picture: pictureOf(p.personId) } : {}),
     }));
 }

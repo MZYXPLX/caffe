@@ -1,8 +1,7 @@
 // Profile, notifications, help, deleting an account and the question for notifications (7.3 to 7.11
 // and 18.3) in the real router, on the simulated world.
-import * as ImagePicker from 'expo-image-picker';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Share, Text } from 'react-native';
 
@@ -14,13 +13,15 @@ import DeleteDone from '../src/app/profile/delete/done';
 import DeleteAccount from '../src/app/profile/delete/index';
 import Help from '../src/app/profile/help';
 import SignIns from '../src/app/profile/sign-ins';
-import { groupNotices, noticeHref } from '../src/components/account/notices';
+import { groupNotices, noticeHref, noticeTime } from '../src/components/account/notices';
 import { TextScalePreviewContext } from '../src/components/ui/textScale';
 import { dataSource, type Notice } from '../src/data';
 import { HIRA } from '../src/data/invented';
 import { currentWorld, playAsCustomer, playSignedOut, simSignInWith } from '../src/data/sim';
 import { targetOf } from '../src/data/sim/read/notifications';
+import { askDue } from '../src/data/sim/rules/person';
 import { AuthProvider } from '../src/lib/auth';
+import { lahoreMoment } from '../src/lib/lahore';
 import { openBoard } from '../testing/world';
 
 let mockEnv = 'dev';
@@ -41,6 +42,11 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 
+function VerifyStub() {
+  const { why } = useLocalSearchParams<{ why?: string }>();
+  return <Text>{`Verify screen, ${why}`}</Text>;
+}
+
 let textScale = 1;
 const app = {
   _layout: () => (
@@ -50,15 +56,17 @@ const app = {
       </AuthProvider>
     </TextScalePreviewContext.Provider>
   ),
-  index: () => <Text>Home screen</Text>,
+  explore: () => <Text>Explore screen</Text>,
   profile: Profile,
   'profile/help': Help,
+  'friends/index': () => <Text>Friends screen</Text>,
   'profile/sign-ins': SignIns,
   'profile/delete/index': DeleteAccount,
   'profile/delete/confirm': DeleteConfirm,
   'profile/delete/done': DeleteDone,
   notifications: Notifications,
   'ask-notifications': AskNotifications,
+  verify: VerifyStub,
   'wallet/[cafe]/reward': () => <Text>Reward screen</Text>,
   'owner/[cafeId]': () => <Text>Manage screen</Text>,
 };
@@ -83,50 +91,56 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe('Profile (7.3, 7.4)', () => {
+describe('Settings (7.3, 7.4)', () => {
   it('changes a notification switch at once', async () => {
-    await open('7.3 Profile and settings', '/profile');
-    expect(screen.getByTestId('toggle-season')).not.toBeChecked();
+    await open('7.3 Settings', '/profile');
     expect(screen.getByTestId('toggle-punches')).toBeChecked();
-    await press('toggle-season');
-    expect(screen.getByTestId('toggle-season')).toBeChecked();
-    expect(world().person.people.ayesha?.switches.season).toBe(true);
+    expect(screen.getByTestId('toggle-events')).toBeChecked();
+    await press('toggle-events');
+    expect(screen.getByTestId('toggle-events')).not.toBeChecked();
+    expect(world().person.people.ayesha?.switches.events).toBe(false);
+    // The leaderboard is hidden (lib/leaderboardShown), and so are the switches about it.
+    expect(screen.queryByTestId('toggle-season')).toBeNull();
+    expect(screen.queryByTestId('toggle-challenges')).toBeNull();
     expect(screen.queryByTestId('phone-settings')).toBeNull();
   });
 
   it('greys the switches while the phone shows no notifications, with a way to turn them on', async () => {
-    await open('7.3 Profile, notifications off on the phone', '/profile');
+    await open('7.3 Settings, notifications off on the phone', '/profile');
     expect(screen.getByTestId('toggle-punches')).toBeDisabled();
     await press('phone-settings');
     expect(screen.getByTestId('toggle-punches')).toBeEnabled();
   });
 
-  it('picks a home neighbourhood', async () => {
-    await open('7.3 Profile and settings', '/profile');
-    expect(screen.getByLabelText('Home neighbourhood, Gulberg III')).toBeOnTheScreen();
+  it('has no row that moved to Your page, and no phone number', async () => {
+    await open('7.3 Settings', '/profile');
+    expect(screen.queryByTestId('profile-friends')).toBeNull();
+    expect(screen.queryByTestId('profile-page')).toBeNull();
+    expect(screen.queryByTestId('profile-change-photo')).toBeNull();
+    expect(screen.queryByTestId('profile-phone')).toBeNull();
+    expect(screen.getByRole('header', { name: 'Settings' })).toBeOnTheScreen();
+  });
+
+  it('picks a home area', async () => {
+    await open('7.3 Settings', '/profile');
+    expect(screen.getByLabelText('Home area, Gulberg III')).toBeOnTheScreen();
     await press('profile-area');
     const other = screen.getAllByRole('radio').find((r) => !r.props.accessibilityState.checked)!;
     const name = String(other.props.accessibilityLabel);
     await fireEvent.press(other);
     await settle();
-    expect(screen.getByLabelText(`Home neighbourhood, ${name}`)).toBeOnTheScreen();
+    expect(screen.getByLabelText(`Home area, ${name}`)).toBeOnTheScreen();
   });
 
-  it('puts a photo in place of the initials', async () => {
-    await open('7.3 Profile and settings', '/profile');
-    expect(screen.getByText('AR', { includeHiddenElements: true })).toBeOnTheScreen();
-    jest
-      .mocked(ImagePicker.launchImageLibraryAsync)
-      .mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///me.jpg' }] } as never);
-    await press('profile-change-photo');
-    expect(
-      await screen.findByTestId('profile-photo', { includeHiddenElements: true }),
-    ).toBeOnTheScreen();
+  it('keeps the way to the person\u2019s own check', async () => {
+    await open('7.3 Settings', '/profile');
+    await press('profile-verify');
+    expect(screen.getByText(/Verify screen/)).toBeOnTheScreen();
   });
 
   it('hands over the person\u2019s own data', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
-    await open('7.3 Profile and settings', '/profile');
+    await open('7.3 Settings', '/profile');
     await press('profile-export');
     const { message } = share.mock.calls[0]![0] as { message: string };
     expect(message).toContain('Name: Ayesha Rana');
@@ -134,15 +148,15 @@ describe('Profile (7.3, 7.4)', () => {
     expect(message).not.toContain('Hira');
   });
 
-  it('shows how they sign in, with their own address, and adds Apple', async () => {
-    const view = await open('7.3 Profile and settings', '/profile');
-    expect(await screen.findByText('ayesha.rana@example.com')).toBeOnTheScreen();
+  it('adds Apple, and shows no address anywhere', async () => {
+    const view = await open('7.3 Settings', '/profile');
+    expect(screen.queryByText(/@/)).toBeNull();
     await press('profile-add-sign-in');
     expect(view.getPathname()).toBe('/profile/sign-ins');
     expect(screen.queryByTestId('continue-google')).toBeNull();
     await press('continue-apple');
     expect(await screen.findByText('Apple is connected.')).toBeOnTheScreen();
-    expect(screen.getByText('Email hidden')).toBeOnTheScreen();
+    expect(screen.queryByText(/@|Email/)).toBeNull();
     expect(screen.queryByTestId('continue-apple')).toBeNull();
     // Both on: nothing is left to add.
     await act(async () => router.back());
@@ -151,7 +165,7 @@ describe('Profile (7.3, 7.4)', () => {
   });
 
   it('opens the same account with the sign-in that was added, and never a new one', async () => {
-    await open('7.3 Profile and settings', '/profile/sign-ins');
+    await open('7.3 Settings', '/profile/sign-ins');
     await press('continue-apple');
     await screen.findByText('Apple is connected.');
     const people = currentWorld()!.auth.accounts.length;
@@ -162,7 +176,7 @@ describe('Profile (7.3, 7.4)', () => {
   });
 
   it('says so when that sign-in has an account of its own', async () => {
-    await openBoard('7.3 Profile and settings');
+    await openBoard('7.3 Settings');
     await simSignInWith('apple');
     await playAsCustomer('ayesha');
     await renderRouter(app, { initialUrl: '/profile/sign-ins' });
@@ -173,7 +187,7 @@ describe('Profile (7.3, 7.4)', () => {
   });
 
   it('shows an owner their café, and opens it', async () => {
-    const view = await open('7.4 Profile, a café owner', '/profile');
+    const view = await open('7.4 Settings, a café owner', '/profile');
     await fireEvent.press(await screen.findByText('Manage Grove Coffee'));
     await settle();
     expect(view.getPathname()).toBe('/owner/grove-coffee');
@@ -186,13 +200,13 @@ describe('Profile (7.3, 7.4)', () => {
     expect(screen.queryByText('Sign out?')).toBeNull();
     await press('sign-out');
     await press('sign-out-confirm');
-    await waitFor(() => expect(view.getPathname()).toBe('/'));
+    await waitFor(() => expect(view.getPathname()).toBe('/explore'));
     expect(world().auth.session).toBeNull();
     expect(world().loyalty.cards.some((c) => c.userId === 'ayesha')).toBe(true);
   });
 
   it('says so where the server has none of it yet, and makes nothing up', async () => {
-    await openBoard('7.3 Profile and settings');
+    await openBoard('7.3 Settings');
     jest.spyOn(dataSource().account, 'settings').mockResolvedValue(null);
     jest.spyOn(dataSource().account, 'exportData').mockResolvedValue(null);
     await renderRouter(app, { initialUrl: '/profile' });
@@ -200,7 +214,7 @@ describe('Profile (7.3, 7.4)', () => {
     expect(screen.getByTestId('notices-unavailable')).toBeOnTheScreen();
     expect(screen.queryByTestId('toggle-punches')).toBeNull();
     expect(screen.queryByTestId('profile-area')).toBeNull();
-    expect(screen.getByTestId('toggle-hide-boards')).toBeOnTheScreen();
+    expect(screen.getByTestId('toggle-show-name')).toBeOnTheScreen();
     await press('profile-export');
     expect(screen.getByTestId('data-note')).toHaveTextContent(/cannot be exported/);
   });
@@ -211,7 +225,8 @@ describe('Delete account (7.5 to 7.7)', () => {
     const view = await open('7.5 Delete account, what goes', '/profile/delete');
     expect(screen.getByText(/punch cards, with \d+ punch/)).toBeOnTheScreen();
     expect(screen.getByText(/ready at Lantern/)).toBeOnTheScreen();
-    expect(screen.getByText('890 XP and your season rank')).toBeOnTheScreen();
+    expect(screen.queryByText(/XP/)).toBeNull();
+    expect(screen.getByText('Your friends, and your chats with them')).toBeOnTheScreen();
     expect(screen.getByTestId('delete-next')).toBeDisabled();
     await press('delete-understood');
     await press('delete-next');
@@ -241,7 +256,7 @@ describe('Delete account (7.5 to 7.7)', () => {
     expect(auth.accounts.some((a) => a.id === 'ayesha')).toBe(false);
     expect(reviews.reviews.some((r) => r.authorId === 'ayesha')).toBe(false);
     await press('delete-close');
-    expect(view.getPathname()).toBe('/');
+    expect(view.getPathname()).toBe('/explore');
   });
 
   it('keeps the account', async () => {
@@ -290,7 +305,10 @@ describe('Delete account (7.5 to 7.7)', () => {
 describe('Notifications (7.8)', () => {
   it('opens the screen a row is about, and marks it as read', async () => {
     const view = await open('7.8 Notifications', '/notifications');
-    const unread = screen.getAllByLabelText(/^Unread, /).length;
+    // Without the rows of the chats, which are not on the server's list.
+    const unread = screen
+      .getAllByLabelText(/^Unread, /)
+      .filter((row) => !String(row.props.testID).startsWith('notice-chat-')).length;
     await fireEvent.press(screen.getAllByLabelText(/^Unread, .*Lantern/)[0]!);
     await settle();
     expect(view.getPathname()).toBe('/wallet/lantern/reward');
@@ -300,7 +318,7 @@ describe('Notifications (7.8)', () => {
 
   it.each([
     ['a kind nobody has heard of', 'later', 'later'],
-    ['a hangout, before its screens are here', 'hangout', 'hangoutRequests'],
+    ['something new about a hangout', 'hangout', 'hangoutPhotos'],
   ])('shows the words of %s and opens nothing', async (_, kind, target) => {
     await openBoard('7.8 Notifications');
     const { account } = dataSource();
@@ -361,8 +379,8 @@ describe('Notifications (7.8)', () => {
   });
 
   it('groups by day and names a route for every target', () => {
-    const now = new Date(2026, 11, 23, 17, 0);
-    const at = (day: number) => new Date(2026, 11, day, 9, 0).toISOString();
+    const now = new Date(lahoreMoment(2026, 11, 23, 17, 0));
+    const at = (day: number) => new Date(lahoreMoment(2026, 11, day, 9, 0)).toISOString();
     const notice = (day: number): Notice => ({
       id: String(day),
       kind: 'event',
@@ -373,18 +391,27 @@ describe('Notifications (7.8)', () => {
       target: null,
     });
     expect(
-      groupNotices([23, 22, 17, 16].map(notice), now).map((g) => [g.label, g.items.length]),
+      groupNotices([23, 22, 21, 17, 16].map(notice), now).map((g) => [g.label, g.items.length]),
     ).toEqual([
       ['Today', 1],
+      ['Yesterday', 1],
       ['This week', 2],
       ['Earlier', 1],
+    ]);
+    expect([23, 22, 21].map((day) => noticeTime(at(day), now))).toEqual([
+      '9\u00a0am',
+      '9\u00a0am',
+      '21 Dec',
     ]);
     for (const link of [
       '/wallet/grove-coffee',
       '/wallet/grove-coffee/reward',
       '/communities/event/e1',
       '/communities/margin-notes',
+      '/organiser/margin-notes/event/e1',
+      '/organiser/margin-notes/event/e1/payments',
       '/explore/reviews/lantern',
+      '/explore/cafe/lantern',
       '/leaderboard',
       '/leaderboard?show=challenges',
       '/leaderboard/result/2026-11',
@@ -417,8 +444,31 @@ describe('Help (7.10)', () => {
 });
 
 describe('Ask for notifications (18.3)', () => {
+  it('shows a push for an event as it is sent to somebody who goes: who, where and when', async () => {
+    await openBoard('7.3 Settings');
+    await renderRouter(app, { initialUrl: '/ask-notifications' });
+    const hidden = { includeHiddenElements: true };
+    expect(screen.getByText('Margin Notes at Juniper, 9\u00a0pm', hidden)).toBeTruthy();
+    expect(screen.getByText('You have a place at October read.', hidden)).toBeTruthy();
+  });
+
+  it('keeps both buttons below the part that scrolls, so a small phone never cuts them', async () => {
+    await openBoard('7.3 Settings');
+    await renderRouter(app, { initialUrl: '/ask-notifications' });
+    await settle();
+    const scrolls = (from: ReturnType<typeof screen.getByTestId>) => {
+      for (let node = from.parent; node; node = node.parent) {
+        if (node.type === 'RCTScrollView') return true;
+      }
+      return false;
+    };
+    expect(scrolls(screen.getByText('No adverts, ever.'))).toBe(true);
+    expect(scrolls(screen.getByTestId('ask-turn-on'))).toBe(false);
+    expect(scrolls(screen.getByTestId('ask-not-now'))).toBe(false);
+  });
+
   it('is due after the first punch, counts as asked, and turns them on', async () => {
-    await openBoard('7.3 Profile and settings');
+    await openBoard('7.3 Settings');
     expect(await dataSource().account.askDue()).toBe(false);
     await playAsCustomer(HIRA.id);
     expect(await dataSource().account.askDue()).toBe(true);
@@ -429,14 +479,48 @@ describe('Ask for notifications (18.3)', () => {
     await press('ask-turn-on');
     expect((await dataSource().account.settings())?.phoneAllows).toBe(true);
   });
+
+  it('is due after a first Going, and not once more for the same one after cancelling it', async () => {
+    await openBoard('7.3 Settings');
+    const world = currentWorld()!;
+    const [event] = world.communities.events;
+    const going = (status: 'going' | 'cancelled', again = false) =>
+      askDue(
+        {
+          ...world,
+          loyalty: { ...world.loyalty, visits: [] },
+          person: { ...world.person, people: {} },
+          communities: {
+            ...world.communities,
+            rsvps: [
+              {
+                eventId: event!.id,
+                userId: 'new-one',
+                status,
+                joinedAt: event!.startsAt,
+                queuedAt: null,
+                changedAt: event!.startsAt,
+                again,
+              },
+            ],
+          },
+        },
+        'new-one',
+      );
+    expect([going('going'), going('cancelled'), going('going', true)]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
 });
 
 describe('360px wide with the largest text', () => {
   it.each([
-    ['7.3 Profile and settings', '/profile', 'Delete my account'],
+    ['7.3 Settings', '/profile', 'Delete my data and account'],
     ['7.5 Delete account, what goes', '/profile/delete', 'Keep my account'],
     ['7.6 Delete account, make sure it is you', '/profile/delete/confirm', 'Keep my account'],
-    ['7.3 Profile, add another sign-in', '/profile/sign-ins', 'Add another sign-in'],
+    ['7.3 Settings, add another sign-in', '/profile/sign-ins', 'Add another sign-in'],
     ['7.7 Delete account, done', '/profile/delete/done', 'Close'],
     ['7.8 Notifications', '/notifications', 'Mark all as read'],
     ['7.10 Help', '/profile/help', 'Message the Commotion team'],

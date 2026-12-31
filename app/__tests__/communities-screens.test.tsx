@@ -11,7 +11,10 @@ import ReportCommunityScreen from '../src/app/communities/report';
 import { offersGoing } from '../src/components/communities/CommunityPageView';
 import { signInHref } from '../src/components/SignInGate';
 import { playSignedOut } from '../src/data/sim/actions';
+import { communitiesData } from '../src/data';
+import { simCommunities } from '../src/data/sim/communitySource';
 import { getAppEnv } from '../src/lib/appEnv';
+import { ENOUGH_FOR_TODAY } from '../src/lib/dayLimit';
 import { MARGIN_NOTES_EVENT } from '../src/data/invented';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { openBoard } from '../testing/world';
@@ -32,6 +35,7 @@ const mockRouter = {
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
+  usePathname: () => '/communities',
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock(
@@ -60,17 +64,59 @@ const world = () => currentWorld()!.communities;
 const ME = 'ayesha';
 
 describe('12.1 and 12.2 the Communities tab', () => {
-  it('shows this week, yours and the rest', async () => {
+  it('shows tonight on the street, later this week, yours and the rest', async () => {
     await show('12.1 Communities tab', CommunitiesScreen);
     expect(screen.getByRole('header', { name: 'Communities' })).toBeOnTheScreen();
-    expect(screen.getByText('This week')).toBeOnTheScreen();
+    expect(screen.getByText('Tonight at Juniper')).toBeOnTheScreen();
+    expect(screen.getByText('Later this week')).toBeOnTheScreen();
     expect(screen.getByText('Your communities')).toBeOnTheScreen();
-    expect(screen.getByText('Discover')).toBeOnTheScreen();
+    expect(screen.getByText('Others to discover')).toBeOnTheScreen();
   });
 
   it('says what to do with nothing joined', async () => {
     await show('12.2 Communities tab: nothing joined', CommunitiesScreen);
-    expect(screen.getByText(/You have not joined a community yet/)).toBeOnTheScreen();
+    expect(screen.getByText("You haven't joined a community yet")).toBeOnTheScreen();
+    expect(screen.getByText('Communities to join')).toBeOnTheScreen();
+  });
+
+  // Nothing that says where or when: only the day and the area (D125).
+  for (const label of [
+    '12.22 Communities tab: not verified',
+    '12.22 Communities tab: not verified, nothing joined',
+    '12.22 Communities tab: our team is checking',
+    '12.22 Communities tab: signed out',
+  ]) {
+    it(`${label}: today and the area, no time, no café, no number`, async () => {
+      await show(label, CommunitiesScreen);
+      expect(screen.getByTestId('top-when')).toHaveTextContent(/^Today in Gulberg/);
+      expect(screen.getByTestId('top-line')).toHaveTextContent('Margin Notes');
+      expect(screen.queryByText(/Tonight|Juniper|\d.(am|pm)\b| going\b|on the map/)).toBeNull();
+      expect(screen.queryAllByRole('button', { name: /Juniper|\d.(am|pm)\b|women only/ })).toEqual(
+        [],
+      );
+    });
+  }
+
+  it('12.22: the one way in, until our team has the video', async () => {
+    await show('12.22 Communities tab: not verified', CommunitiesScreen);
+    await press('Verify to see where');
+    expect(mockRouter.push).toHaveBeenCalledWith('/verify');
+    await show('12.22 Communities tab: our team is checking', CommunitiesScreen);
+    expect(screen.queryByTestId('top-verify')).toBeNull();
+    expect(screen.getByTestId('top-checking')).toBeOnTheScreen();
+  });
+
+  it('12.23: the next one with its day when nothing is on tonight', async () => {
+    await show('12.23 Communities tab: nothing on tonight', CommunitiesScreen);
+    expect(screen.queryByText(/^(Tonight|Today)/)).toBeNull();
+    expect(screen.getByTestId('top-when')).toHaveTextContent(/ at /);
+  });
+
+  it('12.23: no street and no week with no event planned', async () => {
+    await show('12.23 Communities tab: no event planned', CommunitiesScreen);
+    expect(screen.queryByTestId('event-street')).toBeNull();
+    expect(screen.queryByTestId('later-this-week')).toBeNull();
+    expect(screen.getByTestId('your-communities')).toBeOnTheScreen();
   });
 });
 
@@ -83,13 +129,22 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
     ).toBeOnTheScreen();
     expect(screen.getByText(/Hosted by Zara Iqbal and Omar Siddiqui/)).toBeOnTheScreen();
     expect(screen.getByText('14 of 20 going')).toBeOnTheScreen();
-    expect(screen.getByText('Double punch')).toBeOnTheScreen();
+    // Nothing about a double punch until the counter gives it (piece 5b).
+    expect(screen.queryByText('Double punch')).toBeNull();
     await fireEvent.press(screen.getByTestId('join'));
     await settle();
     expect(
       world().memberships.find((m) => m.userId === ME && m.communityId === 'margin-notes')?.kind,
     ).toBe('member');
     expect(screen.getByTestId('joined')).toBeOnTheScreen();
+  });
+
+  it('not verified: an announcement that says where or when is not read out (A6)', async () => {
+    await show('A6 Community page, not verified', CommunityScreen);
+    expect(
+      screen.getByText('It says where or when an event is. Verify to read it.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/on the shelf by the window/)).toBeNull();
   });
 
   it('joined: Joined and the alerts line open the settings', async () => {
@@ -110,10 +165,7 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
 
   describe('the next event offers Going only to a member who can simply go', () => {
     /** Changes Margin Notes' next event in the world, then shows the board again. */
-    async function withEvent(
-      label: string,
-      change: { capacity?: number; audience?: 'open' | 'women' },
-    ) {
+    async function withEvent(label: string, change: { capacity?: number; approval?: boolean }) {
       const route = await openBoard(label);
       updateWorld((w) => ({
         communities: {
@@ -144,13 +196,13 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
       });
 
       it(`${label}: an approval event shows See the event`, async () => {
-        await withEvent(label, { audience: 'women' });
+        await withEvent(label, { approval: true });
         expect(screen.queryByTestId('welcome-going')).toBeNull();
         expect(screen.getByTestId('see-event')).toBeOnTheScreen();
       });
     }
 
-    it('13.1: an organiser who has not answered sees Going, like a member', async () => {
+    it('13.1: whoever runs it takes no place, so they see See the event', async () => {
       const route = await openBoard('13.1 Community page: organiser view');
       updateWorld((w) => ({
         communities: {
@@ -164,13 +216,16 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
       await render(<CommunityScreen />);
       await act(async () => {});
       expect(screen.getByTestId('organiser-chip')).toBeOnTheScreen();
-      expect(screen.getByTestId('welcome-going')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Post an event' })).toBeOnTheScreen();
+      expect(screen.queryByTestId('welcome-going')).toBeNull();
+      expect(screen.getByTestId('see-event')).toBeOnTheScreen();
     });
 
     it('already going, a past event, a cancelled event and a full event show See the event', () => {
       const base = {
         mine: { status: 'none' },
         audience: 'open',
+        approval: false,
         phase: 'upcoming',
         placesLeft: 3,
       } as never as Parameters<typeof offersGoing>[0];
@@ -216,19 +271,18 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
 });
 
 describe('12.6 and 12.7 the event page and its button', () => {
-  it('shows who, when, where, the perk and only names people chose to show', async () => {
+  it('shows who, when, where and only names people chose to show', async () => {
     await show('12.6 Event page', EventScreen);
     expect(screen.getByRole('header', { name: /read, open discussion$/ })).toBeOnTheScreen();
     expect(screen.getByText(/14 of 20 going · open to all/)).toBeOnTheScreen();
     // From the normal start place, as on the map.
     expect(screen.getByText('Juniper, Gulberg III · 7 min walk')).toBeOnTheScreen();
-    expect(screen.getByTestId('event-perk')).toBeOnTheScreen();
     expect(
       screen.getByText('Only people who chose to show their name appear here.'),
     ).toBeOnTheScreen();
-    expect(
-      screen.getByText('At the event, show your check-in code to the barista.'),
-    ).toBeOnTheScreen();
+    // Nothing about the door until all of it is there (piece 5b).
+    expect(screen.queryByTestId('event-perk')).toBeNull();
+    expect(screen.queryByText(/ticket|barista|scan/i)).toBeNull();
   });
 
   it('Going takes a place, then asks once about the name (12.14)', async () => {
@@ -248,88 +302,91 @@ describe('12.6 and 12.7 the event page and its button', () => {
     await fireEvent.press(screen.getByTestId('name-show'));
     await settle();
     expect(world().nameAnswer[ME]).toBe(true);
-    expect(screen.getByText('You are going')).toBeOnTheScreen();
+    expect(screen.getByText("You're going")).toBeOnTheScreen();
   });
 
-  it('Cancel gives the place back', async () => {
+  it('Cancel my place gives it back, and Going is there again', async () => {
     await show('12.7 Event button: you are going', EventScreen);
-    await press('Cancel');
+    await press(/^Cancel my place at .+ open discussion$/);
     await settle();
     expect(world().rsvps.find((r) => r.eventId === 'margin-notes' && r.userId === ME)?.status).toBe(
       'cancelled',
     );
+    expect(screen.getByRole('button', { name: 'Going' })).toBeOnTheScreen();
   });
 
-  it('full: Join waitlist puts you on the list', async () => {
+  it('full: Join the waitlist puts you on the list, and Leave the waitlist takes you off', async () => {
     await show('12.7 Event button: join waitlist', EventScreen);
-    await press('Join waitlist');
+    expect(screen.getByText(/^All \d+ places are taken$/)).toBeOnTheScreen();
+    await press('Join the waitlist');
     await settle();
-    expect(screen.getByText(/on the waitlist$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^You're \w+ on the waitlist$/)).toBeOnTheScreen();
+    // They asked for the waitlist, so no place slipped away from them.
+    expect(screen.queryByText(/just before you/)).toBeNull();
+    await press('Leave the waitlist');
+    await settle();
+    expect(screen.getByRole('button', { name: 'Join the waitlist' })).toBeOnTheScreen();
   });
 
   it('on the waitlist: says where', async () => {
     await show('12.7 Event button: on the waitlist', EventScreen);
-    expect(screen.getByText('You are 2nd on the waitlist')).toBeOnTheScreen();
+    expect(screen.getByText("You're 2nd on the waitlist")).toBeOnTheScreen();
   });
 
-  it('an approval event: Request to join, then Request sent', async () => {
+  it('an approval event: Request to join, then Request sent, and it can be taken back', async () => {
     await show('12.7 Event button: request to join', EventScreen);
-    expect(screen.getByText(/women-only, so the organisers approve/)).toBeOnTheScreen();
+    expect(screen.getByText('The organisers say yes or no')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Request to join' })).toBeOnTheScreen();
+    await screen.unmount();
     await show('12.7 Event button: request sent', EventScreen);
     expect(screen.getByText('Request sent')).toBeOnTheScreen();
-    expect(screen.getByText(/Zara or Omar will answer before the event/)).toBeOnTheScreen();
+    await press('Take it back');
+    await settle();
+    expect(screen.getByRole('button', { name: 'Request to join' })).toBeOnTheScreen();
   });
 
-  it('cancelled: says who and when, and the perk and names are gone', async () => {
+  it('cancelled: says who and when, has no button, and the names are gone', async () => {
     await show('12.7 Event button: event cancelled', EventScreen);
-    expect(screen.getByText('Event cancelled')).toBeOnTheScreen();
-    expect(screen.getByText(/^Zara Iqbal cancelled this event on/)).toBeOnTheScreen();
-    expect(screen.queryByTestId('event-perk')).toBeNull();
+    expect(screen.getByText('This event is cancelled')).toBeOnTheScreen();
+    expect(screen.getByText(/^Zara cancelled it on/)).toBeOnTheScreen();
+    expect(screen.queryByTestId('event-button')).toBeNull();
     expect(screen.queryByTestId('who-is-going')).toBeNull();
   });
 });
 
 describe('12.12 on now', () => {
-  it('at the café: Check in opens the code', async () => {
+  it('with a place: until when, and nothing to show at the counter', async () => {
     await show('12.12 Event page: on now', EventScreen);
     expect(screen.getByText('On now, until 11 pm')).toBeOnTheScreen();
-    await press('Check in');
-    expect(mockRouter.navigate).toHaveBeenCalledWith({
-      pathname: '/check-in',
-      params: { cafe: 'juniper' },
-    });
-  });
-
-  it('away: Route in place of Check in', async () => {
-    await show('12.12 Event page: on now, away from the café', EventScreen);
-    expect(screen.queryByRole('button', { name: 'Check in' })).toBeNull();
-    expect(screen.getByTestId('route')).toBeOnTheScreen();
+    expect(screen.getByText('You have a place.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Check in|Route/ })).toBeNull();
   });
 
   it('not going and there is room: Walk in', async () => {
     await show('12.12 Event page: on now, walk in', EventScreen);
+    expect(screen.getByText(/^Walk-ins welcome\. \d+ places? left\.$/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Walk in' })).toBeOnTheScreen();
   });
 });
 
 describe('12.13 over', () => {
-  it('how many came and your XP', async () => {
+  it('how many came, and the way to the next one', async () => {
     await show('12.13 Event page: over', EventScreen);
     expect(screen.getByText('This event is over')).toBeOnTheScreen();
-    expect(screen.getByText('+30 XP')).toBeOnTheScreen();
+    expect(screen.queryByText(/You were there|XP/)).toBeNull();
     expect(screen.getByText('15 people came')).toBeOnTheScreen();
     expect(screen.queryByTestId('who-is-going')).toBeNull();
-    await press('See what is next');
+    await press('See the next Margin Notes event');
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/communities/[id]',
       params: { id: 'margin-notes' },
     });
   });
 
-  it('going but not scanned: we did not see you, with Help', async () => {
+  it('going but not scanned: nothing about being seen, until hosts can scan', async () => {
     await show('12.13 Event page: over, not scanned', EventScreen);
-    expect(screen.getByText('We did not see you at the counter')).toBeOnTheScreen();
-    expect(screen.getByTestId('missed-help')).toBeOnTheScreen();
+    expect(screen.getByText('This event is over')).toBeOnTheScreen();
+    expect(screen.queryByText(/see you/)).toBeNull();
   });
 });
 
@@ -369,6 +426,20 @@ describe('12.11 report', () => {
     await settle();
     expect(world().reports).toHaveLength(1);
     expect(screen.getByText('Thank you for telling us')).toBeOnTheScreen();
+    // The same thing again while the first is open is the same report.
+    const { target } = world().reports[0]!;
+    expect(await simCommunities.report(target, 'Something else', '')).toEqual({ ok: true });
+    expect(world().reports).toHaveLength(1);
+  });
+
+  it('says why one was not taken', async () => {
+    const report = jest.spyOn(communitiesData(), 'report');
+    report.mockResolvedValueOnce({ ok: false, reason: 'day' });
+    await show('12.11 Report a community or event', ReportCommunityScreen);
+    await fireEvent.press(screen.getByTestId('report-send'));
+    await settle();
+    expect(screen.getByText(ENOUGH_FOR_TODAY)).toBeOnTheScreen();
+    report.mockRestore();
   });
 });
 
@@ -384,17 +455,16 @@ describe('signed out: sign in, then back to the page (6.9)', () => {
     expect(String(signInHref('/communities/margin-notes', 'join'))).toContain('why=join');
   });
 
-  it('Going asks to sign in to say you are going and comes back to the event', async () => {
+  it('an event says to sign in, without its café, and comes back to the event', async () => {
     await openBoard('12.6 Event page');
     await playSignedOut();
     mockParams = { id: 'margin-notes' };
     await render(<EventScreen />);
     await act(async () => {});
-    await press('Going');
-    expect(mockRouter.push).toHaveBeenCalledWith(
-      signInHref('/communities/event/margin-notes', 'going'),
-    );
-    expect(String(signInHref('/communities/event/margin-notes', 'going'))).toContain(
+    expect(screen.queryByText(/Juniper/)).toBeNull();
+    await press('Sign in to see where');
+    expect(mockRouter.push).toHaveBeenCalledWith(signInHref('/communities/event/margin-notes'));
+    expect(String(signInHref('/communities/event/margin-notes'))).toContain(
       encodeURIComponent('/communities/event/margin-notes'),
     );
   });

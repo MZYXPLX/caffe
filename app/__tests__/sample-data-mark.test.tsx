@@ -37,6 +37,7 @@ jest.mock('../src/lib/crashLog', () => ({
 jest.mock('expo-router', () => ({
   Stack: () => mockScreen(),
   usePathname: () => '/',
+  useSegments: () => [],
 }));
 // What the layout mounts beside the navigator has its own tests.
 jest.mock('../src/components/PreviewBar', () => ({
@@ -46,9 +47,13 @@ jest.mock('../src/components/NameGate', () => ({ NameGate: () => null, StartOnMa
 jest.mock('../src/components/season/SeasonResultOpener', () => ({
   SeasonResultOpener: () => null,
 }));
+jest.mock('../src/components/verify/VerifyOffer', () => ({ VerifyOffer: () => null }));
 jest.mock('../src/components/SimBanner', () => ({ SimBanner: () => null }));
+jest.mock('../src/components/chats/ChatLine', () => ({ ChatLine: () => null }));
 jest.mock('../src/components/states/UpdateGate', () => ({ UpdateGate: () => null }));
 jest.mock('../src/components/UpdateNotice', () => ({ UpdateNotice: () => null }));
+// It starts a few seconds later, when this file may be done (pictures.test).
+jest.mock('../src/lib/oldPictures', () => ({ clearOldPictures: jest.fn() }));
 jest.mock('../src/lib/counterMode', () => ({
   CounterGate: () => null,
   CounterProvider: ({ children }: { children: unknown }) => children,

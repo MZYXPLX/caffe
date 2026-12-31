@@ -25,6 +25,7 @@ import {
   Text,
 } from '../../components/ui';
 import { useCounterInvite, type KnownPunchCard } from '../../data';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { cardHref } from '../../lib/wallet';
 import { borderWidth, colors, radii, space } from '../../theme';
@@ -89,7 +90,7 @@ export default function SignInWelcomeScreen() {
       </View>
     );
   }
-  if (invited.status === 'error' || !invited.data) return <Redirect href={'/' as Href} />;
+  if (invited.status === 'error' || !invited.data) return <Redirect href={'/explore' as Href} />;
   const { card, xpEarned } = invited.data;
   const toCard = () => router.dismissTo(cardHref(card.cafe.id) as Href);
   const toExplore = () => router.dismissTo('/explore' as Href);
@@ -120,16 +121,18 @@ export default function SignInWelcomeScreen() {
 
         <NewCard card={card} />
 
-        <View style={styles.xp}>
-          <View style={styles.diamond} />
-          <Text variant="small" color="textMuted" style={styles.xpText}>
-            The same visit earned{' '}
-            <Text variant="small" weight="semibold" color="cyan" tabular>
-              {`+${xpEarned} XP`}
-            </Text>{' '}
-            {`on the ${card.cafe.city} leaderboard. XP is separate from punches and is never spent.`}
-          </Text>
-        </View>
+        {LEADERBOARD_SHOWN ? (
+          <View style={styles.xp}>
+            <View style={styles.diamond} />
+            <Text variant="small" color="textMuted" style={styles.xpText}>
+              The same visit earned{' '}
+              <Text variant="small" weight="semibold" color="cyan" tabular>
+                {`+${xpEarned} XP`}
+              </Text>{' '}
+              {`on the ${card.cafe.city} leaderboard. XP is separate from punches and is never spent.`}
+            </Text>
+          </View>
+        ) : null}
       </View>
     </FormScreen>
   );

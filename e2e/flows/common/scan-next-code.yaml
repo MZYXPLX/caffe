@@ -6,7 +6,7 @@ appId: app.thecommotion.staging
 - repeat:
     times: 30
     while:
-      notVisible: {id: event-scan}
+      notVisible: {id: scan-result}
     commands:
       - runFlow:
           when:
@@ -27,6 +27,6 @@ appId: app.thecommotion.staging
           timeout: 15000
       - tapOn: ${NAME}
       - extendedWaitUntil:
-          visible: {id: 'event-scan|scan-problem|punches-added|scanner'}
+          visible: {id: 'scan-result|scan-problem|punches-added|scanner'}
           timeout: 15000
-- assertVisible: {id: event-scan}
+- assertVisible: {id: scan-result}

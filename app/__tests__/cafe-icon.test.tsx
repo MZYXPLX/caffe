@@ -1,5 +1,6 @@
 // The café icon (boards 3.9, 4.1, 4.2; D65): eight buildings in six paints, with status on the
 // cup sign, ring and sparkle only.
+import { Skia } from '@shopify/react-native-skia';
 import { render, screen } from '@testing-library/react-native';
 
 import { CafeIconDrawing } from '../src/components/map/CafeIconSkia';
@@ -153,6 +154,35 @@ describe('CafeIcon', () => {
       width: 48,
       height: 51,
     });
+  });
+});
+
+describe('CafeIcon on a phone', () => {
+  const skia = Skia as { Surface?: unknown };
+  afterEach(() => {
+    delete skia.Surface;
+  });
+
+  it('is one image, made once for every café that looks the same', async () => {
+    const canvas = { scale: jest.fn(), translate: jest.fn(), drawPicture: jest.fn() };
+    const make = jest.fn(() => ({
+      getCanvas: () => canvas,
+      flush: jest.fn(),
+      makeImageSnapshot: () => ({ encodeToBase64: () => 'aW1hZ2U=' }),
+    }));
+    skia.Surface = { Make: make };
+    const look: CafeLook = { building: 'kiosk', paint: 'olive' };
+    await render(
+      <>
+        <CafeIcon cafe={{ id: 'a', name: 'A', look }} tone="pink" width={64} />
+        <CafeIcon cafe={{ id: 'b', name: 'B', look }} tone="pink" width={64} />
+        <CafeIcon cafe={{ id: 'b', name: 'B', look }} tone="pink" rewardReady width={64} />
+      </>,
+    );
+    const drawn = JSON.stringify(screen.toJSON());
+    expect(drawn.match(/data:image\/png;base64,aW1hZ2U=/g)).toHaveLength(3);
+    expect(drawn).not.toContain('RNSVG');
+    expect(make).toHaveBeenCalledTimes(2);
   });
 });
 

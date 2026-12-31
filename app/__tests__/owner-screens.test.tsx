@@ -9,7 +9,7 @@ import OwnerReviewsScreen from '../src/app/owner/[cafeId]/reviews';
 import OwnerReportScreen from '../src/app/owner/[cafeId]/reviews/[reviewId]/report';
 import ReplyScreen from '../src/app/owner/[cafeId]/reviews/[reviewId]/reply';
 import { getAppEnv } from '../src/lib/appEnv';
-import { currentWorld } from '../src/data/sim/store';
+import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
@@ -24,6 +24,8 @@ const mockRouter = {
   canGoBack: () => true,
 };
 let mockParams: Record<string, string> = {};
+// These screens stand alone here, with no page under them (ways-back.test.tsx has the real router).
+jest.mock('../src/lib/backName', () => ({ useBackName: (otherwise: string) => otherwise }));
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
@@ -143,10 +145,39 @@ describe('14.3 Event request, more states', () => {
   });
 });
 
+describe('two requests waiting', () => {
+  it('answers the first to lapse, or opens the other from it', async () => {
+    await show('14.1 Manage café: two requests waiting', ManageCafeScreen);
+    expect(screen.getByText(/^2 requests waiting, answer by/)).toBeOnTheScreen();
+    const [first, second] = currentWorld()!
+      .communities.events.filter((e) => e.cafeId === GROVE && e.status === 'requested')
+      .map((e) => e.id);
+    await fireEvent.press(screen.getByTestId('owner-events'));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/owner/[cafeId]/request/[eventId]',
+      params: { cafeId: GROVE, eventId: first },
+    });
+    await screen.unmount();
+
+    mockParams = { cafeId: GROVE, eventId: first! };
+    await render(<OwnerEventRequestScreen />);
+    await act(async () => {});
+    expect(screen.getByText(/Note from Noor Fatima, organiser/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Sunday writing hours' })).toBeSelected();
+    await fireEvent.press(screen.getByRole('button', { name: 'Board game afternoon' }));
+    expect(mockRouter.replace).toHaveBeenCalledWith({
+      pathname: '/owner/[cafeId]/request/[eventId]',
+      params: { cafeId: GROVE, eventId: second },
+    });
+  });
+});
+
 describe('14.3 Event request', () => {
   it('accepts with a double punch: the event is confirmed with the perk', async () => {
     await show('14.3 Event request', OwnerEventRequestScreen);
     expect(screen.getByRole('header', { name: 'Event request' })).toBeOnTheScreen();
+    // The only one waiting: nothing to choose between.
+    expect(screen.queryByTestId('request-waiting')).toBeNull();
     expect(screen.getByText('Sunday writing hours')).toBeOnTheScreen();
     expect(screen.getByText(/Note from Noor Fatima, organiser/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('perk-none'));
@@ -158,6 +189,26 @@ describe('14.3 Event request', () => {
     expect(event.status).toBe('confirmed');
     expect(event.perk).toBe('double_punch');
     expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('a request that ran out says that no answer means no', async () => {
+    await show('14.3 Event request', OwnerEventRequestScreen);
+    await act(async () => {
+      updateWorld((world) => ({
+        communities: {
+          ...world.communities,
+          events: world.communities.events.map((e) =>
+            e.id === mockParams.eventId ? { ...e, answerBy: new Date(0).toISOString() } : e,
+          ),
+        },
+      }));
+    });
+    await settle();
+    // The screen can already say it, or says it when the answer is refused.
+    const accept = screen.queryByTestId('request-accept');
+    if (accept) await fireEvent.press(accept);
+    await settle();
+    expect(screen.getByText(/No answer means no\.$/)).toBeOnTheScreen();
   });
 
   it('decline asks for a reason first', async () => {
