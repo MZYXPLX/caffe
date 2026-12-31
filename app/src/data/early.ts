@@ -10,16 +10,12 @@ import type { KeptName } from './copies';
 import type { DataSource } from './source';
 import type { Loaded } from './useData';
 
-type Tab = Extract<
-  KeptName,
-  'home' | 'explore' | 'communities' | 'mostVisited' | 'people' | 'challenges'
->;
+type Tab = Extract<KeptName, 'home' | 'explore' | 'communities' | 'people' | 'challenges'>;
 
 const READS: Record<Tab, (source: DataSource) => Promise<unknown>> = {
   home: (source) => source.home(),
   explore: (source) => source.explore(),
   communities: (source) => source.communities.tab(),
-  mostVisited: (source) => source.door.mostVisited(),
   people: (source) => source.season.people(),
   challenges: (source) => source.season.challenges(),
 };
@@ -30,8 +26,7 @@ const READS: Record<Tab, (source: DataSource) => Promise<unknown>> = {
  */
 const NEXT: Partial<Record<Tab, Tab[]>> = {
   home: ['explore'],
-  // The Communities tab shows both.
-  explore: ['communities', 'mostVisited'],
+  explore: ['communities'],
   communities: LEADERBOARD_SHOWN ? ['people'] : [],
   people: ['challenges'],
 };

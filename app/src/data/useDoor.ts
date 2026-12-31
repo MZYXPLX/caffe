@@ -7,6 +7,7 @@ import { AppState } from 'react-native';
 import { codeForm } from '../lib/codeForm';
 import { isOnline } from '../lib/connection';
 import { newRequestId } from '../lib/friends';
+import { lahoreMidnight } from '../lib/lahore';
 import { OnScreen } from '../lib/onScreen';
 import { clearPictures } from '../lib/pictures';
 import { dataSource } from './active';
@@ -178,8 +179,20 @@ export function useDoor(eventId: string | undefined): Loaded<Door | null> {
 
 const countOf = (count: DoorCount | null) => count && `${count.here} of ${count.guests}`;
 
-/** Null where there is no data; no communities in it until three have had guests this month. */
+const HOUR_MS = 60 * 60_000;
+
+/** "Most visited" moves once a day, at 6 in the morning in Lahore: an answer since then holds for an hour. */
+export function visitedHolds(at: number, now: number): boolean {
+  const today = lahoreMidnight(now) + 6 * HOUR_MS;
+  const morning = now >= today ? today : lahoreMidnight(now, -1) + 6 * HOUR_MS;
+  return at >= morning && at <= now && now - at < HOUR_MS;
+}
+
+/**
+ * Null where there is no data; no communities in it until three have had guests this month. Asked for when
+ * a screen with it is in front, never as the app starts, and not while the last answer holds.
+ */
 export function useMostVisited(): Loaded<MostVisited | null> {
   const load = useCallback(() => dataSource().door.mostVisited(), []);
-  return useData(load, ['account', 'clock', 'events'], 'mostVisited');
+  return useData(load, ['account', 'clock'], 'mostVisited', false, visitedHolds);
 }

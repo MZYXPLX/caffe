@@ -65,12 +65,17 @@ export const refresh = (load: () => Promise<unknown>): void =>
  *
  * `timed` is for what is true for a moment only: the result says when it was read, also when the same
  * was read again.
+ *
+ * `holds` is for what changes seldom: whether an answer of that moment is still the answer. While it is,
+ * the kept copy is shown as current and nothing is asked. It asks only while the screen shows, and looks
+ * again each time it does.
  */
 export function useData<T>(
   load: () => Promise<T>,
   topics: readonly Topic[] = [],
   key?: CopyKey<T>,
   timed = false,
+  holds?: (at: number, now: number) => boolean,
 ): Loaded<T> {
   const [state, setState] = useState<{ load: () => Promise<T>; result: Loaded<T> } | null>(null);
   const watched = topics.join(' ');
@@ -165,7 +170,27 @@ export function useData<T>(
       );
     };
 
-    read();
+    /** Reads, unless the kept answer still holds. */
+    const start = () => {
+      if (!holds) return read();
+      if (screen && !screen.isFocused()) {
+        owed = true;
+        return;
+      }
+      const mine = ++run;
+      void (isOnline() ? copy() : Promise.resolve(null)).then((kept) => {
+        if (!active || mine !== run) return;
+        if (!kept || !holds(kept.at, now())) return read();
+        settled();
+        shown = mine;
+        readAt = kept.at;
+        failed = false;
+        updating = false;
+        show({ status: 'ready', data: fromCopy(kept.data as T, true) });
+      });
+    };
+
+    start();
     if (saved) {
       void copy().then((kept) => {
         if (!kept || !active || shown !== 0 || failed || !isOnline()) return;
@@ -180,7 +205,7 @@ export function useData<T>(
       });
     }
     const stops = [
-      watched ? source.watch(watched.split(' ') as Topic[], read) : () => {},
+      watched ? source.watch(watched.split(' ') as Topic[], start) : () => {},
       watchConnection(() => {
         if (isOnline()) return;
         // The copy goes on without its answer: the line says how old it is.
@@ -192,12 +217,13 @@ export function useData<T>(
       onBackOnline((all) => {
         if (!all && !failed) return;
         if (screen && !screen.isFocused()) owed = true;
-        else read();
+        else start();
       }),
       screen?.onFocus(() => {
-        if (!owed) return;
+        const old = holds !== undefined && readAt !== null && !holds(readAt, now());
+        if (!owed && !old) return;
         owed = false;
-        read();
+        start();
       }) ?? (() => {}),
     ];
     const retry = () => {
@@ -217,7 +243,7 @@ export function useData<T>(
       if (running.size === 0) reads.delete(load);
       stops.forEach((stop) => stop());
     };
-  }, [load, watched, key, timed, screen]);
+  }, [load, watched, key, timed, holds, screen]);
 
   // A result for an earlier `load` is not shown: that would flash the wrong thing.
   const result: Loaded<T> = state?.load === load ? state.result : { status: 'loading' };
