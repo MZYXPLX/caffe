@@ -594,6 +594,8 @@ async function runFlow(file, quiet, { again = false, leave = false } = {}) {
     fs.mkdirSync(path.join(OUT, 'logs'), { recursive: true });
     fs.copyFileSync(log, path.join(OUT, 'logs', `${name}${again ? '-again' : ''}.log`));
   }
+  fs.mkdirSync(path.join(OUT, 'logs'), { recursive: true });
+  fs.writeFileSync(path.join(OUT, 'logs', `${name}.banners`), fs.readFileSync(PHONE_LOG, 'utf8').split('\n').filter((one) => one.includes('BANNER ')).join('\n'));
   if (code === 0 && !silent) {
     fs.rmSync(scratch, { recursive: true, force: true });
     return { name, seconds, passed: true, retried, stuck };
