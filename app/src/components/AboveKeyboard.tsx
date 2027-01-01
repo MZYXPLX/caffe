@@ -1,13 +1,14 @@
 // Both phones draw their keyboard over the app. Android used to make the app's window smaller, and has
 // not since apps draw from edge to edge. So a screen with something to write in has to end above the
 // keyboard itself, or the field and the button under it stay hidden behind it.
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, View, type ViewProps } from 'react-native';
 import {
   KeyboardAvoidingView as AndroidKeyboardAvoidingView,
   KeyboardProvider,
-  useWindowDimensions as useAppWindow,
+  useReanimatedKeyboardAnimation,
 } from 'react-native-keyboard-controller';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSpaceAbove } from './SampleDataFrame';
@@ -31,42 +32,29 @@ export function AboveKeyboard({ inModal = false, foot = false, ...rest }: AboveK
   const above = useSpaceAbove();
   // In a browser there is no keyboard to end above.
   if (Platform.OS === 'web') return <View {...rest} />;
-  // The same sum on both. Android's own words about its keyboard come at once and not at all in a
-  // Modal, so there the library that follows the keyboard, frame by frame, is asked instead.
-  const Avoiding =
-    Platform.OS === 'ios'
-      ? KeyboardAvoidingView
-      : inModal
-        ? AndroidSheetAvoidingView
-        : AndroidKeyboardAvoidingView;
-  return (
-    <Avoiding
-      {...rest}
-      behavior="padding"
-      // A Modal starts at the top of the phone, a screen under the "Sample data" band.
-      keyboardVerticalOffset={(inModal ? 0 : above) - (foot ? bottom : 0)}
-    />
-  );
+  // A Modal starts at the top of the phone, a screen under the "Sample data" band.
+  const offset = (inModal ? 0 : above) - (foot ? bottom : 0);
+  // Android's own words about its keyboard come at once and not at all in a Modal, so there the library
+  // that follows the keyboard, frame by frame, is asked instead. The same sum on both.
+  if (Platform.OS === 'android' && inModal) return <AndroidSheet {...rest} offset={offset} />;
+  const Avoiding = Platform.OS === 'ios' ? KeyboardAvoidingView : AndroidKeyboardAvoidingView;
+  return <Avoiding {...rest} behavior="padding" keyboardVerticalOffset={offset} />;
 }
 
 /**
- * Up to Android 14, Expo Go still makes the app's window smaller for the keyboard, but not a Modal over
- * it. The library measures a Modal against that window as well, so the keyboard would count twice and
- * leave the sheet no room: what the window has lost is given back. In our own app it loses nothing.
+ * A sheet often opens while the keyboard of the page under it is still going. The library's own view starts
+ * from where the keyboard is then and counts on hearing the rest: missing its last word, it kept the whole
+ * keyboard's room, with the sheet's button cut off. So a sheet asks what the provider knows, which was there
+ * before the keyboard. A Modal is as tall as the phone, also in Expo Go, where the window under it is not.
  */
-function AndroidSheetAvoidingView({
-  keyboardVerticalOffset = 0,
-  ...rest
-}: ComponentProps<typeof AndroidKeyboardAvoidingView>) {
-  const { height } = useAppWindow();
-  const [whole, setWhole] = useState(height);
-  if (height > whole) setWhole(height);
-  return (
-    <AndroidKeyboardAvoidingView
-      {...rest}
-      keyboardVerticalOffset={keyboardVerticalOffset - Math.max(whole - height, 0)}
-    />
+function AndroidSheet({ offset, style, ...rest }: ViewProps & { offset: number }) {
+  const { height } = useReanimatedKeyboardAnimation();
+  // Upwards is less than nothing there.
+  const room = useAnimatedStyle(
+    () => ({ paddingBottom: Math.max(offset - height.value, 0) }),
+    [offset],
   );
+  return <Animated.View {...rest} style={[style, room]} />;
 }
 
 /**
