@@ -631,63 +631,6 @@ export type Database = {
           },
         ]
       }
-      community_season_results: {
-        Row: {
-          attended: number
-          cafe_ids: string[]
-          community_id: string
-          created_at: string
-          events: number
-          open_attended: number | null
-          open_cafe_ids: string[] | null
-          open_events: number | null
-          open_rank: number | null
-          rank: number
-          season_id: string
-        }
-        Insert: {
-          attended: number
-          cafe_ids: string[]
-          community_id: string
-          created_at?: string
-          events: number
-          open_attended?: number | null
-          open_cafe_ids?: string[] | null
-          open_events?: number | null
-          open_rank?: number | null
-          rank: number
-          season_id: string
-        }
-        Update: {
-          attended?: number
-          cafe_ids?: string[]
-          community_id?: string
-          created_at?: string
-          events?: number
-          open_attended?: number | null
-          open_cafe_ids?: string[] | null
-          open_events?: number | null
-          open_rank?: number | null
-          rank?: number
-          season_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "community_season_results_community_id_fkey"
-            columns: ["community_id"]
-            isOneToOne: false
-            referencedRelation: "communities"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "community_season_results_season_id_fkey"
-            columns: ["season_id"]
-            isOneToOne: false
-            referencedRelation: "seasons"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       counter_devices: {
         Row: {
           cafe_id: string
@@ -782,20 +725,26 @@ export type Database = {
         Row: {
           created_at: string
           event_id: string
+          how: string
+          set_by: string | null
+          try_id: string | null
           user_id: string
-          visit_id: string
         }
         Insert: {
           created_at?: string
           event_id: string
+          how?: string
+          set_by?: string | null
+          try_id?: string | null
           user_id: string
-          visit_id: string
         }
         Update: {
           created_at?: string
           event_id?: string
+          how?: string
+          set_by?: string | null
+          try_id?: string | null
           user_id?: string
-          visit_id?: string
         }
         Relationships: [
           {
@@ -806,17 +755,17 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "event_attendance_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "event_attendance_set_by_fkey"
+            columns: ["set_by"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "event_attendance_visit_id_fkey"
-            columns: ["visit_id"]
-            isOneToOne: true
-            referencedRelation: "visits"
+            foreignKeyName: "event_attendance_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -2026,10 +1975,6 @@ export type Database = {
         Args: { p_community_id: string }
         Returns: Json
       }
-      community_board: {
-        Args: { p_city: string; p_season?: string }
-        Returns: Json
-      }
       community_by_invite: { Args: { p_code: string }; Returns: Json }
       community_events: { Args: { p_community_id?: string }; Returns: Json }
       community_more: { Args: { p_community_id: string }; Returns: Json }
@@ -2135,7 +2080,8 @@ export type Database = {
         Returns: Json
       }
       event_button: { Args: { p_event_id: string }; Returns: Json }
-      event_check_in: { Args: { p_visit_id: string }; Returns: Json }
+      event_door: { Args: { p_event_id: string }; Returns: Json }
+      event_door_count: { Args: { p_event_id: string }; Returns: Json }
       event_join_requests: { Args: { p_event_id: string }; Returns: Json }
       event_page: { Args: { p_event_id: string }; Returns: Json }
       event_payments: { Args: { p_event_id: string }; Returns: Json }
@@ -2235,6 +2181,10 @@ export type Database = {
         Args: { p_chat_id: string; p_seq: number }
         Returns: number
       }
+      mark_guest: {
+        Args: { p_came: boolean; p_event_id: string; p_key: string }
+        Returns: Json
+      }
       mark_notice_asked: { Args: never; Returns: undefined }
       mark_notification_read: { Args: { p_id: number }; Returns: undefined }
       mark_photo_asked: { Args: never; Returns: undefined }
@@ -2251,6 +2201,7 @@ export type Database = {
           error: true
         } & "the function public.member_count with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
+      most_visited: { Args: { p_city?: string }; Returns: Json }
       mute_chat: {
         Args: { p_chat_id: string; p_muted: boolean }
         Returns: undefined
@@ -2308,6 +2259,7 @@ export type Database = {
         }[]
       }
       notice_ask_due: { Args: never; Returns: boolean }
+      open_ticket: { Args: { p_event_id: string }; Returns: Json }
       open_verification_video: { Args: { p_try_id: string }; Returns: Json }
       order_page_photos: { Args: { p_photo_ids: string[] }; Returns: Json }
       organiser_events: { Args: { p_community_id: string }; Returns: Json }
@@ -2529,6 +2481,15 @@ export type Database = {
         }
         Returns: Json
       }
+      scan_ticket: {
+        Args: {
+          p_code: string
+          p_event_id: string
+          p_let_in?: boolean
+          p_try: string
+        }
+        Returns: Json
+      }
       search_cafes: {
         Args: { p_city?: string; p_query: string }
         Returns: Json
@@ -2651,20 +2612,10 @@ export type Database = {
           pin_set_at: string
         }[]
       }
-      staff_record_visit:
-        | {
-            Args: { p_drinks: number; p_payload: string; p_shift_token: string }
-            Returns: Json
-          }
-        | {
-            Args: {
-              p_drinks: number
-              p_event_id: string
-              p_payload: string
-              p_shift_token: string
-            }
-            Returns: Json
-          }
+      staff_record_visit: {
+        Args: { p_drinks: number; p_payload: string; p_shift_token: string }
+        Returns: Json
+      }
       staff_redeem_reward: {
         Args: { p_payload: string; p_reward_id: string; p_shift_token: string }
         Returns: Json
@@ -2934,6 +2885,7 @@ export type Database = {
         Args: { p_state: string; p_woman?: boolean }
         Returns: Json
       }
+      ticket_state: { Args: { p_event_id: string }; Returns: Json }
       unblock_person: { Args: { p_person_id: string }; Returns: undefined }
       unhide_person: { Args: { p_person_id: string }; Returns: undefined }
       use_counter_code: { Args: { p_code: string }; Returns: Json }

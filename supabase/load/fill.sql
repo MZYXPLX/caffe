@@ -142,9 +142,9 @@ select 10000 + n, load.id('event', 10000 + n), load.id('community', 1 + n % :com
        case when n between 31 and 45 then 5 else 0 end, n between 21 and 30, n % 2 = 0
   from generate_series(1, :coming_events) n
 union all
--- Tonight, at cafés 1 and 2: 40 places, all taken, and 8 on the waitlist. tonight.sql sets the time.
+-- Tonight, at cafés 1 and 2: 40 places, all taken, and 8 on the waitlist. The third is for the races. tonight.sql sets the time.
 select 20000 + n, load.id('event', 20000 + n), load.id('community', n), n, now() + interval '1 day', 40, 40, 8, false, true
-  from generate_series(1, 2) n;
+  from generate_series(1, 3) n;
 insert into public.events (id, community_id, cafe_id, title, description, starts_at, ends_at, capacity, status, created_at,
                            audience, approval, walk_ins)
 select e.id, e.community_id, load.id('cafe', e.cafe), 'An evening together', repeat('Come as you are. ', 10), e.starts_at,
@@ -203,8 +203,7 @@ select v.*, b.card_slots as slots,
        row_number() over (partition by v.user_id, v.cafe_id order by v.at, v.id) as nth_here,
        row_number() over (partition by v.user_id, v.cafe_id, v.day order by v.at, v.id) as nth_today,
        coalesce(sum(v.drinks) over (partition by v.user_id, v.cafe_id, v.day order by v.at, v.id
-                                    rows between unbounded preceding and 1 preceding), 0) as before_today,
-       case when v.event_id is not null then row_number() over (partition by v.user_id, v.day, v.event_id is null order by v.at, v.id) end as nth_event
+                                    rows between unbounded preceding and 1 preceding), 0) as before_today
   from load.visits v join public.brands b on b.id = v.brand_id
  order by v.at, v.id;
 create index on load.counted (user_id);
@@ -253,12 +252,16 @@ select c.n, c.id, c.verified, c.part, c.v, case when c.v < 200 then c.part * 40 
                          where n > 1000 and id not in (select load.id('user', n * :people / 20 + 11) from generate_series(0, 19) n)
                          order by n limit :crowd) q) p) c;
 
--- Everything a scan writes.
-insert into public.visits (id, user_id, cafe_id, staff_id, device_id, drinks, code_window, event_id, created_at)
-select v.id, v.user_id, v.cafe_id, v.staff_id, d.id, v.drinks, private.code_window(v.at), v.event_id, v.at
+-- Everything a scan at the counter writes.
+insert into public.visits (id, user_id, cafe_id, staff_id, device_id, drinks, code_window, created_at)
+select v.id, v.user_id, v.cafe_id, v.staff_id, d.id, v.drinks, private.code_window(v.at), v.at
   from load.counted v join public.devices d on d.user_id = v.user_id order by v.at, v.id;
-insert into public.event_attendance (event_id, user_id, visit_id, created_at)
-select v.event_id, v.user_id, v.id, v.at from load.counted v where v.event_id is not null order by v.at;
+-- Who came to an event had a coffee there too. One of its two hosts scanned the ticket, one in ten was marked by hand.
+insert into public.event_attendance (event_id, user_id, how, set_by, created_at)
+select v.event_id, v.user_id, case when v.nth % 10 = 0 then 'hand' else 'scan' end,
+       (select r.user_id from public.community_roles r where r.community_id = e.community_id order by r.user_id offset v.nth % 2 limit 1), v.at
+  from (select c.*, row_number() over (partition by c.event_id order by c.at, c.id) as nth from load.counted c where c.event_id is not null) v
+  join load.events e on e.id = v.event_id order by v.at;
 create table load.rewards as
 select gen_random_uuid() as id, v.id as visit_id, v.user_id, v.brand_id, v.cafe_id, v.staff_id, v.at, v.slots,
        random() < 0.75 and v.at < now() - interval '3 days' as used
@@ -282,8 +285,7 @@ select v.user_id, s.id, 'Lahore', x.delta, x.source, x.source_id, v.cafe_id, v.i
   join public.seasons s on s.city = 'Lahore' and s.starts_at = load.month(v.at)
   cross join lateral (values
     ('visit', v.id::text, case when v.nth_today <= 2 then 10 * greatest(0, least(v.drinks, 3 - least(v.before_today, 3))) else 0 end),
-    ('first_visit', v.id::text, case when v.nth_here = 1 then 40 else 0 end),
-    ('event', concat_ws(':', v.event_id, v.user_id, 0), case when v.nth_event <= 2 then 30 else 0 end)) x(source, source_id, delta)
+    ('first_visit', v.id::text, case when v.nth_here = 1 then 40 else 0 end)) x(source, source_id, delta)
  where x.delta > 0 order by v.at, v.id;
 insert into private.visit_results (visit_id, result)
 select v.id, jsonb_build_object('status', 'recorded', 'repeat', false, 'visit_id', v.id, 'customer', jsonb_build_object('display_name', p.name),

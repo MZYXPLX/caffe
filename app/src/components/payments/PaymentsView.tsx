@@ -46,6 +46,9 @@ export function paymentParts(payments: HostPayment[]) {
   return { look, refunds, paying, done };
 }
 
+/** From so long before the start a "Not received" takes no place (docs/contracts/door.md). */
+const PLACE_STAYS_MS = 30 * 60_000;
+
 function Row({
   payment: p,
   now,
@@ -213,7 +216,8 @@ export function PaymentsView({
   const p = asking?.payment;
   const name = p ? payer(p) : '';
   const second = p ? p.answers.some((a) => !a.received) : false;
-  const started = now >= Date.parse(event.startsAt);
+  // The first ticket can be scanned then, and somebody who is in keeps the place.
+  const stays = now >= Date.parse(event.startsAt) - PLACE_STAYS_MS;
 
   return (
     <OrganiserScreen testID="event-payments" top={{ onBack, title: 'Your event' }}>
@@ -310,7 +314,7 @@ export function PaymentsView({
         testID="received-sheet"
       >
         <Text>
-          {`Look in your own account for the payment from ${name === 'A deleted account' ? 'this person' : name}. You cannot take this back.`}
+          {`Look in your own account for the payment from ${p?.person?.id && p.person.name ? name : 'this person'}. You cannot take this back.`}
         </Text>
         {error ? <ErrorLine text={error} /> : null}
         <SheetButtons
@@ -350,8 +354,8 @@ export function PaymentsView({
           />
         </Field>
         <Text variant="small" color="textMuted" testID="not-received-next">
-          {started
-            ? 'The event has started, so their place does not change.'
+          {stays
+            ? 'From 30 minutes before the start their place does not change.'
             : second
               ? 'It is the second time, so their place goes back. After two of these a person cannot take paid places.'
               : 'They can send one more screenshot, and their place stays held until then.'}

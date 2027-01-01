@@ -38,10 +38,10 @@ export function requestCommunityLine({ community }: EventRequest): string {
   return `${community.kind} · ${past === 0 ? 'no past events yet' : plural(past, 'past event', 'past events')}`;
 }
 
-/** Under the perk choice: what it does for those who come. */
-export const perkHelp = (perk: EventPerk, brandName: string) =>
+/** Under the perk choice: what it does for those who come. The first 3 of each guest, and no more. */
+export const perkHelp = (perk: EventPerk) =>
   perk === 'double_punch'
-    ? `Each drink ordered at the event adds 2 punches to the ${brandName} card.`
+    ? "Each guest's first 3 drinks at the event get 2 punches."
     : 'Drinks at the event add punches as usual.';
 
 /** Already answered, on the owner's own phone or here: who and when. */

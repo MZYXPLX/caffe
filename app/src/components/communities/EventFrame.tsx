@@ -11,7 +11,7 @@ import type { EventCard } from '../../data';
 import type { CafeTone } from '../../lib/cafeIcon';
 import type { SceneCafe } from '../home/HomeScene';
 import { ScreenScroll } from '../ScreenScroll';
-import { CommunityMark, Heading, PressableScale, Text, useWholeParts } from '../ui';
+import { CommunityMark, Heading, PressableScale, Text, useQuietDots, useWholeParts } from '../ui';
 import { EventStreet, eventStreetAt } from './EventStreet';
 import { InfoRow, LinkLine, ScreenTop } from './parts';
 
@@ -78,6 +78,7 @@ export function EventHead({
   onCommunity: () => void;
 }) {
   const whole = useWholeParts('small', 50);
+  const { quiet, onTextLayout } = useQuietDots({ variant: 'small' });
   return (
     <View style={styles.head}>
       <PressableScale
@@ -88,11 +89,13 @@ export function EventHead({
         testID="event-community"
       >
         <CommunityMark id={community.id} name={community.name} size="map" />
-        <Text variant="small" style={styles.shrink}>
+        <Text variant="small" onTextLayout={onTextLayout} style={styles.shrink}>
           <Text variant="small" weight="semibold">
             {community.name}
           </Text>
-          <Text variant="small" color="textMuted">{` · ${whole(community.kind)}`}</Text>
+          <Text variant="small" color="textMuted">
+            {quiet(` · ${whole(community.kind)}`)}
+          </Text>
         </Text>
       </PressableScale>
       <Heading level="cafeName" accessibilityRole="header">

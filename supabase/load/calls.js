@@ -94,10 +94,10 @@ export function passOf([, device, secret]) {
 }
 
 /** The counter phone: it reads the code, the barista sets the drinks, and the visit is recorded. */
-export function scan(token, person, drinks, event) {
+export function scan(token, person, drinks) {
   const code = { p_shift_token: token, p_payload: passOf(person) };
   const [seen] = ask(rpc('staff_scan', code));
-  const [done] = ask(rpc('staff_record_visit', { ...code, p_drinks: drinks, ...(event ? { p_event_id: event } : {}) }));
+  const [done] = ask(rpc('staff_record_visit', { ...code, p_drinks: drinks }));
   if (seen.said && done.said) whole.add(seen.ms + done.ms, { name: 'scan to done' });
   return done.said || {};
 }
@@ -127,7 +127,6 @@ export function landed(person, visit) {
     );
     const season = xp.said && xp.said[0] && xp.said[0].season_id;
     if (season) ask(read('season_totals', `select=xp&user_id=eq.${id}&season_id=eq.${season}`, id));
-    ask(rpc('event_check_in', { p_visit_id: visit }, id));
   });
   // Every screen that is open reads again: the map is always one of them.
   map(id);
@@ -204,6 +203,7 @@ export const communities = (id) =>
       rpc('community_events', {}, id),
       rpc('my_community_request', {}, id),
       rpc('communities_meet_at', {}, id),
+      rpc('most_visited', {}, id),
     ),
   );
 export const hangouts = (id) =>
@@ -213,6 +213,34 @@ export const hangouts = (id) =>
     return mine.said;
   });
 export const eventPage = (id, event) => timed('Event page', () => ask(rpc('event_page', { p_event_id: event }, id)));
+
+/** The ticket on the guest's own phone. Null when they have no place. */
+export const openTicket = (id, event) => timed('Ticket', () => ask(rpc('open_ticket', { p_event_id: event }, id, ['CF250']))[0].said || null);
+/** Whether a host has scanned it: asked every 3 seconds, and at once when their line says so. */
+export const ticketState = (id, event) => ask(rpc('ticket_state', { p_event_id: event }, id))[0].said;
+/** What the host's camera reads. No caller here can see another one's phone, so it is one more code of the same guest. */
+export function codeOf(id, event) {
+  const [{ said }] = ask(request('POST', 'a code for the camera', 'rpc/open_ticket', { p_event_id: event }, id));
+  return said && said.code;
+}
+export const scanTicket = (host, event, code, p_try) => rpc('scan_ticket', { p_event_id: event, p_code: code, p_try, p_let_in: false }, host);
+/** The host's scanner reads a ticket, with the picture of who it is. */
+export const scanned = (host, event, code, p_try) =>
+  timed('scan a ticket', () => {
+    const [{ said }] = ask(scanTicket(host, event, code, p_try));
+    links(host, said && said.guest);
+    return said || {};
+  });
+/** How many are here: asked every 5 seconds on every host's phone while the scanner is in front. */
+export const doorCount = (host, event) => ask(rpc('event_door_count', { p_event_id: event }, host))[0].said;
+export const doorList = (host, event) =>
+  timed('Mark guests by hand', () => {
+    const [{ said }] = ask(rpc('event_door', { p_event_id: event }, host));
+    links(host, said && said.people);
+    return said;
+  });
+export const mark = (host, event, key) => ask(rpc('mark_guest', { p_event_id: event, p_key: key, p_came: true }, host))[0].said;
+
 export const cafePage = (id, cafe) =>
   timed('Café page', () =>
     ask(rpc('cafe_page', { p_cafe_id: cafe }, id), rpc('cafe_reviews', { p_cafe_id: cafe, p_sort: 'recent', p_limit: 3 }, id), rpc('my_check_in', {}, id)),

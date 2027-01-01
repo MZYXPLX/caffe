@@ -29,22 +29,24 @@ export function hoursOn(cafe: CafeHours, ms: number): { opens: number; closes: n
 }
 
 /**
- * Whether an event from `startsAt` to `endsAt` (milliseconds) sits inside the café's hours on the
- * day it starts: it starts at or after opening and ends by closing. With the hours of each day, one
- * after midnight may also sit inside the hours of the day before.
+ * Whether an event from `startsAt` to `endsAt` (milliseconds) sits inside the café's hours: it starts at or
+ * after opening and ends by closing. Looked at from the day before, for a café still open after midnight,
+ * to the day it ends. Hours that touch are one stretch, so where a café is open day and night an event may
+ * run past midnight. The server says the same (`private.inside_cafe_hours`).
  */
 export function insideHours(cafe: CafeHours, startsAt: number, endsAt: number): boolean {
   if (endsAt <= startsAt) return false;
-  const day = lahoreMidnight(startsAt);
-  const days = cafe.week ? [day, lahoreMidnight(startsAt, -1)] : [day];
-  return days.some((from) => {
-    const hours = hoursOn(cafe, from);
-    return (
-      !hours ||
-      hours.some(
-        ({ opens, closes }) =>
-          startsAt >= from + opens * MINUTE_MS && endsAt <= from + closes * MINUTE_MS,
-      )
-    );
-  });
+  const open: { from: number; to: number }[] = [];
+  for (let day = lahoreMidnight(startsAt, -1); day < endsAt; day = lahoreMidnight(day, 1)) {
+    const hours = hoursOn(cafe, day);
+    if (!hours) return true;
+    for (const { opens, closes } of hours) {
+      open.push({ from: day + opens * MINUTE_MS, to: day + closes * MINUTE_MS });
+    }
+  }
+  open.sort((a, b) => a.from - b.from);
+  /** Until when it is open without a break, from the start of the event on. */
+  let until = startsAt;
+  for (const { from, to } of open) if (from <= until && to > until) until = to;
+  return until >= endsAt;
 }

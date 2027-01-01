@@ -15,7 +15,6 @@ const pair = (name: string, says: string, of: string): OutlinePair => ({ name, s
 const LEADERBOARD_PAIRS: Record<string, OutlinePair[]> = {
   '(tabs)/leaderboard/index': [
     pair('Leaderboard, people', 'the leaderboard', '11.1 Leaderboard, people'),
-    pair('Leaderboard, communities', 'the community board', '11.2 Leaderboard, communities'),
     pair('Challenges', 'your challenges', '11.3 Challenges'),
   ],
   '(tabs)/leaderboard/challenge/[id]': [
@@ -48,7 +47,11 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   redeem: [pair('Redeem', 'your reward', '10.5 Redeem at Grove')],
   '(tabs)/communities/index': [pair('Communities tab', 'communities', '12.1 Communities tab')],
   '(tabs)/communities/[id]/index': [pair('Community page', 'the community', '12.3 Community page')],
+  '(tabs)/communities/most-visited': [
+    pair('Most visited', 'the most visited communities', '12.24 Most visited this month'),
+  ],
   'communities/event/[id]': [pair('Event page', 'the event', '12.6 Event page')],
+  'communities/ticket/[id]': [pair('Your ticket', 'your ticket', '11.1 Your ticket')],
   'communities/pay/[id]': [pair('Your payment', 'your payment', 'P2 Your payment, a place held')],
   'communities/[id]/settings': [
     pair('Settings for one community', 'your settings', '12.9 Your settings for one community'),
@@ -77,6 +80,12 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   ],
   'organiser/[communityId]/event/[eventId]/change': [
     pair('Change an event', 'the event details', '13.8 Change an event'),
+  ],
+  'organiser/[communityId]/event/[eventId]/scan': [
+    pair('The scanner', 'the scanner', '11.4 The scanner'),
+  ],
+  'organiser/[communityId]/event/[eventId]/mark': [
+    pair('Marking by hand', 'your guests', '11.7 Marking by hand'),
   ],
   'organiser/[communityId]/event/[eventId]/price': [
     pair('The price of an event', 'the price', 'P16 The price of an event'),

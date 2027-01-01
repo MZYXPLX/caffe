@@ -16,7 +16,7 @@ import {
   staffAddCustomerInvited,
   type People,
 } from '../rules/loyalty';
-import { MINUTE_MS, offsetForTimeOfDay, START_MINUTES } from '../time';
+import { DAY_MS, MINUTE_MS, offsetForTimeOfDay, START_MINUTES } from '../time';
 import { base32Encode } from '../../../lib/totp';
 import type { AuthPart, CataloguePart, InboxPart, LoyaltyPart, Services, World } from '../types';
 import { seedOwner } from '../owner';
@@ -31,8 +31,20 @@ import { seedPayments } from './payments';
 import { seedVerification } from './verification';
 import { seedSeason } from './season';
 
-/** The offset that starts the world at 5 pm on Lahore's today. */
-export const startOffset = (realNow: number) => offsetForTimeOfDay(realNow, 0, START_MINUTES);
+/**
+ * The first day of a month a world can start on. The boards draw a month under way, with four early
+ * check-ins on four mornings of it (11.3), and no month has had four mornings before its 4th.
+ */
+export const FIRST_DAY = 4;
+
+/**
+ * The offset that starts the world at 5 pm on Lahore's today, or on the 4th while the month is
+ * younger than that. The 1st itself is one tap away: "11.6 opens by itself on the 1st".
+ */
+export function startOffset(realNow: number): number {
+  const early = Math.max(0, FIRST_DAY - lahore(realNow).date);
+  return offsetForTimeOfDay(realNow, early * DAY_MS, START_MINUTES);
+}
 
 /** A moment so many calendar days before `start`, at a time of day. */
 export function daysBefore(start: number, days: number, hour: number, minute: number): number {
@@ -115,7 +127,13 @@ export function seedWorld(
         codeWindow: null,
         drinks: past.drinks,
       },
-      daysBefore(start, past.daysAgo, past.hour, past.minute),
+      daysBefore(
+        start,
+        // A visit the month's challenges count stays in the month, on its 1st at the earliest.
+        past.thisMonth ? Math.min(past.daysAgo, lahore(start).date - 1) : past.daysAgo,
+        past.hour,
+        past.minute,
+      ),
     ).loyalty;
   }
 
@@ -206,5 +224,6 @@ export function seedWorld(
     hangouts: seedHangouts(start),
     payments: seedPayments(),
     checkIns: { checkIns: [] },
+    door: { tickets: [] },
   };
 }

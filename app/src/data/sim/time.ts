@@ -31,6 +31,9 @@ export function dayKey(ms: number): string {
   return `${year}-${two(month + 1)}-${two(date)}`;
 }
 
+/** "2026-12". */
+export const monthKey = (ms: number) => dayKey(ms).slice(0, 7);
+
 /** One season per city per calendar month: "Lahore:2026-12". */
 export function seasonKey(city: string, ms: number): string {
   const { year, month } = lahore(ms);
@@ -57,5 +60,5 @@ export function offsetForTimeOfDay(realMs: number, offsetMs: number, minutes: nu
   return Math.ceil((target - realMs) / WINDOW_MS) * WINDOW_MS;
 }
 
-/** The world starts at 5 pm on Lahore's today, as the boards draw it. */
+/** The world starts at 5 pm, as the boards draw it (startOffset). */
 export const START_MINUTES = 17 * 60;

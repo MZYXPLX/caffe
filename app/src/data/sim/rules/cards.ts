@@ -1,7 +1,7 @@
 // What is on a card, and taking punches off it: shared by the counter's rules (loyalty.ts) and by
 // sharing with friends (shares.ts). Pure, and as the server does it (docs/contracts/friends.md).
 import { BRANDS, type BrandTerms } from '../../invented';
-import type { LoyaltyPart, SimCard, SimReward, SimShare } from '../types';
+import type { LoyaltyPart, SimCard, SimReward, SimShare, SimVisit } from '../types';
 
 const iso = (ms: number) => new Date(ms).toISOString();
 const msOf = (at: string) => Date.parse(at);
@@ -34,6 +34,10 @@ export function readyRewardsOf(
     )
     .sort((a, b) => msOf(a.expiresAt) - msOf(b.expiresAt) || a.id.localeCompare(b.id));
 }
+
+/** The punches a visit gave: one for each drink, and a second one for the doubled ones. */
+export const punchesOf = (visit: Pick<SimVisit, 'drinks' | 'doubled'>): number =>
+  visit.drinks + (visit.doubled?.drinks ?? 0);
 
 /** Where the punches somebody still has at a brand came from: a visit, or a friend's share. */
 type Source = { visitId: string | null; shareId: string | null; held: number; collected: number };

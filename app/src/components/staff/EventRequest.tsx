@@ -33,8 +33,6 @@ export type EventRequestProps = StaffScreen & {
   request: Request;
   /** Opens at the reasons for declining (a preview board). */
   startDeclining?: boolean;
-  /** The card the perk punches, for the line under it: "the Juniper card". */
-  brandName: string;
   /** Sends the answer. Returns something only when this screen should say more. */
   onAnswer: (answer: EventAnswer) => Promise<AnswerOutcome | undefined>;
   onClose: () => void;
@@ -48,7 +46,6 @@ const PERKS: { value: EventPerk; label: string }[] = [
 export function EventRequest({
   request,
   startDeclining = false,
-  brandName,
   onAnswer,
   onClose,
   ...screen
@@ -206,7 +203,7 @@ export function EventRequest({
             ))}
           </View>
           <Body small color="textMuted">
-            {perkHelp(perk, brandName)}
+            {perkHelp(perk)}
           </Body>
         </View>
       )}

@@ -6,18 +6,16 @@ import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 import { useTextScale } from './textScale';
 
-export type LeaderboardView = 'people' | 'communities' | 'challenges';
+export type LeaderboardView = 'people' | 'challenges';
 
 export const LEADERBOARD_VIEWS: { key: LeaderboardView; label: string }[] = [
   { key: 'people', label: 'People' },
-  { key: 'communities', label: 'Communities' },
   { key: 'challenges', label: 'Challenges' },
 ];
 
 /**
- * The labels grow to 120% and no further, as tab labels stay put. A third of a 360 screen is still
- * too narrow for "Communities" at that size once it is chosen, so from the first step up each
- * segment is as wide as its word and the three share what is left.
+ * The labels grow to 120% and no further, as tab labels stay put. From the first step up each segment is
+ * as wide as its word and the two share what is left.
  */
 const LABEL_MAX_SCALE = 1.2;
 
@@ -28,7 +26,7 @@ export type LeaderboardSwitchProps = {
 };
 
 /**
- * The switch at the top of the Leaderboard tab (board 3.3): three equal segments on surface-inner;
+ * The switch at the top of the Leaderboard tab (board 3.3): equal segments on surface-inner;
  * the chosen one sits on surface with a 1px line border and weight 600.
  */
 export function LeaderboardSwitch({ value, onChange, testID }: LeaderboardSwitchProps) {

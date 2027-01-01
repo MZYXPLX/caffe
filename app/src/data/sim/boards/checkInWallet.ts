@@ -1,5 +1,5 @@
 // Boards of pages 9 (Check in) and 10 (Wallet and rewards).
-import { AYESHA, HINA, HIRA, MARGIN_NOTES } from '../../invented';
+import { AYESHA, HINA, HIRA, MARGIN_NOTES_EVENT } from '../../invented';
 import { playAsCustomer, setCounter, setLocation, setTimeOfDay } from '../actions';
 import { counterScanPass, worldNow } from '../counter';
 import { DAY_MS } from '../time';
@@ -68,18 +68,22 @@ async function atTheRead(time = minutes(21, 12)) {
   });
 }
 
-/** The simulated barista scans the pass with no drinks: being there is the visit. */
-const scanNoDrinks = () => setCounter({ scanDrinks: 0, scanAtEvent: true });
-
-/** Ayesha co-hosts Margin Notes, so its events pay her no event XP. */
-async function cohostMarginNotes() {
+/** A host scanned Ayesha's ticket at the door: Margin Notes gives its guests a double punch here. */
+async function ticketScanned() {
   await loadWorld();
-  updateWorld(({ communities }) => ({
+  updateWorld((world) => ({
     communities: {
-      ...communities,
-      roles: [
-        ...communities.roles,
-        { communityId: MARGIN_NOTES, userId: AYESHA.id, role: 'cohost' as const },
+      ...world.communities,
+      attendance: [
+        ...world.communities.attendance,
+        {
+          eventId: MARGIN_NOTES_EVENT,
+          userId: AYESHA.id,
+          how: 'scan' as const,
+          setBy: 'p:zara',
+          tryId: null,
+          at: new Date(worldNow(world)).toISOString(),
+        },
       ],
     },
   }));
@@ -202,30 +206,31 @@ export const CHECK_IN_WALLET_SECTIONS: BoardSection[] = [
     ],
   },
   {
-    title: 'Check in at an event',
-    note: 'Margin Notes at Juniper, 9 to 11 pm, with a double punch; Juniper closes at 10 pm. Ayesha is going and holds a Juniper card at 3 of 8. The barista scans the pass 2.5 seconds after it opens. After 10 pm the café shows closed and its page still offers Show my card.',
+    title: 'At the counter during an event',
+    note: 'Margin Notes at Juniper, 9 to 11 pm, with a double punch for guests whose ticket was scanned; Juniper closes at 10 pm. Ayesha is going and holds a Juniper card at 3 of 8. The barista scans the pass 2.5 seconds after it opens. After 10 pm the café shows closed and its page still offers Show my card.',
     boards: [
       board(
-        '12.6 Checked in at an event, one drink',
+        '9.3 A double punch, one drink',
         async () => {
           await atTheRead();
+          await ticketScanned();
           await setCounter({ scanDrinks: 1 });
         },
         () => checkIn(undefined, JUNIPER),
       ),
       board(
-        '12.6 Checked in at an event, no drinks',
+        '9.4 A double punch fills the card (5 drinks)',
         async () => {
           await atTheRead();
-          await scanNoDrinks();
+          await ticketScanned();
+          await setCounter({ scanDrinks: 5 });
         },
         () => checkIn(undefined, JUNIPER),
       ),
       board(
-        '12.6 Checked in at an event, as its co-host',
+        '9.3 No double punch, the ticket was not scanned',
         async () => {
           await atTheRead();
-          await cohostMarginNotes();
           await setCounter({ scanDrinks: 1 });
         },
         () => checkIn(undefined, JUNIPER),

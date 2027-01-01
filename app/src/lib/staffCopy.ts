@@ -2,6 +2,7 @@
 // The server decides everything; these previews only describe what it will do or did.
 import { dayMonth } from './dates';
 import { lahore, lahoreMidnight } from './lahore';
+import type { StaffEvent } from '../data/types/door';
 import type {
   Added,
   CardReward,
@@ -82,11 +83,11 @@ export const showsFull = (card: CardState): boolean =>
   card.punches === 0 && card.rewards.length > 0;
 
 /**
- * The cups on the card, punched and about to be punched by `drinks` more. A card that filled is a
+ * The cups on the card, punched and about to be punched by `added` more. A card that filled is a
  * reward and a new card at 0 (16.4).
  */
-export function cardCups(card: CardState, drinks = 0): { have: number; pending: number } {
-  return { have: card.punches, pending: Math.min(drinks, card.slots - card.punches) };
+export function cardCups(card: CardState, added = 0): { have: number; pending: number } {
+  return { have: card.punches, pending: Math.min(added, card.slots - card.punches) };
 }
 
 /** The punches on the card before a visit, from the card after it. */
@@ -121,6 +122,29 @@ function aReward(item: string | null, short = false): string {
 
 /** The main button while a reward waits: "Redeem free drink". */
 export const redeemLabel = (item: string): string => `Redeem ${oneOf(item) ?? 'reward'}`;
+
+/** What an order adds: a punch for each drink, and a second one for those an event doubles (17.2). */
+export const punchesFor = (drinks: number, event?: Pick<StaffEvent, 'doubledLeft'>): number =>
+  drinks + Math.min(drinks, event?.doubledLeft ?? 0);
+
+/** "the October read", of "October read, open discussion". Without "the" where a title does not take it. */
+function namedEvent(title: string): string {
+  const name = title.split(/[,:(]| [-–|] /)[0]!.trim() || title;
+  return /^(the|an?|our|my|your)\s|^\w+ing\s(a|an|the|at|in|with|for|to)\s/i.test(name)
+    ? name
+    : `the ${name}`;
+}
+
+/** Whose ticket was scanned here today, and under it what this order gets, for the drinks on the stepper (17.2). */
+export function eventLine({ title, doubledLeft: left }: StaffEvent, drinks: number): string {
+  const gets =
+    drinks <= left
+      ? '2 punches for each drink.'
+      : left === 1
+        ? '2 punches for 1 drink.'
+        : `2 punches each for ${left} drinks.`;
+  return `Here for ${namedEvent(title)}.\n${gets}`;
+}
 
 export const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
 export const punchCount = (n: number) => `${n} ${punchWord(n)}`;
@@ -172,11 +196,11 @@ export function cardLine(card: CardState): string {
   return `${line} · ${slots - punches} more for ${aReward(gives, true)}`;
 }
 
-/** What Add will do, also when the order goes past the end of the card. */
-export function previewLine(card: CardState, drinks: number): string {
+/** What Add will do, also when the order goes past the end of the card. `added` is in punches. */
+export function previewLine(card: CardState, added: number): string {
   const { punches, slots, newSlots = slots, gives } = card;
-  const { rewards, after } = cardPreview(punches, slots, drinks, newSlots);
-  const adds = `Adds ${punchCount(drinks)}.`;
+  const { rewards, after } = cardPreview(punches, slots, added, newSlots);
+  const adds = `Adds ${punchCount(added)}.`;
   if (rewards === 0) return `${adds} Card goes to ${after} of ${slots}.`;
   if (rewards === 1 && after === 0) {
     return `${adds} Card goes to ${slots} of ${slots}, ${aReward(gives)} will be ready.`;
@@ -405,6 +429,9 @@ export function digitsWait(ms: number): string {
   return `Too many wrong codes. Nothing was used. Scan their code, or type again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
 }
 
+/** An event's ticket in front of the counter's camera: told from its form, and never sent. */
+export const ticketHere = "That's an event ticket. Ask for their punch card.";
+
 /** A scan that got no answer, or an error. A scan by itself never adds anything. */
 export function connectionProblem(kind: string): Problem {
   return kind === 'network'
@@ -447,7 +474,10 @@ export type Unanswered = {
   lastVisit?: ScanOk['lastVisit'];
   /** A scan has said what became of it: it is not asked about again. */
   told?: boolean;
-} & ({ what: 'add'; drinks: number } | { what: 'redeem'; reward: CardReward });
+} & (
+  | { what: 'add'; drinks: number; /** With an event's second punches. */ punches?: number }
+  | { what: 'redeem'; reward: CardReward }
+);
 
 /** After this long a card may have changed for any reason. */
 export const UNANSWERED_MS = 30 * 60_000;
@@ -469,6 +499,11 @@ export const samePerson = (a: Holder, b: Holder): boolean =>
 export const stillOpen = (tries: readonly Unanswered[], now: number): Unanswered[] =>
   tries.filter((one) => !one.told && now - one.at <= UNANSWERED_MS);
 
+/** "2 punches are", of an Add that got no answer. */
+function punchesAre({ drinks, punches = drinks }: Extract<Unanswered, { what: 'add' }>): string {
+  return `${punchCount(punches)} ${punches === 1 ? 'is' : 'are'}`;
+}
+
 /** No answer, and the code can no longer be sent again: only their card can say. */
 export function unsureProblem(tried: Unanswered, reason: 'format' | 'device' | 'code'): Problem {
   const scan =
@@ -479,7 +514,7 @@ export function unsureProblem(tried: Unanswered, reason: 'format' | 'device' | '
     ? {
         kind: 'unsure',
         title: 'It may have been added',
-        message: `The first try got no answer. ${scan}: you see if the ${punchCount(tried.drinks)} ${tried.drinks === 1 ? 'is' : 'are'} on their card.`,
+        message: `The first try got no answer. ${scan}: you see if the ${punchesAre(tried)} on their card.`,
       }
     : {
         kind: 'unsure',
@@ -498,7 +533,7 @@ export function unansweredNotice(tries: readonly Unanswered[]): string {
   }
   const who = shortName(tried.customerName);
   return tried.what === 'add'
-    ? `No answer yet for ${who}. Scan their code again to see if the ${punchCount(tried.drinks)} ${tried.drinks === 1 ? 'is' : 'are'} on the card.`
+    ? `No answer yet for ${who}. Scan their code again to see if the ${punchesAre(tried)} on the card.`
     : `No answer yet for ${who}. Scan their code again to see if the reward was used.`;
 }
 
@@ -542,8 +577,9 @@ export function settle(
         }
       : { tone: 'pink', text: `The last try went through: ${item} was redeemed.` };
   }
-  const added = punchCount(tried.drinks);
-  const [is, was] = tried.drinks === 1 ? ['is', 'was'] : ['are', 'were'];
+  const { punches = tried.drinks } = tried;
+  const added = punchCount(punches);
+  const [is, was] = punches === 1 ? ['is', 'was'] : ['are', 'were'];
   const seen = tried.lastVisit ? Date.parse(tried.lastVisit.at) : 0;
   if (lastVisit === null || (lastVisit && Date.parse(lastVisit.at) <= seen)) {
     return yet
@@ -568,7 +604,7 @@ export function settle(
   };
 }
 
-/** The first try had gone through with another number of drinks than the second. */
+/** The first try had gone through with another number of drinks than the second. Both in punches. */
 export const firstTryCounted = (added: number, asked: number): string =>
   `The first try had gone through with ${punchCount(added)}, so the ${asked} ${asked === 1 ? 'was' : 'were'} not added. To change it, undo and scan their next code.`;
 

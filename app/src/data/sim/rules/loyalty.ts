@@ -21,6 +21,7 @@ import {
   cardOf,
   punchSources,
   readyRewardsOf,
+  punchesOf,
   takeFromCard,
   takeSharesBack,
 } from './cards';
@@ -330,7 +331,12 @@ export type VisitInput = {
   deviceId: string | null;
   codeWindow: number | null;
   drinks: number;
+  /** The event whose double punch counts for this customer now, with how many drinks it still has. */
+  doublePunch?: DoublePunch | null;
 };
+
+/** At a café's event with a double punch: the customer's first drinks get 2 punches each (17.2). */
+export type DoublePunch = { eventId: string; title: string; left: number };
 
 /**
  * private.record_visit_core: the visit and everything it earns. Punches on the brand's card, each
@@ -390,14 +396,15 @@ export function recordVisitCore(
     });
   }
 
-  // Punches: one per drink. Each full card becomes a reward; one big order can fill several.
+  // Punches: one per drink, two for a doubled one. Each full card becomes a reward; one big order can fill several.
   const card: SimCard = cardOf(loyalty, userId, brand.id) ?? {
     userId,
     brandId: brand.id,
     punches: 0,
     joinedAt: at,
   };
-  let punches = card.punches + drinks;
+  const doubled = Math.min(drinks, input.doublePunch?.left ?? 0);
+  let punches = card.punches + drinks + doubled;
   const made: SimReward[] = [];
   while (punches >= brand.slots) {
     let id: string;
@@ -432,7 +439,10 @@ export function recordVisitCore(
     at,
     undoneAt: null,
     undoneStaffId: null,
-    punchesNet: drinks - made.length * brand.slots,
+    ...(doubled && input.doublePunch
+      ? { doubled: { eventId: input.doublePunch.eventId, drinks: doubled } }
+      : {}),
+    punchesNet: drinks + doubled - made.length * brand.slots,
     rewardIds: made.map((r) => r.id),
   };
 
@@ -480,11 +490,15 @@ export function recordVisitCore(
     visit_id: visitId,
     customer: { display_name: customerName(people, userId) },
     drinks,
-    punches_added: drinks,
+    punches_added: drinks + doubled,
     rewards_created: made.map((r) => ({ id: r.id, expires_at: r.expiresAt })),
     card: cardState(loyalty, userId, brand, now),
     xp_added: xpDrinksAdded + xpFirst + paid.xp,
     xp: { drinks: xpDrinksAdded, first_visit: xpFirst, ...(paid.xp ? { challenge: paid.xp } : {}) },
+    event:
+      doubled && input.doublePunch
+        ? { title: input.doublePunch.title, doubled, bonus_punches: doubled }
+        : null,
   };
   return { loyalty, result };
 }
@@ -515,11 +529,11 @@ export function staffRecordVisit(
   payload: string,
   drinks: number,
   now: number,
-  /** 0 only for a check-in at an event (CLAUDE.md, Events): the caller has checked there is one. */
-  minDrinks: 0 | 1 = 1,
+  /** What a double punch at an event still gives this customer (./doublePunch). */
+  doublePunchOf: (userId: string) => DoublePunch | null = () => null,
 ): Outcome {
   const { brand } = liveShift(shift);
-  if (!Number.isInteger(drinks) || drinks < minDrinks) {
+  if (!Number.isInteger(drinks) || drinks < 1) {
     throw new LoyaltyError('22023', 'drinks must be at least 1');
   }
   const pass = verifyPass(payload, people.devices, now);
@@ -549,6 +563,7 @@ export function staffRecordVisit(
       deviceId: pass.deviceId,
       codeWindow: pass.codeWindow,
       drinks,
+      doublePunch: doublePunchOf(pass.userId),
     },
     now,
   );
@@ -675,7 +690,7 @@ export function staffUndoVisit(
       status: 'undone',
       visit_id: visit.id,
       customer: { display_name: customerName(people, visit.userId) },
-      punches_removed: visit.drinks,
+      punches_removed: punchesOf(visit),
       rewards_voided: [...taken.voided].sort(),
       xp_removed: xpRemoved,
       card: cardState(next, visit.userId, brand, now),

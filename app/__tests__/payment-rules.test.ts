@@ -17,6 +17,7 @@ import { termsProblem, tidyNumber } from '../src/data/paymentTerms';
 import { playAsCustomer, skipAhead } from '../src/data/sim/actions';
 import { simCommunities } from '../src/data/sim/communitySource';
 import { answerAsOrganisers, refundAsOrganisers, simPayments } from '../src/data/sim/paymentSource';
+import { eventPaymentsOf } from '../src/data/sim/rules/payments';
 import { simSource } from '../src/data/sim/source';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
 import type { SimPayment } from '../src/data/sim/types';
@@ -118,6 +119,75 @@ describe('a place at a paid event', () => {
     expect(await mine()).toMatchObject({ state: 'not_received', ended: 'not_received' });
     expect(status(AYESHA.id)).toBe('cancelled');
     expect(await simCommunities.rsvp(SWAP)).toEqual({ ok: false, reason: 'stopped' });
+  });
+
+  it('stays from 30 minutes before the start: "Not received" is only written down then', async () => {
+    const before = async (minutes: number) => {
+      await openBoard('P4 Your payment, the organisers are looking');
+      const starts = Date.parse(world().communities.events.find((e) => e.id === SWAP)!.startsAt);
+      await skipAhead(starts - simSource.now().getTime() - minutes * 60_000);
+      const told = pushesTo(AYESHA.id).length;
+      expect(await answerAsOrganisers(false)).toBe(true);
+      return {
+        status: status(AYESHA.id),
+        told: pushesTo(AYESHA.id).length - told,
+        ...(await mine()),
+      };
+    };
+    expect(await before(31)).toMatchObject({ state: 'again', place: 'held', status: 'held' });
+    const written = { state: 'not_received', place: 'going', status: 'going', ended: null };
+    expect(await before(29)).toMatchObject({ ...written, told: 0 });
+    // The same for a guest who was let in: the answer does not say who is there.
+    await openBoard('P4 Your payment, the organisers are looking');
+    const starts = Date.parse(world().communities.events.find((e) => e.id === SWAP)!.startsAt);
+    await skipAhead(starts - simSource.now().getTime() - 29 * 60_000);
+    updateWorld(({ communities }) => ({
+      communities: {
+        ...communities,
+        attendance: [
+          ...communities.attendance,
+          {
+            eventId: SWAP,
+            userId: AYESHA.id,
+            how: 'scan' as const,
+            setBy: 'p:zara',
+            tryId: 'one',
+            at: simSource.now().toISOString(),
+          },
+        ],
+      },
+    }));
+    expect(await answerAsOrganisers(false)).toBe(true);
+    expect(await mine()).toMatchObject({ state: 'not_received', place: 'going', ended: null });
+    expect(status(AYESHA.id)).toBe('going');
+  });
+
+  it('is of "Guest with a ticket" for a host who blocked them, or whom they blocked', async () => {
+    await openBoard('P4 Your payment, the organisers are looking');
+    const { communityId } = world().communities.events.find((e) => e.id === SWAP)!;
+    const [host, other] = world().communities.roles.filter((r) => r.communityId === communityId);
+    const read = (userId: string, blocks: { by: string; id: string }[] = []) =>
+      eventPaymentsOf(
+        { ...world(), pages: { ...world().pages, blocks } },
+        SWAP,
+        userId,
+        simSource.now().getTime(),
+        () => null,
+      )!.payments.find((p) => p.state === 'sent')!;
+    const open = read(host!.userId);
+    expect(open.person).toMatchObject({ id: AYESHA.id, name: 'Ayesha' });
+    for (const block of [
+      { by: host!.userId, id: AYESHA.id },
+      { by: AYESHA.id, id: host!.userId },
+    ]) {
+      // Everything else is there, so the host can answer as for others.
+      expect(read(host!.userId, [block])).toEqual({
+        ...open,
+        person: { id: null, name: 'Guest with a ticket', picture: null },
+        checkedIn: false,
+      });
+      if (other) expect(read(other.userId, [block]).person).toEqual(open.person);
+    }
   });
 
   it('goes to the next on the waitlist, who has 12 hours', async () => {

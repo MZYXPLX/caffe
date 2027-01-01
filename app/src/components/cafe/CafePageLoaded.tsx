@@ -122,6 +122,12 @@ export function CafePageLoaded({
             params: { id: cafe.id },
           } as unknown as Href)
         }
+        onTicket={(eventId) =>
+          router.push({
+            pathname: '/communities/ticket/[id]',
+            params: { id: eventId },
+          } as unknown as Href)
+        }
         onEvent={(eventId) =>
           router.push({
             pathname: '/communities/event/[id]',

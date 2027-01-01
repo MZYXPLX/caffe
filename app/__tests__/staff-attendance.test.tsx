@@ -1,5 +1,5 @@
-// The counter on the server during an event: staff_scan still names the events on now, and the counter
-// phone takes no notice. Every scan is an ordinary visit, and nothing about an event is sent.
+// The counter on the server during an event: every scan is an ordinary visit, and nothing about an event is
+// sent. Only for a guest whose ticket the host scanned does staff_scan name it: staff-double-punch.test.tsx.
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
 
@@ -39,18 +39,7 @@ const card = (punches: number, rewards: object[] = []) => ({
   punches,
   rewards,
 });
-const event = (over: object = {}) => ({
-  id: 'e1',
-  title: 'December read',
-  community_name: 'Margin Notes',
-  starts_at: '2026-12-22T14:00:00+00:00',
-  ends_at: '2026-12-22T16:00:00+00:00',
-  going: false,
-  attended: false,
-  can_check_in: true,
-  ...over,
-});
-const scanAnswer = (events?: object[], over: object = {}) => ({
+const scanAnswer = (event?: object | null, over: object = {}) => ({
   status: 'ok',
   customer: { id: 'u1', display_name: 'Ayesha Rana' },
   card: card(3),
@@ -61,7 +50,7 @@ const scanAnswer = (events?: object[], over: object = {}) => ({
   member_since: null,
   xp_drinks_left: 3,
   first_visit: false,
-  events,
+  event,
   ...over,
 });
 const recorded = (drinks: number) => ({
@@ -123,15 +112,17 @@ const EVENT_WORDS = /Margin Notes|December read|event|on the list|walk-in|check-
 
 describe('a scan on the server during an event', () => {
   it.each([
-    ['no event on', scanAnswer([])],
+    ['nobody at an event', scanAnswer(null)],
     ['an answer that says nothing of events', scanAnswer(undefined)],
     [
-      'someone going to the event on now',
-      scanAnswer([event({ going: true, perk: 'double_punch' })]),
+      'a guest with no doubled drinks left',
+      scanAnswer({
+        id: 'e1',
+        title: 'December read',
+        community_name: 'Margin Notes',
+        doubled_left: 0,
+      }),
     ],
-    ['someone who could walk in', scanAnswer([event()])],
-    ['a full event', scanAnswer([event({ can_check_in: false, has_room: false })])],
-    ['two events on', scanAnswer([event({ going: true }), event({ id: 'e2' })])],
   ])('is an ordinary scan with %s', async (_, scan) => {
     const calls = await scanned(scan, recorded(1));
     expect(await screen.findByTestId('scan-result')).toBeOnTheScreen();
@@ -144,7 +135,7 @@ describe('a scan on the server during an event', () => {
   });
 
   it('undoes the punches, and says nothing of the event', async () => {
-    const calls = await scanned(scanAnswer([event({ going: true })]), recorded(2), {
+    const calls = await scanned(scanAnswer(null), recorded(2), {
       staff_undo_visit: () => ({ data: { status: 'undone', card: card(3) } }),
     });
     await screen.findByTestId('scan-result');
@@ -167,7 +158,7 @@ describe('a scan on the server during an event', () => {
 
   it('offers a reward that is ready while an event is on', async () => {
     const reward = { id: 'r1', reward_text: '6 punches = 1 free drink', expires_at: '2027-03-01' };
-    await scanned(scanAnswer([event({ going: true })], { card: card(0, [reward]) }), recorded(1));
+    await scanned(scanAnswer(null, { card: card(0, [reward]) }), recorded(1));
     expect(await screen.findByTestId('scan-redeem')).toBeOnTheScreen();
   });
 

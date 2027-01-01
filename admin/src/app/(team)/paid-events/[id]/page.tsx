@@ -106,7 +106,9 @@ export default async function ReportedPaymentPage({ params }: { params: Promise<
         <p className="muted small">
           Place held {formatDateTime(payment.held_at)}.{' '}
           {payment.proof_at ? `Last picture ${formatDateTime(payment.proof_at)}. ` : ''}
-          {payment.checked_in ? 'Checked in at the event.' : 'Not checked in at the event.'}
+          {payment.checked_in
+            ? 'They came: a host recorded them at the door.'
+            : 'No host recorded them at the door.'}
         </p>
         {paths.length === 0 ? <p className="empty">No picture, or it was deleted.</p> : null}
         <div className="photo-row">

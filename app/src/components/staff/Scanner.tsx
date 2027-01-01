@@ -1,7 +1,6 @@
 // The shift's home screen (16.1): the camera reads the customer's code. QR codes only, and only
 // while this screen is what the phone shows. Under the camera: undo the last punch while it can be
 // undone, and end the shift. Those stay in reach whatever the text size; the camera gives way.
-import { CameraView, useCameraPermissions } from 'expo-camera';
 import { usePathname } from 'expo-router';
 import {
   CalendarPlus,
@@ -20,7 +19,6 @@ import {
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
-  AppState,
   Linking,
   Platform,
   Pressable,
@@ -33,9 +31,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getAppEnv } from '../../lib/appEnv';
 import { COUNTER_PATH } from '../../lib/counterMode';
+import { codeForm, onceInFront } from '../../lib/codeForm';
 import { PHONE_CODES } from '../../lib/phoneCodes';
 import { digitsCopy, type LastVisit } from '../../lib/staffCopy';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { CodeCameraView } from '../camera/CodeCameraView';
+import { useCodeCamera } from '../camera/useCodeCamera';
 import { InitialsCircle } from '../counter/InitialsCircle';
 import { IconTile } from '../counter/CounterPage';
 import { Body, Button, Heading, Icon, Label, Text } from '../ui';
@@ -45,9 +46,9 @@ import { useUndoMinutes } from './useUndoMinutes';
 
 /**
  * A line under the camera: pink when it is about punches (an undo), amber for a try that got no
- * answer, white otherwise.
+ * answer, white otherwise. `now`: about what is in front of the camera, so the words are amber too.
  */
-export type ScannerNotice = { text: string; tone: 'pink' | 'text' | 'caution' };
+export type ScannerNotice = { text: string; tone: 'pink' | 'text' | 'caution'; now?: boolean };
 
 export type ScannerProps = StaffScreen & {
   /** Who is on shift, in full. */
@@ -61,7 +62,7 @@ export type ScannerProps = StaffScreen & {
   /** Kept by the shift, so that a dark counter turns it on once and not for every customer. */
   torch: boolean;
   onTorch: (on: boolean) => void;
-  /** Called once with the text of the code read. */
+  /** Called once with the text of the code read. An event's ticket is handed over too, and the camera goes on. */
   onScanned: (payload: string) => void;
   onAddCustomer: () => void;
   /** The digits of a reward, for a code the camera cannot read (10.5). */
@@ -103,13 +104,16 @@ export function Scanner({
 
   // The camera reports a code many times a second; only the first counts.
   const read = useRef(false);
+  const [first] = useState(onceInFront);
   const handle = useCallback(
     (payload: string) => {
       if (read.current) return;
-      read.current = true;
+      // The wrong code, and theirs comes next: once for as long as the ticket stays in front.
+      if (codeForm(payload) === 'ticket' && !first(payload)) return;
+      read.current = codeForm(payload) !== 'ticket';
       onScanned(payload);
     },
-    [onScanned],
+    [onScanned, first],
   );
 
   return (
@@ -152,7 +156,7 @@ export function Scanner({
                 size="inline"
                 color={notice.tone}
               />
-              <Body small style={styles.flex}>
+              <Body small color={notice.now ? notice.tone : undefined} style={styles.flex}>
                 {notice.text}
               </Body>
             </FadeIn>
@@ -224,18 +228,8 @@ function LiveCamera({
   onRead: (payload: string) => void;
   onSimulate?: () => void;
 }) {
-  const [permission, requestPermission, getPermission] = useCameraPermissions();
-  const [failed, setFailed] = useState(false);
-  const [drawnOff, setDrawnOff] = useState(off);
+  const { state, allow, fail, retry } = useCodeCamera(off && 'ask');
   const { width } = useWindowDimensions();
-
-  // Back from the phone's settings: the permission may have changed there.
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') getPermission();
-    });
-    return () => subscription.remove();
-  }, [getPermission]);
 
   // Dev web preview only: the browser cannot run a real camera scan, so a test can hand the
   // screen a code as the camera would, with window.caffeMockScan('caffe1:...'). Never on a phone
@@ -249,8 +243,7 @@ function LiveCamera({
     };
   }, [onRead]);
 
-  const granted = permission?.granted === true && !drawnOff;
-  const running = granted && !failed;
+  const running = state === 'running';
 
   let middle: ReactNode;
   if (running) {
@@ -267,26 +260,18 @@ function LiveCamera({
         </View>
       </>
     );
-  } else if (permission === null) {
+  } else if (state === 'starting') {
     middle = <ActivityIndicator color={colors.text} accessibilityLabel="Starting the camera" />;
-  } else if (granted) {
+  } else if (state === 'failed') {
     middle = (
       <CameraMessage title="The camera could not start">
-        <Button size="staff" label="Try again" onPress={() => setFailed(false)} />
+        <Button size="staff" label="Try again" onPress={retry} />
       </CameraMessage>
     );
-  } else if (permission.canAskAgain || drawnOff) {
+  } else if (state === 'ask') {
     middle = (
       <CameraMessage title="Commotion needs the camera to scan codes.">
-        <Button
-          testID="scanner-allow"
-          size="staff"
-          label="Allow camera"
-          onPress={() => {
-            setDrawnOff(false);
-            void requestPermission();
-          }}
-        />
+        <Button testID="scanner-allow" size="staff" label="Allow camera" onPress={allow} />
       </CameraMessage>
     );
   } else {
@@ -311,15 +296,7 @@ function LiveCamera({
   return (
     <>
       {running ? (
-        <CameraView
-          testID="scanner-camera"
-          style={StyleSheet.absoluteFill}
-          facing="back"
-          enableTorch={torch}
-          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-          onBarcodeScanned={({ data }) => onRead(data)}
-          onMountError={() => setFailed(true)}
-        />
+        <CodeCameraView testID="scanner-camera" torch={torch} onRead={onRead} onFail={fail} />
       ) : null}
       <View style={styles.tools}>
         {running ? (

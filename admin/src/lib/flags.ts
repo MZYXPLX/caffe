@@ -6,7 +6,8 @@ export const FLAG_KINDS = {
   large_order: 'Large order',
   review_burst: 'Many reviews at once',
   same_customer: 'Same barista, same customer',
-  late_scans: 'Late check-ins at an event',
+  // Only on flags from before hosts scanned tickets: nobody is checked in at a counter any more.
+  late_scans: 'Late check-ins at an event, no longer used',
   organiser_staff: 'An organiser’s colleagues at an event',
   share_kept: 'Shared punches an undo could not take back',
   share_ring: 'The same people sharing punches',
@@ -67,7 +68,7 @@ export function flagText(flag: Pick<Flag, 'kind' | 'detail' | 'barista' | 'custo
     case 'late_scans':
       return `${barista} checked in ${count(d.people, 'person', 'people')} in the last ${count(d.minutes, 'minute', 'minutes')} of the event.`;
     case 'organiser_staff':
-      return `${count(d.people, 'person', 'people')} of the ${typeof d.of === 'number' ? d.of : 0} checked in work at the same café as one of the community’s organisers.`;
+      return `${count(d.people, 'person', 'people')} of the ${count(d.of, 'guest', 'guests')} who came work at the same café as one of the community’s organisers.`;
     case 'share_kept':
       return `${barista} undid an order whose punches were shared. ${person} had already collected a reward with ${count(d.punches, 'punch', 'punches')} of it.`;
     case 'share_ring':

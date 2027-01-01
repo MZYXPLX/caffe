@@ -32,9 +32,12 @@ create function pg_temp.pass(n integer, step integer) returns text language sql 
   select 'caffe1:' || s.device_id::text || ':' || private.totp_code(s.totp_secret, private.code_window(now()) + step)
     from private.device_secrets s where s.device_id = pg_temp.id('d1', n)
 $$;
-create function pg_temp.rec(tok text, n integer, drinks integer, step integer, e integer default null) returns jsonb language sql as $$
-  select public.staff_record_visit(tok, pg_temp.pass(n, step), drinks, pg_temp.id('e1', e))
-$$;
+-- An order; with an event, of somebody whose ticket its host has scanned.
+create function pg_temp.rec(tok text, n integer, drinks integer, step integer, e integer default null) returns jsonb language plpgsql as $$
+begin
+  insert into public.event_attendance (event_id, user_id, how) select pg_temp.id('e1', e), pg_temp.uid(n), 'scan' where e is not null on conflict do nothing;
+  return public.staff_record_visit(tok, pg_temp.pass(n, step), drinks);
+end $$;
 
 -- Every row of every table of ours and of sign-in, as text, but the archive: it holds what goes, on
 -- purpose, and nobody reads it through the app (test 46).
@@ -161,7 +164,7 @@ select is((select concat_ws(' ', w -> 'visits' ->> 'now', w -> 'punches' ->> 'no
 create temp table before_it as select w.* from pg_temp.world() w where not pg_temp.of_them(w.line);
 create temp table figures as
 select private.owner_week(pg_temp.id('c1', 3)) as week,
-       (select t.attended from private.community_totals('Lahore', now() - interval '1 day', now() + interval '1 day') t where t.community_id = pg_temp.id('a1', 2)) as attended,
+       (select sum(private.guests_came(e)) from public.events e where e.community_id = pg_temp.id('a1', 2)) as attended,
        (select count(*) || ' ' || sum(p.delta) from public.punch_ledger p where p.cafe_id = pg_temp.id('c1', 3)) as ledger,
        (select count(*) from public.visits v where v.cafe_id = pg_temp.id('c1', 3) and v.undone_at is null) as visits,
        (select count(*) from public.rewards r where r.redeemed_cafe_id = pg_temp.id('c1', 3)) as used;
@@ -187,8 +190,7 @@ select ok(not exists (select 1 from public.notifications n where n.title = 'An a
 
 -- The figures, without them
 select is(private.owner_week(pg_temp.id('c1', 3)), f.week, 'the café''s week is as it was') from figures f;
-select is((select t.attended from private.community_totals('Lahore', now() - interval '1 day', now() + interval '1 day') t
-            where t.community_id = pg_temp.id('a1', 2)), f.attended, 'and the community''s place on the board') from figures f;
+select is((select sum(private.guests_came(e)) from public.events e where e.community_id = pg_temp.id('a1', 2)), f.attended, 'and how many came to the community''s events') from figures f;
 select is((select count(*) || ' ' || sum(p.delta) from public.punch_ledger p where p.cafe_id = pg_temp.id('c1', 3)), f.ledger, 'the punches given') from figures f;
 select is((select count(*) from public.visits v where v.cafe_id = pg_temp.id('c1', 3) and v.undone_at is null), f.visits, 'the visits') from figures f;
 select is((select count(*) from public.rewards r where r.redeemed_cafe_id = pg_temp.id('c1', 3)), f.used, 'the rewards used') from figures f;

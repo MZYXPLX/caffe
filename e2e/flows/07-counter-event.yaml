@@ -1,7 +1,7 @@
 # Juniper's counter with Margin Notes on tonight: a scan is the ordinary one, with nothing of the event. The
 # preview board opens the counter at 9.40 pm with its barista on shift and the code of Ayesha, who is
-# going, scanned: add a punch, undo it, scan again. Then its owner on shift accepts an event with a perk
-# (board 17.1).
+# going and was not at the door yet, scanned: add a punch, undo it, scan again. Once a host has scanned her
+# ticket it says so: 44-double-punch. Then its owner on shift accepts an event with a perk (board 17.1).
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
@@ -62,7 +62,7 @@ appId: app.thecommotion.staging
     element: 'Drinks at the event add punches as usual\.'
 - tapOn: {id: request-perk-double_punch}
 - scrollUntilVisible:
-    element: 'Each drink ordered at the event adds 2 punches to the Juniper card\.'
+    element: "Each guest's first 3 drinks at the event get 2 punches\\."
 - scrollUntilVisible:
     element: {id: request-accept}
 - tapOn: {id: request-accept}

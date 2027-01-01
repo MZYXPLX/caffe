@@ -1,4 +1,4 @@
-// The communities part at the start of the world (pages 12, 13, 17 and 11.2), from the invented
+// The communities part at the start of the world (pages 12, 13 and 17), from the invented
 // plans. Ayesha belongs to three communities and is going to Margin Notes tonight, with her name
 // hidden; she is second on Tuesday Boards' waitlist. Margin Notes has an approval event with three
 // people waiting, a request Juniper has not answered, one Nightjar declined, one posted at Fernhouse,
@@ -25,7 +25,7 @@ import {
 } from '../../invented';
 import { hasCard } from '../../../lib/cafe';
 import { ANSWER_WITHIN_MS } from '../rules/communities';
-import { HOUR_MS, MINUTE_MS, seasonKey } from '../time';
+import { HOUR_MS, MINUTE_MS, monthKey } from '../time';
 import type { CommunitiesPart, SimCommunityEvent, SimMembership, SimRsvp } from '../types';
 import { daysBefore } from './world';
 
@@ -70,7 +70,7 @@ export function eventFrom(plan: EventPlan, start: number): SimCommunityEvent {
     cancelledAt: null,
     cancelledBy: null,
     cancelReason: null,
-    others: { going: plan.going, checkedIn: plan.attended ?? 0, walkIns: 0 },
+    others: { going: plan.going, checkedIn: plan.attended ?? 0 },
   };
 }
 
@@ -117,7 +117,6 @@ export function seedCommunities(start: number): CommunitiesPart {
     rsvpRow(WOMENS_READING_EVENT, 'p:zainab', 'pending', day(1)),
   ];
 
-  const season = seasonKey('Lahore', start);
   return {
     communities: COMMUNITY_PLANS.map((p) => ({
       id: p.id,
@@ -181,10 +180,10 @@ export function seedCommunities(start: number): CommunitiesPart {
     welcome: {},
     reports: [],
     startedAt: iso(start),
-    seasonBefore: {
-      [season]: COMMUNITY_PLANS.flatMap((p, i) =>
-        p.season
-          ? [{ communityId: p.id, ...p.season, reachedAt: start - (i + 1) * 60 * MINUTE_MS }]
+    guestsBefore: {
+      [monthKey(start)]: COMMUNITY_PLANS.flatMap((p, i) =>
+        p.month
+          ? [{ communityId: p.id, ...p.month, reachedAt: start - (i + 1) * 60 * MINUTE_MS }]
           : [],
       ),
     },

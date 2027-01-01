@@ -66,7 +66,10 @@ const BANNER = {
   fixed: true,
   reads: /none/,
 };
-/** `link`: a board opened while the film runs, for what moves by itself as a screen opens. The tap marks the start. */
+/**
+ * `link`: a board opened while the film runs, for what moves by itself as a screen opens. The tap marks the start.
+ * `camera`: the app may use it.
+ */
 const OPENS = { board: '7.3 Settings', on: 'What others see', reads: /none/, finger: tap(0) };
 const flick = (at, from, to) => stroke(at, 64, [0, from], [0, to]);
 /** `reads`: whose places are read while the finger holds still. `first`, then `then` has to be there. */
@@ -151,6 +154,10 @@ const MOVES = {
   'cups land': { ...OPENS, link: '9.4 The card is full, two rewards (9 drinks)' },
   'cup lands': { ...OPENS, link: '9.3 Punch added, one drink' },
   'bubble comes': { ...OPENS, link: '9.6 Friends can see you' },
+  // No finger: what changes by itself. The bar runs down, a new code comes, and the host scans it.
+  'ticket runs out': { ...OPENS, finger: [], link: '11.1 Your ticket, for a film: a new code, then the host scans it', waits: 30_000 },
+  // Two guests come past the camera, and nobody taps between them.
+  'scanner two guests': { ...OPENS, finger: [], camera: true, link: '11.5 A good scan, for a film: two guests, one after the other', waits: 20_000 },
   'stepper quickly': { board: '21.3 Plan a hangout, filled in', next: '/hangouts/start?board=filled', on: 'form-people-more', reads: /none/, finger: [0, 130, 260].flatMap((at) => tap(at)) },
 };
 
@@ -235,6 +242,7 @@ async function one(label, move, { width, height, dp, app }) {
   const name = label.replace(/\W+/g, '-');
   shell(`am force-stop ${app}`);
   shell(`settings put system font_scale ${move.text ?? 1}`);
+  if (move.camera) shell(`pm grant ${app} android.permission.CAMERA`);
   shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${boardLink(move.board)}" ${app}`);
   await sleep(6000);
   if (move.next) {

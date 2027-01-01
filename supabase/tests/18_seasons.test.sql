@@ -92,8 +92,8 @@ insert into public.communities (id, name, slug, kind, tag, area, often) values
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status) values
   ('e1800000-0000-4000-8000-000000000001', 'd1800000-0000-4000-8000-000000000001', 'c1800000-0000-4000-8000-000000000001',
    'Evening', pg_temp.starts(1), pg_temp.starts(1) + interval '2 hours', 20, 'confirmed');
-insert into public.event_attendance (event_id, user_id, visit_id) values
-  ('e1800000-0000-4000-8000-000000000001', pg_temp.uid(1), 'a1800000-0000-4000-8000-000000000001');
+insert into public.event_attendance (event_id, user_id, created_at) values
+  ('e1800000-0000-4000-8000-000000000001', pg_temp.uid(1), pg_temp.starts(1));
 
 -- Before it closes.
 select is(pg_temp.to_open(1), null, 'no result before the season is closed');

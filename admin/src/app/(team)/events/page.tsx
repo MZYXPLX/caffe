@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Pages } from '@/components/Pages';
 import { requireAdmin } from '@/lib/auth';
 import { PAGE_SIZE } from '@/lib/cardAsks';
-import { eventStateLabel, type TeamEvent, type TeamEventList } from '@/lib/events';
+import { doorKnown, eventStateLabel, type TeamEvent, type TeamEventList } from '@/lib/events';
 import { formatDateTime } from '@/lib/format';
 import { wholeNumber } from '@/lib/validation/form';
 
@@ -28,6 +28,10 @@ function Row({ event }: { event: TeamEvent }) {
       </td>
       <td data-label="Going" className="num">
         {event.going} of {event.capacity}
+      </td>
+      <td data-label="Came" className="num">
+        {doorKnown(event) ? event.came : null}
+        {event.by_hand > 0 ? <div className="muted small">{event.by_hand} by hand</div> : null}
       </td>
       <td data-label="State">{eventStateLabel(event.state)}</td>
     </tr>
@@ -92,6 +96,7 @@ export default async function EventsPage({
                   <th scope="col">Day and time</th>
                   <th scope="col">Café</th>
                   <th scope="col">Going</th>
+                  <th scope="col">Came</th>
                   <th scope="col">State</th>
                 </tr>
               </thead>

@@ -1,14 +1,11 @@
-// The community and event reads and writes of the simulated world (pages 12, 13 and 17, 9.4 and
-// 11.2), for the data source. Every write is one change to the world: the communities part and the
+// The community and event reads and writes of the simulated world (pages 12, 13 and 17), for the data source. Every write is one change to the world: the communities part and the
 // pushes it sends together, or nothing.
 import type { CommunitiesSource } from '../communityTypes';
 import { worldNow } from './counter';
 import {
   communitiesTabOf,
-  communityBoardOf,
   communityPageOf,
   communitySettingsOf,
-  eventCheckInOf,
   eventPageOf,
   eventRequestOf,
   eventRequestsAt,
@@ -127,11 +124,6 @@ export const simCommunities: CommunitiesSource = {
   reportTarget: async (kind, id) => reportTargetOf(await loadWorld(), kind, id),
   marks: async () => marksOf(await loadWorld()),
   invite: async (code) => inviteMarkOf(await loadWorld(), code),
-  board: async () => communityBoardOf(await view()),
-  eventCheckIn: async (visitId) => {
-    const world = await loadWorld();
-    return eventCheckInOf(world, visitId, worldNow(world));
-  },
 
   join: (id) => act((w, u, now) => join(w.communities, id, u, now)),
   follow: (id) => act((w, u, now) => follow(w.communities, id, u, now)),

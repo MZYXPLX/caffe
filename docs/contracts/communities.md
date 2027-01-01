@@ -52,7 +52,29 @@ Up to six photos in an order the organisers set, and one mark. `communities.phot
 | `community_more(p_community_id uuid)` | signed in | `meets_at`: up to three cafés, the usual one first, of the last 90 days and to come. `past`: the last three events and how many came, never who. Only events the person may see in full, so both are empty for who is not verified |
 | `communities_meet_at()` | signed in | The usual café of every community, by its id, under the same rule |
 
-`event_page` has four more keys for whoever may see the event in full. `here`: `{ "xp": 30 }` once a barista has scanned the person at it, else null. `attended`: how many guests came, without the hosts, null until it is over. `staff`: the person works at the host café, which has a card, so it gives no XP. `next`: the community's next event once this one is over, in the usual shape, or null. For who runs the event `button` is null (`events-access.md`, "Hosts"). `cancelled` is `{ "by", "at", "reason" }`: when the team cancelled it `by` is "Commotion", and only the hosts get the reason. `community_more` counts `attended` the same way.
+`event_page` has four more keys for whoever may see the event in full. `there`: once it is over, for who had a place, `yes` when a host recorded them and `missed` when not, else null. `attended`: how many guests came, without the hosts, null until it is over; the hosts read it at any time. `staff`: the person works at the host café, which has a card, so it gives no XP. `next`: the community's next event once this one is over, in the usual shape, or null. For who runs the event `button` is null (`events-access.md`, "Hosts"). `cancelled` is `{ "by", "at", "reason" }`: when the team cancelled it `by` is "Commotion", and only the hosts get the reason. `community_more` counts `attended` the same way.
+
+## Most visited this month
+
+`most_visited(p_city text default 'Lahore')`, signed in. Migration `20270302110000_most_visited.sql`, test 310. The same numbers for everybody.
+
+```json
+{ "month": "2026-10",
+  "communities": [
+    { "id": "uuid", "name": "Lantern Readers", "kind": "Book circle", "mark": "path or null", "events": 3, "guests": 41, "yours": false } ] }
+```
+
+The first place first, every community of the city with a guest this month: the app shows three and the rest behind "See all". `communities` is empty until three of them have guests, and then the section is not there. `yours`: the person is a member of it.
+
+- **A guest** is somebody a host recorded, by a scan or by hand, once for each event. Hosts of the community count as nobody.
+- **From when:** the first 6 am in Lahore after both the end of the event and the moment of the record. Without that wait the list would say who is at an event tonight. A women-only event counts from the first Monday, 6 am, after both.
+- **In which month:** that of this morning. So an event on the last evening of a month belongs to the next one, and a new month begins empty.
+- **`events`** has only those with a guest that counts, so the two numbers move together.
+- **A mark that a host takes back** leaves at once.
+- **Ties** go to who had that many guests first, by the morning the last of them counted from, and on the same morning by when that guest was recorded. For a women-only event that moment is the Monday, so a tie tells no day either.
+- **Never here:** cancelled events, and communities the team has hidden. A hidden one that is shown again has its guests back.
+
+It took the place of `community_board`, which ranked communities by a season. That function, its results of past seasons and `community_season_results` are gone.
 
 ## Refusals
 

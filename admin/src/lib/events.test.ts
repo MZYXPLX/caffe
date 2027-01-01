@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  cameLine,
   cancelConfirm,
   cancelledLine,
   cancelRefusal,
+  doorKnown,
   eventStateLabel,
+  markedLine,
   parseCancellation,
   REASON_MAX,
   type TeamEventDetail,
@@ -20,6 +23,9 @@ const event: TeamEventDetail = {
   ends_at: '2027-01-03T14:00:00Z',
   going: 5,
   capacity: 12,
+  came: 0,
+  by_hand: 0,
+  marked_by: [],
   price: null,
   run_left: null,
   hosts: [],
@@ -41,6 +47,36 @@ const form = (values: Record<string, string>) => {
   Object.entries(values).forEach(([key, value]) => data.set(key, value));
   return data;
 };
+
+describe('who came', () => {
+  it('says nothing before the door has', () => {
+    expect(doorKnown({ state: 'confirmed', came: 0 })).toBe(false);
+    expect(doorKnown({ state: 'confirmed', came: 1 })).toBe(true);
+    expect(doorKnown({ state: 'done', came: 0 })).toBe(true);
+    expect(doorKnown({ state: 'cancelled', came: 0 })).toBe(false);
+  });
+
+  it.each([
+    [0, 0, 'Nobody was recorded at the door.'],
+    [1, 0, '1 person came. Their ticket was scanned.'],
+    [11, 0, '11 people came. All of their tickets were scanned.'],
+    [1, 1, '1 person came. They were marked by hand.'],
+    [3, 3, '3 people came. All of them were marked by hand.'],
+    [2, 1, '2 people came. 1 of them was marked by hand, the other one had their ticket scanned.'],
+    [11, 3, '11 people came. 3 of them were marked by hand, the others had their ticket scanned.'],
+  ])('%i came, %i by hand', (came, by_hand, line) => {
+    expect(cameLine({ came, by_hand })).toBe(line);
+  });
+
+  it('names the host who marked them', () => {
+    expect(markedLine({ id: 'z', name: 'Zara Malik', people: 2 })).toBe(
+      'Zara Malik marked 2 people',
+    );
+    expect(markedLine({ id: null, name: null, people: 1 })).toBe(
+      'Somebody whose account is gone marked 1 person',
+    );
+  });
+});
 
 describe('events for the team', () => {
   it('writes the states in plain words', () => {

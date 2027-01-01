@@ -5,6 +5,7 @@
 export * from './world';
 export * from './auth';
 export * from './counter';
+export * from './door';
 export * from './loyalty';
 export * from './inbox';
 export * from './catalogue';

@@ -178,6 +178,7 @@ function Sections({
             now={now}
             onReward={(reward) => links.reward(reward.cafe.id, reward.id)}
             onEvent={links.event}
+            onTicket={links.ticket}
           />
           <YourCards
             cards={rows.cards}

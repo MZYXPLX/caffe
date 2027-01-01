@@ -434,6 +434,7 @@ describe('the simulated scan', () => {
 describe('the staff boards on the preview page', () => {
   const EXPECTED: Record<string, string | RegExp> = {
     '16.1 Scanner': /7 min left/,
+    '16.1 Scanner, an event ticket': "That's an event ticket. Ask for their punch card.",
     '16.2 Scanner, camera off': 'Commotion needs the camera to scan codes.',
     '16.3 Scan result': 'Grove card 4 of 6 · 2 more for a drink',
     '16.3 Scan result, past the end of the card':
