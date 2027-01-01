@@ -68,11 +68,9 @@ export const simAccount: AccountSource = {
   settings: () =>
     forMe((world, me) => {
       const account = world.auth.accounts.find((a) => a.id === me);
-      const { photo, switches, permission } = personOf(world.person, me);
+      const { switches, permission } = personOf(world.person, me);
       return account
         ? {
-            photo,
-            canChangePhoto: true,
             area: account.area,
             areas: AREAS,
             switches,
@@ -80,7 +78,6 @@ export const simAccount: AccountSource = {
           }
         : null;
     }, null),
-  setPhoto: (photo) => change(() => ({ photo })),
   setArea: (area) =>
     act((world, me) => ({
       auth: {

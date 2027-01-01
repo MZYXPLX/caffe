@@ -23,10 +23,6 @@ export type NoticeSwitches = Record<NoticeSwitch, boolean>;
 
 /** 7.3, beside the person's own row. */
 export type AccountSettings = {
-  /** Where their photo is, or null for initials. */
-  photo: string | null;
-  /** False where there is nowhere to keep one yet: Profile then has no way to add it. */
-  canChangePhoto: boolean;
   /** Their home neighbourhood, or the words for none yet. */
   area: string;
   /** The neighbourhoods with partner cafés, to pick a home from. */
@@ -78,7 +74,6 @@ export type AccountSource = {
    */
   noticeArrived(about?: NoticeTarget | null): void;
   settings(): Promise<AccountSettings | null>;
-  setPhoto(uri: string): Promise<void>;
   setArea(area: string): Promise<void>;
   setSwitch(which: NoticeSwitch, on: boolean): Promise<void>;
   /** The phone's own question; where it was refused before, the phone's settings. */
@@ -110,7 +105,6 @@ export const emptyAccount: AccountSource = {
   markAllNoticesRead: async () => {},
   noticeArrived: () => {},
   settings: async () => null,
-  setPhoto: async () => {},
   setArea: async () => {},
   setSwitch: async () => {},
   turnOnNotifications: async () => {},

@@ -81,9 +81,6 @@ export function loadWorld(): Promise<World> {
 /** The world if it has loaded, else null. Never loads it. */
 export const currentWorld = (): World | null => world;
 
-/** The world's time, in milliseconds: the phone's plus the clock's offset. */
-export const worldOffsetMs = (): number => world?.clock.offsetMs ?? 0;
-
 function tell(changed: ReadonlySet<PartName>) {
   for (const listener of [...listeners]) {
     if (!listener.parts || [...changed].some((part) => listener.parts!.has(part))) {

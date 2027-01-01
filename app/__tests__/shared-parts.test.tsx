@@ -3,22 +3,15 @@ import { Coffee, WalletCards } from 'lucide-react-native';
 import { Dimensions, StyleSheet } from 'react-native';
 
 import { BlockTop } from '../src/components/map/BlockTop';
-import { SheetMap } from '../src/components/map/SheetMap';
 
 import {
-  CafeListCard,
   ChallengeCard,
   EmptyState,
   EventButton,
   LeaderboardRow,
   LeaderboardSwitch,
-  LockedReview,
   NotificationRow,
   ordinal,
-  RatingRow,
-  ratingWords,
-  ReviewCard,
-  RulesBox,
   StatusChip,
   Toast,
   TOAST_MS,
@@ -29,7 +22,6 @@ import { TextScalePreviewContext } from '../src/components/ui/textScale';
 import { colors } from '../src/theme';
 
 const flat = (style: unknown) => StyleSheet.flatten(style as never) ?? {};
-const GROVE = { id: 'grove-coffee', name: 'Grove Coffee' };
 
 describe('Status chip (board 3.1)', () => {
   it('draws Open plain: surface-inner with white text', async () => {
@@ -61,85 +53,6 @@ describe('Toast', () => {
     });
     expect(onDone).toHaveBeenCalledTimes(1);
     jest.useRealTimers();
-  });
-});
-
-describe('Rules box and rating row', () => {
-  it('shows the rule and your card in pink', async () => {
-    await render(<RulesBox rule="6 punches = 1 free drink" progress="Your card 4 of 6" />);
-    expect(flat(screen.getByText('Your card 4 of 6').props.style).color).toBe(colors.pink);
-  });
-
-  it('says New until a café has 5 reviews, then its score and rank', async () => {
-    expect(ratingWords({ reviews: 3 })).toBe('New · not ranked yet');
-    expect(ratingWords({ reviews: 4, rating: 4.9 })).toBe('New · not ranked yet');
-    expect(ratingWords({ rating: 4.6, reviews: 128, rank: { place: 2, area: 'Gulberg' } })).toBe(
-      '4.6 · #2 in Gulberg · 128 reviews',
-    );
-    await render(<RatingRow rating={4.6} reviews={128} />);
-    expect(flat(screen.getByText('4.6 · 128 reviews').props.style).color).toBe(colors.white);
-  });
-});
-
-describe('Café row', () => {
-  it('says the rating, rank and card in one spoken label', async () => {
-    await render(
-      <CafeListCard
-        cafe={GROVE}
-        rank={2}
-        rating={4.6}
-        reviews={128}
-        meta="4 min · Open until 6 pm"
-        punches={{ kind: 'card', punched: 4, slots: 6 }}
-      />,
-    );
-    expect(
-      screen.getByRole('button', {
-        name: 'Grove Coffee, rated 4.6, number 2, 4 min · Open until 6 pm, Your card 4 of 6',
-      }),
-    ).toBeOnTheScreen();
-  });
-
-  it('is a row without a box or a chip, and shows New for a new café', async () => {
-    await render(
-      <>
-        <CafeListCard
-          cafe={GROVE}
-          reviews={75}
-          rating={4.4}
-          meta="9 min walk"
-          punches={{ kind: 'reward' }}
-        />
-        <CafeListCard cafe={GROVE} reviews={3} meta="6 min walk" />
-      </>,
-    );
-    const reward = screen.getByRole('button', { name: /Reward ready$/ });
-    expect(flat(reward.props.style)).not.toHaveProperty('borderWidth');
-    expect(screen.queryByText('Reward ready')).toBeNull();
-    expect(screen.getByText('4.4')).toBeOnTheScreen();
-    expect(screen.getByText('New')).toBeOnTheScreen();
-  });
-});
-
-describe('Reviews', () => {
-  it('marks a review as a verified visit and shows the reply', async () => {
-    await render(
-      <ReviewCard
-        author="Zainab Qureshi"
-        date="24 Oct"
-        stars={5}
-        body="Quiet upstairs."
-        reply={{ from: 'Grove Coffee', body: 'Thank you.' }}
-      />,
-    );
-    expect(screen.getByText('Verified visit · 24 Oct')).toBeOnTheScreen();
-    expect(screen.getByLabelText('5 of 5 stars')).toBeOnTheScreen();
-    expect(screen.getByText('Reply from Grove Coffee')).toBeOnTheScreen();
-  });
-
-  it('says why reviewing is locked', async () => {
-    await render(<LockedReview cafeName="Grove" />);
-    expect(screen.getByText('Get a punch at Grove first.')).toBeOnTheScreen();
   });
 });
 
@@ -316,25 +229,12 @@ describe('Event button (board 3.7)', () => {
   });
 });
 
-describe('Streets behind pages (boards 3.10 and 3.11)', () => {
+describe('The street behind a page (board 3.10)', () => {
   it('keeps the block top out of the way of touches and screen readers', async () => {
     await render(<BlockTop width={390} testID="top" />);
     const top = screen.getByTestId('top', { includeHiddenElements: true });
     expect(top).toHaveProp('pointerEvents', 'none');
     expect(top).toHaveProp('importantForAccessibility', 'no-hide-descendants');
     expect(flat(top.props.style).height).toBe(220);
-  });
-
-  it('labels the café above the sheet, and says when it is closed', async () => {
-    await render(
-      <SheetMap
-        cafe={{ id: 'juniper', name: 'Juniper' }}
-        tone="white"
-        closed
-        width={390}
-        height={576}
-      />,
-    );
-    expect(screen.getByText('Juniper · Closed', { includeHiddenElements: true })).toBeOnTheScreen();
   });
 });

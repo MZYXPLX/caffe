@@ -152,22 +152,6 @@ export function CodeTimer({
   );
 }
 
-export type CheckInCodeProps = QrCodeProps & CodeTimerProps;
-
-/** The QR code with its timer, as on the check-in pass. */
-export function CheckInCode({ secondsLeft, period, testID, ...qr }: CheckInCodeProps) {
-  return (
-    <View style={styles.pass} testID={testID}>
-      <QrCode {...qr} testID={testID ? `${testID}-qr` : undefined} />
-      <CodeTimer
-        secondsLeft={secondsLeft}
-        period={period}
-        testID={testID ? `${testID}-timer` : undefined}
-      />
-    </View>
-  );
-}
-
 /**
  * The bar's fill, slid left as `progress` runs from 1 to 0. Transform only, on the UI thread, and by
  * whole pixels: a bar that takes 30 seconds moves about 20 of them a second, and a frame that would

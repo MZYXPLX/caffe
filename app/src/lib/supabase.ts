@@ -19,11 +19,7 @@ type PublicTables = Database['public']['Tables'];
 export type UserRow = PublicTables['users']['Row'];
 export type DeviceRow = PublicTables['devices']['Row'];
 export type DevicePlatform = Database['public']['Enums']['device_platform'];
-export type BrandRow = PublicTables['brands']['Row'];
-export type CafeRow = PublicTables['cafes']['Row'];
-export type CafeStaffRow = PublicTables['cafe_staff']['Row'];
 export type CafeStatus = Database['public']['Enums']['cafe_status'];
-export type StaffRole = Database['public']['Enums']['staff_role'];
 
 export type SupabaseConfig = {
   url: string;

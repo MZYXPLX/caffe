@@ -23,7 +23,7 @@ import { insideHours } from '../../../lib/eventHours';
 import { lahore, lahoreMoment } from '../../../lib/lahore';
 import type { PageInput, Posted } from '../../communityTypes';
 import { BRANDS, CITY_CAFES, guestName, STAFF } from '../../invented';
-import { DAY_MS, HOUR_MS, MINUTE_MS, dayKey, dayStart, minutesOfDay } from '../time';
+import { DAY_MS, HOUR_MS, MINUTE_MS, dayKey, dayStart } from '../time';
 import type {
   CommunitiesPart,
   CommunityReportReason,
@@ -369,27 +369,6 @@ export function welcomeShown(
   return {
     ...part,
     welcome: { ...part.welcome, [userId]: welcome.filter((id) => id !== communityId) },
-  };
-}
-
-/** An organiser's invite link: one per community, made the first time it is shared. */
-export function inviteFor(
-  part: CommunitiesPart,
-  communityId: string,
-  userId: string,
-  now: number,
-): Act<{ code: string }> {
-  if (!isOrganiser(part, communityId, userId)) return refuse(part, 'not_organiser');
-  const have = part.invites.find((i) => i.communityId === communityId);
-  if (have) return { part, result: { ok: true, code: have.code } };
-  const code = `${communityId}-${part.seq + 1}`;
-  return {
-    part: {
-      ...part,
-      seq: part.seq + 1,
-      invites: [...part.invites, { code, communityId, createdBy: userId, at: iso(now) }],
-    },
-    result: { ok: true, code },
   };
 }
 
@@ -1371,6 +1350,3 @@ export function reportCommunity(
     result: { ok: true },
   };
 }
-
-/** Minutes after midnight, for the map and lists. */
-export const startMinutes = (event: SimCommunityEvent) => minutesOfDay(msOf(event.startsAt));

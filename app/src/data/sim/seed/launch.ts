@@ -1,7 +1,7 @@
 // The app on its launch day: a few cafés, none ranked, a handful of people, one challenge, one
 // community that has not met yet and no season before this one. The preview page's "Launch day",
 // and the nearly empty worlds the tests read. Everything is made by the rules the full world uses.
-import { AYESHA, CITY, HINA, HIRA, MARGIN_NOTES } from '../../invented';
+import { AYESHA, CITY, HIRA, MARGIN_NOTES } from '../../invented';
 import { recordVisitCore } from '../rules/loyalty';
 import { HOUR_MS, seasonKey } from '../time';
 import { seedOwner } from '../owner';
@@ -152,6 +152,3 @@ function oneCommunity(
     guestsBefore: {},
   };
 }
-
-/** Who has a role on launch day: Hina owns Grove, Hira runs Margin Notes. */
-export const LAUNCH_ROLES = { owner: HINA.id, organiser: HIRA.id };

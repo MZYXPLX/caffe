@@ -20,8 +20,6 @@ import { haptics } from '../../lib/haptics';
 /** How many punches each friend gets, by their id. */
 export type Picked = Readonly<Record<string, number>>;
 
-export type Share = ReturnType<typeof useShare>;
-
 export function useShare(visitId: string, startWith: Picked) {
   const { loaded, retry, refresh } = useShareOptions(visitId);
   const [picked, setPicked] = useState(startWith);

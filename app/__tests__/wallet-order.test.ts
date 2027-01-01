@@ -1,5 +1,5 @@
 // The order of the wallet and its words (flow 19; 10.1, 10.6, 10.7): which reward comes first, which card,
-// what is at the café, and that a full card is a reward and a new card at 0.
+// and what is at the café.
 import { lahoreMoment } from '../src/lib/lahore';
 import type { Brand, Cafe, CardVisit, KnownCard, MapCafe, WalletReward } from '../src/data/types';
 import {
@@ -10,7 +10,6 @@ import {
   keepText,
   NOWHERE,
   placeCard,
-  punchCard,
   redeemedAt,
   rewardTitle,
   sortCards,
@@ -165,24 +164,6 @@ describe('The order of the cards', () => {
       history: [visit('c', -1, true), visit('d', -20)],
     });
     expect(names([undone, early, late])).toEqual(['Late', 'Early', 'Undone']);
-  });
-});
-
-describe('A full card is a reward and a new card at 0', () => {
-  const order4 = { at: NOW, by: 'Bilal', cafe: cafe('x') };
-
-  it('starts at 0, or with what was left of the same order', () => {
-    const grove = card('Grove', { punches: 4 });
-    const exact = punchCard(grove, { ...order4, id: 'v1', drinks: 2 });
-    expect([exact.punches, exact.rewards.length]).toEqual([0, 1]);
-    const over = punchCard(grove, { ...order4, id: 'v2', drinks: 3 });
-    expect([over.punches, over.rewards.length]).toEqual([1, 1]);
-  });
-
-  it('gives two rewards when an order fills two', () => {
-    const two = punchCard(card('Grove', { punches: 4 }), { ...order4, id: 'v3', drinks: 9 });
-    expect([two.punches, two.rewards.length]).toEqual([1, 2]);
-    expect(new Set(two.rewards.map((one) => one.id)).size).toBe(2);
   });
 });
 

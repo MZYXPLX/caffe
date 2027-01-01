@@ -271,8 +271,6 @@ export function liveAccount({
       if (!kept) return null;
       const { area, areas, switches } = kept as unknown as SettingsJson;
       return {
-        photo: null,
-        canChangePhoto: false,
         area: area ?? NO_AREA,
         areas,
         switches,

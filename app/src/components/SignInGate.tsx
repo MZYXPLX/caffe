@@ -1,5 +1,5 @@
 import { usePathname, useRouter, type Href } from 'expo-router';
-import { useCallback, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { useAuth } from '../lib/auth';
@@ -21,27 +21,6 @@ export function signInHref(next?: string, why?: SignInWhy): Href {
     why ? `why=${why}` : '',
   ].filter(Boolean);
   return (query.length ? `/sign-in?${query.join('&')}` : '/sign-in') as Href;
-}
-
-/**
- * Returns `requireSignIn(next?)`. Call it at the start of an action that needs an account:
- * it returns true when signed in, otherwise opens sign-in and returns false.
- *
- *   const requireSignIn = useRequireSignIn();
- *   onPress={() => { if (requireSignIn()) checkIn(); }}
- */
-export function useRequireSignIn(): (next?: string, why?: SignInWhy) => boolean {
-  const { status } = useAuth();
-  const router = useRouter();
-  const pathname = usePathname();
-  return useCallback(
-    (next?: string, why?: SignInWhy) => {
-      if (status === 'signedIn') return true;
-      router.push(signInHref(next ?? pathname, why));
-      return false;
-    },
-    [status, router, pathname],
-  );
 }
 
 export type SignInGateProps = {
