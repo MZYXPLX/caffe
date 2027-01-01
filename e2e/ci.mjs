@@ -84,7 +84,7 @@ function plan(most, wanted) {
   if (boards) matrix.push({ name: 'small screens', boards, minutes: 90 });
   // And so are the movements.
   const motion = (process.env.MOTION ?? '').trim();
-  if (motion) matrix.push({ name: 'movements', motion, minutes: 40 });
+  for (const [name, what] of [['tab 1', 'tab'], ['tab 2', 'tab'], ['link 1', 'link'], ['start 1', 'start'], ['flow 1', 'flow']]) matrix.push({ name: `opens ${name}`, motion: what, minutes: 60 });
   if (!matrix.length) throw new Error('Nothing to run: no flows, no boards and no movements.');
   return matrix;
 }
