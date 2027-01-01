@@ -179,6 +179,33 @@ export type Camera = {
   zoom: number;
 };
 
+/**
+ * Whether the map's streets would end inside the screen on the way: those of a café that stands at one side, as it
+ * comes to the middle. The page's picture is wide enough from the start, and comes sooner then.
+ */
+export function endsShort({ from, to, zoom }: Camera, width: number): boolean {
+  'worklet';
+  return to.x - zoom * from.x > 1 || to.x + zoom * (width - from.x) < width - 1;
+}
+
+/**
+ * How far the bubbles of who is there are from their place on the page. On the map they begin at `bubble`: across
+ * the screen, and down from where the café stands.
+ */
+export function bubbleAt(
+  map: number,
+  bubble: { x: number; y: number },
+  { from }: Camera,
+  there: { left: number; top: number },
+) {
+  'worklet';
+  const on = Math.max(0, map - 1);
+  return {
+    x: mix(bubble.x - there.left, 0, on),
+    y: mix(from.y + bubble.y - there.top, 0, on),
+  };
+}
+
 export function cameraAt(map: number, { from, to, zoom }: Camera, top: number, drawnAt = 1) {
   'worklet';
   const on = Math.max(0, map - 1);

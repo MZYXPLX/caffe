@@ -1,7 +1,9 @@
 // How the parts of the box, the sheet and the full page go along with the café's surface: two copies of one part
 // lie on each other all the way, and one of them shows (lib/cafeSurface/parts.ts).
 import {
+  bubbleAt,
   cameraAt,
+  endsShort,
   groundAt,
   partLook,
   type End,
@@ -126,4 +128,32 @@ it('brings the café in front to where the page draws it, and leaves the map alo
   // What moves begins at the map's own top.
   expect(x + scale * camera.from.x).toBeCloseTo(195);
   expect(top + y + scale * (camera.from.y - top)).toBeCloseTo(250);
+});
+
+test('the bubbles go from the café on the map to the café in the picture, with the café', () => {
+  const camera = { from: { x: 147, y: 380 }, to: { x: 195, y: 250 }, zoom: 1.4 };
+  // 24 to the right of the café's middle, and 32 above where it stands.
+  const bubble = { x: 171, y: -32 };
+  const there = { left: 228, top: 205 };
+  const onScreen = (map: number) => {
+    const { x, y } = bubbleAt(map, bubble, camera, there);
+    return { x: there.left + x, y: there.top + y };
+  };
+  expect(onScreen(1)).toEqual({ x: 171, y: 348 });
+  expect(onScreen(1.5)).toEqual({ x: 199.5, y: 276.5 });
+  expect(onScreen(2)).toEqual({ x: 228, y: 205 });
+});
+
+test('the picture comes sooner where the map would end inside the screen, and is always wide enough', () => {
+  const at = (x: number) => ({ from: { x, y: 380 }, to: { x: 195, y: 250 }, zoom: 1.4 });
+  expect(endsShort(at(147), 390)).toBe(false);
+  expect([50, 335].map((x) => endsShort(at(x), 390))).toEqual([true, true]);
+  for (const x of [50, 335])
+    for (const on of [0, 0.25, 0.5, 0.75, 1]) {
+      const map = cameraAt(1 + on, at(x), 0);
+      const picture = cameraAt(1 + on, at(x), 0, 1.4);
+      const ends = [map, picture].map((one) => [one.x, one.x + one.scale * 390] as const);
+      expect(Math.min(...ends.map(([left]) => left))).toBeLessThanOrEqual(0.001);
+      expect(Math.max(...ends.map(([, right]) => right))).toBeGreaterThanOrEqual(389.999);
+    }
 });

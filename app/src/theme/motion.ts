@@ -136,6 +136,8 @@ export const cafeSurface = {
     headerOut: [0.08, 0.35],
     linesOut: [0.05, 0.5],
     pictureIn: [0.3, 0.75],
+    /** For a café at one side: the map's streets end inside the screen as it comes to the middle. */
+    pictureSooner: [0, 0.3],
     toNight: [0.4, 1],
     linesIn: [0.55, 1],
     topBarIn: [0.65, 1],

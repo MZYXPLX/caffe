@@ -43,7 +43,7 @@ export type Stage = Pick<CafeSurface, 'place' | 'map' | 'lines' | 'scrolled'> & 
   grounds: SharedValue<Grounds>;
   /** How the map moves and grows on the way to the page. */
   camera: SharedValue<Camera>;
-  /** Where the bubbles of who is there stand over the sheet, on the screen; null for nobody. */
+  /** Where the bubbles of who is there begin: across the screen, and down from where the café stands; null for nobody. */
   bubble: SharedValue<{ x: number; y: number } | null>;
   /** Box and sheet are of one café. */
   pairs: SharedValue<boolean>;

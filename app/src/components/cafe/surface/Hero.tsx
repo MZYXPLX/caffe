@@ -5,8 +5,8 @@ import { type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
-import { comes, mix } from '../../../lib/cafeSurface/move';
-import { cameraAt, groundAt } from '../../../lib/cafeSurface/parts';
+import { comes } from '../../../lib/cafeSurface/move';
+import { bubbleAt, cameraAt, endsShort, groundAt } from '../../../lib/cafeSurface/parts';
 import { cafeSurface as motion } from '../../../theme/motion';
 import { useStage, type Stage } from './Part';
 
@@ -46,8 +46,9 @@ function RidingPicture({
   // On a short phone the sheet stands higher than the picture ends: the picture ends at the surface there.
   const window = useAnimatedStyle(() => {
     const cut = Math.min(0, groundAt(place.value, grounds.value).top - height);
+    const short = endsShort(camera.value, grounds.value.width);
     return {
-      opacity: comes(map.value - 1, toPage.pictureIn),
+      opacity: comes(map.value - 1, short ? toPage.pictureSooner : toPage.pictureIn),
       transform: [{ translateY: place.value >= 2 ? 0 : cut }],
     };
   });
@@ -101,7 +102,7 @@ function RidingPeople({
   at: { position: 'absolute'; left: number; top: number };
   children: ReactNode;
 }) {
-  const { map, bubble } = stage;
+  const { map, bubble, camera } = stage;
   const { left, top } = at;
   const look = useAnimatedStyle(() => {
     const on = map.value - 1;
@@ -112,13 +113,8 @@ function RidingPeople({
       const shows = comes(on, toPage.pictureIn);
       return { opacity: shows, transform: [{ translateX: 0 }, { translateY: 0 }] };
     }
-    return {
-      opacity: 1,
-      transform: [
-        { translateX: mix(from.x - left, 0, on) },
-        { translateY: mix(from.y - top, 0, on) },
-      ],
-    };
+    const { x, y } = bubbleAt(map.value, from, camera.value, { left, top });
+    return { opacity: 1, transform: [{ translateX: x }, { translateY: y }] };
   });
   return (
     <Animated.View style={[at, look]} testID="cafe-hero-people">
