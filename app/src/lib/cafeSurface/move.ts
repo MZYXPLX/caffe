@@ -190,24 +190,33 @@ export function pulled(surface: Surface, from: number, by: number, gaps: Gaps): 
   return { ...surface, x, v: 0, target: null, held: true, busy: true };
 }
 
-/** The phone tells of a moving finger once a frame, and of all that it missed at once: a frame, in ms. */
-const TOLD_EVERY = 1000 / 60;
-/** Slower than this the finger had all but stopped, in points a second: the phone says 0 for one that holds still. */
-const STOPPED = FLICK_SPEED / 4;
+/** Where a finger was, down the screen in points, and when the app heard of it, in ms. */
+export type Move = { at: number; y: number };
+
+/** How many of a finger's last moves are kept: enough for the time its speed is read over, on any phone. */
+const MOVES = 12;
+
+export function moveTo(moves: readonly Move[], at: number, y: number): Move[] {
+  'worklet';
+  return [...moves.slice(1 - MOVES), { at, y }];
+}
 
 /**
- * How fast a finger was as it let go. `v` is what the phone makes of it, which takes one late touch in a quick
- * flick for a finger that slows down. So a touch as short as a flick is at least as fast as all of its `way` in
- * `over` ms. That is the app's own time: where it was busy, a flick of 70 ms took it 380. `told`: how often the
- * phone told of the finger meanwhile, so the touch itself was no longer than that many frames.
+ * How fast a finger was as it let go, up above 0: over the last of its way, and nothing where it was held still
+ * before that. A short rest does not count as still: an Android phone by itself says 0 after 40 ms. `read` is the
+ * phone's own speed at the last move. It knows when each touch was, so it is right where the app was busy and
+ * heard of them all at once.
  */
-export function speedOf(v: number, way: number, over: number, told: number): number {
+export function speedOf(moves: readonly Move[], read: number, now: number): number {
   'worklet';
-  const most = (told + 1) * TOLD_EVERY;
-  const long = over > motion.flickOver && Math.abs(v) >= STOPPED ? Math.min(over, most) : over;
-  if (long > motion.flickOver) return v;
-  const all = (way / Math.max(long, 1)) * 1000;
-  return way * v >= 0 && Math.abs(all) > Math.abs(v) ? all : v;
+  const last = moves[moves.length - 1];
+  if (!last || now - last.at > motion.heldStill) return 0;
+  let from = moves[0]!;
+  for (const move of moves) if (last.at - move.at >= motion.readOver) from = move;
+  const over = last.at - from.at;
+  if (over < motion.readOver) return read;
+  const v = ((from.y - last.y) / over) * 1000;
+  return v * read > 0 && Math.abs(read) > Math.abs(v) ? read : v;
 }
 
 function wayOn(surface: Surface, from: Stop | null, v: number, gaps: Gaps): Stop {

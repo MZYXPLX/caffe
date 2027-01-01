@@ -1,6 +1,8 @@
 // The café's surface: how it moves from the box on the map to the sheet and the full page, in numbers.
 import {
   BOX,
+  moveTo,
+  type Move,
   comes,
   mapAhead,
   mapPlace,
@@ -78,25 +80,36 @@ test('a slow phone draws fewer frames of the same movement', () => {
   expect(Math.abs(quick.ms - slow.ms)).toBeLessThan(120);
 });
 
-test('a flick while the app is busy is still a flick, and a slow pull is not', () => {
-  // As the phone told it: 70 ms of a finger took the app 381, and it heard of it four times.
-  expect(speedOf(313, 90, 381, 4)).toBeCloseTo(1080);
-  expect(releaseTo(surfaceAt(BOX, gaps), BOX, speedOf(313, 90, 381, 4), gaps)).toBe(PAGE);
-  // The same way and time with nothing in its way: it is told of at every frame.
-  expect(speedOf(236, 90, 381, 22)).toBe(236);
-  // It stopped before it let go.
-  expect(speedOf(40, 90, 381, 4)).toBe(40);
-});
+describe('how fast a finger was as it let go', () => {
+  /** A finger that goes `by` points up, as the app hears of it at these times. */
+  const went = (by: number, ...times: number[]) =>
+    times.reduce<Move[]>((moves, at) => moveTo(moves, at, 600 - (by * at) / times.at(-1)!), []);
+  const from = (v: number) => releaseTo(surfaceAt(BOX, gaps), BOX, v, gaps);
 
-test('one late touch in a quick flick does not make it slow', () => {
-  // A flick of 90 points in 96 ms, of which the phone made 331 points a second: three of its touches came late.
-  expect(speedOf(331, 90, 96, 5)).toBeCloseTo(937.5);
-  expect(speedOf(-283, -80, 93, 5)).toBeCloseTo(-860.2, 1);
-  // As fast as the phone says, where that is more, or where the touch is longer than a flick.
-  expect(speedOf(1379, 90, 72, 4)).toBe(1379);
-  expect(speedOf(0, 90, 400, 4)).toBe(0);
-  // Down and back up within a moment: the last way counts.
-  expect(speedOf(-700, 10, 100, 6)).toBe(-700);
+  it('is read over the last of its way, whatever came late', () => {
+    const flick = went(90, 0, 8, 16, 45, 62);
+    // One late touch, and the phone makes 331 of it.
+    expect(speedOf(flick, 331, 70)).toBeCloseTo(1451.6, 1);
+    // Where the phone says more, it knows better.
+    expect(speedOf(flick, 1700, 70)).toBe(1700);
+    // Only the last of the way counts: fast at first and then slow is slow.
+    const slows = [0, 60, 120, 180].map((at, i) => ({ at, y: [600, 500, 498, 496][i]! }));
+    expect(speedOf(slows, 20, 185)).toBeCloseTo(33.3);
+  });
+
+  it('is not lost by a short rest before the finger lifts, and is by a long one', () => {
+    const flick = went(90, 0, 15, 30, 45, 60);
+    expect(from(speedOf(flick, 1500, 60 + 80))).toBe(PAGE);
+    expect(from(speedOf(flick, 1500, 60 + 95))).toBe(BOX);
+  });
+
+  it('is what the phone says where the app was busy', () => {
+    // 70 ms of a finger took the app 290: it heard of it once, at the end.
+    expect(from(speedOf(went(90, 0, 285), 1480, 290))).toBe(PAGE);
+    // And all at once, the touch itself too: a flick, or a slow pull.
+    expect(from(speedOf(went(90, 0, 2, 3), 1480, 4))).toBe(PAGE);
+    expect(from(speedOf(went(90, 0, 2, 3), 240, 4))).toBe(BOX);
+  });
 });
 
 test('the map runs ahead and is there at the same moment', () => {

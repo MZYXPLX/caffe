@@ -13,6 +13,7 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import {
   BOX,
   mapPlace,
+  moveTo,
   PAGE,
   pastEnds,
   placeOf,
@@ -25,6 +26,7 @@ import {
   stepSurface,
   surfaceAt,
   type Gaps,
+  type Move,
   type Stop,
   type Surface,
 } from '../../../lib/cafeSurface/move';
@@ -80,11 +82,9 @@ type Finger = {
   y: number;
   /** Down the screen, where it came down. */
   began: number;
-  /** When, in ms. */
-  at: number;
-  /** How often the phone has told of it since: where it touches, and how far it pulled. */
-  touches: number;
-  pulls: number;
+  /** Its last moves, and how fast the phone said it was at the last one. */
+  moves: readonly Move[];
+  read: number;
   /** What it had gone before the phone gave it the surface. */
   lead: number;
   decided: boolean;
@@ -95,9 +95,8 @@ const NO_FINGER: Finger = {
   x: 0,
   y: 0,
   began: 0,
-  at: 0,
-  touches: 0,
-  pulls: 0,
+  moves: [],
+  read: 0,
   lead: 0,
   decided: true,
   from: 0,
@@ -296,7 +295,8 @@ export function useCafeSurface({
         const touch = event.allTouches[0];
         if (!touch || event.numberOfTouches > 1) return;
         const { x, y, absoluteY: began } = touch;
-        finger.set({ ...NO_FINGER, x, y, began, at: performance.now(), decided: false });
+        const moves = moveTo([], performance.now(), began);
+        finger.set({ ...NO_FINGER, x, y, began, moves, decided: false });
         // A finger on it while it moves stops it at once, before it has gone anywhere.
         if (surface.value.target !== null) hold(null);
       },
@@ -306,9 +306,11 @@ export function useCafeSurface({
       onTouchesMove: (event: GestureTouchEvent) => {
         'worklet';
         const touch = event.allTouches[0];
-        const began = { ...finger.value, touches: finger.value.touches + 1 };
+        if (!touch) return;
+        const moves = moveTo(finger.value.moves, performance.now(), touch.absoluteY);
+        const began = { ...finger.value, moves };
         finger.set(began);
-        if (!touch || began.decided) return;
+        if (began.decided) return;
         const across = touch.x - began.x;
         const down = touch.y - began.y;
         if (Math.max(Math.abs(across), Math.abs(down)) < motion.slop - BEFORE) return;
@@ -316,7 +318,7 @@ export function useCafeSurface({
         const along = Math.abs(down) > Math.abs(across);
         if (!along || !takes(down < 0, began.y)) GestureStateManager.fail(event.handlerTag);
       },
-      onActivate: (event: { absoluteY: number; translationY: number }) => {
+      onActivate: (event: { absoluteY: number; translationY: number; velocityY: number }) => {
         'worklet';
         const now = surface.value;
         if (!now.held) hold(now.target === null ? now.rest : null);
@@ -325,21 +327,18 @@ export function useCafeSurface({
         const { began, rest } = finger.value;
         const gone = event.absoluteY - began - event.translationY;
         const spent = rest === null ? 0 : Math.sign(gone) * Math.min(Math.abs(gone), motion.slop);
-        finger.set({ ...finger.value, lead: gone - spent });
+        finger.set({ ...finger.value, lead: gone - spent, read: -event.velocityY });
         follow(event.translationY);
       },
-      onUpdate: (event: { translationY: number }) => {
+      onUpdate: (event: { translationY: number; velocityY: number }) => {
         'worklet';
-        finger.set({ ...finger.value, pulls: finger.value.pulls + 1 });
+        finger.set({ ...finger.value, read: -event.velocityY });
         follow(event.translationY);
       },
-      // The phone's own speed: it knows when each touch was, also where a slow frame brings them all at once.
-      onDeactivate: (event: { velocityY: number; absoluteY: number }) => {
+      onDeactivate: () => {
         'worklet';
-        const { began, at, touches, pulls } = finger.value;
-        const way = began - event.absoluteY;
-        const told = Math.max(touches, pulls);
-        work.letGo(speedOf(-event.velocityY, way, performance.now() - at, told));
+        const { moves, read } = finger.value;
+        work.letGo(speedOf(moves, read, performance.now()));
       },
       // The phone took the touch away: it goes to the nearest stop.
       onFinalize: () => {

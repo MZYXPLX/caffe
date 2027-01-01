@@ -270,8 +270,9 @@ async function one(label, move, { width, height, dp, app }) {
     shell(`input swipe 12 ${Math.round(height / 2 + by / 2)} 12 ${Math.round(height / 2 - by / 2)} 900`);
     await sleep(700);
   }
+  let before = [];
   if (move.first) {
-    await play(`${name}-first`, move.first, centre, dp);
+    before = await play(`${name}-first`, move.first, centre, dp);
     centre = await find(move.then);
     await sleep(700);
   }
@@ -308,6 +309,8 @@ async function one(label, move, { width, height, dp, app }) {
     label,
     middle: [centre.x / dp, centre.y / dp],
     touches: touches.map(({ t, kind, x, y }) => [t - start, kind, x / dp, y / dp]),
+    // What came before the film, with the times the finger really kept.
+    first: before.map(({ t, kind, x, y }) => [t - before[0].t, kind, x / dp, y / dp]),
     // A look that began and ended while the finger held still.
     places: places
       .map(({ from, to, seen }) => {
