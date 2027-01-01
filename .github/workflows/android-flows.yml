@@ -228,7 +228,13 @@ jobs:
         # Unquoted on purpose: each word is a part of a movement's name.
         run: |
           node e2e/run.mjs --apk commotion-e2e.apk --install-only
-          node e2e/motion.mjs $MOTION | tee motion.txt
+          for round in $(seq 1 5); do
+            $ANDROID_HOME/platform-tools/adb logcat -c || true
+            node e2e/motion.mjs $MOTION | tee -a motion.txt || true
+            $ANDROID_HOME/platform-tools/adb logcat -d -v time | grep -i "skia\|surfacetexture\|ReactNativeJS\|egl\|OpenGL\|lowmem\|trim" > e2e/.out/motion/log.txt || true
+            mkdir -p e2e/.out/all && mv e2e/.out/motion e2e/.out/all/round-$round
+          done
+          mv e2e/.out/all e2e/.out/motion
           { echo '## Movements'; echo '```'; cat motion.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && matrix.motion }}
