@@ -1,0 +1,14 @@
+# The small grey line on the Preview page names the version that is running: what is new in it, and when it
+# was published. The owner tells versions apart by it. Only with a published update.
+appId: host.exp.Exponent
+---
+- runFlow: opened.yaml
+- openLink: ${LINK_PREVIEW}
+- extendedWaitUntil:
+    visible: {id: env-update}
+    timeout: 90000
+- takeScreenshot: go-00-version
+- assertVisible:
+    id: env-update
+    text: '.+: .+ · [0-9]+ .+'
+- runFlow: back.yaml
