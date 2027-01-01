@@ -15,6 +15,7 @@
 // A city has a thousand cafés and more. The map knows them all by their place in the order, which is
 // one number for the café in focus, and holds a row, its words and its picture only for the cafés
 // around the front. Nothing per frame, per swipe or per row grows with how many there are.
+import { TRIAL } from '../../lib/trial';
 import { ArrowDown } from 'lucide-react-native';
 import {
   forwardRef,
@@ -1251,7 +1252,7 @@ const Row = memo(function Row({
       {/* It fades as one picture: Android would fade the words and the pink under them each by itself, and dark
           words on half a pink are gone long before it is. */}
       <Animated.View
-        needsOffscreenAlphaCompositing
+        needsOffscreenAlphaCompositing={TRIAL !== 5}
         pointerEvents="none"
         style={[styles.row, stands, placed, labelLayer]}
       >

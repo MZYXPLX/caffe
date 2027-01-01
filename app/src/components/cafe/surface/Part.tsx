@@ -20,6 +20,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { comes } from '../../../lib/cafeSurface/move';
+import { TRIAL } from '../../../lib/trial';
 import {
   GONE,
   groundAt,
@@ -249,7 +250,9 @@ export function MovingGround({ stage }: { stage: Stage }) {
       style={[StyleSheet.absoluteFill, shows]}
       testID="cafe-surface-moving"
     >
-      <Animated.View pointerEvents="none" style={[styles.slice, styles.shade, tall, shade]} />
+      {TRIAL === 1 ? null : (
+        <Animated.View pointerEvents="none" style={[styles.slice, styles.shade, tall, shade]} />
+      )}
       <Animated.View style={[styles.slice, upper]} />
       <Animated.View style={[styles.slice, lower]} />
       <Animated.View style={[styles.slice, styles.middle, middle]} />
@@ -288,7 +291,10 @@ function Resting({ stage, end, style }: { stage: Stage; end: End; style: StylePr
  * The sheet's lines while they travel: nothing of them shows under the surface. A window that moves over what
  * stands still in it, so no layout and no mask with corners.
  */
-export function OnSurface({ stage, children }: { stage: Stage; children: ReactNode }) {
+export function OnSurface(props: { stage: Stage; children: ReactNode }) {
+  return TRIAL === 4 ? <>{props.children}</> : <Cut {...props} />;
+}
+function Cut({ stage, children }: { stage: Stage; children: ReactNode }) {
   const { place, grounds } = stage;
   const window = useAnimatedStyle(() => {
     const at = place.value;
