@@ -15,6 +15,7 @@ import {
 } from '../../lib/device';
 import { getSupabase, type TypedSupabaseClient } from '../../lib/supabase';
 import { storedUserId } from '../../lib/savedSession';
+import { dateNow, timeNow, watchTimeMoved } from '../../lib/serverClock';
 import { passCode } from '../../lib/totp';
 import { emptySource, type DataSource, type Topic } from '../source';
 import { phonePosition, positionIfAllowed } from '../location';
@@ -519,7 +520,7 @@ async function cardAtCafe(
 ) {
   const held = await walletRows(db, userId, also);
   const brandId = held.cafes.find((cafe) => cafe.id === cafeId)?.brand_id;
-  return brandId ? walletCardOf(brandId, held, new Date()) : null;
+  return brandId ? walletCardOf(brandId, held, dateNow()) : null;
 }
 
 async function liveRedeemPass(cafeId: string, rewardId: string): Promise<RedeemPass | null> {
@@ -670,7 +671,9 @@ export const liveSource: DataSource = {
       const latest = rows(await query);
       // The first answer is what was there before the code showed: nothing to land.
       if (!seen) {
-        const before = (v: VisitRow) => !openedOffline || Date.parse(v.created_at) < openedAt;
+        // Its clock may have been put right by this very answer, so the opening is counted back from now.
+        const opened = timeNow() - (Date.now() - openedAt);
+        const before = (v: VisitRow) => !openedOffline || Date.parse(v.created_at) < opened;
         seen = new Set(latest.filter(before).map((v) => v.id));
         if (seen.size === latest.length) return;
       }
@@ -703,7 +706,7 @@ export const liveSource: DataSource = {
         ];
         const rewards = card?.rewards ?? [];
         const reward = rewards.find(
-          (r) => r.id === rewardId && Date.parse(r.expiresAt) > Date.now(),
+          (r) => r.id === rewardId && Date.parse(r.expiresAt) > timeNow(),
         );
         return codeFor && card && reward ? { card: { ...card, rewards }, reward, codeFor } : null;
       },
@@ -740,7 +743,7 @@ export const liveSource: DataSource = {
     const userId = db && (await signedInUser(db));
     if (!db || !userId) return null;
     // The page of a card opens from this one's copy, with its history.
-    return walletOf(await walletRows(db, userId, { names: true }), new Date());
+    return walletOf(await walletRows(db, userId, { names: true }), dateNow());
   },
 
   async home() {
@@ -766,7 +769,7 @@ export const liveSource: DataSource = {
       rows: cards,
       cafes: cafes.filter((cafe) => cafe.status === 'live'),
       position: place,
-      now: new Date(),
+      now: dateNow(),
     });
     return {
       ...home,
@@ -794,7 +797,9 @@ export const liveSource: DataSource = {
   },
 
   watch(topics, onChange) {
-    if (!topics.some((topic) => PERSONAL_TOPICS.includes(topic))) return () => {};
+    // A phone whose clock is wrong has just heard the right time: what is on and what is over is asked again.
+    const stopTime = topics.includes('clock') ? watchTimeMoved(onChange) : () => {};
+    if (!topics.some((topic) => PERSONAL_TOPICS.includes(topic))) return stopTime;
     listeners.set(onChange, topics);
     // Back at the front: read again, unless the app was away for less than AWAY_MS.
     let leftAt = AppState.currentState === 'background' ? Date.now() : null;
@@ -820,6 +825,7 @@ export const liveSource: DataSource = {
       if (signedIn || event === 'SIGNED_OUT') setTimeout(onChange, 0);
     });
     return () => {
+      stopTime();
       listeners.delete(onChange);
       front.remove();
       auth?.data.subscription.unsubscribe();
@@ -828,5 +834,5 @@ export const liveSource: DataSource = {
 
   saved: liveSaved,
 
-  now: () => new Date(),
+  now: dateNow,
 };

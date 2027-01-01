@@ -3,24 +3,25 @@
 import { useEffect, useState } from 'react';
 
 import { readAgain } from '../data/useData';
+import { timeNow } from './serverClock';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
 /** Milliseconds left until `deadline`, or null without one. Every second in the last hour. */
 export function useTimeLeft(deadline: number | null): number | null {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => timeNow());
   useEffect(() => {
     if (deadline === null) return;
     let timer: ReturnType<typeof setTimeout>;
     const wait = () => {
-      const left = deadline - Date.now();
+      const left = deadline - timeNow();
       // Only a time that ran out while it was looked at is asked about, once.
       if (left <= 0) return;
       const step = left > HOUR ? Math.min(left - HOUR, 20_000) : left % 1000 || 1000;
       timer = setTimeout(() => {
-        setNow(Date.now());
-        if (Date.now() >= deadline) readAgain();
+        setNow(timeNow());
+        if (timeNow() >= deadline) readAgain();
         else wait();
       }, step);
     };

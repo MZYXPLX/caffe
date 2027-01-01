@@ -27,6 +27,8 @@ export type CounterPageProps = {
   pinned?: boolean;
   /** Something was just said at the end of what scrolls: it is brought into view. */
   saying?: boolean;
+  /** Where on the page that ends, when something stands under it. */
+  saidEnds?: number;
   /** Room above the content. */
   top?: number;
   testID?: string;
@@ -46,6 +48,7 @@ export function CounterPage({
   footer,
   pinned = false,
   saying = false,
+  saidEnds,
   top = space[4],
   testID,
 }: CounterPageProps) {
@@ -59,7 +62,7 @@ export function CounterPage({
 
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { room, needs, over, measure } = useOverflow();
-  useSaidInView(scroll, saying, { room, needs });
+  useSaidInView(scroll, saying, { room, needs, ends: saidEnds });
   const inView = useFieldInView(scroll);
 
   return (

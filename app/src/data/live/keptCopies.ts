@@ -3,6 +3,7 @@
 // on the server is taken out in ../copies.
 import { readSaved, savedRound, writeSaved } from '../../lib/savedReads';
 import { storedUserId } from '../../lib/savedSession';
+import { dateNow } from '../../lib/serverClock';
 import { withoutPlaces } from '../copies';
 import { eventsTabOf } from '../eventsTab';
 import { mapOrder } from '../../lib/map/cafes';
@@ -73,7 +74,7 @@ export const liveSaved: NonNullable<DataSource['saved']> = {
     }
     const copy = await readSaved<never>(key, who);
     const since = SINCE[name];
-    return copy && since ? { at: copy.at, data: since(copy.data, copy.at, new Date()) } : copy;
+    return copy && since ? { at: copy.at, data: since(copy.data, copy.at, dateNow()) } : copy;
   },
   async write(key, data, ticket) {
     const [asked, who] = ticket.split(' ');

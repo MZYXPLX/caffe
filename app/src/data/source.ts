@@ -1,4 +1,5 @@
 import { phoneLocationState, turnOnLocation, type LocationState } from './location';
+import { dateNow } from '../lib/serverClock';
 import { emptyCommunities, type CommunitiesSource } from './communityTypes';
 import { emptyOwner, type OwnerSource } from './ownerTypes';
 import { emptyReviews, type ReviewsSource } from './reviewTypes';
@@ -188,7 +189,7 @@ export const emptySource: DataSource = {
     await turnOnLocation();
   },
   locationState: phoneLocationState,
-  now: () => new Date(),
+  now: dateNow,
   reviews: emptyReviews,
   communities: emptyCommunities,
   door: emptyDoor,

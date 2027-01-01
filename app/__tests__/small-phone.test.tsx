@@ -5,7 +5,8 @@ import { StyleSheet } from 'react-native';
 import TypeLinkCode from '../src/app/l/index';
 import { BOX_CLOSE, fitBox, WHOLE, type BoxPart } from '../src/lib/map/boxFit';
 import { besideShift } from '../src/components/map/ScrollMap';
-import { PartsText } from '../src/components/ui';
+import { LetSee } from '../src/components/cafe/BeingHere';
+import { PartsText, Text } from '../src/components/ui';
 import {
   columns,
   FRONT_HIGHEST_LARGE,
@@ -186,4 +187,33 @@ it('draws no dot where a line of parts breaks, and keeps its words (10.1)', asyn
   expect(said()).toHaveTextContent(words);
   await breaks(words);
   expect(screen.queryByText('·')).toBeNull();
+});
+
+it('draws no loose dot in any plain line of facts either (7.1)', async () => {
+  const words = '1 min walk · Open until 6 pm';
+  await render(<Text variant="small">{words}</Text>);
+  const breaks = (...lines: string[]) =>
+    fireEvent(screen.getByText(/Open until/), 'textLayout', {
+      nativeEvent: { lines: lines.map((text) => ({ text })) },
+    });
+  await breaks(words);
+  expect(screen.queryByText('·')).toBeNull();
+  await breaks('1 min walk · ', 'Open until 6 pm');
+  expect(StyleSheet.flatten(screen.getByText('·').props.style).color).toBe(UNSEEN);
+  expect(screen.getByText(/Open until/)).toHaveTextContent(words);
+  await breaks(words);
+  expect(screen.queryByText('·')).toBeNull();
+});
+
+it('hides the dot before "Let friends see you" only where that goes under the words (7.1)', async () => {
+  await render(<LetSee words="Friends don't see you" onLetSee={jest.fn()} />);
+  const dot = () => StyleSheet.flatten(screen.getByText('·').props.style).color;
+  const tall = (testID: string, height: number) =>
+    fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout: { height } } });
+  await tall('let-see-words', 20);
+  await tall('let-see', 20);
+  expect(dot()).not.toBe(UNSEEN);
+  await tall('let-see-words', 40);
+  await tall('let-see', 84);
+  expect(dot()).toBe(UNSEEN);
 });

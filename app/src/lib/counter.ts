@@ -2,6 +2,7 @@ import { parseCafeLook, type CafeLook } from './cafeIcon';
 import type { CounterSource } from './counterSource';
 import type { Database } from './database.types';
 import { getSecureItem, removeSecureItem, setSecureItem } from './secureStorage';
+import { dateNow } from './serverClock';
 
 // The café's shared counter phone (D44). An owner makes a short code on their own phone, in Manage
 // café, and types it here; the server returns a counter secret, kept in the OS keystore. Nobody
@@ -269,7 +270,7 @@ function pinProblem(row: PinRow): PinProblem {
     case 'wrong_pin':
       return { status: 'wrongPin', attemptsLeft: row.attempts_left ?? 0 };
     case 'locked':
-      return { status: 'locked', lockedUntil: row.locked_until ?? new Date().toISOString() };
+      return { status: 'locked', lockedUntil: row.locked_until ?? dateNow().toISOString() };
     case 'no_pin':
       return { status: 'noPin' };
     default:
