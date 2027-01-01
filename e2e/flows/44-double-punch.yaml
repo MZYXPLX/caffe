@@ -41,7 +41,9 @@ appId: app.thecommotion.staging
     env:
       NAME: 'Ayesha Rana.*'
 - assertVisible: {id: scan-event, text: 'Margin Notes\. Here for the .* read, 2 punches each'}
-- assertVisible: 'Adds 2 punches\..*'
+# The line is under the number of drinks, below the fold on a low phone.
+- scrollUntilVisible:
+    element: 'Adds 2 punches\..*'
 - repeat:
     times: 4
     commands:
@@ -78,6 +80,8 @@ appId: app.thecommotion.staging
     file: common/scan-next-code.yaml
     env:
       NAME: 'Ayesha Rana.*'
+- scrollUntilVisible:
+    element: 'Adds 2 punches\..*'
 - tapOn: {id: drinks-more}
 - tapOn: {id: drinks-more}
 - assertVisible: {id: scan-event, text: '.* read, 2 punches each for 2 drinks'}
