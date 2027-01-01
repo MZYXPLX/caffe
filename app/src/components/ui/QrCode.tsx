@@ -186,11 +186,6 @@ export const styles = StyleSheet.create({
     borderRadius: radii.inner,
     backgroundColor: colors.qrLight,
   },
-  pass: {
-    alignItems: 'center',
-    gap: 18,
-    alignSelf: 'stretch',
-  },
   timer: {
     alignSelf: 'stretch',
     gap: space[2],

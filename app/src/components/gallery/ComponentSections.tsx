@@ -182,29 +182,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sheetFrame: {
-    height: 480,
-    borderRadius: radii.card,
-    overflow: 'hidden',
-    backgroundColor: colors.bg,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-  },
-  mapBehind: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingTop: space[10],
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space[2],
-  },
-  shrink: {
-    flexShrink: 1,
-  },
   markRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -214,8 +191,5 @@ const styles = StyleSheet.create({
   floating: {
     alignItems: 'center',
     gap: space[1],
-  },
-  passCard: {
-    alignItems: 'center',
   },
 });

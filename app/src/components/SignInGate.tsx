@@ -27,7 +27,6 @@ export type SignInGateProps = {
   children: ReactNode;
   /** Why this screen needs an account, in a few words. */
   title?: string;
-  body?: string;
   /** Where to return after signing in. Defaults to the current screen. */
   next?: string;
   /** The outline of what it guards, for the moment before it is known who is signed in. */
@@ -38,7 +37,6 @@ export type SignInGateProps = {
 export function SignInGate({
   children,
   title = 'Sign in to continue',
-  body = 'Use your Google or Apple account.',
   next,
   outline,
 }: SignInGateProps) {
@@ -51,7 +49,7 @@ export function SignInGate({
   return (
     <Card style={styles.card} testID="sign-in-gate">
       <Heading level="section">{title}</Heading>
-      <Body color="textMuted">{body}</Body>
+      <Body color="textMuted">Use your Google or Apple account.</Body>
       <Button label="Sign in" onPress={() => router.push(signInHref(next ?? pathname))} />
     </Card>
   );

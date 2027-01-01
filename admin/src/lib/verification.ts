@@ -97,7 +97,6 @@ export type VerificationNumbers = {
 
 export type DueFile = { id: number; bucket: string; path: string };
 
-export const VIDEO_BUCKET = 'verification-videos';
 export const PICTURE_BUCKET = 'verification-pictures';
 
 /** How long a link works. The video is short, and a reload gives a new link and a new line in the log. */

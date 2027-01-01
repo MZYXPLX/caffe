@@ -7,20 +7,13 @@ import { providerName } from '../../lib/signInProblem';
 import { borderWidth, colors, space, tapTarget } from '../../theme';
 import { Label, Text } from '../ui';
 
-export function SignInRows({
-  methods,
-  divider = false,
-}: {
-  methods: SignInMethod[];
-  /** A line under the last row too, where another row follows. */
-  divider?: boolean;
-}) {
+export function SignInRows({ methods }: { methods: SignInMethod[] }) {
   return (
     <>
       {methods.map((method, i) => (
         <View
           key={method.provider}
-          style={[styles.row, divider || i < methods.length - 1 ? styles.divider : null]}
+          style={[styles.row, i < methods.length - 1 ? styles.divider : null]}
           testID={`sign-in-${method.provider}`}
           accessible
           accessibilityLabel={`${providerName[method.provider]}, connected`}

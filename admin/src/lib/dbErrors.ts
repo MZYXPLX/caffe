@@ -21,7 +21,6 @@ const REFUSAL_COPY: Record<string, string> = {
   no_change: 'Somebody corrected this in the meantime. Reload the page.',
   not_waiting: 'This request was answered or withdrawn in the meantime. Go back to the list.',
   flag_answered: 'Somebody on the team answered this flag in the meantime. Reload the page.',
-  already_withdrawn: 'Somebody on the team withdrew this batch in the meantime. Reload the page.',
   last_one:
     'They are now the only person running this community. Reload the page, then remove them again if you are sure.',
   removed: 'This photo or message was removed before. Reload the page.',

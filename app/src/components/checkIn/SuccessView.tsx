@@ -500,18 +500,16 @@ export type SuccessMotion = ReturnType<typeof useSuccessMotion>;
 /**
  * The card the punches landed on, as cups over the street. The count and the pink line change once the
  * last cup lands; the punches of the order that went past its end are on a new card, and the line under it
- * says so. `note` sits between the cups and the line: an event's perk.
+ * says so.
  */
 export function CardLanding({
   visit,
   land,
   motion,
-  note,
 }: {
   visit: CheckInVisit;
   land: PunchLanding;
   motion: SuccessMotion;
-  note?: ReactNode;
 }) {
   const shown = motion.landed ? land.after : land.before;
   const full = land.after >= land.slots;
@@ -531,7 +529,6 @@ export function CardLanding({
         landing={motion.cups}
         grow={motion.reduceMotion === false}
       />
-      {note}
       {motion.landed && full ? (
         <FadeIn value={motion.reward} testID="reward-ready-line">
           {count}
