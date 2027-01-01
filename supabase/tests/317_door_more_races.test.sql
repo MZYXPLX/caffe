@@ -66,6 +66,9 @@ create function pg_temp.clear() returns text language sql as $$
     delete from public.events where id::text like 'b3170000%';
     delete from public.communities where id = pg_temp.uid(100);
     delete from public.cafes where id = pg_temp.uid(300);
+    -- A ban keeps a hash of each sign-in on purpose; other files count them.
+    delete from private.banned_identities b where b.hash in (select private.identity_hash(i.provider, i.provider_id)
+      from private.account_bans x, private.account_identities(x.user_id) i where x.user_id::text like 'b3170000%');
     delete from private.account_bans where user_id::text like 'b3170000%';
     delete from public.admins where user_id::text like 'b3170000%';
     delete from auth.users where id in (select a.stand_in from private.archived_accounts a where a.user_id::text like 'b3170000%');
