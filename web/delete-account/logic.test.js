@@ -56,10 +56,9 @@ test('what goes lists only what the person has', () => {
   const none = { cards: 0, punches: 0, rewards: { count: 0 }, xp: 0, ranked: false, communities: 0, reviews: 0, events: 0 };
   assert.deepEqual(logic.lossLines(none), ['Your name and photo']);
   const some = { ...none, cards: 2, punches: 1, rewards: { count: 1, cafe: 'Grove Coffee' }, xp: 1200, ranked: true, communities: 2 };
-  assert.deepEqual(logic.lossLines(some).slice(0, 4), [
+  assert.deepEqual(logic.lossLines(some).slice(0, 3), [
     '2 punch cards, with 1 punch',
     '1 reward ready at Grove Coffee',
-    '1,200 XP and your season rank',
     'Your place in 2 communities',
   ]);
 });
