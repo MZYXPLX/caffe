@@ -132,10 +132,14 @@ declare
   -- Good on this database alone, for as long as it is there: the notes name both (review/friend-code.png).
   c_digits constant text := '4827';
   c_friend_code constant text := '7e57c0de7e57c0de7e57c0de7e57c0de';
+  -- A guest's ticket for "Open table" (review/ticket-code.png). See below why it works nowhere else.
+  c_ticket constant text := 'CT1.7E5771C37E5771C37E5771C37E5771C3';
   v_today constant timestamptz := date_trunc('day', now() at time zone c_lahore) at time zone c_lahore;
   v_claims constant text := coalesce(current_setting('request.jwt.claims', true), '');
   v_quiet constant text := coalesce(current_setting('commotion.tell_nobody', true), '');
   v_customer constant uuid := private.sample_uuid('review/person/12');
+  v_guest constant uuid := private.sample_uuid('review/person/7');
+  v_open_table constant uuid := private.sample_uuid('review/event/now-host');
   v_cafe public.cafes;
   v_brand public.brands;
   v_reward uuid;
@@ -172,6 +176,19 @@ begin
     from (select greatest(v_today + interval '20 hours', date_trunc('hour', now()) + interval '1 hour') as starts_at) t
    where e.id in (private.sample_uuid('review/event/tonight'), private.sample_uuid('review/event/tonight-host'))
      and e.status = 'confirmed' and (e.ends_at <= now() or e.starts_at > t.starts_at);
+
+  -- A guest's ticket that keeps its code, for the reviewer to scan as the host of "Open table". Everywhere a ticket
+  -- is a row that open_ticket() writes and that runs out after 140 seconds. This one is the same kind of row, and the
+  -- door reads it with the same rules: it has a later end, and only this job writes that. The job is on this project
+  -- alone, so on every other database the code is one nobody was given. Five minutes after it was scanned the guest
+  -- is outside again.
+  delete from public.event_attendance a
+   where a.event_id = v_open_table and a.user_id = v_guest and a.created_at < clock_timestamp() - interval '5 minutes';
+  insert into private.event_tickets (code_hash, event_id, user_id, expires_at)
+  select private.secret_digest(c_ticket), s.event_id, s.user_id, now() + interval '30 days'
+    from public.event_rsvps s
+   where s.event_id = v_open_table and s.user_id = v_guest and s.status = 'going'
+  on conflict (code_hash) do update set expires_at = excluded.expires_at;
 
   -- An order of the reviewer's from today, whose punches can still be shared.
   for r in
@@ -547,10 +564,8 @@ begin
       ('now', 'run', 16, 2, 'Coffee after the walk', 'Come and sit with us. No walking needed.', 10),
       ('now-host', 'games', 0, 1, 'Open table', 'Pick a game from the shelf.', 6),
       ('tonight', 'books', 17, 2, 'Tonight at the long table', 'A short story and a coffee.', 3),
-      -- PIECE 5B: the reviewer is the host of this one and of 'now-host', and the host's scanner opens from
-      -- both. A guest's ticket that keeps its code goes into private.review_keep_fresh(), as the four digits
-      -- at the counter do, with a picture of it beside friend-code.png; then name it in the notes for the
-      -- reviewers, docs/STORE-LISTINGS.md section 4, "Tickets".
+      -- The reviewer is the host of this one and of 'now-host'. The scanner of 'now-host' opens at any hour, and
+      -- person 7, a guest there, has the ticket that private.review_keep_fresh() keeps.
       ('tonight-host', 'games', 0, 13, 'Cards by the window', 'At a café without a punch card.', 6)
     ) e(key, community, host, cafe, title, about, guests)
   loop

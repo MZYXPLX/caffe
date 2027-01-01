@@ -7,8 +7,9 @@ import { Keyboard, Platform, StyleSheet, Text, TextInput, type ScrollView } from
 import {
   KeyboardController,
   KeyboardEvents,
-  useWindowDimensions,
+  useReanimatedKeyboardAnimation,
 } from 'react-native-keyboard-controller';
+import { getAnimatedStyle, makeMutable } from 'react-native-reanimated';
 
 import { AboveKeyboard, WithKeyboard } from '../src/components/AboveKeyboard';
 import { AskSheet } from '../src/components/communities/parts';
@@ -87,19 +88,48 @@ describe.each(['ios', 'android'] as const)('a screen with something to write in,
   });
 });
 
-// Expo Go makes the app's window smaller for the keyboard, up to Android 14, and not the Modal over it.
-// The library takes that window for the whole screen, so what it lost must not count again.
-it.each([
-  ['our own app, which loses nothing', 844, keyboard.height],
-  ['Expo Go, which loses some', 744, keyboard.height - 100],
-])('leaves a sheet its room in %s', async (_where, height, room) => {
-  asPhone('android');
-  const seen = jest.mocked(useWindowDimensions).mockReturnValue({ width: 390, height: 844 });
-  const { rerender } = await render(<AboveKeyboard inModal testID="page" />);
-  seen.mockReturnValue({ width: 390, height });
-  await rerender(<AboveKeyboard inModal testID="page" />);
-  await openKeyboard();
-  expect(under()).toBe(room);
+// A sheet asks the provider around the app, so one that opens while the keyboard goes cannot miss its end.
+describe('a sheet on Android', () => {
+  // Upwards is less than nothing there. The library moves it on the phone's own thread.
+  const height = makeMutable(0);
+  const keyboardAt = (up: number) =>
+    act(async () => {
+      height.value = 0 - up;
+      await new Promise((done) => setTimeout(done, 40));
+    });
+  const roomUnder = () =>
+    (getAnimatedStyle as unknown as (view: unknown) => { paddingBottom: number })(
+      screen.getByTestId('page'),
+    ).paddingBottom;
+  beforeEach(() => {
+    asPhone('android');
+    jest
+      .mocked(useReanimatedKeyboardAnimation)
+      .mockReturnValue({ height, progress: { value: 0 } } as unknown as ReturnType<
+        typeof useReanimatedKeyboardAnimation
+      >);
+  });
+
+  it('ends above the keyboard, and has all its room again once that is gone', async () => {
+    await keyboardAt(336);
+    await render(<AboveKeyboard inModal testID="page" />);
+    expect(roomUnder()).toBe(336);
+    // Nothing is told to the sheet itself.
+    await keyboardAt(0);
+    expect(roomUnder()).toBe(0);
+    expect(listeners).toEqual({});
+  });
+
+  it.each([
+    [336, 336 - HOME_BAR],
+    [20, 0],
+    [0, 0],
+  ])('gives the home bar its room back with the keyboard at %i', async (up, room) => {
+    await keyboardAt(up);
+    await render(<AboveKeyboard inModal foot style={{ flex: 1 }} testID="page" />);
+    expect(roomUnder()).toBe(room);
+    expect(StyleSheet.flatten(screen.getByTestId('page').props.style).flex).toBe(1);
+  });
 });
 
 describe('what follows the keyboard', () => {
