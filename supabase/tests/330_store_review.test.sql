@@ -168,6 +168,27 @@ select is(pg_temp.json(1, format('select public.rsvp_going(%L)', private.sample_
   'the reviewer goes to an event tonight');
 select is(pg_temp.json(1, format('select public.walk_in(%L)', private.sample_uuid('review/event/now'))) ->> 'walk_in', 'true',
   'and walks in to one that is on');
+
+-- Tickets: the reviewer's own two, and the one in the picture (review/ticket-code.png), which the reviewer scans as a host.
+-- Test 410 shows that the same code is nothing on any other database.
+create function pg_temp.scans(n integer, k text default 'now-host') returns text language sql as $$
+  select concat_ws(' ', a ->> 'status', a #>> '{guest,name}', a ->> 'error') from pg_temp.json(n, format('select public.scan_ticket(%L, %L, %L)',
+    private.sample_uuid('review/event/' || k), 'CT1.7E5771C37E5771C37E5771C37E5771C3', gen_random_uuid())) a
+$$;
+create function pg_temp.later(p_by interval) returns void language sql as $$
+  update public.event_attendance set created_at = created_at - p_by where event_id = private.sample_uuid('review/event/now-host');
+  select private.review_keep_fresh()
+$$;
+select is(pg_temp.json(1, format('select public.open_ticket(%L)', private.sample_uuid('review/event/' || k))) ->> 'state', 'ready', 'the reviewer has a ticket for ' || w)
+  from (values ('tonight', 'the one tonight'), ('now', 'the one that is on')) x(k, w);
+select is(pg_temp.scans(1), 'in Saad Khan', 'the reviewer scans the ticket in the picture: the guest is in');
+select is(pg_temp.scans(1), 'used', 'a second time it is used, as any ticket');
+select pg_temp.later('1 minute');
+select is(pg_temp.scans(1), 'used', 'also a minute later');
+select pg_temp.later('5 minutes');
+select is(pg_temp.scans(1), 'in Saad Khan', 'after five the guest can come in again');
+select is(pg_temp.scans(2), '42501 not_host', 'the other login is no host and learns nothing');
+select is((select count(*) from private.event_tickets t where t.expires_at > clock_timestamp() + interval '140 seconds'), 1::bigint, 'it is the only ticket that lasts');
 select set_config('t.posted', gen_random_uuid()::text, true), set_config('t.asked', gen_random_uuid()::text, true);
 select is(pg_temp.json(1, format('select public.post_event(%L, %L, %L, %L, %L, %L, 10)', e, private.sample_uuid('review/community/games'),
   private.sample_uuid('review/cafe/' || k), 'A game after work', pg_temp.at_day(2, time '17:00'), pg_temp.at_day(2, time '19:00'))) ->> 'live', l, w)
@@ -231,6 +252,9 @@ update public.events set starts_at = starts_at - interval '1 day', ends_at = end
  where id = any (array(select private.sample_uuid('review/event/' || k) from unnest(array['now', 'now-host', 'tonight', 'tonight-host']) k));
 update public.visits set created_at = created_at - interval '1 day' where user_id = pg_temp.login(1);
 update private.reward_digits set expires_at = expires_at - interval '2 days';
+update private.event_tickets set expires_at = expires_at - interval '31 days';
+update public.event_attendance set created_at = created_at - interval '1 day';
+select is(pg_temp.scans(1), 'CF251 over', 'a day later "Open table" would be over,');
 update public.event_requests set requested_at = requested_at - interval '3 days', answer_by = answer_by - interval '3 days';
 select is(pg_temp.json(1, 'select public.my_shareable_orders()'), '[]', 'a day later nothing can be shared,');
 select private.review_keep_fresh();
@@ -247,6 +271,7 @@ select is((select count(*) from public.events e where e.id = any (array[private.
 select is((select count(*) from private.reward_digits k where k.digits = '4827' and k.expires_at > now()), 1::bigint, 'the digits at the counter work');
 select is((select count(*) from public.event_requests q where q.cafe_id = private.sample_uuid('review/cafe/5') and q.status = 'open'
              and q.answer_by > now()), 1::bigint, 'and the owner has a new request');
+select is(pg_temp.scans(1), 'in Saad Khan', 'and the ticket in the picture works');
 select set_config('t.before', (select count(*)::text from public.visits), true);
 select private.review_keep_fresh();
 select is((select count(*)::text from public.visits), current_setting('t.before'), 'a run with nothing to do does nothing');
@@ -255,6 +280,11 @@ select is((select count(*)::text from public.visits), current_setting('t.before'
 
 select is(has_function_privilege(r, 'private.review_keep_fresh()', 'execute'), false, r || ' cannot run it') from unnest(array['anon', 'authenticated']) r;
 select is(private.test_logins(), 'customer', 'no role is given after the file has run');
+update private.event_tickets set expires_at = clock_timestamp() - interval '1 second';
+insert into private.sample_rows (kind, id, n) values ('cafe', gen_random_uuid(), 1);
+select throws_ok('select private.review_keep_fresh()', '42501', null, 'it refuses the test database, which holds the sample world');
+select is(pg_temp.scans(1), 'out_of_date', 'and without it the ticket in the picture runs out, as any other');
+delete from private.sample_rows;
 delete from private.test_database;
 select throws_ok('select private.review_keep_fresh()', '42501', null, 'it refuses a database that is not marked');
 
