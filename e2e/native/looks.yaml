@@ -1,84 +1,334 @@
-# Not a check of the app: pictures of what the phone itself draws around our screens, taken with the
-# boards' pictures (`node e2e/run-ios.mjs pictures`). Look at them: is the field, and the button under
-# it, still in view above the keyboard, and does a sheet end above the home bar?
 appId: app.thecommotion.staging
 ---
 - launchApp:
-    clearState: true
-    clearKeychain: true
+    appId: app.thecommotion.staging
+    stopApp: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 0) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
 - extendedWaitUntil:
-    visible: {id: map-card}
-    timeout: 90000
-# A slow Mac sometimes gives up on a link, so each may try again.
-# The keyboard in a chat, with one line and with several.
-- retry:
-    maxRetries: 2
-    commands:
-      - openLink: caffe://chats/chat-omar
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-01-0
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 900) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
 - extendedWaitUntil:
-    visible: {id: composer-text}
-    timeout: 15000
-- tapOn: {id: composer-text}
-- waitForAnimationToEnd:
-    timeout: 5000
-- takeScreenshot: tap-chat-keyboard
-- inputText: 'I will be a few minutes late, so please order without me. The table by the window is fine, and I can bring the book back as well.'
-- takeScreenshot: tap-chat-long
-# Sent: the rules come first and the keyboard goes and comes back. The answer has to stand above it.
-- tapOn: {id: composer-send}
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-02-900
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1800) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
 - extendedWaitUntil:
-    visible: {id: meeting-terms-accept}
-    timeout: 15000
-- tapOn: {id: meeting-terms-accept}
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-03-1800
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 2700) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
 - extendedWaitUntil:
-    visible: 'Omar.*(Good idea|on my way|Fine by me|Thank you|ask the others).*'
-    timeout: 20000
-- waitForAnimationToEnd:
-    timeout: 3000
-- takeScreenshot: tap-chat-answered
-- runFlow: ../flows/common/back.yaml
-# The keyboard and the choosers of a hangout.
-- retry:
-    maxRetries: 2
-    commands:
-      - openLink: caffe://preview?board=21.3
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-04-2700
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
 - extendedWaitUntil:
-    visible: {id: form-title}
-    timeout: 20000
-- tapOn: {id: form-title}
-- waitForAnimationToEnd:
-    timeout: 5000
-- takeScreenshot: tap-hangout-keyboard
-- tapOn: {id: form-day}
+    visible:
+      id: map-card-cafe
+    timeout: 30000
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 300) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
 - extendedWaitUntil:
-    visible: {id: choice-1}
-    timeout: 15000
-- takeScreenshot: tap-hangout-day
-- tapOn: {id: choice-1}
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-05-seen
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
 - extendedWaitUntil:
-    notVisible: {id: pick-sheet}
-    timeout: 15000
-- tapOn: {id: form-time}
+    visible:
+      id: map-card-cafe
+    timeout: 30000
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 300) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
 - extendedWaitUntil:
-    visible: {id: choice-1}
-    timeout: 15000
-- takeScreenshot: tap-hangout-time
-# The camera, on a phone that has none.
-- retry:
-    maxRetries: 2
-    commands:
-      - openLink: caffe://preview?board=V1
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-06-seen
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
 - extendedWaitUntil:
-    visible: {id: verify-start}
-    timeout: 20000
-- tapOn: {id: verify-start}
-- waitForAnimationToEnd:
-    timeout: 5000
-- takeScreenshot: tap-verify-picture
-- retry:
-    maxRetries: 2
-    commands:
-      - openLink: caffe://friends/scan
-- waitForAnimationToEnd:
-    timeout: 5000
-- takeScreenshot: tap-friend-scan
+    visible:
+      id: map-card-cafe
+    timeout: 30000
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 300) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-07-seen
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 300) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-08-300
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1200) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-09-1200
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 2100) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-10-2100
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 3000) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-11-3000
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: map-card-cafe
+    timeout: 30000
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 300) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-12-seen
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: map-card-cafe
+    timeout: 30000
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 300) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-13-seen
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: map-card-cafe
+    timeout: 30000
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 300) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-14-seen
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 600) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-15-600
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-16-1500
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 2400) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-17-2400
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 3400) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-18-3400
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: map-card-cafe
+    timeout: 30000
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 300) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-19-seen
+- launchApp:
+    appId: app.thecommotion.staging
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: map-card-cafe
+    timeout: 30000
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 300) {}}'
+- tapOn:
+    point: '50%,76%'
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    visible:
+      id: cafe-sheet-name
+    timeout: 6000
+    optional: true
+- evalScript: '${var t = Date.now(); while (Date.now() - t < 1500) {}}'
+- takeScreenshot: first-20-seen
