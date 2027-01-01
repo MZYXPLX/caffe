@@ -1,0 +1,346 @@
+# A journey: out tonight, with friends, a hangout and an event. Ayesha checks in and starts a hangout. Zain is in,
+# Maham is not, and Hira, a friend, sees it from her own phone, asks, is let in, reads the chat and then cannot make
+# it. Ayesha leaves, which ends it, and the map, Home, the tab, the chat and Hira's phone all say the same afterwards.
+# Then the other way round: she finds somebody else's above the map, asks, gets the café and the chat, and gives the
+# place back. In the evening her book circle meets at Juniper: her ticket is one tap from Home, the host scans it, and
+# her phone says that she is in, and nobody else's does.
+# Set up with the preview page: whose phone it is, the hour, and the host's scan (42-host-door.yaml is the host's side).
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- tapOn: {id: map-card-cafe}
+- extendedWaitUntil:
+    visible: {id: cafe-second-action}
+    timeout: 15000
+- tapOn: {id: cafe-second-action}
+- extendedWaitUntil:
+    visible: {id: allow-friends}
+    timeout: 15000
+- tapOn: {id: allow-friends}
+- extendedWaitUntil:
+    visible: 'Start a hangout'
+    timeout: 15000
+- tapOn: 'Start a hangout'
+- extendedWaitUntil:
+    visible: {id: meeting-terms-accept}
+    timeout: 15000
+- tapOn: {id: meeting-terms-accept}
+- extendedWaitUntil:
+    visible: {id: start-now}
+    timeout: 15000
+- tapOn: {id: start-title}
+- extendedWaitUntil:
+    visible: {id: start-title-field}
+    timeout: 15000
+- tapOn: {id: start-title-field}
+- eraseText: 60
+- inputText: 'The corner table'
+- runFlow: common/hide-keyboard.yaml
+- tapOn: {id: start-title-done}
+- extendedWaitUntil:
+    notVisible: {id: start-title-field}
+    timeout: 15000
+- tapOn: {id: start-now}
+- extendedWaitUntil:
+    visible: {id: hangout-now}
+    timeout: 15000
+- extendedWaitUntil:
+    visible: 'Zain would like to join.*'
+    timeout: 30000
+- tapOn: {id: ask-accept}
+- extendedWaitUntil:
+    visible: 'Maham would like to join.*'
+    timeout: 30000
+- tapOn: {id: ask-decline}
+- extendedWaitUntil:
+    visible: {id: hangout-now-title, text: 'Zain is coming'}
+    timeout: 15000
+- tapOn: {id: hangout-now-chat}
+- extendedWaitUntil:
+    visible: {id: composer-text}
+    timeout: 15000
+- tapOn: {id: composer-text}
+- inputText: 'I am at the back'
+- tapOn: {id: composer-send}
+- extendedWaitUntil:
+    visible: '.*I am at the back.*'
+    timeout: 15000
+- runFlow: common/hide-keyboard.yaml
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: hangout-now-title, text: 'Zain is coming'}
+    timeout: 15000
+- tapOn: {id: hangout-now-close}
+- extendedWaitUntil:
+    visible: '.*Your hangout is on.*'
+    timeout: 15000
+# The tab and Home say it too.
+- tapOn: 'Hangouts'
+- extendedWaitUntil:
+    visible: {id: hangouts-now}
+    timeout: 15000
+- assertVisible: 'The corner table, on now, Until .* · Grove Coffee, Zain is coming'
+- runFlow: common/home.yaml
+- assertVisible: 'Your hangout is on · until .*.pm'
+# Hira, on her own phone, finds it above the map.
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Hira Javed'
+# Nothing is open from the person before, here and each time the phone changes hands.
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 15000
+- assertNotVisible: 'Back to the map'
+- extendedWaitUntil:
+    visible: {id: near-line, text: '4 hangouts near you now\.'}
+    timeout: 15000
+- tapOn: {id: near-line}
+- extendedWaitUntil:
+    visible: {id: near-list-title}
+    timeout: 15000
+- runFlow:
+    when:
+      visible: 'Show the whole list'
+    commands:
+      - tapOn: 'Show the whole list'
+# The last of the four, under the list's button on a small phone.
+- scrollUntilVisible:
+    element: 'The corner table, Now, .*Grove Coffee.*'
+    centerElement: true
+- tapOn: 'The corner table, Now, .*Grove Coffee.*'
+- extendedWaitUntil:
+    visible: {id: hangout-ask}
+    timeout: 15000
+- tapOn: {id: hangout-ask}
+- extendedWaitUntil:
+    visible: {id: meeting-terms-accept}
+    timeout: 15000
+- tapOn: {id: meeting-terms-accept}
+# She has no photo yet, and may go on without one.
+- extendedWaitUntil:
+    visible: {id: nudge-not-now}
+    timeout: 15000
+- tapOn: {id: nudge-not-now}
+- extendedWaitUntil:
+    visible: {id: hangout-is-sent}
+    timeout: 15000
+# Ayesha lets her in, from the map.
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Ayesha Rana'
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 15000
+- assertNotVisible: 'Back to the map'
+- extendedWaitUntil:
+    visible: '.*Your hangout is on.*'
+    timeout: 15000
+- tapOn: {id: map-card-cafe}
+- extendedWaitUntil:
+    visible: 'Hira would like to join.*'
+    timeout: 15000
+- tapOn: {id: ask-accept}
+- extendedWaitUntil:
+    visible: {id: hangout-now-title, text: 'Zain and 1 other are coming'}
+    timeout: 15000
+# Hira is in: it stands under what is on now, and the chat has room for her.
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Hira Javed'
+- tapOn: 'Hangouts'
+- extendedWaitUntil:
+    visible: "The corner table, .*Grove Coffee, You're going"
+    timeout: 15000
+- tapOn: "The corner table, .*Grove Coffee, You're going"
+- extendedWaitUntil:
+    visible: {id: hangout-chat}
+    timeout: 15000
+- assertVisible: 'Ayesha is at Grove Coffee'
+- tapOn: {id: hangout-chat}
+- extendedWaitUntil:
+    visible: {id: composer-text}
+    timeout: 15000
+- assertVisible: {id: chat-route}
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: hangout-leave}
+    timeout: 15000
+- tapOn: {id: hangout-leave}
+- extendedWaitUntil:
+    visible: {id: hangouts}
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible: "The corner table, .*You're going"
+    timeout: 15000
+# Ayesha is told by the screen itself, and then she leaves.
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Ayesha Rana'
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 15000
+- assertNotVisible: 'Back to the map'
+- tapOn: {id: map-card-cafe}
+- extendedWaitUntil:
+    visible: {id: hangout-now-title, text: 'Zain is coming'}
+    timeout: 15000
+- tapOn: {id: hangout-now-left}
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 15000
+- assertNotVisible: '.*Your hangout is on.*'
+- assertNotVisible: ".*You're here.*|.*You and Hira are here.*"
+- runFlow: common/home.yaml
+- assertNotVisible: {id: home-first-here}
+- assertNotVisible: 'Your hangout is on.*'
+- tapOn: 'Hangouts'
+- extendedWaitUntil:
+    visible: {id: hangouts-now}
+    timeout: 15000
+- assertNotVisible: 'The corner table.*'
+# The chat stays open for the rest of the day, and has no way to a place where nobody is.
+- runFlow: common/home.yaml
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: your-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: profile-friends}
+    centerElement: true
+- tapOn: {id: profile-friends}
+- extendedWaitUntil:
+    visible: {id: friends-messages}
+    timeout: 15000
+- tapOn: {id: friends-messages}
+- extendedWaitUntil:
+    visible: 'The corner table.*'
+    timeout: 15000
+- tapOn: 'The corner table.*'
+- extendedWaitUntil:
+    visible: '.*This hangout is over.*'
+    timeout: 15000
+- assertVisible: '.*I am at the back.*'
+- assertVisible: {id: composer-text}
+- assertNotVisible: {id: chat-route}
+# The other side. Two are on near her again, and one is a stranger's: its café is not said.
+- openLink: caffe://
+- runFlow: common/map-alone.yaml
+- extendedWaitUntil:
+    visible: {id: near-line, text: '2 hangouts near you now\.'}
+    timeout: 15000
+- tapOn: {id: near-line}
+- extendedWaitUntil:
+    visible: {id: near-list-title}
+    timeout: 15000
+# At its peek the row stands half under "Plan a hangout" on a small phone.
+- runFlow:
+    when:
+      visible: 'Show the whole list'
+    commands:
+      - tapOn: 'Show the whole list'
+- scrollUntilVisible:
+    element: 'Best of three, Now, .*'
+    centerElement: true
+- tapOn: 'Best of three, Now, .*'
+- extendedWaitUntil:
+    visible: {id: hangout-ask}
+    timeout: 15000
+- assertVisible: {id: hangout-area}
+- assertNotVisible: '.*Larkspur.*'
+- tapOn: {id: hangout-ask}
+- extendedWaitUntil:
+    visible: {id: hangout-is-sent}
+    timeout: 15000
+- extendedWaitUntil:
+    visible: 'Bilal is at Larkspur'
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: {id: sim-banner}
+    timeout: 60000
+- tapOn: {id: hangout-chat}
+- extendedWaitUntil:
+    visible: {id: chat-route}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: hangout-leave}
+    timeout: 15000
+- tapOn: {id: hangout-leave}
+- extendedWaitUntil:
+    visible: {id: hangouts-now}
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible: '.*Larkspur.*'
+    timeout: 15000
+# The place is given back, so it can be asked for again.
+- tapOn: 'Best of three, .*'
+- extendedWaitUntil:
+    visible: {id: hangout-ask}
+    timeout: 15000
+- assertNotVisible: '.*Larkspur.*'
+# Ten past nine. The read has begun and friends are still out: they stand first on Home, and her ticket is there too.
+- runFlow:
+    file: common/preview-part.yaml
+    env:
+      PARTS: 'your-ticket'
+- tapOn: '9:10 pm'
+- extendedWaitUntil:
+    visible: 'It is 9:10.pm\.'
+    timeout: 15000
+- openLink: caffe://
+- extendedWaitUntil:
+    visible: {id: explore}
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible: {id: sim-banner}
+    timeout: 60000
+- runFlow: common/home.yaml
+- assertVisible: {id: home-first-friend}
+- scrollUntilVisible:
+    element: {id: home-event-ticket}
+    centerElement: true
+- assertVisible: {id: home-event-ticket, text: 'Open my ticket for .* read, open discussion'}
+- tapOn: {id: home-event-ticket}
+- extendedWaitUntil:
+    visible: {id: ticket-qr}
+    timeout: 15000
+- assertVisible: 'Ayesha Rana'
+- assertVisible: 'Show this to the.host\.'
+# The host scans it, and the open ticket turns by itself.
+- runFlow:
+    file: common/preview-part.yaml
+    env:
+      PARTS: 'your-ticket'
+- tapOn: 'The host scans your ticket'
+- extendedWaitUntil:
+    visible: 'The host scanned.it\.'
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: ticket-in}
+    timeout: 15000
+- assertVisible: "You're in"
+- assertVisible: 'Margin Notes at.Juniper'
+- assertNotVisible: {id: ticket-qr}
+# Home says it from then on, and has no ticket to open any more.
+- tapOn: {id: top-back}
+- extendedWaitUntil:
+    visible: {id: home}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: home-event}
+    centerElement: true
+- assertVisible: {id: home-event, text: ".*at Juniper\\. You're in"}
+- assertNotVisible: {id: home-event-ticket}
+# Being in is between her and the hosts: a friend's phone does not say where she is.
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Hira Javed'
+- runFlow: common/home.yaml
+- assertVisible: '.*, Hira'
+- assertNotVisible: '.*Ayesha is (at|in).*'
