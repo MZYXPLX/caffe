@@ -78,7 +78,7 @@ No face template is made. On an Android phone Google's ML Kit finds the face, on
 | Asked for a community of their own | `community_requests` | To answer | Team; the person | Until deletion | `submit_community_request` |
 | Announcements, photos of a community | `announcements`; bucket `community-pictures` | The community's page | Whoever may open it | An announcement goes with its writer. A picture off the page: that night; removed by the team: 30 days | `private.clean_community_pictures` |
 
-**Tickets (piece 5b, being built; check these rows when it is on `main`).** By `LAUNCH-FLOWS.md`, flows 16 to 18: a code made when the ticket opens, new every 2 minutes, good once; when somebody was scanned or marked by hand, which of the two, and by which host. The host sees the picture and full name at the door, or "Guest with a ticket" after a block. The barista is told that a guest was scanned in where the café gives a double punch.
+**Tickets.** A code is made when the ticket opens, new every 2 minutes, and good once. Only its scrambled form is kept (`private.event_tickets`), and `private.door_minute` deletes it within a minute after it ran out. In `event_attendance` stands when somebody was scanned or marked by hand, which of the two, and by which host. The host sees the picture and full name at the door, or "Guest with a ticket" after a block. The barista is told that a guest was scanned in where the café gives a double punch.
 
 ## Paid events
 

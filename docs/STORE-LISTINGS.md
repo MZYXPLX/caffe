@@ -2,7 +2,7 @@
 
 Drafts to paste into Google Play Console and App Store Connect once the accounts are ready. Nothing here has been sent anywhere. Written 24 Dec 2026 against `main`, the site drafts on `origin/web-site` and the stores' help pages as read that day. Lengths are of the text inside each box.
 
-**Do not submit from this file as it stands.** Sections 1, 2, 4, 5 and 6 were rewritten on 31 Dec 2026 for the launch version. A production build does not hold what nobody can reach ([store-build.md](contracts/store-build.md)). Tickets are being built (piece 5b). Read sections 6 and 7 first.
+**Do not submit from this file as it stands.** Sections 1, 2, 4, 5 and 6 were rewritten on 31 Dec 2026 for the launch version. A production build does not hold what nobody can reach ([store-build.md](contracts/store-build.md)). Read sections 6 and 7 first.
 
 Marks: `TO FILL` is a gap the owner or the lawyer fills. `T1` to `T15` point to "To check" at the end of section 3.
 
@@ -26,7 +26,7 @@ Meet over coffee in Lahore: cafés, hangouts, events and punch cards. Ages 18+.
 
 ### Full description
 
-It describes the launch version, with tickets (piece 5b). Send it only with a build that has them. Notifications are not named, because pushes are switched off.
+It describes the launch version, tickets included. Notifications are not named, because pushes are switched off.
 
 Length: 1854 of 4000 characters.
 
@@ -189,7 +189,7 @@ Read on 24 Dec 2026, and again on 31 Dec: the App Review Guidelines as last chan
 | | | | No published contact: Help is hidden and the email does not work yet | Owner: WhatsApp number and email |
 | 1.5 Contact | Easy to find in the app and behind the Support URL | | The same number and email; the support page live | Owner |
 | 2.1 A complete app and a login for the reviewer | An account that reaches everything, servers on for the whole review, a sample code if one is needed. A demo mode in place of an account needs Apple's yes first | An ordinary account on a real, separate server. One phone reaches everything section 4 names, from any country and at any hour: tests 178 and 330 do each thing. A friend's code as a picture and four digits for the counter keep working | The review project itself (`docs/PRODUCTION.md` step 9). The video of what needs two phones, listed under section 4. A free Supabase project can be paused after a week without use: see that it answers before each submission | Owner says yes to the project; PM fills it; a video by hand |
-| 2.3.1 and 2.5.19 Nothing hidden or dormant | Every feature described to the reviewer in its own words, none asleep in the build | What nobody can reach is not in the build at all, and App CI looks at every bundle ([store-build.md](contracts/store-build.md)). The seven taps, the place the login is given and the answers of the review server are said openly in section 4 | Tickets, once built, go into section 4 | PM, with piece 5b |
+| 2.3.1 and 2.5.19 Nothing hidden or dormant | Every feature described to the reviewer in its own words, none asleep in the build | What nobody can reach is not in the build at all, and App CI looks at every bundle ([store-build.md](contracts/store-build.md)). The seven taps, the place the login is given and the answers of the review server are said openly in section 4 | Tickets are in section 4 | PM, with piece 5b |
 | 2.5.14 Recording | Consent and a clear sign while recording | The person taps "Record", and a bar runs while it records; no sound; what it is for is said before | | |
 | 3.1.3(e) Things used outside the app | Not paid with in-app purchase | Paid events are places in a café, in person. Never sell an online event this way: that would need in-app purchase | The reviewer has to understand it: section 4 | |
 | 4.5.4 Pushes | Never required, no advertising without a yes, nothing private in them | The app works without them, with a switch per kind | Off until a push has arrived on a real iPhone (`PUSHES_WORK`) | Owner: Apple account; then App |
@@ -209,7 +209,7 @@ Read on 24 Dec 2026, and again on 31 Dec: the App Review Guidelines as last chan
 
 ## 3. Forms
 
-Checked against the code on 31 Dec 2026. The facts are in [WHAT-WE-KEEP.md](WHAT-WE-KEEP.md), called **table** here: every answer below rests on a row of it. Other short names: **privacy**, **terms** and **child** are the pages in `web/site/pages/` on `origin/web-site`. Tickets are being built (piece 5b); what they change is in 3.10.
+Checked against the code on 31 Dec 2026. The facts are in [WHAT-WE-KEEP.md](WHAT-WE-KEEP.md), called **table** here: every answer below rests on a row of it. Other short names: **privacy**, **terms** and **child** are the pages in `web/site/pages/` on `origin/web-site`. What tickets change is in 3.10.
 
 ### 3.1 Google Play: Data safety
 
@@ -386,9 +386,9 @@ Where the phone is stays on the phone: it is read only while the app is open, fo
 | Store payment systems | Not used: the event is attended in person (Apple 3.1.3(e): goods or services used outside the app must not use in-app purchase) |
 | Sources | D127; terms, "Paid events"; `docs/contracts/paid-events.md` |
 
-### 3.10 When the tickets are on `main` (piece 5b)
+### 3.10 Tickets
 
-No new data type: a ticket's code is a "User ID" in use, and coming to an event is "Other actions" already. Check three things then: that a code is kept no longer than it is good for; that the host sees the picture and full name, and nothing after a block; and that the barista's scan no longer says who has a place at an event. Then take the ticket line out of this section.
+No new data type: a ticket's code is a "User ID" in use, and coming to an event is "Other actions" already. Checked against the code on 2 Jan 2027: a code works for 2 minutes and 20 seconds and is deleted within a minute after that; the host sees the picture and full name at the door, and "Guest with a ticket" after a block; the barista reads about an event only where the café gives a double punch and the host has scanned this guest in ([door.md](contracts/door.md)).
 
 ### To check
 
@@ -476,7 +476,7 @@ Use the review database (Grove Coffee, Juniper, Paper Lane, the Dog Ear Readers 
 | 2 | A café's sheet with "Check in" | Tell your friends you are here, or do not |
 | 3 | A hangout that is on now | Join somebody for a coffee |
 | 4 | Event page of a community | Go to events at cafés |
-| 5 | The ticket (with piece 5b) | Your ticket is in the app |
+| 5 | The ticket | Your ticket is in the app |
 | 6 | Communities tab | Find a group that meets over coffee |
 | 7 | Punch card in the wallet | One card for each café that has one |
 | 8 | A reward's code | A full card, a free drink |
@@ -492,7 +492,7 @@ Use the review database (Grove Coffee, Juniper, Paper Lane, the Dog Ear Readers 
 
 | Risk, most serious first | What the app does | What is missing |
 |---|---|---|
-| The submitted build does not match the listing (Apple 2.1, 2.3) | The texts describe the launch version | Tickets (piece 5b) have to be in the build. Help is out until there is a WhatsApp number, and the texts do not name it |
+| The submitted build does not match the listing (Apple 2.1, 2.3) | The texts describe the launch version | Tickets are in the build. Help is out until there is a WhatsApp number, and the texts do not name it |
 | Hidden or dormant features (Apple 2.3.1, 2.5.19) | What nobody can reach is not in the build, checked for every push ([store-build.md](contracts/store-build.md)). The seven taps are the first thing in the notes | None known |
 | A place that is not the phone's (Apple 2.3.1, 5.1.5) | On the review server alone the login stands beside invented cafés. The notes say it, and no other build or account has it (`review-login.test.tsx`) | None known |
 | User content rules (Apple 1.2, Google UGC) | Terms, report, block, answer times, photo hiding | The word list is empty until the owner fills it (T11); no published contact |
