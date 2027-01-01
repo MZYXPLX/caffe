@@ -110,10 +110,19 @@ export function CafeStage({
         >
           <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, gives]}>
             <MovingGround stage={stage} />
-            <View style={StyleSheet.absoluteFill} {...(at === BOX ? there : hidden)}>
+            {/* Views of their own for good: nothing in them is taken out and put back as they come and go. */}
+            <View
+              collapsable={false}
+              style={StyleSheet.absoluteFill}
+              {...(at === BOX ? there : hidden)}
+            >
               <AtEnd end="box">{box}</AtEnd>
             </View>
-            <View style={StyleSheet.absoluteFill} {...(at === SHEET ? there : hidden)}>
+            <View
+              collapsable={false}
+              style={StyleSheet.absoluteFill}
+              {...(at === SHEET ? there : hidden)}
+            >
               <OnSurface stage={stage}>
                 <AtEnd end="sheet">{sheet}</AtEnd>
               </OnSurface>

@@ -874,6 +874,14 @@ describe('8.1 the café sheet', () => {
     expect(await goBack()).toBe(false);
   });
 
+  it("keeps the map in its place in the phone's tree, so that no street is taken out and put back", async () => {
+    await renderExplore('8.1 Café sheet, open');
+    expect(screen.getByTestId('map-area')).toHaveProp('collapsable', false);
+    await fireEvent.press(sheet().getByTestId('cafe-sheet-handle'));
+    onThePage();
+    expect(screen.getByTestId('map-area', hidden)).toHaveProp('collapsable', false);
+  });
+
   it('goes one stop on with a flick, however short, also where a slow phone sees all of it at once', async () => {
     await renderExplore('8.1 Café sheet, open');
     await pull(-12, -900);

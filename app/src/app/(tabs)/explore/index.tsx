@@ -749,8 +749,11 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
           style={[styles.clock, { height: insets.top }, clockLook]}
         />
       ) : null}
+      {/* Its own view for good: as the page hides it, the phone would take the streets out and put them back,
+          and they were gone for a frame. */}
       <View
         testID="map-area"
+        collapsable={false}
         style={styles.map}
         onLayout={(event) => {
           const { width: w, height, y } = event.nativeEvent.layout;
