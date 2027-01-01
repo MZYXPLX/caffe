@@ -1,5 +1,6 @@
 // Home on a low phone with the largest text: what comes first is in view with what a tap on it does, over the
-// tabs and without a scroll. The scene gives way for it, and the words stay whole.
+// tabs and without a scroll. The scene gives way for it, and the words stay whole. Where a button says what to do,
+// it is the button.
 import { act, render, screen } from '@testing-library/react-native';
 import { View } from 'react-native';
 
@@ -14,7 +15,8 @@ jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
 jest.mock('../src/lib/supabase', () => ({
   checkServer: jest.fn().mockResolvedValue('reachable'),
 }));
-jest.mock('../src/lib/auth', () => ({ useAuthIfAny: () => null }));
+let mockStatus: 'signedIn' | 'signedOut' = 'signedIn';
+jest.mock('../src/lib/auth', () => ({ useAuthIfAny: () => ({ status: mockStatus }) }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ navigate: jest.fn(), push: jest.fn() }),
   useLocalSearchParams: () => ({}),
@@ -25,7 +27,8 @@ jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context/jest/mock').default,
   useSafeAreaInsets: () => mockBars,
 }));
-const mockPhone = { width: 360, height: 640, scale: 2, fontScale: 2 };
+const LOW = { width: 360, height: 640, scale: 2, fontScale: 2 };
+let mockPhone = LOW;
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => mockPhone,
@@ -34,9 +37,15 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date(lahoreMoment(2026, 9, 29, 20, 0)) });
 });
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  jest.useRealTimers();
+  mockPhone = LOW;
+  mockStatus = 'signedIn';
+});
 
-const TABS = mockPhone.height - mockBars.bottom - tabBar.tabMinHeight - tabBar.paddingTop;
+const tabsAt = (height: number) =>
+  height - mockBars.bottom - tabBar.tabMinHeight - tabBar.paddingTop;
+const TABS = tabsAt(LOW.height);
 const below = (box: Box) => box.y + box.height;
 
 /** Each thing that can come first, its board, and the last of its words. */
@@ -48,7 +57,7 @@ const FIRST = [
   ['7.35 Home, an ordinary evening', 'home-first-friend', /walk/],
 ] as const;
 
-it.each(FIRST)('%s', async (label, scene, last) => {
+async function open(label: string): Promise<Box[]> {
   await openBoard(label);
   await render(
     <View testID="page">
@@ -56,7 +65,11 @@ it.each(FIRST)('%s', async (label, scene, last) => {
     </View>,
   );
   await act(async () => jest.advanceTimersByTimeAsync(400));
-  const all = layOut(find(screen.toJSON() as unknown as Json, 'page')!, mockPhone);
+  return layOut(find(screen.toJSON() as unknown as Json, 'page')!, mockPhone);
+}
+
+it.each(FIRST)('%s', async (label, scene, last) => {
+  const all = await open(label);
   const box = all.find((b) => b.node.props.testID === scene)!;
   const texts = all
     .filter((b) => b.node.type === 'Text' && b.y >= box.y && below(b) <= below(box) + 1)
@@ -71,8 +84,54 @@ it.each(FIRST)('%s', async (label, scene, last) => {
   expect(at.words).toBeGreaterThanOrEqual(at.icon.top + (at.icon.width * 118) / 112 - space[1]);
 });
 
+const BUTTONS = [
+  ['7.1 Home, checked in at a café', 'cafe-main-action'],
+  ['7.1 Home, checked in and friends do not see it', 'cafe-main-action'],
+  ['7.37 Home, your own hangout is on', 'cafe-main-action'],
+  ['7.38 Home, after your card is full', 'cafe-main-action'],
+  ['7.39 Home, at a café without a punch card', 'cafe-main-action'],
+  ['7.2 Home, somebody new', 'home-see-cafe'],
+] as const;
+
+describe.each([LOW, { ...LOW, width: 390, height: 844 }])(
+  'with the largest text on a phone of $width by $height',
+  (phone) => {
+    it.each(BUTTONS)('shows the button without a scroll: %s', async (label, button) => {
+      mockPhone = phone;
+      const all = await open(label);
+      const box = all.find((b) => b.node.props.testID === button)!;
+      expect(below(box)).toBeLessThanOrEqual(tabsAt(phone.height));
+      // Nothing is lost for it: what stood over the button stands under it.
+      if (button === 'home-see-cafe')
+        expect(screen.getByText('Grove Coffee is open until 6 pm.')).toBeOnTheScreen();
+      else expect(all.find((b) => b.node.props.testID === 'home-here')!.y).toBeGreaterThan(box.y);
+    });
+
+    it('shows "Sign in" to somebody without an account', async () => {
+      mockPhone = phone;
+      mockStatus = 'signedOut';
+      const all = await open('7.1 Home, nobody signed in');
+      const box = all.find((b) => b.node.props.testID === 'home-sign-in')!;
+      expect(below(box)).toBeLessThanOrEqual(tabsAt(phone.height));
+    });
+  },
+);
+
+it('keeps the order of the boards with the usual text', async () => {
+  mockPhone = { ...LOW, fontScale: 1 };
+  const all = await open('7.1 Home, checked in at a café');
+  const top = (id: string) => all.find((b) => b.node.props.testID === id)!.y;
+  expect(top('home-here')).toBeLessThan(top('cafe-sheet-card'));
+  expect(top('cafe-sheet-card')).toBeLessThan(top('cafe-main-action'));
+});
+
 it('gives way only there', () => {
   expect(sceneOn(640, 'out')).toBe('out');
   expect(sceneOn(844, 'out', true)).toBe('out');
   expect(sceneOn(640, 'out', true)).toBe('outLow');
+  expect(sceneOn(640, 'here')).toBe('hereShort');
+  expect(sceneOn(640, 'first')).toBe('firstShort');
+  expect(sceneOn(844, 'here', true)).toBe('here');
+  expect(sceneOn(640, 'wallet', true)).toBe('wallet');
+  expect(sceneOn(640, 'empty', true)).toBe('emptyShort');
 });

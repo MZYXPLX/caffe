@@ -1,22 +1,21 @@
 // Under the scene while a person is checked in (7.1, 7.37 to 7.39): until when, "I've left", their card here if
-// the café has one, and the two buttons of the café's own sheet. A café without a card has only no card.
+// the café has one, and the two buttons of the café's own sheet. A café without a card has only no card. With
+// large text the main button comes first: under the rest nobody would see it.
 import { MapPinCheck } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { MapCafe } from '../../data';
 import { hangoutOf, isSeen, untilText, type AtCafe } from '../../lib/beingHere';
 import { hasCard } from '../../lib/cafe';
 import { space } from '../../theme';
-import { ALLOW, FriendsHere, HangoutOn, HereProblemLine, Left } from '../cafe/BeingHere';
+import { FriendsHere, HangoutOn, HereProblemLine, Left, LetSee } from '../cafe/BeingHere';
 import { CafeButtons, CardHere } from '../cafe/parts';
 import { useCafeActions } from '../cafe/useCafeActions';
 import type { BeingHere } from '../checkIn/useBeingHere';
-import { Icon, PressableScale, Text, useLargeText } from '../ui';
+import { Icon, Text, useLargeText } from '../ui';
 
 const nothing = () => {};
-
-/** A line of small text is 20 tall: a tap on it counts over 48. */
-const SLOP = { top: 14, bottom: 14 };
 
 export function HereSection({
   at,
@@ -30,13 +29,18 @@ export function HereSection({
   here: BeingHere;
   onCard: (cafeId: string) => void;
 }) {
+  const until = <Until at={at} here={here} />;
   return (
     <View style={styles.section}>
-      <Until at={at} here={here} />
       {cafe ? (
-        <CardAndButtons cafe={cafe} here={here} onCard={onCard} />
+        <CardAndButtons cafe={cafe} here={here} onCard={onCard}>
+          {until}
+        </CardAndButtons>
       ) : (
-        <HereProblemLine problem={here.problem} cafeId={at.mine!.cafe.id} />
+        <>
+          {until}
+          <HereProblemLine problem={here.problem} cafeId={at.mine!.cafe.id} />
+        </>
       )}
     </View>
   );
@@ -78,22 +82,11 @@ function Until({ at, here }: { at: AtCafe; here: BeingHere }) {
         </Text>
       ) : null}
       {seen ? null : (
-        <View style={[styles.wraps, styles.under]}>
-          <Text variant="small" color="textMuted">
-            {"Friends don't see you ·"}
-          </Text>
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={ALLOW}
-            hitSlop={SLOP}
-            onPress={() => void here.answer(true)}
-            testID="let-friends-see"
-          >
-            <Text variant="small" weight="semibold">
-              Let friends see you
-            </Text>
-          </PressableScale>
-        </View>
+        <LetSee
+          words="Friends don't see you"
+          onLetSee={() => void here.answer(true)}
+          style={styles.under}
+        />
       )}
       {!seen && at.friends.length > 0 ? <FriendsHere at={at} /> : null}
     </View>
@@ -104,26 +97,33 @@ function CardAndButtons({
   cafe,
   here,
   onCard,
+  children: until,
 }: {
   cafe: MapCafe;
   here: BeingHere;
   onCard: (cafeId: string) => void;
+  /** Until when they are here. */
+  children: ReactNode;
 }) {
+  const large = useLargeText();
   const actions = useCafeActions(cafe);
   // A full card starts again at 0 at once, and its reward is a row of its own (7.38).
   const punches = cafe.punches === cafe.slots ? 0 : cafe.punches;
   const card = { ...cafe, punches, rewardReady: cafe.rewardReady === null ? null : false };
+  const buttons = {
+    cafe,
+    position: null,
+    actions,
+    here,
+    onCheckIn: nothing,
+    onTurnOnLocation: nothing,
+  };
   return (
     <>
+      {large ? <CafeButtons {...buttons} one /> : null}
+      {until}
       {hasCard(card) ? <CardHere cafe={card} roomy onCard={() => onCard(cafe.id)} /> : null}
-      <CafeButtons
-        cafe={cafe}
-        position={null}
-        actions={actions}
-        here={here}
-        onCheckIn={nothing}
-        onTurnOnLocation={nothing}
-      />
+      <CafeButtons {...buttons} rest={large} />
       {actions.sheets}
     </>
   );

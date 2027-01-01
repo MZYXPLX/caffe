@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Platform,
   Text as RNText,
@@ -16,11 +17,13 @@ import {
   LORA_VARIANTS,
   tabularNums,
   typeScale,
+  UNSEEN,
   type ColorToken,
   type FontWeight,
   type TypeVariant,
 } from '../../theme';
 import { drawnSize, sizeFor } from '../../lib/androidTextSize';
+import { dottedLine, looseDots } from '../../lib/wholeParts';
 import { useTextScalePreview } from './textScale';
 
 export type TextProps = RNTextProps & {
@@ -36,10 +39,23 @@ export type TextProps = RNTextProps & {
 export const maxTextScale = (variant: TypeVariant): number | undefined =>
   variant === 'headline' || variant === 'cafeName' ? HEADING_MAX_FONT_SCALE : undefined;
 
+/** Which dots of a line of parts stand loose, as the phone broke the line; the handler goes on its `Text`. */
+export function useLooseDots() {
+  const [loose, setLoose] = useState<readonly number[]>([]);
+  const onTextLayout: RNTextProps['onTextLayout'] = ({ nativeEvent }) => {
+    const now = looseDots(nativeEvent.lines.map((line) => line.text));
+    setLoose((was) => (was.join() === now.join() ? was : now));
+  };
+  return { loose, onTextLayout };
+}
+
 /**
  * Text in the Commotion type scale. Scales with the system font size; never give it a fixed
  * height, so the largest font does not clip. Headlines and café names stop at 150% (see
  * HEADING_MAX_FONT_SCALE) so long words do not break mid-word on a 360 screen.
+ *
+ * A line of facts, "1 min walk · Open until 6 pm", draws no dot where it breaks: it would stand there loose. The
+ * words and the breaks stay the same. A `Text` with its own `onTextLayout` sees to that itself (PartsText).
  */
 export function Text({
   variant = 'body',
@@ -48,8 +64,12 @@ export function Text({
   tabular = false,
   maxFontSizeMultiplier,
   style,
+  children,
+  onTextLayout,
   ...rest
 }: TextProps) {
+  const dots = useLooseDots();
+  const line = onTextLayout ? null : dottedLine(children);
   const isHeading = HEADING_VARIANTS.includes(variant);
   const isLora = LORA_VARIANTS.includes(variant);
   const scale = typeScale[variant];
@@ -75,6 +95,7 @@ export function Text({
     <RNText
       accessibilityRole={isHeading ? 'header' : undefined}
       maxFontSizeMultiplier={maxScale}
+      onTextLayout={line === null ? onTextLayout : dots.onTextLayout}
       {...rest}
       style={[
         scale,
@@ -87,9 +108,27 @@ export function Text({
         previewed,
         room,
       ]}
-    />
+    >
+      {line === null || dots.loose.length === 0
+        ? children
+        : line.split(/(·)/).map((piece, i) =>
+            i % 2 && dots.loose.includes((i - 1) / 2) ? (
+              <RNText key={i} style={styles.quiet}>
+                {piece}
+              </RNText>
+            ) : (
+              piece
+            ),
+          )}
+    </RNText>
   );
 }
+
+const styles = StyleSheet.create({
+  quiet: {
+    color: UNSEEN,
+  },
+});
 
 /** Lora's line on Android, in em. Its descent then reaches 0.334 em, past its g and y (0.294 em). */
 const LORA_ANDROID_LINE = 1.4;

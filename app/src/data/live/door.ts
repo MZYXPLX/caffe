@@ -3,6 +3,7 @@
 // the question and reads the answer. A question that got no answer is thrown, so it can be asked again.
 import { initials } from '../../lib/staffCopy';
 import { storedUserId } from '../../lib/savedSession';
+import { dateNow } from '../../lib/serverClock';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import type {
   DoorClosed,
@@ -137,7 +138,7 @@ export function liveDoor({
         return { ok: false, why };
       }
       const json = data as TicketJson;
-      const event = knownEventOf(json.event, new Date());
+      const event = knownEventOf(json.event, dateNow());
       if (json.state === 'in') return { ok: true, ticket: { state: 'in', at: json.at, event } };
       return {
         ok: true,
@@ -188,7 +189,7 @@ export function liveDoor({
       const json = data as DoorJson;
       const photoOf = await photosOf(db, json.people.map(photographed));
       return {
-        event: knownEventOf(json.event, new Date()),
+        event: knownEventOf(json.event, dateNow()),
         opensAt: json.opens_at,
         marksUntil: json.marks_until,
         ...countOf(json),

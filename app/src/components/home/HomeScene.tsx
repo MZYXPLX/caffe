@@ -23,7 +23,7 @@ import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
 import { fadedAtTop } from '../map/streets/fade';
 import { sheetMap } from '../map/streets/sheetMap';
 import type { StreetScene } from '../map/streets/types';
-import { CommunityMark, Icon, PressableScale, Text, useWholeParts } from '../ui';
+import { CommunityMark, Icon, PressableScale, Text, useQuietDots, useWholeParts } from '../ui';
 import { useLargeText } from '../ui/textScale';
 
 /** The street of board 3.11, where the café in focus stands. */
@@ -36,25 +36,30 @@ const MARK = { size: 'card', top: -146, pole: -80 } as const;
 /** On the wallet it stands under a title. */
 const WALLET = { height: 300, ground: 140, zoom: 1.5, words: 226, top: 0.13, door: DOOR };
 
+/** For a short phone with large text: a small café close under the date. */
+const LOW = {
+  height: 234,
+  ground: 84,
+  zoom: 0.72,
+  words: 104,
+  top: 0.35,
+  door: { side: 20, top: -38, size: 0.8 },
+};
+
 /**
  * The boards draw the scene 390 wide: how tall it is, where the café stands, how much larger than on the
  * map, where the words may begin, and how strong the street is at the top. `here` has the name alone, `first`
  * is the first day's (7.2). `door`: from where the café stands to the bubble at its door, and how large that is.
  * The short ones are for a short phone, where what stands under them has to show without scrolling: less street
- * over the café, and the café a little smaller. `outLow` is for a short phone with large text: the words take
- * most of the screen, and the last of them is what a tap does (7.36).
+ * over the café, and the café a little smaller. The low ones are for a short phone with large text: the words
+ * take most of the screen, and the last of them is what a tap does (7.36), or the button under them (7.1, 7.2).
  */
 const SCENES = {
   here: { height: 316, ground: 168, zoom: 1.5, words: 242, top: 0.4, door: DOOR },
   out: { height: 372, ground: 168, zoom: 1.5, words: 242, top: 0.4, door: DOOR },
-  outLow: {
-    height: 234,
-    ground: 84,
-    zoom: 0.72,
-    words: 104,
-    top: 0.35,
-    door: { side: 20, top: -38, size: 0.8 },
-  },
+  outLow: LOW,
+  hereLow: { ...LOW, height: 176 },
+  firstLow: { ...LOW, height: 104 },
   first: {
     height: 332,
     ground: 198,
@@ -91,17 +96,19 @@ export type SceneSize = 'here' | 'out' | 'first' | 'wallet' | 'empty';
 /** A screen this tall has room for the boards' scenes with the buttons under them. */
 const ROOM = 720;
 /** Which of them is drawn on a screen this tall, with the usual text or with large text. */
-export const sceneOn = (height: number, size: SceneSize, large = false): Drawn =>
-  height >= ROOM || size === 'wallet'
-    ? size
-    : size !== 'out'
-      ? `${size}Short`
-      : large
-        ? 'outLow'
-        : 'out';
+export function sceneOn(height: number, size: SceneSize, large = false): Drawn {
+  const short = height < ROOM;
+  if (size === 'wallet') return size;
+  if (size === 'empty') return short ? 'emptyShort' : size;
+  if (short && large) return `${size}Low`;
+  if (size === 'out') return size;
+  // The first day has a long headline over its button: with large text also a tall screen needs the room.
+  return short || (large && size === 'first') ? `${size}Short` : size;
+}
 
+const isLow = (size: Drawn) => size.endsWith('Low');
 const markOf = (size: Drawn) =>
-  size === 'outLow' ? ({ size: 'near', top: -81, pole: -38 } as const) : MARK;
+  isLow(size) ? ({ size: 'near', top: -81, pole: -38 } as const) : MARK;
 const POLE = 2;
 /** Drawn this small the sheet's map does not reach the edges: it is the map's own street, this far down. */
 const LOW_STREET = 720;
@@ -122,9 +129,7 @@ export function sceneAt(width: number, size: Drawn) {
     height: Math.round(board.height * scale),
     words: Math.round(board.words * scale),
     // As far down as it is drawn: what shows of it is as tall as the words need.
-    street: Math.round(
-      size === 'outLow' ? LOW_STREET * scale : (sheetMap.view[3] - topOf(board)) * zoom,
-    ),
+    street: Math.round(isLow(size) ? LOW_STREET * scale : (sheetMap.view[3] - topOf(board)) * zoom),
     icon: {
       width: icon,
       left: width / 2 - icon / 2,
@@ -150,22 +155,21 @@ function streetOf(size: Drawn): StreetScene {
   const board = SCENES[size];
   const across = STREET.width / board.zoom;
   const top = topOf(board);
-  const street =
-    size === 'outLow'
-      ? lotScene({
-          width: STREET.width,
-          height: LOW_STREET,
-          lotY: board.ground,
-          scale: board.zoom,
-        })
-      : fadedAtTop(
-          {
-            view: [STREET.ground.x - across / 2, top, across, sheetMap.view[3] - top],
-            shapes: sheetMap.shapes,
-          },
-          // Where it ends it goes down into the dark: only on a very tall phone, or with large text.
-          { from: board.top, over: 60, below: 60 },
-        );
+  const street = isLow(size)
+    ? lotScene({
+        width: STREET.width,
+        height: LOW_STREET,
+        lotY: board.ground,
+        scale: board.zoom,
+      })
+    : fadedAtTop(
+        {
+          view: [STREET.ground.x - across / 2, top, across, sheetMap.view[3] - top],
+          shapes: sheetMap.shapes,
+        },
+        // Where it ends it goes down into the dark: only on a very tall phone, or with large text.
+        { from: board.top, over: 60, below: 60 },
+      );
   streets.set(size, street);
   return street;
 }
@@ -312,7 +316,7 @@ export function HomeScene({
         <Text
           variant="code"
           // As Android draws it at its largest. On an iPhone it would take the button's room.
-          maxFontSizeMultiplier={drawn === 'outLow' ? HEADING_MAX_FONT_SCALE : undefined}
+          maxFontSizeMultiplier={isLow(drawn) ? HEADING_MAX_FONT_SCALE : undefined}
           style={styles.centre}
         >
           {title}
@@ -326,16 +330,22 @@ export function HomeScene({
 /** The small line under a scene's title; `pink` is said first, in the colour of rewards. */
 export function SceneLine({ parts, pink }: { parts: (string | null)[]; pink?: string }) {
   const whole = useWholeParts('small');
+  const { quiet, onTextLayout } = useQuietDots({ variant: 'small', tabular: true });
   const rest = whole(parts.filter(Boolean).join(' · '));
   return (
-    <Text variant="small" tabular style={styles.centre} testID="home-scene-line">
+    <Text
+      variant="small"
+      tabular
+      style={styles.centre}
+      onTextLayout={onTextLayout}
+      testID="home-scene-line"
+    >
       {pink ? (
         <Text variant="small" color="pink">
           {pink}
         </Text>
       ) : null}
-      {pink && rest ? ' · ' : ''}
-      {rest}
+      {quiet(pink && rest ? ` · ${rest}` : rest)}
     </Text>
   );
 }

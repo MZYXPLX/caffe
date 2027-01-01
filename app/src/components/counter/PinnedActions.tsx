@@ -33,21 +33,25 @@ export function useOverflow() {
 }
 
 /**
- * Brings what a counter screen just said into view: it stands last, over the pinned actions. Android
- * tells the new height before it has drawn it, so the end is asked for once more a moment later.
+ * Brings what a counter screen just said into view: it stands last, over the pinned actions, or ends at
+ * `ends` on the page. Android tells the new height before it has drawn it, so it is asked for once more a
+ * moment later.
  */
 export function useSaidInView(
   scroll: RefObject<ComponentRef<typeof ScrollView> | null>,
   saying: boolean,
-  { room, needs }: { room: number; needs: number },
+  { room, needs, ends }: { room: number; needs: number; ends?: number },
 ) {
   useEffect(() => {
     if (!saying) return;
-    const toEnd = () => scroll.current?.scrollToEnd({ animated: false });
-    toEnd();
-    const again = setTimeout(toEnd, DRAWN_MS);
+    const show = () =>
+      ends === undefined
+        ? scroll.current?.scrollToEnd({ animated: false })
+        : scroll.current?.scrollTo({ y: Math.max(0, ends + space[4] - room), animated: false });
+    show();
+    const again = setTimeout(show, DRAWN_MS);
     return () => clearTimeout(again);
-  }, [scroll, saying, room, needs]);
+  }, [scroll, saying, room, needs, ends]);
 }
 
 /**

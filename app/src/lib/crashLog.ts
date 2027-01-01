@@ -5,6 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import * as Updates from 'expo-updates';
 
 import { getAppEnv } from './appEnv';
+import { dateNow } from './serverClock';
 
 export type CrashRecord = {
   message: string;
@@ -39,7 +40,7 @@ export function recordCrash(error: unknown, fatal: boolean) {
   const record: CrashRecord = {
     message: `${caught.name}: ${caught.message}`.slice(0, MESSAGE_MAX),
     stack: (caught.stack ?? '').split('\n').slice(0, 24).join('\n').slice(0, STACK_MAX),
-    at: new Date().toISOString(),
+    at: dateNow().toISOString(),
     route,
     update: Updates.updateId ?? 'built-in code',
     fatal,

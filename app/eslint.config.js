@@ -24,6 +24,11 @@ const PHONE_TIME = [
   'toLocaleTimeString',
 ];
 
+const LAHORE_MOMENT = {
+  selector: "NewExpression[callee.name='Date'][arguments.length>1]",
+  message: "Make a moment from Lahore's clock: lahoreMoment in src/lib/lahore.ts.",
+};
+
 module.exports = defineConfig([
   expoConfig,
   eslintPluginPrettierRecommended,
@@ -52,12 +57,19 @@ module.exports = defineConfig([
       ],
       'no-restricted-syntax': [
         'error',
+        LAHORE_MOMENT,
         {
-          selector: "NewExpression[callee.name='Date'][arguments.length>1]",
-          message: "Make a moment from Lahore's clock: lahoreMoment in src/lib/lahore.ts.",
+          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+          message:
+            "The phone's clock may be wrong: dataNow() on a screen, dateNow() in src/lib/serverClock.ts elsewhere.",
         },
       ],
     },
+  },
+  {
+    // Its `new Date()` stands in only while there is nothing to show yet.
+    files: ['src/app/*/explore/index.tsx'],
+    rules: { 'no-restricted-syntax': ['error', LAHORE_MOMENT] },
   },
   {
     ignores: [

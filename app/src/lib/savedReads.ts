@@ -8,6 +8,7 @@
 import { clearChatFiles } from './chatFiles';
 import { clearPictures } from './pictures';
 import { getSecureItem, removeSecureItem, setSecureItem } from './secureStorage';
+import { timeNow } from './serverClock';
 
 const NAMES = [
   'home',
@@ -61,7 +62,7 @@ let round = 0;
 export const savedRound = (): number => round;
 
 export function writeSaved(name: string, who: string, data: unknown): Promise<void> {
-  const at = Date.now();
+  const at = timeNow();
   memory.delete(name);
   memory.set(name, { who, at, data });
   if (name.includes(':')) {
@@ -71,7 +72,7 @@ export function writeSaved(name: string, who: string, data: unknown): Promise<vo
   }
   const before = last.get(name);
   const json = JSON.stringify([who, data]);
-  const recent = before !== undefined && at - before.at < EVERY_MS;
+  const recent = before !== undefined && Math.abs(at - before.at) < EVERY_MS;
   if (recent && (before.json === json || !AT_ONCE.includes(name))) return writing;
   last.set(name, { json, at });
   const text = JSON.stringify({ who, at, data });

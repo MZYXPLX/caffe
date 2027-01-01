@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 
-import { looseDots, wholeParts } from '../../lib/wholeParts';
+import { wholeParts } from '../../lib/wholeParts';
 import { screenGutter, typeScale, UNSEEN, type TypeVariant } from '../../theme';
-import { Text, type TextProps } from './Text';
+import { Text, useLooseDots, type TextProps } from './Text';
 import { useTextScalePreview } from './textScale';
 
 /** How wide a letter of Atkinson is, in em, with room to spare. */
@@ -20,17 +20,14 @@ export function useWholeParts(variant: TypeVariant = 'body', beside = 0) {
 
 /**
  * Draws no dot at the end of a line or at the start of the next, where a line of parts breaks: it would
- * stand there loose. The words stay the same, and so do the breaks. `quiet` takes a piece of the line and how
+ * stand there loose. The words stay the same, and so do the breaks. `Text` does this by itself for a line of plain
+ * words; this is for one with pieces of its own colour or weight in it. `quiet` takes a piece of the line and how
  * many dots come before it; `onTextLayout` goes on the `Text` around all of it.
  */
 export function useQuietDots(
   text: Pick<TextProps, 'variant' | 'weight' | 'tabular' | 'maxFontSizeMultiplier'>,
 ) {
-  const [loose, setLoose] = useState<readonly number[]>([]);
-  const onTextLayout: TextProps['onTextLayout'] = ({ nativeEvent }) => {
-    const now = looseDots(nativeEvent.lines.map((line) => line.text));
-    setLoose((was) => (was.join() === now.join() ? was : now));
-  };
+  const { loose, onTextLayout } = useLooseDots();
   const quiet = (line: string, before = 0): ReactNode => {
     if (loose.length === 0) return line;
     return line.split(/(·)/).map((piece, i) =>
@@ -56,11 +53,9 @@ export function PartsText({
   ...text
 }: Omit<TextProps, 'children'> & { children: string; beside?: number }) {
   const whole = useWholeParts(text.variant, beside);
-  const { variant, weight, tabular, maxFontSizeMultiplier } = text;
-  const { quiet, onTextLayout } = useQuietDots({ variant, weight, tabular, maxFontSizeMultiplier });
   return (
-    <Text accessibilityLabel={line} onTextLayout={onTextLayout} {...text}>
-      {quiet(whole(line))}
+    <Text accessibilityLabel={line} {...text}>
+      {whole(line)}
     </Text>
   );
 }

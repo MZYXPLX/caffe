@@ -5,8 +5,8 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { MapCafe } from '../../data';
 import { hoursStatus } from '../../lib/cafe';
 import { hutTone, allDay, timeOfDay, walkTime } from '../../lib/map/cafes';
-import { screenGutter, space } from '../../theme';
-import { Body, Button, Heading, Text } from '../ui';
+import { HEADING_MAX_FONT_SCALE, screenGutter, space } from '../../theme';
+import { Body, Button, Heading, Text, useLargeText } from '../ui';
 import { sceneAt, sceneOn, ScenePicture } from './HomeScene';
 
 const YOU_HERE = { you: 'asking', friend: null, more: 0, spoken: null } as const;
@@ -47,7 +47,9 @@ export function FirstDay({
   onAddFriend: () => void;
 }) {
   const { width, height } = useWindowDimensions();
+  const large = useLargeText();
   const open = cafe ? openWords(cafe, clock) : null;
+  const hours = open ? <Body style={styles.centre}>{open}</Body> : null;
   return (
     <View style={styles.section} testID="home-first-day">
       {cafe ? (
@@ -56,7 +58,7 @@ export function FirstDay({
             style={[
               styles.scene,
               {
-                height: sceneAt(width, sceneOn(height, 'first')).height,
+                height: sceneAt(width, sceneOn(height, 'first', large)).height,
                 marginHorizontal: -screenGutter(width),
               },
             ]}
@@ -71,10 +73,24 @@ export function FirstDay({
             />
           </View>
           <View style={styles.words}>
-            <Heading level="headline" style={styles.centre}>
-              {firstCoffee(cafe)}
-            </Heading>
-            {open ? <Body style={styles.centre}>{open}</Body> : null}
+            {large ? (
+              // A size smaller, and the hours under the button: it shows without a scroll.
+              <Text
+                variant="code"
+                accessibilityRole="header"
+                maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE}
+                style={styles.centre}
+              >
+                {firstCoffee(cafe)}
+              </Text>
+            ) : (
+              <>
+                <Heading level="headline" style={styles.centre}>
+                  {firstCoffee(cafe)}
+                </Heading>
+                {hours}
+              </>
+            )}
           </View>
         </>
       ) : null}
@@ -86,6 +102,7 @@ export function FirstDay({
             testID="home-see-cafe"
           />
         ) : null}
+        {large ? hours : null}
         <Button
           variant="quiet"
           label="Add a friend"

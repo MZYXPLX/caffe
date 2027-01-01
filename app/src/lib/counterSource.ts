@@ -13,6 +13,7 @@ import {
   type CounterConfig,
 } from './counter';
 import type { Database } from './database.types';
+import { timeNow } from './serverClock';
 import type { TypedSupabaseClient } from './supabase';
 
 type Functions = Database['public']['Functions'];
@@ -125,7 +126,7 @@ function serverCounterSource(client: TypedSupabaseClient | null): CounterSource 
       return error ? { data: null, error: await functionError(error) } : { data, error: null };
     },
 
-    now: () => Date.now(),
+    now: timeNow,
     watchClock: neverChanges,
 
     loadSetUp: getCounterConfig,
@@ -179,6 +180,6 @@ export function useCounterNow(running: boolean): number {
     },
     [source, running],
   );
-  const read = () => Math.ceil((source?.now() ?? Date.now()) / SECOND) * SECOND;
+  const read = () => Math.ceil((source?.now() ?? timeNow()) / SECOND) * SECOND;
   return useSyncExternalStore(subscribe, read, read);
 }

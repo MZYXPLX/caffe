@@ -5,6 +5,7 @@
 import type { CafeHours } from '../../lib/eventHours';
 import type { Database } from '../../lib/database.types';
 import { hasCard } from '../../lib/cafe';
+import { dateNow } from '../../lib/serverClock';
 import { initials } from '../../lib/staffCopy';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import type { CommunitiesSource, CommunityResult, TextWarning } from '../communityTypes';
@@ -252,7 +253,7 @@ export async function homeAnswer(
   const { data, error } = await db.rpc('my_home');
   if (error) throw error;
   const { area, event, first_day } = data as HomeJson;
-  const next = event && eventCardOf(event, new Date());
+  const next = event && eventCardOf(event, dateNow());
   return {
     area: area ?? '',
     event: next && {
@@ -578,7 +579,7 @@ export function liveEventLife({
       for (const read of [community, explore, role]) if (read.error) throw read.error;
       const c = community.data;
       if (!c || !items || !reach) return null;
-      const now = new Date();
+      const now = dateNow();
       // Every active café: `hoursConfirmed` goes with it, and lib/eventHours knows what that means.
       const cafes = ((explore.data ?? []) as unknown as ExploreRow[]).map((row) => ({
         ...mapCafeOf(row, place, now),

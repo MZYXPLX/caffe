@@ -3,7 +3,8 @@
 // it did not work.
 import { useRouter, type Href } from 'expo-router';
 import { Check, Clock, MapPinCheck, WifiOff } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { useFriends, type MapCafe } from '../../data';
 import {
@@ -17,7 +18,7 @@ import {
 } from '../../lib/beingHere';
 import { SCAN_FRIEND_PATH } from '../../lib/friends';
 import { personPath, waitingText } from '../../lib/hangouts';
-import { space, tapTarget } from '../../theme';
+import { space, tapTarget, UNSEEN } from '../../theme';
 import type { BeingHere, HereProblem } from '../checkIn/useBeingHere';
 import { ErrorLine } from '../ErrorLine';
 import { CountFace, FriendFace } from '../map/FriendFace';
@@ -155,26 +156,49 @@ export function HereLine({
       {mine && !seen ? (
         <View style={styles.line} testID="cafe-checked-in">
           <Icon icon={Check} size="detail" color="textMuted" />
-          <View style={[styles.words, styles.wraps]}>
-            <Text variant="small" color="textMuted">
-              {`${YOURE_IN} ·`}
-            </Text>
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel={ALLOW}
-              hitSlop={SLOP}
-              onPress={onLetSee}
-              testID="let-friends-see"
-            >
-              <Text variant="small" weight="semibold">
-                Let friends see you
-              </Text>
-            </PressableScale>
-          </View>
+          <LetSee words={YOURE_IN} onLetSee={onLetSee} style={styles.words} />
         </View>
       ) : null}
       {!seen && friends.length > 0 ? <FriendsHere at={at} /> : null}
     </>
+  );
+}
+
+/**
+ * "Friends don't see you · Let friends see you", and a tap on the second is the yes. With large text that goes under
+ * the words, and then no dot stands loose at their end.
+ */
+export function LetSee({
+  words,
+  onLetSee,
+  style,
+}: {
+  words: string;
+  onLetSee: () => void;
+  style?: ViewStyle;
+}) {
+  const [under, setUnder] = useState(false);
+  return (
+    <View style={[styles.wraps, style]}>
+      <Text variant="small" color="textMuted">
+        {words}
+        <Text variant="small" color="textMuted" style={under ? styles.unseen : null}>
+          {' ·'}
+        </Text>
+      </Text>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={ALLOW}
+        hitSlop={SLOP}
+        onLayout={({ nativeEvent }) => setUnder(nativeEvent.layout.y > 0)}
+        onPress={onLetSee}
+        testID="let-friends-see"
+      >
+        <Text variant="small" weight="semibold">
+          Let friends see you
+        </Text>
+      </PressableScale>
+    </View>
   );
 }
 
@@ -405,6 +429,9 @@ export const styles = StyleSheet.create({
   under: {
     marginTop: -6,
     marginLeft: 28,
+  },
+  unseen: {
+    color: UNSEEN,
   },
   wraps: {
     flexDirection: 'row',
