@@ -67,6 +67,27 @@ describe('a part that is at two of the three', () => {
     }
   });
 
+  it('never takes a chip across the name: from under it to beside it, it goes and comes', () => {
+    const under: Spots = {
+      ...spots,
+      'sheet chip': { x: 36, y: 494, w: 90, h: 24 },
+      'page chip': { x: 280, y: 318, w: 90, h: 24 },
+    };
+    const chip = (end: End, place: number, all = under) =>
+      partLook({ end, name: 'chip' }, place, place, place, all, grounds, true);
+    for (const on of WAY) {
+      const [sheet, page] = [chip('sheet', 1 + on), chip('page', 1 + on)];
+      // Each stays on its own side: the one goes with the name, the other comes up with the rating.
+      expect(sheet.transform[0].translateX).toBeLessThanOrEqual(0);
+      expect(Math.abs(page.transform[0].translateX)).toBeLessThanOrEqual(16);
+      expect(Math.min(sheet.opacity, page.opacity)).toBe(0);
+    }
+    expect([chip('sheet', 1).opacity, chip('page', 2).opacity]).toEqual([1, 1]);
+    // Beside the name at both, it travels with it.
+    const beside: Spots = { ...under, 'sheet chip': { x: 264, y: 460, w: 90, h: 24 } };
+    expect(chip('page', 1.5, beside).transform[0].translateX).toBeCloseTo(-8);
+  });
+
   it('shows one of them at each stop', () => {
     const shows = (place: number) =>
       (['box', 'sheet', 'page'] as const).map((end) => look(end, 'name', place).opacity);
@@ -83,6 +104,23 @@ describe('a part that is at two of the three', () => {
     expect(at(1.3)).toBeGreaterThan(0.2);
     expect(at(1.3)).toBeLessThan(0.8);
     expect(at(1.6)).toBe(0);
+  });
+
+  it('keeps the second line of a rating on the page off the cups of the sheet', () => {
+    const two: Spots = { ...spots, 'page rating': { ...spots['page rating']!, h: 48 } };
+    for (const on of WAY) {
+      const rating = partLook(
+        { end: 'page', name: 'rating' },
+        1 + on,
+        1 + on,
+        1 + on,
+        two,
+        grounds,
+        true,
+      );
+      const cups = look('sheet', undefined, 1 + on);
+      expect(rating.opacity * cups.opacity).toBeLessThan(0.1);
+    }
   });
 });
 

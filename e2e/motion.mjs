@@ -121,9 +121,17 @@ const MOVES = {
       ];
     }),
   ),
+  // Its box is the event's: the café itself opens the sheet.
+  'case an event, opens': { ...BOX, board: '5.6 Events on, one tonight', on: 'hut-juniper', finger: tap(0) },
+  'case an event, to the page': {
+    ...BOX,
+    board: '5.6 Events on, one tonight',
+    on: 'hut-juniper',
+    first: tap(0),
+    then: 'cafe-sheet-name',
+    finger: tap(0),
+  },
   // Its sheet was up from the start: nobody opened it from a box.
-  'case an event, to the page': { ...BOX, board: '5.6 Events on, one tonight', on: 'cafe-sheet-name', finger: tap(0) },
-  'case an event, closed': { ...BOX, board: '5.6 Events on, one tonight', on: 'Back to the map', finger: tap(0) },
   'case closing soon, to the page': { ...BOX, board: '8.2 Café sheet, closing soon', on: 'cafe-sheet-name', finger: tap(0) },
   'case closing soon, closed': { ...BOX, board: '8.2 Café sheet, closing soon', on: 'Back to the map', finger: tap(0) },
   'list held': { ...NEAR, finger: stops([0, 0], [0, -60], [0, -200], [0, 50]), holds: true },

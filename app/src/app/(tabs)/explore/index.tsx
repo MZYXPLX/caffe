@@ -397,6 +397,13 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const hero = heroAt(width);
   const sheetTop = screenBottom - size.sheetGap - sheetTall;
   const boxTop = screenBottom - size.cardGap - boxHeight;
+  /** The map above the sheet or the list, from the map's own top. */
+  const mapAbove =
+    !data || !view || (at !== SHEET && !listUp)
+      ? null
+      : listUp
+        ? { top: 0, height: Math.max(0, view.height - covered) }
+        : { top: -roof, height: Math.max(0, sheetTop - view.top + roof) };
   const grounds = useMemo<Grounds>(
     () => ({
       box: { top: boxTop, bottom: screenBottom - size.cardGap },
@@ -561,6 +568,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     surface.back();
   }, [surface]);
   const closeSheet = useCallback(() => go(BOX), [go]);
+  const toTheMap = () => (listUp ? listRef.current?.dismiss() : closeSheet());
   const openPage = useCallback(
     (part?: 'rating') => {
       setToRating(part === 'rating');
@@ -749,6 +757,16 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
           style={[styles.clock, { height: insets.top }, clockLook]}
         />
       ) : null}
+      {/* The map above the sheet, or above the list, for a screen reader: a tap steps back to the map. It stands
+          outside the map, whose room is what the phone would read out of it where the sheet has the header's. */}
+      {mapAbove && view ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back to the map"
+          onPress={toTheMap}
+          style={[styles.above, { top: view.top + mapAbove.top, height: mapAbove.height }]}
+        />
+      ) : null}
       {/* Its own view for good: as the page hides it, the phone would take the streets out and put them back,
           and they were gone for a frame. */}
       <View
@@ -831,18 +849,13 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
           </Animated.View>
         ) : null}
 
-        {/* The map above the sheet, or above the list: a tap steps back to the map. */}
-        {data && (at === SHEET || listUp) && view ? (
+        {/* The same for a finger, over the cafés. */}
+        {mapAbove ? (
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back to the map"
-            onPress={() => (listUp ? listRef.current?.dismiss() : closeSheet())}
-            style={[
-              styles.above,
-              listUp
-                ? { top: 0, height: Math.max(0, view.height - covered) }
-                : { top: -roof, height: Math.max(0, sheetTop - view.top + roof) },
-            ]}
+            accessible={false}
+            importantForAccessibility="no"
+            onPress={toTheMap}
+            style={[styles.above, mapAbove]}
           />
         ) : null}
 

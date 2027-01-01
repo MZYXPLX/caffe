@@ -190,6 +190,18 @@ export function pulled(surface: Surface, from: number, by: number, gaps: Gaps): 
   return { ...surface, x, v: 0, target: null, held: true, busy: true };
 }
 
+/**
+ * How fast a finger was as it let go. `v` is what the phone makes of it, which takes one late touch in a quick
+ * flick for a finger that slows down. So a touch as short as a flick is at least as fast as all of its `way` in
+ * `over` ms.
+ */
+export function speedOf(v: number, way: number, over: number): number {
+  'worklet';
+  if (over > motion.flickOver) return v;
+  const all = (way / Math.max(over, 1)) * 1000;
+  return way * v >= 0 && Math.abs(all) > Math.abs(v) ? all : v;
+}
+
 function wayOn(surface: Surface, from: Stop | null, v: number, gaps: Gaps): Stop {
   'worklet';
   const place = placeOf(surface.x, gaps);

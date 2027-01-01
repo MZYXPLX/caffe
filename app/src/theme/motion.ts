@@ -121,6 +121,8 @@ export const cafeSurface = {
   lineRise: 12,
   /** A finger moves this far, in points, before it pulls. */
   slop: 6,
+  /** A touch as short as this, in ms, is a flick or a tap. */
+  flickOver: 120,
   /** The most speed that is carried on, in points a second. */
   topSpeed: 2000,
   /** On a phone where the full page begins lower than the sheet, a pull to it is still this long. */

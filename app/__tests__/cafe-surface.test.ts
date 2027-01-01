@@ -16,6 +16,7 @@ import {
   surfaceAt,
   type Stop,
   type Surface,
+  speedOf,
 } from '../src/lib/cafeSurface/move';
 
 /** The gaps of a phone of 390 by 844. */
@@ -75,6 +76,17 @@ test('a slow phone draws fewer frames of the same movement', () => {
   const slow = play(start, 1 / 20);
   expect(Math.abs(quick.most - slow.most)).toBeLessThan(1.5);
   expect(Math.abs(quick.ms - slow.ms)).toBeLessThan(120);
+});
+
+test('one late touch in a quick flick does not make it slow', () => {
+  // A flick of 90 points in 96 ms, of which the phone made 331 points a second: three of its touches came late.
+  expect(speedOf(331, 90, 96)).toBeCloseTo(937.5);
+  expect(speedOf(-283, -80, 93)).toBeCloseTo(-860.2, 1);
+  // As fast as the phone says, where that is more, or where the touch is longer than a flick.
+  expect(speedOf(1379, 90, 72)).toBe(1379);
+  expect(speedOf(0, 90, 400)).toBe(0);
+  // Down and back up within a moment: the last way counts.
+  expect(speedOf(-700, 10, 100)).toBe(-700);
 });
 
 test('the map runs ahead and is there at the same moment', () => {

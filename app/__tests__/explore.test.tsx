@@ -882,6 +882,16 @@ describe('8.1 the café sheet', () => {
     expect(screen.getByTestId('map-area', hidden)).toHaveProp('collapsable', false);
   });
 
+  it('lets a screen reader reach "Back to the map" where the sheet has the room of the header', async () => {
+    await renderExplore('8.1 Café sheet, open');
+    const back = screen.getByRole('button', { name: 'Back to the map' });
+    // Not in the map, which is as small as the header leaves it: the phone would cut it there.
+    const inTheMap = within(screen.getByTestId('map-area'));
+    expect(inTheMap.queryByRole('button', { name: 'Back to the map' })).toBeNull();
+    await fireEvent.press(back);
+    expect(screen.queryByTestId('cafe-sheet')).toBeNull();
+  });
+
   it('goes one stop on with a flick, however short, also where a slow phone sees all of it at once', async () => {
     await renderExplore('8.1 Café sheet, open');
     await pull(-12, -900);

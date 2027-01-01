@@ -61,12 +61,20 @@ const moved = (opacity: number, x: number, y: number, scaleX = 1): Look => {
 /**
  * How much of the upper copy shows. Two that look the same change places as they leave the lower one, where no eye
  * can tell: what scrolls would cut the lower copy as it goes up. A button, which is not as wide at both, changes
- * half way; and two of another height, such as a rating that takes two lines on one of them, fade.
+ * half way; and two of another height, such as a rating that takes two lines on one of them, fade. The second line
+ * of an upper one waits until what stood there is going.
  */
 function handsOver(share: number, one: Spot, other: Spot, wider: boolean): number {
   'worklet';
-  if (Math.abs(one.h - other.h) >= 1) return comes(share, [0.1, 0.5]);
+  if (Math.abs(one.h - other.h) >= 1)
+    return comes(share, other.h > one.h ? [0.35, 0.65] : [0.1, 0.5]);
   return share > (wider ? 0.5 : 0) ? 1 : 0;
+}
+
+/** Whether a part is beside the name at one end and under it at the other: it would cross the name on its way. */
+function crosses(one: Spot, other: Spot, name?: Spot, otherName?: Spot): boolean {
+  'worklet';
+  return !!name && !!otherName && one.y < name.y + name.h !== other.y < otherName.y + otherName.h;
 }
 
 /** From its own place towards the other one. `wider`: it takes on the other's width too. */
@@ -140,7 +148,7 @@ export function partLook(
       return moved(1 - comes(on, motion.toPage.handleOut), 0, up);
     }
     const other = there('page');
-    if (mine && other) {
+    if (mine && other && !crosses(mine, other, names.sheet, names.page)) {
       return towards(mine, other, on, on >= 1 ? 0 : 1 - handsOver(on, mine, other, wider), wider);
     }
     const goes = names.sheet && names.page;
@@ -154,7 +162,7 @@ export function partLook(
   const on = place - 1;
   const mine = there('page');
   const other = there('sheet');
-  if (mine && other) {
+  if (mine && other && !crosses(mine, other, names.page, names.sheet)) {
     return towards(mine, other, 1 - on, on >= 1 ? 1 : handsOver(on, other, mine, wider), wider);
   }
   // The new lines come up with the rating, never across it.

@@ -19,6 +19,7 @@ import {
   pulled,
   regapped,
   releaseTo,
+  speedOf,
   sendTo,
   SHEET,
   stepSurface,
@@ -79,13 +80,24 @@ type Finger = {
   y: number;
   /** Down the screen, where it came down. */
   began: number;
+  /** When, in ms. */
+  at: number;
   /** What it had gone before the phone gave it the surface. */
   lead: number;
   decided: boolean;
   from: number;
   rest: Stop | null;
 };
-const NO_FINGER: Finger = { x: 0, y: 0, began: 0, lead: 0, decided: true, from: 0, rest: null };
+const NO_FINGER: Finger = {
+  x: 0,
+  y: 0,
+  began: 0,
+  at: 0,
+  lead: 0,
+  decided: true,
+  from: 0,
+  rest: null,
+};
 
 export function useCafeSurface({
   start,
@@ -279,7 +291,7 @@ export function useCafeSurface({
         const touch = event.allTouches[0];
         if (!touch || event.numberOfTouches > 1) return;
         const { x, y, absoluteY: began } = touch;
-        finger.set({ ...NO_FINGER, x, y, began, decided: false });
+        finger.set({ ...NO_FINGER, x, y, began, at: performance.now(), decided: false });
         // A finger on it while it moves stops it at once, before it has gone anywhere.
         if (surface.value.target !== null) hold(null);
       },
@@ -315,9 +327,11 @@ export function useCafeSurface({
         follow(event.translationY);
       },
       // The phone's own speed: it knows when each touch was, also where a slow frame brings them all at once.
-      onDeactivate: (event: { velocityY: number }) => {
+      onDeactivate: (event: { velocityY: number; absoluteY: number }) => {
         'worklet';
-        work.letGo(-event.velocityY);
+        const { began, at } = finger.value;
+        const way = began - event.absoluteY;
+        work.letGo(speedOf(-event.velocityY, way, performance.now() - at));
       },
       // The phone took the touch away: it goes to the nearest stop.
       onFinalize: () => {
