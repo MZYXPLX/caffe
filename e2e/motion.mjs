@@ -226,6 +226,7 @@ async function one(label, move, { width, height, dp, app }) {
   const name = label.replace(/\W+/g, '-');
   shell(`am force-stop ${app}`);
   shell(`settings put system font_scale ${move.text ?? 1}`);
+  if (/stretch caught|opens/.test(label)) shell('atrace --async_start -c -b 60000 gfx view');
   shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${boardLink(move.board)}" ${app}`);
   await sleep(6000);
   if (move.next) {
@@ -275,6 +276,7 @@ async function one(label, move, { width, height, dp, app }) {
   }
   const touches = await touched;
   await sleep(move.waits ?? (move.link ? 14000 : 1500));
+  if (/stretch caught|opens/.test(label)) { shell('atrace --async_stop > /data/local/tmp/trace.txt'); adb('pull', '/data/local/tmp/trace.txt', path.join(OUT, `${name}.trace`)); }
   const drawn = shell(`dumpsys gfxinfo ${app}`);
   const frames = ['Total frames rendered', 'Janky frames', '50th percentile', '90th percentile', '95th percentile'].map((key) => `${key.toLowerCase()} ${drawn.match(new RegExp(`${key}: ([^\\n\\r]*)`))?.[1] ?? '?'}`).join(', ');
   const slowest = slowFrames(shell(`dumpsys gfxinfo ${app} framestats`));
