@@ -2481,10 +2481,6 @@ export type Database = {
         }
         Returns: Json
       }
-      search_cafes: {
-        Args: { p_city?: string; p_query: string }
-        Returns: Json
-      }
       scan_ticket: {
         Args: {
           p_code: string
@@ -2492,6 +2488,10 @@ export type Database = {
           p_let_in?: boolean
           p_try: string
         }
+        Returns: Json
+      }
+      search_cafes: {
+        Args: { p_city?: string; p_query: string }
         Returns: Json
       }
       season_board: {

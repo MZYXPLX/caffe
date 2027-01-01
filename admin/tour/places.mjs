@@ -364,6 +364,7 @@ export async function places(browser, page, world, asker) {
     );
     await sees(page, 'marked 1 person');
     await both(page, 'event-over');
+    sql(`delete from public.event_attendance where event_id = '${over}'`);
     sql(`delete from public.events where id = '${over}'`);
   });
 

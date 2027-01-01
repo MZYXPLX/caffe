@@ -41,6 +41,7 @@ import {
 import { CodeCameraView } from '../camera/CodeCameraView';
 import { useCodeCamera } from '../camera/useCodeCamera';
 import { useInFront } from '../camera/useInFront';
+import { passFrame } from '../checkIn/frame';
 import { useFootLine } from '../FootLine';
 import { refusalText, stateAt } from '../organiser/copy';
 import { linesOf } from '../people/fitWords';
@@ -527,7 +528,7 @@ export const styles = StyleSheet.create({
   centred: { textAlign: 'center' },
   across: { flexDirection: 'row' },
   side: { flex: 1 },
-  good: { borderWidth: 6, borderColor: colors.text, borderRadius: 28 },
+  good: { borderWidth: 6, borderColor: colors.text, borderRadius: passFrame.radius },
   corner: { position: 'absolute', width: CORNER, height: CORNER, borderColor: colors.text },
   waiting: { borderColor: colors.line },
   topLeft: {
