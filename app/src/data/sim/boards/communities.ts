@@ -115,10 +115,9 @@ async function over(scanned: boolean) {
         {
           eventId: MARGIN_NOTES_EVENT,
           userId: ME,
-          visitId: 'v-board-12-13',
-          walkIn: false,
-          xp: 30,
-          noXp: null,
+          how: 'scan' as const,
+          setBy: 'p:zara',
+          tryId: null,
           at,
         },
       ],

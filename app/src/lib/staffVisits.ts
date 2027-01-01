@@ -5,6 +5,8 @@
 // only the same call again can say (`mayHaveHappened`).
 import { counterErrorKind, type CounterErrorKind } from './counter';
 import type { AddCustomerRequest, CounterSource } from './counterSource';
+import type { StaffEvent } from '../data/types/door';
+import { initials } from './staffCopy';
 import { maskE164 } from './phone';
 
 /** A reward ready to use. */
@@ -41,6 +43,8 @@ export type ScanOk = {
   lastVisit?: { at: string; drinks: number } | null;
   /** The rewards they used here in the last hour. Undefined: it did not say. */
   redeemed?: string[];
+  /** Their ticket was scanned at an event here with a double punch, and some of it is left (17.2). */
+  event?: StaffEvent;
 };
 
 export type PassProblem =
@@ -79,6 +83,8 @@ export type Recorded = {
   customerName: string;
   punchesAdded: number;
   rewardsCreated: number;
+  /** The double punch at an event: how many of the drinks got 2 punches. `punchesAdded` has them all. */
+  event?: { title: string; doubled: number; bonusPunches: number };
   /** Slots of the card the visit began on, when it filled that card and the new one has others. */
   slotsBefore?: number;
   card: CardState;
@@ -209,6 +215,33 @@ function lately(data: Json): Pick<ScanOk, 'lastVisit' | 'redeemed'> {
   };
 }
 
+/** The event whose double punch counts for this scan; null for a normal one. */
+function staffEvent(value: unknown): StaffEvent | null {
+  if (!isObject(value)) return null;
+  const [id, title, communityName] = [value.id, value.title, value.community_name].map(text);
+  const communityId = text(value.community_id);
+  const doubledLeft = whole(value.doubled_left);
+  return id && title && communityName && doubledLeft
+    ? {
+        id,
+        title,
+        ...(communityId ? { communityId } : null),
+        communityName,
+        initials: initials(communityName),
+        doubledLeft,
+      }
+    : null;
+}
+
+function doubledPunches(value: unknown): Recorded['event'] | null {
+  if (!isObject(value)) return null;
+  const title = text(value.title);
+  const doubled = whole(value.doubled);
+  return title && doubled
+    ? { title, doubled, bonusPunches: whole(value.bonus_punches) ?? doubled }
+    : null;
+}
+
 export function parseScan(data: unknown): ScanResult {
   if (!isObject(data)) return UNREAD;
   const problem = passProblem(data);
@@ -217,6 +250,7 @@ export function parseScan(data: unknown): ScanResult {
   const maxDrinks = whole(data.max_drinks);
   if (data.status !== 'ok' || !card || !maxDrinks) return UNREAD;
   const newSlots = whole(data.new_card_slots);
+  const event = staffEvent(data.event);
   return {
     status: 'ok',
     customerName: customerName(data.customer),
@@ -227,6 +261,7 @@ export function parseScan(data: unknown): ScanResult {
     phoneMasked: text(data.phone_masked),
     memberSince: text(data.member_since),
     ...lately(data),
+    ...(event ? { event } : null),
   };
 }
 
@@ -257,6 +292,7 @@ function recordedVisit(data: Json, name: string): Recorded | null {
   if (!card || !visitId || !punchesAdded) return null;
   const rewards: unknown[] = Array.isArray(data.rewards_created) ? data.rewards_created : [];
   const slotsBefore = isObject(rewards[0]) ? whole(rewards[0].slots) : null;
+  const event = doubledPunches(data.event);
   return {
     status: 'recorded',
     repeat: data.repeat === true,
@@ -265,6 +301,7 @@ function recordedVisit(data: Json, name: string): Recorded | null {
     punchesAdded,
     rewardsCreated: rewards.length,
     ...(slotsBefore && slotsBefore !== card.slots ? { slotsBefore } : null),
+    ...(event ? { event } : null),
     card,
   };
 }

@@ -1,6 +1,6 @@
 // The screens of paid events (D127): boards P1 to P20 through their real screens, each with its words,
 // and laid out at 360 px wide with the text at 100% and at 200%.
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import { View } from 'react-native';
@@ -16,6 +16,7 @@ import PostEventScreen from '../src/app/organiser/[communityId]/post';
 import { communitiesData, paymentsData } from '../src/data';
 import { playSignedOut, skipAhead } from '../src/data/sim/actions';
 import { answerAsOrganisers } from '../src/data/sim/paymentSource';
+import { simSource } from '../src/data/sim/source';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { WORDS_REFUSED } from '../src/lib/pageRefusal';
 import { proofPicture } from '../src/lib/proofPicture';
@@ -284,6 +285,30 @@ describe('the organisers', () => {
     await press('received-yes');
     expect(currentWorld()!.payments.payments.find((p) => p.id === id)!.state).toBe('received');
     expect(screen.queryByTestId('payments-look')).toBeNull();
+  });
+
+  it('read from 30 minutes before the start that the place stays, of a guest without a name too', async () => {
+    await show('P18 Payments', EventPaymentsScreen);
+    const id = waiting();
+    const { userId, eventId } = currentWorld()!.payments.payments.find((p) => p.id === id)!;
+    const event = currentWorld()!.communities.events.find((e) => e.id === eventId)!;
+    const me = currentWorld()!.auth.session!.userId;
+    await act(async () => {
+      updateWorld(({ pages }) => ({
+        pages: { ...pages, blocks: [...pages.blocks, { by: userId!, id: me }] },
+      }));
+      await skipAhead(Date.parse(event.startsAt) - simSource.now().getTime() - 29 * 60_000);
+    });
+    await settle();
+    const row = within(screen.getByTestId(`payment-${id}`));
+    expect(row.getByText('Guest with a ticket')).toBeOnTheScreen();
+    await press(`received-${id}`);
+    expect(screen.getByText(/the payment from this person\./)).toBeOnTheScreen();
+    await press('received-no');
+    await press(`not-received-${id}`);
+    expect(screen.getByTestId('not-received-next')).toHaveTextContent(
+      'From 30 minutes before the start their place does not change.',
+    );
   });
 
   it('give a reason for "Not received", and a note for "Something else"', async () => {

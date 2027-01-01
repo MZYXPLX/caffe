@@ -1,6 +1,7 @@
-// Manage one event (13.7, 13.18): how many are going, or what the café said, and the host's tools. Cancel
-// event asks first (13.9): it cannot be undone. The door QR opens the community, ready to join; it never
-// checks anyone in.
+// Manage one event: before the doors (13.18), while it is on (13.7) and after it (11.8). How many are going, are
+// here or came, or what the café said, and the host's tools. Scanning opens 30 minutes before the start; marking
+// by hand works until 24 hours after the end, and then the number is final. Cancel event asks first (13.9): it
+// cannot be undone. The door QR opens the community, ready to join; it never checks anyone in.
 import type { LucideIcon } from 'lucide-react-native';
 import {
   Banknote,
@@ -11,18 +12,20 @@ import {
   Pencil,
   QrCode as QrIcon,
   ReceiptText,
+  ScanLine,
   Users,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import type { OrganiserEvent } from '../../data';
+import type { Door, DoorCount, OrganiserEvent } from '../../data';
 import { clock, daysBetween } from '../../lib/dates';
-import { EVENT_TICKETS } from '../../lib/eventTickets';
 import { lahore } from '../../lib/lahore';
-import { borderWidth, circle, colors, space, tapTarget } from '../../theme';
+import { borderWidth, circle, colors, HEADING_MAX_FONT_SCALE, space, tapTarget } from '../../theme';
 import { AskSheet } from '../communities/parts';
 import { timeRange } from '../communities/format';
+import { CANCELLED, doorTimes, opensText, OVER, untilWhen } from '../door/copy';
+import { HowMany } from '../door/HowMany';
 import { Button, Heading, Icon, PartsText, PressableScale, QrCode, Text } from '../ui';
 import { eventStatus, hostName, shortDay, stateAt, untilText, whenText } from './copy';
 import { Input, Notice, OrganiserScreen, Segments } from './parts';
@@ -70,7 +73,7 @@ function ToolRow({
 }
 
 /** "Thu 29 Oct, 9 to 11 pm · Juniper". */
-export const eventLine = (event: OrganiserEvent) =>
+export const eventLine = (event: Pick<OrganiserEvent, 'startsAt' | 'endsAt' | 'cafe'>) =>
   `${shortDay(event.startsAt)}, ${timeRange(new Date(event.startsAt), new Date(event.endsAt))} · ${event.cafe.name}`;
 
 /** "tonight at 9 pm", "tomorrow at 7 pm", "on Sat 14 Nov at 5 pm". */
@@ -104,9 +107,55 @@ export function cancelText(event: OrganiserEvent, now: number, pushes = true): s
   return `${what}${first}${also} ${last}`;
 }
 
+/**
+ * An event that ended more than a day ago. It has left the list of the hosts' events, and a notice may still lead
+ * here: how many came, for good.
+ */
+export function PastEventView({
+  door: { event, here, guests },
+  onBack,
+  onEventPage,
+}: {
+  door: Door;
+  onBack: () => void;
+  onEventPage: () => void;
+}) {
+  const cancelled = event.phase === 'cancelled';
+  return (
+    <OrganiserScreen
+      testID="manage-event"
+      top={{ onBack, title: 'Your events' }}
+      bottom={
+        cancelled || guests === 0 ? undefined : (
+          <HowMany count={{ here, guests }} over testID="manage-came" />
+        )
+      }
+    >
+      <View style={styles.head}>
+        <Heading accessibilityRole="header">{event.title}</Heading>
+        <PartsText variant="small" color="textMuted" tabular>
+          {eventLine(event)}
+        </PartsText>
+      </View>
+      <Text weight="semibold" testID="manage-over">
+        {cancelled ? CANCELLED : OVER}
+      </Text>
+      <ToolRow
+        icon={Calendar}
+        title="See the event page"
+        line="What everyone else sees"
+        onPress={onEventPage}
+        first
+        testID="manage-page"
+      />
+    </OrganiserScreen>
+  );
+}
+
 export function ManageEventView({
   event,
   now,
+  count = null,
   inviteLink,
   community,
   pushes = true,
@@ -120,6 +169,8 @@ export function ManageEventView({
   error,
   onBack,
   onVerify,
+  onScan,
+  onMark,
   onChange,
   onAgain,
   onAnnounce,
@@ -134,6 +185,8 @@ export function ManageEventView({
 }: {
   event: OrganiserEvent;
   now: number;
+  /** How many are here, of everybody with a place, from any host's phone. Null until it is known. */
+  count?: DoorCount | null;
   inviteLink: string | null;
   community: string;
   /** Whether an announcement and a cancelled event go out as a push. */
@@ -153,6 +206,8 @@ export function ManageEventView({
   error: string | null;
   onBack: () => void;
   onVerify: () => void;
+  onScan: () => void;
+  onMark: () => void;
   onChange: () => void;
   onAgain: () => void;
   onAnnounce: () => void;
@@ -171,12 +226,26 @@ export function ManageEventView({
   const cafe = hostName(event);
   const state = stateAt(event, now);
   const status = eventStatus(event, now);
-  const live = state === 'confirmed';
+  const { opens, ends, marksUntil } = doorTimes(event);
+  const over = state === 'done' || (state === 'confirmed' && now >= ends);
+  const live = state === 'confirmed' && !over;
   const waits = state === 'requested';
   const refused = state === 'declined' || state === 'lapsed';
   const started = now >= Date.parse(event.startsAt);
-  const on = live && started && now < Date.parse(event.endsAt);
+  const on = live && started;
   const mayCancel = (live || waits) && !started;
+  // Whoever is not verified sees no guest of theirs, so has no door.
+  const door = event.verification
+    ? null
+    : over
+      ? 'over'
+      : !live
+        ? null
+        : now < opens
+          ? 'closed'
+          : 'open';
+  // Until the first answer, what the list of their events said.
+  const { here, guests } = count ?? { here: event.attended, guests: event.going };
 
   const tools = [
     // Whoever waits for the host comes first.
@@ -204,7 +273,7 @@ export function ManageEventView({
         }
       : null,
     // An event is not shown or announced until the café says yes.
-    live
+    live || over
       ? {
           icon: Megaphone,
           title: 'Announce it',
@@ -240,7 +309,7 @@ export function ManageEventView({
           testID: 'manage-qr',
         }
       : null,
-    live
+    live || over
       ? {
           icon: Calendar,
           title: 'See the event page',
@@ -251,28 +320,67 @@ export function ManageEventView({
       : null,
   ].filter((tool) => tool !== null);
 
-  return (
-    <OrganiserScreen
-      testID="manage-event"
-      top={{ onBack, title: 'Your events' }}
-      bottom={
-        again ? (
-          <Button label="Pick another café" onPress={onAgain} testID="manage-again" />
-        ) : mayCancel ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cancel event"
-            onPress={onCancelOpen}
-            style={({ pressed }) => [styles.cancel, pressed ? styles.pressed : null]}
-            testID="manage-cancel"
-          >
-            <Text weight="semibold" color="danger">
-              Cancel event
-            </Text>
-          </Pressable>
-        ) : undefined
-      }
+  const cancel = mayCancel ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Cancel event"
+      onPress={onCancelOpen}
+      style={({ pressed }) => [styles.cancel, pressed ? styles.pressed : null]}
+      testID="manage-cancel"
     >
+      <Text weight="semibold" color="danger">
+        Cancel event
+      </Text>
+    </Pressable>
+  ) : null;
+
+  let bottom: ReactNode = cancel ?? undefined;
+  if (again) {
+    bottom = <Button label="Pick another café" onPress={onAgain} testID="manage-again" />;
+  } else if (door === 'closed' || door === 'open') {
+    bottom = (
+      <View style={styles.bottom}>
+        {door === 'closed' ? (
+          <Text
+            variant={daysBetween(new Date(now), new Date(opens)) === 0 ? 'code' : 'small'}
+            maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE}
+            testID="manage-opens"
+          >
+            {opensText(opens, now)}
+          </Text>
+        ) : guests > 0 ? (
+          <HowMany count={{ here, guests }} testID="manage-here" />
+        ) : null}
+        <Button
+          label="Scan tickets"
+          icon={ScanLine}
+          disabled={door === 'closed'}
+          onPress={onScan}
+          testID="manage-scan"
+        />
+        {cancel ? <View style={styles.cancelBelow}>{cancel}</View> : null}
+      </View>
+    );
+  } else if (door === 'over' && guests > 0) {
+    bottom = (
+      <View style={styles.bottom}>
+        <View style={styles.came}>
+          <HowMany count={{ here, guests }} over testID="manage-came" />
+          {now < marksUntil ? (
+            <Text variant="small" color="textMuted" testID="manage-marks">
+              {`You can mark people who weren't scanned until ${untilWhen(marksUntil, now)}.`}
+            </Text>
+          ) : null}
+        </View>
+        {now < marksUntil ? (
+          <Button label="Mark by hand" variant="secondary" onPress={onMark} testID="manage-mark" />
+        ) : null}
+      </View>
+    );
+  }
+
+  return (
+    <OrganiserScreen testID="manage-event" top={{ onBack, title: 'Your events' }} bottom={bottom}>
       <View style={styles.head}>
         <Heading accessibilityRole="header">{event.title}</Heading>
         <PartsText variant="small" color="textMuted" tabular>
@@ -281,7 +389,11 @@ export function ManageEventView({
       </View>
 
       <View style={styles.stands} accessibilityLiveRegion="polite">
-        {live ? (
+        {over ? (
+          <Text weight="semibold" testID="manage-over">
+            {OVER}
+          </Text>
+        ) : live ? (
           <>
             {on ? (
               <View style={styles.on}>
@@ -291,16 +403,19 @@ export function ManageEventView({
                 </Text>
               </View>
             ) : null}
-            <Text weight="semibold" tabular testID="manage-going">
-              {`${event.going} of ${event.capacity} going`}
-            </Text>
+            {/* While it is on, how many are here says more. */}
+            {on && door === 'open' && guests > 0 ? null : (
+              <Text weight="semibold" tabular testID="manage-going">
+                {`${event.going} of ${event.capacity} going`}
+              </Text>
+            )}
             {event.waitlist > 0 ? (
               <Text variant="small" color="textMuted" tabular>
                 {`${event.waitlist} on the waitlist`}
               </Text>
             ) : null}
-            {EVENT_TICKETS && event.perk === 'double_punch' ? (
-              <Text variant="small" color="pink">
+            {event.perk === 'double_punch' ? (
+              <Text variant="small" color="pink" style={styles.perk} testID="manage-perk">
                 {`${capital(cafe)} gives a double punch at this event.`}
               </Text>
             ) : null}
@@ -449,10 +564,23 @@ export const styles = StyleSheet.create({
   stands: {
     gap: space[1],
   },
+  perk: {
+    marginTop: space[1],
+  },
+  bottom: {
+    gap: space[4],
+  },
+  came: {
+    gap: 10,
+  },
+  /** Nearer to the button than the number is. */
+  cancelBelow: {
+    marginTop: -space[2],
+  },
   on: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[2],
+    gap: 10,
   },
   onWords: {
     flexShrink: 1,

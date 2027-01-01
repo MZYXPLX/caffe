@@ -188,6 +188,8 @@ export const punchCup = {
 
 /** Community mark sizes on the canvas: 32 floating on the map, 40 in lists, 72 on a page. */
 export const communityMarkSize = {
+  /** On the counter, beside the event a guest is here for (17.2). */
+  counter: 28,
   map: 32,
   list: 40,
   /** On Home, beside the next event. */

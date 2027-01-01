@@ -224,5 +224,6 @@ export function seedWorld(
     hangouts: seedHangouts(start),
     payments: seedPayments(),
     checkIns: { checkIns: [] },
+    door: { tickets: [] },
   };
 }

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -11,6 +11,23 @@ const community = { id: 'm1', name: 'Margin Notes' };
 const drawn = { includeHiddenElements: true } as const;
 
 describe('an event on the street', () => {
+  it('is drawn again a moment later: the first time may have been lost', async () => {
+    jest.useFakeTimers();
+    const skia = jest.requireMock('@shopify/react-native-skia');
+    const { Canvas } = skia;
+    const redraw = jest.fn();
+    skia.Canvas = function Canvas({ ref }: { ref?: { current: unknown } }) {
+      if (ref) ref.current = { redraw };
+      return null;
+    };
+    await render(<EventStreet cafe={cafe} community={community} />);
+    redraw.mockClear();
+    await act(async () => jest.advanceTimersByTimeAsync(2000));
+    expect(redraw).toHaveBeenCalled();
+    skia.Canvas = Canvas;
+    jest.useRealTimers();
+  });
+
   it('has the café in its light with the mark over it, and is not read out', async () => {
     await render(<EventStreet cafe={cafe} community={community} />);
     expect(screen.getByTestId('ground-light', drawn)).toBeTruthy();

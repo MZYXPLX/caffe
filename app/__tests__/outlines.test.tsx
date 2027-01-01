@@ -70,6 +70,8 @@ describe('every page', () => {
       'app/sign-in/landing.tsx',
       'app/sign-in/name.tsx',
       'app/sign-in/welcome.tsx',
+      // The camera starts; a ticket is looked up.
+      'components/door/DoorScanner.tsx',
       // The camera starts; "Checking the code".
       'components/friends/FriendCamera.tsx',
       // Signing in with Google or Apple is under way (6.13).

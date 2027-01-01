@@ -13,6 +13,7 @@ import {
   type EventCard,
   type Loaded,
   type ManagedNeed,
+  type MostVisited,
 } from '../../data';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { CommunitiesOutline } from '../outlines/communities';
@@ -33,6 +34,7 @@ import {
 } from '../ui';
 import { WalletTicket } from '../WalletTicket';
 import { needsYou, weekStatus } from './format';
+import { MostVisitedSection } from './MostVisited';
 import { managedWords, nextWords, rowWhen, stillOn } from './tabWords';
 import { TopEvent, type WhereLine } from './TopEvent';
 
@@ -50,6 +52,9 @@ export type CommunitiesTabViewProps = {
   onRequest?: () => void;
   /** What waits in each community they organise, by id; null until it is read. */
   needs?: Record<string, ManagedNeed> | null;
+  /** Whose events the most guests came to this month (12.24); null until it is read. */
+  visited?: MostVisited | null;
+  onMostVisited?: () => void;
   /** "Verify to see where", for somebody who may not know the café (12.22). */
   onVerify: () => void;
   /** Not verified, and the team is looking at the video. */
@@ -75,6 +80,8 @@ export function CommunitiesTabView({
   onSubmit,
   onRequest,
   needs = null,
+  visited = null,
+  onMostVisited,
   onVerify,
   checking = false,
   holdsCard,
@@ -119,6 +126,10 @@ export function CommunitiesTabView({
         : checking
           ? { words: 'Our team is checking your video' }
           : { words: 'Verify to see where', onPress: onVerify };
+
+  const mostVisited = onMostVisited ? (
+    <MostVisitedSection visited={visited} onCommunity={onCommunity} onAll={onMostVisited} />
+  ) : null;
 
   return (
     <ScreenScroll
@@ -279,7 +290,7 @@ export function CommunitiesTabView({
           </Section>
         ) : null}
 
-        {/* "Most visited this month" (12.24) comes here; with nothing joined, after the ones to join. */}
+        {joinedNone ? null : mostVisited}
 
         {tab && tab.discover.length > 0 ? (
           <Section
@@ -331,6 +342,9 @@ export function CommunitiesTabView({
             ) : null}
           </Section>
         ) : null}
+
+        {/* With nothing joined, the ones to join come first. */}
+        {joinedNone ? mostVisited : null}
       </View>
     </ScreenScroll>
   );

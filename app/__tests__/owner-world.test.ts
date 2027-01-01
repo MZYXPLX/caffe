@@ -98,31 +98,15 @@ describe('the numbers (14.1)', () => {
 
   test('a double punch event adds its second punch per drink to Punches given', () => {
     const visit = visitAt(NOW + 60_000, 3);
-    const plain = withVisits(hina, [visit]);
-    const event = plain.communities.events[0]!;
-    const atEvent = (perk: 'none' | 'double_punch'): World => ({
-      ...plain,
-      communities: {
-        ...plain.communities,
-        events: plain.communities.events.map((e) => (e.id === event.id ? { ...e, perk } : e)),
-        attendance: [
-          ...plain.communities.attendance,
-          {
-            eventId: event.id,
-            userId: visit.userId,
-            visitId: visit.id,
-            walkIn: false,
-            xp: 30,
-            noXp: null,
-            at: visit.at,
-          },
-        ],
-      },
-    });
-    const tomorrow = NOW + DAY_MS;
-    const drinksOnly = weekNumbers(plain, GROVE, tomorrow).punches.now;
-    expect(weekNumbers(atEvent('none'), GROVE, tomorrow).punches.now).toBe(drinksOnly);
-    expect(weekNumbers(atEvent('double_punch'), GROVE, tomorrow).punches.now).toBe(drinksOnly + 3);
+    const eventId = hina.communities.events[0]!.id;
+    const punches = (drinks?: number) =>
+      weekNumbers(
+        withVisits(hina, [{ ...visit, ...(drinks ? { doubled: { eventId, drinks } } : {}) }]),
+        GROVE,
+        NOW + DAY_MS,
+      ).punches.now;
+    expect(punches(3)).toBe(punches() + 3);
+    expect(punches(1)).toBe(punches() + 1);
   });
 
   test('an undone visit does not count', () => {

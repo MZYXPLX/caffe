@@ -82,9 +82,7 @@ insert into public.event_rsvps (event_id, user_id, status) select pg_temp.id('e'
 insert into public.event_rsvps (event_id, user_id, status, queued_at) values
   (pg_temp.id('e', 1), pg_temp.uid(1), 'waitlist', now() - interval '2 hours'), (pg_temp.id('e', 1), pg_temp.uid(14), 'waitlist', now()),
   (pg_temp.id('e', 2), pg_temp.uid(24), 'waitlist', now());
-insert into public.visits (id, user_id, cafe_id, staff_id, code_window, drinks, event_id, created_at)
-select pg_temp.id('d', 1), pg_temp.uid(3), pg_temp.id('c', 1), pg_temp.id('f', 1), 1, 1, pg_temp.id('e', 3), now();
-insert into public.event_attendance (event_id, user_id, visit_id) values (pg_temp.id('e', 3), pg_temp.uid(3), pg_temp.id('d', 1));
+insert into public.event_attendance (event_id, user_id) values (pg_temp.id('e', 3), pg_temp.uid(3));
 insert into public.devices (id, user_id, platform, push_token, created_at) values (pg_temp.id('d', 1), pg_temp.uid(3), 'ios', 'ExponentPushToken[t3]', now() - interval '1 hour');
 delete from public.notifications;
 

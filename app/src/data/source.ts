@@ -25,6 +25,7 @@ import { emptyAccount, type AccountSource } from './types/account';
 import { emptyCardAsks, type CardAsksSource } from './types/cardAsks';
 import { emptyChats, type ChatsSource } from './types/chats';
 import { emptyCheckIn, type CheckInSource } from './types/checkIn';
+import { emptyDoor, type DoorSource } from './types/door';
 import { emptyFriends, type FriendsSource } from './types/friends';
 import { emptyHangouts, type HangoutsSource } from './types/hangouts';
 import { emptyPayments, type PaymentsSource } from './types/payments';
@@ -136,6 +137,8 @@ export type DataSource = {
   reviews: ReviewsSource;
   /** Communities and events: pages 12, 13 and 17, 9.4 and 11.2. */
   communities: CommunitiesSource;
+  /** Tickets, the host's scanner and who came. Screens go through useDoor.ts. */
+  door: DoorSource;
   /** Seasons, the leaderboard and challenges (page 11). */
   season: SeasonSource;
   /** The café owner's own area: page 14. */
@@ -188,6 +191,7 @@ export const emptySource: DataSource = {
   now: () => new Date(),
   reviews: emptyReviews,
   communities: emptyCommunities,
+  door: emptyDoor,
   season: emptySeason,
   owner: emptyOwner,
   account: emptyAccount,

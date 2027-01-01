@@ -1,6 +1,13 @@
 // The person page's pure parts: the simulated rules, the photo's frame, the order of photos and
 // what the server's answers become.
-import { AYESHA, OMAR_PAGE, BILAL_PAGE, HIRA_PAGE, LEFT_PAGE } from '../src/data/invented';
+import {
+  AYESHA,
+  OMAR_PAGE,
+  BILAL_PAGE,
+  HIRA_PAGE,
+  LEFT_PAGE,
+  MARGIN_NOTES_EVENT,
+} from '../src/data/invented';
 import { answerOf, myPageOf, personPageOf as livePageOf } from '../src/data/live/people';
 import {
   acceptMeetingTerms,
@@ -101,6 +108,43 @@ describe('the person page rules', () => {
       return page.state === 'open' && page.coffee.visits;
     };
     expect(visits(checkedIn(24 * 3_600_000))).toBe(Number(visits(world)) + 1);
+  });
+
+  it('counts an event that is over, on the day of the scan, and none that was cancelled', () => {
+    const event = world.communities.events.find((e) => e.id === MARGIN_NOTES_EVENT)!;
+    const page = (how: 'scan' | 'hand', change: object = {}, now = NOW + 7 * 24 * 3_600_000) => {
+      const startsAt = '2026-12-24T18:30:00Z';
+      const been: World = {
+        ...world,
+        communities: {
+          ...world.communities,
+          events: [{ ...event, startsAt, endsAt: '2026-12-24T20:30:00Z', ...change }],
+          attendance: [
+            {
+              eventId: event.id,
+              userId: ME,
+              how,
+              setBy: 'p:zara',
+              tryId: how === 'scan' ? 'one' : null,
+              // Half an hour after midnight.
+              at: '2026-12-24T19:30:00Z',
+            },
+          ],
+        },
+      };
+      const open = personPageOf(been, ME, ME, now, none);
+      if (open.state !== 'open') throw new Error('not open');
+      return [open.coffee.visits, open.activities.events];
+    };
+    const never = page('scan', {}, NOW);
+    const [visits, events] = never as [number, number];
+    expect(page('scan')).toEqual([visits + 1, events + 1]);
+    expect(page('hand')).toEqual([visits + 1, events + 1]);
+    // On the 25th: by hand it was yesterday's, and the scan is still today's.
+    const christmas = Date.parse('2026-12-25T12:00:00Z');
+    expect(page('hand', {}, christmas)).toEqual([visits + 1, events + 1]);
+    expect(page('scan', {}, christmas)).toEqual([visits, events]);
+    expect(page('scan', { status: 'cancelled' })[1]).toBe(events);
   });
 
   it('counts for others up to the end of Sunday, from Monday at six', () => {

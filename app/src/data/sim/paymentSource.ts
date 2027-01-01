@@ -15,6 +15,7 @@ import {
   setPrice,
   settled,
 } from './rules/payments';
+import { doorNotices } from './rules/door';
 import { actOnWorld, loadWorld, updateWorld } from './store';
 import type { World } from './types';
 
@@ -24,7 +25,12 @@ const uriOf = (name: string) => pictures.get(name) ?? null;
 /** What fell due happens before anything reads or changes a place. */
 export async function settledWorld(): Promise<World> {
   await loadWorld();
-  updateWorld((world) => settled(world, worldNow(world)));
+  updateWorld((world) => {
+    const now = worldNow(world);
+    const due = settled(world, now);
+    const inbox = doorNotices({ ...world, ...due }, now);
+    return due || inbox !== world.inbox ? { ...due, inbox } : null;
+  });
   return loadWorld();
 }
 

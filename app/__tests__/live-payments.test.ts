@@ -222,6 +222,14 @@ describe('the organisers', () => {
     expect(read?.terms).toBeNull();
   });
 
+  it('read "Guest with a ticket" of somebody they do not see, and ask for no picture of theirs', async () => {
+    const person = { id: null, name: 'Guest with a ticket', picture: null };
+    answers.event_payments = ok({ ...list, payments: [{ ...row, person }] });
+    expect((await payments().list(EVENT))?.payments).toMatchObject([
+      { person, checkedIn: false, state: 'sent', proof: { uri: 'https://files.example/e/p.jpg' } },
+    ]);
+  });
+
   it('are told nothing of an event that is not theirs', async () => {
     answers.event_payments = no('42501', 'not_organiser');
     expect(await payments().list(EVENT)).toBeNull();

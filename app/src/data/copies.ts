@@ -8,10 +8,10 @@
 import type {
   CafePage,
   CommunitiesTab,
-  CommunityBoard,
   CommunityPage,
   Explore,
   Home,
+  MostVisited,
   SeasonChallenges,
   SeasonPeople,
   Wallet,
@@ -31,7 +31,8 @@ export type Kept = {
   communities: CommunitiesTab;
   people: SeasonPeople;
   challenges: SeasonChallenges;
-  board: CommunityBoard;
+  /** 12.24: names of communities and two numbers each, and nothing of an event. */
+  mostVisited: MostVisited;
   ownPage: PersonPage;
   myPage: MyPage;
   /**

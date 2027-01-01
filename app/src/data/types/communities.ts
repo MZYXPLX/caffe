@@ -24,6 +24,8 @@ export type MapEvent = {
   /** Now: from 30 minutes before the start to the end, where walk-ins are on. */
   walkInOpen?: boolean;
   mine?: MyRsvp;
+  /** A host scanned the person's ticket, or marked them: "You're in". Theirs only. */
+  checkedIn?: boolean;
 };
 
 /**
@@ -105,6 +107,11 @@ export type EventCard = {
   phase: EventPhase;
   mine: MyRsvp;
   /**
+   * There is a ticket to open: a place that is theirs, until the event is over. A paid one from "Received",
+   * or from 1 hour before the start while its proof waits. Never for a host.
+   */
+  ticket: boolean;
+  /**
    * `needed`: the person is not verified, so "Verify to see where". Then `cafe` is only the
    * neighbourhood, `startsAt` only the day, and `going` and `placesLeft` are null. Never from a copy.
    */
@@ -144,13 +151,13 @@ export type EventPage = KnownEvent & {
   myNameShown: boolean;
   /** 12.14 asks before the first Going or Request to join. */
   askName: boolean;
-  /** On now: the customer was scanned in. */
+  /** A host scanned the person's ticket, or marked them: "You're in". Theirs to know at any time. */
   checkedIn: boolean;
-  /** Over: how many came, never who; null where it is not counted. */
+  /** How many came, never who: the hosts' at any time, everybody else's once it is over. Null if not told. */
   attended: number | null;
-  /** Over: the event XP the customer got, if scanned; with why it was none. */
-  myAttendance: { xp: number; noXp: 'organiser' | 'staff' | 'daily_limit' | null } | null;
-  /** Over: they said they were going but were not scanned. */
+  /** Over: "You were there". */
+  wasThere: boolean;
+  /** Over: they had a place and nobody scanned or marked them. */
   missed: boolean;
   /** The next event of the community, for "See what is next". */
   next: EventCard | null;
@@ -301,32 +308,6 @@ export type ReportTarget = {
   name: string;
   /** The community's name, for its mark; the same as `name` for a community. */
   community: string;
-};
-
-/** The community board (11.2): by verified attendances this season, never by members. */
-export type CommunityBoard = {
-  /** "December". */
-  season: string;
-  rows: {
-    rank: number;
-    community: CommunityMark;
-    events: number;
-    cafes: string[];
-    attended: number;
-    yours: boolean;
-  }[];
-};
-
-/** What being scanned at an event gave (9.4). */
-export type EventCheckIn = {
-  event: EventCard;
-  /** Event XP: 30, or 0 with why. */
-  xp: number;
-  noXp: 'organiser' | 'staff' | 'daily_limit' | null;
-  walkIn: boolean;
-  /** Extra punches from the café's perk. */
-  bonusPunches: number;
-  perk: EventPerk;
 };
 
 /** An event request the café answers (14.3, 17.1). */

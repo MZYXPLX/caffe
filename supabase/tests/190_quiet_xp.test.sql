@@ -23,8 +23,8 @@ create function pg_temp.pass(n integer, step integer) returns text language sql 
   select 'caffe1:' || s.device_id::text || ':' || private.totp_code(s.totp_secret, private.code_window(now()) + step)
     from private.device_secrets s where s.device_id = pg_temp.id('d1', n)
 $$;
-create function pg_temp.rec(n integer, drinks integer, step integer, e integer default null) returns uuid language sql as $$
-  select (public.staff_record_visit('tok-190', pg_temp.pass(n, step), drinks, pg_temp.id('e1', e)) ->> 'visit_id')::uuid
+create function pg_temp.rec(n integer, drinks integer, step integer) returns uuid language sql as $$
+  select (public.staff_record_visit('tok-190', pg_temp.pass(n, step), drinks) ->> 'visit_id')::uuid
 $$;
 -- The kinds person n reads in the app, as the app reads them.
 create function pg_temp.reads(n integer) returns text language plpgsql as $$
@@ -88,11 +88,6 @@ insert into made select 2, pg_temp.rec(2, 1, -1);
 select pg_temp.news(2);
 select public.staff_undo_visit('tok-190', (select m.visit from made m where m.n = 2));
 select is(pg_temp.news(2), 'visit_undone | A visit was undone at Quiet Café | 1 punch from that visit was taken off. | card', 'one punch');
-insert into made select 3, pg_temp.rec(3, 0, -1, 1);
-select pg_temp.news(3);
-select public.staff_undo_visit('tok-190', (select m.visit from made m where m.n = 3));
-select is(pg_temp.news(3), 'visit_undone | A visit was undone at Quiet Café | No punches came with that visit, so none were taken off. | card',
-  'checked in at an event without a drink: the card, not the leaderboard');
 
 -- Seasons ---------------------------------------------------------------------------------------
 insert into public.seasons (id, city, starts_at, ends_at)
@@ -125,8 +120,7 @@ select is(pg_temp.reads(5), 'challenge reward_ready season', 'on: they are back 
 select is(private.badge_count(pg_temp.uid(5)), 3, 'and on the icon');
 select pg_temp.season_ending();
 select matches(pg_temp.news(4), '^season \| The \w+ season ends today \| You are #1 with 50 XP\. \| leaderboard$', 'on: a month that ends is told');
-select is(private.undone_words(2) || ' ' || private.undone_words(0),
-  '2 punches and the XP from that visit were taken off. The XP from that visit was taken off.', 'on: an undo names the XP');
+select is(private.undone_words(2), '2 punches and the XP from that visit were taken off.', 'on: an undo names the XP');
 
 select ok(not has_function_privilege('anon', 'private.leaderboard_shown()', 'execute')
   and not has_function_privilege('authenticated', 'private.undone_words(integer)', 'execute'), 'nobody calls the words themselves');

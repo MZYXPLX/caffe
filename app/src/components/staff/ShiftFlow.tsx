@@ -9,8 +9,10 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
+import { AccessibilityInfo } from 'react-native';
 
 import { communitiesData } from '../../data/useCommunities';
+import { codeForm } from '../../lib/codeForm';
 import type { Shift } from '../../lib/counter';
 import type { ShiftNotice } from '../../lib/counterShift';
 import type { CounterSource } from '../../lib/counterSource';
@@ -31,6 +33,7 @@ import {
   inviteFailed,
   lastVisitFrom,
   punchesBefore,
+  punchesFor,
   recordedProblem,
   redeemFailed,
   redeemProblem,
@@ -38,6 +41,7 @@ import {
   scanProblem,
   settle,
   stillOpen,
+  ticketHere,
   tooManyDrinks,
   unansweredNotice,
   undoFailed,
@@ -351,6 +355,13 @@ export function ShiftFlow({
     opened?: ScanOk,
   ): Promise<{ scan: ScanOk; earlier: Settled | null } | undefined> {
     onActivity();
+    if (codeForm(payload) === 'ticket') {
+      // Nothing is sent, and the camera goes on reading.
+      haptics.warning();
+      AccessibilityInfo.announceForAccessibility(ticketHere);
+      toScanner({ text: ticketHere, tone: 'caution', now: true });
+      return undefined;
+    }
     turn.current += 1;
     const at = turn.current;
     const retry = () => {
@@ -445,21 +456,23 @@ export function ShiftFlow({
   ): Promise<AddOutcome | undefined> {
     const at = turn.current;
     const who = { ...scan, payload };
+    const punches = punchesFor(drinks, scan.event);
     const now = triedFor(who);
     const first = now?.what === 'add' && now.payload === payload ? now : null;
     const result = await recordVisit(source, shift.token, payload, drinks);
     if (result.status === 'recorded') {
       // A second try whose first had gone through is an ordinary add, unless the number changed.
+      const had = result.punchesAdded - (result.event?.bonusPunches ?? 0);
       const note =
-        first && result.repeat && result.punchesAdded !== drinks
-          ? firstTryCounted(result.punchesAdded, drinks)
+        first && result.repeat && had !== drinks
+          ? firstTryCounted(result.punchesAdded, punches)
           : undefined;
       added(at, who, { ...result, repeat: result.repeat && !first }, shift.displayName, note);
       return undefined;
     }
     if (result.status === 'error') {
       if (mayHaveHappened(result) && !first) {
-        setTried(who, { ...whose(scan), payload, at: source.now(), what: 'add', drinks });
+        setTried(who, { ...whose(scan), payload, at: source.now(), what: 'add', drinks, punches });
       }
       if (moved(at)) return undefined;
       if (result.kind === 'shiftEnded') {
@@ -711,7 +724,6 @@ export function ShiftFlow({
           {...screen}
           request={view.request}
           startDeclining={view.declining}
-          brandName={cardName ?? cafeName}
           onAnswer={(given) => answer(view.request, given)}
           onClose={() => toScanner()}
         />

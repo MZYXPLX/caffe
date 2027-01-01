@@ -1,6 +1,6 @@
 // Who sees what of an event, women-only events and walk-ins (docs/contracts/events-access.md): the
 // boards A1 to A15 through their real screens, and what the phone may keep.
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import CafePageScreen from '../src/app/(tabs)/explore/cafe/[id]';
 import EventScreen from '../src/app/communities/event/[id]';
@@ -8,7 +8,9 @@ import ChangeEventScreen from '../src/app/organiser/[communityId]/event/[eventId
 import { whereText } from '../src/components/organiser/WhereWarning';
 import { withoutPlaces } from '../src/data/copies';
 import { simCommunities } from '../src/data/sim/communitySource';
-import { currentWorld } from '../src/data/sim/store';
+import { setTimeOfDay } from '../src/data/sim/actions';
+import { hostScansTicket, simDoor } from '../src/data/sim/doorSource';
+import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { setMyVerification } from '../src/data/sim/verificationSource';
 import { getAppEnv } from '../src/lib/appEnv';
 import { openBoard } from '../testing/world';
@@ -127,9 +129,59 @@ describe('walking in', () => {
     await show('A10 Café page, walk in', CafePageScreen);
     await fireEvent.press(screen.getByTestId(`walk-in-button-${TONIGHT}`));
     await settle();
-    expect(screen.getByText('See the event')).toBeOnTheScreen();
+    // A place and a ticket at once: it opens, and the card has it from now on.
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/communities/ticket/[id]',
+      params: { id: TONIGHT },
+    });
+    expect(screen.getByRole('button', { name: 'Open my ticket' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Walk in' })).toBeNull();
     const told = pushes().filter((p) => p.title === 'Ayesha is walking in');
     expect(told.map((p) => p.link)).toEqual([MANAGE, MANAGE]);
+    // Once the host has scanned it there is nothing left to open.
+    const card = within(screen.getByTestId(`walk-in-${TONIGHT}`));
+    expect(card.getByText('You have a place.')).toBeOnTheScreen();
+    await act(async () => void (await simDoor.openTicket(TONIGHT)));
+    await act(() => hostScansTicket(TONIGHT));
+    await settle();
+    expect(card.getByText("You're in")).toBeOnTheScreen();
+    expect(card.queryByText('You have a place.')).toBeNull();
+    expect(card.queryByRole('button')).toBeNull();
+  });
+
+  it('is on the event’s own card from half an hour before, while there is room', async () => {
+    const EARLY = '8.14 Café page, walk in, half an hour before';
+    await show(EARLY, CafePageScreen);
+    const card = within(screen.getByTestId(`walk-in-${TONIGHT}`));
+    expect(card.getByRole('button', { name: 'Walk in' })).toBeOnTheScreen();
+    await screen.unmount();
+    // Ten minutes earlier it is not there yet.
+    mockParams = (await openBoard(EARLY)).params ?? {};
+    await setTimeOfDay(20 * 60 + 25);
+    await render(<CafePageScreen />);
+    await settle();
+    expect(screen.queryByTestId(`walk-in-${TONIGHT}`)).toBeNull();
+    await screen.unmount();
+    // Nor with every place taken.
+    mockParams = (await openBoard(EARLY)).params ?? {};
+    updateWorld(({ communities }) => ({
+      communities: {
+        ...communities,
+        events: communities.events.map((e) =>
+          e.id === TONIGHT ? { ...e, others: { ...e.others, going: e.capacity } } : e,
+        ),
+      },
+    }));
+    await render(<CafePageScreen />);
+    await settle();
+    expect(screen.queryByTestId(`walk-in-${TONIGHT}`)).toBeNull();
+    await screen.unmount();
+    // Nor for somebody not verified.
+    mockParams = (await openBoard(EARLY)).params ?? {};
+    await setMyVerification({});
+    await render(<CafePageScreen />);
+    await settle();
+    expect(screen.queryByText(/Walk in|Margin Notes/)).toBeNull();
   });
 
   it('can be given back', async () => {

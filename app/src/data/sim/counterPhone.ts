@@ -23,6 +23,7 @@ import {
 } from './counter';
 import { keepCode, takeMeanwhile, type CallName } from './meanwhile';
 import { signOut } from './rules/auth';
+import { communityOf } from './rules/communities';
 import {
   CounterError,
   counterLock,
@@ -32,12 +33,13 @@ import {
   liveShift,
   spendCounterCode,
 } from './rules/counter';
+import { doublePunchAt } from './rules/door';
 import { markNewPushes } from './rules/inbox';
 import { LoyaltyError, staffScan, type Shift } from './rules/loyalty';
 import { staffScanDigits } from './rules/rewardDigits';
 import { simulatedCodes } from './scans';
 import { actOnWorld, currentWorld, loadWorld, updateWorld, watchWorld } from './store';
-import type { World } from './types';
+import type { JsonObject, World } from './types';
 
 /** Who is signed in on the phone that is showing, if anyone: nobody on the counter. */
 export const phoneSession = (world: World) =>
@@ -56,6 +58,27 @@ const shiftOf = (world: World, token: string, now: number): Shift => {
 export function forLater(world: World, { patch, result }: CounterAct): Done<CounterAct['result']> {
   const inbox = markNewPushes(world.inbox, patch.inbox, { waits: true });
   return { patch: { ...patch, inbox }, result };
+}
+
+/** The event whose double punch counts for the customer who was scanned (17.2), or null. */
+function withEvent(world: World, cafeId: string, result: JsonObject, now: number): JsonObject {
+  if (result.status !== 'ok') return result;
+  const { id } = result.customer as { id: string };
+  const double = doublePunchAt(world, cafeId, id, now);
+  const community = double && communityOf(world.communities, double.event.communityId);
+  return {
+    ...result,
+    event:
+      double && community
+        ? {
+            id: double.eventId,
+            title: double.title,
+            community_id: community.id,
+            community_name: community.name,
+            doubled_left: double.left,
+          }
+        : null,
+  };
 }
 
 type Functions = {
@@ -98,11 +121,15 @@ const FUNCTIONS: Functions = {
   staff_scan: (world, args, now) => {
     const shift = shiftOf(world, args.p_shift_token, now);
     const result = staffScan(world.loyalty, peopleOf(world), shift, args.p_payload, now);
-    return { patch: null, result };
+    return { patch: null, result: withEvent(world, shift.cafeId, result, now) };
   },
 
-  staff_scan_digits: (world, args, now) =>
-    staffScanDigits(world, args.p_shift_token, args.p_digits, now),
+  staff_scan_digits: (world, args, now) => {
+    const { patch, result } = staffScanDigits(world, args.p_shift_token, args.p_digits, now);
+    // The scan of that phone, as the server has it: with the event too.
+    const { cafeId } = liveShift(world.counter, args.p_shift_token, now);
+    return { patch, result: withEvent(world, cafeId, result, now) };
+  },
 
   staff_record_visit: (world, args, now) => {
     const shift = shiftOf(world, args.p_shift_token, now);

@@ -17,8 +17,10 @@ export type HomeLinks = {
   card: (cafeId: string) => void;
   /** 10.4 A reward that is ready. */
   reward: (cafeId: string, rewardId: string) => void;
-  /** 12.25 The event's page, where the ticket will be (5b); for a host the organiser's page of it. */
+  /** 12.25 The event's page; for a host the organiser's page of it (13.7). */
   event: (event: HomeEvent) => void;
+  /** 11.1 The ticket for it. */
+  ticket: (eventId: string) => void;
   /** 7.43 Your friend code. */
   addFriend: () => void;
   /** 11.3 Challenges. */
@@ -40,6 +42,7 @@ export const HOME_PATHS = {
     hosting
       ? `/organiser/${encodeURIComponent(community.id)}/event/${encodeURIComponent(id)}`
       : `/communities/event/${encodeURIComponent(id)}`,
+  ticket: (eventId: string) => `/communities/ticket/${encodeURIComponent(eventId)}`,
   challenges: '/leaderboard?show=challenges',
   challenge: (challengeId: string) => `/leaderboard/challenge/${encodeURIComponent(challengeId)}`,
   leaderboard: '/leaderboard',
@@ -54,6 +57,7 @@ export function homeLinks(router: Navigates): HomeLinks {
     card: (id) => go(HOME_PATHS.card(id)),
     reward: (id, rewardId) => go(HOME_PATHS.reward(id, rewardId)),
     event: (event) => go(HOME_PATHS.event(event)),
+    ticket: (id) => go(HOME_PATHS.ticket(id)),
     addFriend: () => go(MY_FRIEND_CODE_PATH),
     challenges: () => go(HOME_PATHS.challenges),
     challenge: (id) => go(HOME_PATHS.challenge(id)),

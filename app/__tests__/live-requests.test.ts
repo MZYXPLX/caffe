@@ -257,7 +257,6 @@ it.each<[string, Read, Read | undefined, number, number]>([
     1,
   ],
   ['Leaderboard, people', (s) => s.season.people(), undefined, 1, 1],
-  ['Leaderboard, communities', (s) => s.communities.board(), undefined, 1, 1],
   ['Leaderboard, challenges', (s) => s.season.challenges(), undefined, 1, 1],
   ['a café page, after Explore', (s) => s.cafePage(CAFE), explore, 2, 1],
   ['a café page, opened first', (s) => s.cafePage(CAFE), undefined, 2, 1],

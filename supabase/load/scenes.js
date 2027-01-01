@@ -12,6 +12,7 @@ const counters = world('counters');
 const people = world('people');
 const chats = world('chats');
 const tonight = world('tonight');
+const [door] = world('door');
 const lastPlaces = world('last_places');
 const requests = world('requests');
 const crowd = world('crowd');
@@ -24,6 +25,8 @@ const TIMES = Number(__ENV.TIMES || 1);
 const PHONES = 300 * TIMES;
 
 const guests = 58;
+/** How long the scene `tonight` takes, in seconds. */
+const TONIGHT = 270;
 const once = (run, vus) => ({ executor: 'per-vu-iterations', vus, iterations: 1, maxDuration: '10m', exec: run });
 export const options = {
   // As a phone: many requests at once over one connection.
@@ -33,7 +36,12 @@ export const options = {
   thresholds: { wrong: ['count<1'] },
   scenarios: {
     rush: { rush: { executor: 'constant-vus', vus: 60, duration: `${MINUTES}m`, gracefulStop: '20s', exec: 'rush' } },
-    tonight: { guests: once('guest', 2 * guests), one: once('oneCounter', 1), three: once('threeCounters', 3) },
+    tonight: {
+      guests: once('guest', 2 * guests),
+      hosts: once('host', 4),
+      counters: once('eventCounter', 2),
+      beside: { executor: 'constant-vus', vus: 40, duration: `${TONIGHT - 20}s`, gracefulStop: '20s', exec: 'beside' },
+    },
     races: { races: once('races', 1) },
     open: { open: { executor: 'constant-arrival-rate', rate: 300, timeUnit: '1m', duration: '1m', preAllocatedVUs: 200, exec: 'openTheApp' } },
     chat: { chat: once('chat', 200) },
@@ -73,51 +81,132 @@ function scanOne(seconds) {
   sleep(Math.max(0, seconds - (Date.now() - from) / 1000));
 }
 
+const sinceStart = () => exec.instance.currentTestRunDuration / 1000;
+/** The order at the door, as places from 0: 33 who had one, then the five who moved up. */
+const TURNS = [...Array(33).keys(), 40, 41, 42, 43, 44];
+/** When the ticket of this turn is read. The two hosts of an event read at the same moment. */
+const turnAt = (turn) => 65 + Math.floor(turn / 2) * 8;
+
 /**
- * An event with 40 places, all taken. In the first minute everybody opens its page and their pass. Then
- * five give up their place and the waitlist moves up, ten without one try to walk in, and the counter
- * scans 44: the 35 who still go, the five who moved up, and four who have no place.
+ * The door of two events with 40 places each, all taken. In the first minute everybody opens the event's page, and who has a place
+ * their ticket. Five give up their place and the waitlist moves up, ten without one try to walk in. Each event has two hosts, who
+ * scan on their own phones: one guest every 8 seconds each, 38 in all, and the last two are marked by hand. At café 2 the first
+ * 3 drinks of a guest get 2 punches.
  */
 export function guest() {
   const n = exec.scenario.iterationInTest;
   const event = tonight[Math.floor(n / guests)];
-  const person = event.people[n % guests];
-  const [id] = person;
+  const [id] = event.people[n % guests];
   const place = (n % guests) + 1;
   sleep(Math.random() * 55);
   calls.eventPage(id, event.id);
   if (place > 35 && place <= 40) {
     at(60 + (place - 35) * 20);
     calls.ask(calls.rpc('rsvp_cancel', { p_event_id: event.id }, id));
-    return calls.eventPage(id, event.id);
-  }
-  if (place > 48) {
-    at(60 + Math.random() * 240);
+    calls.eventPage(id, event.id);
+  } else if (place > 48) {
+    at(60 + Math.random() * 180);
     calls.ask(calls.rpc('walk_in', { p_event_id: event.id }, id, ['CF013']));
     calls.eventPage(id, event.id);
-  }
-  if (place > 52) return;
-  calls.openPass(person);
-  while (exec.instance.currentTestRunDuration < 385000) {
-    const [visit] = calls.lastVisits(person).filter((v) => Date.parse(v.created_at) > exec.scenario.startTime);
-    if (visit) return calls.landed(person, visit.id);
-    sleep(2);
+    if (calls.openTicket(id, event.id)) calls.wrong.add(1, { name: 'a ticket without a place' });
+  } else if (place <= 45) {
+    // Who moved up reads it in a notice, and all five did by now.
+    if (place > 40) at(170 + Math.random() * 10);
+    ticketInFront(id, event.id);
   }
 }
-function counter(event, token, first, step) {
-  const turns = [...Array(35).keys(), 40, 41, 42, 43, 44, 48, 49, 50, 51];
-  for (let i = first; i < turns.length; i += step) {
-    // The five who moved up come after they did.
-    at(65 + Math.floor(i / step) * step * 6.8);
-    const said = calls.scan(token, event.people[turns[i]], i % 3 || 1, event.id);
-    if (said.status !== 'recorded') calls.wrong.add(1, { name: `event scan: ${said.status}` });
-    else calls.counted.add(1, { name: `${step} counter: ${said.event.attendance ? 'came' : said.event.no_xp_reason}` });
-  }
+/** The app is open with the ticket in front: one line, and `ticket_state` every 3 seconds until a host has scanned it. */
+function ticketInFront(id, event) {
+  let [ready, inside] = [false, false];
+  const comeIn = (at_, how) => {
+    inside = true;
+    calls.whole.add(Date.now() - Date.parse(at_), { name: "scan to You're in" });
+    calls.counted.add(1, { name: `You're in: ${how}` });
+    calls.eventPage(id, event);
+    calls.home(id);
+  };
+  const open = () => {
+    if (inside) return;
+    const said = calls.openTicket(id, event);
+    ready = !!said && said.state === 'ready';
+    if (said && said.state === 'in') comeIn(said.at, 'instead of the next code');
+  };
+  const look = (how) => {
+    if (!ready || inside) return;
+    const said = calls.ticketState(id, event);
+    if (said && said.in) comeIn(said.at, how);
+  };
+  const steps = [[0.1, open, 120], [3, () => look('by asking'), 3]];
+  appOpen(id, TONIGHT - sinceStart(), steps, ({ what, event_id: about }) => what === 'ticket' && about === event && look('told on their line'));
+  if (!inside) calls.wrong.add(1, { name: "never You're in" });
 }
-export const oneCounter = () => counter(tonight[0], 'load-1-1', 0, 1);
-export function threeCounters() {
+
+/** Two hosts for each event, the scanner in front. */
+export function host() {
   const n = exec.scenario.iterationInTest;
-  counter(tonight[1], `load-2-${n + 1}`, n, 3);
+  const { id: event, hosts, people: all } = tonight[Math.floor(n / 2)];
+  const own = n % 2;
+  const me = hosts[own];
+  const expect = (said, status, what) => {
+    if (said.status !== status) calls.wrong.add(1, { name: `${what}: ${said.status}` });
+    else calls.counted.add(1, { name: `${what}: ${status}` });
+  };
+  const read = (turn) => {
+    const code = calls.codeOf(all[TURNS[turn]][0], event);
+    const p_try = globalThis.crypto.randomUUID();
+    expect(calls.scanned(me, event, code, p_try), 'in', 'a ticket');
+    // One in ten: the answer was lost and the phone asks again. Another one: the ticket is still in front of the camera.
+    if (turn % 10 === 9) expect(calls.scanned(me, event, code, p_try), 'in', 'asked again');
+    if (turn % 10 === 4) expect(calls.scanned(me, event, code, globalThis.crypto.randomUUID()), 'used', 'read twice');
+  };
+  sleep(5 + own * 3);
+  calls.eventPage(me, event);
+  const from = sinceStart();
+  const steps = [[5, () => calls.doorCount(me, event), 5]];
+  for (let turn = own; turn < TURNS.length; turn += 2) steps.push([turnAt(turn) - from, () => read(turn)]);
+  // The first host marks who has no phone with them, and then everybody with a place is here.
+  if (own === 0) {
+    steps.push([225 - from, () => {
+      const { people: listed } = calls.doorList(me, event) || { people: [] };
+      const missing = listed.filter((x) => !x.how);
+      if (missing.length !== 2) calls.wrong.add(1, { name: `by hand: ${missing.length} not scanned` });
+      for (const { key } of missing) if (calls.mark(me, event, key)) calls.counted.add(1, { name: 'marked by hand' });
+      const { here, guests: places } = calls.doorCount(me, event) || {};
+      if (here !== 40 || places !== 40) calls.wrong.add(1, { name: `here: ${here} of ${places}` });
+    }]);
+  }
+  appOpen(me, TONIGHT - from, steps, () => undefined);
+}
+
+/** The counter of each café: three who order before a host has scanned them, then everybody 12 seconds after. */
+export function eventCounter() {
+  const n = exec.scenario.iterationInTest;
+  const { people: all } = tonight[n];
+  const early = [30, 31, 32];
+  const orders = [...early.map((turn, i) => [60 + i * 3, turn]), ...TURNS.map((_, turn) => [turnAt(turn) + 12, turn]).filter(([, turn]) => !early.includes(turn))];
+  for (const [when, turn] of orders) {
+    const person = all[TURNS[turn]];
+    const drinks = 1 + (turn % 5);
+    at(when);
+    calls.openPass(person);
+    const said = calls.scan(`load-${n + 1}-1`, person, drinks);
+    // Only café 2 gives a double punch, and only to who was scanned: 5 drinks are 8 punches.
+    const doubled = n === 1 && !early.includes(turn) ? Math.min(3, drinks) : 0;
+    if (said.status !== 'recorded') calls.wrong.add(1, { name: `an order at an event: ${said.status}` });
+    else if (said.punches_added !== drinks + doubled) calls.wrong.add(1, { name: `${drinks} drinks: ${said.punches_added} punches` });
+    else calls.counted.add(1, { name: `an order at an event: ${doubled ? 'with 2 punches for a drink' : 'as usual'}` });
+    if (said.visit_id) calls.landed(person, said.visit_id);
+  }
+}
+
+/** Meanwhile 40 people look what is on: the Communities tab, then one of the two events. */
+export function beside() {
+  if (__ITER === 0) sleep(Math.random() * 15);
+  const [id] = people[(place() * 25 + __ITER) % people.length];
+  calls.communities(id);
+  sleep(3 + Math.random() * 4);
+  calls.eventPage(id, tonight[place() % 2].id);
+  sleep(8 + Math.random() * 8);
 }
 
 /** Two at the same moment. Each time one of the two outcomes, and nothing in between. */
@@ -136,6 +225,14 @@ export function races() {
   }
   for (const [event, a, b] of lastPlaces)
     race('the last place', calls.rpc('rsvp_going', { p_event_id: event }, a), calls.rpc('rsvp_going', { p_event_id: event }, b), ['going + waitlist']);
+  // One ticket in front of two hosts, and one reading whose answer was asked for twice at once.
+  door.people.slice(0, 30).forEach((person, n) => {
+    const [first, second] = [globalThis.crypto.randomUUID(), globalThis.crypto.randomUUID()];
+    const code = calls.codeOf(person, door.id);
+    const read = (by, p_try) => calls.scanTicket(door.hosts[by], door.id, code, p_try);
+    if (n < 20) race('one ticket, two hosts', read(0, first), read(1, second), ['in + used']);
+    else race('one reading, asked twice', read(0, first), read(0, first), ['in + in']);
+  });
   for (const [event, person, a, b] of requests) {
     const answer = (by, said) => calls.rpc('answer_join_request', { p_event_id: event, p_user_id: person, p_answer: said }, by, ['CF018']);
     race('two organisers, one request', answer(a, 'approve'), answer(b, 'decline'), ['CF018 + declined', 'CF018 + going']);

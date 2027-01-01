@@ -270,23 +270,88 @@ describe('13.6 Your events', () => {
   });
 });
 
-describe('13.7 and 13.9 Manage one event and cancel it', () => {
-  it('shows how many are going and a door QR that only opens the community', async () => {
+describe('13.7, 13.9, 13.18 and 11.8 Manage one event and cancel it', () => {
+  it('before the doors: how many are going, when scanning opens, and a door QR that only opens the community', async () => {
     await show('13.18 Manage one event', ManageScreen);
     expect(screen.getByText('14 of 20 going')).toBeOnTheScreen();
     expect(screen.queryByTestId('manage-on')).toBeNull();
-    // Tickets and who is here are not there yet, and nothing speaks of them.
-    expect(screen.queryByText(/ticket|scan|double punch/i)).toBeNull();
+    expect(screen.getByTestId('manage-perk')).toHaveTextContent(
+      'Juniper gives a double punch at this event.',
+    );
+    expect(screen.getByTestId('manage-opens')).toHaveTextContent('Scanning opens at 8:30 pm');
+    expect(screen.getByRole('button', { name: 'Scan tickets' })).toBeDisabled();
+    expect(screen.queryByTestId('manage-here')).toBeNull();
+    expect(screen.getByTestId('manage-cancel')).toBeOnTheScreen();
     await tap('manage-qr');
     expect(screen.getByTestId('door-qr')).toBeOnTheScreen();
     expect(screen.getByText(/It does not check anyone in/)).toBeOnTheScreen();
   });
 
-  it('while it is on: until when, and no way to cancel it any more', async () => {
+  it('from 30 minutes before the start: who is here already, and it can still be cancelled', async () => {
+    await show('13.18 Manage one event', ManageScreen);
+    // The page does it by itself while it stays open.
+    await act(async () => skipAhead(3.5 * HOUR));
+    await settle();
+    expect(screen.getByTestId('manage-going')).toHaveTextContent('14 of 20 going');
+    expect(screen.getByTestId('manage-here')).toHaveTextContent('0 of 14 here');
+    expect(screen.queryByTestId('manage-opens')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Scan tickets' })).toBeEnabled();
+    expect(screen.getByTestId('manage-cancel')).toBeOnTheScreen();
+  });
+
+  it('while it is on: until when, how many are here, and no way to cancel it any more', async () => {
     await show('13.7 Manage one event, while it is on', ManageScreen);
     expect(screen.getByText('On now, until 11 pm')).toBeOnTheScreen();
+    expect(screen.getByTestId('manage-here')).toHaveTextContent('9 of 14 here');
+    expect(screen.queryByTestId('manage-going')).toBeNull();
     expect(screen.queryByTestId('manage-cancel')).toBeNull();
-    expect(screen.queryByText(/ticket|scan|came/i)).toBeNull();
+    await tap('manage-scan');
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/organiser/[communityId]/event/[eventId]/scan',
+      params: { communityId: 'margin-notes', eventId: 'margin-notes' },
+    });
+  });
+
+  it('after it: how many came, until when people can be marked, and only what still makes sense', async () => {
+    await show('11.8 The event is over', ManageScreen);
+    expect(screen.getByTestId('manage-over')).toHaveTextContent('This event is over');
+    expect(screen.getByTestId('manage-came')).toHaveTextContent('12 of 14 came');
+    expect(screen.getByTestId('manage-marks')).toHaveTextContent(
+      "You can mark people who weren't scanned until tomorrow, 11 pm.",
+    );
+    const gone = ['manage-scan', 'manage-cancel', 'manage-change', 'manage-qr', 'manage-perk'];
+    for (const id of gone) expect(screen.queryByTestId(id)).toBeNull();
+    expect(screen.getByTestId('manage-announce')).toBeOnTheScreen();
+    expect(screen.getByTestId('manage-page')).toBeOnTheScreen();
+    await tap('manage-mark');
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/organiser/[communityId]/event/[eventId]/mark',
+      params: { communityId: 'margin-notes', eventId: 'margin-notes' },
+    });
+  });
+
+  it('24 hours after the end the number is final, and the button is gone', async () => {
+    await show('11.8 The event is over, the number is final', ManageScreen);
+    expect(screen.getByTestId('manage-came')).toHaveTextContent('12 of 14 came');
+    expect(screen.queryByTestId('manage-marks')).toBeNull();
+    expect(screen.queryByTestId('manage-mark')).toBeNull();
+    await tap('manage-page');
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/communities/event/[id]',
+      params: { communityId: 'margin-notes', id: 'margin-notes' },
+    });
+  });
+
+  it('left open, the page says by itself that it is over, and then that the number is final', async () => {
+    await show('13.7 Manage one event, while it is on', ManageScreen);
+    await act(async () => skipAhead(1.5 * HOUR));
+    await settle();
+    expect(screen.getByTestId('manage-came')).toHaveTextContent('9 of 14 came');
+    expect(screen.getByTestId('manage-mark')).toBeOnTheScreen();
+    await act(async () => skipAhead(24 * HOUR));
+    await settle();
+    expect(screen.getByTestId('manage-came')).toHaveTextContent('9 of 14 came');
+    expect(screen.queryByTestId('manage-mark')).toBeNull();
   });
 
   it('sent to the café: until when it can answer, and nothing to announce', async () => {

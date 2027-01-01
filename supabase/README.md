@@ -385,16 +385,16 @@ All four are called by the counter phone as `anon` with the shift token from `co
 
 | status | Also returns |
 |---|---|
-| `ok` | `customer.display_name` (or "Commotion member"), `card` (`brand_id`, `brand_name`, `slots`, `reward_text`, `punches`, `rewards_ready`, `rewards` [`id`, `reward_text`, `expires_at`]), `is_staff_here`, `already_recorded`, `max_drinks`, and for the result screen (migration `20261213170000_staff_scan_preview.sql`): `phone_masked` ("+92 300 ••• 4567", or null), `member_since` (when the card was made, or null), `xp_drinks_left` (drinks that still earn XP today at this café), `first_visit` (no live visit at this café yet), `new_card_slots` (of the card after this one), `last_visit` (`at` and `drinks` of the newest visit at this café in the last hour that was not undone, or null) and `redeemed_rewards` (ids of their rewards redeemed at this café in the last hour), by which a counter phone says what became of a try with no answer (migration `20270128160000_scan_last_visit.sql`), `events` (see Attendance below) |
+| `ok` | `customer.display_name` (or "Commotion member"), `card` (`brand_id`, `brand_name`, `slots`, `reward_text`, `punches`, `rewards_ready`, `rewards` [`id`, `reward_text`, `expires_at`]), `is_staff_here`, `already_recorded`, `max_drinks`, and for the result screen (migration `20261213170000_staff_scan_preview.sql`): `phone_masked` ("+92 300 ••• 4567", or null), `member_since` (when the card was made, or null), `xp_drinks_left` (drinks that still earn XP today at this café), `first_visit` (no live visit at this café yet), `new_card_slots` (of the card after this one), `last_visit` (`at` and `drinks` of the newest visit at this café in the last hour that was not undone, or null) and `redeemed_rewards` (ids of their rewards redeemed at this café in the last hour), by which a counter phone says what became of a try with no answer (migration `20270128160000_scan_last_visit.sql`), `event` (see The double punch below) |
 | `invalid_pass` | `reason`: `format` (not a Commotion pass), `device` (unknown or revoked phone: ask them to sign in again), `code` (old code or screenshot: ask for a fresh one) |
 | `code_used` | This code was already recorded at another café. |
 | `undone` | This code was a visit here that was undone: ask for the next code. |
 
-`staff_record_visit(shift_token, payload, drinks)` records one visit in one transaction. A second form takes an event as well: see Attendance below.
+`staff_record_visit(shift_token, payload, drinks)` records one visit in one transaction, of one drink or more. It names no event: the server finds a double punch by itself (see The double punch below).
 
 | status | Meaning |
 |---|---|
-| `recorded` | `repeat` false, `visit_id`, `customer`, `drinks`, `punches_added`, `rewards_created` [`id`, `expires_at`, `slots` of the card that filled], `card` (as in `staff_scan`, after the visit), `xp_added`, `xp` (`drinks`, `first_visit`) |
+| `recorded` | `repeat` false, `visit_id`, `customer`, `drinks`, `punches_added`, `rewards_created` [`id`, `expires_at`, `slots` of the card that filled], `card` (as in `staff_scan`, after the visit), `xp_added`, `xp` (`drinks`, `first_visit`), `event` (see The double punch below) |
 | `recorded`, `repeat` true | The same code window again at this café: the first result unchanged, nothing written. |
 | `invalid_pass` | As for `staff_scan`. Nothing written. |
 | `code_used` | Recorded at another café already. Nothing written. |
@@ -632,6 +632,7 @@ To answer, update both columns. Changing `show_name` alone also counts as an ans
 Migrations `20261230100000` to `20261230150000`. The whole of it is in `docs/contracts/events-access.md`; read it before you write a function that touches events.
 
 - **Never say where an event is to somebody who is not verified.** Ask `private.event_access(user, event)`: `full`, `locked` (title, community, day and `private.shown_area(event, access)`: the neighbourhood where it can mean three active cafés or more, else its group, else the city) or `none` (as if there were no such event). Ask `private.may_attend(user, event)` before you give anybody a place.
+- **For a list, ask once who looks:** `private.event_viewer_of(user)`, then `private.audience_access_of(viewer, event)` for each event that is not withdrawn and whose community is not hidden, and `private.event_item_of(viewer, event, access)`. The functions that take a person's id are these underneath, and ask again for every row (migration `20270302130000_lighter_events.sql`, test 315).
 - Read events with `community_events`, `event_page` and `my_events`. Take a walk-in place with `walk_in`.
 - An event is `open` or for `women`. `approval` and `walk_ins` are apart from that.
 
@@ -652,28 +653,22 @@ Migration `20261223100000_event_life.sql`. Its comments give each function's rul
 - **Lapsing** does not wait for a job: a request past `answer_by` reads as lapsed and cannot be answered. `lapse_event_requests()` only writes it down, every 15 minutes. An event with status `requested` and no open request counts as lapsed.
 - **Every write holds the event's row**, so two taps are counted one after another. The waitlist order is `queued_at`.
 
-### Attendance at the scan (B2)
+### Who came to an event, and the double punch (piece 5b)
 
-Migration `20261222180000_event_attendance.sql`. `event_attendance` has one row per person per event, with the visit that marked it. Only the counter functions write, and only `event_check_in` tells a person about their own.
+`event_attendance` has one row per person per event: `how` (`scan` or `hand`), `set_by` (the host) and `created_at`. Only the hosts write it, with their own phones, at any café (`docs/contracts/door.md`). It hangs on no visit: nothing at a counter makes one or takes one away, and it gives no XP and no punches.
 
-`staff_scan` returns `events`: confirmed events at this café whose scans count now (30 minutes before the start to the end, both included), or `[]`. Each has `id`, `title`, `community_name`, `starts_at`, `ends_at`, `going`, `attended` (already marked), `has_room` (a walk-in would fit), `perk` (`none` or `double_punch`), `can_check_in` and `reason`. `reason` is `not_on_list` for everybody whom this scan would not check in, whatever the cause: others at the counter can read the screen.
+**The double punch.** Migration `20270302100000_counter_double_punch.sql`, tests 305 and 306. A café with a punch card can give it at an event (`private.event_perks`). The counter asks nothing and chooses nothing: `staff_record_visit` finds it.
 
-`staff_record_visit(shift_token, payload, drinks, event_id)` records the visit and the attendance together. `drinks` may be 0. It returns what the three-argument form does, plus `xp.event` and `event` (`id`, `title`, `community_name`, `attendance`, `bonus_punches`, `xp`, `no_xp_reason`). `no_xp_reason` is null, `organiser`, `daily_limit`, `already_attended` (an earlier scan marked them) or `not_on_list`. With the last two `attendance` is false and the drinks count as usual. The three-argument form is unchanged. Both exist as separate functions, and the event argument has no default, so the API can always tell them apart.
+- **Who:** a guest whose ticket was scanned at the door. Marked by hand gives none.
+- **When:** from the scan to the end of the event, at the café of the event, also after midnight.
+- **What:** the guest's first 3 drinks get 2 punches each, over as many orders as it takes. An order of 5 is 8 punches; 2 and then 2 are 4 and 3. After that a drink is one punch. At two events of one café at the same time, the one that ends first goes first, and one order takes from one event.
+- **How it is counted:** `visits.event_id` is the event an order took doubled drinks from, and the extra punches are `event_perk` in `punch_ledger`, one for each doubled drink. `private.doubled_left(event, person)` is 3 less those of the orders that stand. So an undo gives the drinks back, and leaves who came.
+- **Two orders at the same moment** wait for each other on the card's row, so together they never double more than 3.
+- **Not touched by it:** XP, challenges, `max_drinks_per_scan` and the `large_order` flag count drinks. Of the extra punches none can be shared (`docs/contracts/friends.md`).
 
-| Extra status | Meaning. Nothing written. |
-|---|---|
-| `event_not_here` | No such event at this café. |
-| `event_not_confirmed` | Requested, declined, lapsed, cancelled or done. |
-| `event_outside_window` | `opens_at` and `ends_at` say when scans count. |
-| `not_on_list` | 0 drinks, and this person cannot be checked in. |
-| `already_attended` | 0 drinks and already marked, so there is nothing to record. |
+`staff_scan` answers `event`: `{ "id", "title", "community_id", "community_name", "kind", "mark", "doubled_left": 3 }` while the next drink of this customer would be doubled, else null. `mark` is the path of the community's picture, or null.
 
-0 drinks without an event stays error `22023`. A code window is still one visit: a repeat returns the first result even if it names an event the first scan did not, so ask for the next code.
-
-- **Room:** capacity, less everyone Going, less anybody already scanned who had no place. `places_left` counts the same way. Without a place, the event has to take walk-ins.
-- **XP:** +30, once per event, at most 2 events per Asia/Karachi day. None for the community's organisers and co-hosts. The host café's staff are refused as `staff_here`.
-- **Perk:** with `double_punch` (migration `20261223150000_event_perk.sql`), every drink of the scan that marks the person is punched twice. Later scans at the same event, and people who are not marked, get one punch per drink. XP, `max_drinks_per_scan` and the `large_order` flag count drinks. Clients read it as `events?select=*,perk`.
-- **Undo:** `staff_undo_visit` also deletes the attendance and reverses its XP, and returns `event` (`id`, `title`). The next code can mark the person again.
+`staff_record_visit` answers `event`: `{ "title", "doubled": 3, "bonus_punches": 3 }` when this order was doubled, else null. `punches_added` has the extra ones in it. A repeat of a code answers as the first time. Fewer than 1 drink is error `22023`.
 
 ### Requests for a community
 
@@ -732,7 +727,7 @@ Migration `20261222230000_challenges.sql`. A challenge belongs to one season (on
 | `challenges` | anyone signed in | the team, through the two functions below |
 | `challenge_progress` (`done`, `completed_at`, `xp_paid`) | your own rows | nobody directly, only a visit or its undo |
 
-- **A visit** moves the person's running challenges in the café's city, in the same transaction (`private.update_challenges`). Progress is counted from live visits, so a refused visit, staff at their own café included, moves nothing. Visits with 0 drinks at an event count. The daily XP caps do not limit challenges and challenge XP does not use them up.
+- **A visit** moves the person's running challenges in the café's city, in the same transaction (`private.update_challenges`). Progress is counted from live visits, so a refused visit, staff at their own café included, moves nothing. The daily XP caps do not limit challenges and challenge XP does not use them up.
 - **Paying:** one `xp_ledger` row, source `challenge`, `source_id` challenge, person and how often the award was undone, on the visit that completed it. `staff_record_visit` then also returns `challenges` [`id`, `title`, `xp`] and `xp.challenges`, included in `xp_added`. Without a completed challenge the result is unchanged.
 - **Undo** counts again without the visit. If the goal is no longer reached the XP goes back too, also when a later visit had completed it, and `xp_removed` includes it.
 
@@ -937,7 +932,7 @@ select private.sample_unload();
 
 - **The lists:** cafés are `{osm_type, osm_id, name, lat, lon, area, brand, opening_hours}`, 1 to 100 of them; communities are `{name, kind, about}`, at most 30. Leave a row out of the file to leave it out of the world. Hours are read when they look like `Mo-Fr 08:00-23:00; Sa-Su 10:00-23:00`; otherwise the café gets a plain invented week.
 - **People:** 150 customers and one owner per brand. Their numbers are `+92 399` and seven digits. Pakistani mobile operators use 30x to 34x, with 355 for SCO and 364 once used by Instaphone; no operator is known to have been given 39x, so no message can reach a real person. They have no phone registered, so staff can add drinks for them by number but cannot scan them.
-- **Events:** each community has one or two confirmed events to come and, if it is at least four days old and the host café was open, one in the last two weeks. Most of the people going to the past one were scanned there, with the attendance and its XP.
+- **Events:** each community has one or two confirmed events to come and, if it is at least four days old and the host café was open, one in the last two weeks. Most of the people going to the past one were scanned there by one of its hosts.
 - **PINs:** every sample staff member gets the PIN 0000, so any sample café's counter can be tried. `select private.sample_pins();` does the same on a world that is already loaded, and replaces a PIN set in the admin site.
 - **Real accounts:** the seed, the test numbers and real accounts are never changed. If a real account has used something in the sample world (a visit, a membership, an RSVP, a counter phone), unload keeps that café, community or event with what it depends on, says so under `kept`, and the next load takes it up again. While a café is kept and unloaded, its owner shows as a barista without an account.
 - **Record:** `private.sample_rows` lists every brand, café, staff member, community, event, season and account the loader made. Everything else it makes belongs to a sample account and goes with it.
@@ -983,12 +978,14 @@ select private.sample_challenges(1);
 select private.sample_reviews(1);
 ```
 
-Announcements and the community board are not part of `sample_load`. Call both after every load, or on a world that is already loaded; a second call changes nothing, and unload takes away what they made:
+Announcements and the events of "Most visited this month" are not part of `sample_load`. Call both after every load, or on a world that is already loaded; a second call changes nothing, and unload takes away what they made:
 
 ```sql
 select private.sample_announcements(1);     -- one or two posts by the organisers of each community
-select private.sample_community_board(1);   -- an event with attendances last month and this month, where there is none
+select private.sample_month_events(1);     -- an event with guests last month and this month, where there is none
 ```
+
+A guest counts from 6 in the morning after the event, so a month of the sample goes from the evening before its first day to the last evening but one. On the first of a month, from 6 in the morning, there is a list: call the second one again when a new month has begun.
 
 - **Visits first:** the season and the reviews add visits, by the rules of a real one, until 112 sample people are on last month's and this month's board and every café but the quietest fifth has 6 to 9 visitors. A visit is added only at a brand the person never went to, so no card, first visit or opening date changes. In the first days of a month there are fewer.
 - **Season:** closes every month that has ended, with `private.close_seasons`, as the scheduler does. A test account with a history gets its result; one that is given a history later takes its place in it, and leaves it with `sample_unadopt`. Unload opens a season again that is not the loader's own.
@@ -1108,7 +1105,7 @@ Migration `20261223110000_owner_area.sql`, for "Manage café" (14.1, 14.2, 14.8,
 
 - **Numbers:** the last 7 full days in Lahore against the 7 before, without undone visits. A new card counts at the café that gave its first punch.
 - **Look:** the team changes it directly on `cafes` at any time, which also ends the owner's wait.
-- **Perk:** stored in `private.event_perks`, given at the scan (see Attendance at the scan). It belongs to the café that set it: an event that moves starts again with none. The week's punches include the perk's.
+- **Perk:** stored in `private.event_perks`, given at the counter to guests whose ticket was scanned (see The double punch). It belongs to the café that set it: an event that moves starts again with none. The week's punches include the perk's.
 
 ## Notifications and the account (C8)
 
@@ -1287,6 +1284,6 @@ What it said about a busy Friday evening, and which plan that needs, is in `docs
 - **Read it:** the summary of the run has a table for each scene: the time of the middle call, of the slowest 5 in 100 and of the slowest, and the errors. The run fails when an answer was wrong, or when a total the server keeps no longer agrees with its ledger (`load/agree.sql`).
 - **Find the cause:** the artifact `load` has `<scene>-statements.txt`, where the database spent its time, and `plans.txt`, how it found the rows of each screen.
 - **Change it:** the size of the database is at the top of `load/fill.sql`. `load/calls.js` has the requests of each screen, so a screen that asks something new changes there too.
-- **To change with tickets (piece 5b):** the scene `tonight` scans the guests of an event at the counter, which the counter no longer does. It is left as it was until hosts scan tickets.
+- **Tonight's events** (`tonight`) are the door of two events with 40 places, about five minutes: two hosts each scan on their own phones, the guests hold up their tickets, five give up their place and five move up, two are marked by hand, and at one of the two cafés the first 3 drinks get 2 punches. The scene fails when somebody is not let in, never reads "You're in", or gets another number of punches. `races` puts one ticket in front of two hosts at once.
 - **The times** are for comparing two runs. The database, the API and the callers share 4 processors, and nothing travels over a phone network.
 - **A function that is asked for every row on a screen is written in plpgsql, not sql.** Postgres plans a sql function again each time the statement around it starts, which made the events of the Communities tab about five times slower. Tests 185 and 360 list them.

@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { Home } from '../../data';
 import { greeting, longDay } from '../../lib/dates';
 import { borderWidth, circle, colors, home, space, tapTarget } from '../../theme';
-import { Icon, Picture, Text, useLargeText } from '../ui';
+import { Icon, PartsText, Picture, Text, useLargeText } from '../ui';
 
 export function HomeHeader({
   now,
@@ -81,9 +81,9 @@ export function HomeHeader({
       </View>
       {/* With large text the greeting has a line of its own (7.41). */}
       {large ? <View style={styles.under}>{words}</View> : null}
-      <Text variant="small" color="textMuted" testID="home-day">
+      <PartsText variant="small" color="textMuted" testID="home-day">
         {customer?.area ? `${customer.area} · ${longDay(now)}` : longDay(now)}
-      </Text>
+      </PartsText>
     </View>
   );
 }

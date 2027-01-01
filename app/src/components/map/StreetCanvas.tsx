@@ -13,11 +13,12 @@ import {
   Skia,
   StrokeCap,
   StrokeJoin,
+  type CanvasRef,
   type SkImage,
   type SkPicture,
 } from '@shopify/react-native-skia';
-import { memo, useMemo } from 'react';
-import { PixelRatio } from 'react-native';
+import { memo, useEffect, useMemo, useRef } from 'react';
+import { PixelRatio, Platform } from 'react-native';
 
 import { STREET_INK } from '../../theme';
 import type { StreetScene } from './streets/types';
@@ -82,6 +83,13 @@ function streetImage(scene: StreetScene, width: number, height: number): SkImage
   }
 }
 
+/**
+ * A street is given to its canvas once and then stands still. Skia (2.14) forgets to draw what it is given
+ * while it is drawing its first, empty picture: the café then stood in the dark until the page was left. So
+ * the canvas is asked again, this long after the street came: it is one image, already made.
+ */
+const AGAIN_MS = [400, 1500] as const;
+
 export type StreetCanvasProps = {
   scene: StreetScene;
   width: number;
@@ -105,8 +113,14 @@ export default memo(function StreetCanvas({
   // Kept only while it is shown: an image as wide as the phone is some megabytes.
   const image = useMemo(() => streetImage(scene, width, height), [scene, width, height]);
   const ratio = PixelRatio.get();
+  const canvas = useRef<CanvasRef>(null);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const again = AGAIN_MS.map((ms) => setTimeout(() => canvas.current?.redraw(), ms));
+    return () => again.forEach(clearTimeout);
+  }, [canvas, image]);
   return (
-    <Canvas style={{ position: 'absolute', left: 0, top: 0, width, height }}>
+    <Canvas ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width, height }}>
       {image ? (
         <Image
           image={image}
