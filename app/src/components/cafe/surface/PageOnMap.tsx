@@ -1,19 +1,22 @@
 // The full page of a café as the map opens it. The map knows the café already, so its name, its rating, the
-// picture and the buttons are there at once, and the rest comes when it has been read. It is laid out before
-// anybody asks for it: so little of it that the map does not wait, and nothing is read for it yet. What has been
-// read is laid out once the surface rests, so it never takes a frame from a movement.
+// picture and the buttons are there at once. Once the café's box stands still, its words are read and laid out
+// under the map, so they are ready when somebody asks: so little of the page that the map does not wait. What
+// comes later than that is laid out once the surface rests, so it never takes a frame from a movement.
 import {
   startTransition,
+  useCallback,
   useEffect,
   useImperativeHandle,
+  useRef,
   useState,
   type ComponentProps,
   type Ref,
 } from 'react';
+import { View } from 'react-native';
 
 import { useCafePage, type CafePage, type MapCafe, type Place } from '../../../data';
-import { CafeWordsOutline } from '../../outlines/cafe';
 import { ReadFailed } from '../../states';
+import { tapTarget } from '../../../theme';
 import { CafePageLoaded } from '../CafePageLoaded';
 import type { CafeSurface } from './useCafeSurface';
 
@@ -33,8 +36,13 @@ const known = (cafe: MapCafe, clock: number, position: Place | null): CafePage =
   },
 });
 
-/** Back at the box, a page that is opened again after this is read again. */
-const LET_GO = 1500;
+/** The place of the words while they are read. Empty to the eye: grey bars would stand under the words that come. */
+const Room = () => (
+  <View accessible accessibilityLabel="Loading the café" style={{ height: tapTarget }} />
+);
+
+/** A page that is opened this long after it was read, in ms, is read again. */
+const HOLDS = 10_000;
 
 export function PageOnMap({
   cafe,
@@ -49,37 +57,46 @@ export function PageOnMap({
   cafe: MapCafe;
   clock: number;
   position: Place | null;
-  /** The sheet is up, or the page: what the map does not know is read. */
+  /** The sheet is up, or the page. */
   near: boolean;
-  /** Has it read before that: it is on its way. */
+  /** It is on its way: what was read a while ago is read again. */
   reads: Ref<() => void>;
   whenStill: CafeSurface['whenStill'];
   /** It has come: what is further down the page comes too. */
   up: boolean;
 } & Pick<ComponentProps<typeof CafePageLoaded>, 'at' | 'onBack' | 'onAsked' | 'scroller'>) {
-  const [asks, setAsks] = useState(near);
-  if (near && !asks) setAsks(true);
-  useImperativeHandle(reads, () => () => setAsks(true), []);
+  const [round, setRound] = useState(0);
+  const readAt = useRef(0);
+  const loaded = useCafePage(cafe.id, round);
+  const has = loaded.status === 'ready' ? loaded.data : null;
+  const again = useCallback(() => {
+    if (Date.now() - readAt.current < HOLDS) return;
+    readAt.current = Date.now();
+    setRound((before) => before + 1);
+  }, []);
+  useImperativeHandle(reads, () => again, [again]);
   useEffect(() => {
-    if (near) return;
-    const later = setTimeout(() => whenStill(() => setAsks(false)), LET_GO);
-    return () => clearTimeout(later);
-  }, [near, whenStill]);
-  const loaded = useCafePage(asks ? cafe.id : undefined);
-  const has = asks && loaded.status === 'ready' ? loaded.data : null;
+    if (near) again();
+  }, [near, again]);
+  // What was read stays until there is something newer.
   const [read, setRead] = useState(has);
-  useEffect(() => whenStill(() => startTransition(() => setRead(has))), [has, whenStill]);
+  useEffect(() => {
+    if (has) return whenStill(() => startTransition(() => setRead(has)));
+  }, [has, whenStill]);
   const [whole, setWhole] = useState(up);
   useEffect(() => {
     if (up) startTransition(() => setWhole(true));
   }, [up]);
-  const failed = asks && !read && !has && loaded.status !== 'loading';
+  const failed = !read && !has && loaded.status !== 'loading';
+  useEffect(() => {
+    readAt.current = failed ? 0 : Date.now();
+  }, [failed]);
   return (
     <CafePageLoaded
       {...page}
       page={read ?? known(cafe, clock, position)}
       loaded={loaded}
-      waits={read ? null : failed ? <ReadFailed /> : <CafeWordsOutline />}
+      waits={read ? null : failed ? <ReadFailed /> : <Room />}
       brief={!whole}
     />
   );

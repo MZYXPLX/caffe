@@ -926,13 +926,16 @@ describe('8.1 the café sheet', () => {
     expect(screen.getByTestId('map-card')).toBeOnTheScreen();
   });
 
-  it('has the page laid out before anybody asks, and reads it only then', async () => {
+  it('has the page and its words ready before anybody asks, and reads an older one again', async () => {
     jest.useFakeTimers();
     const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
     try {
       const read = jest.spyOn(dataSource(), 'cafePage');
       await renderExplore();
+      // A café the map only goes past is not read: its box has to stand still first.
+      await pass(300);
       expect(screen.queryByTestId('cafe-page', hidden)).toBeNull();
+      expect(read).not.toHaveBeenCalled();
       await pass(1000);
       expect(screen.getByTestId('cafe-page', hidden)).toBeOnTheScreen();
       // Out of the way of every finger and every screen reader, and of what is on the map.
@@ -941,22 +944,25 @@ describe('8.1 the café sheet', () => {
         opacity: 0,
         transform: [{ translateX: 10_000 }],
       });
-      expect(read).not.toHaveBeenCalled();
+      expect(read.mock.calls).toEqual([['grove-coffee']]);
+      expect(screen.getByTestId('cafe-today', hidden)).toBeOnTheScreen();
+      expect(screen.queryByLabelText('Loading the café', hidden)).toBeNull();
       await fireEvent.press(screen.getByTestId('map-card-cafe'));
       await pass(300);
-      expect(read).toHaveBeenCalledWith('grove-coffee');
       await fireEvent.press(sheet().getByTestId('cafe-sheet-handle'));
       await pass(300);
       onThePage();
       expect(screen.getByText('Rating and rank')).toBeOnTheScreen();
+      expect(read).toHaveBeenCalledTimes(1);
       // The way back finds the sheet as it was, and a page that is opened again later is read again.
       await press('Back');
       await press('Back to the map');
-      await pass(2000);
-      read.mockClear();
+      await pass(11_000);
       await fireEvent.press(screen.getByTestId('map-card-cafe'));
       await pass(300);
-      expect(read).toHaveBeenCalledTimes(1);
+      expect(read).toHaveBeenCalledTimes(2);
+      // Until the newer one is there, the words stay.
+      expect(screen.getByTestId('cafe-today', hidden)).toBeOnTheScreen();
       read.mockRestore();
     } finally {
       jest.useRealTimers();

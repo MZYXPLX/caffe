@@ -120,13 +120,6 @@ const CafeWords = () => (
   </>
 );
 
-/** They are still on their way, on a page whose name the map had already (8.6). */
-export const CafeWordsOutline = () => (
-  <Outline name="the café" over style={page.about}>
-    <CafeWords />
-  </Outline>
-);
-
 export function CafePageOutline({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const { width, height: phone } = useWindowDimensions();

@@ -4,6 +4,7 @@
 import { ChevronLeft, Clock, ImageIcon, MapPin, Phone, Share } from 'lucide-react-native';
 import { useEffect, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CafePage } from '../../data';
@@ -18,6 +19,7 @@ import {
   walkText,
 } from '../../lib/cafe';
 import { atTheDoor, type AtCafe } from '../../lib/beingHere';
+import { fadeTo } from '../../lib/motion';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import {
   borderWidth,
@@ -135,6 +137,14 @@ export function CafePageView({
     scroll.current?.scrollTo({ y, animated });
   };
 
+  // Words that were still to be read when the page came up fade into the place that was left for them.
+  const reading = waits !== null;
+  const readYet = useSharedValue(reading ? 0 : 1);
+  useEffect(() => {
+    if (!reading && readYet.get() < 1) readYet.set(fadeTo(1));
+  }, [reading, readYet]);
+  const words = useAnimatedStyle(() => ({ opacity: readYet.value }));
+
   // A tap on the rating on the sheet, once this page has come up from it.
   const asked = useRef(startAt);
   useEffect(() => {
@@ -189,7 +199,7 @@ export function CafePageView({
           {waits ? (
             <Part group={3}>{waits}</Part>
           ) : (
-            <>
+            <Animated.View style={[styles.about, words]}>
               {details.description ? (
                 <Part group={3}>
                   <Text color="textMuted">{details.description}</Text>
@@ -215,7 +225,7 @@ export function CafePageView({
                   />
                 </Part>
               ) : null}
-            </>
+            </Animated.View>
           )}
         </View>
         {waits || brief ? null : (

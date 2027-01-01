@@ -41,6 +41,41 @@ function drawn({ x, y, w }: Spot, { transform }: Look) {
 }
 const WAY = [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95];
 
+describe('the lines that leave the sheet, on the way to the page and back', () => {
+  // On a short phone the page begins lower than the sheet: its name goes down 70, its buttons only 14.
+  const short: Spots = {
+    ...spots,
+    'sheet last': { x: 36, y: 550, w: 318, h: 110 },
+    'page name': { x: 20, y: 454 + 70, w: 300, h: 36 },
+    'page main': { x: 20, y: 670 + 14, w: 190, h: 56 },
+  };
+  /** `first`: the lines run ahead of the surface, on the way back too. */
+  const line = (place: number, first = place, all = short) =>
+    partLook({ end: 'sheet', name: 'last' }, place, first, place, all, grounds, true);
+  const under = (place: number, { transform }: Look) =>
+    short['sheet last']!.y + 110 + transform[1].translateY - (670 + 14 * (place - 1));
+
+  it('are gone before a button reaches them', () => {
+    const stays: Look = {
+      opacity: 1,
+      transform: [{ translateX: 0 }, { translateY: 21 }, { scaleX: 1 }],
+    };
+    expect(under(1.3, stays)).toBeGreaterThan(0);
+    for (const first of [0, -0.2, 0.2]) {
+      for (let on = 0.02; on < 1; on += 0.02) {
+        const now = line(1 + on, Math.max(1, 1 + on + first));
+        if (now.opacity > 0) expect(under(1 + on, now)).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+
+  it('take half of the way where nothing comes near them', () => {
+    expect(line(1.3, 1.3, { ...short, 'page name': spots['page name'] }).opacity).toBeGreaterThan(
+      0.2,
+    );
+  });
+});
+
 describe('a part that is at two of the three', () => {
   it('has its two copies on each other all the way', () => {
     for (const on of WAY) {

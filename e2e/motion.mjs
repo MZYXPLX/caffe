@@ -100,8 +100,12 @@ const MOVES = {
   'sheet caught': { ...SHEET, finger: [...flick(0, 0, -80), ...line(170, 500, [0, -100], [0, 20]), [900, 'up', 0, 20]] },
   // The café's surface: the box, the sheet and the full page. A finger that comes down on its way stops it.
   'surface opens': { ...BOX, finger: tap(0) },
+  // Opened and closed once before: without what a phone does only the first time.
+  'surface opens again': { ...BOX, first: [...tap(0), ...tap(1800, [-150, -300])], then: 'map-card-cafe', finger: tap(0) },
   'surface to the page': { ...ON_SHEET, finger: tap(0) },
   'surface back by the arrow': { ...ON_PAGE, then: 'Back', finger: tap(0) },
+  // The phone's own way back, twice: from the edge of the screen, to the sheet and then to the box.
+  'surface back by the gesture': { ...ON_PAGE, finger: [...stroke(0, 200, [-179, 60], [-20, 60]), ...stroke(2000, 200, [-179, 60], [-20, 60])] },
   'surface closed': { ...ON_SHEET, then: 'Back to the map', finger: tap(0) },
   'surface pulled slowly': { ...BOX, finger: stroke(0, 2400, [0, 0], [0, -330]) },
   'surface flicked': { ...BOX, finger: flick(0, 0, -90) },

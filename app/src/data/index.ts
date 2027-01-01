@@ -224,9 +224,12 @@ export function useCafeSearch(query: string): Loaded<CafeSearch | null> {
   return found;
 }
 
-/** One café's full page; null where there is no data or no such café. */
-export function useCafePage(id: string | undefined): Loaded<CafePage | null> {
-  const load = useCallback(() => (id ? dataSource().cafePage(id) : Promise.resolve(null)), [id]);
+/** One café's full page; null where there is no data or no such café. Another `round` reads it again. */
+export function useCafePage(id: string | undefined, round = 0): Loaded<CafePage | null> {
+  const load = useCallback(
+    () => (id && round >= 0 ? dataSource().cafePage(id) : Promise.resolve(null)),
+    [id, round],
+  );
   const topics: Topic[] = [...PERSONAL, 'checkIn', 'events', 'verification'];
   return useData(load, topics, id ? `cafe:${id}` : undefined);
 }

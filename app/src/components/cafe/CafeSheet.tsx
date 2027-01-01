@@ -285,7 +285,7 @@ export const CafeSheet = forwardRef<ComponentRef<typeof View>, CafeSheetProps>(f
                 </Part>
               )}
 
-              <Part group={4}>
+              <Part name="last" group={4}>
                 {hasCard(cafe) ? (
                   <CardHere cafe={cafe} onCard={actions.onCard} />
                 ) : (

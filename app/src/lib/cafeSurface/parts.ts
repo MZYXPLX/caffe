@@ -77,6 +77,23 @@ function crosses(one: Spot, other: Spot, name?: Spot, otherName?: Spot): boolean
   return !!name && !!otherName && one.y < name.y + name.h !== other.y < otherName.y + otherName.h;
 }
 
+/** A line that leaves in less of the way than this is not seen leaving: it jumps. */
+const SOONEST = 0.08;
+
+/**
+ * How far on the way to the page the lowest line of the sheet would meet the buttons under it: on a short phone the
+ * page begins lower, and the lines ride down further than the buttons do. 1 where they never meet.
+ */
+function meetsButtons(spots: Spots, down: number): number {
+  'worklet';
+  const line = spots['sheet last'];
+  const button = spots['sheet main'];
+  const onPage = spots['page main'];
+  if (!line || !button || !onPage) return 1;
+  const nearer = down - (onPage.y - button.y);
+  if (nearer <= 0) return 1;
+  return Math.min(1, Math.max(SOONEST, (button.y - line.y - line.h) / nearer));
+}
 /** From its own place towards the other one. `wider`: it takes on the other's width too. */
 function towards(mine: Spot, other: Spot, share: number, opacity: number, wider: boolean): Look {
   'worklet';
@@ -154,7 +171,11 @@ export function partLook(
     const goes = names.sheet && names.page;
     const x = goes ? names.page!.x - names.sheet!.x : 0;
     const y = goes ? names.page!.y - names.sheet!.y : grounds.page.top - grounds.sheet.top;
-    return moved(on >= 1 ? 0 : 1 - comes(first - 1, motion.toPage.linesOut), x * on, y * on);
+    const left = Math.min(
+      1 - comes(first - 1, motion.toPage.linesOut),
+      1 - comes(on, [0, meetsButtons(spots, y)]),
+    );
+    return moved(on >= 1 ? 0 : left, x * on, y * on);
   }
 
   if (place <= 1) return GONE;

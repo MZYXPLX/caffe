@@ -1248,7 +1248,13 @@ const Row = memo(function Row({
           ]}
         />
       </Animated.View>
-      <Animated.View pointerEvents="none" style={[styles.row, stands, placed, labelLayer]}>
+      {/* It fades as one picture: Android would fade the words and the pink under them each by itself, and dark
+          words on half a pink are gone long before it is. */}
+      <Animated.View
+        needsOffscreenAlphaCompositing
+        pointerEvents="none"
+        style={[styles.row, stands, placed, labelLayer]}
+      >
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, labelAside]}>
           <Label
             row={row}
