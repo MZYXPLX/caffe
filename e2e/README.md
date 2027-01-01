@@ -132,7 +132,11 @@ The log of every flow, passed or not, is in `e2e/.out/logs/` and in the artifact
 
 ## When the phone is at fault
 
-Three things go wrong on the emulator that no person would ever see. `run.mjs` knows each by its own sign, and only that sign lets a flow run again.
+Four things go wrong on the emulator that no person would ever see. `run.mjs` knows each by its own sign. The first is kept from happening, and only the signs of the other three let a flow run again.
+
+**Android kills the app as it starts, and the logo stays.** Every flow begins by clearing the app's data. Cleared while it is on screen, the app is still being closed for Android: after one second ("Destroy timeout of remove-task, attempt to kill Task" in the phone's log) it kills whatever process the app then has. Maestro opens the app about one second after the clearing, so now and then that is the new process ("Killing ... remove task"). Nothing starts another one: the phone's own splash stays, and JavaScript never runs. It looks as if the app were dead at its start, and Maestro waits its 90 seconds for nothing. NUMBERS
+
+`common/start.yaml` therefore leaves the app with the Home key before it clears it: an app that is not on screen is gone at once and Android starts no timer. The 90 seconds stay, and there is no second try: a logo that stays is a failure. Should it be this one after all, the table says "Android killed the app as it started".
 
 **Android's opening animation gets stuck.** Android 14 lays a picture over an app that opens and hands it to the app, which has 2 seconds to take it. On a slow machine the very first start after an install can miss that. Android then takes the picture away itself, and from there on believes that the app is still opening, until it is closed ("Activity transferring splash screen timeout", then "Timed out waiting for animations to complete ... starting_reveal" in the phone's log). Maestro's touches wait for the end of every animation, 5 seconds for the finger down and 5 for up. So every tap takes 10 seconds: a bar that stays 5 seconds is gone before Maestro looks, and a long flow runs into its 10 minutes and looks like a hang. A real finger does not wait: a swipe and the back key were answered in under a second on the same screen.
 
