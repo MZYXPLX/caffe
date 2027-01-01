@@ -417,7 +417,7 @@ No new data type: a ticket's code is a "User ID" in use, and coming to an event 
 
 Paste into Apple's "Notes" (limit 4000 bytes) and Google's "App access". Everything "given here" is typed in the console and never in this file: two addresses, two passwords, the PIN, the link to the video, the contact. The review database must be filled first, and again before each submission (`supabase/README.md`, "The review database"). Test 330 does each thing the notes name.
 
-Length: 3086 of 4000 bytes.
+Length: 3274 of 4000 bytes.
 
 ```
 Commotion: cafés in Lahore, Pakistan, and the people who meet in them. Adults only.
@@ -432,6 +432,7 @@ WITH ONE PHONE
 5 Communities: say Going to "Tonight at the long table", or walk in to "Coffee after the walk", on now. You run Tuesday Boards: answer who asks to come to "Strategy night", and post an event. At Paper Lane it is on at once. Ferrow has a punch card, so it is asked first, and you own it: see 6.
 6 Settings (gear on your page), Manage Ferrow: the event requests, reviews, look. Under Counter phone make a code and write it down.
 7 Settings, "Make this a café's counter phone": type that code. This phone is now the café's counter and signs you out. Tap Iqra, PIN given here. Without a customer beside you tap "Type a reward's code": 4827. Add punches or give the reward. "Turn off counter mode", Sam, same PIN, then sign in again.
+8 Tickets: Home, "Open my ticket" for an event you go to. As the host of "Open table", on now: Communities, Tuesday Boards, Manage your events, Scan tickets, and scan the attached ticket.
 REPORT AND BLOCK: on a person's page (tap a name in a hangout), and on a message, review, hangout, community and event.
 SECOND ACCOUNT (given here): not verified. Settings, "Verify it's you": a picture and a short video without sound. For real people somebody on our team compares the two, then the video is deleted. Please delete this account, not the first: Settings, "Delete my data and account".
 TWO PHONES NEEDED, shown in the video given here: a barista scanning a customer's card, whose code changes every 30 seconds, and two people adding each other.
@@ -440,24 +441,18 @@ CAMERA: codes, photos, the verification video. LOCATION only while the app is op
 CONTACT: given here
 ```
 
-Attach `supabase/review/friend-code.png` (Apple: "Attachment"; Google: a link). It is the code of an invented person and works on the review server only. Apple also needs "Sign-in required" ticked with the first address and password in its own fields, and a contact name and phone number, typed in the console only.
+Attach `supabase/review/friend-code.png` and `supabase/review/ticket-code.png` (Apple: "Attachment", both in one file if it takes only one; Google: a link). They are the code of an invented person and the ticket of an invented guest, and work on the review server only. Apple also needs "Sign-in required" ticked with the first address and password in its own fields, and a contact name and phone number, typed in the console only.
 
 **Never call the login a demo mode.** Apple wants a real account on a running server, and that is what it is.
 
-**Tickets (piece 5b fills this in).** The reviewer is the host of "Open table", which is always on, and of "Cards by the window" tonight, and can have a ticket for "Tonight at the long table". Once the ticket and the host's scanner are built: put a guest's ticket that keeps its code where `supabase/review/load.sql` says PIECE 5B, attach its picture, and add to the notes, before "REPORT AND BLOCK":
-
-```
-8 Tickets: Home, "Open my ticket" for an event you go to. As the host of "Open table", on now: Manage your events, Scan tickets, and scan the attached ticket.
-```
-
-If a ticket's code cannot be made to last, say so there and name the video in its place.
+**The ticket in the picture.** Everywhere else a ticket's code runs out after about two minutes and works once. On the review server one invented guest of "Open table" has a ticket that keeps its code, written by the job that keeps that project fresh, and five minutes after a scan it can be scanned again (`supabase/README.md`, "The review database"). The same picture in front of the live app or the test build says "This code is out of date." (test 410).
 
 **The video,** filmed with two phones on the review server, every name invented:
 
 1. A customer opens "Show my card", the barista scans it, sets two drinks and confirms, and the punches arrive.
 2. The reward's code is scanned and the drink is given.
 3. One person shows a friend's code, the other scans it, and both are friends.
-4. With piece 5b: a guest opens a ticket and the host scans it.
+4. A guest opens a ticket, the host scans it, and "You're in" shows on the guest's phone.
 
 **What a reviewer can and cannot reach,** checked in the code on 31 Dec 2026:
 

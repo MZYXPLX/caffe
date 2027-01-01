@@ -28,6 +28,7 @@ const SECONDS = {
   '13-ask-community': 155,
   '14-person-page': 133,
   '50-first-evening': 157,
+  '51-out-tonight': 230,
   '52-a-shift': 270,
   '53-the-card': 158,
   '54-no-internet': 210,

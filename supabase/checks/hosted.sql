@@ -117,6 +117,9 @@ data as (
     (xpath('/row/v/text()', query_to_xml(
       'select count(*) as v from private.sample_rows', false, true, '')))[1]::text::bigint as sample_rows,
     (xpath('/row/v/text()', query_to_xml(
+      'select count(*) as v from private.event_tickets where expires_at > created_at + interval ''5 minutes''',
+      false, true, '')))[1]::text::bigint as lasting_tickets,
+    (xpath('/row/v/text()', query_to_xml(
       'select not phone_codes as v from private.sign_in_settings', false, true, '')))[1]::text = 'true' as phone_off,
     (xpath('/row/v/text()', query_to_xml(
       'select test_logins as v from private.sign_in_settings', false, true, '')))[1]::text as test_logins,
@@ -253,5 +256,12 @@ checks (n, name, ok, found) as (
   union all select 24, 'production: the team has a member', case when not k.test then d.team > 0 end,
     case when k.test then 'test database: not checked' else d.team || ' on the team' end
     from data d, kind k
+
+  -- A code at the door runs out in minutes. The reviewers' project has one that does not (supabase/review/load.sql):
+  -- a marked database without the sample world, with the job that keeps it.
+  union all select 25, 'tickets: each runs out in minutes', d.lasting_tickets = 0 or r.here,
+    d.lasting_tickets || ' that last' || case when r.here then ', on the reviewers'' project' else '' end
+    from data d, kind k,
+      lateral (select k.test and d.sample_rows = 0 and coalesce('review-keep-fresh' = any (d.jobs), false) as here) r
 )
 select name, ok, found from checks order by n;
