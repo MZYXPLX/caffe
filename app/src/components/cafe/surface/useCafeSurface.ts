@@ -82,6 +82,9 @@ type Finger = {
   began: number;
   /** When, in ms. */
   at: number;
+  /** How often the phone has told of it since: where it touches, and how far it pulled. */
+  touches: number;
+  pulls: number;
   /** What it had gone before the phone gave it the surface. */
   lead: number;
   decided: boolean;
@@ -93,6 +96,8 @@ const NO_FINGER: Finger = {
   y: 0,
   began: 0,
   at: 0,
+  touches: 0,
+  pulls: 0,
   lead: 0,
   decided: true,
   from: 0,
@@ -301,7 +306,8 @@ export function useCafeSurface({
       onTouchesMove: (event: GestureTouchEvent) => {
         'worklet';
         const touch = event.allTouches[0];
-        const began = finger.value;
+        const began = { ...finger.value, touches: finger.value.touches + 1 };
+        finger.set(began);
         if (!touch || began.decided) return;
         const across = touch.x - began.x;
         const down = touch.y - began.y;
@@ -324,14 +330,16 @@ export function useCafeSurface({
       },
       onUpdate: (event: { translationY: number }) => {
         'worklet';
+        finger.set({ ...finger.value, pulls: finger.value.pulls + 1 });
         follow(event.translationY);
       },
       // The phone's own speed: it knows when each touch was, also where a slow frame brings them all at once.
       onDeactivate: (event: { velocityY: number; absoluteY: number }) => {
         'worklet';
-        const { began, at } = finger.value;
+        const { began, at, touches, pulls } = finger.value;
         const way = began - event.absoluteY;
-        work.letGo(speedOf(-event.velocityY, way, performance.now() - at));
+        const told = Math.max(touches, pulls);
+        work.letGo(speedOf(-event.velocityY, way, performance.now() - at, told));
       },
       // The phone took the touch away: it goes to the nearest stop.
       onFinalize: () => {

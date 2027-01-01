@@ -190,15 +190,23 @@ export function pulled(surface: Surface, from: number, by: number, gaps: Gaps): 
   return { ...surface, x, v: 0, target: null, held: true, busy: true };
 }
 
+/** The phone tells of a moving finger once a frame, and of all that it missed at once: a frame, in ms. */
+const TOLD_EVERY = 1000 / 60;
+/** Slower than this the finger had all but stopped, in points a second: the phone says 0 for one that holds still. */
+const STOPPED = FLICK_SPEED / 4;
+
 /**
  * How fast a finger was as it let go. `v` is what the phone makes of it, which takes one late touch in a quick
  * flick for a finger that slows down. So a touch as short as a flick is at least as fast as all of its `way` in
- * `over` ms.
+ * `over` ms. That is the app's own time: where it was busy, a flick of 70 ms took it 380. `told`: how often the
+ * phone told of the finger meanwhile, so the touch itself was no longer than that many frames.
  */
-export function speedOf(v: number, way: number, over: number): number {
+export function speedOf(v: number, way: number, over: number, told: number): number {
   'worklet';
-  if (over > motion.flickOver) return v;
-  const all = (way / Math.max(over, 1)) * 1000;
+  const most = (told + 1) * TOLD_EVERY;
+  const long = over > motion.flickOver && Math.abs(v) >= STOPPED ? Math.min(over, most) : over;
+  if (long > motion.flickOver) return v;
+  const all = (way / Math.max(long, 1)) * 1000;
   return way * v >= 0 && Math.abs(all) > Math.abs(v) ? all : v;
 }
 
