@@ -289,7 +289,14 @@ async function pictures(app, wanted) {
     }
   }
   console.log(`${list.length} boards.`);
+  simctl('terminate', id, BUNDLE_ID);
+  openLink(id, `${SCHEME}:/${boardLink('5.16 Explore, a friend at a café')}`);
+  await sleep(12000);
+  const camera = spawn('xcrun', ['simctl', 'io', id, 'recordVideo', '--codec', 'h264', '--force', path.join(out, 'surface.mp4')], { stdio: 'inherit' });
+  await sleep(2000);
   const looks = await runFlow(id, path.join(E2E, 'native', 'looks.yaml'));
+  camera.kill('SIGINT');
+  await new Promise((done) => camera.on('close', done));
   // Maestro puts them beside its own files, or where it was started.
   const taken = path.join(OUT, 'maestro-ios', 'looks');
   for (const [dir, deep] of [[taken, true], [E2E, false]]) {
