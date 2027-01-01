@@ -255,7 +255,7 @@ async function one(label, move, { width, height, dp, app }) {
     await sleep(700);
   }
   const film = `${PHONE}/film.mp4`;
-  const camera = spawn(ADB, ['-s', SERIAL, 'shell', `screenrecord --bugreport --size ${width / 2}x${height / 2} --bit-rate 4000000 --time-limit 60 ${film}`], { stdio: 'ignore' });
+  const camera = spawn(ADB, ['-s', SERIAL, 'shell', `screenrecord --bugreport --size ${2 * Math.floor(width / 4)}x${2 * Math.floor(height / 4)} --bit-rate 4000000 --time-limit 60 ${film}`], { stdio: 'ignore' });
   await sleep(1500);
   const places = [];
   shell(`dumpsys gfxinfo ${app} reset`);
@@ -280,7 +280,7 @@ async function one(label, move, { width, height, dp, app }) {
   const slowest = slowFrames(shell(`dumpsys gfxinfo ${app} framestats`));
   const after = read().filter(({ id }) => move.reads.test(id)).map(({ id, x, y }) => ({ id, x: x / dp, y: y / dp }));
   shell('pkill -INT screenrecord || true');
-  await new Promise((done) => camera.on('close', done));
+  if (camera.exitCode === null) await new Promise((done) => camera.on('close', done));
   adb('pull', film, path.join(OUT, `${name}.mp4`));
   const start = touches[0]?.t ?? 0;
   const result = {
