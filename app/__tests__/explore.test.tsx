@@ -934,6 +934,10 @@ describe('8.1 the café sheet', () => {
       await renderExplore();
       // A café the map only goes past is not read: its box has to stand still first.
       await pass(300);
+      expect(screen.queryByTestId('cafe-sheet', hidden)).toBeNull();
+      // The sheet first. The page is the most to lay out, and most first taps come in this time.
+      await pass(1700);
+      expect(screen.getByTestId('cafe-sheet', hidden)).toBeOnTheScreen();
       expect(screen.queryByTestId('cafe-page', hidden)).toBeNull();
       expect(read).not.toHaveBeenCalled();
       await pass(1000);
