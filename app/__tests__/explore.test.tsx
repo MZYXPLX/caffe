@@ -18,6 +18,7 @@ import { dataSource } from '../src/data';
 import { setLocation, skipAhead } from '../src/data/sim';
 import { getAppEnv } from '../src/lib/appEnv';
 import { cafeList } from '../src/lib/cafeList';
+import { somebodyLeft } from '../src/lib/departures';
 import { frontRow } from '../src/lib/map/scroll';
 import { colors } from '../src/theme';
 import { find, layOut as boxesOf, type Json } from '../testing/layout';
@@ -871,6 +872,16 @@ describe('8.1 the café sheet', () => {
     expect(screen.getByTestId('map-card')).toBeOnTheScreen();
     // From the map it leaves Explore, as before.
     expect(await goBack()).toBe(false);
+  });
+
+  it('leaves no café open for the next person on this phone', async () => {
+    await renderExplore('8.1 Café sheet, open');
+    await fireEvent.press(sheet().getByTestId('cafe-sheet-handle'));
+    onThePage();
+    await act(async () => somebodyLeft());
+    expect(screen.queryByTestId('cafe-page')).toBeNull();
+    expect(screen.queryByTestId('cafe-sheet')).toBeNull();
+    expect(screen.getByTestId('map-card')).toBeOnTheScreen();
   });
 
   it('has the page laid out before anybody asks, and reads it only then', async () => {
