@@ -94,7 +94,7 @@ describe('how fast a finger was as it let go', () => {
     expect(speedOf(flick, 1700, 70)).toBe(1700);
     // Only the last of the way counts: fast at first and then slow is slow.
     const slows = [0, 60, 120, 180].map((at, i) => ({ at, y: [600, 500, 498, 496][i]! }));
-    expect(speedOf(slows, 20, 185)).toBeCloseTo(33.3);
+    expect(speedOf(slows, 20, 185)).toBeCloseTo(100 / 3);
   });
 
   it('is not lost by a short rest before the finger lifts, and is by a long one', () => {
