@@ -15,6 +15,7 @@ import {
   startTransition,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -528,17 +529,18 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   }, [at, subjectId, listUp]);
   const hasSheet = subject !== null && (sheetUp || ready.sheet === subject.id);
   const hasPage = subject !== null && (at === PAGE || ready.page === subject.id);
-  // One that went away is laid out again when it comes back.
+  // One that went away is laid out again when it comes back. Said as it goes: a little later the next one may be
+  // laid out already, and its lines would be taken away again.
   const sheetOf = hasSheet ? subject.id : null;
   const pageOf = hasPage ? subject.id : null;
-  useEffect(
+  useLayoutEffect(
     () => () => {
       laid.current = { ...laid.current, sheet: null };
       arrived.set(0);
     },
     [sheetOf, arrived],
   );
-  useEffect(() => () => void (laid.current = { ...laid.current, page: null }), [pageOf]);
+  useLayoutEffect(() => () => void (laid.current = { ...laid.current, page: null }), [pageOf]);
   const go = useCallback(
     (stop: Stop) => {
       if (!subjectId) return;
