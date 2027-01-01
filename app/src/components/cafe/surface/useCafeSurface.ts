@@ -21,13 +21,11 @@ import {
   releaseTo,
   sendTo,
   SHEET,
-  speedOf,
   stepSurface,
   surfaceAt,
   type Gaps,
   type Stop,
   type Surface,
-  type Trace,
 } from '../../../lib/cafeSurface/move';
 import { fadeTo } from '../../../lib/motion';
 import { cafeSurface as motion, FLICK_SPEED } from '../../../theme/motion';
@@ -117,7 +115,6 @@ export function useCafeSurface({
   const veil = useSharedValue(1);
   const running = useSharedValue(false);
   const finger = useSharedValue<Finger>(NO_FINGER);
-  const trace = useSharedValue<Trace>([]);
   const holdsAt = useSharedValue(holds);
   const reduced = useSharedValue(reduceMotion);
 
@@ -255,7 +252,6 @@ export function useCafeSurface({
       const now = surface.value;
       const from = now.x - pastEnds(now.x, gapsAt.value);
       finger.set({ ...finger.value, decided: true, from, rest });
-      trace.set([]);
       scheduleOnRN(held);
       surface.set(pulled(now, from, 0, gapsAt.value));
       if (!reduced.value) work.run();
@@ -294,13 +290,12 @@ export function useCafeSurface({
       },
       onUpdate: (event: { translationY: number }) => {
         'worklet';
-        const y = event.translationY;
-        trace.set([...trace.value.slice(-7), { t: performance.now(), y }]);
-        surface.set(pulled(surface.value, finger.value.from, -y, gapsAt.value));
+        surface.set(pulled(surface.value, finger.value.from, -event.translationY, gapsAt.value));
       },
-      onDeactivate: () => {
+      // The phone's own speed: it knows when each touch was, also where a slow frame brings them all at once.
+      onDeactivate: (event: { velocityY: number }) => {
         'worklet';
-        work.letGo(speedOf(trace.value, performance.now()));
+        work.letGo(-event.velocityY);
       },
       // The phone took the touch away: it goes to the nearest stop.
       onFinalize: () => {
@@ -308,7 +303,7 @@ export function useCafeSurface({
         work.letGo(0);
       },
     };
-  }, [surface, gapsAt, holdsAt, scrolled, finger, trace, reduced, held, work]);
+  }, [surface, gapsAt, holdsAt, scrolled, finger, reduced, held, work]);
   const pan = usePanGesture(config);
 
   const edgeConfig = useMemo(

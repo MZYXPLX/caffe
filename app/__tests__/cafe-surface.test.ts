@@ -12,7 +12,6 @@ import {
   releaseTo,
   sendTo,
   SHEET,
-  speedOf,
   stepSurface,
   surfaceAt,
   type Stop,
@@ -114,13 +113,6 @@ describe('a finger', () => {
     expect(pulled(rest, 160, -100, gaps).x).toBe(60);
     expect(pulled(rest, 160, 114, gaps).x).toBeCloseTo(260);
     expect(pulled(rest, 0, -20, gaps).x).toBeCloseTo(-6);
-  });
-
-  test('its speed is that of its last 60 ms, and none once it is held still', () => {
-    const trace = [0, 16, 32, 48, 64, 80].map((t) => ({ t, y: 500 - t }));
-    expect(speedOf(trace, 85)).toBeCloseTo(1000);
-    expect(speedOf(trace, 175)).toBe(0);
-    expect(speedOf([], 0)).toBe(0);
   });
 
   test.each([

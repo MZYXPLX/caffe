@@ -154,14 +154,14 @@ async function drag(dy: number, velocityY = 0) {
   await act(async () => {});
 }
 
-/** A finger on the box, the sheet or the full page: up is below 0. It stands still before it lets go. */
-async function pull(dy: number) {
+/** A finger on the box, the sheet or the full page: up is below 0. Without a speed it stands still before it lets go. */
+async function pull(dy: number, velocityY = 0) {
   const pan = createGestureController('cafe-surface-pan');
   await act(async () => {
-    pan.begin({ translationY: 0 });
-    pan.activate({ translationY: 0 });
-    pan.update({ translationY: dy });
-    pan.end({ translationY: dy });
+    pan.begin({ translationY: 0, velocityY: 0 });
+    pan.activate({ translationY: 0, velocityY: 0 });
+    pan.update({ translationY: dy, velocityY });
+    pan.end({ translationY: dy, velocityY });
   });
   await act(async () => {});
 }
@@ -872,6 +872,17 @@ describe('8.1 the café sheet', () => {
     expect(screen.getByTestId('map-card')).toBeOnTheScreen();
     // From the map it leaves Explore, as before.
     expect(await goBack()).toBe(false);
+  });
+
+  it('goes one stop on with a flick, however short, also where a slow phone sees all of it at once', async () => {
+    await renderExplore('8.1 Café sheet, open');
+    await pull(-12, -900);
+    onThePage();
+    await pull(12, 900);
+    expect(screen.getByTestId('cafe-sheet')).toBeOnTheScreen();
+    await pull(12, 900);
+    expect(screen.getByTestId('map-card')).toBeOnTheScreen();
+    expect(screen.queryByTestId('cafe-sheet')).toBeNull();
   });
 
   it('leaves no café open for the next person on this phone', async () => {

@@ -190,24 +190,6 @@ export function pulled(surface: Surface, from: number, by: number, gaps: Gaps): 
   return { ...surface, x, v: 0, target: null, held: true, busy: true };
 }
 
-/** Where the finger was, and when: the last few are enough. */
-export type Trace = { t: number; y: number }[];
-
-/** How fast a finger was as it let go, in points a second, up above 0. */
-export function speedOf(trace: Trace, now: number): number {
-  'worklet';
-  const last = trace[trace.length - 1];
-  if (!last || now - last.t > motion.heldFor) return 0;
-  let first = trace[0]!;
-  for (let i = trace.length - 1; i >= 0; i--) {
-    if (last.t - trace[i]!.t >= motion.speedOver) {
-      first = trace[i]!;
-      break;
-    }
-  }
-  return last.t > first.t ? (first.y - last.y) / ((last.t - first.t) / 1000) : 0;
-}
-
 function wayOn(surface: Surface, from: Stop | null, v: number, gaps: Gaps): Stop {
   'worklet';
   const place = placeOf(surface.x, gaps);

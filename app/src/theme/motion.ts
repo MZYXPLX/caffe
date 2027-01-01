@@ -121,9 +121,6 @@ export const cafeSurface = {
   lineRise: 12,
   /** A finger moves this far, in points, before it pulls. */
   slop: 6,
-  /** The speed of a pull is read over its last 60 ms; held still for 90 ms it has none. */
-  speedOver: 60,
-  heldFor: 90,
   /** The most speed that is carried on, in points a second. */
   topSpeed: 2000,
   /** On a phone where the full page begins lower than the sheet, a pull to it is still this long. */
