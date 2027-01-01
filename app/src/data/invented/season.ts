@@ -216,7 +216,8 @@ export const JOINED_DAY: Record<string, number> = { ayesha: 3 };
 /**
  * Visits before the world began that count toward this season's challenges: their punches and XP
  * are already in Ayesha's cards and her 890. [person, café, day of the month, hour, minute]; a
- * day of 0 or less is in the month before (-20 is 10 Nov when the season is December).
+ * day of 0 or less is in the month before (-20 is 10 Nov when the season is December). A day the
+ * month has not reached yet moves forward when the world starts (seedSeason).
  */
 export const SEASON_VISITS: readonly [string, string, number, number, number][] = [
   // Kiln House first in November, so December's visit is a third neighbourhood but not a new café:
