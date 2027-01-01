@@ -111,6 +111,9 @@ export type PartOf = {
   wider?: boolean;
 };
 
+/** A spring swings a little past the sheet: until it is laid out, what comes from the box stays for that too. */
+const PAST_STOP = 1.05;
+
 /**
  * A part at a place. `first` is the place of the lines that leave, `own` that of its own group. `pairs`: the box
  * and the sheet are of one café, else their names are two. `arrived`: 0 until the sheet is laid out, then up to 1. A
@@ -139,7 +142,7 @@ export function partLook(
 
   if (end === 'box') {
     if (place <= 0) return RESTS;
-    if (arrived === 0 && pairs && name !== undefined && place <= 1) {
+    if (arrived === 0 && pairs && name !== undefined && place <= PAST_STOP) {
       return moved(1, across * place, toSheet * place);
     }
     if (place >= 1) return GONE;
@@ -153,7 +156,7 @@ export function partLook(
 
   if (end === 'sheet') {
     if (place <= 0) return GONE;
-    if (arrived === 0 && place <= 1) return GONE;
+    if (arrived === 0 && place <= PAST_STOP) return GONE;
     if (place === 1 && own === 1 && arrived === 1) return RESTS;
     const mine = there('sheet');
     if (place <= 1) {
@@ -181,7 +184,7 @@ export function partLook(
       1 - comes(first - 1, motion.toPage.linesOut),
       1 - comes(on, [0, meetsButtons(spots, y)]),
     );
-    return moved(on >= 1 ? 0 : left, x * on, y * on);
+    return moved(on >= 1 ? 0 : left * arrived, x * on, y * on);
   }
 
   if (place <= 1) return GONE;

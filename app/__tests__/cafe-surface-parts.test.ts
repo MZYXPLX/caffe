@@ -165,7 +165,8 @@ describe('a sheet that is not laid out yet as the surface goes', () => {
     partLook({ end, name }, place, place, place, all, grounds, true, arrived);
 
   it('leaves the name there all the way, and nothing of its own to be seen', () => {
-    for (const place of [...WAY, 1]) {
+    // A spring swings a little past the sheet before it stands.
+    for (const place of [...WAY, 1, 1.02]) {
       expect(at('box', 'name', place, none, 0).opacity).toBe(1);
       expect(at('sheet', 'name', place, none, 0).opacity).toBe(0);
       expect(at('sheet', undefined, place, none, 0).opacity).toBe(0);
@@ -175,11 +176,14 @@ describe('a sheet that is not laid out yet as the surface goes', () => {
   });
 
   it('then takes the name over at once, and lets its own lines fade in', () => {
-    for (const place of [0.8, 1]) {
-      const names = (['box', 'sheet'] as const).map((end) => at(end, 'name', place, spots, 0.1));
+    for (const place of [0.8, 1, 1.02]) {
+      const names = (['box', 'sheet', 'page'] as const).map((end) =>
+        at(end, 'name', place, spots, 0.1),
+      );
       expect(Math.max(...names.map((one) => one.opacity))).toBe(1);
     }
     expect(at('sheet', undefined, 1, spots, 0.1).opacity).toBeCloseTo(0.1);
+    expect(at('sheet', undefined, 1.01, spots, 0.1).opacity).toBeLessThan(0.15);
     expect(at('sheet', undefined, 1, spots, 1).opacity).toBe(1);
   });
 });
