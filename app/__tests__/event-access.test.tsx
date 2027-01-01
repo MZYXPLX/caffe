@@ -9,6 +9,7 @@ import { whereText } from '../src/components/organiser/WhereWarning';
 import { withoutPlaces } from '../src/data/copies';
 import { simCommunities } from '../src/data/sim/communitySource';
 import { setTimeOfDay } from '../src/data/sim/actions';
+import { hostScansTicket, simDoor } from '../src/data/sim/doorSource';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { setMyVerification } from '../src/data/sim/verificationSource';
 import { getAppEnv } from '../src/lib/appEnv';
@@ -137,6 +138,15 @@ describe('walking in', () => {
     expect(screen.queryByRole('button', { name: 'Walk in' })).toBeNull();
     const told = pushes().filter((p) => p.title === 'Ayesha is walking in');
     expect(told.map((p) => p.link)).toEqual([MANAGE, MANAGE]);
+    // Once the host has scanned it there is nothing left to open.
+    const card = within(screen.getByTestId(`walk-in-${TONIGHT}`));
+    expect(card.getByText('You have a place.')).toBeOnTheScreen();
+    await act(async () => void (await simDoor.openTicket(TONIGHT)));
+    await act(() => hostScansTicket(TONIGHT));
+    await settle();
+    expect(card.getByText("You're in")).toBeOnTheScreen();
+    expect(card.queryByText('You have a place.')).toBeNull();
+    expect(card.queryByRole('button')).toBeNull();
   });
 
   it('is on the event’s own card from half an hour before, while there is room', async () => {

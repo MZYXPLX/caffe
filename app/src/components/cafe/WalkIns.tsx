@@ -1,6 +1,7 @@
 // "Walk in" on the event's own card on a café's page (docs/LAUNCH-FLOWS.md, flows 5 and 17): from 30 minutes
 // before an event there starts until it ends, where the organisers left walk-ins on and there is room. One tap
-// is a place and a ticket at once. It is never one of the page's own buttons.
+// is a place and a ticket at once, and "You're in" once the host has scanned it. It is never one of the page's own
+// buttons.
 import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -64,6 +65,7 @@ function WalkInCard({
   const left = event.placesLeft ?? 0;
   const inside = isIn(event);
   const held = isHeld(event);
+  const scanned = inside && event.checkedIn === true;
 
   async function walkIn() {
     setBusy(true);
@@ -95,7 +97,14 @@ function WalkInCard({
           </Text>
         </View>
       </View>
-      {inside ? (
+      {scanned ? (
+        <View style={styles.inside} accessible accessibilityRole="text">
+          <Icon icon={Check} size="inline" />
+          <Text weight="semibold" style={styles.words}>
+            {"You're in"}
+          </Text>
+        </View>
+      ) : inside ? (
         <View style={styles.inside} accessible accessibilityRole="text">
           <Icon icon={Check} size="inline" />
           <Text variant="small" style={styles.words}>
@@ -111,14 +120,17 @@ function WalkInCard({
           {`${left} ${left === 1 ? 'place' : 'places'} left. The organisers hear that you are coming.`}
         </Text>
       )}
-      <Button
-        variant="secondary"
-        size="compact"
-        label={inside ? 'Open my ticket' : held ? 'See the event' : 'Walk in'}
-        disabled={busy || verify.checking}
-        onPress={inside ? onTicket : held ? onEvent : () => void verify.run(() => void walkIn())}
-        testID={`walk-in-button-${event.id}`}
-      />
+      {/* Once the host has scanned the ticket nothing is left to do. */}
+      {scanned ? null : (
+        <Button
+          variant="secondary"
+          size="compact"
+          label={inside ? 'Open my ticket' : held ? 'See the event' : 'Walk in'}
+          disabled={busy || verify.checking}
+          onPress={inside ? onTicket : held ? onEvent : () => void verify.run(() => void walkIn())}
+          testID={`walk-in-button-${event.id}`}
+        />
+      )}
       {error || verify.error ? <ErrorLine text={(error ?? verify.error)!} /> : null}
     </View>
   );

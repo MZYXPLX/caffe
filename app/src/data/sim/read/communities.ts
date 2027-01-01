@@ -339,6 +339,8 @@ export function mapEventsOf(world: World, now: number): MapEvent[] {
         approval: event.approval,
         walkInOpen: walkInOpen(event, now),
         mine: myRsvp(world.communities, event, userId, now),
+        checkedIn:
+          userId !== null && attendanceAt(world.communities, event.id, userId) !== undefined,
       },
     ];
   });

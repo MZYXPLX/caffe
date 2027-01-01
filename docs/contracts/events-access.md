@@ -94,13 +94,13 @@ The organiser and the co-hosts of a community take no place at its events.
 | `event_page(p_event_id uuid)` | anyone, signed out too | One event, or null: not available to you. It is the whole screen in one request. Full ones also have `description`, `button`, `cancelled`, `organisers` (`name`, `role`), `organiser` (the person is one), `shown` (as `event_shown_going`), `show_name` (`show`, `asked`: the person's own answer) and in `cafe` `address`, `lat`, `lon`, `punches`; also `there`, `attended`, `staff` and `next`. `there`, once it is over, for who had a place: `yes` or `missed`, else null. `attended`, how many guests came: once it is over, and for the hosts at any time, so that nobody else can tell from it who is there now. Locked ones have only `button` as well: `{"kind": "verify"}`. |
 | `my_events()` | signed in | The events the person has a place at, waits for or asked to join, not over yet. Someone who is not verified gets theirs locked. |
 | `event_button(p_event_id uuid)` | signed in | As before, with `approval`, `walk_ins`, `walk_in_open` and `verify`. Null: not available. Locked: only `verify`, `status`, `mine` and `button`. |
-| `event_shown_going(p_event_id uuid)` | signed in | The names, for a verified person who gets the event in full. Nobody otherwise. |
+| `event_shown_going(p_event_id uuid)` | signed in | The names, for a verified person who gets the event in full. Nobody otherwise. Who got the place from 30 minutes before the start on, by walking in or by "Let in", is not named: it would say that they are there now. |
 | `my_rsvps()` | signed in | As before. Events that are not available to the person are left out. |
 | `rsvp_going(p_event_id uuid)` | verified | As before. |
 | `rsvp_cancel(p_event_id uuid)` | signed in | As before. A walk-in place can also be given back while the event is on. Once a host recorded the person, by a scan or by hand, the place stays: `CF253`, before the start too. |
 | `walk_in(p_event_id uuid)` | verified | Takes a walk-in place and answers as `rsvp_going`, with `"walk_in": true`. |
 | `open_ticket`, `ticket_state`, `scan_ticket`, `event_door`, `event_door_count`, `mark_guest` | who has a place, and the hosts | `door.md` |
-| `explore_map` (the app's map), `explore_cafes`, `cafe_page`, `search_cafes` | anyone | `events` is an empty list unless the person is verified. Its items now also have `title`, `places_left`, `audience`, `approval`, `walk_ins`, `walk_in_open` and `mine`. |
+| `explore_map` (the app's map), `explore_cafes`, `cafe_page`, `search_cafes` | anyone | `events` is an empty list unless the person is verified. Its items now also have `title`, `places_left`, `audience`, `approval`, `walk_ins`, `walk_in_open`, `mine` and `in` (the person was recorded at the door, false until it opens; migration `20270303110000`, test 318). |
 
 `button` is null or has a `kind`. New beside `going`, `youAreGoing`, `joinWaitlist`, `onWaitlist`, `request`, `requestSent` and `cancelled`:
 

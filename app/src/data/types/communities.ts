@@ -24,6 +24,8 @@ export type MapEvent = {
   /** Now: from 30 minutes before the start to the end, where walk-ins are on. */
   walkInOpen?: boolean;
   mine?: MyRsvp;
+  /** A host scanned the person's ticket, or marked them: "You're in". Theirs only. */
+  checkedIn?: boolean;
 };
 
 /**

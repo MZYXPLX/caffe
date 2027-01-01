@@ -50,5 +50,28 @@ select pg_temp.act_as(null);
 select pg_temp.look('marked');
 select is((select string_agg(distinct c.who || ' ' || c.name, ', ') from pg_temp.changes('before', 'marked') c where c.who not in (select h.who from hosts h) and (c.who <> 'the team' or c.name not in ('team_event', 'team_events'))), null, 'nobody but the hosts and the team can tell that either');
 
+-- She gave the place up, and the host lets her in. One more goes, for everybody; that it is her is said to nobody, also not
+-- by her name among those who go, which she shows.
+delete from public.event_attendance a using ev where a.event_id = ev.id and a.user_id = pg_temp.her();
+update public.events e set starts_at = now() + interval '10 minutes' from ev where e.id = ev.id;
+update public.event_rsvps r set updated_at = now() - interval '1 day' from ev where r.event_id = ev.id;
+update public.users u set show_name = true where u.id = pg_temp.her();
+create function pg_temp.named() returns bigint language sql as $$
+  select count(*) from who w, ev where w.who not in (select h.who from hosts h) and pg_temp.ask(w.id, format('select string_agg(s::text, '' '') from public.event_shown_going(%L) s', ev.id)) like '%' || pg_temp.her() || '%'
+$$;
+select ok(pg_temp.named() > 0, 'her name is on the page of the event while she has a place from before');
+update code set c = (select pg_temp.as_her(format('select public.open_ticket(%L) ->> ''code''', ev.id)) from ev);
+select is(pg_temp.as_her(format('select public.rsvp_cancel(%L) ->> ''status''', ev.id)), 'cancelled', 'she gives it up') from ev;
+select pg_temp.look('gone');
+update private.event_tickets set expires_at = clock_timestamp() + interval '1 hour' where user_id = pg_temp.her();
+select pg_temp.act_as((select id from host));
+select is((select public.scan_ticket(ev.id, code.c, gen_random_uuid(), true) ->> 'status' from ev, code), 'in', 'the host lets her in');
+select pg_temp.act_as(null);
+select pg_temp.look('let in');
+select is(pg_temp.named(), 0::bigint, 'her name does not come back');
+select is((select string_agg(distinct c.who || ' ' || c.name || ' ' || c.path, E'\n') from pg_temp.changes('gone', 'let in') c
+            where c.who not in (select h.who from hosts h) and (c.who <> 'the team' or c.name not in ('team_event', 'team_events', 'table event_rsvps')) and c.path !~ '(going|places_left)$'), null,
+  'nobody but the hosts and the team can tell more than that one more goes');
+
 select * from finish();
 rollback;
