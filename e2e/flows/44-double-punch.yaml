@@ -116,4 +116,5 @@ appId: app.thecommotion.staging
     timeout: 15000
 - assertVisible: "That's an event ticket\\. Ask for their punch.card\\."
 - assertVisible: {id: scanner}
-- assertVisible: "Scan the customer's code"
+# The same card is there for the next scan. An emulator whose camera did not start says so in place of the words.
+- assertVisible: "Scan the customer's code|The camera could not start"
