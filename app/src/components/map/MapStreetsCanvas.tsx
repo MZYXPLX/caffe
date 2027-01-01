@@ -7,6 +7,7 @@ import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
 
 import type { StreetBand } from '../../lib/map/streets';
 import { streetPicture } from './StreetCanvas';
+import { useSureToDraw } from './useSureToDraw';
 
 export type MapStreetsCanvasProps = {
   bands: readonly StreetBand[];
@@ -18,8 +19,9 @@ export type MapStreetsCanvasProps = {
 
 export default function MapStreetsCanvas({ bands, width, height, shift }: MapStreetsCanvasProps) {
   const transform = useDerivedValue(() => [{ translateY: shift.value }]);
+  const canvas = useSureToDraw(bands);
   return (
-    <Canvas style={{ position: 'absolute', left: 0, top: 0, width, height }}>
+    <Canvas ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width, height }}>
       <Group transform={transform}>
         {bands.map((band) => (
           <Picture key={band.index} picture={streetPicture(band.scene)} />
