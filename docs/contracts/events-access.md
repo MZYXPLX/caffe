@@ -100,7 +100,7 @@ The organiser and the co-hosts of a community take no place at its events.
 | `rsvp_cancel(p_event_id uuid)` | signed in | As before. A walk-in place can also be given back while the event is on. Once a host recorded the person, by a scan or by hand, the place stays: `CF253`, before the start too. |
 | `walk_in(p_event_id uuid)` | verified | Takes a walk-in place and answers as `rsvp_going`, with `"walk_in": true`. |
 | `open_ticket`, `ticket_state`, `scan_ticket`, `event_door`, `event_door_count`, `mark_guest` | who has a place, and the hosts | `door.md` |
-| `explore_map` (the app's map), `explore_cafes`, `cafe_page`, `search_cafes` | anyone | `events` is an empty list unless the person is verified. Its items now also have `title`, `places_left`, `audience`, `approval`, `walk_ins`, `walk_in_open` and `mine`. |
+| `explore_map` (the app's map), `explore_cafes`, `cafe_page`, `search_cafes` | anyone | `events` is an empty list unless the person is verified. Its items now also have `title`, `places_left`, `audience`, `approval`, `walk_ins`, `walk_in_open`, `mine` and `in` (the person was recorded at the door, false until it opens; migration `20270303110000`, test 318). |
 
 `button` is null or has a `kind`. New beside `going`, `youAreGoing`, `joinWaitlist`, `onWaitlist`, `request`, `requestSent` and `cancelled`:
 

@@ -203,6 +203,20 @@ describe('the map', () => {
     expect(drawn).toEqual([['reward', 'event'], ['busy', 'popular'], ['popular', 'new'], []]);
   });
 
+  it('says at which events the host has recorded the person', async () => {
+    answer('explore_map', [
+      row({
+        events: [
+          event({ in: true }),
+          event({ id: 'event-2', in: false }),
+          event({ id: 'event-3' }),
+        ],
+      }),
+    ]);
+    const { events } = (await liveSource.explore())!;
+    expect(events.map((e) => e.checkedIn)).toEqual([true, false, undefined]);
+  });
+
   it('gives tonight and later this week, for the Events filter', async () => {
     const later = event({
       id: 'event-2',
