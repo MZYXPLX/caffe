@@ -893,6 +893,19 @@ describe('8.1 the café sheet', () => {
     expect(screen.queryByTestId('cafe-sheet')).toBeNull();
   });
 
+  it('counts what a finger went before the phone told of it: all of a pull in one frame', async () => {
+    await renderExplore('8.1 Café sheet, open');
+    const pan = createGestureController('cafe-surface-pan');
+    await act(async () => {
+      pan.begin({ translationY: 0, velocityY: 0 });
+      // 90 points down by the time it is the surface's, and no more after that.
+      pan.activate({ translationY: 0, velocityY: 0, absoluteY: 90 });
+      pan.end({ translationY: 0, velocityY: 0, absoluteY: 90 });
+    });
+    expect(screen.getByTestId('map-card')).toBeOnTheScreen();
+    expect(screen.queryByTestId('cafe-sheet')).toBeNull();
+  });
+
   it('leaves no café open for the next person on this phone', async () => {
     await renderExplore('8.1 Café sheet, open');
     await fireEvent.press(sheet().getByTestId('cafe-sheet-handle'));

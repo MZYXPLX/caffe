@@ -74,8 +74,18 @@ const FAR_ENOUGH = 1 / 3;
 /** What a finger wants is decided this much, in points, before the phone gives it the surface. */
 const BEFORE = 1;
 
-type Finger = { x: number; y: number; decided: boolean; from: number; rest: Stop | null };
-const NO_FINGER: Finger = { x: 0, y: 0, decided: true, from: 0, rest: null };
+type Finger = {
+  x: number;
+  y: number;
+  /** Down the screen, where it came down. */
+  began: number;
+  /** What it had gone before the phone gave it the surface. */
+  lead: number;
+  decided: boolean;
+  from: number;
+  rest: Stop | null;
+};
+const NO_FINGER: Finger = { x: 0, y: 0, began: 0, lead: 0, decided: true, from: 0, rest: null };
 
 export function useCafeSurface({
   start,
@@ -256,6 +266,11 @@ export function useCafeSurface({
       surface.set(pulled(now, from, 0, gapsAt.value));
       if (!reduced.value) work.run();
     };
+    const follow = (y: number) => {
+      'worklet';
+      const { from, lead } = finger.value;
+      surface.set(pulled(surface.value, from, -(y + lead), gapsAt.value));
+    };
     return {
       testID: 'cafe-surface-pan',
       activeOffsetY: [-motion.slop, motion.slop] as [number, number],
@@ -263,8 +278,8 @@ export function useCafeSurface({
         'worklet';
         const touch = event.allTouches[0];
         if (!touch || event.numberOfTouches > 1) return;
-        const { x, y } = touch;
-        finger.set({ ...NO_FINGER, x, y, decided: false });
+        const { x, y, absoluteY: began } = touch;
+        finger.set({ ...NO_FINGER, x, y, began, decided: false });
         // A finger on it while it moves stops it at once, before it has gone anywhere.
         if (surface.value.target !== null) hold(null);
       },
@@ -283,14 +298,21 @@ export function useCafeSurface({
         const along = Math.abs(down) > Math.abs(across);
         if (!along || !takes(down < 0, began.y)) GestureStateManager.fail(event.handlerTag);
       },
-      onActivate: () => {
+      onActivate: (event: { absoluteY: number; translationY: number }) => {
         'worklet';
         const now = surface.value;
         if (!now.held) hold(now.target === null ? now.rest : null);
+        // The phone counts from here on. A quick finger has gone further by now, on a slow frame all of its way:
+        // that is not lost. Only what tells a pull from a tap is, unless it stopped a surface that moved.
+        const { began, rest } = finger.value;
+        const gone = event.absoluteY - began - event.translationY;
+        const spent = rest === null ? 0 : Math.sign(gone) * Math.min(Math.abs(gone), motion.slop);
+        finger.set({ ...finger.value, lead: gone - spent });
+        follow(event.translationY);
       },
       onUpdate: (event: { translationY: number }) => {
         'worklet';
-        surface.set(pulled(surface.value, finger.value.from, -event.translationY, gapsAt.value));
+        follow(event.translationY);
       },
       // The phone's own speed: it knows when each touch was, also where a slow frame brings them all at once.
       onDeactivate: (event: { velocityY: number }) => {
