@@ -3,10 +3,12 @@ appId: app.thecommotion.staging
 ---
 - scrollUntilVisible:
     element: {id: event-give}
-# It is the last line of the page, and the ticket's button always stands over the foot of it. What has just come in
-# can still lie under that button, which then takes the tap: so to the end of the page first, until it stands still.
+# It is the last line of the page, and the ticket's button always stands at the foot of the screen. On an iPhone a line
+# that lies behind that button counts as visible, so nothing is scrolled and the button takes the tap. So to the end of
+# the page first. From the middle of the page: an iPhone's own "swipe up" begins at the foot, on that button.
 - swipe:
-    direction: UP
+    start: 50%, 60%
+    end: 50%, 15%
     duration: 400
 - waitForAnimationToEnd:
     timeout: 3000
