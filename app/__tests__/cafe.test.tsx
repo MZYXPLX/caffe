@@ -4,13 +4,11 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { Linking, Share, Text } from 'react-native';
 
 import CafeScreen from '../src/app/(tabs)/explore/cafe/[id]';
-import NotBuiltScreen from '../src/app/not-built';
 import { ExploreStateProvider, useExploreState } from '../src/components/explore/selection';
 import type { MapCafe } from '../src/data';
 import { POSITION } from '../src/data/invented/explore';
 import { getAppEnv } from '../src/lib/appEnv';
 import {
-  afterSheetDrag,
   cafeButtons,
   cardWords,
   CLOSING_SOON_MINUTES,
@@ -245,17 +243,6 @@ describe('open, closing soon and closed', () => {
   });
 });
 
-describe('dragging the sheet', () => {
-  it('opens the page from 40 up or a flick up, and puts it away from 80 down', () => {
-    expect(afterSheetDrag(-40, 0)).toBe('open');
-    expect(afterSheetDrag(-12, -0.8)).toBe('open');
-    expect(afterSheetDrag(-30, 0)).toBe('stay');
-    expect(afterSheetDrag(60, 0)).toBe('stay');
-    expect(afterSheetDrag(80, 0)).toBe('close');
-    expect(afterSheetDrag(20, 0.9)).toBe('close');
-  });
-});
-
 /** Shows what the page leaves picked on the map. */
 function Picked() {
   const { selection } = useExploreState();
@@ -480,14 +467,5 @@ describe('8.6 the full café page', () => {
     await renderHere('grove-coffee');
     expect(screen.getByText('This café is not on Commotion.')).toBeOnTheScreen();
     expect(screen.queryByText('Grove Coffee')).toBeNull();
-  });
-});
-
-describe('a button for something not built yet', () => {
-  it('opens a marked placeholder named after it', async () => {
-    mockParams = { title: 'Call Grove' };
-    await render(<NotBuiltScreen />);
-    expect(screen.getByRole('header', { name: 'Call Grove' })).toBeOnTheScreen();
-    expect(screen.getByText('This screen is not built yet.')).toBeOnTheScreen();
   });
 });

@@ -1,4 +1,4 @@
-// The person part: each person's photo, what they let the phone show them (7.3), and when they were
+// The person part: what each person lets the phone show them (7.3), and when they were
 // asked to allow it (18.3). What was sent is in the inbox part.
 import type { NoticeSwitches } from '../../types/account';
 
@@ -6,7 +6,6 @@ import type { NoticeSwitches } from '../../types/account';
 export type PhonePermission = 'unasked' | 'on' | 'off';
 
 export type SimPerson = {
-  photo: string | null;
   switches: NoticeSwitches;
   permission: PhonePermission;
   /** Each time 18.3 was shown: at most two, ever. */

@@ -236,16 +236,3 @@ export function cafeButtons(
   if (!isHere(position, cafe)) return ['route', 'plan'];
   return hasCard(cafe) ? ['showCard', 'checkIn'] : ['checkIn', 'plan'];
 }
-
-/** A drag on the café sheet this far up opens the full page; this far down puts it away. */
-export const SHEET_OPEN_DRAG = 40;
-export const SHEET_CLOSE_DRAG = 80;
-/** A flick this fast (px per ms) counts, however short. */
-const FLICK = 0.5;
-
-/** What a finished drag on the café sheet does: open the full page, put the sheet away, or nothing. */
-export function afterSheetDrag(dy: number, vy: number): 'open' | 'close' | 'stay' {
-  if (dy <= -SHEET_OPEN_DRAG || (dy < 0 && vy <= -FLICK)) return 'open';
-  if (dy >= SHEET_CLOSE_DRAG || (dy > 0 && vy >= FLICK)) return 'close';
-  return 'stay';
-}

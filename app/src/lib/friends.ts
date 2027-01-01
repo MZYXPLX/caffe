@@ -40,7 +40,6 @@ export function readFriendText(text: string): ScannedText {
 }
 
 export const punchesText = (n: number) => `${n} ${n === 1 ? 'punch' : 'punches'}`;
-const drinksText = (n: number) => `${n} ${n === 1 ? 'drink' : 'drinks'}`;
 
 /** "5:14 pm", "5:14 pm tomorrow", "5:14 pm yesterday" or "5:14 pm on 24 Dec". */
 export function momentText(at: string, now: Date): string {
@@ -64,10 +63,6 @@ export function orderLines(order: ShareOrder, now: Date): string {
   const them = order.canShare === 1 ? 'it' : 'them';
   return `${punchesText(order.canShare)} from ${dayAndTime(order.at, now)}.\nShare ${them} until ${dayAndTime(order.until, now)}.`;
 }
-
-/** "4 drinks at 5:14 pm". */
-export const orderText = (order: ShareOrder, now: Date) =>
-  `${drinksText(order.drinks)} at ${momentText(order.at, now)}`;
 
 /** Whether an order can be shared at this moment: the phone may show it for a while. */
 export const canShareNow = (order: ShareOrder, now: Date) =>

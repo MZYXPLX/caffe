@@ -525,7 +525,7 @@ export function ManageEventView({
 
       <AskSheet visible={qr} title="Door QR" onClose={() => setQr(false)} testID="qr-sheet">
         <Text variant="small" color="textMuted">
-          {`Put it by the door. It opens ${community} on Commotion, ready to join. It does not check anyone in.`}
+          {`Put it by the door. It opens ${community} on Commotion, ready to join. It does not mark anyone as here.`}
         </Text>
         {inviteLink ? (
           <View style={styles.qr}>

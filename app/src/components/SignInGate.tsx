@@ -1,5 +1,5 @@
 import { usePathname, useRouter, type Href } from 'expo-router';
-import { useCallback, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { useAuth } from '../lib/auth';
@@ -23,32 +23,10 @@ export function signInHref(next?: string, why?: SignInWhy): Href {
   return (query.length ? `/sign-in?${query.join('&')}` : '/sign-in') as Href;
 }
 
-/**
- * Returns `requireSignIn(next?)`. Call it at the start of an action that needs an account:
- * it returns true when signed in, otherwise opens sign-in and returns false.
- *
- *   const requireSignIn = useRequireSignIn();
- *   onPress={() => { if (requireSignIn()) checkIn(); }}
- */
-export function useRequireSignIn(): (next?: string, why?: SignInWhy) => boolean {
-  const { status } = useAuth();
-  const router = useRouter();
-  const pathname = usePathname();
-  return useCallback(
-    (next?: string, why?: SignInWhy) => {
-      if (status === 'signedIn') return true;
-      router.push(signInHref(next ?? pathname, why));
-      return false;
-    },
-    [status, router, pathname],
-  );
-}
-
 export type SignInGateProps = {
   children: ReactNode;
   /** Why this screen needs an account, in a few words. */
   title?: string;
-  body?: string;
   /** Where to return after signing in. Defaults to the current screen. */
   next?: string;
   /** The outline of what it guards, for the moment before it is known who is signed in. */
@@ -59,7 +37,6 @@ export type SignInGateProps = {
 export function SignInGate({
   children,
   title = 'Sign in to continue',
-  body = 'Use your Google or Apple account.',
   next,
   outline,
 }: SignInGateProps) {
@@ -72,7 +49,7 @@ export function SignInGate({
   return (
     <Card style={styles.card} testID="sign-in-gate">
       <Heading level="section">{title}</Heading>
-      <Body color="textMuted">{body}</Body>
+      <Body color="textMuted">Use your Google or Apple account.</Body>
       <Button label="Sign in" onPress={() => router.push(signInHref(next ?? pathname))} />
     </Card>
   );

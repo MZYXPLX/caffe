@@ -64,8 +64,6 @@ export type HangoutNowProps = {
   canLeave: boolean;
   /** What stands for the words while nothing is known. */
   outline: ReactNode;
-  /** Preview only: the card put away. */
-  putAway?: boolean;
   onBack: () => void;
   onPerson: (person: HangoutPerson) => void;
   onAnswer: (person: HangoutPerson, accept: boolean) => void;
@@ -77,7 +75,7 @@ export type HangoutNowProps = {
 };
 
 export function HangoutNowView(props: HangoutNowProps) {
-  const { state, cafe, tone, closed, waiting, guests, full, busy, error, putAway = false } = props;
+  const { state, cafe, tone, closed, waiting, guests, full, busy, error } = props;
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const large = useLargeText();
@@ -89,7 +87,7 @@ export function HangoutNowView(props: HangoutNowProps) {
       setSize((was) => (was[part] === next ? was : { ...was, [part]: next }));
     };
   /** Whom they put off, with the card's handle: the words then say that somebody waits. */
-  const [later, setLater] = useState<string | null>(putAway ? (waiting[0]?.id ?? null) : null);
+  const [later, setLater] = useState<string | null>(null);
 
   const [first] = waiting;
   // With every place taken there is nobody to let in: it waits until they ask for it.

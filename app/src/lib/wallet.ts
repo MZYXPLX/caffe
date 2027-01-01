@@ -1,17 +1,8 @@
 // Punch cards and rewards as the wallet shows them (docs/LAUNCH-FLOWS.md, flow 19; 10.1 to 10.7). Pure,
 // so the rules are tested without drawing. The server keeps the real cards and rewards and
 // redeems them only from a barista's scan; nothing here uses a reward up.
-import type {
-  Brand,
-  CardVisit,
-  KnownCard,
-  MapCafe,
-  Place,
-  WalletCard,
-  WalletReward,
-} from '../data/types';
+import type { Brand, CardVisit, MapCafe, Place, WalletCard, WalletReward } from '../data/types';
 import { distanceMetres, hoursStatus, isHere, walkMinutesTo } from './cafe';
-import { landPunches } from './checkIn';
 import { clock, dayMonth, daysBetween, monthName } from './dates';
 import { homeRewards } from './homeFirst';
 import { lahore } from './lahore';
@@ -22,11 +13,6 @@ export const REWARD_LIFETIME_DAYS = 90;
 export const EXPIRY_NOTICE_DAYS = 7;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** When a reward earned at this moment expires: 90 days on. */
-export function rewardExpiresAt(earnedAt: Date): Date {
-  return new Date(earnedAt.getTime() + REWARD_LIFETIME_DAYS * DAY_MS);
-}
 
 /** A reward stops working the moment it expires. */
 export function isExpired(reward: Pick<WalletReward, 'expiresAt'>, now: Date): boolean {
@@ -40,28 +26,10 @@ export function readyRewards(rewards: readonly WalletReward[], now: Date): Walle
     .sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt));
 }
 
-/** The card with only its usable rewards, as a screen shows it at `now`. */
-export function withReadyRewards(card: WalletCard, now: Date): WalletCard {
-  return { ...card, rewards: card.rewards && readyRewards(card.rewards, now) };
-}
-
 /** Whether a reward shows when it expires: from 7 days before, until it has. */
 export function expiresSoon(expiresAt: Date, now: Date): boolean {
   const left = expiresAt.getTime() - now.getTime();
   return left > 0 && left <= EXPIRY_NOTICE_DAYS * DAY_MS;
-}
-
-/**
- * When a reward expires, once it is 7 days away or less: "Expires in 5 days, on 20 Dec",
- * "Expires tomorrow at 6:10 pm", "Expires today at 6:10 pm". Null before then. `lead` starts the
- * sentence, as in "Reward expires in 5 days".
- */
-export function expiryNotice(expiresAt: Date, now: Date, lead = 'Expires'): string | null {
-  if (!expiresSoon(expiresAt, now)) return null;
-  const days = daysBetween(now, expiresAt);
-  if (days === 0) return `${lead} today at ${clock(expiresAt)}`;
-  if (days === 1) return `${lead} tomorrow at ${clock(expiresAt)}`;
-  return `${lead} in ${days} days, on ${dayMonth(expiresAt)}`;
 }
 
 /** A chain's cafés share one card, and its rewards work at any of them (D48). */
@@ -274,49 +242,6 @@ export function usedFirst(rewards: readonly WalletReward[], tapped: WalletReward
     (first, one) => (Date.parse(one.expiresAt) < Date.parse(first.expiresAt) ? one : first),
     tapped,
   );
-}
-
-/** A visit to put on a card. */
-export type Visit = {
-  id: string;
-  at: Date;
-  drinks: number;
-  by: string | null;
-  cafe: CardVisit['cafe'];
-  /** The visit at the counter that started the card. */
-  joined?: boolean;
-};
-
-/**
- * A visit's drinks on a card (CLAUDE.md "Rewards"): one drink is one punch, each full card turns
- * into a reward that expires 90 days on, and the rest go on the new card. Rewards already waiting
- * are kept: when a customer saves a reward for later, the same order's drinks punch a new card.
- * Nothing here uses a reward up. The server does this (M3); the invented data uses it so that its
- * cards add up.
- */
-export function punchCard(card: KnownCard, visit: Visit): KnownCard {
-  const land = landPunches(card.punches, card.slots, visit.drinks);
-  const made: WalletReward[] = Array.from({ length: land.rewards }, (_, i) => ({
-    id: `${visit.id}-reward-${i + 1}`,
-    item: card.rewardItem,
-    earnedAt: visit.at.toISOString(),
-    expiresAt: rewardExpiresAt(visit.at).toISOString(),
-    cafe: visit.cafe,
-  }));
-  const entry: CardVisit = {
-    id: visit.id,
-    at: visit.at.toISOString(),
-    punches: Math.max(0, Math.round(visit.drinks)),
-    by: visit.by,
-    joined: visit.joined ?? false,
-    cafe: visit.cafe,
-  };
-  return {
-    ...card,
-    punches: land.rewards > 0 ? land.rest : land.after,
-    rewards: [...card.rewards, ...made],
-    history: [entry, ...card.history],
-  };
 }
 
 /** The reward without its count: "free drink" from "1 free drink"; else "reward". */

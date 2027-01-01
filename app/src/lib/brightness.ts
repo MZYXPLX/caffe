@@ -9,15 +9,12 @@ import * as Brightness from 'expo-brightness';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
-/** The line under the code, shown only while the screen really is brighter. */
-export const BRIGHT_LINE = 'Screen brightness is turned up while this code is showing.';
-
 /** Full brightness while the code shows. */
 export const CODE_BRIGHTNESS = 1;
 
 /**
  * Turns the screen up while `showing` is true and the app is in front. Returns whether it is up
- * now, for the line under the code.
+ * now.
  */
 export function useBrightScreen(showing: boolean): boolean {
   const [bright, setBright] = useState(false);

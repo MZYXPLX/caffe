@@ -28,7 +28,7 @@ It changes nothing native, so the fingerprint is the same before and after, on b
 
 | What | What turns it on | On in an installed store build | Now |
 |---|---|---|---|
-| The preview page, the gallery, "Not built yet" | A dev or staging build | No. Their addresses went to Explore | Gone |
+| The preview page and the gallery | A dev or staging build | No. Their addresses went to Explore | Gone |
 | The invented world: people, cafés, visits, the simulated barista | A dev or staging build | No | Gone (126 files) |
 | A board's state in an address, such as `hangouts/start?board=filled` | The preview page | **Yes, with a link.** It filled in an invented café | Closed |
 | Leaderboard, seasons, challenges, XP | `LEADERBOARD_SHOWN` | No | Screens gone. What stays is below |

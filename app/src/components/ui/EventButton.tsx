@@ -42,8 +42,6 @@ export type EventButtonState =
   /** `next`: the community has another one. */
   | { kind: 'over'; community: string; next?: boolean; there?: 'yes' | 'missed' };
 
-export type EventButtonKind = EventButtonState['kind'];
-
 /** What a state says and offers. */
 type Look = {
   icon?: LucideIcon;

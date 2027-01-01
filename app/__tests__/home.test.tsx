@@ -12,7 +12,7 @@ import { checkedIn, friendsAt } from '../src/data/sim/boards/atCafes';
 import { setConnection } from '../src/data/sim/connection';
 import { updateWorld } from '../src/data/sim/store';
 import { getAppEnv } from '../src/lib/appEnv';
-import { clock, daysLeftText, greeting, longDay, startsText } from '../src/lib/dates';
+import { clock, daysLeftText, greeting, longDay } from '../src/lib/dates';
 import { lahoreMoment } from '../src/lib/lahore';
 import { checkServer } from '../src/lib/supabase';
 import { useAskedCafe } from '../src/lib/openCafeOnMap';
@@ -527,10 +527,6 @@ describe('dates', () => {
       '12\u00a0pm',
       '8:30\u00a0pm',
     ]);
-    expect(startsText(at(21), at(9))).toBe('tonight 9\u00a0pm');
-    expect(startsText(at(15), at(9))).toBe('today 3\u00a0pm');
-    expect(startsText(at(21, 30), at(22))).toBe('tomorrow 9\u00a0pm');
-    expect(startsText(at(17, 31), at(9))).toBe('Saturday 31 Oct, 5\u00a0pm');
     expect(daysLeftText(at(23, 31), at(20))).toBe('2 days left');
     expect(daysLeftText(at(23, 30), at(20))).toBe('1 day left');
     expect(daysLeftText(at(23), at(20))).toBe('last day');

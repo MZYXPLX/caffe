@@ -12,9 +12,6 @@ import { Text } from './Text';
 /** How long a toast stays (board 3.1). */
 export const TOAST_MS = 4000;
 
-/** 16 above the tab bar (board 3.1). Pages place the toast; this is the gap to keep. */
-export const TOAST_GAP = space[4];
-
 export type ToastTone = 'pink' | 'cyan' | 'white' | 'danger';
 
 export type ToastProps = {

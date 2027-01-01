@@ -1,4 +1,4 @@
-// Gallery sections for the shared parts on boards 3.1, 3.3, 3.7, 3.10 and 3.11. Every person and
+// Gallery sections for the shared parts on boards 3.1, 3.3, 3.7 and 3.10. Every person and
 // café here is invented (CLAUDE.md, Working with the project owner).
 import {
   Bell,
@@ -16,23 +16,17 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { CafeLook } from '../../lib/cafeIcon';
 import { colors, radii, screenGutter } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
-import { SheetMap } from '../map/SheetMap';
 import { BannerCard } from '../TopBanner';
 import {
   CafeIcon,
-  CafeListCard,
   ChallengeCard,
   CodeInput,
   EmptyState,
   EventButton,
   LeaderboardRow,
   LeaderboardSwitch,
-  LockedReview,
   NOTICE_MARK,
   NotificationRow,
-  RatingRow,
-  ReviewCard,
-  RulesBox,
   Text,
   Toast,
   TopBar,
@@ -45,9 +39,6 @@ import { Group, Section, StateLabel } from './shared';
 // import: invented data stays inside the data layer.
 const cafe = (id: string, name: string, look: CafeLook) => ({ id, name, look });
 const GROVE = cafe('grove-coffee', 'Grove Coffee', { building: 'cornerShop', paint: 'bottle' });
-const LANTERN = cafe('lantern', 'Lantern', { building: 'cottage', paint: 'brick' });
-const JUNIPER = cafe('juniper', 'Juniper', { building: 'roundCafe', paint: 'mustard' });
-const SALTBOX = cafe('saltbox', 'Saltbox', { building: 'kiosk', paint: 'denim' });
 
 export function TopBars() {
   return (
@@ -69,82 +60,6 @@ export function Toasts() {
         <Toast tone="pink" icon={Coffee} message="2 punches at Grove Coffee" />
         <Toast tone="cyan" icon={Sparkles} message="+20 XP" />
         <Toast tone="danger" icon={TriangleAlert} message="That code has expired. Try again." />
-      </Group>
-    </Section>
-  );
-}
-
-export function RulesAndRatings() {
-  return (
-    <Section title="Card rules box and rating row">
-      <Group>
-        <StateLabel>Rules, with your card</StateLabel>
-        <RulesBox rule="6 punches = 1 free drink" progress="Your card 4 of 6" />
-        <StateLabel>Rules, no card yet</StateLabel>
-        <RulesBox rule="8 punches = 1 free drink" />
-        <StateLabel>Rated and ranked</StateLabel>
-        <RatingRow rating={4.6} reviews={128} rank={{ place: 2, area: 'Gulberg' }} />
-        <StateLabel>New</StateLabel>
-        <RatingRow reviews={3} />
-      </Group>
-    </Section>
-  );
-}
-
-export function CafeListCards() {
-  return (
-    <Section title="Café row">
-      <Group>
-        <StateLabel>Default, your card</StateLabel>
-        <CafeListCard
-          cafe={GROVE}
-          rank={2}
-          rating={4.6}
-          reviews={128}
-          meta="4 min · Open until 6 pm"
-          punches={{ kind: 'card', punched: 4, slots: 6 }}
-        />
-        <StateLabel>Reward ready</StateLabel>
-        <CafeListCard
-          cafe={LANTERN}
-          rank={3}
-          rating={4.4}
-          reviews={75}
-          meta="9 min · Open until 11 pm"
-          punches={{ kind: 'reward' }}
-        />
-        <StateLabel>Closed</StateLabel>
-        <CafeListCard
-          cafe={JUNIPER}
-          rank={4}
-          rating={4.3}
-          reviews={96}
-          meta="10 min · Closed · opens 9 am"
-          closed
-        />
-        <StateLabel>New, without a punch card</StateLabel>
-        <CafeListCard cafe={SALTBOX} reviews={3} meta="5 min · Open until 12 am · Not confirmed" />
-      </Group>
-    </Section>
-  );
-}
-
-export function Reviews() {
-  return (
-    <Section title="Review card">
-      <Group>
-        <ReviewCard
-          author="Zainab Qureshi"
-          date="24 Oct"
-          stars={5}
-          body="The flat white is consistent and the upstairs room stays quiet until about 9. It gets loud after that, so come early if you need to work."
-          reply={{
-            from: 'Grove Coffee',
-            body: 'Thank you, Zainab. We have added more plug sockets upstairs this month.',
-          }}
-        />
-        <StateLabel>Locked</StateLabel>
-        <LockedReview cafeName="Grove" />
       </Group>
     </Section>
   );
@@ -335,11 +250,10 @@ export function EventButtons() {
 export function StreetBackgrounds() {
   const { width } = useWindowDimensions();
   const inner = Math.min(width, 720) - screenGutter(width) * 2;
-  const sheetHeight = Math.round((inner * 576) / 390);
   return (
     <Section
       title="Streets behind pages"
-      note="BlockTop sits behind a page header and scrolls away. SheetMap is the map above the café sheet."
+      note="BlockTop sits behind a page header and scrolls away."
     >
       <Group>
         <StateLabel>Block top</StateLabel>
@@ -348,14 +262,6 @@ export function StreetBackgrounds() {
           <View style={styles.headerSample}>
             <Text variant="headline">Grove Coffee</Text>
           </View>
-        </View>
-        <StateLabel>Sheet map, your card, in a challenge</StateLabel>
-        <View style={[styles.frame, { height: sheetHeight }]}>
-          <SheetMap cafe={GROVE} tone="pink" inChallenge width={inner} height={sheetHeight} />
-        </View>
-        <StateLabel>Sheet map, closed</StateLabel>
-        <View style={[styles.frame, { height: sheetHeight }]}>
-          <SheetMap cafe={JUNIPER} tone="white" closed width={inner} height={sheetHeight} />
         </View>
       </Group>
     </Section>
