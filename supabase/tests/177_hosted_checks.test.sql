@@ -6,7 +6,7 @@
 --     > supabase/tests/hosted_checks.inc && npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(17);
 
 \ir hosted_checks.inc
 
@@ -17,7 +17,7 @@ create function pg_temp.failing() returns text language sql as $$
   select coalesce(string_agg(name, '; '), '') from hosted_checks where ok is false
 $$;
 
-select is((select count(*) from hosted_checks), 24::bigint, 'one row for each check');
+select is((select count(*) from hosted_checks), 25::bigint, 'one row for each check');
 select is((select array_agg(name) from hosted_checks where name is null or found is null), null,
   'each says its name and what it found');
 
@@ -65,6 +65,22 @@ select is((select string_agg(ok::text, ',') from hosted_checks where name like '
 select is((select ok from hosted_checks where name = 'cron: every job is there and active'), false, 'a missing job is seen');
 select is((select string_agg(ok::text, ',') from hosted_checks where name in ('production: phone codes off', 'production: no test login')),
   'false,false', 'the switches left on are seen');
+rollback to faults;
+-- A ticket that keeps its code: a fault on a live server and on the test database, and right on the reviewers' project.
+insert into auth.users (id) values ('17700000-0000-4000-8000-000000000001');
+insert into public.users (id) values ('17700000-0000-4000-8000-000000000001') on conflict do nothing;
+alter table private.event_tickets drop constraint event_tickets_event_id_fkey;
+create function pg_temp.tickets() returns text language sql as $$ select ok || ', ' || found from hosted_checks where name like 'tickets:%' $$;
+insert into private.event_tickets (code_hash, event_id, user_id) values ('a', gen_random_uuid(), '17700000-0000-4000-8000-000000000001');
+select is(pg_temp.tickets(), 'true, 0 that last', 'a ticket as the app makes it is well');
+insert into private.event_tickets (code_hash, event_id, user_id, expires_at) values ('b', gen_random_uuid(), '17700000-0000-4000-8000-000000000001', now() + interval '30 days');
+select is(pg_temp.tickets(), 'false, 1 that last', 'one that keeps its code is seen on a live server');
+insert into private.test_database default values on conflict do nothing;
+select is(pg_temp.tickets(), 'false, 1 that last', 'and on a test database');
+select cron.schedule('review-keep-fresh', '* * * * *', 'select 1');
+select is(pg_temp.tickets(), 'true, 1 that last, on the reviewers'' project', 'the reviewers'' project has one');
+insert into private.sample_rows (kind, id, n) values ('cafe', gen_random_uuid(), 1);
+select is(pg_temp.tickets(), 'false, 1 that last', 'and the test database may not, whatever runs there');
 rollback to faults;
 
 select is((select count(*) from hosted_checks where name like 'vault:%' and ok), 1::bigint, 'and all is well again');
