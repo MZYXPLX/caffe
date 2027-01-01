@@ -87,6 +87,7 @@ export function TopBanner({
   useEffect(() => {
     if (still === null) return;
     now.set({ away: -height.current - top, still });
+    requestAnimationFrame(() => requestAnimationFrame(() => console.warn(`BANNER up ${Date.now()}`)));
     if (!still) y.set(withSpring(0, springConfig('sheet')));
     else {
       seen.set(0);
@@ -103,7 +104,10 @@ export function TopBanner({
   /** Tapped, it is taken away while the finger is still going up: nothing of it may come later. */
   const here = useRef(false);
   const { hold, wait, config } = useMemo(() => {
-    const done = () => gone.current();
+    const done = () => {
+      console.warn(`BANNER gone ${Date.now()}`);
+      gone.current();
+    };
     const leave = () => {
       'worklet';
       const { away, still: fades } = now.value;
