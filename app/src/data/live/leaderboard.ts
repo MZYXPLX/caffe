@@ -4,6 +4,7 @@
 import { daysBetween, monthName } from '../../lib/dates';
 import { lahore, lahoreMoment } from '../../lib/lahore';
 import { LEADERBOARD_SHOWN } from '../../lib/leaderboardShown';
+import { dateNow } from '../../lib/serverClock';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import type {
   BoardPlace,
@@ -236,7 +237,7 @@ export function liveLeaderboard({ client, signedInUser }: LeaderboardTools): {
         const me = await signedIn();
         if (!me) return null;
         const board = await boardOf(me.db, season);
-        const now = new Date();
+        const now = dateNow();
         return board ? seasonPeopleOf(board, now) : noSeasonYet(now, season);
       },
       pastSeasons,

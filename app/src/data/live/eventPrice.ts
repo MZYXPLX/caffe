@@ -1,5 +1,6 @@
 // The price of an event and the person's own payment at it, as every event answer of the server has them
 // (docs/contracts/paid-events.md). Never where to pay: that is only in ./payments.
+import { timeNow } from '../../lib/serverClock';
 import type { EventPayment, EventPrice, HoldTime, PaymentState } from '../types/payments';
 
 export type PriceJson = {
@@ -19,9 +20,9 @@ export type EventPaymentJson = TimeJson & {
 
 export function holdTimeOf({ until, now }: TimeJson): HoldTime {
   if (!until) return { until: null, deadline: null };
-  const left = Date.parse(until) - (now ? Date.parse(now) : Date.now());
+  const left = Date.parse(until) - (now ? Date.parse(now) : timeNow());
   // To the second, so that a read with nothing new in it draws nothing again.
-  return { until, deadline: Math.round((Date.now() + left) / 1000) * 1000 };
+  return { until, deadline: Math.round((timeNow() + left) / 1000) * 1000 };
 }
 
 export const priceOf = (price: PriceJson | null | undefined): EventPrice | null =>

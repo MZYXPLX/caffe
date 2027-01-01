@@ -12,6 +12,7 @@ import {
 import { isClosed } from '../../lib/chats';
 import { noInternet, onBackOnline } from '../../lib/connection';
 import { readSaved, removeSaved, writeSaved } from '../../lib/savedReads';
+import { dateNow } from '../../lib/serverClock';
 import type {
   Chat,
   ChatAnswer,
@@ -235,7 +236,7 @@ export function createChatEngine(source: () => ChatsSource) {
 
   /** A chat that closed, or that is no longer there: its photos go from the phone, once off the screen. */
   function dropClosed(chats: Chat[]) {
-    const now = new Date();
+    const now = dateNow();
     const open = new Set(chats.filter((chat) => !isClosed(chat, now)).map((chat) => chat.id));
     shown.forEach((_, id) => state.chats[id]?.status !== 'gone' && open.add(id));
     for (const key of files.keys()) if (!open.has(key.split(' ')[0]!)) files.delete(key);

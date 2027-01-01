@@ -28,6 +28,8 @@ export default function CounterSetupScreen() {
   const [working, setWorking] = useState(false);
   const [warning, setWarning] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  /** Where the code and what is wrong with it end on the page. */
+  const [codeEnds, setCodeEnds] = useState(0);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
   // Until it is known whether somebody is signed in, nobody can be warned.
@@ -86,6 +88,8 @@ export default function CounterSetupScreen() {
         title="Counter phone"
         onBack={back}
         pinned
+        saying={error !== undefined}
+        saidEnds={codeEnds}
         footer={
           <Button
             testID="counter-setup-button"
@@ -101,25 +105,30 @@ export default function CounterSetupScreen() {
           The café&apos;s owner makes a code on their own phone: Settings, Manage café, then Counter
           phone. Type it here within 10 minutes.
         </Body>
-        <TextField
-          testID="counter-setup-code"
-          label="Code"
-          value={groupShortCode(code)}
-          onChangeText={(text) => {
-            setCode(cleanShortCode(text, COUNTER_CODE_LENGTH));
-            if (error) setError(undefined);
-          }}
-          error={error}
-          helper="8 letters and numbers, like K7P4-8QMX."
-          staff
-          tabular
-          autoCapitalize="characters"
-          autoCorrect={false}
-          autoComplete="off"
-          spellCheck={false}
-          returnKeyType="done"
-          onSubmitEditing={submit}
-        />
+        <View
+          onLayout={({ nativeEvent: { layout } }) => setCodeEnds(layout.y + layout.height)}
+          testID="counter-setup-field"
+        >
+          <TextField
+            testID="counter-setup-code"
+            label="Code"
+            value={groupShortCode(code)}
+            onChangeText={(text) => {
+              setCode(cleanShortCode(text, COUNTER_CODE_LENGTH));
+              if (error) setError(undefined);
+            }}
+            error={error}
+            helper="8 letters and numbers, like K7P4-8QMX."
+            staff
+            tabular
+            autoCapitalize="characters"
+            autoCorrect={false}
+            autoComplete="off"
+            spellCheck={false}
+            returnKeyType="done"
+            onSubmitEditing={submit}
+          />
+        </View>
         <View style={styles.spacer} />
         {status === 'signedIn' ? (
           <Body small color="textMuted" testID="counter-setup-signed-in">

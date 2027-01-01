@@ -5,7 +5,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { EventCard } from '../../data';
 import { screenGutter, space, tapTarget } from '../../theme';
-import { Icon, PressableScale, Text } from '../ui';
+import { Icon, PressableScale, Text, useQuietDots } from '../ui';
 import { EventStreet, eventStreetAt } from './EventStreet';
 import { topParts, topWhen } from './tabWords';
 
@@ -34,6 +34,7 @@ export function TopEvent({
   const pad = { paddingHorizontal: screenGutter(width) };
   const when = topWhen(event, now);
   const { parts, waits } = topParts(event);
+  const { quiet, onTextLayout } = useQuietDots({ variant: 'small', tabular: true });
   // A saved copy is as tall as what comes in its place, so nothing under it moves.
   const at = eventStreetAt(width, 'tab', where === null);
   const picture = (
@@ -71,11 +72,18 @@ export function TopEvent({
             {event.title}
           </Text>
           {parts.length > 0 || waits ? (
-            <Text variant="small" tabular style={styles.centre} testID="top-line">
-              {parts
-                .map((part) => (part === event.community.name ? part : whole(part)))
-                .join(' · ')}
-              {waits && parts.length > 0 ? ' · ' : ''}
+            <Text
+              variant="small"
+              tabular
+              style={styles.centre}
+              onTextLayout={onTextLayout}
+              testID="top-line"
+            >
+              {quiet(
+                parts
+                  .map((part) => (part === event.community.name ? part : whole(part)))
+                  .join(' · ') + (waits && parts.length > 0 ? ' · ' : ''),
+              )}
               {waits ? (
                 <Text variant="small" weight="semibold" color="caution">
                   {waits}

@@ -4,9 +4,10 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { MapCafe } from '../../data';
 import { hoursStatus } from '../../lib/cafe';
-import { screenGutter, space } from '../../theme';
-import { Body, Button, Heading } from '../ui';
-import { ScenePicture, sceneAt } from './HomeScene';
+import { HEADING_MAX_FONT_SCALE, screenGutter, space } from '../../theme';
+import { Body, Button, Heading, useLargeText } from '../ui';
+import { useTightText } from '../ui/textScale';
+import { ScenePicture, sceneAt, sceneOn } from './HomeScene';
 
 export function SignedOutSection({
   cafe,
@@ -21,25 +22,30 @@ export function SignedOutSection({
   onSignIn: () => void;
   onExplore: () => void;
 }) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  // With large text the picture is as low as on the first day and the heading grows less, so that "Sign in"
+  // shows without a scroll. Somewhat larger text on a short phone: only the room under the café goes.
+  const large = useLargeText();
+  const tight = useTightText();
+  const drawn = large ? sceneOn(height, 'first', large) : tight ? sceneOn(height, 'here') : 'here';
+  const room = sceneAt(width, drawn).height;
   return (
     <View testID="home-signed-out">
-      <View
-        style={[
-          styles.scene,
-          { height: sceneAt(width, 'here').height, marginHorizontal: -screenGutter(width) },
-        ]}
-      >
+      <View style={[styles.scene, { height: room, marginHorizontal: -screenGutter(width) }]}>
         <ScenePicture
           cafe={cafe}
           tone="white"
           closed={cafe !== null && hoursStatus(cafe, clock) === 'closed'}
-          size="here"
+          size={large ? 'first' : 'here'}
           runsOn
         />
       </View>
       <View style={styles.words}>
-        <Heading level="section" style={styles.centre}>
+        <Heading
+          level="section"
+          maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE}
+          style={styles.centre}
+        >
           Your friends, events and punch cards show here
         </Heading>
         <Body color="textMuted" style={styles.centre}>

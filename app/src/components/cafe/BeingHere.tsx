@@ -3,7 +3,8 @@
 // it did not work.
 import { useRouter, type Href } from 'expo-router';
 import { Check, Clock, MapPinCheck, WifiOff } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { useFriends, type MapCafe } from '../../data';
 import {
@@ -17,7 +18,7 @@ import {
 } from '../../lib/beingHere';
 import { SCAN_FRIEND_PATH } from '../../lib/friends';
 import { personPath, waitingText } from '../../lib/hangouts';
-import { space, tapTarget } from '../../theme';
+import { space, tapTarget, UNSEEN } from '../../theme';
 import type { BeingHere, HereProblem } from '../checkIn/useBeingHere';
 import { ErrorLine } from '../ErrorLine';
 import { CountFace, FriendFace } from '../map/FriendFace';
@@ -155,26 +156,56 @@ export function HereLine({
       {mine && !seen ? (
         <View style={styles.line} testID="cafe-checked-in">
           <Icon icon={Check} size="detail" color="textMuted" />
-          <View style={[styles.words, styles.wraps]}>
-            <Text variant="small" color="textMuted">
-              {`${YOURE_IN} ·`}
-            </Text>
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel={ALLOW}
-              hitSlop={SLOP}
-              onPress={onLetSee}
-              testID="let-friends-see"
-            >
-              <Text variant="small" weight="semibold">
-                Let friends see you
-              </Text>
-            </PressableScale>
-          </View>
+          <LetSee words={YOURE_IN} onLetSee={onLetSee} style={styles.words} />
         </View>
       ) : null}
       {!seen && friends.length > 0 ? <FriendsHere at={at} /> : null}
     </>
+  );
+}
+
+/**
+ * "Friends don't see you · Let friends see you", and a tap on the second is the yes. With large text that goes under
+ * the words, and then no dot stands loose at their end.
+ */
+export function LetSee({
+  words,
+  onLetSee,
+  style,
+}: {
+  words: string;
+  onLetSee: () => void;
+  style?: ViewStyle;
+}) {
+  // The press part has a view of its own around it, so its place says nothing: taller than the words means under.
+  const [tall, setTall] = useState({ row: 0, words: 0 });
+  const measure =
+    (part: keyof typeof tall) =>
+    ({ nativeEvent }: LayoutChangeEvent) => {
+      const { height } = nativeEvent.layout;
+      setTall((was) => (was[part] === height ? was : { ...was, [part]: height }));
+    };
+  const under = tall.words > 0 && tall.row > tall.words + 1;
+  return (
+    <View style={[styles.wraps, style]} onLayout={measure('row')} testID="let-see">
+      <Text variant="small" color="textMuted" onLayout={measure('words')} testID="let-see-words">
+        {words}
+        <Text variant="small" color="textMuted" style={under ? styles.unseen : null}>
+          {' ·'}
+        </Text>
+      </Text>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={ALLOW}
+        hitSlop={SLOP}
+        onPress={onLetSee}
+        testID="let-friends-see"
+      >
+        <Text variant="small" weight="semibold">
+          Let friends see you
+        </Text>
+      </PressableScale>
+    </View>
   );
 }
 
@@ -405,6 +436,9 @@ export const styles = StyleSheet.create({
   under: {
     marginTop: -6,
     marginLeft: 28,
+  },
+  unseen: {
+    color: UNSEEN,
   },
   wraps: {
     flexDirection: 'row',
