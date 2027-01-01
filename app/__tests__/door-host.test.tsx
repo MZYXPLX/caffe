@@ -193,6 +193,23 @@ describe('the scanner (11.4 to 11.6)', () => {
     expect(screen.getByTestId('door-count')).toHaveTextContent('10 of 15 here');
   });
 
+  it('for a film, two guests come one after the other with no tap between them', async () => {
+    jest.useFakeTimers();
+    const route = await openBoard('11.5 A good scan, for a film: two guests, one after the other');
+    mockParams = route.params ?? {};
+    const [one, two] = mockParams.guests!.split('|');
+    await render(<ScanScreen />);
+    await act(async () => jest.advanceTimersByTimeAsync(4000));
+    expect(screen.queryByTestId('door-answer')).toBeNull();
+    await act(async () => jest.advanceTimersByTimeAsync(3000));
+    expect(answer()).toHaveTextContent(`${one} is in`);
+    await act(async () => jest.advanceTimersByTimeAsync(5000));
+    expect(answer()).toHaveTextContent(`${two} is in`);
+    expect(screen.getByTestId('door-count')).toHaveTextContent('11 of 14 here');
+    await screen.unmount();
+    jest.useRealTimers();
+  });
+
   it('a payment nobody confirmed: the guest is in, and See the proof leads to it', async () => {
     await show('11.6 The scanner, payment not confirmed', ScanScreen);
     expect(answer()).toHaveTextContent(/ is in$/);

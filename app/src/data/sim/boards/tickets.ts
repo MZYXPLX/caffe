@@ -13,6 +13,7 @@ import { playSignedOut, setLocation, setTimeOfDay } from '../actions';
 import { simCommunities } from '../communitySource';
 import { setConnection } from '../connection';
 import { worldNow } from '../counter';
+import { filmTicket } from '../doorSource';
 import { simPayments } from '../paymentSource';
 import { currentWorld, loadWorld, updateWorld } from '../store';
 import type { CommunitiesPart } from '../types';
@@ -177,6 +178,14 @@ export const TICKET_SECTIONS: BoardSection[] = [
     boards: [
       board('11.1 Your ticket', none, ticket()),
       board('11.1 Your ticket, at the door', there, ticket()),
+      board(
+        '11.1 Your ticket, for a film: a new code, then the host scans it',
+        async () => {
+          await there();
+          filmTicket(12_000, 20_000);
+        },
+        ticket(),
+      ),
       board('11.2 Your ticket: you are in', scanned, ticket()),
       board('11.3 Event page: you are in', scanned, event()),
       board('11.9 Your ticket at 360 px wide', none, ticket()),

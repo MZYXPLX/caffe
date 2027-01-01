@@ -58,6 +58,14 @@ export const DOOR_SECTIONS: BoardSection[] = [
       board('11.5 A good scan', door, () =>
         route('/scan', { read: doorCodes(MARGIN_NOTES_EVENT)[0]!.label }),
       ),
+      board('11.5 A good scan, for a film: two guests, one after the other', door, () =>
+        route('/scan', {
+          guests: doorCodes(MARGIN_NOTES_EVENT)
+            .slice(0, 2)
+            .map(({ label }) => label)
+            .join('|'),
+        }),
+      ),
       answer('11.6 The scanner, already used', 'Already used'),
       answer('11.6 The scanner, payment not confirmed', 'Payment not confirmed'),
       answer('11.6 The scanner, for another event', 'For another event'),

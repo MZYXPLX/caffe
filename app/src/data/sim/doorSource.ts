@@ -52,6 +52,16 @@ export const hostScansTicket = (eventId: string): Promise<void> =>
     return { patch, result: undefined };
   });
 
+/** For a film of the ticket (e2e/motion.mjs), while that one is open: a new code, then the host's scan. */
+let film: { codeAt: number; scanAt: number } | null = null;
+export const filmTicket = (codeInMs: number, scanInMs: number) => {
+  film = { codeAt: Date.now() + codeInMs, scanAt: Date.now() + scanInMs };
+};
+const freshFor = () => {
+  const left = film ? Math.ceil((film.codeAt - Date.now()) / 1000) : 0;
+  return left > 0 ? left : FRESH_FOR;
+};
+
 export const simDoor: DoorSource = {
   me: async () => meIn(await loadWorld()),
 
@@ -73,7 +83,7 @@ export const simDoor: DoorSource = {
           : {
               state: 'ready' as const,
               code: result.code,
-              freshFor: FRESH_FOR,
+              freshFor: freshFor(),
               name: personName(world, me),
               event: known,
               opensAt: iso(opensAt(event)),
@@ -94,12 +104,17 @@ export const simDoor: DoorSource = {
     const stop = watchWorld(['communities'], onChange);
     const host = setInterval(() => {
       const settings = currentWorld()?.settings;
+      if (film && Date.now() >= film.scanAt) {
+        film = null;
+        void hostScansTicket(eventId);
+      }
       if (settings?.side === 'customer' && settings.counter.scanTicket)
         void hostScansTicket(eventId);
     }, COUNTER_DELAY_MS);
     return () => {
       stop();
       clearInterval(host);
+      film = null;
     };
   },
 

@@ -1,6 +1,6 @@
 // The host's scanner (11.4): opened from the event's page and from the notice that tickets can be scanned.
 // Closing it always leads to the event's page.
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { PageMessage } from '../../../../../components/communities/parts';
 import { DoorScanner, ScannerOffline } from '../../../../../components/door/DoorScanner';
@@ -16,6 +16,8 @@ import { useOnline } from '../../../../../lib/connection';
 
 /** Not asked at a café that said no, or that nobody has answered for yet. */
 const HAS_DOOR = ['confirmed', 'cancelled', 'done'];
+/** From one guest to the next, in a film. */
+const NEXT_GUEST_MS = 5000;
 
 export default function ScanTicketsScreen() {
   const { view, loaded, now, params, go, eventPage } = useOrganiserRoute<{
@@ -24,6 +26,8 @@ export default function ScanTicketsScreen() {
     camera?: 'ask' | 'refused' | 'drawn';
     /** Boards: a ticket by its label, as if the camera had read it. */
     read?: string;
+    /** For a film: tickets by their labels, with | between them, in front of the camera one after another. */
+    guests?: string;
   }>();
   const { eventId } = params;
   const count = useDoorCount(eventId, view !== null);
@@ -31,6 +35,15 @@ export default function ScanTicketsScreen() {
   const inTest = getAppEnv() !== 'prod' && simulated !== undefined;
   const codes = useCallback(() => simulated?.(eventId) ?? [], [simulated, eventId]);
   const event = view?.events.find((e) => e.id === eventId) ?? null;
+
+  const { guests } = params;
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    if (!guests) return;
+    const timer = setInterval(() => setTurn((now_) => now_ + 1), NEXT_GUEST_MS);
+    return () => clearInterval(timer);
+  }, [guests]);
+  const read = turn > 0 ? guests?.split('|')[turn - 1] : params.read;
 
   const online = useOnline();
 
@@ -64,7 +77,7 @@ export default function ScanTicketsScreen() {
       count={count}
       camera={params.camera ?? false}
       codes={inTest ? codes : undefined}
-      first={inTest ? params.read : undefined}
+      first={inTest ? read : undefined}
       onClose={() => eventPage(eventId)}
       onMark={() => go('/organiser/[communityId]/event/[eventId]/mark', { eventId })}
       onProof={(first) =>

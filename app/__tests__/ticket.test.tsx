@@ -286,6 +286,24 @@ describe('the scan', () => {
     expect(buzz).toHaveBeenCalledTimes(1);
   });
 
+  it('comes by itself in the board for a film, after a new code', async () => {
+    jest.useFakeTimers();
+    mockParams =
+      (await openBoard('11.1 Your ticket, for a film: a new code, then the host scans it'))
+        .params ?? {};
+    await render(page());
+    const seen = async (ms: number) => {
+      await act(async () => jest.advanceTimersByTimeAsync(ms));
+      return screen.queryByTestId('ticket-timer');
+    };
+    expect(within((await seen(500))!).getByText(/^0:1[0-2]$/)).toBeOnTheScreen();
+    expect(within((await seen(13_000))!).getByText(/^1:5\d$/)).toBeOnTheScreen();
+    expect(await seen(10_000)).toBeNull();
+    expect(screen.getByTestId('ticket-in')).toBeOnTheScreen();
+    await screen.unmount();
+    jest.useRealTimers();
+  });
+
   it('is seen within two seconds when a host scans the code that shows', async () => {
     const buzz = jest.spyOn(haptics, 'success').mockImplementation(() => {});
     await show('11.1 Your ticket, at the door');

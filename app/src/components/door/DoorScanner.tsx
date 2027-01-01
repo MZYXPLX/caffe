@@ -98,11 +98,12 @@ export function DoorScanner({
   const { measure, line } = useFootLine();
   const { frame, over, apart } = useFrame();
 
-  const opened = useRef(false);
+  const opened = useRef<string | null>(null);
   useEffect(() => {
-    const code = first && !opened.current ? codes?.().find((c) => c.label === first) : undefined;
+    if (!first || opened.current === first) return;
+    const code = codes?.().find((c) => c.label === first);
     if (!code) return;
-    opened.current = true;
+    opened.current = first;
     void code.read().then((payload) => read(payload, true));
   }, [first, codes, read]);
 
