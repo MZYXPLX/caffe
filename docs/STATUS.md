@@ -19,7 +19,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Current task
 
-**1 Jan 2027: pieces 1 to 4, 5a and 6 are done. Two pieces run side by side:** piece 5b, tickets and the door (PM 19), and piece 7, hardening (PM 20). What piece 7 can do without events is on `main`; the rest waits for 5b. Since 1 Jan the two have three helpers together: PM 19 two, PM 20 one (the owner). No helper waits for GitHub: it pushes, reports the run and ends.
+**1 Jan 2027: pieces 1 to 6 are done. Piece 7, hardening, is the last (PM 20).** It no longer waits for anything: piece 5b, tickets and the door, is on `main`, on the test database and in the Android preview "tickets-and-the-door" (1 Jan, from a1a5f5af). At most three helpers in all (the owner, 1 Jan). No helper waits for GitHub: it pushes, reports the run and ends.
 
 | Piece | Pull requests |
 |---|---|
@@ -30,6 +30,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 | 5a, events: posting at any café, the Communities tab, who reads what of an event, cancelling one in the admin (D170 to D174, `contracts/posting-events.md`, `contracts/events-access.md`) | [#336](https://github.com/MZYXPLX/caffe/pull/336); repairs from the pictures [#342](https://github.com/MZYXPLX/caffe/pull/342) and [#343](https://github.com/MZYXPLX/caffe/pull/343) |
 | A check of the app's very first start, once in each full run | [#319](https://github.com/MZYXPLX/caffe/pull/319) |
 | 4, hangouts: start one now, plan one, ask and answer, the chat, the Hangouts tab, the line above the map (D163, `contracts/hangouts.md`) | [#334](https://github.com/MZYXPLX/caffe/pull/334), which holds the server [#331](https://github.com/MZYXPLX/caffe/pull/331) and the app [#329](https://github.com/MZYXPLX/caffe/pull/329), [#330](https://github.com/MZYXPLX/caffe/pull/330), [#332](https://github.com/MZYXPLX/caffe/pull/332), [#333](https://github.com/MZYXPLX/caffe/pull/333) and [#335](https://github.com/MZYXPLX/caffe/pull/335); repairs from the pictures [#337](https://github.com/MZYXPLX/caffe/pull/337), [#338](https://github.com/MZYXPLX/caffe/pull/338), [#340](https://github.com/MZYXPLX/caffe/pull/340) |
+| 5b, tickets and the door: the guest's ticket, the host's scanner, marking by hand, the double punch, "Most visited this month" (D190 to D199, `contracts/door.md`) | [#381](https://github.com/MZYXPLX/caffe/pull/381), and [#385](https://github.com/MZYXPLX/caffe/pull/385): the invented world is whole on every day of a month |
 | 6, punch cards, sharing the punches of an order, the counter, every notification, no internet and loading (D180 to D183, `contracts/pushes.md`) | [#339](https://github.com/MZYXPLX/caffe/pull/339); last looks from the pictures [#355](https://github.com/MZYXPLX/caffe/pull/355) |
 | 7, hardening, so far: what the app keeps and for how long, with the stores' privacy forms (D200, `WHAT-WE-KEEP.md`); the admin tried in a browser on every page, and where it can be hosted (`ADMIN-HOSTING.md`); nothing unfinished in the store version (`contracts/store-build.md`); the store reviewers' login and notes (D201) | [#347](https://github.com/MZYXPLX/caffe/pull/347), [#352](https://github.com/MZYXPLX/caffe/pull/352), [#353](https://github.com/MZYXPLX/caffe/pull/353), [#351](https://github.com/MZYXPLX/caffe/pull/351), [#354](https://github.com/MZYXPLX/caffe/pull/354) |
 | 7, photo piles and everything that moves: a photo let go glides on while the next is in the hand, smooth edges for tilted photos, each movement follows the finger and can be caught | [#356](https://github.com/MZYXPLX/caffe/pull/356), [#359](https://github.com/MZYXPLX/caffe/pull/359), [#364](https://github.com/MZYXPLX/caffe/pull/364), [#371](https://github.com/MZYXPLX/caffe/pull/371) |
@@ -61,7 +62,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 | 3b, done | Home, Your page, Settings | 5 |
 | 4, done | Hangouts now and planned, the line above the map | 4.5 to `main` |
 | 5a, done | Posting events at any café, the Communities tab | 6 to `main` |
-| 5b | Tickets, the door, by hand, double punch, the ranking | 4 to 5 |
+| 5b, done | Tickets, the door, by hand, double punch, the ranking | 7 to `main`, over two days |
 | 6, done | Punch card screens, notifications and staff in the new look | 2 to 3 |
 | 7 | Everything together, Android and iPhone, the store build | 3 to 4 |
 
@@ -71,11 +72,16 @@ On their own phone:
 - A new verification video (Home, your initials, the gear, the row about their check) is sent without the app closing. If it fails, the next opening of "Verify it's you" offers "Copy the report", and it is fixed then.
 - Whether the first notification came (29 Dec, 1:28 pm UTC, 6:28 pm in Lahore).
 - What needs two real phones: a scan, friends, a shared punch, a chat; a check-in: one phone checks in, the other sees it, and stops seeing it after "I've left" (tried on the test server with two invented accounts); a hangout: one phone checks in and starts one, the other finds it above the map, asks, is accepted, writes in the chat, and the first taps "I've left" (tried the same way); later a ticket at the door.
+- An evening at the door, with two phones: one person says Going and opens the ticket, the host scans it from 30 minutes before the start, and the ticket changes to "You're in". The same ticket again says "Already used". Then a drink at the counter: 2 punches.
 - A new profile picture: sent, approved, and then seen in a list and on your page.
 - The keyboard on the iPhone and on Android: nothing you type is covered.
 - A friend's code read by the camera, with the light on; vibration; how smooth the map feels with friends on it.
 
 Choices made while building, which they can change:
+- "Most visited this month" counts a guest once for each event. Somebody who goes to three evenings of one community counts three times, and a host with five friends could push the number up. The other way is once a day for a community; it is written and can be switched on (D198). In the first days of a month the list is away until three communities had guests.
+- The double punch is for the first 3 drinks of a guest who was scanned, not for one marked by hand, and its extra punches cannot be shared (D197).
+- A guest whose payment is not confirmed gets in, and the host reads it on the scan (D199).
+- Somebody who blocked the host gets in without a name (D195).
 - "Top rated" and "Popular" need 10 cafés in the area, with a card or without. "Popular" counts the last 30 days, like the visits on the café's page.
 - Search shows at most 50 cafés by name, best first. An area always shows every café.
 - A person can name 20 missing cafés a day.
@@ -210,6 +216,16 @@ Everything of piece 1 is merged and on the owner's phone ([PR #275](https://gith
 **Links wait for the domain.** `thecommotion.app` is not bought yet, and the name can be read in this repository. Until it is the owner's: send no invite, one-time role link or card link, and print no QR code, because whoever buys it would receive the codes in them. The same goes for signing in: when a return address is not on Supabase's list, Supabase sends the person to its Site URL, which is this domain (seen on 31 Dec with Expo Go; the address is on the list now).
 
 **Rules in force:** four failures of one test or flow, then stop and note it (D106); two jobs in a row that fail their checks, then stop and report (D134). Nothing heavy beside the emulator. Real café and community names only in the test database, never in this repository (D105). The owner is still asked first about production, anything public or paid, and accounts only they have (D116). The new build with sign-in and the iPhone build have their word (D120, D132). Never ask for a secret in chat.
+
+### Known and left from piece 5b
+
+- A café that gets its punch card after an event was posted has no screen to add a double punch to that event.
+- Home with the largest text on a phone of 360 by 640: the button of "checked in" (7.1) and of "somebody new" (7.2) is below the edge, and a line can end in a loose dot ("1 min walk ·").
+- The sample on the test database fills last month only when it is asked to: when a new month begins, run `select private.sample_month_events(1);` there.
+- "Most visited this month" is empty on the test database until evenings of January have passed. From about 4 January the same line fills it.
+- `CLAUDE.md` still says the door is not built. It changes only on the owner's own word, together with [#299](https://github.com/MZYXPLX/caffe/pull/299).
+- For the store reviewers (piece 7) the scanner needs a community they host, an event that is always on, and a guest with a ticket on a second login. The place is marked `PIECE 5B` in `supabase/review/load.sql`.
+- The flow for friends out tonight (`51-out-tonight`) is to be written anew with the ticket (piece 7).
 
 ## Next
 

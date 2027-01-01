@@ -2,6 +2,17 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 31 Dec 2026 and 1 Jan 2027, PM 19 (piece 5b: tickets and the door)
+
+- **Merged:** [#381](https://github.com/MZYXPLX/caffe/pull/381) (the whole piece: 14 migrations, the contract `door.md`, screens, admin, flows `40` to `44`) and [#385](https://github.com/MZYXPLX/caffe/pull/385). On the test database, and in the Android preview "tickets-and-the-door" (update group 79a0ac98, from a1a5f5af).
+- **Decided:** D190 to D199. Having been at an event stands alone now, apart from visits, punches and XP.
+- **Proved:** from the ticket to "You were there" at a café with a card and one without, in flows, in the small database and on the test server (51 steps, rolled back). One ticket at two hosts at the same moment: one in, one "Already used", 20 times out of 20. A scan takes about 29 ms on a busy evening.
+- **Found by the review:** the door itself held; three older functions beside it said who was in. Repaired with tests before the merge.
+- **Found by the calendar:** on 1 January 32 tests went red on every branch. The invented world was whole only from the 14th of a month. It is checked for every day of a year now.
+- **Two things worth keeping:** look at the picture beside the board early, in groups, while the rest is being built; and start flows and pictures on branches of their own, because a push to the piece's branch stops them.
+- **Lost time:** the usage limit once, the internet once, one evening's stop on the owner's word.
+- **Next:** piece 7, everything together, with PM 20.
+
 ## 31 Dec 2026 and 1 Jan 2027, PM 20 (piece 7: hardening, so far)
 
 - **Merged:** [#346](https://github.com/MZYXPLX/caffe/pull/346), [#347](https://github.com/MZYXPLX/caffe/pull/347), [#351](https://github.com/MZYXPLX/caffe/pull/351), [#352](https://github.com/MZYXPLX/caffe/pull/352), [#353](https://github.com/MZYXPLX/caffe/pull/353), [#354](https://github.com/MZYXPLX/caffe/pull/354), [#356](https://github.com/MZYXPLX/caffe/pull/356), [#358](https://github.com/MZYXPLX/caffe/pull/358), [#359](https://github.com/MZYXPLX/caffe/pull/359), [#361](https://github.com/MZYXPLX/caffe/pull/361), [#363](https://github.com/MZYXPLX/caffe/pull/363), [#364](https://github.com/MZYXPLX/caffe/pull/364), [#365](https://github.com/MZYXPLX/caffe/pull/365), [#366](https://github.com/MZYXPLX/caffe/pull/366), [#367](https://github.com/MZYXPLX/caffe/pull/367), [#368](https://github.com/MZYXPLX/caffe/pull/368), [#369](https://github.com/MZYXPLX/caffe/pull/369), [#370](https://github.com/MZYXPLX/caffe/pull/370), [#371](https://github.com/MZYXPLX/caffe/pull/371), [#372](https://github.com/MZYXPLX/caffe/pull/372), [#373](https://github.com/MZYXPLX/caffe/pull/373), [#374](https://github.com/MZYXPLX/caffe/pull/374), [#375](https://github.com/MZYXPLX/caffe/pull/375), [#376](https://github.com/MZYXPLX/caffe/pull/376), [#377](https://github.com/MZYXPLX/caffe/pull/377), [#378](https://github.com/MZYXPLX/caffe/pull/378), [#380](https://github.com/MZYXPLX/caffe/pull/380). What each is for stands in the table of `STATUS.md`.

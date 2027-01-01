@@ -5,6 +5,7 @@ const eslintPluginPrettierRecommended = require('eslint-plugin-prettier/recommen
 
 const hiddenSharedValue = require('./eslint/hidden-shared-value');
 const callbackWorklet = require('./eslint/callback-worklet');
+const workletOrder = require('./eslint/worklet-order');
 
 /** What reads the phone's own time zone. */
 const PHONE_TIME = [
@@ -31,12 +32,17 @@ module.exports = defineConfig([
     files: ['src/**/*.{ts,tsx}'],
     plugins: {
       commotion: {
-        rules: { 'hidden-shared-value': hiddenSharedValue, 'callback-worklet': callbackWorklet },
+        rules: {
+          'hidden-shared-value': hiddenSharedValue,
+          'callback-worklet': callbackWorklet,
+          'worklet-order': workletOrder,
+        },
       },
     },
     rules: {
       'commotion/hidden-shared-value': 'error',
       'commotion/callback-worklet': 'error',
+      'commotion/worklet-order': 'error',
       'no-restricted-properties': [
         'error',
         ...PHONE_TIME.map((property) => ({

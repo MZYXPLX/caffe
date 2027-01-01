@@ -43,6 +43,9 @@ export function springConfig(name: SpringName, velocity = 0) {
   return { ...springPhysics(springs[name]), velocity, reduceMotion: ReduceMotion.Never };
 }
 
+/** Of the spring's whole energy: about three thousandths of the way, a point or so. */
+const ARRIVED = 1e-5;
+
 /**
  * The same for a spring that something waits for: the page that comes once the sheet has arrived, or the
  * map's card once it has gone. A spring counts as done only when the last hundredth of a point is gone, a
@@ -52,8 +55,6 @@ export function handOverSpring(name: SpringName, velocity = 0) {
   'worklet';
   return { ...springConfig(name, velocity), energyThreshold: ARRIVED };
 }
-/** Of the spring's whole energy: about three thousandths of the way, a point or so. */
-const ARRIVED = 1e-5;
 
 /** A named spring to `to`, carrying the speed the finger left it with. */
 export function springTo(to: number, name: SpringName, velocity = 0) {
