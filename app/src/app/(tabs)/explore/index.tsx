@@ -1056,7 +1056,7 @@ const readied = (id: string, more: Partial<Ready>) => (was: Ready) => {
  * than the map takes to be drawn, and to go one café on.
  */
 const GET_READY = 600;
-const GET_PAGE_READY = 1000;
+const GET_PAGE_READY = 1001;
 /** A tap for the page before that waits for it, and no longer than this. */
 const LAY_OUT = 150;
 /** The header leaves in the first part of the map's way up under it. */
