@@ -2,6 +2,7 @@
 // The server decides everything; these previews only describe what it will do or did.
 import { dayMonth } from './dates';
 import { lahore, lahoreMidnight } from './lahore';
+import { dateNow, timeNow } from './serverClock';
 import type { StaffEvent } from '../data/types/door';
 import type {
   Added,
@@ -43,7 +44,7 @@ export function lastVisitFrom(
   record: Recorded,
   by: string | null,
   previous: LastVisit | null,
-  now = Date.now(),
+  now = timeNow(),
 ): LastVisit {
   // A repeat of the visit already held keeps its time and barista.
   if (previous && previous.visitId === record.visitId) return previous;
@@ -62,7 +63,7 @@ export function lastVisitFrom(
 }
 
 /** Whole minutes left to undo, rounded up; 0 once the 10 minutes are over. */
-export function undoMinutesLeft(recordedAt: number, now = Date.now()): number {
+export function undoMinutesLeft(recordedAt: number, now = timeNow()): number {
   const left = UNDO_WINDOW_MS - (now - recordedAt);
   return left <= 0 ? 0 : Math.min(UNDO_WINDOW_MINUTES, Math.ceil(left / 60_000));
 }
@@ -168,7 +169,7 @@ export function initials(name: string): string {
 }
 
 /** "3 Sep", with the year when it is not this year. */
-export function formatDay(iso: string, now = new Date()): string {
+export function formatDay(iso: string, now = dateNow()): string {
   const date = new Date(iso);
   const day = dayMonth(date);
   const { year } = lahore(date);
@@ -261,7 +262,7 @@ export function redeemProblem(
 }
 
 /** "on 3 Sep", and "today at 5:14 pm" when it was just now. */
-function usedOn(iso: string, now = new Date()): string {
+function usedOn(iso: string, now = dateNow()): string {
   const at = new Date(iso);
   return lahoreMidnight(at) === lahoreMidnight(now)
     ? `today at ${formatTime(at.getTime())}`

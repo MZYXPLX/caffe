@@ -5,6 +5,7 @@
 import { distanceMetres, hoursText, walkMinutesTo } from '../../lib/cafe';
 import type { Database } from '../../lib/database.types';
 import { rankOrder } from '../../lib/rankedList';
+import { dateNow } from '../../lib/serverClock';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import { turnOnLocation } from '../location';
 import type { DataSource } from '../source';
@@ -263,7 +264,7 @@ export function liveExplore({
     ]);
     if (result.error) throw result.error;
     const found = (result.data ?? []) as unknown as ExploreRow[];
-    const now = new Date();
+    const now = dateNow();
     const all = found.map((row) => mapCafeOf(row, place, now));
     const cafes = place
       ? all
@@ -330,7 +331,7 @@ export function liveExplore({
       ]);
       if (result.error) throw result.error;
       const found = result.data as unknown as SearchJson;
-      const now = new Date();
+      const now = dateNow();
       const cafes = (list: ExploreRow[]) => list.map((row) => mapCafeOf(row, place, now));
       return {
         query: found.query,
@@ -354,7 +355,7 @@ export function liveExplore({
       if (result.error) throw result.error;
       const page = result.data as unknown as PageJson | null;
       if (!page) return null;
-      const now = new Date();
+      const now = dateNow();
       const { description, address, phone, reward_text } = page.details;
       return {
         cafe: mapCafeOf(page.cafe, place, now),

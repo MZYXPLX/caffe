@@ -5,6 +5,7 @@
 // in ./communityPictures. What the server does not know is null or left out, never made up.
 import { isHere, walkMinutesTo } from '../../lib/cafe';
 import type { Database } from '../../lib/database.types';
+import { dateNow } from '../../lib/serverClock';
 import { initials } from '../../lib/staffCopy';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import {
@@ -208,7 +209,7 @@ export function liveCommunities({
     async tab() {
       const me = await signedIn();
       if (!me) return null;
-      const now = new Date();
+      const now = dateNow();
       const [communities, events, asked, meets] = await Promise.all([
         // With the person's own role and membership in each, so those are no requests of their own.
         me.db
@@ -262,7 +263,7 @@ export function liveCommunities({
           .eq('id', id)
           .eq('community_members.user_id', me.userId)
           .maybeSingle(),
-        liveEvents(me, new Date(), id),
+        liveEvents(me, dateNow(), id),
         showsName(me),
         announcementsOf(me.db, id),
         me.db.rpc('community_more', { p_community_id: id }),
@@ -360,10 +361,10 @@ export function liveCommunities({
       const event = data as EventPageJson | null;
       if (!event) return null;
       if (event.verify) {
-        return { locked: true, card: eventCardOf(event, new Date()), signedIn: userId !== null };
+        return { locked: true, card: eventCardOf(event, dateNow()), signedIn: userId !== null };
       }
       const me = { userId };
-      const now = new Date();
+      const now = dateNow();
       const card = knownEventOf(event, now);
       const over = card.phase === 'over';
       // Whoever runs it takes no place, and has "Manage this event" there.
@@ -419,7 +420,7 @@ export function liveCommunities({
       if (error) throw error;
       const event = data as EventPageJson | null;
       if (!event) return null;
-      const card = eventCardOf(event, new Date());
+      const card = eventCardOf(event, dateNow());
       return { kind, id, name: card.title, community: card.community.name };
     },
 
@@ -450,7 +451,7 @@ export function liveCommunities({
           .eq('community_members.user_id', me.userId)
           .maybeSingle(),
         showsName(me),
-        liveEvents(me, new Date(), communityId),
+        liveEvents(me, dateNow(), communityId),
       ]);
       if (community.error) throw community.error;
       if (!community.data) return null;

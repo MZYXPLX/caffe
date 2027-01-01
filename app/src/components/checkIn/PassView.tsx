@@ -19,7 +19,7 @@ import { useBrightScreen } from '../../lib/brightness';
 import { CODE_WINDOW_SECONDS, msLeftInWindow, windowFractionLeft } from '../../lib/checkIn';
 import { useNoInternet } from '../../lib/connection';
 import { easing, timeTo } from '../../lib/motion';
-import { codeNow } from '../../lib/serverClock';
+import { timeNow } from '../../lib/serverClock';
 import { useSecondsLeft, type PassWindow } from '../../lib/usePassWindow';
 import { colors, screenGutter, space, tapTarget } from '../../theme';
 import { CafeOnGround } from '../cafe/CafeHero';
@@ -298,7 +298,7 @@ export function PassTimer({ clock, width }: { clock: PassWindow; width: number }
   const left = expired ? 0 : Math.min(CODE_WINDOW_SECONDS, Math.max(0, counted));
   // The pink bar runs down with the clock: linear, on the UI thread. It is information, so it
   // runs even when the phone asks for less motion.
-  const [opened] = useState(() => windowFractionLeft(codeNow()));
+  const [opened] = useState(() => windowFractionLeft(timeNow()));
   const progress = useSharedValue(opened);
   useEffect(() => {
     if (expired) {
@@ -306,7 +306,7 @@ export function PassTimer({ clock, width }: { clock: PassWindow; width: number }
       progress.set(0);
       return;
     }
-    const now = codeNow();
+    const now = timeNow();
     progress.set(windowFractionLeft(now));
     progress.set(timeTo(0, msLeftInWindow(now), easing.linear));
     return () => cancelAnimation(progress);

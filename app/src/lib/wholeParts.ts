@@ -14,6 +14,16 @@ export const wholeParts = (line: string, most: number): string =>
     )
     .join('');
 
+/** The words of a text that is one line of parts, or null: what else a text holds is left as it is. */
+export function dottedLine(children: unknown): string | null {
+  const pieces = (Array.isArray(children) ? children : [children]).filter(
+    (piece) => piece !== null && piece !== undefined && typeof piece !== 'boolean',
+  );
+  const isWords = pieces.every((piece) => typeof piece === 'string' || typeof piece === 'number');
+  const line = isWords ? pieces.join('') : '';
+  return line.includes('·') ? line : null;
+}
+
 /** Which dots of a line of parts, counted from its start, stand loose where it breaks: at the end of a line or at its start. */
 export function looseDots(lines: readonly string[]): number[] {
   let count = 0;

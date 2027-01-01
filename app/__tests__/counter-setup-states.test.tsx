@@ -1,7 +1,7 @@
 // Set up this phone, every problem (15.12): a wrong code stays in the field, a dead one leaves it.
 // And what somebody who is signed in here is asked before the code goes anywhere.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { BackHandler } from 'react-native';
+import { BackHandler, ScrollView } from 'react-native';
 
 import CounterSetupScreen from '../src/app/counter-setup';
 import { setUpProblemText, type SetUpProblem } from '../src/lib/counter';
@@ -81,4 +81,21 @@ it('waits until it knows whether somebody is signed in', async () => {
   await typeCode();
   expect(screen.getByTestId('counter-setup-button')).toBeDisabled();
   expect(mockSetUp).not.toHaveBeenCalled();
+});
+
+it('brings what is wrong with the code into view, over the button at the foot', async () => {
+  const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+  mockSetUp.mockResolvedValue({ ok: false, problem: 'wrong' });
+  await render(<CounterSetupScreen />);
+  await typeCode();
+  await screen.findByText(setUpProblemText.wrong);
+  const page = screen.getByTestId('counter-setup');
+  const scroll = page.queryAll((node) => node.type === 'RCTScrollView')[0]!;
+  await fireEvent(scroll, 'layout', { nativeEvent: { layout: { height: 400 } } });
+  await fireEvent(screen.getByTestId('counter-setup-field'), 'layout', {
+    nativeEvent: { layout: { y: 380, height: 220 } },
+  });
+  // The field and the line under it end at 600 on the page, and 16 stay free under them.
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 216, animated: false });
+  scrollTo.mockRestore();
 });

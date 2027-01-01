@@ -4,6 +4,7 @@
 import { neededCafes, neededFor, type City } from '../../lib/challengeCafes';
 import type { Database } from '../../lib/database.types';
 import { clock, dayMonth, longDay, monthName } from '../../lib/dates';
+import { dateNow } from '../../lib/serverClock';
 import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { lahoreMoment } from '../../lib/lahore';
 import type { TypedSupabaseClient } from '../../lib/supabase';
@@ -337,7 +338,7 @@ export function liveChallenges({ client, signedInUser, rows, city }: ChallengeTo
         if (!json) return null;
         kinds.set(json.id, json.kind);
         const found = json.completed_at ? null : await cafes;
-        return challengeDetailOf(json, found ?? { cafes: [], position: null }, new Date());
+        return challengeDetailOf(json, found ?? { cafes: [], position: null }, dateNow());
       },
     },
 

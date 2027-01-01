@@ -12,7 +12,7 @@ import { ErrorLine } from '../../../components/ErrorLine';
 import { OwnerCounterOutline } from '../../../components/outlines/owner';
 import { OwnerBar, OwnerMessage, OwnerPage, OwnerSignIn } from '../../../components/owner/parts';
 import { Body, Button, Card, formatSeconds, Heading, Icon, Text } from '../../../components/ui';
-import { ownerData, useCounterPhones, type CounterPhones } from '../../../data';
+import { dataNow, ownerData, useCounterPhones, type CounterPhones } from '../../../data';
 import { useAuth } from '../../../lib/auth';
 import { useBackName } from '../../../lib/backName';
 import { dayMonth } from '../../../lib/dates';
@@ -96,11 +96,11 @@ export default function OwnerCounterScreen() {
       return;
     }
     const since = Date.now();
-    const seconds = Math.round((Date.parse(result.expiresAt) - since) / 1000);
+    const seconds = Math.round((Date.parse(result.expiresAt) - dataNow().getTime()) / 1000);
     setMade({
       code: result.code,
       since,
-      // A phone whose clock is wrong still counts down from ten minutes.
+      // A phone whose clock is wrong, and not put right yet, still counts down from ten minutes.
       seconds: seconds > 0 && seconds <= CODE_SECONDS ? seconds : CODE_SECONDS,
       before: read!.phones.map((p) => p.id),
     });
