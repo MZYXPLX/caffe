@@ -10,25 +10,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenScroll } from '../components/ScreenScroll';
 import { Body, FilterChip, Heading, TextScalePreviewContext } from '../components/ui';
 import {
-  CheckInCodes,
   CommunityMarks,
   Cups,
   Navigation,
   PunchRows,
-  SheetDemo,
   Steppers,
 } from '../components/gallery/ComponentSections';
 import { CafeIconBuildings, CafeIconStatuses } from '../components/gallery/CafeIconSections';
 import {
-  CafeListCards,
   Challenges,
   CodeFields,
   EmptyStates,
   EventButtons,
   Leaderboard,
   Notifications,
-  Reviews,
-  RulesAndRatings,
   StreetBackgrounds,
   Toasts,
   TopBars,
@@ -101,19 +96,14 @@ function Gallery() {
         <Inputs />
         <CodeFields />
         <Navigation />
-        <SheetDemo />
         <PunchRows />
         <Cups />
         <CafeIconStatuses />
         <CafeIconBuildings />
         <CommunityMarks />
-        <CheckInCodes />
         <Steppers />
         <TopBars />
         <Toasts />
-        <RulesAndRatings />
-        <CafeListCards />
-        <Reviews />
         <Leaderboard />
         <Challenges />
         <Notifications />

@@ -17,7 +17,6 @@ import {
 export { ADDITIONS, additionShapes, MOST_ADDITIONS, type Addition } from './additions';
 export {
   BUILDING_NAME,
-  BUILDING_WHAT,
   BUILDINGS,
   ellipsePath,
   focusRingShape,

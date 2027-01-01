@@ -284,7 +284,7 @@ describe('13.7, 13.9, 13.18 and 11.8 Manage one event and cancel it', () => {
     expect(screen.getByTestId('manage-cancel')).toBeOnTheScreen();
     await tap('manage-qr');
     expect(screen.getByTestId('door-qr')).toBeOnTheScreen();
-    expect(screen.getByText(/It does not check anyone in/)).toBeOnTheScreen();
+    expect(screen.getByText(/It does not mark anyone as here/)).toBeOnTheScreen();
   });
 
   it('from 30 minutes before the start: who is here already, and it can still be cancelled', async () => {

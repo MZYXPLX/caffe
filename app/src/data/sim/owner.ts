@@ -7,7 +7,7 @@
 // - the look changes once every 30 days by the owner (the Commotion team at any time), and a saved
 //   look shows everywhere, the map included (`dressLooks`).
 // Event requests are the communities part's (14.3, 17.1): read and answered there, never here.
-import { BUILDING_NAME, BUILDINGS, type CafeLook } from '../../lib/cafeIcon';
+import { BUILDINGS, type CafeLook } from '../../lib/cafeIcon';
 import { PAINTS } from '../../theme';
 import { BRANDS, CITY_CAFES, rewardTextOf, STAFF, type StaffMember } from '../invented';
 import { OWNER_HISTORY } from '../invented/owner';
@@ -214,10 +214,6 @@ export function nextLookChange(world: World, cafeId: string, now: number): numbe
   const next = Date.parse(saved.at) + LOOK_EVERY_DAYS * DAY_MS;
   return next > now ? next : null;
 }
-
-/** "Corner shop in bottle green": the paint's name in lower case. */
-export const lookName = (look: CafeLook, paintName: string) =>
-  `${BUILDING_NAME[look.building]} in ${paintName.toLowerCase()}`;
 
 export function saveLook(
   world: World,

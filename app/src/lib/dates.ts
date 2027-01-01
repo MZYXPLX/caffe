@@ -59,14 +59,6 @@ export function daysBetween(from: Date, to: Date): number {
   return Math.round((lahoreMidnight(to) - lahoreMidnight(from)) / DAY_MS);
 }
 
-/** "tonight 9 pm", "tomorrow 9 pm", "Saturday 31 Oct, 9 pm". */
-export function startsText(start: Date, now: Date): string {
-  const days = daysBetween(now, start);
-  if (days === 0) return `${lahore(start).hour >= 17 ? 'tonight' : 'today'} ${clock(start)}`;
-  if (days === 1) return `tomorrow ${clock(start)}`;
-  return `${longDay(start)}, ${clock(start)}`;
-}
-
 /** "2 days left", "1 day left", "last day". */
 export function daysLeftText(end: Date, now: Date): string {
   const days = Math.max(0, daysBetween(now, end));

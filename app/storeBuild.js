@@ -47,7 +47,6 @@ const PARTS = [
     files: [
       'src/app/preview.tsx',
       'src/app/gallery.tsx',
-      'src/app/not-built.tsx',
       'src/components/gallery/',
       'src/components/payments/PaymentControls.tsx',
       'src/components/tickets/DoorControls.tsx',

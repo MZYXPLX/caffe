@@ -55,7 +55,6 @@ import {
   placesLeft,
   requestClosed,
   rsvpOf,
-  SCAN_FROM_MS,
   TEAM,
   showsName,
   waitlistOf,
@@ -809,6 +808,3 @@ export function joinRequestsOf(world: World, eventId: string, now: number): Join
       };
     });
 }
-
-/** Scans count from this long before the start: the event page's "on now" begins then. */
-export const ON_NOW_FROM_MS = SCAN_FROM_MS;

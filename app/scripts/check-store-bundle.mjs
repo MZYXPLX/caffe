@@ -17,7 +17,6 @@ const WORDS = [
   'Only test builds show this',
   'Opens the preview page',
   'It is only shown on test builds',
-  'Not built yet',
   // The leaderboard, seasons and challenges.
   'Past seasons',
   'Top of the season',

@@ -5,13 +5,16 @@ import { act, render, screen } from '@testing-library/react-native';
 import * as Brightness from 'expo-brightness';
 import { AppState, Platform, Text } from 'react-native';
 
-import { BRIGHT_LINE, useBrightScreen } from '../src/lib/brightness';
+import { useBrightScreen } from '../src/lib/brightness';
+
+/** Stands for what the hook answers: the screen is up. */
+const UP = 'The screen is up';
 
 const mocked = Brightness as typeof Brightness & { __level: () => number; __reset: () => void };
 
 function Code({ showing }: { showing: boolean }) {
   const bright = useBrightScreen(showing);
-  return bright ? <Text>{BRIGHT_LINE}</Text> : null;
+  return bright ? <Text>{UP}</Text> : null;
 }
 
 const os = Platform.OS;
@@ -41,7 +44,7 @@ async function appState(state: 'active' | 'background') {
   await settle();
 }
 
-const line = () => screen.queryByText(BRIGHT_LINE);
+const line = () => screen.queryByText(UP);
 
 describe('Screen brightness', () => {
   it('turns the screen to full while the code shows, and says so', async () => {

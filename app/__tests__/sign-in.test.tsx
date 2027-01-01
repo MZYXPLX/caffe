@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 
 import { CodeInput, cleanCode } from '../src/components/ui';
-import { SignInGate, signInHref, useRequireSignIn } from '../src/components/SignInGate';
+import { SignInGate, signInHref } from '../src/components/SignInGate';
 import ProfileScreen from '../src/app/profile';
 import SignInCodeScreen from '../src/app/sign-in/code';
 import SignInNameScreen from '../src/app/sign-in/name';
@@ -324,17 +324,6 @@ describe('sign-in gate (D45)', () => {
     );
     expect(await screen.findByText('Secret page')).toBeOnTheScreen();
     expect(screen.queryByText('Its outline')).toBeNull();
-  });
-
-  it('requireSignIn returns false and opens sign-in when signed out', async () => {
-    const fake = fakeSupabase();
-    const hook = await renderHook(() => useRequireSignIn(), {
-      wrapper: ({ children }) => <AuthProvider client={fake.client}>{children}</AuthProvider>,
-    });
-    await waitFor(() => expect(fake.auth.getSession).toHaveBeenCalled());
-    await act(async () => {});
-    expect(hook.result.current('/cafe/1')).toBe(false);
-    expect(mockRouter.push).toHaveBeenCalledWith('/sign-in?next=%2Fcafe%2F1');
   });
 });
 

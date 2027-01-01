@@ -1,6 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronLeft } from 'lucide-react-native';
-import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { colors, radii, space, tapTarget } from '../../theme';
@@ -26,8 +25,6 @@ export type TopBarProps = {
   onBack?: () => void;
   /** Up to two icon buttons on the right. */
   actions?: TopBarAction[];
-  /** Anything else on the right, such as a text button. Shown after `actions`. */
-  trailing?: ReactNode;
   testID?: string;
 };
 
@@ -45,7 +42,7 @@ function IconButton({ icon, label, onPress }: TopBarAction) {
 }
 
 /** The bar at the top of a page: 56 tall, no fill, no line under it. */
-export function TopBar({ title, kind = 'root', onBack, actions, trailing, testID }: TopBarProps) {
+export function TopBar({ title, kind = 'root', onBack, actions, testID }: TopBarProps) {
   const pushed = kind === 'pushed';
   return (
     <View testID={testID} style={[styles.bar, pushed ? styles.pushedBar : styles.rootBar]}>
@@ -62,7 +59,6 @@ export function TopBar({ title, kind = 'root', onBack, actions, trailing, testID
       {actions?.map((action) => (
         <IconButton key={action.label} {...action} />
       ))}
-      {trailing}
     </View>
   );
 }

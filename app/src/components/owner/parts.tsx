@@ -59,9 +59,6 @@ export const ratingText = (rating: number) => (Math.round(rating * 10) / 10).toF
 /** "Verified visit · 19 Oct". */
 export const visitLine = (visitedAt: string) => `Verified visit · ${dayMonth(new Date(visitedAt))}`;
 
-/** "Usman" from "Usman Tariq". */
-export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
-
 // ---------------------------------------------------------------------------------------------
 // The top bar
 

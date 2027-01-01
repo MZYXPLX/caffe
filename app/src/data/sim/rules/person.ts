@@ -30,7 +30,6 @@ export const FIRST_SWITCHES: NoticeSwitches = {
 };
 
 export const FIRST_PERSON: SimPerson = {
-  photo: null,
   switches: FIRST_SWITCHES,
   permission: 'unasked',
   asks: [],

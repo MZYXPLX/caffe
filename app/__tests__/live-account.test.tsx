@@ -156,11 +156,9 @@ describe('Notifications (7.8)', () => {
 });
 
 describe('Settings (7.3)', () => {
-  it('reads them with the phone’s own answer, and has no photo to change', async () => {
+  it('reads them with the phone’s own answer, and where they live', async () => {
     phone(true);
     expect(await account.settings()).toEqual({
-      photo: null,
-      canChangePhoto: false,
       area: NO_AREA,
       areas: ['DHA Phase 5', 'Gulberg III'],
       switches: SWITCHES,

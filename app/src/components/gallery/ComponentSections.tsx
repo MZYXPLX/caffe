@@ -6,21 +6,14 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { CafeIcon } from '../ui/CafeIcon';
 import {
-  Body,
-  Button,
   Card,
-  CheckInCode,
   CommunityMark,
   DEFAULT_MAX_DRINKS,
-  Heading,
   Icon,
   MiniPunchRow,
   PunchCups,
-  QrCode,
   RewardLine,
-  Sheet,
   StaffBand,
-  StatusChip,
   Stepper,
   TabBar,
   type TabKey,
@@ -31,11 +24,6 @@ const GROVE = {
   id: 'grove-coffee',
   name: 'Grove Coffee',
   look: { building: 'cornerShop', paint: 'bottle' },
-} as const;
-const JUNIPER = {
-  id: 'juniper',
-  name: 'Juniper',
-  look: { building: 'roundCafe', paint: 'mustard' },
 } as const;
 const NIGHTJAR = {
   id: 'nightjar',
@@ -78,38 +66,6 @@ export function Navigation() {
           />
         </View>
       </Group>
-    </Section>
-  );
-}
-
-export function SheetDemo() {
-  return (
-    <Section
-      title="Sheet"
-      note="Peek shows about 40% with the map still visible above it. Swipe up or tap the handle for full. Surface, radius 24, the one shadow."
-    >
-      <View style={styles.sheetFrame}>
-        <View style={styles.mapBehind} importantForAccessibility="no-hide-descendants">
-          <CafeIcon cafe={JUNIPER} tone="white" width={72} />
-          <CafeIcon cafe={GROVE} tone="pink" width={72} focused />
-        </View>
-        <Sheet testID="gallery-sheet" expandLabel="Show all of Grove Coffee">
-          <View style={styles.sheetHeader}>
-            <Heading level="cafeName" style={styles.shrink}>
-              Grove Coffee
-            </Heading>
-            <StatusChip status="open" />
-          </View>
-          <Body small color="textMuted">
-            4 min walk · Open until 6 pm
-          </Body>
-          <MiniPunchRow punches={4} slots={6} />
-          <Body small color="textMuted">
-            Full page content shows here once the sheet is open: photos, hours, your card and
-            reviews.
-          </Body>
-        </Sheet>
-      </View>
     </Section>
   );
 }
@@ -191,34 +147,6 @@ export function CommunityMarks() {
   );
 }
 
-export function CheckInCodes() {
-  const [secondsLeft, setSecondsLeft] = useState(18);
-  return (
-    <Section
-      title="QR code and timer"
-      note="Any string as a QR code on a white tile, so scanners read it. The pink timer is driven by a prop here; the real code window comes with the check-in pass."
-    >
-      <Card bordered style={styles.passCard}>
-        <CheckInCode
-          value="caffe-gallery-sample-0001"
-          secondsLeft={secondsLeft}
-          testID="gallery-code"
-        />
-        <Button
-          variant="secondary"
-          size="compact"
-          label="Take 5 seconds off"
-          onPress={() => setSecondsLeft((s) => (s <= 5 ? 30 : s - 5))}
-        />
-      </Card>
-      <Group>
-        <StateLabel>Expired</StateLabel>
-        <QrCode value="caffe-gallery-sample-0001" size={160} expired />
-      </Group>
-    </Section>
-  );
-}
-
 export function Steppers() {
   const [drinks, setDrinks] = useState(2);
   const [event, setEvent] = useState(0);
@@ -254,29 +182,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sheetFrame: {
-    height: 480,
-    borderRadius: radii.card,
-    overflow: 'hidden',
-    backgroundColor: colors.bg,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-  },
-  mapBehind: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingTop: space[10],
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space[2],
-  },
-  shrink: {
-    flexShrink: 1,
-  },
   markRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -286,8 +191,5 @@ const styles = StyleSheet.create({
   floating: {
     alignItems: 'center',
     gap: space[1],
-  },
-  passCard: {
-    alignItems: 'center',
   },
 });

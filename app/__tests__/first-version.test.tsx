@@ -265,7 +265,6 @@ describe('routes', () => {
       '(tabs)/leaderboard/seasons',
       'ask-notifications',
       'leaderboard/result/[id]',
-      'not-built',
       // Phone codes are switched off (lib/phoneCodes).
       'profile/delete/code',
       'profile/help',

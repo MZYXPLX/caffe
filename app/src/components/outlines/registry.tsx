@@ -209,5 +209,4 @@ export const NO_OUTLINE: Record<string, string> = {
   'sign-in/welcome': SIGN_IN,
   gallery: 'For the people who build the app.',
   preview: 'For the people who build the app.',
-  'not-built': NOTHING_READ,
 };

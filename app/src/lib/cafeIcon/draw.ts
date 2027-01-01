@@ -46,18 +46,6 @@ export const BUILDING_NAME: Record<Building, string> = {
   coffeeVan: 'Coffee van',
 };
 
-/** What sets each building apart (board 4.1). */
-export const BUILDING_WHAT: Record<Building, string> = {
-  cornerShop: 'Awning on two sides',
-  kiosk: 'Counter and stools',
-  cottage: 'Pitched roof',
-  pavementCafe: 'Tables out front',
-  gardenCafe: 'Trees and tables',
-  roofTerrace: 'Parasols on the roof',
-  roundCafe: 'Awning all the way round',
-  coffeeVan: 'Serving hatch',
-};
-
 /** The icon box in drawing units (board 3.9: 112 by 118, x from -6). */
 export const ICON_VIEW = {
   x: -6,

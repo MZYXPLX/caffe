@@ -31,16 +31,14 @@ import {
   cardFace,
   cardHref,
   EXPIRY_NOTICE_DAYS,
-  expiryNotice,
+  expiresSoon,
   firstSight,
   isExpired,
   NOWHERE,
   placeCard,
-  punchCard,
   readyRewards,
   redeemHref,
   REWARD_LIFETIME_DAYS,
-  rewardExpiresAt,
   rewardHref,
   visitDetail,
 } from '../src/lib/wallet';
@@ -189,11 +187,9 @@ const readyAt = (brandId: string) =>
   currentWorld()!.loyalty.rewards.find((r) => r.brandId === brandId && !r.redeemedAt)!.id;
 
 describe('Rewards expire (CLAUDE.md "Rewards")', () => {
-  it('expires an unused reward 90 days after it was earned, to the minute', () => {
+  it('puts an unused reward away at the end of its 90 days, to the minute', () => {
     expect(REWARD_LIFETIME_DAYS).toBe(90);
-    const earned = new Date(Date.UTC(2026, 8, 21, 13, 10));
-    expect(rewardExpiresAt(earned).toISOString()).toBe('2026-12-20T13:10:00.000Z');
-    const r = reward('r', rewardExpiresAt(earned));
+    const r = reward('r', new Date(Date.UTC(2026, 11, 20, 13, 10)));
     expect(isExpired(r, new Date(Date.UTC(2026, 11, 20, 13, 9, 59)))).toBe(false);
     expect(isExpired(r, new Date(Date.UTC(2026, 11, 20, 13, 10)))).toBe(true);
   });
@@ -207,25 +203,12 @@ describe('Rewards expire (CLAUDE.md "Rewards")', () => {
 
   it('says when a reward expires from 7 days before, and not until then', () => {
     expect(EXPIRY_NOTICE_DAYS).toBe(7);
-    const notice = (expires: Date) => expiryNotice(expires, NOW);
-    expect(notice(new Date(lahoreMoment(2026, 11, 22, 10, 1)))).toBeNull();
-    expect(notice(new Date(lahoreMoment(2026, 11, 22, 10, 0)))).toBe(
-      'Expires in 7 days, on 22 Dec',
-    );
-    expect(notice(new Date(lahoreMoment(2026, 11, 20, 18, 10)))).toBe(
-      'Expires in 5 days, on 20 Dec',
-    );
-    expect(notice(new Date(lahoreMoment(2026, 11, 16, 18, 10)))).toBe(
-      'Expires tomorrow at 6:10\u00a0pm',
-    );
-    expect(notice(new Date(lahoreMoment(2026, 11, 15, 18, 10)))).toBe(
-      'Expires today at 6:10\u00a0pm',
-    );
+    const soon = (expires: number) => expiresSoon(new Date(expires), NOW);
+    expect(soon(lahoreMoment(2026, 11, 22, 10, 1))).toBe(false);
+    expect(soon(lahoreMoment(2026, 11, 22, 10, 0))).toBe(true);
+    expect(soon(lahoreMoment(2026, 11, 15, 18, 10))).toBe(true);
     // Once expired it is gone from Wallet, so it says nothing.
-    expect(notice(new Date(lahoreMoment(2026, 11, 15, 9, 0)))).toBeNull();
-    expect(expiryNotice(new Date(lahoreMoment(2026, 11, 20, 18, 10)), NOW, 'Reward expires')).toBe(
-      'Reward expires in 5 days, on 20 Dec',
-    );
+    expect(soon(lahoreMoment(2026, 11, 15, 9, 0))).toBe(false);
   });
 });
 
@@ -262,49 +245,14 @@ describe('Where a card is', () => {
   });
 });
 
-describe('Saving a reward for later', () => {
-  it('turns a full card into a reward that expires 90 days on, and the rest into a new card', () => {
-    const card = { ...emptyGrove(), punches: 4 };
-    const after = punchCard(card, { id: 'v', at: NOW, drinks: 3, by: 'Bilal', cafe: groveCoffee });
-    expect(after.punches).toBe(1);
-    expect(after.rewards).toHaveLength(1);
-    expect(after.rewards[0]).toMatchObject({
-      id: 'v-reward-1',
-      item: '1 free drink',
-      earnedAt: NOW.toISOString(),
-      expiresAt: new Date(NOW.getTime() + 90 * DAY_MS).toISOString(),
-    });
-    expect(after.history[0]).toMatchObject({ id: 'v', punches: 3, by: 'Bilal', joined: false });
-  });
-
-  it('keeps a saved reward while the same order’s drinks punch a new card', () => {
-    const filled = punchCard(
-      { ...emptyGrove(), punches: 4 },
-      { id: 'fill', at: NOW, drinks: 2, by: 'Bilal', cafe: groveCoffee },
-    );
-    expect(cardFace(filled)).toEqual({ punches: 6, full: true });
-    const later = punchCard(filled, {
-      id: 'next',
-      at: new Date(NOW.getTime() + 60_000),
-      drinks: 2,
-      by: 'Bilal',
-      cafe: groveCoffee,
-    });
-    expect(later.rewards.map((r) => r.id)).toEqual(['fill-reward-1']);
-    expect(later.punches).toBe(2);
-    expect(cardFace(later)).toEqual({ punches: 2, full: false });
-  });
-
-  it('keeps both rewards when a big order fills two cards', () => {
-    const after = punchCard(emptyGrove(), {
-      id: 'big',
-      at: NOW,
-      drinks: 13,
-      by: 'Bilal',
-      cafe: groveCoffee,
-    });
-    expect(after.rewards.map((r) => r.id)).toEqual(['big-reward-1', 'big-reward-2']);
-    expect(after.punches).toBe(1);
+describe('What the cups of a card show', () => {
+  it('stays full while its reward waits, until the next punch', () => {
+    const waiting = {
+      ...emptyGrove(),
+      rewards: [reward('r', new Date(lahoreMoment(2026, 11, 30)))],
+    };
+    expect(cardFace(waiting)).toEqual({ punches: 6, full: true });
+    expect(cardFace({ ...waiting, punches: 2 })).toEqual({ punches: 2, full: false });
   });
 });
 

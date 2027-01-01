@@ -1,8 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { StyleSheet, Text as RNText } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import {
-  CheckInCode,
   CodeTimer,
   communityInitials,
   CommunityMark,
@@ -13,9 +12,6 @@ import {
   punchCounts,
   QrCode,
   qrModules,
-  Sheet,
-  sheetOffsets,
-  snapAfterDrag,
   StaffBand,
   Stepper,
   TabBar,
@@ -245,8 +241,8 @@ describe('QrCode and CodeTimer', () => {
     expect(formatSeconds(18)).toBe('0:18');
     expect(formatSeconds(75)).toBe('1:15');
     expect(formatSeconds(-3)).toBe('0:00');
-    await render(<CheckInCode value="x" secondsLeft={45} testID="pass" />);
-    expect(screen.getByTestId('pass-timer-fill')).toHaveStyle({ width: '100%' });
+    await render(<CodeTimer secondsLeft={45} testID="timer" />);
+    expect(screen.getByTestId('timer-fill')).toHaveStyle({ width: '100%' });
   });
 });
 
@@ -293,44 +289,5 @@ describe('Stepper', () => {
     expect(onChange).toHaveBeenLastCalledWith(0);
     await fireEvent(group, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
     expect(onChange).toHaveBeenLastCalledWith(2);
-  });
-});
-
-describe('Sheet', () => {
-  it('peeks at 40% of its parent and opens to the top', () => {
-    expect(sheetOffsets(1000)).toEqual({ peek: 600, full: 8 });
-    expect(sheetOffsets(500, 0.5)).toEqual({ peek: 250, full: 8 });
-  });
-
-  it('snaps to the nearer position, or the way it was flicked', () => {
-    const offsets = { peek: 600, full: 8 };
-    expect(snapAfterDrag(500, 0, offsets)).toBe('peek');
-    expect(snapAfterDrag(200, 0, offsets)).toBe('full');
-    expect(snapAfterDrag(550, -1, offsets)).toBe('full');
-    expect(snapAfterDrag(50, 1, offsets)).toBe('peek');
-  });
-
-  it('is a surface sheet, radius 24, with a handle that opens and closes it', async () => {
-    const onSnapChange = jest.fn();
-    await render(
-      <Sheet testID="sheet" onSnapChange={onSnapChange}>
-        <RNText>Grove Coffee</RNText>
-      </Sheet>,
-    );
-    // The sheet draws once it knows its parent's height.
-    await fireEvent(screen.getByTestId('sheet-area'), 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 800 } },
-    });
-    expect(screen.getByTestId('sheet')).toHaveStyle({
-      backgroundColor: colors.surface,
-      borderTopLeftRadius: radii.card,
-      borderTopRightRadius: radii.card,
-    });
-    const handle = screen.getByRole('button', { name: 'Show more' });
-    expect(handle).toHaveProp('accessibilityState', { expanded: false });
-    await fireEvent.press(handle);
-    expect(onSnapChange).toHaveBeenLastCalledWith('full');
-    expect(screen.getByRole('button', { name: 'Show less' })).toBeOnTheScreen();
-    expect(screen.getByText('Grove Coffee')).toBeOnTheScreen();
   });
 });

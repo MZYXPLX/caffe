@@ -75,7 +75,6 @@ export function OrganiserScreen({
   children,
   bottom,
   testID,
-  scroll = true,
   streets = true,
   scrollRef,
 }: {
@@ -83,7 +82,6 @@ export function OrganiserScreen({
   children: ReactNode;
   bottom?: ReactNode;
   testID?: string;
-  scroll?: boolean;
   /** Not where the page is one long list (11.7). */
   streets?: boolean;
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
@@ -95,24 +93,16 @@ export function OrganiserScreen({
   const body = <View style={[styles.body, pad]}>{children}</View>;
   return (
     <AboveKeyboard foot={Boolean(bottom)} style={styles.screen} testID={testID}>
-      {scroll ? (
-        <ScreenScroll
-          ref={scrollRef}
-          {...measure}
-          contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
-          keyboardShouldPersistTaps="handled"
-        >
-          {streets ? <BlockTop /> : null}
-          <ScreenTop onBack={top.onBack} close={top.close} title={top.title} />
-          {body}
-        </ScreenScroll>
-      ) : (
-        <View style={[styles.fill, { paddingTop: insets.top }]}>
-          {streets ? <BlockTop /> : null}
-          <ScreenTop onBack={top.onBack} close={top.close} title={top.title} />
-          {body}
-        </View>
-      )}
+      <ScreenScroll
+        ref={scrollRef}
+        {...measure}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        {streets ? <BlockTop /> : null}
+        <ScreenTop onBack={top.onBack} close={top.close} title={top.title} />
+        {body}
+      </ScreenScroll>
       {bottom ? (
         <View style={[styles.bottom, pad, { paddingBottom: insets.bottom + space[4] }]}>
           {line}
@@ -717,22 +707,13 @@ export function Notice({
   );
 }
 
-/** "14 of 20 going", with what sits on its right, and a bar of places taken. */
-export function PlacesTaken({
-  going,
-  capacity,
-  right,
-}: {
-  going: number;
-  capacity: number;
-  right?: ReactNode;
-}) {
+/** "14 of 20 going", and a bar of places taken. */
+export function PlacesTaken({ going, capacity }: { going: number; capacity: number }) {
   const share = capacity > 0 ? Math.min(1, going / capacity) : 0;
   return (
     <View style={styles.places}>
       <View style={styles.placesRow}>
         <Text weight="semibold" tabular style={styles.grow}>{`${going} of ${capacity} going`}</Text>
-        {right}
       </View>
       <View style={styles.track} importantForAccessibility="no-hide-descendants">
         <View style={[styles.fillBar, { width: `${share * 100}%` }]} />
@@ -768,9 +749,6 @@ export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,
-  },
-  fill: {
-    flex: 1,
   },
   content: {
     paddingBottom: space[8],

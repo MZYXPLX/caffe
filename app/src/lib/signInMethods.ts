@@ -15,10 +15,6 @@ export type SignInMethods = {
   testLogin: boolean;
 };
 
-/** What the person reads as "their" account there. A hidden Apple address says nothing to them. */
-export const methodText = ({ email }: SignInMethod): string =>
-  !email ? 'Connected' : email.endsWith('@privaterelay.appleid.com') ? 'Email hidden' : email;
-
 /** The ones that can still be added. */
 export const missingProviders = (methods: SignInMethod[]): Provider[] =>
   PROVIDERS.filter((provider) => !methods.some((m) => m.provider === provider));

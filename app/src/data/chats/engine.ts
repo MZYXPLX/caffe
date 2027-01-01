@@ -801,5 +801,3 @@ export function createChatEngine(source: () => ChatsSource) {
     personPicture: (path: string) => once(pictures, path, () => source().personPicture(path)),
   };
 }
-
-export type ChatEngine = ReturnType<typeof createChatEngine>;

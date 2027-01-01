@@ -7,11 +7,9 @@ import {
   AYESHA,
   AYESHA_COMMUNITIES,
   CITY_CAFES,
-  BOOK_SWAP_EVENT,
   COMMUNITY_PEOPLE,
   COMMUNITY_PLANS,
   EVENT_PLANS,
-  GARDEN_EVENT,
   HIRA,
   MARGIN_NOTES,
   MARGIN_NOTES_EVENT,
@@ -190,12 +188,3 @@ export function seedCommunities(start: number): CommunitiesPart {
     seq: 0,
   };
 }
-
-/** Request ids of the boards, for other groups' tests and boards. */
-export const SEEDED = {
-  GARDEN_EVENT,
-  BOOK_SWAP_EVENT,
-  MARGIN_NOTES_EVENT,
-  TUESDAY_BOARDS_EVENT,
-  WOMENS_READING_EVENT,
-};
