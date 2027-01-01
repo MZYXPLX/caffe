@@ -218,8 +218,8 @@ select is(pg_temp.card(17), '1/6 +2', 'two rewards and 1 punch');
 select is((select string_agg(concat_ws(' ', visit_id is null, reward_text, expires_at = now() + interval '90 days', cafe_id = pg_temp.uid(202)), ', ') from public.rewards where user_id = pg_temp.uid(17)),
   't 6 punches = 1 free drink t t, t 6 punches = 1 free drink t t', 'like any reward, with no visit of theirs');
 select is((select title || ' | ' || body || ' | ' || (target ->> 'screen') from public.notifications where user_id = pg_temp.uid(17) and source_key like 'share:%'),
-  'P16 sent you 8 punches at Share Café 2 | Your card is full. A free drink is ready. | card', 'and they are told');
-select is((select count(*)::int from public.notifications where user_id = pg_temp.uid(17) and kind = 'reward_ready'), 2, 'and they are told of both');
+  'P16 sent you 8 punches at Share Café 2 | That fills your card twice. 1 free drink each. Get them at the counter. | reward', 'and they are told');
+select is((select count(*)::int from public.notifications where user_id = pg_temp.uid(17) and kind = 'reward_ready'), 1, 'of both at once');
 -- A card started when the brand had 6 slots keeps them; the next one has 8.
 update public.brands set card_slots = 8 where id = pg_temp.uid(101);
 insert into v values ('j2', pg_temp.visit(16, 1, 2));

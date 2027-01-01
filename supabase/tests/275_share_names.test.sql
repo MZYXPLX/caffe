@@ -146,13 +146,13 @@ select ok(pg_temp.order_for('a', 10, 10, '11:1 12:1 13:7') like '{%', '10 shares
 select is(pg_temp.card(11) || ', ' || pg_temp.card(12) || ', ' || pg_temp.card(13), '0/6 +1, 1/6, 0/6 +3', 'which fills a card of 11 and two of 13');
 update public.rewards set expires_at = now() + interval '7 days' where user_id = pg_temp.uid(11);
 select private.tell_rewards_ending();
-select is(pg_temp.told(11, 'reward_ready') || ', ' || split_part(pg_temp.told(11, 'reward_ending'), ' ', 1), 'Your reward is ready at Share Café 1 | 1 free drink. Get it at the counter. | the push too, waiting, Your', '11 is told that it is ready, and when it ends');
-select is((select count(*)::int from public.notifications where user_id = pg_temp.uid(13) and kind = 'reward_ready'), 3, '13 is told three times');
+select is(pg_temp.told(11, 'reward_ready') || ', ' || split_part(pg_temp.told(11, 'reward_ending'), ' ', 1), 'P10 sent you 1 punch at Share Café 1 | Your card is full. A free drink is ready. Get it at the counter. | the push too, waiting, Your', '11 is told that it is ready, and when it ends');
+select is((select count(*)::int from public.notifications where user_id = pg_temp.uid(13) and kind = 'reward_ready'), 2, '13 is told twice: of the order, and of what a friend sent');
 select is(pg_temp.undo(pg_temp.v('a')) ->> 'shared_back', '9', 'the order is undone');
 select is(pg_temp.card(11) || ', ' || coalesce(pg_temp.card(12), '-') || ', ' || pg_temp.card(13), '5/6, 0/6, 5/6 +1', 'and the cards are as before');
-select is((select string_agg(kind, ' ' order by id) from public.notifications where user_id = pg_temp.uid(11)), 'punches punches visit_undone', 'the list of 11 says of no reward that it is ready or ends');
+select is((select string_agg(kind, ' ' order by id) from public.notifications where user_id = pg_temp.uid(11)), 'punches visit_undone', 'the list of 11 says of no reward that it is ready or ends');
 select is((select string_agg(o.kind || ' ' || o.status, ', ' order by o.id) from private.push_outbox o where o.user_id = pg_temp.uid(11)),
-  'punches waiting, punches waiting, reward_ready dropped, reward_ending dropped, visit_undone waiting', 'and neither does a push that waited');
+  'punches waiting, reward_ready dropped, reward_ending dropped, visit_undone waiting', 'and neither does a push that waited');
 select is(pg_temp.told(11, 'visit_undone'), 'A visit was undone at Share Café 1 | 1 punch from a friend went off your card, because the order was undone at the counter. Your reward went with it. | the push too, waiting', 'they are told that it went');
 select is(pg_temp.told(12, 'visit_undone'), 'A visit was undone at Share Café 1 | 1 punch from a friend went off your card, because the order was undone at the counter. | the push too, waiting', 'no word of a reward to somebody who had none');
 select is(pg_temp.told(13, 'visit_undone'), 'A visit was undone at Share Café 1 | 7 punches from a friend went off your card, because the order was undone at the counter. Your rewards went with it. | the push too, waiting', 'two went');
