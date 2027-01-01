@@ -38,7 +38,7 @@ const known = (cafe: MapCafe, clock: number, position: Place | null): CafePage =
 
 /** The place of the words while they are read. Empty to the eye: grey bars would stand under the words that come. */
 const Room = () => (
-  <View accessible accessibilityLabel="Loading the café" style={{ height: tapTarget }} />
+  <View accessible accessibilityLabel="Loading the café" style={{ height: tapTarget.regular }} />
 );
 
 /** A page that is opened this long after it was read, in ms, is read again. */
