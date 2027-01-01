@@ -53,6 +53,10 @@ const MAP = { board: '5.1 Explore, every café of the city', on: 'map', fixed: t
 const SHEET = { ...MAP, on: 'map-card-cafe', first: tap(0), then: 'cafe-sheet-name', reads: /^cafe-sheet-name$/ };
 /** The café's full page over the map; the finger's places count from the middle of the screen. */
 const PAGE = { board: '8.6 Full café page', on: 'cafe-page', fixed: true, reads: /^(cafe-sheet-name|map-card-cafe)$/ };
+/** The café's surface with a friend at the café, as the motion was drawn: its box, its sheet and its page. */
+const BOX = { ...MAP, board: '5.16 Explore, a friend at a café', on: 'map-card-cafe', reads: /^(map-card-cafe|cafe-sheet-name)$/ };
+const ON_SHEET = { ...BOX, first: tap(0), then: 'cafe-sheet-name' };
+const ON_PAGE = { ...BOX, first: line(0, 60, [0, 0], [0, -90]).concat([[68, 'up', 0, -90]]), then: 'cafe-page' };
 const NEAR = { board: '5.18 The list behind the line', on: 'near-list-handle', reads: /^near-list-(handle|title)$/ };
 /** The simulated barista takes the last order back: a banner says so. `next`: a page opened after the board. */
 const BANNER = {
@@ -92,15 +96,35 @@ const MOVES = {
   'sheet flicked down': { ...SHEET, finger: flick(0, 0, 80) },
   'sheet caught': { ...SHEET, finger: [...flick(0, 0, -80), ...line(170, 500, [0, -100], [0, 20]), [900, 'up', 0, 20]] },
   // The café's surface: the box, the sheet and the full page. A finger that comes down on its way stops it.
-  'surface to the page': { ...SHEET, finger: tap(0) },
-  'surface back by the arrow': { ...PAGE, on: 'Back', finger: tap(0) },
-  'surface closed': { ...SHEET, then: 'Back to the map', reads: /^map-card-cafe$/, finger: tap(0) },
-  'surface pulled slowly': { ...MAP, on: 'map-card-cafe', finger: stroke(0, 2400, [0, 0], [0, -330]) },
-  'surface flicked': { ...MAP, on: 'map-card-cafe', finger: flick(0, 0, -90) },
-  'surface stopped': { ...MAP, on: 'map-card-cafe', finger: [...tap(0), ...line(190, 700, [0, -40], [0, -40]), ...line(890, 500, [0, -40], [0, -90], false), [1400, 'up', 0, -90]] },
-  'surface pulled back': { ...PAGE, finger: stroke(0, 1200, [0, -60], [0, 190]) },
-  'surface flicked back': { ...PAGE, finger: flick(0, -60, 30) },
-  'surface closed by a flick': { ...SHEET, reads: /^map-card-cafe$/, finger: flick(0, 0, 80) },
+  'surface opens': { ...BOX, finger: tap(0) },
+  'surface to the page': { ...ON_SHEET, finger: tap(0) },
+  'surface back by the arrow': { ...ON_PAGE, then: 'Back', finger: tap(0) },
+  'surface closed': { ...ON_SHEET, then: 'Back to the map', finger: tap(0) },
+  'surface pulled slowly': { ...BOX, finger: stroke(0, 2400, [0, 0], [0, -330]) },
+  'surface flicked': { ...BOX, finger: flick(0, 0, -90) },
+  'surface stopped': { ...BOX, finger: [...tap(0), ...line(190, 700, [0, -40], [0, -40]), ...line(890, 500, [0, -40], [0, -90], false), [1400, 'up', 0, -90]] },
+  'surface pulled back': { ...ON_PAGE, finger: stroke(0, 1200, [0, -60], [0, 190]) },
+  'surface flicked back': { ...ON_PAGE, finger: flick(0, -60, 30) },
+  'surface closed by a flick': { ...ON_SHEET, finger: flick(0, 0, 80) },
+  ...Object.fromEntries(
+    [
+      ['no card', '5.15 Explore, a café without a punch card'],
+      ['an event', '5.6 Events on, one tonight'],
+      ['three friends', '5.16 Explore, 3 friends at a café'],
+      ['location off', '5.9 Explore, location off'],
+      ['largest text', '5.11 Explore, 360 wide, for the largest text'],
+    ].flatMap(([one, board]) => {
+      const text = one === 'largest text' ? 2 : 1;
+      return [
+        [`case ${one}, opens`, { ...BOX, board, text, finger: tap(0) }],
+        [`case ${one}, to the page`, { ...ON_SHEET, board, text, finger: tap(0) }],
+        [`case ${one}, back`, { ...ON_PAGE, board, text, finger: flick(0, -60, 30) }],
+      ];
+    }),
+  ),
+  // Its sheet was up from the start: nobody opened it from a box.
+  'case closing soon, to the page': { ...BOX, board: '8.2 Café sheet, closing soon', on: 'cafe-sheet-name', finger: tap(0) },
+  'case closing soon, closed': { ...BOX, board: '8.2 Café sheet, closing soon', on: 'Back to the map', finger: tap(0) },
   'list held': { ...NEAR, finger: stops([0, 0], [0, -60], [0, -200], [0, 50]), holds: true },
   'list flicked up': { ...NEAR, finger: flick(0, 0, -80) },
   'list flicked down': { ...NEAR, finger: flick(0, 0, 80) },
@@ -201,6 +225,7 @@ function play(name, finger, centre, dp) {
 async function one(label, move, { width, height, dp, app }) {
   const name = label.replace(/\W+/g, '-');
   shell(`am force-stop ${app}`);
+  shell(`settings put system font_scale ${move.text ?? 1}`);
   shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${boardLink(move.board)}" ${app}`);
   await sleep(6000);
   if (move.next) {
@@ -318,6 +343,7 @@ try {
   }
 } finally {
   shell('settings put system pointer_location 0');
+  shell('settings put system font_scale 1');
   animate(0);
   if (other) shell('wm size reset; wm density reset');
 }
