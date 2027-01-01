@@ -111,7 +111,9 @@ function CardAndButtons({
   /** Until when they are here. */
   children: ReactNode;
 }) {
-  const large = useLargeText();
+  // Board 7.41 draws "Show my card" after the card. There it is below the edge of a real phone, so with large
+  // text it stands right under the café. This alone decides it: `false` gives the board's order again.
+  const buttonFirst = useLargeText();
   const actions = useCafeActions(cafe);
   // A full card starts again at 0 at once, and its reward is a row of its own (7.38).
   const punches = cafe.punches === cafe.slots ? 0 : cafe.punches;
@@ -126,10 +128,10 @@ function CardAndButtons({
   };
   return (
     <>
-      {large ? <CafeButtons {...buttons} one /> : null}
+      {buttonFirst ? <CafeButtons {...buttons} one /> : null}
       {until}
       {hasCard(card) ? <CardHere cafe={card} roomy onCard={() => onCard(cafe.id)} /> : null}
-      <CafeButtons {...buttons} rest={large} />
+      <CafeButtons {...buttons} rest={buttonFirst} />
       {actions.sheets}
     </>
   );
