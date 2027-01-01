@@ -11,6 +11,7 @@ import { hutTone } from '../../lib/map/cafes';
 import { colors } from '../../theme';
 import { cafeSurface } from '../../theme/motion';
 import { DoorBubbles } from '../map/Bubbles';
+import { TRIAL } from '../../lib/trial';
 import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
 import { fadedAtTop } from '../map/streets/fade';
 import { sheetMap } from '../map/streets/sheetMap';
@@ -160,7 +161,9 @@ export function CafeHero({
     >
       <HeroPicture style={styles.hero} height={height}>
         <View style={{ position: 'absolute', top: 0, left: width / 2 - SCENE.ground.x * scale }}>
-          <StreetCanvasLoader scene={heroStreet()} width={SCENE.width * scale} height={height} />
+          {TRIAL === 2 ? null : (
+            <StreetCanvasLoader scene={heroStreet()} width={SCENE.width * scale} height={height} />
+          )}
         </View>
         <CafeOnGround
           cafe={cafe}
