@@ -4,7 +4,6 @@
 import * as Apple from 'expo-apple-authentication';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
-import { GoogleOneTapSignIn, statusCodes } from 'react-native-nitro-google-signin';
 
 import { newNonce } from './secureRandom';
 import { SignInProblem } from './signInProblem';
@@ -35,6 +34,10 @@ function googleIds(): { webClientId: string; iosClientId?: string } | null {
 export async function googleSheet(): Promise<SheetAnswer> {
   const ids = googleIds();
   if (!ids) throw new SignInProblem('notSetUp');
+  // Loaded here and not at the top: Expo Go does not have it, and would stop at its start.
+  const { GoogleOneTapSignIn, statusCodes } =
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('react-native-nitro-google-signin') as typeof import('react-native-nitro-google-signin');
   const nonce = await newNonce();
   try {
     GoogleOneTapSignIn.configure({ ...ids, nonce: nonce.hashed });

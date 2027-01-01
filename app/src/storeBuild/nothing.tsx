@@ -35,4 +35,10 @@ export const formatXp = () => '';
 
 export const AddCustomer = Nothing;
 
+/** The app in the stores never runs in Expo Go (lib/expoGo.ts). */
+export const inExpoGo = () => false;
+export const EXPO_GO_RETURN_LINK = '';
+export const NoPushesHere = Nothing;
+export const NoVideoHere = Nothing;
+
 const styles = StyleSheet.create({ screens: { flex: 1 } });

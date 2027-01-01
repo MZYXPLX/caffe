@@ -23,6 +23,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Group, LinkRow, ReadState } from '../components/account/parts';
 import { AskSheet } from '../components/communities/parts';
 import { ErrorLine } from '../components/ErrorLine';
+import { NoPushesHere } from '../components/ExpoGoNotes';
 import { FormScreen } from '../components/FormScreen';
 import { openLegal } from '../components/LegalLine';
 import {
@@ -57,6 +58,7 @@ import {
 } from '../data';
 import { useAuth } from '../lib/auth';
 import { useBackName } from '../lib/backName';
+import { inExpoGo } from '../lib/expoGo';
 import { LEADERBOARD_SHOWN, PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
 import { openShare } from '../lib/overTheApp';
 import { pageRefusal } from '../lib/pageRefusal';
@@ -195,7 +197,7 @@ function ProfileEditor({
       {account.loaded.status === 'loading' ? <HomeAreaOutline /> : null}
       <YourCafeCard />
       {/* The push switches, once there are pushes to switch (D111). */}
-      {PUSHES_WORK ? <Notifications {...account} /> : null}
+      {inExpoGo() ? <NoPushesHere /> : PUSHES_WORK ? <Notifications {...account} /> : null}
       <Others profile={profile} save={save} />
       <HelpRows />
       <CafesAndCommunities />

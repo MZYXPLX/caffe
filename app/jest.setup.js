@@ -75,6 +75,9 @@ jest.mock('expo-camera', () => {
   };
 });
 
+// jest-expo answers as Expo Go does. The app under test is a build of ours; expo-go.test.tsx has the rest.
+jest.mock('./src/lib/expoGo', () => ({ inExpoGo: () => false }));
+
 // expo-updates is native. Tests get a stand-in with updates switched off; a test switches them
 // on and says what is running by changing these fields. `__esModule` keeps those changes visible
 // through `import * as Updates`.

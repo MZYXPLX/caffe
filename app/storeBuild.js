@@ -70,6 +70,15 @@ const PARTS = [
     },
   },
   {
+    why: 'Expo Go opens the test build on an iPhone while there is no build of ours for one.',
+    on: false,
+    files: [],
+    standIns: {
+      'src/components/ExpoGoNotes.tsx': NOTHING,
+      'src/lib/expoGo.ts': NOTHING,
+    },
+  },
+  {
     why: "The router's own list of every screen, which it adds to an app by itself.",
     on: false,
     files: [],
