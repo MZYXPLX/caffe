@@ -147,10 +147,15 @@ jobs:
         run: |
           mkdir -p "$E2E_ANDROID"
           node e2e/run.mjs --build commotion-e2e.apk
+          git fetch -q --depth 1 origin main
+          git worktree add -q ../before FETCH_HEAD
+          (cd ../before/app && npm ci)
+          (cd ../before && node e2e/run.mjs --build before.apk)
+          mkdir -p both && mv commotion-e2e.apk ../before/before.apk both/
       - uses: actions/upload-artifact@v4
         with:
           name: app
-          path: commotion-e2e.apk
+          path: both
           compression-level: 0
           retention-days: 3
 
@@ -227,8 +232,13 @@ jobs:
           MOTION: ${{ matrix.motion }}
         # Unquoted on purpose: each word is a part of a movement's name.
         run: |
-          node e2e/run.mjs --apk commotion-e2e.apk --install-only
-          node e2e/motion.mjs $MOTION | tee motion.txt
+          for round in 1 2; do for one in before commotion-e2e; do
+            echo "== $one $round" | tee -a motion.txt
+            node e2e/run.mjs --apk $one.apk --install-only
+            node e2e/motion.mjs $MOTION | tee -a motion.txt || true
+            mkdir -p e2e/.out/all && mv e2e/.out/motion e2e/.out/all/$one-$round
+          done; done
+          mv e2e/.out/all e2e/.out/motion
           { echo '## Movements'; echo '```'; cat motion.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && matrix.motion }}
