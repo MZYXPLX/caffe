@@ -29,6 +29,18 @@ const dayAt = (monthStart: number, day: number, hour: number, minute: number) =>
 };
 
 /**
+ * The day of the month each of this season's visits fell on, when the world starts on the `today`th.
+ * The boards draw a month half gone. In a younger one the visits stand closer together: the last to
+ * a café today at the latest, and each before it at least a day earlier, so four early check-ins
+ * are four mornings from the 4th on.
+ */
+const visitDays = (today: number): number[] =>
+  SEASON_VISITS.map(([userId, cafeId, day], i) => {
+    const later = SEASON_VISITS.slice(i + 1).filter((v) => v[0] === userId && v[1] === cafeId);
+    return day <= 0 ? day : Math.min(day, today - later.length);
+  });
+
+/**
  * The season at `start`: the field, the visits before the world began that count toward this
  * month's challenges (those before `start` only), the challenges they completed, paid once, and
  * Ayesha's seed row, which tops her up to 890 XP however much the rest gave her.
@@ -44,8 +56,9 @@ export function seedSeason(
     xp,
     monthStart + i * MINUTE_MS,
   ]);
-  const seasonVisits = SEASON_VISITS.flatMap(([userId, cafeId, day, hour, minute]) => {
-    const at = dayAt(monthStart, day, hour, minute);
+  const days = visitDays(lahore(start).date);
+  const seasonVisits = SEASON_VISITS.flatMap(([userId, cafeId, , hour, minute], i) => {
+    const at = dayAt(monthStart, days[i]!, hour, minute);
     return at < start ? [{ userId, cafeId, at: new Date(at).toISOString() }] : [];
   });
   let loyalty: LoyaltyPart = { ...before, field: { season, entries }, seasonVisits };

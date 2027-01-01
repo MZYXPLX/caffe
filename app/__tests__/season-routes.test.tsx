@@ -17,6 +17,11 @@ import PastSeasons from '../src/app/(tabs)/leaderboard/seasons';
 import SeasonResult from '../src/app/leaderboard/result/[id]';
 import { HOME_PATHS } from '../src/components/home/links';
 import { SeasonResultOpener } from '../src/components/season/SeasonResultOpener';
+import { CITY } from '../src/data/invented';
+import { seasonEnd, seasonIdOf, seasonStart, shiftSeason } from '../src/data/sim/rules/season';
+import { startOffset } from '../src/data/sim/seed';
+import { seasonKey } from '../src/data/sim/time';
+import { dayMonth, monthName } from '../src/lib/dates';
 import { openBoard } from '../testing/world';
 
 // The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
@@ -55,6 +60,17 @@ const app = {
 
 const settle = () => act(async () => {});
 
+/** The season the world is in, or so many before it, as screens and routes name it. */
+function seasonOf(back = 0): { month: string; id: string; lastDay: string } {
+  const now = Date.now() + startOffset(Date.now());
+  const season = shiftSeason(seasonKey(CITY, now), -back);
+  return {
+    month: monthName(new Date(seasonStart(season))),
+    id: seasonIdOf(season),
+    lastDay: dayMonth(new Date(seasonEnd(season) - 1)),
+  };
+}
+
 describe('the Leaderboard tab', () => {
   beforeEach(async () => {
     await openBoard('11.1 Leaderboard, people');
@@ -63,13 +79,13 @@ describe('the Leaderboard tab', () => {
   it('switches to Challenges and opens one', async () => {
     const view = await renderRouter(app, { initialUrl: '/leaderboard' });
     await settle();
-    expect(screen.getByText('December season')).toBeOnTheScreen();
+    expect(screen.getByText(`${seasonOf().month} season`)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('tab', { name: 'Challenges' }));
     await settle();
     await fireEvent.press(screen.getByText('Visit cafés in 5 neighbourhoods this month'));
     await settle();
     expect(view.getPathname()).toBe('/leaderboard/challenge/neighbourhoods');
-    expect(screen.getByText('+150 XP · ends 31 Dec')).toBeOnTheScreen();
+    expect(screen.getByText(`+150 XP · ends ${seasonOf().lastDay}`)).toBeOnTheScreen();
   });
 
   it('opens on Challenges from Home\u2019s "All 3" (show=challenges)', async () => {
@@ -112,10 +128,11 @@ describe('the Leaderboard tab', () => {
     await fireEvent.press(screen.getByTestId('season-past'));
     await settle();
     expect(view.getPathname()).toBe('/leaderboard/seasons');
-    await fireEvent.press(screen.getByLabelText(/^November/));
+    const last = seasonOf(1);
+    await fireEvent.press(screen.getByLabelText(new RegExp(`^${last.month}`)));
     await settle();
-    expect(view.getPathname()).toBe('/leaderboard/result/2026-11');
-    expect(screen.getByText('November is done')).toBeOnTheScreen();
+    expect(view.getPathname()).toBe(`/leaderboard/result/${last.id}`);
+    expect(screen.getByText(`${last.month} is done`)).toBeOnTheScreen();
     expect(screen.queryByRole('tab', { name: 'Leaderboard' })).toBeNull();
     await fireEvent.press(screen.getByTestId('season-back'));
     await settle();
@@ -129,8 +146,8 @@ describe('the season result opens by itself', () => {
     const first = await renderRouter(app, { initialUrl: '/home' });
     await settle();
     await settle();
-    expect(first.getPathname()).toBe('/leaderboard/result/2026-12');
-    expect(screen.getByText('December is done')).toBeOnTheScreen();
+    expect(first.getPathname()).toBe(`/leaderboard/result/${seasonOf().id}`);
+    expect(screen.getByText(`${seasonOf().month} is done`)).toBeOnTheScreen();
     first.unmount();
 
     const again = await renderRouter(app, { initialUrl: '/home' });

@@ -533,7 +533,7 @@ export function ShiftFlow({
     haptics.warning();
     return result.status === 'error'
       ? { message: redeemFailed(result.kind) }
-      : { refused: redeemProblem(result) };
+      : { refused: redeemProblem(result, new Date(source.now())) };
   }
 
   async function sendInvite(

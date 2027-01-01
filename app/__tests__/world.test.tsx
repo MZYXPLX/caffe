@@ -38,6 +38,7 @@ import {
   skipAhead,
 } from '../src/data/sim';
 import { COUNTER_DELAY_MS, counterScanPass } from '../src/data/sim/counter';
+import { FIRST_DAY } from '../src/data/sim/seed';
 import { forgetWorldForTests } from '../src/data/sim/store';
 import { liveSource } from '../src/data/live/source';
 import { getAppEnv } from '../src/lib/appEnv';
@@ -107,7 +108,7 @@ describe('the store', () => {
     expect(again.loyalty.rewards.filter((r) => r.brandId === 'grove')).toHaveLength(1);
   });
 
-  it('starts again on Reset, at 5 pm today, keeping the services switch', async () => {
+  it('starts again on Reset, at 5 pm today or on the 4th, keeping the services switch', async () => {
     await loadWorld();
     await setServices('server');
     await setLocation({ kind: 'away' });
@@ -119,7 +120,9 @@ describe('the store', () => {
     const now = new Date(Date.now() + world.clock.offsetMs);
     const real = new Date();
     expect(lahore(now).hour).toBe(17);
-    expect(lahoreMidnight(now)).toBe(lahoreMidnight(real));
+    // A month younger than that has no four mornings for Ayesha's challenge (world-days.test.ts).
+    const early = Math.max(0, FIRST_DAY - lahore(real).date);
+    expect(lahoreMidnight(now)).toBe(lahoreMidnight(real, early));
     // The pass's 30-second beat stays the phone's.
     expect(Math.abs(world.clock.offsetMs % 30_000)).toBe(0);
   });

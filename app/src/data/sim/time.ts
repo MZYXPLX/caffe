@@ -60,5 +60,5 @@ export function offsetForTimeOfDay(realMs: number, offsetMs: number, minutes: nu
   return Math.ceil((target - realMs) / WINDOW_MS) * WINDOW_MS;
 }
 
-/** The world starts at 5 pm on Lahore's today, as the boards draw it. */
+/** The world starts at 5 pm, as the boards draw it (startOffset). */
 export const START_MINUTES = 17 * 60;

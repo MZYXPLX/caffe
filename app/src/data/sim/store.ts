@@ -176,8 +176,8 @@ export function flushWorld(): Promise<void> {
 }
 
 /**
- * Puts every part back to the start, with the clock at 5 pm today. The services switch is a
- * setting of the phone, not of the world, so it is kept.
+ * Puts every part back to the start, with the clock at 5 pm today (startOffset). The services
+ * switch is a setting of the phone, not of the world, so it is kept.
  */
 export const resetWorld = (): Promise<World> => startWorld(seedWorld);
 

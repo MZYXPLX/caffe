@@ -214,6 +214,8 @@ export type PastVisit = {
   staffId: string | null;
   /** Added at the counter by phone, or a scan of the pass. */
   method: 'pass' | 'phone';
+  /** Counts toward this month's challenges, so early in a month it was fewer days ago. */
+  thisMonth?: boolean;
 };
 
 const visit = (
@@ -239,8 +241,9 @@ export const PAST_VISITS: readonly PastVisit[] = [
   visit('ayesha', groveCoffee.id, 52, [8, 40], 1, 'bilal'),
   visit('ayesha', oakline.id, 40, [12, 15], 2, null, 'phone'),
   visit('ayesha', oakline.id, 9, [15, 40], 1, 'zoya'),
-  // Started at the counter six days ago, with nothing since.
-  visit('ayesha', ferrow.id, 6, [11, 20], 1, null, 'phone'),
+  // Started at the counter six days ago, with nothing since: this month's one new café and its
+  // third neighbourhood (11.3).
+  { ...visit('ayesha', ferrow.id, 6, [11, 20], 1, null, 'phone'), thisMonth: true },
 ];
 
 /** Ayesha's XP this season, as Home draws it: #47 with 890 XP, 30 behind #46. */
