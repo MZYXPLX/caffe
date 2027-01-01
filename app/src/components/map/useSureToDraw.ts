@@ -11,7 +11,7 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 export function useSureToDraw(shows: unknown) {
   const canvas = useRef<CanvasRef>(null);
   useEffect(() => {
-    if (Platform.OS === 'web') return;
+    if (Platform.OS) return;
     const again = () => canvas.current?.redraw?.();
     scheduleOnUI(() => {
       'worklet';
