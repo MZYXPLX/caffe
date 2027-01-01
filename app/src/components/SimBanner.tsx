@@ -68,11 +68,13 @@ export function SimBanner() {
     const [kind, id] = key.split(' ') as [BannerItem['kind'], string];
     if (isThere) return void markShown({ kind, id });
     haptics.light();
+    console.warn(`CAME banner ${key}`);
   }, [key, isThere]);
 
   if (!item || isThere) return null;
 
   const open = () => {
+    console.warn(`TOOK banner ${item.title} ${item.link}`);
     markShown({ kind: item.kind, id: item.id });
     // As a push does: which screen answers them depends on whether the hangout is on.
     if (target?.screen === 'hangoutRequests') openNotice(router, { target, kind: null });
