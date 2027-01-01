@@ -182,9 +182,9 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: allow-friends}
 - extendedWaitUntil:
-    visible: 'Start a hangout'
+    visible: 'Start a hangout( at Grove Coffee)?'
     timeout: 15000
-- tapOn: 'Start a hangout'
+- tapOn: 'Start a hangout( at Grove Coffee)?'
 - extendedWaitUntil:
     visible: {id: verify-offer}
     timeout: 15000
