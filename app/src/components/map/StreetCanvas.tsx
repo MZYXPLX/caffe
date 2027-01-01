@@ -21,6 +21,7 @@ import { PixelRatio } from 'react-native';
 
 import { STREET_INK } from '../../theme';
 import type { StreetScene } from './streets/types';
+import { useSureToDraw } from './useSureToDraw';
 
 const pictures = new WeakMap<StreetScene, SkPicture>();
 
@@ -105,8 +106,9 @@ export default memo(function StreetCanvas({
   // Kept only while it is shown: an image as wide as the phone is some megabytes.
   const image = useMemo(() => streetImage(scene, width, height), [scene, width, height]);
   const ratio = PixelRatio.get();
+  const canvas = useSureToDraw(image ?? scene);
   return (
-    <Canvas style={{ position: 'absolute', left: 0, top: 0, width, height }}>
+    <Canvas ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width, height }}>
       {image ? (
         <Image
           image={image}

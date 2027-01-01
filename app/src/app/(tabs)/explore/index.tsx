@@ -1039,7 +1039,7 @@ const readied = (id: string, more: Partial<Ready>) => (was: Ready) => {
 };
 /** Once the map or the sheet has rested this long, what may come next is laid out: the page after the sheet. */
 const GET_READY = 250;
-const GET_PAGE_READY = 700;
+const GET_PAGE_READY = 900_000;
 /** A tap before that waits for it, and no longer than this. */
 const LAY_OUT = 150;
 /** The header leaves in the first part of the map's way up under it. */
