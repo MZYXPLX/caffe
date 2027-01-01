@@ -969,6 +969,35 @@ describe('8.1 the café sheet', () => {
     }
   });
 
+  it('leaves the place of words that are still to be read empty, and never shows both', async () => {
+    jest.useFakeTimers();
+    const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
+    const real = dataSource().cafePage;
+    let answer = () => {};
+    const read = jest.spyOn(dataSource(), 'cafePage').mockImplementation(async (id) => {
+      await new Promise<void>((done) => (answer = done));
+      return real.call(dataSource(), id);
+    });
+    try {
+      await renderExplore();
+      await pass(1000);
+      await fireEvent.press(screen.getByTestId('map-card-cafe'));
+      await pass(300);
+      await fireEvent.press(sheet().getByTestId('cafe-sheet-handle'));
+      await pass(1000);
+      onThePage();
+      expect(screen.getByLabelText('Loading the café')).toBeEmptyElement();
+      expect(screen.queryByTestId('cafe-today')).toBeNull();
+      await act(async () => answer());
+      await pass(300);
+      expect(screen.getByTestId('cafe-today')).toBeOnTheScreen();
+      expect(screen.queryByLabelText('Loading the café')).toBeNull();
+    } finally {
+      read.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
   it('turns round with the back button on its way up, and goes on with motion on', async () => {
     jest.useFakeTimers();
     const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
