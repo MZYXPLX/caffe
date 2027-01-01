@@ -71,6 +71,7 @@ export type CafeSurface = {
 
 /** A swipe from the edge has taken the page back to the sheet by this share of the screen's width. */
 const ACROSS = 0.6;
+const tell = (text: string) => console.warn(text);
 /** Let go slower than a flick, it goes back from this share on. */
 const FAR_ENOUGH = 1 / 3;
 
@@ -335,10 +336,16 @@ export function useCafeSurface({
         finger.set({ ...finger.value, read: -event.velocityY });
         follow(event.translationY);
       },
-      onDeactivate: () => {
+      onDeactivate: (event: { velocityY: number }) => {
         'worklet';
         const { moves, read } = finger.value;
-        work.letGo(speedOf(moves, read, performance.now()));
+        const now = performance.now();
+        const rest = finger.value.rest;
+        const v = speedOf(moves, read, now);
+        const first = moves[0]!;
+        const last = moves[moves.length - 1]!;
+        work.letGo(v);
+        scheduleOnRN(tell, `LETGO v ${Math.round(v)} read ${Math.round(read)} release ${Math.round(-event.velocityY)} way ${Math.round(first.y - last.y)} over ${Math.round(now - first.at)} held ${Math.round(now - last.at)} told ${moves.length} rest ${rest} to ${surface.value.target}`);
       },
       // The phone took the touch away: it goes to the nearest stop.
       onFinalize: () => {
