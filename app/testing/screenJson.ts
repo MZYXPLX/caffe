@@ -5,15 +5,16 @@ import { StyleSheet } from 'react-native';
 
 const JEST_COPIES = new Set(['jestAnimatedStyle', 'jestAnimatedProps', 'jestInlineStyle']);
 
-export function screenJson(): string {
+/** `without`: what is laid out but not up, by its test id. */
+export function screenJson(without?: string): string {
   return JSON.stringify(screen.toJSON(), (key, value) =>
-    JEST_COPIES.has(key) ? undefined : value,
+    JEST_COPIES.has(key) || (without && value?.props?.testID === without) ? undefined : value,
   );
 }
 
 /** How many times a colour is used on the screen. */
-export function colourUses(colour: string): number {
-  return screenJson().split(colour).length - 1;
+export function colourUses(colour: string, without?: string): number {
+  return screenJson(without).split(colour).length - 1;
 }
 
 type Element = { props: Record<string, unknown> };

@@ -1118,7 +1118,10 @@ describe('8.5 you are here', () => {
 
   it('keeps one burgundy button on the screen', async () => {
     await renderExplore('8.5 Café sheet, you are here');
-    expect(colourUses(colors.action)).toBe(2);
+    // The full page waits behind it with a button of its own, for nobody to see, touch or read.
+    await screen.findByTestId('cafe-page', { includeHiddenElements: true });
+    expect(screen.queryByTestId('cafe-page')).toBeNull();
+    expect(colourUses(colors.action, 'cafe-page')).toBe(2);
   });
 });
 
