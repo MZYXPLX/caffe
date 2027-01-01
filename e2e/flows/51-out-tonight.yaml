@@ -326,7 +326,14 @@ appId: app.thecommotion.staging
 - assertVisible: "You're in"
 - assertVisible: 'Margin Notes at.Juniper'
 - assertNotVisible: {id: ticket-qr}
-# Home says it from then on, and has no ticket to open any more.
+# Closing it leads to the event, which says the same, and behind that is Home, with no ticket to open any more.
+- tapOn: {id: top-back}
+- extendedWaitUntil:
+    visible: {id: event-page}
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "You're in"
+    timeout: 15000
 - tapOn: {id: top-back}
 - extendedWaitUntil:
     visible: {id: home}
