@@ -4,6 +4,7 @@ Superseded material kept for history. **Do not build from anything here.** Where
 
 | Item | What it was | Why it is archived |
 |---|---|---|
+| `boards-off-the-sheet-2026-12-31/` | Boards that came off the design sheet: the leaderboard, communities board, challenges, past seasons and season result (3.3 and the old page 11), the barista's walk-in and event full scans (17.3, 17.4), and the old 9.4 with XP. With their notes and pictures. | The leaderboard and XP are hidden for launch, not dropped (D146); start here when they come back. The host scans tickets now, so the barista's two are gone (D148). |
 | `logo-fists-2026-12-23/` | A logo of two fists bumping, with the app pictures made from it. Never committed or shipped. | The owner chose "the free seat" and "full commotion" instead (D137). |
 | `handoff-2026-10.md` | Session handoff from October 2026, covering early design directions, prompts and the promo video. | Out of date: it still describes the "Kaafi" name, Archivo for body text, older tab sets and earlier directions. Useful only for the history of how decisions were reached. |
 | `kaafi-design-system/` | Early role tokens and sketch-style glyphs (stamp, rank, scribble, XP). | From the dropped sketch direction. Replaced by the neon isometric design (D6 in `docs/DECISIONS.md`). |

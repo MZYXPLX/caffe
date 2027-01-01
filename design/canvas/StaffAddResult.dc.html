@@ -46,7 +46,7 @@ class Component extends DCLogic {
       added,
       notSent: s === 'notSent',
       title: added ? 'Customer added' : (s === 'hasApp' ? 'Already on Commotion' : 'Works at Grove Coffee'),
-      line: added ? addedLine : (s === 'hasApp' ? 'This number already uses Commotion. Scan their check-in code instead.' : 'This number belongs to staff at Grove Coffee. Staff cannot earn punches here.'),
+      line: added ? addedLine : (s === 'hasApp' ? 'This number already uses Commotion. Scan their card instead.' : 'This number belongs to staff at Grove Coffee. Staff cannot earn punches here.'),
       button: s === 'hasApp' ? 'Scan code' : 'Scan next customer'
     };
   }

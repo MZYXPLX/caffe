@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scan a friend's code</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button{font:inherit;color:inherit;cursor:pointer}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #141E26;"><button type="button" aria-label="Close the camera" style="position: absolute; left: 8px; top: 44px; width: 48px; height: 48px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6 6 18M6 6l12 12"></path></svg></button><h1 style="position: absolute; left: 20px; right: 20px; text-align: center; top: 118px; margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 24px; line-height: 30px;">Scan a friend's code</h1>
+<div role="img" aria-label="Camera view, with a frame shaped like their photo" style="position: absolute; left: 47px; top: 176px; width: 296px; height: 368px; box-sizing: border-box; border: 3px solid #F3F5F6; border-bottom-width: 72px;"><span style="position: absolute; left: 0; right: 0; top: 132px; text-align: center; font-size: 14px; line-height: 20px; color: #8B96A0;">Camera view</span><span style="position: absolute; left: 0; right: 0; bottom: -51px; text-align: center; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px; color: #090C10;">Hold their code here</span></div>
+<p style="position: absolute; left: 20px; right: 20px; text-align: center; top: 572px; margin: 0; font-size: 14px; line-height: 20px;">They open Friends, then Add a friend.</p>
+<button type="button" aria-label="Turn on the torch" style="position: absolute; right: 16px; bottom: 32px; width: 56px; height: 56px; border: 0; border-radius: 16px; background: #090C10; display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12zM6 6h12M12 12v1"></path></svg></button>
+<a href="FriendCode.dc.html" style="position: absolute; left: 12px; bottom: 32px; min-height: 56px; padding: 0 12px; color: #F3F5F6; display: flex; align-items: center; font-size: 16px; line-height: 24px; font-weight: 600; text-decoration: none;">Show my code instead</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
