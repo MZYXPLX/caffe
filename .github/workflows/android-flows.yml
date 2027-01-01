@@ -146,11 +146,14 @@ jobs:
       - name: Put this commit's JavaScript in
         run: |
           mkdir -p "$E2E_ANDROID"
+          mkdir -p both
           node e2e/run.mjs --build commotion-e2e.apk
+          mv commotion-e2e.apk both/now.apk
+          sha256sum both/*
       - uses: actions/upload-artifact@v4
         with:
           name: app
-          path: commotion-e2e.apk
+          path: both
           compression-level: 0
           retention-days: 3
 
@@ -227,13 +230,18 @@ jobs:
           MOTION: ${{ matrix.motion }}
         # Unquoted on purpose: each word is a part of a movement's name.
         run: |
-          node e2e/run.mjs --apk commotion-e2e.apk --install-only
-          node e2e/motion.mjs $MOTION | tee motion.txt
+          for round in 1 2; do
+            order="now"
+            for one in $order; do
+              node e2e/run.mjs --apk $one.apk --install-only
+              node e2e/opens.mjs $MOTION $one $round 9 | tee -a motion.txt || true
+            done
+          done
           { echo '## Movements'; echo '```'; cat motion.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && matrix.motion }}
         with:
-          name: movements
+          name: ${{ matrix.name }}
           overwrite: true
           path: e2e/.out/motion
           include-hidden-files: true
