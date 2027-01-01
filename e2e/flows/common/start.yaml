@@ -2,6 +2,13 @@
 # on Explore, with the nearest café at the front. A flow that starts on Home runs home.yaml after this.
 appId: app.thecommotion.staging
 ---
+# Off the screen first. An app whose data is cleared while it is on screen is watched by Android for one more
+# second, and whatever process it has at the end of it is killed, also the one that has just started: only
+# the logo stays. See e2e/README.md, "When the phone is at fault".
+- runFlow:
+    when: {platform: Android}
+    commands:
+      - pressKey: Home
 - launchApp:
     clearState: true
     clearKeychain: true
