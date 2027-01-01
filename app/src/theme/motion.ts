@@ -124,6 +124,8 @@ export const cafeSurface = {
   /** A finger's speed is read over the last of its way, in ms; held still for longer than this, it has none. */
   readOver: 60,
   heldStill: 90,
+  /** A touch shorter than this, in ms, that goes nowhere is a tap. */
+  tap: 450,
   /** The most speed that is carried on, in points a second. */
   topSpeed: 2000,
   /** On a phone where the full page begins lower than the sheet, a pull to it is still this long. */

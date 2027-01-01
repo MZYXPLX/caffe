@@ -47,6 +47,8 @@ export type Stage = Pick<CafeSurface, 'place' | 'map' | 'lines' | 'scrolled'> & 
   bubble: SharedValue<{ x: number; y: number } | null>;
   /** Box and sheet are of one café. */
   pairs: SharedValue<boolean>;
+  /** 0 until the sheet is laid out, then up to 1 (`partLook`). */
+  arrived: SharedValue<number>;
   /** Something at one of the ends got another place or size. */
   hold: (key: string, part: Host | null) => void;
   laidOut: () => void;
@@ -108,7 +110,7 @@ function Moving({
   onLayout,
   ...view
 }: PartProps & { stage: Stage; end: End; group: Group }) {
-  const { place, lines, spots, grounds, pairs, hold, laidOut } = stage;
+  const { place, lines, spots, grounds, pairs, arrived, hold, laidOut } = stage;
   const key = name === undefined ? null : `${end} ${name}`;
   const held = useCallback(
     (view: Host | null) => {
@@ -120,7 +122,16 @@ function Moving({
   const first = lines[0]!;
   const own = lines[group - 1]!;
   const look = useAnimatedStyle(() =>
-    partLook(part, place.value, first.value, own.value, spots.value, grounds.value, pairs.value),
+    partLook(
+      part,
+      place.value,
+      first.value,
+      own.value,
+      spots.value,
+      grounds.value,
+      pairs.value,
+      arrived.value,
+    ),
   );
   return (
     <Animated.View

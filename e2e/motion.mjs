@@ -102,6 +102,8 @@ const MOVES = {
   'surface opens': { ...BOX, finger: tap(0) },
   // Opened and closed once before: without what a phone does only the first time.
   'surface opens again': { ...BOX, first: [...tap(0), ...tap(1800, [-150, -300])], then: 'map-card-cafe', finger: tap(0) },
+  // The second tap comes while it moves: that does nothing, it goes on.
+  'surface tapped twice': { ...BOX, finger: [...tap(0), ...tap(170)] },
   'surface to the page': { ...ON_SHEET, finger: tap(0) },
   'surface back by the arrow': { ...ON_PAGE, then: 'Back', finger: tap(0) },
   // The phone's own way back, twice: from the edge of the screen, to the sheet and then to the box.

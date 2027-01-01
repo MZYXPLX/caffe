@@ -113,7 +113,8 @@ export type PartOf = {
 
 /**
  * A part at a place. `first` is the place of the lines that leave, `own` that of its own group. `pairs`: the box
- * and the sheet are of one café, else their names are two.
+ * and the sheet are of one café, else their names are two. `arrived`: 0 until the sheet is laid out, then up to 1. A
+ * tap does not wait for it: what both have stays from the box until then, and the lines only the sheet has fade in.
  */
 export function partLook(
   { end, name, wider = false }: PartOf,
@@ -123,6 +124,7 @@ export function partLook(
   spots: Spots,
   grounds: Grounds,
   pairs: boolean,
+  arrived = 1,
 ): Look {
   'worklet';
   const there = (which: End) => (name === undefined ? undefined : spots[which + ' ' + name]);
@@ -137,6 +139,9 @@ export function partLook(
 
   if (end === 'box') {
     if (place <= 0) return RESTS;
+    if (arrived === 0 && pairs && name !== undefined && place <= 1) {
+      return moved(1, across * place, toSheet * place);
+    }
     if (place >= 1) return GONE;
     const mine = there('box');
     const other = pairs || name === 'handle' ? there('sheet') : undefined;
@@ -148,7 +153,8 @@ export function partLook(
 
   if (end === 'sheet') {
     if (place <= 0) return GONE;
-    if (place === 1 && own === 1) return RESTS;
+    if (arrived === 0 && place <= 1) return GONE;
+    if (place === 1 && own === 1 && arrived === 1) return RESTS;
     const mine = there('sheet');
     if (place <= 1) {
       const other = pairs || name === 'handle' ? there('box') : undefined;
@@ -157,7 +163,7 @@ export function partLook(
       }
       const come = comes(own, motion.toSheet.linesIn);
       const lower = motion.lineRise * (1 - come);
-      return moved(come, across * (place - 1), toSheet * (place - 1) + lower);
+      return moved(come * arrived, across * (place - 1), toSheet * (place - 1) + lower);
     }
     const on = place - 1;
     if (name === 'handle') {

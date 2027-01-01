@@ -130,6 +130,7 @@ import {
 } from '../../../lib/map/scroll';
 import { nearText } from '../../../lib/nearWords';
 import { previewExplore, type ExplorePreview } from '../../../lib/preview';
+import { fadeTo } from '../../../lib/motion';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { VERIFY } from '../../../lib/verify/gate';
 import { colors, explore as size, radii, screenGutter, sheet, tapTarget } from '../../../theme';
@@ -379,7 +380,10 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const cardMax = view ? cardMaxHeight(view.height, largeText, bannerUp ? bannerEnd : 0) : 0;
   // Never more than it may be now: the banner may have come since the tallest was seen.
   const cardHeight = card && cardSize.kind === card.kind ? Math.min(cardSize.height, cardMax) : 0;
-  const sheetTall = sheetHeight ?? sheetPeek;
+  const isHere = card?.kind === 'cafe' && (card.at.mine !== null || card.at.friends.length > 0);
+  const usualSheet =
+    (size.usualSheet + (isHere ? size.usualSheetHere : 0)) * Math.max(1, window.fontScale);
+  const sheetTall = sheetHeight ?? Math.min(Math.round(usualSheet), sheetMax);
   const listTall = listPeek ?? (view ? nearListMost(view.height).peek : 0);
   const covered = listUp
     ? listTall + size.sheetGap
@@ -465,6 +469,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   // page once the sheet is there.
   const [ready, setReady] = useState<Ready>(NOT_READY);
   const laid = useRef<{ sheet: string | null; page: string | null }>(NOT_READY);
+  const arrived = useSharedValue(0);
   const [going, setGoing] = useState<Stop | null>(null);
   const moving = useRef(false);
   const rested = useRef(at);
@@ -526,32 +531,40 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   // One that went away is laid out again when it comes back.
   const sheetOf = hasSheet ? subject.id : null;
   const pageOf = hasPage ? subject.id : null;
-  useEffect(() => () => void (laid.current = { ...laid.current, sheet: null }), [sheetOf]);
+  useEffect(
+    () => () => {
+      laid.current = { ...laid.current, sheet: null };
+      arrived.set(0);
+    },
+    [sheetOf, arrived],
+  );
   useEffect(() => () => void (laid.current = { ...laid.current, page: null }), [pageOf]);
   const go = useCallback(
     (stop: Stop) => {
       if (!subjectId) return;
       moving.current = true;
       if (stop === PAGE) pageReads.current?.();
+      // It goes before anything is laid out for it, and the sheet is not waited for: that comes in on the way.
+      // The page is, but for a cut, which needs no places to go between.
+      if (stop !== PAGE || laid.current.page === subjectId || reduceMotion) surface.go(stop);
+      else setGoing(stop);
       const page = stop === PAGE ? { page: subjectId } : null;
       if (stop !== BOX) setReady(readied(subjectId, { sheet: subjectId, ...page }));
-      const there = stop === BOX || laid.current[stop === PAGE ? 'page' : 'sheet'] === subjectId;
-      // A cut needs no places to go between.
-      if (there || reduceMotion) return surface.go(stop);
-      setGoing(stop);
     },
     [subjectId, surface, reduceMotion, setReady, setGoing],
   );
-  // What it goes to was not there yet: it goes as soon as that is laid out.
+  // The page was not there yet: it goes as soon as that is laid out.
   const laidOut = useCallback(
     (what: 'sheet' | 'page', id: string) => {
       laid.current = { ...laid.current, [what]: id };
-      if (going === (what === 'page' ? PAGE : SHEET)) {
+      if (what === 'sheet') {
+        arrived.set(rested.current === BOX && !moving.current ? 1 : fadeTo(1));
+      } else if (going !== null) {
         setGoing(null);
         surface.go(going);
       }
     },
-    [going, surface, setGoing],
+    [going, surface, setGoing, arrived],
   );
   useEffect(() => {
     if (going === null) return;
@@ -890,6 +903,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
           camera={camera}
           bubble={bubble}
           pairs={card?.kind === 'cafe' && card.cafe.id === subject?.id}
+          arrived={arrived}
           box={
             card ? (
               <MapCard
@@ -1037,10 +1051,13 @@ const readied = (id: string, more: Partial<Ready>) => (was: Ready) => {
   const now: Ready = { sheet: of('sheet'), page: of('page') };
   return now.sheet === was.sheet && now.page === was.page ? was : now;
 };
-/** Once the map or the sheet has rested this long, what may come next is laid out: the page after the sheet. */
-const GET_READY = 250;
-const GET_PAGE_READY = 700;
-/** A tap before that waits for it, and no longer than this. */
+/**
+ * Once the map or the sheet has rested this long, what may come next is laid out: the page after the sheet. Later
+ * than the map takes to be drawn, and to go one café on.
+ */
+const GET_READY = 600;
+const GET_PAGE_READY = 1000;
+/** A tap for the page before that waits for it, and no longer than this. */
 const LAY_OUT = 150;
 /** The header leaves in the first part of the map's way up under it. */
 const HEADER_GOES = [0, 0.6] as const;

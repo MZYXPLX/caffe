@@ -159,6 +159,31 @@ describe('a part that is at two of the three', () => {
   });
 });
 
+describe('a sheet that is not laid out yet as the surface goes', () => {
+  const none: Spots = { 'box name': spots['box name']! };
+  const at = (end: End, name: string | undefined, place: number, all: Spots, arrived: number) =>
+    partLook({ end, name }, place, place, place, all, grounds, true, arrived);
+
+  it('leaves the name there all the way, and nothing of its own to be seen', () => {
+    for (const place of [...WAY, 1]) {
+      expect(at('box', 'name', place, none, 0).opacity).toBe(1);
+      expect(at('sheet', 'name', place, none, 0).opacity).toBe(0);
+      expect(at('sheet', undefined, place, none, 0).opacity).toBe(0);
+    }
+    // What only the box has leaves as ever.
+    expect(at('box', undefined, 0.95, none, 0).opacity).toBe(0);
+  });
+
+  it('then takes the name over at once, and lets its own lines fade in', () => {
+    for (const place of [0.8, 1]) {
+      const names = (['box', 'sheet'] as const).map((end) => at(end, 'name', place, spots, 0.1));
+      expect(Math.max(...names.map((one) => one.opacity))).toBe(1);
+    }
+    expect(at('sheet', undefined, 1, spots, 0.1).opacity).toBeCloseTo(0.1);
+    expect(at('sheet', undefined, 1, spots, 1).opacity).toBe(1);
+  });
+});
+
 describe('a part that is at one of them', () => {
   it('leaves in the first half of the way and comes in the second, with the name', () => {
     expect(look('box', undefined, 0.3).opacity).toBeLessThan(0.3);

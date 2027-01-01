@@ -82,6 +82,9 @@ type Finger = {
   y: number;
   /** Down the screen, where it came down. */
   began: number;
+  /** Where the surface was going as it was stopped, and when: a tap on it lets it go on. */
+  heading: Stop | null;
+  since: number;
   /** Its last moves, and how fast the phone said it was at the last one. */
   moves: readonly Move[];
   read: number;
@@ -95,6 +98,8 @@ const NO_FINGER: Finger = {
   x: 0,
   y: 0,
   began: 0,
+  heading: null,
+  since: 0,
   moves: [],
   read: 0,
   lead: 0,
@@ -301,8 +306,10 @@ export function useCafeSurface({
         const touch = event.allTouches[0];
         if (!touch || event.numberOfTouches > 1) return;
         const { x, y, absoluteY: began } = touch;
-        const moves = moveTo([], performance.now(), began);
-        finger.set({ ...NO_FINGER, x, y, began, moves, decided: false });
+        const since = performance.now();
+        const moves = moveTo([], since, began);
+        const heading = surface.value.target;
+        finger.set({ ...NO_FINGER, x, y, began, heading, since, moves, decided: false });
         // A finger on it while it moves stops it at once, before it has gone anywhere.
         if (surface.value.target !== null) hold(null);
       },
@@ -333,7 +340,7 @@ export function useCafeSurface({
         const { began, rest } = finger.value;
         const gone = event.absoluteY - began - event.translationY;
         const spent = rest === null ? 0 : Math.sign(gone) * Math.min(Math.abs(gone), motion.slop);
-        finger.set({ ...finger.value, lead: gone - spent });
+        finger.set({ ...finger.value, lead: gone - spent, heading: null });
         heard(event);
         follow(event.translationY);
       },
@@ -347,11 +354,14 @@ export function useCafeSurface({
         const { moves, read } = finger.value;
         work.letGo(speedOf(moves, read, performance.now()));
       },
-      // Where the phone took the touch away, it goes to the nearest stop. Nothing of this finger is left for the next.
+      // A tap on it while it moves does nothing: it goes on. Where the phone took the touch away, it goes to the
+      // nearest stop. Nothing of this finger is left for the next.
       onFinalize: () => {
         'worklet';
-        work.letGo(0);
-        finger.set({ ...finger.value, moves: [], read: 0 });
+        const { heading, since } = finger.value;
+        if (heading !== null && performance.now() - since < motion.tap) work.leave(heading, 0);
+        else work.letGo(0);
+        finger.set({ ...finger.value, heading: null, moves: [], read: 0 });
       },
     };
   }, [surface, gapsAt, holdsAt, scrolled, finger, reduced, held, work]);

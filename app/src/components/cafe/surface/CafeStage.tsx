@@ -27,6 +27,7 @@ export type CafeStageProps = {
   bubble: SharedValue<{ x: number; y: number } | null>;
   /** The box and the sheet are of one café. */
   pairs: boolean;
+  arrived: Stage['arrived'];
   box: ReactNode;
   /** Null until it is needed: the sheet once the map rests at a café, the page once the sheet does. */
   sheet: ReactNode;
@@ -48,6 +49,7 @@ export function CafeStage({
   camera,
   bubble,
   pairs,
+  arrived,
   box,
   sheet,
   page,
@@ -76,10 +78,24 @@ export function CafeStage({
       camera: cameraAt,
       bubble,
       pairs: pairsAt,
+      arrived,
       hold,
       laidOut,
     }),
-    [place, map, lines, scrolled, spots, groundsAt, cameraAt, bubble, pairsAt, hold, laidOut],
+    [
+      place,
+      map,
+      lines,
+      scrolled,
+      spots,
+      groundsAt,
+      cameraAt,
+      bubble,
+      pairsAt,
+      arrived,
+      hold,
+      laidOut,
+    ],
   );
 
   // A screen reader goes on at what came.
