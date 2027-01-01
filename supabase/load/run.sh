@@ -36,7 +36,7 @@ play() {
 for scene in "$@"; do
   echo "== $scene"
   $SQL -c 'select extensions.pg_stat_statements_reset()' > /dev/null
-  [ "$scene" = tonight ] && $SQL -f tonight.sql
+  case $scene in tonight|races) $SQL -f tonight.sql ;; esac
   if [ "$scene" = jobs ]; then
     rm -f "$OUT"/jobs*
     bash jobs.sh &

@@ -52,6 +52,7 @@ type EventJson = {
   approval: boolean;
   walk_in_open: boolean;
   mine: MineJson | null;
+  in?: boolean;
   community: { id: string; name: string; kind: string };
 };
 type SearchJson = {
@@ -228,6 +229,7 @@ export function mapEventsOf(row: Pick<ExploreRow, 'id' | 'events'>, now: Date): 
       approval: event.approval,
       walkInOpen: event.walk_in_open,
       ...(event.mine ? { mine: myRsvpOf(event.mine) } : {}),
+      checkedIn: event.in,
     };
   });
 }

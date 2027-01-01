@@ -13,7 +13,7 @@ import {
 } from './account';
 import { CafePageOutline, CafeSheetOutline, ReviewsOutline } from './cafe';
 import { ChatOutline, ChatsOutline } from './chats';
-import { CommunitiesOutline, CommunityOutline } from './communities';
+import { CommunitiesOutline, CommunityOutline, MostVisitedOutline } from './communities';
 import { EventOutline } from './event';
 import {
   CommunityRequestOutline,
@@ -22,6 +22,7 @@ import {
   SubmitCommunityOutline,
 } from './communityForms';
 import { StaffListOutline } from './counter';
+import { MarkOutline, ScannerOutline } from './door';
 import { MapCardOutline, RankedListOutline, SearchOutline } from './explore';
 import { AddFriendOutline, FriendCodeOutline, FriendsOutline, ShareOutline } from './friends';
 import {
@@ -65,12 +66,12 @@ import { ReportReviewOutline, WriteReviewOutline } from './reviewForms';
 import {
   ChallengeOutline,
   ChallengesOutline,
-  CommunityBoardOutline,
   PastSeasonsOutline,
   PeopleOutline,
   SeasonResultOutline,
 } from './season';
 import { RoleLinkOutline } from './signIn';
+import { TicketOutline } from './ticket';
 import { VerifyOutline } from './verify';
 import { CardOutline, RewardOutline, WalletOutline } from './wallet';
 
@@ -93,10 +94,12 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   '(tabs)/wallet/[cafe]/reward': { 'your reward': () => <RewardOutline onBack={back} /> },
   '(tabs)/communities/index': { communities: () => <CommunitiesOutline /> },
   '(tabs)/communities/[id]/index': { 'the community': () => <CommunityOutline /> },
+  '(tabs)/communities/most-visited': {
+    'the most visited communities': () => <MostVisitedOutline />,
+  },
   '(tabs)/hangouts': { hangouts: () => <HangoutsOutline /> },
   '(tabs)/leaderboard/index': {
     'the leaderboard': () => <PeopleOutline />,
-    'the community board': () => <CommunityBoardOutline />,
     'your challenges': () => <ChallengesOutline />,
   },
   '(tabs)/leaderboard/challenge/[id]': { 'the challenge': () => <ChallengeOutline /> },
@@ -105,6 +108,7 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   'check-in': { 'your code': () => <PassOutline onClose={back} /> },
   redeem: { 'your reward': () => <RedeemOutline onClose={back} /> },
   'communities/event/[id]': { 'the event': () => <EventOutline /> },
+  'communities/ticket/[id]': { 'your ticket': () => <TicketOutline onClose={() => {}} /> },
   'communities/pay/[id]': { 'your payment': () => <PayOutline /> },
   'communities/[id]/settings': {
     'your settings': () => <CommunitySettingsOutline pushes />,
@@ -122,6 +126,8 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   'organiser/[communityId]/event/[eventId]/change': {
     'the event details': () => <ChangeEventOutline />,
   },
+  'organiser/[communityId]/event/[eventId]/scan': { 'the scanner': () => <ScannerOutline /> },
+  'organiser/[communityId]/event/[eventId]/mark': { 'your guests': () => <MarkOutline /> },
   'organiser/[communityId]/event/[eventId]/price': { 'the price': () => <PriceOutline /> },
   'organiser/[communityId]/event/[eventId]/payments': { payments: () => <PaymentsOutline /> },
   'organiser/[communityId]/event/[eventId]/requests': {

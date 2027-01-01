@@ -16,13 +16,11 @@ import {
   undoneWords,
   visitPush,
 } from './rules/inbox';
-import { attendWithVisit, eventScanOf, undoAttendance, type Attended } from './rules/communities';
-import { mayAttend } from './rules/eventAccess';
+import { punchesOf } from './rules/cards';
+import { doublePunchAt } from './rules/door';
 import { sharesUndonePushes } from './rules/shares';
 import {
-  brandById,
   cardOf,
-  cardState,
   LoyaltyError,
   passPayload,
   staffAddCustomer,
@@ -31,7 +29,6 @@ import {
   staffRecordVisit,
   staffRedeemReward,
   staffUndoVisit,
-  verifyPass,
   type People,
   type Shift,
 } from './rules/loyalty';
@@ -128,13 +125,13 @@ const noteAt = (inbox: InboxPart, cafeId: string, text: string, now: number) =>
 
 /** What a counter function did: the parts it changed, and its answer. */
 export type CounterAct = {
-  patch: Pick<World, 'loyalty' | 'inbox'> & Partial<Pick<World, 'communities'>>;
+  patch: Pick<World, 'loyalty' | 'inbox'>;
   result: JsonObject;
 };
 
 /**
- * staff_record_visit, and the pushes its customer is sent. Throws as the server raises. As there, being
- * at an event counts only when the scan is made for it (`atEvent`), and the counter phone's never is.
+ * staff_record_visit, and the pushes its customer is sent. Throws as the server raises. Nobody is checked in
+ * at the counter: an event only doubles the punches of a guest whose ticket its host scanned (17.2).
  */
 export function recordAt(
   world: World,
@@ -142,77 +139,23 @@ export function recordAt(
   payload: string,
   drinks: number,
   now: number,
-  atEvent = false,
 ): CounterAct {
-  const people = peopleOf(world);
-  // No drinks only for a check-in at an event that is on (9.4): being there is the visit.
-  const pass = atEvent && drinks === 0 ? verifyPass(payload, people.devices, now) : null;
-  const checksIn =
-    pass?.problem === null &&
-    eventScanOf(world.communities, shift.cafeId, pass.userId, now, (e) =>
-      mayAttend(world, e, pass.userId),
-    )?.checksIn === true;
-  const recorded = staffRecordVisit(
+  const { loyalty, result } = staffRecordVisit(
     world.loyalty,
-    people,
+    peopleOf(world),
     shift,
     payload,
     drinks,
     now,
-    checksIn ? 0 : 1,
+    (userId) => doublePunchAt(world, shift.cafeId, userId, now),
   );
-  let { loyalty } = recorded;
-  let result = recorded.result;
   const visit =
     result.status === 'recorded' && !result.repeat
       ? loyalty.visits.find((v) => v.id === result.visit_id)
       : undefined;
-  // Being there, with the visit and in the same change: attendance, event XP and the perk.
-  let communities = world.communities;
-  if (visit && atEvent) {
-    const done = attendWithVisit(world.communities, loyalty, visit.id, now, (e, userId) =>
-      mayAttend(world, e, userId),
-    );
-    if (done.attended) {
-      ({ part: communities, loyalty } = done);
-      result = withAttendance(result, done.attended, loyalty, visit.userId, visit.brandId, now);
-      loyalty = { ...loyalty, results: { ...loyalty.results, [visit.id]: result } };
-    }
-  }
-  const after = visit && loyalty.visits.find((v) => v.id === visit.id);
-  const punches = after ? (cardOf(loyalty, after.userId, after.brandId)?.punches ?? 0) : 0;
-  const inbox = after ? visitPush(world.inbox, after, punches, now) : world.inbox;
-  return { patch: { loyalty, inbox, communities }, result };
-}
-
-/** The counter's answer with what being there added: event XP and the perk's punches. */
-function withAttendance(
-  result: JsonObject,
-  attended: Attended,
-  loyalty: World['loyalty'],
-  userId: string,
-  brandId: string,
-  now: number,
-): JsonObject {
-  const xp = (result.xp ?? {}) as JsonObject;
-  const brand = brandById(brandId)!;
-  return {
-    ...result,
-    punches_added: Number(result.punches_added) + attended.bonusPunches,
-    rewards_created: loyalty.rewards
-      .filter((r) => r.visitId === result.visit_id)
-      .map((r) => ({ id: r.id, expires_at: r.expiresAt })),
-    card: cardState(loyalty, userId, brand, now),
-    xp_added: Number(result.xp_added) + attended.xp,
-    xp: { ...xp, event: attended.xp },
-    event: {
-      event_id: attended.eventId,
-      walk_in: attended.walkIn,
-      xp: attended.xp,
-      no_xp: attended.noXp,
-      bonus_punches: attended.bonusPunches,
-    },
-  };
+  const punches = visit ? (cardOf(loyalty, visit.userId, visit.brandId)?.punches ?? 0) : 0;
+  const inbox = visit ? visitPush(world.inbox, visit, punches, now) : world.inbox;
+  return { patch: { loyalty, inbox }, result };
 }
 
 /** staff_redeem_reward, and the push its customer is sent. */
@@ -251,12 +194,11 @@ export function undoAt(world: World, shift: Shift, visitId: string, now: number)
   const went = loyalty.rewards.filter((r) => r.voidedAt && stood.has(r.id));
   let { inbox } = world;
   if (visit) {
-    inbox = undonePush(inbox, { ...visit, took: undoneWords(visit.drinks) }, went, now);
+    inbox = undonePush(inbox, { ...visit, took: undoneWords(punchesOf(visit)) }, went, now);
     inbox = sharesUndonePushes(inbox, loyalty, visit.id, went, now);
   }
-  // Being there goes with the visit; its event XP was reversed with the visit's.
-  const communities = visit ? undoAttendance(world.communities, visit.id) : world.communities;
-  return { patch: { loyalty, inbox, communities }, result };
+  // Being at an event stands by itself: it stays.
+  return { patch: { loyalty, inbox }, result };
 }
 
 /** A server error as a refusal: a shift that has ended, or input the server turns away. */
@@ -288,8 +230,7 @@ function tryAct(
 
 /**
  * The barista scans the pass showing on the customer's phone and records `drinks`. The customer is
- * on the pass screen, which shows the result itself, so its pushes are stored without a banner. During
- * an event it checks them in too, so that the customer's own screen (9.4) can still be seen.
+ * on the pass screen, which shows the result itself, so its pushes are stored without a banner.
  */
 export function counterScanPass(cafeId: string, drinks: number): Promise<JsonObject | null> {
   return actOnWorld((world) => {
@@ -298,7 +239,7 @@ export function counterScanPass(cafeId: string, drinks: number): Promise<JsonObj
     const pass = passOnScreen(world, now);
     if (!shift || !pass) return { patch: null, result: null };
     const { patch, result } = tryAct(world, cafeId, 'recorded', now, () =>
-      recordAt(world, shift, pass, drinks, now, true),
+      recordAt(world, shift, pass, drinks, now),
     );
     const inbox = markNewPushes(world.inbox, patch.inbox, { bannered: true });
     return { patch: { ...patch, inbox }, result };

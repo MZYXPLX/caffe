@@ -182,7 +182,9 @@ describe('14.3 Event request', () => {
     expect(screen.getByText(/Note from Noor Fatima, organiser/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('perk-none'));
     await fireEvent.press(screen.getByTestId('perk-double_punch'));
-    expect(screen.getByText(/adds 2 punches to the Grove card/)).toBeOnTheScreen();
+    expect(
+      screen.getByText("Each guest's first 3 drinks at the event get 2 punches."),
+    ).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('request-accept'));
     await settle();
     const event = currentWorld()!.communities.events.find((e) => e.id === mockParams.eventId)!;

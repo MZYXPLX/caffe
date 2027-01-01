@@ -21,13 +21,18 @@ select json_build_object(
   'chats', (select json_agg(json_build_array(load.id('chat', f.n), f.a, f.b) order by f.n) from (
      select * from load.friends f where (select count(*) from load.friends o where f.a in (o.a, o.b) or f.b in (o.a, o.b)) = 1
       order by f.n limit 100) f),
-  -- The two events of tonight. Places 1 to 40 are going, 41 to 48 wait, 49 to 58 have none.
+  -- The two events of tonight, each with its two hosts. Places 1 to 40 are going, 41 to 48 wait, 49 to 58 have none.
   'tonight', (select json_agg(e.j order by e.event) from (
      select a.event, json_build_object('id', load.id('event', a.event), 'cafe', load.id('cafe', a.event - 20000), 'community', load.id('community', a.event - 20000),
+              'hosts', (select json_agg(r.user_id order by r.user_id) from public.community_roles r where r.community_id = load.id('community', a.event - 20000)),
               'people', json_agg(json_build_array(u.id, load.id('device', a.person), encode(s.totp_secret, 'hex'), load.id('cafe', a.event - 20000)) order by a.k)) as j
        from load.answers a join public.users u on u.id = load.id('user', a.person)
        join private.device_secrets s on s.device_id = load.id('device', a.person)
-      where a.event > 20000 group by a.event) e),
+      where a.event in (20001, 20002) group by a.event) e),
+  -- The third, for the races: its two hosts, and the 40 who go.
+  'door', json_build_array(json_build_object('id', load.id('event', 20003),
+     'hosts', (select json_agg(r.user_id order by r.user_id) from public.community_roles r where r.community_id = load.id('community', 3)),
+     'people', (select json_agg(load.id('user', a.person) order by a.k) from load.answers a where a.event = 20003 and a.k <= 40))),
   -- The crowd of Friday, by thousands: the first 200 of each sit in its 40 hangouts, five together, the starter first.
   'crowd', (select json_agg(t.people order by t.part) from (
      select c.part, json_agg(json_build_array(c.id, load.id('device', c.n), null, c.verified) order by c.v) as people from load.crowd c group by c.part) t),

@@ -188,8 +188,7 @@ select pg_temp.send(15, 6);
 select pg_temp.answer(4, 15, 6, true);
 insert into private.test_ids values ('fifteen', pg_temp.pay(15, 6));
 update public.events set starts_at = now() - interval '5 minutes' where id = pg_temp.id('e', 6);
-insert into public.visits (id, user_id, cafe_id, staff_id, code_window, drinks, event_id, created_at) values (pg_temp.id('9', 15), pg_temp.uid(15), pg_temp.id('c', 1), pg_temp.id('f', 2), 151015, 1, pg_temp.id('e', 6), now());
-insert into public.event_attendance (event_id, user_id, visit_id) values (pg_temp.id('e', 6), pg_temp.uid(15), pg_temp.id('9', 15));
+insert into public.event_attendance (event_id, user_id) values (pg_temp.id('e', 6), pg_temp.uid(15));
 select private.tell_walk_in(e, pg_temp.uid(16)) from public.events e where e.id = pg_temp.id('e', 6);
 create function pg_temp.walks() returns text language sql as $$
   select x.title || ' ' || (x.target ? 'picture') from public.notifications x where x.user_id = pg_temp.uid(4) and x.kind = 'walk_in'

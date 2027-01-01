@@ -15,13 +15,14 @@ import {
   type SendResult,
 } from './rules/auth';
 import { addCounterDevice, revokeCounterDevice } from './rules/counter';
+import { doorNotices } from './rules/door';
 import { dueNotices, sendMessage, signInCodeText } from './rules/inbox';
 import { settled } from './rules/payments';
 import { actOnWorld, currentWorld, loadWorld, updateWorld } from './store';
 import { offsetForTimeOfDay, roundToWindows } from './time';
 import type { InboxPart, Location, Services, SettingsPart, Side, SimPush, World } from './types';
 
-/** Notices that fell due while the clock moved on: the reward that expires in 7 days. */
+/** Notices that fell due while the clock moved on: the reward that expires in 7 days. The hosts' are apart. */
 function withDueNotices(world: World, inbox: InboxPart = world.inbox): InboxPart {
   return dueNotices(inbox, world.loyalty, worldNow(world));
 }
@@ -65,9 +66,12 @@ export async function setLocation(location: Location): Promise<void> {
 
 function moveClock(world: World, offsetMs: number): Partial<World> {
   const moved: World = { ...world, clock: { offsetMs } };
-  const inbox = withDueNotices(moved);
+  const now = worldNow(moved);
+  const noticed = { ...moved, inbox: withDueNotices(moved) };
   // Places at paid events whose time ran out meanwhile.
-  return { clock: moved.clock, inbox, ...settled({ ...moved, inbox }, worldNow(moved)) };
+  const next = { ...noticed, ...settled(noticed, now) };
+  const { clock, communities, payments } = next;
+  return { clock, communities, payments, inbox: doorNotices(next, now) };
 }
 
 /** Puts the world's clock at a time of day, today: minutes after midnight. */

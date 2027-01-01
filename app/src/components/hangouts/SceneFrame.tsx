@@ -35,9 +35,12 @@ export function SceneFrame({
 }: {
   /**
    * A hangout's picture, or another one (an event's, 13.16): what draws it with its café that far down, and
-   * how far under the café the words begin.
+   * how far under the café the words begin. `ground`: how far down its board has the café, where it is not
+   * where the hangouts' boards have it.
    */
-  scene: Omit<HangoutSceneProps, 'ground'> | { draw: (ground: number) => ReactNode; under: number };
+  scene:
+    | Omit<HangoutSceneProps, 'ground'>
+    | { draw: (ground: number) => ReactNode; under: number; ground?: number };
   top: ReactNode;
   /** Under the top row: that this may be old. */
   note?: ReactNode;
@@ -58,7 +61,11 @@ export function SceneFrame({
   const small = 1 + apart / FULL_SIZE;
   const end = Math.max(insets.bottom + space[4], space[8]);
   const measured = words > 0 && feet !== null;
-  const drawn = sceneGround(width) + under;
+  const stands =
+    'draw' in scene && scene.ground !== undefined
+      ? Math.round((scene.ground * width) / 390)
+      : sceneGround(width);
+  const drawn = stands + under;
   const least = Math.round(HIGHEST * small);
   const from = measured
     ? Math.max(least, Math.min(drawn, height - end - feet - space[4] - words))

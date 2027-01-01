@@ -7,7 +7,6 @@ import type { CommunitiesSource } from '../communityTypes';
 import type { Announcement } from '../types';
 import type { CommunityPictures } from './communityPictures';
 import { refusal, type EventLifeTools } from './eventLife';
-import { CITY, communityBoardOf, type CommunityBoardJson } from './leaderboard';
 
 type AnnouncementJson = {
   id: string;
@@ -43,7 +42,7 @@ export function liveCommunityNews({
   pictures,
 }: Pick<EventLifeTools, 'signedIn' | 'write'> & { pictures: CommunityPictures }): Pick<
   CommunitiesSource,
-  'announce' | 'deleteAnnouncement' | 'editPage' | 'board'
+  'announce' | 'deleteAnnouncement' | 'editPage'
 > {
   return {
     announce: (communityId, text, eventId) =>
@@ -88,16 +87,5 @@ export function liveCommunityNews({
         if (done.ok || done.reason !== 'not_saved') pictures.forgetSent();
         return done;
       }),
-
-    async board(season) {
-      const me = await signedIn();
-      if (!me) return null;
-      const { data, error } = await me.db.rpc('community_board', {
-        p_city: CITY,
-        p_season: season,
-      });
-      if (error) throw error;
-      return communityBoardOf(data as CommunityBoardJson | null, season, new Date());
-    },
   };
 }

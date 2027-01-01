@@ -133,6 +133,30 @@ async function justSent() {
   sentId = done.ok ? done.eventIds[0]! : '';
 }
 
+/** Zara at the door at 9:40 pm, while the October read is on: so many of the 14 with a place were scanned. */
+export async function atTheDoor(here = 9) {
+  await asZara();
+  await change((p) => {
+    const event = p.events.find((e) => e.id === MARGIN_NOTES_EVENT)!;
+    // The nine who are nobody in particular first, then the last of those with a name.
+    const checkedIn = Math.min(here, event.others.going);
+    const named = p.rsvps.filter((r) => r.eventId === event.id && r.status === 'going');
+    const scanned = named.slice(named.length - (here - checkedIn)).map(({ userId }) => ({
+      eventId: event.id,
+      userId,
+      how: 'scan' as const,
+      setBy: ZARA,
+      tryId: null,
+      at: event.startsAt,
+    }));
+    return {
+      events: p.events.map((e) => (e === event ? { ...e, others: { ...e.others, checkedIn } } : e)),
+      attendance: [...p.attendance, ...scanned],
+    };
+  });
+  await setTimeOfDay(21 * 60 + 40);
+}
+
 export const ORGANISER_SECTIONS: BoardSection[] = [
   {
     title: 'Organiser',
@@ -191,13 +215,18 @@ export const ORGANISER_SECTIONS: BoardSection[] = [
       board('13.6 Your events', asZara, () => at('')),
       board(
         '13.7 Manage one event, while it is on',
-        async () => {
-          await asZara();
-          await setTimeOfDay(21 * 60 + 40);
-        },
+        () => atTheDoor(),
         () => manage(MARGIN_NOTES_EVENT),
       ),
       board('13.18 Manage one event', asZara, () => manage(MARGIN_NOTES_EVENT)),
+      board(
+        '13.18 Manage one event, the doors are open',
+        async () => {
+          await atTheDoor(3);
+          await setTimeOfDay(20 * 60 + 45);
+        },
+        () => manage(MARGIN_NOTES_EVENT),
+      ),
       board('13.18 Manage one event, sent to the café', asZara, () => manage(BOOK_SWAP_EVENT)),
       board('13.18 Manage one event, declined', asZara, () => manage('late-reading')),
       board(

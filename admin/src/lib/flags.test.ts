@@ -23,7 +23,7 @@ describe('flagText', () => {
     [
       'organiser_staff',
       { people: 3, of: 9 },
-      '3 people of the 9 checked in work at the same café as one of the community’s organisers.',
+      '3 people of the 9 guests who came work at the same café as one of the community’s organisers.',
     ],
     [
       'share_kept',

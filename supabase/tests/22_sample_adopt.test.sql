@@ -118,9 +118,9 @@ begin
     ('and was visited today or yesterday', (select max(v.day) >= v_today - 1 from w_visits v
        where v.brand_id = (select brand_id from w_cards order by created_at desc limit 1))),
     ('cards equal the ledger', (select bool_and(k.punches = (select sum(p.delta) from public.punch_ledger p where p.user_id = p_user and p.brand_id = k.brand_id)) from w_cards k)),
-    ('XP by the rules: 10 a drink up to 3, 40 a first visit, 30 for the event',
+    ('XP by the rules: 10 a drink up to 3, 40 a first visit, nothing for the event',
       (select sum(x.delta) from public.xp_ledger x where x.visit_id = any (a.visits) and x.source <> 'challenge')
-        = (select sum(10 * least(drinks, 3)) + 40 * count(distinct cafe_id) + 30 from w_visits)),
+        = (select sum(10 * least(drinks, 3)) + 40 * count(distinct cafe_id) from w_visits)),
     ('at most 30 XP for drinks and 2 check-ins a day at a café', (select not exists (
        select 1 from w_visits v left join public.xp_ledger x on x.visit_id = v.id and x.source = 'visit'
         group by v.cafe_id, v.day having count(distinct v.id) > 2 or sum(x.delta) > 30))),
@@ -131,13 +131,13 @@ begin
     ('member of two sample communities', (select count(*) = 2 from public.community_members m join private.sample_rows s on s.kind = 'community' and s.id = m.community_id where m.user_id = p_user)),
     ('going to one event to come, with room for it', (select count(*) = 1 and bool_and(public.going_count(e) <= e.capacity)
        from public.event_rsvps r join public.events e on e.id = r.event_id where r.user_id = p_user and r.status = 'going' and e.starts_at > now())),
-    ('attended one event of the other community', (select count(*) = 1 and bool_and(v.event_id = e.id and v.cafe_id = e.cafe_id and e.ends_at < now()
-         and v.created_at between e.starts_at - interval '30 minutes' and e.ends_at and r.status = 'going' and r.created_at <= e.starts_at
-         and public.going_count(e) <= e.capacity and x.delta = 30
+    ('attended one event of the other community', (select count(*) = 1 and bool_and(e.ends_at < now() and t.how = 'scan'
+         and t.created_at between e.starts_at - interval '30 minutes' and e.ends_at and r.status = 'going' and r.created_at <= e.starts_at
+         and public.going_count(e) <= e.capacity
+         and exists (select 1 from w_visits v where v.cafe_id = e.cafe_id and v.created_at = t.created_at)
          and e.community_id not in (select n.community_id from public.event_rsvps q join public.events n on n.id = q.event_id where q.user_id = p_user and n.starts_at > now()))
-       from public.event_attendance t join w_visits v on v.id = t.visit_id join public.events e on e.id = t.event_id
-       join public.event_rsvps r on r.event_id = e.id and r.user_id = t.user_id
-       join public.xp_ledger x on x.visit_id = v.id and x.source = 'event' where t.user_id = p_user)),
+       from public.event_attendance t join public.events e on e.id = t.event_id
+       join public.event_rsvps r on r.event_id = e.id and r.user_id = t.user_id where t.user_id = p_user)),
     ('still to be asked about showing the name', (select not show_name and not show_name_asked from public.users where id = p_user))
   ) t(what, good) where t.good is not true;
 

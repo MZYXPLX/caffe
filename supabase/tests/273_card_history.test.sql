@@ -44,7 +44,7 @@ declare
 begin
   select * into c from public.cafes where id = pg_temp.uid(201);
   select * into b from public.brands where id = c.brand_id;
-  r := private.record_visit_core(c, b, pg_temp.uid(staff), pg_temp.uid(n), 'pass', null, nextval('pg_temp.windows'), drinks, null);
+  r := private.record_visit_core(c, b, pg_temp.uid(staff), pg_temp.uid(n), 'pass', null, nextval('pg_temp.windows'), drinks);
   insert into private.visit_results (visit_id, result) values ((r ->> 'visit_id')::uuid, r);
   insert into made values (what, (r ->> 'visit_id')::uuid);
 end $$;

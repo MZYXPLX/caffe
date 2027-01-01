@@ -1,0 +1,120 @@
+# An event's double punch at the counter (17.2). An order before the host has scanned the ticket is an order like any
+# other. After the scan the barista reads what this guest gets, and does nothing for it: 5 drinks are 8 punches, an
+# undone order gives its drinks back, and after 3 drinks it is over. Then a ticket in front of the counter's camera
+# instead of a punch card. The invented world stands in for the host (/preview, "Your ticket").
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+# Before: 9.40 pm at Juniper, Ayesha is at the counter and nobody has scanned her ticket yet.
+- openLink: caffe://preview?board=16.3%20Scan%20result%2C%20while%20an%20event%20is%20on
+- extendedWaitUntil:
+    visible: {id: scan-result}
+    timeout: 60000
+- assertVisible: 'Adds 1 punch\..*'
+- assertNotVisible: {id: scan-event}
+- tapOn: {id: scan-add, text: 'Add 1 punch'}
+- extendedWaitUntil:
+    visible: {id: punches-added}
+    timeout: 15000
+- assertVisible: '1 punch added for Ayesha Rana'
+- tapOn: {id: added-next}
+- extendedWaitUntil:
+    visible: {id: scanner}
+    timeout: 15000
+# At the door the host scans her ticket.
+- runFlow:
+    file: common/play-as.yaml
+    env:
+      NAME: 'Ayesha Rana'
+- runFlow:
+    file: common/preview-part.yaml
+    env:
+      PARTS: 'your-ticket'
+- tapOn: 'The host scans your ticket'
+- extendedWaitUntil:
+    visible: 'The host scanned.it\.'
+    timeout: 15000
+# Her next order. The line follows the number of drinks, past the 3 that get 2 punches.
+- runFlow: common/counter-juniper.yaml
+- runFlow:
+    file: common/scan-next-code.yaml
+    env:
+      NAME: 'Ayesha Rana.*'
+- assertVisible: {id: scan-event, text: 'Margin Notes\. Here for the .* read\. 2 punches for each drink\.'}
+# The line is under the number of drinks, below the fold on a low phone.
+- scrollUntilVisible:
+    element: 'Adds 2 punches\..*'
+- repeat:
+    times: 4
+    commands:
+      - tapOn: {id: drinks-more}
+- assertVisible: {id: scan-event, text: '.* read\. 2 punches each for 3 drinks\.'}
+- assertVisible: 'Adds 8 punches\..*'
+- tapOn: {id: scan-add, text: 'Add 8 punches'}
+- extendedWaitUntil:
+    visible: {id: punches-added}
+    timeout: 15000
+- assertVisible: '8 punches added for Ayesha Rana'
+# Undone: all 8 come off, and the 3 drinks are hers again.
+- tapOn: {id: added-undo}
+- extendedWaitUntil:
+    visible: {id: undo-confirm}
+    timeout: 15000
+- assertVisible: 'Undo 8 punches for Ayesha\?'
+- tapOn: {id: undo-yes}
+- extendedWaitUntil:
+    visible: {id: scanner-notice}
+    timeout: 15000
+- runFlow:
+    file: common/scan-next-code.yaml
+    env:
+      NAME: 'Ayesha Rana.*'
+- assertVisible: {id: scan-event, text: '.* read\. 2 punches for each drink\.'}
+- tapOn: {id: scan-add, text: 'Add 2 punches'}
+- extendedWaitUntil:
+    visible: {id: punches-added}
+    timeout: 15000
+- assertVisible: '2 punches added for Ayesha Rana'
+# Two drinks are left of the 3: a third one is an ordinary punch.
+- runFlow:
+    file: common/scan-next-code.yaml
+    env:
+      NAME: 'Ayesha Rana.*'
+- scrollUntilVisible:
+    element: 'Adds 2 punches\..*'
+- tapOn: {id: drinks-more}
+- tapOn: {id: drinks-more}
+- assertVisible: {id: scan-event, text: '.* read\. 2 punches each for 2 drinks\.'}
+- tapOn: {id: scan-add, text: 'Add 5 punches'}
+- extendedWaitUntil:
+    visible: {id: punches-added}
+    timeout: 15000
+- assertVisible: '5 punches added for Ayesha Rana'
+# None left: her next order reads as everybody's.
+- runFlow:
+    file: common/scan-next-code.yaml
+    env:
+      NAME: 'Ayesha Rana.*'
+- assertNotVisible: {id: scan-event}
+- scrollUntilVisible:
+    element: 'Adds 1 punch\..*'
+# A guest holds up the ticket. The phone says what to ask for, and the camera goes on reading.
+- openLink: caffe://preview?board=16.1%20Scanner
+- extendedWaitUntil:
+    visible: {id: scanner-simulate}
+    timeout: 60000
+- tapOn: {id: scanner-simulate}
+- extendedWaitUntil:
+    visible: {id: simulated-scan}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'An event ticket(, .*)?'
+    speed: 15
+- tapOn: 'An event ticket(, .*)?'
+- extendedWaitUntil:
+    visible: {id: scanner-notice}
+    timeout: 15000
+- assertVisible: "That's an event ticket\\. Ask for their punch.card\\."
+- assertVisible: {id: scanner}
+# The same card is there for the next scan. An emulator whose camera did not start says so in place of the words.
+- assertVisible: "Scan the customer's code|The camera could not start"

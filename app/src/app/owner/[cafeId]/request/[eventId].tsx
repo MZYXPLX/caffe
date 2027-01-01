@@ -172,7 +172,6 @@ export default function OwnerEventRequestScreen() {
         } as unknown as Href)
       }
       cafeName={cafe.cafe.name}
-      cardName={cafe.cafe.shortName}
       closed={closed}
       busy={busy}
       error={error}

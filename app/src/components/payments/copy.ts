@@ -118,7 +118,7 @@ export function paymentWords(p: MyPayment): Words {
         return {
           title: 'The organisers say it did not arrive',
           words:
-            'The event has started, so your place did not change. Sort it out with them there.',
+            'From 30 minutes before the start a place does not change. Sort it out with them there.',
         };
       default:
         return p.taking
@@ -250,7 +250,7 @@ export function cancelWords(p: MyPayment, now: number): Words {
 // ---------------------------------------------------------------------------------------------
 // The organisers
 
-/** Without a name once the account is deleted. */
+/** Without a name once the account is deleted. "Guest with a ticket" comes with the payment. */
 export const payer = (p: Pick<HostPayment, 'person'>): string =>
   p.person?.name ?? 'A deleted account';
 

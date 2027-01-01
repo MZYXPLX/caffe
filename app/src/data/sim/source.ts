@@ -37,6 +37,7 @@ import { simCardAsks } from './cardAsksSource';
 import { simCheckIn } from './checkInSource';
 import { simRoleLinks } from './roleLinks';
 import { simCommunities } from './communitySource';
+import { simDoor } from './doorSource';
 import { simOwner, withSavedLooks } from './ownerSource';
 import { simChats } from './chatsSource';
 import { simPayments } from './paymentSource';
@@ -175,8 +176,7 @@ const world: DataSource = withSavedLooks({
       const scan = async () => {
         const settings = currentWorld()?.settings;
         const drinks = settings?.counter.scanDrinks ?? 0;
-        const atEvent = drinks <= 0 && settings?.counter.scanAtEvent === true;
-        if ((drinks <= 0 && !atEvent) || settings?.side !== 'customer') return;
+        if (drinks <= 0 || settings?.side !== 'customer') return;
         const result = await counterScanPass(scansAt, drinks);
         const now = currentWorld();
         if (stopped || !now || !result || !codeWasUsed(result)) return;
@@ -261,6 +261,7 @@ const world: DataSource = withSavedLooks({
 
   reviews: simReviews,
   communities: simCommunities,
+  door: simDoor,
   season: simSeason,
   owner: simOwner,
   account: simAccount,

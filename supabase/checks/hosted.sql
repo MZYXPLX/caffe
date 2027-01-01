@@ -21,14 +21,13 @@ expected as (
     -- What a signed-out person may read. They write nothing.
     array['brands', 'cafe_scores', 'cafes', 'seasons'] as anon_reads,
     -- Every function in public that a signed-out person may call: the public pages, and the counter
-    -- phone, which checks its own token in each. A name is here once for each form it has
-    -- (staff_record_visit has two).
+    -- phone, which checks its own token in each. A name is here once for each form it has.
     array[
       'app_start', 'cafe_page', 'check_request', 'community_by_invite', 'community_events', 'counter_answer_event',
       'counter_event_request', 'counter_event_requests', 'counter_lock', 'counter_shift',
       'counter_staff', 'counter_turn_off', 'counter_unlock', 'event_page', 'explore_cafes', 'explore_map',
       'is_admin', 'is_owner_at', 'is_staff_at', 'is_test_database', 'ranked_cafes', 'search_cafes', 'sign_in_options',
-      'staff_cafe_ids', 'staff_record_visit', 'staff_record_visit', 'staff_redeem_reward',
+      'staff_cafe_ids', 'staff_record_visit', 'staff_redeem_reward',
       'staff_scan', 'staff_scan_digits', 'staff_undo_visit', 'use_counter_code'
     ] as anon_calls,
     array[
@@ -38,13 +37,13 @@ expected as (
       'commotion-daily-old-check-ins', 'commotion-daily-old-notifications', 'commotion-daily-old-reports',
       'commotion-daily-open-month', 'commotion-daily-removed-page-parts',
       'commotion-daily-rewards-ending', 'commotion-daily-season-ending', 'commotion-pushes',
-      'commotion-quarter-hour', 'commotion-reward-digits', 'commotion-share-flags', 'hangouts-cleanup', 'paid-events',
+      'commotion-quarter-hour', 'commotion-reward-digits', 'commotion-share-flags', 'event-door', 'hangouts-cleanup', 'paid-events',
       'paid-events-forget', 'verification-cleanup'
     ] as cron_jobs,
     array['chat-photos', 'community-pictures', 'payment-proofs', 'person-photos', 'verification-pictures',
       'verification-videos'] as buckets,
-    -- banned_identity_key is made by a migration; the other two by hand.
-    array['banned_identity_key', 'project_url', 'service_role_key'] as secrets,
+    -- The first two are made by migrations; the other two by hand.
+    array['banned_identity_key', 'event_door_key', 'project_url', 'service_role_key'] as secrets,
     array['auth.identities refuse_banned_identity', 'auth.users keep_sign_in',
       'auth.users on_auth_user_created', 'auth.users on_auth_user_phone_changed'] as auth_triggers
 ),

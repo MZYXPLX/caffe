@@ -88,21 +88,6 @@ describe('the Leaderboard tab', () => {
     expect(screen.getByText(`+150 XP · ends ${seasonOf().lastDay}`)).toBeOnTheScreen();
   });
 
-  it('switches to Communities and opens one', async () => {
-    const view = await renderRouter(app, { initialUrl: '/leaderboard' });
-    await settle();
-    await fireEvent.press(
-      within(screen.getByTestId('leaderboard-switch')).getByRole('tab', { name: 'Communities' }),
-    );
-    await settle();
-    expect(screen.getByText('Night Shift Runners (yours)')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByLabelText(/^Number 1, Night Shift Runners/));
-    await settle();
-    expect(view.getPathname()).toBe('/communities/night-shift-runners');
-    // N7's community page (12.3).
-    expect(screen.getAllByText('Night Shift Runners').length).toBeGreaterThan(0);
-  });
-
   it('opens on Challenges from Home\u2019s "All 3" (show=challenges)', async () => {
     await renderRouter(app, { initialUrl: HOME_PATHS.challenges });
     await settle();

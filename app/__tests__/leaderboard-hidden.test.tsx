@@ -234,6 +234,9 @@ describe('the map', () => {
 });
 
 it('leaves the preview page without its boards', () => {
+  // Page 11 is the ticket and the door now: what is left there has nothing of the Leaderboard.
+  expect(BOARD_SECTIONS.filter(({ title }) => /leaderboard|challenge/i.test(title))).toEqual([]);
   const boards = BOARD_SECTIONS.flatMap((section) => section.boards);
-  expect(boards.filter((board) => /^11\./.test(board.number))).toEqual([]);
+  const named = boards.map(({ label }) => label).filter((label) => /^11\./.test(label));
+  expect(named.filter((label) => /leaderboard|challenge|season|\bXP\b/i.test(label))).toEqual([]);
 });

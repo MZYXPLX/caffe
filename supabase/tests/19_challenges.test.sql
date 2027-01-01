@@ -182,7 +182,7 @@ select pg_temp.keep('a3', pg_temp.rec(2, 1, 1));
 select is(pg_temp.j('a3') -> 'challenges',
   jsonb_build_array(jsonb_build_object('id', pg_temp.ch(1), 'title', 'Challenge 1', 'xp', 150)),
   'the second neighbourhood completes it, and the result says so');
-select is(pg_temp.j('a3') -> 'xp', '{"drinks": 10, "first_visit": 40, "challenges": 150}'::jsonb, 'with its XP by source');
+select is(pg_temp.j('a3') -> 'xp', '{"drinks": 10, "challenges": 150, "first_visit": 40}'::jsonb, 'with its XP by source');
 select is(pg_temp.j('a3') ->> 'xp_added', '200', 'included in XP added');
 select is(pg_temp.prog(1, 1), '2,150,t', 'progress is complete and paid');
 select is(pg_temp.total(1), 310, 'the season total has it');
@@ -239,7 +239,7 @@ select pg_temp.undo(1, 'g1');
 select is(pg_temp.prog(17, 1), 'none', 'undo takes the step back after the challenge was taken off');
 select pg_temp.only(1);
 
--- Staff, and an event with 0 drinks --------------------------------------------------------
+-- Staff, and a guest at an event -----------------------------------------------------------
 select is(pg_temp.rec(1, 7, 0), '{"status": "staff_here"}'::jsonb, 'staff at their own café: refused');
 select is(pg_temp.prog(7, 1), 'none', 'so no step');
 insert into public.communities (id, name, slug, kind, tag, area, often) values
@@ -247,10 +247,11 @@ insert into public.communities (id, name, slug, kind, tag, area, often) values
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status) values
   ('e1900000-0000-4000-8000-000000000001', 'a1900000-0000-4000-8000-000000000001', pg_temp.cafe(2), 'Evening',
    now(), now() + interval '1 hour', 10, 'confirmed');
-update public.events set walk_ins = true;
+insert into private.event_perks (event_id, cafe_id, perk) values ('e1900000-0000-4000-8000-000000000001', pg_temp.cafe(2), 'double_punch');
 select pg_temp.rec(1, 8, -1);
-select is(public.staff_record_visit('tok-19-2', pg_temp.pass(8, 0), 0, 'e1900000-0000-4000-8000-000000000001') -> 'xp',
-  '{"drinks": 0, "first_visit": 40, "event": 30, "challenges": 150}'::jsonb, 'an event scan with 0 drinks counts');
+insert into public.event_attendance (event_id, user_id) values ('e1900000-0000-4000-8000-000000000001', pg_temp.uid(8));
+select is((select concat_ws(' ', r ->> 'punches_added', r -> 'xp') from public.staff_record_visit('tok-19-2', pg_temp.pass(8, 0), 1) r),
+  '2 {"drinks": 10, "challenges": 150, "first_visit": 40}', 'one drink with a double punch at an event counts as one drink');
 
 -- New cafés ----------------------------------------------------------------------------------
 select pg_temp.only(2);

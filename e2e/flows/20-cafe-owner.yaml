@@ -102,7 +102,7 @@ appId: app.thecommotion.staging
 - tapOn: {id: perk-none}
 - tapOn: {id: perk-double_punch}
 - scrollUntilVisible:
-    element: 'Each drink ordered at the event adds 2 punches to the Grove card\.'
+    element: "Each guest's first 3 drinks at the event get 2 punches\\."
 - tapOn: {id: request-accept}
 - extendedWaitUntil:
     visible: 'Events\. 1 request waiting, answer by .*'
@@ -232,5 +232,14 @@ appId: app.thecommotion.staging
     element: 'Sunday writing hours'
     centerElement: true
 - assertVisible: 'Grove.*'
-# Nothing of the double punch: it needs the ticket at the door, which is not built yet.
-- assertNotVisible: '.*ouble punch.*'
+# The double punch is on the event's own page, and needs the ticket at the door.
+- scrollUntilVisible:
+    element: {id: 'see-event|welcome-going'}
+    centerElement: true
+- tapOn: {id: 'see-event|welcome-going'}
+- extendedWaitUntil:
+    visible: {id: event-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: event-perk}
+- assertVisible: 'Double punch at Grove\..*ticket.*'

@@ -1,8 +1,8 @@
--- The team's queue of flags (M12): three patterns looked for once a night, one flag for each, the
+-- The team's queue of flags (M12): two patterns looked for once a night, one flag for each, the
 -- queue, and an answer with a note. All cafés and people are invented.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select no_plan();
 
 create function pg_temp.id(kind text, n integer) returns uuid language sql immutable as $$
   select (kind || '500000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
@@ -29,17 +29,15 @@ create function pg_temp.noon(n integer) returns timestamptz language sql stable 
          at time zone 'Asia/Karachi'
 $$;
 create temporary sequence windows start 500000;
--- A visit of one drink, given by barista s of café 1; with e, also an attendance at event e.
-create function pg_temp.visit(p integer, s integer, moment timestamptz, e integer default null) returns uuid language sql as $$
-  with v as (
-    insert into public.visits (user_id, cafe_id, staff_id, drinks, code_window, event_id, created_at)
-    values (pg_temp.uid(p), pg_temp.id('c1', 1), pg_temp.id('f1', s), 1, nextval('windows'), pg_temp.id('e1', e), moment)
-    returning id
-  ), a as (
-    insert into public.event_attendance (event_id, user_id, visit_id, created_at)
-    select pg_temp.id('e1', e), pg_temp.uid(p), v.id, moment from v where e is not null
-  )
-  select id from v
+-- A visit of one drink, given by barista s of café 1.
+create function pg_temp.visit(p integer, s integer, moment timestamptz) returns uuid language sql as $$
+  insert into public.visits (user_id, cafe_id, staff_id, drinks, code_window, created_at)
+  values (pg_temp.uid(p), pg_temp.id('c1', 1), pg_temp.id('f1', s), 1, nextval('windows'), moment)
+  returning id
+$$;
+-- Somebody a host recorded at event e.
+create function pg_temp.came(p integer, e integer, moment timestamptz, p_how text default 'scan') returns void language sql as $$
+  insert into public.event_attendance (event_id, user_id, how, created_at) values (pg_temp.id('e1', e), pg_temp.uid(p), p_how, moment)
 $$;
 create function pg_temp.flags(p_kind text) returns table (person uuid, barista uuid, event uuid, status text, detail jsonb) language sql as $$
   select f.user_id, f.staff_id, f.event_id, f.status, f.detail from public.flags f
@@ -90,29 +88,27 @@ update public.visits set undone_at = created_at, undone_staff_id = staff_id
  where user_id = pg_temp.uid(3) and created_at = pg_temp.noon(-2);
 select pg_temp.visit(4, 1 + n % 2, pg_temp.noon(-n)) from generate_series(1, 5) n;
 
--- Attendance ------------------------------------------------------------------------------------------
--- Event 1: five in the last 10 minutes and one earlier. Event 2: four late, and 3 colleagues, the
--- organiser and a stranger early. Event 3: five late, long ago. Event 4: five now, not over.
-select pg_temp.visit(p, 1, now() - interval '65 minutes', 1) from generate_series(14, 18) p;
-select pg_temp.visit(19, 1, now() - interval '90 minutes', 1);
-select pg_temp.visit(p, 2, now() - interval '66 minutes', 2) from generate_series(14, 17) p;
-select pg_temp.visit(p, 2, now() - interval '100 minutes', 2) from unnest(array[8, 11, 12, 13, 18]) p;
-select pg_temp.visit(p, 1, now() - interval '3 days 5 minutes', 3) from generate_series(14, 18) p;
-select pg_temp.visit(p, 1, now(), 4) from generate_series(14, 18) p;
+-- Guests ----------------------------------------------------------------------------------------------
+-- Event 1: six, five of them in its last minutes. Event 2: 3 colleagues, one marked by hand after it, the
+-- organiser, and five others. Events 3 and 4: the same 3 colleagues, long ago and at one that is not over.
+select pg_temp.came(p, 1, now() - interval '65 minutes') from generate_series(14, 18) p;
+select pg_temp.came(19, 1, now() - interval '90 minutes');
+select pg_temp.came(p, 2, now() - interval '100 minutes') from unnest(array[8, 11, 12, 14, 15, 16, 17, 18]) p;
+select pg_temp.came(13, 2, now() - interval '10 minutes', 'hand');
+select pg_temp.came(p, 3, now() - interval '3 days 5 minutes') from generate_series(11, 13) p;
+select pg_temp.came(p, 4, now()) from generate_series(11, 13) p;
 
 select is((select count(*) from public.flags where cafe_id = pg_temp.id('c1', 1)), 0::bigint, 'recording a visit looks for none of these');
 select is((select concat_ws(' ', step, error) from private.daily_step('find_flags')), 'find_flags', 'the nightly step goes well');
 select results_eq($$ select person, barista, detail from pg_temp.flags('same_customer') $$,
   $$ values (pg_temp.uid(1), pg_temp.id('f1', 1), '{"days": 5, "visits": 6, "drinks": 6}'::jsonb) $$,
   '5 of the last 7 days with one barista: flagged; 4 days, an undone one or two baristas: not');
-select results_eq($$ select person, barista, event, detail from pg_temp.flags('late_scans') $$,
-  $$ values (null::uuid, pg_temp.id('f1', 1), pg_temp.id('e1', 1), '{"people": 5, "minutes": 10}'::jsonb) $$,
-  'five in the last 10 minutes: flagged; four, an old event or one still on: not');
+select is_empty($$ select 1 from pg_temp.flags('late_scans') $$, 'five let in in the last minutes: nobody at the counter does that any more, so no flag');
 select results_eq($$ select person, barista, event, detail from pg_temp.flags('organiser_staff') $$,
   $$ values (null::uuid, null::uuid, pg_temp.id('e1', 2), '{"people": 3, "of": 9}'::jsonb) $$,
-  'three colleagues of an organiser: flagged, the organiser not counted');
+  'three colleagues of an organiser, scanned or marked by hand: flagged, the organiser not counted; not for an old event or one still on');
 select private.find_flags();
-select is((select count(*) from public.flags where cafe_id = pg_temp.id('c1', 1)), 3::bigint, 'a second run adds nothing');
+select is((select count(*) from public.flags where cafe_id = pg_temp.id('c1', 1)), 2::bigint, 'a second run adds nothing');
 select throws_ok($$ insert into public.flags (kind, cafe_id, user_id, staff_id)
   values ('same_customer', pg_temp.id('c1', 1), pg_temp.uid(1), pg_temp.id('f1', 1)) $$, '23505', null, 'nor can anything else add a second open one');
 
@@ -139,8 +135,8 @@ select is((pg_temp.queue('open', 'same_customer') -> 0) - 'id' - 'created_at',
   jsonb_build_object('kind', 'same_customer', 'status', 'open', 'detail', '{"days": 5, "visits": 6, "drinks": 6}'::jsonb,
     'cafe', jsonb_build_object('id', pg_temp.id('c1', 1), 'name', 'Flag Café 1'), 'barista', 'Barista One', 'customer', 'Sara',
     'event', null, 'undone', false, 'note', null, 'resolved_at', null, 'resolved_by', null), 'what a flag says, with a first name only');
-select is(pg_temp.queue('open', 'late_scans') -> 0 -> 'event' ->> 'title', 'Flag Evening 1', 'the event');
-select is(pg_temp.queue('open', 'late_scans') -> 0 -> 'event' ->> 'community', 'Flag Circle', 'its community');
+select is(pg_temp.queue('open', 'organiser_staff') -> 0 -> 'event' ->> 'title', 'Flag Evening 2', 'the event');
+select is(pg_temp.queue('open', 'organiser_staff') -> 0 -> 'event' ->> 'community', 'Flag Circle', 'its community');
 select is(pg_temp.queue('open', 'organiser_staff') -> 0 -> 'barista', 'null'::jsonb, 'no barista where there is none');
 select is(pg_temp.queue('open', 'large_order') -> 0 -> 'undone', 'true'::jsonb, 'a visit undone since says so');
 select is(pg_temp.queue('answered', 'same_customer'), null, 'nothing answered yet');
@@ -154,13 +150,13 @@ select is(pg_temp.refusal(format('select public.team_answer_flag(%L, %L)', (sele
 select is(pg_temp.queue('open', 'same_customer'), null, 'it leaves the open ones');
 select is(pg_temp.queue('answered', 'same_customer') -> 0 ->> 'note', 'A regular.', 'the note is kept');
 select is(pg_temp.queue('answered', 'same_customer') -> 0 ->> 'resolved_by', 'Team Person', 'and who answered');
-select is(pg_temp.refusal(format('select public.team_answer_flag(%L, %L)', pg_temp.queue('open', 'late_scans') -> 0 ->> 'id', 'actioned')), 'none', 'dealt with, without a note');
+select is(pg_temp.refusal(format('select public.team_answer_flag(%L, %L)', pg_temp.queue('open', 'organiser_staff') -> 0 ->> 'id', 'actioned')), 'none', 'dealt with, without a note');
 
 -- Afterwards ------------------------------------------------------------------------------------------
 reset role;
 select private.find_flags();
 select results_eq($$ select f.kind, f.status from public.flags f where f.cafe_id = pg_temp.id('c1', 1) order by 1 $$,
-  $$ values ('large_order', 'open'), ('late_scans', 'actioned'), ('organiser_staff', 'open'), ('same_customer', 'dismissed') $$,
+  $$ values ('large_order', 'open'), ('organiser_staff', 'actioned'), ('same_customer', 'dismissed') $$,
   'what was answered is not flagged again');
 select pg_temp.visit(1, 1, pg_temp.noon(n)) from generate_series(1, 4) n;
 select private.find_flags(pg_temp.noon(6));

@@ -7,6 +7,7 @@ import { CAFE_SECTIONS } from './cafe';
 import { CHECK_IN_WALLET_SECTIONS } from './checkInWallet';
 import { COMMUNITIES_SECTIONS } from './communities';
 import { COUNTER_STAFF_SECTIONS } from './counterStaff';
+import { DOOR_SECTIONS } from './door';
 import { CHATS_SECTIONS } from './chats';
 import { EVENT_ACCESS_SECTIONS } from './eventAccess';
 import { EVENT_PAGE_SECTIONS } from './eventPage';
@@ -25,6 +26,7 @@ import { SEASON_SECTIONS } from './season';
 import { SIGN_IN_HOME_SECTIONS } from './signInHome';
 import { START_HANGOUT_SECTIONS } from './startHangout';
 import { STATES_SECTIONS } from './states';
+import { TICKET_SECTIONS } from './tickets';
 import { VERIFY_SECTIONS } from './verify';
 
 export type { Board, BoardRoute, BoardSection } from './kit';
@@ -45,7 +47,9 @@ const SHEET_SECTIONS: BoardSection[] = [
   ...(LEADERBOARD_SHOWN ? SEASON_SECTIONS : []),
   ...COMMUNITIES_SECTIONS,
   ...EVENT_PAGE_SECTIONS,
+  ...TICKET_SECTIONS,
   ...ORGANISER_OWNER_SECTIONS,
+  ...DOOR_SECTIONS,
   ...OWNER_SECTIONS,
   ...COUNTER_STAFF_SECTIONS,
   ...STATES_SECTIONS,

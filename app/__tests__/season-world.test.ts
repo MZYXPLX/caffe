@@ -289,14 +289,13 @@ describe('11.5 past seasons and 11.6 the result', () => {
     expect(result.top.map((p) => p.name)).toEqual(['Hamza Butt', 'Mahnoor Sheikh', 'Usman Tariq']);
   });
 
-  it('counts the events attended from scans, with or without XP', () => {
-    const scanned = (eventId: string, at: number, xp: number) => ({
+  it('counts the events they were recorded at, scanned or marked by hand', () => {
+    const came = (eventId: string, at: number, how: 'scan' | 'hand') => ({
       eventId,
       userId: 'ayesha',
-      visitId: `v-${eventId}`,
-      walkIn: false,
-      xp,
-      noXp: xp ? null : ('organiser' as const),
+      how,
+      setBy: 'p:zara',
+      tryId: null,
       at: new Date(at).toISOString(),
     });
     const went: World = {
@@ -305,10 +304,10 @@ describe('11.5 past seasons and 11.6 the result', () => {
         ...seeded.communities,
         attendance: [
           ...seeded.communities.attendance,
-          scanned('ev-a', START, 30),
-          scanned('ev-b', START + 3_600_000, 0),
+          came('ev-a', START, 'scan'),
+          came('ev-b', START + 3_600_000, 'hand'),
           // January's counts in January.
-          scanned('ev-c', jan(2), 30),
+          came('ev-c', jan(2), 'scan'),
         ],
       },
     };

@@ -76,6 +76,7 @@ export function OrganiserScreen({
   bottom,
   testID,
   scroll = true,
+  streets = true,
   scrollRef,
 }: {
   top: { onBack: () => void; close?: boolean; title?: string };
@@ -83,6 +84,8 @@ export function OrganiserScreen({
   bottom?: ReactNode;
   testID?: string;
   scroll?: boolean;
+  /** Not where the page is one long list (11.7). */
+  streets?: boolean;
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
 }) {
   const insets = useSafeAreaInsets();
@@ -99,13 +102,13 @@ export function OrganiserScreen({
           contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
           keyboardShouldPersistTaps="handled"
         >
-          <BlockTop />
+          {streets ? <BlockTop /> : null}
           <ScreenTop onBack={top.onBack} close={top.close} title={top.title} />
           {body}
         </ScreenScroll>
       ) : (
         <View style={[styles.fill, { paddingTop: insets.top }]}>
-          <BlockTop />
+          {streets ? <BlockTop /> : null}
           <ScreenTop onBack={top.onBack} close={top.close} title={top.title} />
           {body}
         </View>

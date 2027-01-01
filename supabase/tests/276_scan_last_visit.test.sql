@@ -101,7 +101,7 @@ select is(pg_temp.scan(3) -> 'redeemed_rewards', '[]'::jsonb, 'nor an hour later
 
 -- The rest of the answer, for apps that know neither --------------------------------------------------------------
 select is((select array_agg(k order by k) from jsonb_object_keys(pg_temp.scan(1)) k),
-  array['already_recorded', 'card', 'customer', 'events', 'first_visit', 'is_staff_here', 'last_visit', 'max_drinks', 'member_since', 'new_card_slots', 'phone_masked', 'redeemed_rewards', 'status', 'xp_drinks_left'],
+  array['already_recorded', 'card', 'customer', 'event', 'first_visit', 'is_staff_here', 'last_visit', 'max_drinks', 'member_since', 'new_card_slots', 'phone_masked', 'redeemed_rewards', 'status', 'xp_drinks_left'],
   'the answer is what it was, and these two');
 select is((select string_agg(r, ', ' order by r) from unnest(array['anon', 'authenticated', 'service_role']) r where has_function_privilege(r, 'public.staff_scan(text, text)', 'execute')),
   'anon, authenticated, service_role', 'who may call it is as it was');

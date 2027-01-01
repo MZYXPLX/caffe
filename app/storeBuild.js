@@ -50,6 +50,7 @@ const PARTS = [
       'src/app/not-built.tsx',
       'src/components/gallery/',
       'src/components/payments/PaymentControls.tsx',
+      'src/components/tickets/DoorControls.tsx',
       'src/components/verify/VerificationControls.tsx',
       'src/data/invented/',
       'src/data/sim/',

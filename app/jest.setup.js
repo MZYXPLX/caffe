@@ -4,7 +4,8 @@
 jest.mock('@shopify/react-native-skia', () => {
   const React = require('react');
   const host = (name) => {
-    const Component = (props) => React.createElement(name, props, props.children);
+    // Without the ref: a picture of the page as text cannot hold one.
+    const Component = ({ ref: _ref, ...props }) => React.createElement(name, props, props.children);
     Component.displayName = name;
     return Component;
   };

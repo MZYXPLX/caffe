@@ -140,6 +140,8 @@ export function chatRefusalOf(error: DbError): { reason: ChatRefusal; until?: st
 
 type Signal = {
   what?: string;
+  /** Of a ticket (docs/contracts/door.md), which comes on the same line. */
+  event_id?: string;
   chat_id?: string;
   person_id?: string;
   delivered?: number;
@@ -171,7 +173,10 @@ export function liveChats({
   client,
   configured,
   signedInUser,
+  onTicket,
 }: {
+  /** Something about the person's ticket at this event changed: the phone holds one line for both. */
+  onTicket: (eventId: string) => void;
   /** Throws while the phone has no connection. */
   client: () => TypedSupabaseClient | null;
   configured: () => TypedSupabaseClient | null;
@@ -343,8 +348,11 @@ export function liveChats({
         channel = mine;
         mine
           .on('broadcast', { event: 'chat' }, ({ payload }) => {
-            const signal = signalOf(payload as Signal);
-            if (signal && !stopped) onSignal(signal);
+            if (stopped) return;
+            const said = payload as Signal | undefined;
+            if (said?.what === 'ticket' && said.event_id) return onTicket(said.event_id);
+            const signal = signalOf(said);
+            if (signal) onSignal(signal);
           })
           .subscribe((status) => {
             if (stopped || channel !== mine) return;

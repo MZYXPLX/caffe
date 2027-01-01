@@ -2,8 +2,8 @@ import type { LucideIcon } from 'lucide-react-native';
 import { Check, Clock, Send } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import { EVENT_TICKETS } from '../../lib/eventTickets';
 import { timeLeftText, useTimeLeft } from '../../lib/timeLeft';
+import { wholeParts } from '../../lib/wholeParts';
 import { circle, colors, radii, space, tapTarget, type ColorToken } from '../../theme';
 import { Button, type ButtonProps } from './Button';
 import { Icon } from './Icon';
@@ -21,6 +21,8 @@ export type EventButtonState =
   | { kind: 'going' }
   /** It is on, and they have a place. `give`: it can still be given back. */
   | { kind: 'here'; until: string; give?: boolean }
+  /** The host has let them in: nothing is left to do. */
+  | { kind: 'in'; until: string }
   /** It is on, and they have no place and cannot get one: `why`. */
   | { kind: 'on'; until: string; why?: string }
   /** On, or about to be, with room: a place at once. */
@@ -34,11 +36,11 @@ export type EventButtonState =
   | { kind: 'declined' }
   /** A place at a paid event is held until the deadline, on this phone's clock. */
   | { kind: 'pay'; deadline: number | null }
-  /** The organisers are looking at the screenshot. */
-  | { kind: 'paymentSent' }
+  /** The organisers are looking at the screenshot. `ticket`: it starts soon, so the door is open to them. */
+  | { kind: 'paymentSent'; ticket?: boolean }
   | { kind: 'cancelled'; by?: string; date?: string }
   /** `next`: the community has another one. */
-  | { kind: 'over'; community: string; next?: boolean; there?: 'yes' | 'missed'; xp?: number };
+  | { kind: 'over'; community: string; next?: boolean; there?: 'yes' | 'missed' };
 
 export type EventButtonKind = EventButtonState['kind'];
 
@@ -51,14 +53,13 @@ type Look = {
   title?: string;
   titleColor?: ColorToken;
   note?: string;
-  noteColor?: ColorToken;
   /** Beside the title, in red: gives the place back. */
   give?: string;
   button?: { label: string; quiet?: boolean; ticket?: boolean };
 };
 
 const TICKET = { label: 'Open my ticket', ticket: true };
-const YOU_GET = EVENT_TICKETS ? 'You get a ticket for the door.' : undefined;
+const YOU_GET = 'You get a ticket for the door.';
 const priced = (words: string, price?: string) => (price ? `${words}, ${price}` : words);
 const placesLeft = (n: number) => `${n} ${n === 1 ? 'place' : 'places'} left.`;
 
@@ -71,16 +72,17 @@ function lookOf(state: EventButtonState): Look {
         icon: Check,
         title: "You're going",
         give: 'Cancel my place',
-        button: EVENT_TICKETS ? TICKET : undefined,
+        button: TICKET,
       };
     case 'here':
       return {
         dot: true,
         title: `On now, until ${state.until}`,
-        note: EVENT_TICKETS ? undefined : 'You have a place.',
         give: state.give ? 'Cancel my place' : undefined,
-        button: EVENT_TICKETS ? TICKET : undefined,
+        button: TICKET,
       };
+    case 'in':
+      return { icon: Check, title: "You're in", note: `On now, until ${state.until}` };
     case 'on':
       return { dot: true, title: `On now, until ${state.until}`, note: state.why };
     case 'walkIn':
@@ -134,7 +136,8 @@ function lookOf(state: EventButtonState): Look {
         icon: Clock,
         iconColor: 'caution',
         title: 'The organisers are looking at your payment',
-        button: { label: 'See your payment', quiet: true },
+        // The payment is behind its own row on the page.
+        button: state.ticket ? TICKET : { label: 'See your payment', quiet: true },
       };
     case 'cancelled': {
       const team = state.by === 'Commotion';
@@ -142,7 +145,10 @@ function lookOf(state: EventButtonState): Look {
       return {
         title: team ? 'Cancelled by Commotion' : 'This event is cancelled',
         titleColor: 'danger',
-        note: `${state.date ? `${who} on ${state.date}. ` : ''}You don't have to do anything.`,
+        note: wholeParts(
+          `${state.date ? `${who} on ${state.date}. ` : ''}You don't have to do anything.`,
+          0,
+        ),
       };
     }
     case 'over':
@@ -154,13 +160,7 @@ function lookOf(state: EventButtonState): Look {
             : state.there === 'missed'
               ? "We didn't see you there"
               : 'This event is over',
-        note:
-          state.there === 'missed'
-            ? 'If you came, ask the host to mark you.'
-            : state.xp
-              ? `+${state.xp} XP`
-              : undefined,
-        noteColor: state.xp ? 'cyan' : undefined,
+        note: state.there === 'missed' ? 'If you came, ask the host to mark you.' : undefined,
         button: {
           label: state.next ? `See the next ${state.community} event` : `See ${state.community}`,
           quiet: true,
@@ -282,16 +282,7 @@ export function EventLine({
   testID?: string;
 }) {
   const large = useLargeText();
-  const {
-    icon,
-    iconColor = 'text',
-    dot,
-    title,
-    titleColor = 'text',
-    note,
-    noteColor,
-    give,
-  } = lookOf(state);
+  const { icon, iconColor = 'text', dot, title, titleColor = 'text', note, give } = lookOf(state);
   if (!hasEventLine(state)) return null;
   return (
     <View style={styles.line} testID={testID}>
@@ -324,7 +315,7 @@ export function EventLine({
         ) : null}
       </View>
       {note ? (
-        <Text variant="small" color={noteColor} tabular>
+        <Text variant="small" tabular>
           {note}
         </Text>
       ) : null}
@@ -347,7 +338,7 @@ export function EventAction({
   state: EventButtonState;
   onPress?: () => void;
   size?: ButtonProps['size'];
-  /** Open my ticket (EVENT_TICKETS). */
+  /** Open my ticket. */
   onTicket?: () => void;
   disabled?: boolean;
   testID?: string;

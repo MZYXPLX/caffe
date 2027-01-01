@@ -86,6 +86,24 @@ The same evening of 300 phones, played once on the server as it was and once as 
 - **The app does not ask for challenges** while they are hidden: two requests fewer when the app opens, and a café page that is opened first asks two things instead of six.
 - 18,026 answers of 101 people, with blocks, bans, private pages and women-only hangouts among them, were compared before and after: all the same.
 
+### The events of the Communities tab (piece 5b)
+
+`community_events` and `communities_meet_at` were a sixth of the work of the evening. They asked for every event who the person is, `community_events` seven times over; now each asks once (`20270302130000_lighter_events.sql`). `explain (analyze, buffers)`, the middle one of 15 runs, old and new beside each other in one database filled by `supabase/load/fill.sql`: 60 cafés, 20,000 people, 662 events of which 62 are to come, with fewer orders and messages than there.
+
+| | Who looks | Pages read, before | after | Time, before | after |
+|---|---|---|---|---|---|
+| `community_events` | verified | 7,371 | 1,193 | 216 ms | 82 ms |
+| | a host | 7,061 | 1,187 | 203 ms | 73 ms |
+| | a café's staff | 6,981 | 1,194 | 239 ms | 79 ms |
+| | not verified | 6,669 | 1,973 | 429 ms | 218 ms |
+| `communities_meet_at` | verified | 5,515 | 677 | 99 ms | 8 ms |
+| | a host | 4,916 | 633 | 183 ms | 10 ms |
+| | a café's staff | 4,886 | 637 | 80 ms | 7 ms |
+| | not verified | 4,287 | 18 | 105 ms | 0.6 ms |
+
+- **The times are for comparing only.** This was the small test database, Postgres inside a node process on a busy laptop, which is several times slower than a server. The pages are the same anywhere. The evening of 300 phones was not played again.
+- **The answers are the same:** 3,900 answers for 166 people were compared, signed out, hosts, staff, women, people paying and people let in, over events for women, with a price, with walk-ins, on now, over, taken back, cancelled and of a hidden community. Test 315 compares the list with the page of each event.
+
 ## What grows for ever
 
 | What | How fast | What takes it away |
@@ -102,11 +120,11 @@ Check-ins and notices go after 30 days, sent pushes and live messages after 3, v
 
 - **GitHub's machine is not Supabase's.** Database, gateway and callers share four processors there, without a phone network. The waits are good for comparing. How much a shared processor of Supabase gives for three hours on end is not on its pages.
 - The limits of the plans were read, not reached, except the live messages of the free plan. The size of the pictures (220 KB) is a guess, and the traffic hangs on it.
-- The scene `tonight` still scans the guests of an event at the counter. It has to change with tickets (piece 5b).
+- **The door of an event was not played yet with tickets.** The scene `tonight` has it since piece 5b: two events of 40 at once, four hosts who scan, every guest with the ticket in front (a live line, and a question every 3 seconds), the two counters, and 40 people on the Communities tab and the events' pages. Run it once before launch: Actions, Load test, scenes `tonight races`.
 
 ## What would help next, in this order
 
 1. **An open chat that reads itself again now and then.** The app reads a chat when a signal comes or the line comes back. A signal that is lost leaves a message unseen until the next one. Reading every 30 seconds while the chat is open would close that hole.
 2. **A small copy of each profile picture.** Rows and the map load the full 1,080 pixels for a circle of 40. Nearly all of the traffic is that.
-3. **The events of the Communities tab** (`community_events`, `communities_meet_at`): a sixth of the work of the evening, read each time the app opens. Left alone here, because piece 5b is changing them.
+3. **What a title gives away.** For somebody who is not verified, most of the time left in `community_events` goes to asking whether an event's title names its café (`private.names_place`), again for every event each time the app opens. The words of each café could be kept ready.
 4. **Links to pictures** hold for one minute and are asked for again each minute: a tenth of the work. Five minutes would do, if a picture that is taken away may stay visible that long.
