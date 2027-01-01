@@ -985,6 +985,8 @@ select private.sample_announcements(1);     -- one or two posts by the organiser
 select private.sample_month_events(1);     -- an event with guests last month and this month, where there is none
 ```
 
+A guest counts from 6 in the morning after the event, so a month of the sample goes from the evening before its first day to the last evening but one. On the first of a month, from 6 in the morning, there is a list: call the second one again when a new month has begun.
+
 - **Visits first:** the season and the reviews add visits, by the rules of a real one, until 112 sample people are on last month's and this month's board and every café but the quietest fifth has 6 to 9 visitors. A visit is added only at a brand the person never went to, so no card, first visit or opening date changes. In the first days of a month there are fewer.
 - **Season:** closes every month that has ended, with `private.close_seasons`, as the scheduler does. A test account with a history gets its result; one that is given a history later takes its place in it, and leaves it with `sample_unadopt`. Unload opens a season again that is not the loader's own.
 - **Challenges:** four for the running month, from its first day, with the progress of everyone's visits so far, a test account's included. When a new month begins, call `sample_season` and `sample_challenges` again. Real accounts without a sample history move from their next visit on.

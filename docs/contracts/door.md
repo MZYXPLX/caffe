@@ -1,6 +1,6 @@
 # Contract: tickets and the door
 
-The server half of flow 17 of `docs/LAUNCH-FLOWS.md` (D148): a guest opens a ticket, a host scans it, the guest is in. Migrations `20270301100000` to `20270301150000`, tests 290 to 304. The counter has no part in it.
+The server half of flow 17 of `docs/LAUNCH-FLOWS.md` (D148): a guest opens a ticket, a host scans it, the guest is in. Migrations `20270301100000` to `20270301150000`, tests 290 to 304; what a review found beside the door is in `20270303100000`, tests 316 and 317. The counter has no part in it.
 
 **Attendance stands by itself.** `event_attendance` has one row for each event and person: `how` (`scan` or `hand`), `set_by` (the host, empty once that account is gone), `created_at` and `try_id`. No visit, no punches and no XP are behind it. It stays when a punch is undone, and gives no right to review.
 
@@ -40,12 +40,12 @@ What a scan answers. Everything but a refusal is an answer, never an error:
 | `{"status": "gave_up", "can_let_in": true}` | They gave the place up. `can_let_in`: the event is free and has room. The same code with `p_let_in` true gives the place back and answers `in`. |
 | `{"status": "out_of_date"}` | Everything else: run out, made up, another kind of code, somebody who may not come, a payment that was not received. |
 
-- **`p_try`** is made by the phone for each reading. The same one again, by the same host, gets `in` again, also when the code has run out by then: that is how a lost answer is asked for. Another one gets `used`.
+- **`p_try`** is made by the phone for each reading. The same one again, by the same host, gets `in` again, also when the code has run out by then: that is how a lost answer is asked for. Another one gets `used`. With the ticket of another guest the id counts for nothing: that guest is recorded and answered as with an id of their own.
 - **Two hosts at one moment:** the event is locked while a scan is written, so one gets `in` and the other `used`.
 - **`here` and `guests`:** who was recorded, and everybody with a place, walk-ins too. Hosts are in neither. Somebody who deleted their account after coming stays in both.
 - **`people` is empty** before 30 minutes before the start, after `marks_until` and when the event is cancelled. The numbers are there at any time.
 - **`key`** is made for the place and for the host who asks. It is no user id, another host has another one, and it changes when one of the two blocks the other. Ask for the list again after `CF254`.
-- **Blocked, either way:** `guest` is null, `name` and `picture` are null, `payment` is null. The same is said of somebody who deleted their account. Say "Guest with a ticket". When one only hid the other, the name is there and the picture is not.
+- **Blocked, either way:** `guest` is null, `name` and `picture` are null, `payment` is null. The same is said of somebody who deleted their account. Say "Guest with a ticket". When one only hid the other, the name is there and the picture is not. Whether somebody blocked has a place is not told either: `answer_join_request` answers `CF018` about them for everything but a request that waits.
 - **The picture** can be loaded by the hosts from 30 minutes before the start until `marks_until`, and beside a payment also before that (`people.md`, "The picture").
 
 After a scan or a mark the place cannot be given back: `rsvp_cancel` answers `CF253`.
@@ -54,7 +54,7 @@ After a scan or a mark the place cannot be given back: `rsvp_cancel` answers `CF
 
 Migration `20270301160000`, test 300. In the payments of an event a host reads the same about a blocked guest whether they are in or not.
 
-- **The list** (`event_payments`) and every answer about a payment: `person` is `{"id": null, "name": "Guest with a ticket", "picture": null}`, `checked_in` is false. The state, the amount, the refund and the proof are there, so the host can do everything as for others. Hosts without a block read the name and `checked_in`, and the team reads the name.
+- **The list** (`event_payments`) and every answer about a payment: `person` is `{"id": null, "name": "Guest with a ticket", "picture": null}`, `checked_in` is false. The state, the amount, the refund and the proof are there, so the host can do everything as for others. Hosts without a block read the name and `checked_in`, and the team too. A host who was removed, or who is not verified any more, keeps the payments and reads `checked_in` false and no `walk_ins`, as the door is closed to them.
 - **"Not received"** is only written down from 30 minutes before the start, about everybody: `not_received` with the place still `going`. Earlier it takes the place, and nobody can be in yet. It is one rule for all, because one for blocked guests would tell the other hosts, who read the same payment, that there is a block.
 - **The scan** gives no `payment` for them: its id would lead to the proof.
 - **Notices** name nobody, and the count of guests does not move with an answer.
@@ -91,7 +91,7 @@ What cannot be the same:
 | `my_data` | `attended`, `attended_at` and `recorded` (`scan` or `hand`), the person's own. |
 | Payments of an event | `checked_in`, and `walk_ins`: who came without a proof. Of somebody blocked, "Payments of a blocked guest" above. |
 
-While an event is on, nobody but its hosts can tell from any answer that somebody was recorded. The team reads how many came, and how many were marked by hand, on its page of events. `event_check_in` is gone.
+While an event is on, nobody but its hosts can tell from any answer that somebody was recorded. That one more goes is seen when somebody is let in or walks in; who it is, is not: `shown` and `event_shown_going` name only people who had their place before the door opened, also once the event is over. The team reads how many came, and how many were marked by hand, on its page of events. `event_check_in` is gone.
 
 ## Reminders to the hosts
 

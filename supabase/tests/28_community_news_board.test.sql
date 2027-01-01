@@ -228,9 +228,10 @@ select is_empty($$ select p.id from posts p left join public.community_roles r o
 select ok((select count(*) > 0 from posts p join public.events e on e.id = p.event_id and e.community_id = p.community_id and e.starts_at > now()), 'some about the next event');
 
 select set_config('request.jwt.claims', json_build_object('sub', pg_temp.uid(14), 'role', 'authenticated')::text, true);
+-- On any day: a guest counts from 6 in the morning after the event, so a month is there from 6 on its first day.
 select ok((select count(*) >= 4 from private.month_guests('Lahore', date_trunc('month', now() at time zone 'Asia/Karachi') at time zone 'Asia/Karachi' - interval '1 minute')), 'last month several communities had guests');
 select ok((select jsonb_array_length(public.most_visited('Lahore') -> 'communities') >= 3), 'and so has this month')
- where extract(day from now() at time zone 'Asia/Karachi') >= 10;
+ where now() at time zone 'Asia/Karachi' >= date_trunc('month', now() at time zone 'Asia/Karachi') + interval '6 hours';
 select is_empty($$
   select a.event_id, a.user_id from public.event_attendance a join public.events e on e.id = a.event_id
     left join public.event_rsvps r on r.event_id = a.event_id and r.user_id = a.user_id and r.status = 'going'
