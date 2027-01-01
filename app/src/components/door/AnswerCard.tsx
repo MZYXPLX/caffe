@@ -109,19 +109,21 @@ function GoodCard({
           style={[styles.payment, close ? styles.paymentClose : null]}
           testID="door-proof"
         >
-          <Text
-            weight="semibold"
-            color="bg"
-            maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE}
-            style={styles.paymentWords}
-          >
-            {PAYMENT_OPEN}
-          </Text>
-          <View style={styles.proof}>
-            <Text weight="semibold" color="bg" maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE}>
-              See the proof
+          <View style={styles.paymentLine}>
+            <Text
+              weight="semibold"
+              color="bg"
+              maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE}
+              style={styles.paymentWords}
+            >
+              {PAYMENT_OPEN}
             </Text>
-            <Icon icon={ChevronRight} size="inline" color="bg" />
+            <View style={styles.proof}>
+              <Text weight="semibold" color="bg" maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE}>
+                See the proof
+              </Text>
+              <Icon icon={ChevronRight} size="inline" color="bg" />
+            </View>
           </View>
         </PressableScale>
       ) : null}
@@ -333,11 +335,14 @@ const styles = StyleSheet.create({
     paddingVertical: space[2],
     paddingLeft: space[6],
     paddingRight: space[5],
+    justifyContent: 'center',
+    backgroundColor: colors.caution,
+  },
+  paymentLine: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     columnGap: space[3],
-    backgroundColor: colors.caution,
   },
   // In line with the picture above it, as on the board.
   paymentClose: { paddingLeft: space[4], paddingRight: space[4] },

@@ -40,7 +40,7 @@ appId: app.thecommotion.staging
     file: common/scan-next-code.yaml
     env:
       NAME: 'Ayesha Rana.*'
-- assertVisible: {id: scan-event, text: 'Margin Notes\. Here for the .* read, 2 punches each'}
+- assertVisible: {id: scan-event, text: 'Margin Notes\. Here for the .* read\. 2 punches for each drink\.'}
 # The line is under the number of drinks, below the fold on a low phone.
 - scrollUntilVisible:
     element: 'Adds 2 punches\..*'
@@ -48,7 +48,7 @@ appId: app.thecommotion.staging
     times: 4
     commands:
       - tapOn: {id: drinks-more}
-- assertVisible: {id: scan-event, text: '.* read, 2 punches each for 3 drinks'}
+- assertVisible: {id: scan-event, text: '.* read\. 2 punches each for 3 drinks\.'}
 - assertVisible: 'Adds 8 punches\..*'
 - tapOn: {id: scan-add, text: 'Add 8 punches'}
 - extendedWaitUntil:
@@ -69,7 +69,7 @@ appId: app.thecommotion.staging
     file: common/scan-next-code.yaml
     env:
       NAME: 'Ayesha Rana.*'
-- assertVisible: {id: scan-event, text: '.* read, 2 punches each'}
+- assertVisible: {id: scan-event, text: '.* read\. 2 punches for each drink\.'}
 - tapOn: {id: scan-add, text: 'Add 2 punches'}
 - extendedWaitUntil:
     visible: {id: punches-added}
@@ -84,7 +84,7 @@ appId: app.thecommotion.staging
     element: 'Adds 2 punches\..*'
 - tapOn: {id: drinks-more}
 - tapOn: {id: drinks-more}
-- assertVisible: {id: scan-event, text: '.* read, 2 punches each for 2 drinks'}
+- assertVisible: {id: scan-event, text: '.* read\. 2 punches each for 2 drinks\.'}
 - tapOn: {id: scan-add, text: 'Add 5 punches'}
 - extendedWaitUntil:
     visible: {id: punches-added}
@@ -96,7 +96,8 @@ appId: app.thecommotion.staging
     env:
       NAME: 'Ayesha Rana.*'
 - assertNotVisible: {id: scan-event}
-- assertVisible: 'Adds 1 punch\..*'
+- scrollUntilVisible:
+    element: 'Adds 1 punch\..*'
 # A guest holds up the ticket. The phone says what to ask for, and the camera goes on reading.
 - openLink: caffe://preview?board=16.1%20Scanner
 - extendedWaitUntil:

@@ -13,7 +13,6 @@ import {
   QrCode as QrIcon,
   ReceiptText,
   ScanLine,
-  UserCheck,
   Users,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
@@ -374,13 +373,7 @@ export function ManageEventView({
           ) : null}
         </View>
         {now < marksUntil ? (
-          <Button
-            label="Mark by hand"
-            variant="secondary"
-            icon={UserCheck}
-            onPress={onMark}
-            testID="manage-mark"
-          />
+          <Button label="Mark by hand" variant="secondary" onPress={onMark} testID="manage-mark" />
         ) : null}
       </View>
     );

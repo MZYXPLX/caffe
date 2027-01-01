@@ -32,7 +32,7 @@ export function MarkView({
   const open = now >= opens && now < until;
   const { rows, toggle, count } = useMarks(door, counted, onNotHost);
   return (
-    <OrganiserScreen testID="mark-guests" top={{ onBack, title: door.event.title }}>
+    <OrganiserScreen testID="mark-guests" top={{ onBack, title: door.event.title }} streets={false}>
       <View style={styles.head}>
         <Heading accessibilityRole="header">Who came?</Heading>
         {open ? (

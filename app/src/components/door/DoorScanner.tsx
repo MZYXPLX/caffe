@@ -341,7 +341,6 @@ function Count({ count, room }: { count: DoorCount; room: number }) {
   return (
     <Text
       variant="code"
-      tabular
       style={styles.centred}
       maxFontSizeMultiplier={most ?? 1}
       testID="door-count"

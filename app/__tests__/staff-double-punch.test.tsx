@@ -71,14 +71,14 @@ const TICKET = `CT1.${'0123456789ABCDEF'.repeat(2)}`;
 // ---------------------------------------------------------------------------
 describe('what the counter says of a guest', () => {
   it.each([
-    [3, 1, 'Here for the October read, 2 punches each'],
-    [3, 3, 'Here for the October read, 2 punches each'],
-    [3, 4, 'Here for the October read, 2 punches each for 3 drinks'],
-    [2, 5, 'Here for the October read, 2 punches each for 2 drinks'],
-    [1, 1, 'Here for the October read, 2 punches each'],
-    [1, 2, 'Here for the October read, 2 punches for 1 drink'],
+    [3, 1, 'Here for the October read. 2 punches for each drink.'],
+    [3, 3, 'Here for the October read. 2 punches for each drink.'],
+    [3, 4, 'Here for the October read. 2 punches each for 3 drinks.'],
+    [2, 5, 'Here for the October read. 2 punches each for 2 drinks.'],
+    [1, 1, 'Here for the October read. 2 punches for each drink.'],
+    [1, 2, 'Here for the October read. 2 punches for 1 drink.'],
   ])('with %i left, for %i drinks', (doubledLeft, drinks, line) => {
-    expect(eventLine({ ...octoberRead, doubledLeft }, drinks)).toBe(line);
+    expect(eventLine({ ...octoberRead, doubledLeft }, drinks)).toBe(line.replace('. ', '.\n'));
   });
 
   it.each([
@@ -88,7 +88,9 @@ describe('what the counter says of a guest', () => {
     ['Drawing the garden at Fernhouse', 'Drawing the garden at Fernhouse'],
     ['Writing hour', 'the Writing hour'],
   ])('names %s', (title, named) => {
-    expect(eventLine({ ...octoberRead, title }, 1)).toBe(`Here for ${named}, 2 punches each`);
+    expect(eventLine({ ...octoberRead, title }, 1)).toBe(
+      `Here for ${named}.\n2 punches for each drink.`,
+    );
   });
 
   it('adds a second punch to the drinks that are left, and to no more', () => {
@@ -193,7 +195,7 @@ describe('a guest on the server', () => {
     await onShift();
     await read(PASS);
     expect(await screen.findByTestId('scan-event')).toHaveTextContent(
-      'MNHere for the October read, 2 punches each',
+      'MNHere for the October read. 2 punches for each drink.',
     );
     expect(screen.getByTestId('scan-add')).toHaveTextContent('Add 2 punches');
     expect(screen.getByTestId('scan-preview')).toHaveTextContent(
@@ -203,7 +205,9 @@ describe('a guest on the server', () => {
     expect(screen.getByTestId('drinks-less')).toBeDisabled();
     for (let i = 0; i < 4; i++) await press('drinks-more');
     expect(
-      screen.getByLabelText('Margin Notes. Here for the October read, 2 punches each for 3 drinks'),
+      screen.getByLabelText(
+        'Margin Notes. Here for the October read. 2 punches each for 3 drinks.',
+      ),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('scan-preview')).toHaveTextContent(
       'Adds 8 punches. 1 free drink will be ready, and 3 punches go on a new card.',
@@ -312,14 +316,16 @@ describe('a guest in the invented world', () => {
   it('has the line, and the drinks past the limit count once', async () => {
     await open('17.2 Scan, somebody at the event: 5 drinks');
     expect(await screen.findByTestId('scan-event')).toHaveTextContent(
-      /Here for the \w+ read, 2 punches each for 3 drinks$/,
+      /Here for the \w+ read\. 2 punches each for 3 drinks\.$/,
     );
     expect(screen.getByTestId('scan-add')).toHaveTextContent('Add 8 punches');
   });
 
   it('counts what an earlier order used', async () => {
     await open('17.2 Scan, somebody at the event: 1 drink left');
-    expect(await screen.findByTestId('scan-event')).toHaveTextContent(/, 2 punches for 1 drink$/);
+    expect(await screen.findByTestId('scan-event')).toHaveTextContent(
+      /\. 2 punches for 1 drink\.$/,
+    );
     const before = ayeshas();
     await press('scan-add');
     expect(await screen.findByText('3 punches added for Ayesha Rana')).toBeOnTheScreen();
@@ -372,7 +378,7 @@ describe('on a low phone', () => {
       const pinned = within(screen.getByTestId('staff-actions'));
       expect(pinned.getByTestId('scan-add')).toHaveTextContent('Add 8 punches');
       expect(pinned.queryByTestId('scan-event')).toBeNull();
-      const line = screen.getByText('Here for the October read, 2 punches each for 3 drinks');
+      const line = screen.getByText('Here for the October read. 2 punches each for 3 drinks.');
       // Never cut: it wraps beside the mark.
       expect(line.props.numberOfLines).toBeUndefined();
       expect(screen.getByTestId('scan-preview')).toBeOnTheScreen();
@@ -383,9 +389,11 @@ describe('on a low phone', () => {
     const reward = { id: 'r1', item: '1 free drink', expiresAt: '2027-03-01' };
     const scan = parseScan(guest) as ScanOk;
     await shown({ card: { ...scan.card, rewards: [reward] } });
-    expect(screen.getByText(/ for 3 drinks$/)).toBeOnTheScreen();
+    expect(screen.getByText(/ for 3 drinks\.$/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('scan-redeem'));
     expect(await screen.findByTestId('reward-redeemed')).toBeOnTheScreen();
-    expect(screen.getByText('Here for the October read, 2 punches each')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Here for the October read. 2 punches for each drink.'),
+    ).toBeOnTheScreen();
   });
 });

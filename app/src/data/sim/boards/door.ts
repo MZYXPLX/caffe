@@ -1,13 +1,14 @@
 // The door of an event for its hosts (11.3 to 11.8, 11.11, 11.12): the scanner and what it says, marking by hand,
 // and the event's page after it. Zara Iqbal hosts Margin Notes' October read at Juniper, 9 to 11 pm, with 14
 // people who have a place. `read` hands the scanner one of its simulated tickets, as the camera would.
-import { MARGIN_NOTES, MARGIN_NOTES_EVENT } from '../../invented';
+import { AYESHA, MARGIN_NOTES, MARGIN_NOTES_EVENT } from '../../invented';
 import { setTimeOfDay, skipAhead } from '../actions';
 import { setConnection } from '../connection';
 import { doorCodes } from '../scans';
+import { updateWorld } from '../store';
 import { HOUR_MS } from '../time';
 import { board, fresh, minutes, type BoardRoute, type BoardSection } from './kit';
-import { atTheDoor } from './organiser';
+import { atTheDoor, ZARA } from './organiser';
 
 const route = (path: string, params: Record<string, string> = {}): BoardRoute => ({
   pathname: `/organiser/[communityId]/event/[eventId]${path}`,
@@ -19,6 +20,27 @@ const over = (hours: number) => async () => {
   await atTheDoor(12);
   await setTimeOfDay(minutes(23, 20));
   if (hours > 0) await skipAhead(hours * HOUR_MS);
+};
+
+/** Ayesha came, was not scanned, and Zara marked her. Fatima was not there. */
+const oneMarked = async () => {
+  await over(0)();
+  updateWorld(({ communities }) => {
+    const event = communities.events.find((e) => e.id === MARGIN_NOTES_EVENT)!;
+    const mark = {
+      eventId: event.id,
+      userId: AYESHA.id,
+      how: 'hand',
+      setBy: ZARA,
+      tryId: null,
+    } as const;
+    return {
+      communities: {
+        ...communities,
+        attendance: [...communities.attendance, { ...mark, at: event.startsAt }],
+      },
+    };
+  });
 };
 
 /** The scanner's answer to one of its simulated tickets, by what the list calls it. */
@@ -58,6 +80,7 @@ export const DOOR_SECTIONS: BoardSection[] = [
       board('11.11 The scanner, 360 wide', door, () => route('/scan')),
       board('11.12 The scanner, 360 wide with the largest text', door, () => route('/scan')),
       board('11.7 Marking by hand', over(0), () => route('/mark')),
+      board('11.7 Marking by hand, somebody marked', oneMarked, () => route('/mark')),
       board('11.7 Marking by hand, the next day', over(12), () => route('/mark')),
       board('11.7 Marking by hand, no longer', over(24), () => route('/mark')),
       board('11.8 The event is over', over(0), () => route('')),

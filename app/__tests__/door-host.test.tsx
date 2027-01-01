@@ -537,6 +537,20 @@ describe('as the boards draw it, on a phone of 390 by 844', () => {
     expect(Math.round(at('door-allow').y) + 48).toBe(250 + 60 + 20);
   });
 
+  it.each([390, 360])(
+    'the words of a payment nobody confirmed are in the middle of their band, %s wide',
+    async (width) => {
+      Object.assign(mockPhone, { width });
+      await show('11.6 The scanner, payment not confirmed', ScanScreen);
+      const all = layOut(find(screen.toJSON() as unknown as Json, 'door-scanner')!, mockPhone);
+      const says = (text: string) => all.find((box) => box.node.children?.[0] === text)!;
+      const band = all.find((box) => box.node.props.testID === 'door-proof')!;
+      const [first, last] = [says('Payment not confirmed'), says('See the proof')];
+      const under = band.y + band.height - (last.y + last.height);
+      expect(Math.abs(first.y - band.y - under)).toBeLessThanOrEqual(1);
+    },
+  );
+
   it('a scan has a quiet tick, a mark by hand a white circle', async () => {
     await show('11.7 Marking by hand', MarkScreen);
     const hidden = { includeHiddenElements: true };
@@ -603,14 +617,17 @@ describe('on a phone of 360 by 640, also with the largest text', () => {
     }
   });
 
-  it.each(both(['11.7 Marking by hand', '11.7 Marking by hand, no longer']))(
-    '%s at %s times the text size',
-    async (label, fontScale) => {
-      Object.assign(mockPhone, { width: 360, height: 640, fontScale });
-      await show(label, MarkScreen);
-      boxes('mark-guests');
-    },
-  );
+  it.each(
+    both([
+      '11.7 Marking by hand',
+      '11.7 Marking by hand, somebody marked',
+      '11.7 Marking by hand, no longer',
+    ]),
+  )('%s at %s times the text size', async (label, fontScale) => {
+    Object.assign(mockPhone, { width: 360, height: 640, fontScale });
+    await show(label, MarkScreen);
+    boxes('mark-guests');
+  });
 
   it.each(
     both([

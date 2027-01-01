@@ -169,9 +169,7 @@ describe('every state', () => {
 describe('the ticket', () => {
   it('has the code, whose it is, and what to do with it', async () => {
     await show('11.1 Your ticket');
-    expect(
-      screen.getByRole('header', { name: /^\w+.read, open.discussion$/ }),
-    ).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: /^\w+.read, open.discussion$/ })).toBeOnTheScreen();
     expect(screen.getByText(/^Tonight, 9 to 11.pm, at Juniper$/)).toBeOnTheScreen();
     expect(screen.getByText(AYESHA.name)).toBeOnTheScreen();
     expect(screen.getByText('Show this to the host.')).toBeOnTheScreen();

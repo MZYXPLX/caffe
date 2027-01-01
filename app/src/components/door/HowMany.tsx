@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { DoorCount } from '../../data';
-import { HEADING_MAX_FONT_SCALE, space } from '../../theme';
+import { HEADING_MAX_FONT_SCALE } from '../../theme';
 import { styles as parts } from '../organiser/parts';
 import { Text } from '../ui';
 import { cameText, hereText } from './copy';
@@ -19,7 +19,7 @@ export function HowMany({
   const share = count.guests > 0 ? Math.min(1, count.here / count.guests) : 0;
   return (
     <View style={styles.many}>
-      <Text variant="code" tabular maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE} testID={testID}>
+      <Text variant="code" maxFontSizeMultiplier={HEADING_MAX_FONT_SCALE} testID={testID}>
         {over ? cameText(count) : hereText(count)}
       </Text>
       <View style={parts.track} importantForAccessibility="no-hide-descendants">

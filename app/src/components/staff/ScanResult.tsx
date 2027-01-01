@@ -261,7 +261,7 @@ export function ScanResult({
           <View
             style={styles.event}
             accessible
-            accessibilityLabel={`${event.communityName}. ${eventLine(event, used ? 1 : drinks)}`}
+            accessibilityLabel={`${event.communityName}. ${eventLine(event, used ? 1 : drinks).replace('\n', ' ')}`}
             testID="scan-event"
           >
             <CommunityMark id={event.communityId} name={event.communityName} size="counter" />

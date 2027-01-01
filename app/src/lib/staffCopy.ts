@@ -135,13 +135,15 @@ function namedEvent(title: string): string {
     : `the ${name}`;
 }
 
-/** Whose ticket was scanned here today (17.2): what this order gets, for the drinks on the stepper. */
+/** Whose ticket was scanned here today, and under it what this order gets, for the drinks on the stepper (17.2). */
 export function eventLine({ title, doubledLeft: left }: StaffEvent, drinks: number): string {
-  const here = `Here for ${namedEvent(title)}`;
-  if (drinks <= left) return `${here}, 2 punches each`;
-  return left === 1
-    ? `${here}, 2 punches for 1 drink`
-    : `${here}, 2 punches each for ${left} drinks`;
+  const gets =
+    drinks <= left
+      ? '2 punches for each drink.'
+      : left === 1
+        ? '2 punches for 1 drink.'
+        : `2 punches each for ${left} drinks.`;
+  return `Here for ${namedEvent(title)}.\n${gets}`;
 }
 
 export const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
