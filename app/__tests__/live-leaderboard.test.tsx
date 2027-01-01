@@ -196,7 +196,12 @@ const asked = (name: string) => calls.filter((c) => c.name === name);
 const NOBODY = 'Nobody has XP yet this season. The first check-in tops the board.';
 const FAILED = 'This did not load';
 
+// The server's answers below are of December 2026, and a board says "check in once to join" only
+// while its season runs: every test is on a day of that month.
+const TODAY = lahoreMoment(2026, 11, 22, 10);
+
 beforeEach(() => {
+  jest.useFakeTimers({ now: TODAY, doNotFake: ['nextTick', 'setImmediate'] });
   jest.clearAllMocks();
   mockUser = ME;
   offline = false;
@@ -208,6 +213,10 @@ beforeEach(() => {
   toOpen = null;
   calls = [];
   mockParams = {};
+});
+
+afterEach(() => {
+  jest.useRealTimers();
 });
 
 describe('People (11.1)', () => {
@@ -236,7 +245,7 @@ describe('People (11.1)', () => {
     ]);
     expect(screen.getByText('November season')).toBeOnTheScreen();
     expect(screen.getByTestId('season-you')).toBeOnTheScreen();
-    expect(noSeasonYet(new Date(lahoreMoment(2026, 11, 22, 10)), '2026-11')).toMatchObject({
+    expect(noSeasonYet(new Date(TODAY), '2026-11')).toMatchObject({
       id: '2026-11',
       month: 'November',
       daysLeft: 0,
@@ -289,7 +298,7 @@ describe('People (11.1)', () => {
     await show(<LeaderboardScreen />);
     expect(screen.getByText(NOBODY)).toBeOnTheScreen();
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(noSeasonYet(new Date(lahoreMoment(2026, 11, 22, 10)))).toMatchObject({
+    expect(noSeasonYet(new Date(TODAY))).toMatchObject({
       id: '2026-12',
       month: 'December',
       daysLeft: 9,
