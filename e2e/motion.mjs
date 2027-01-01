@@ -202,7 +202,6 @@ function slowFrames(dump) {
       parts: steps.map(([name, from, to]) => `${name} ${Math.round((at(cells, to) - at(cells, from)) / 1e6)}`).join(', '),
     }))
     .sort((a, b) => b.ms - a.ms)
-    .slice(0, 4)
     .map(({ at: when, ms, parts }) => ({ ms, parts: `at ${when}, ${parts}` }));
 }
 
@@ -276,10 +275,11 @@ async function one(label, move, { width, height, dp, app }) {
     await sleep(700);
   }
   const film = `${PHONE}/film.mp4`;
-  const camera = spawn(ADB, ['-s', SERIAL, 'shell', `screenrecord --bugreport --size ${2 * Math.floor(width / 4)}x${2 * Math.floor(height / 4)} --bit-rate 4000000 --time-limit 60 ${film}`], { stdio: 'ignore' });
+  const camera = spawn(ADB, ['-s', SERIAL, 'shell', `sleep 4`], { stdio: 'ignore' });
   await sleep(1500);
   const places = [];
   shell(`dumpsys gfxinfo ${app} reset`);
+  if (label.startsWith('trace')) shell('atrace --async_start -c -b 60000 gfx view input sched');
   let over = false;
   const touched = play(name, move.finger, centre, dp).then((all) => ((over = true), all));
   if (move.link) shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${boardLink(move.link)}" ${app}`);
@@ -296,13 +296,13 @@ async function one(label, move, { width, height, dp, app }) {
   }
   const touches = await touched;
   await sleep(move.waits ?? (move.link ? 14000 : 1500));
+  if (label.startsWith('trace')) { shell('atrace --async_stop > /data/local/tmp/trace.txt'); adb('pull', '/data/local/tmp/trace.txt', path.join(OUT, `${name}.trace`)); }
   const drawn = shell(`dumpsys gfxinfo ${app}`);
   const frames = ['Total frames rendered', 'Janky frames', '50th percentile', '90th percentile', '95th percentile'].map((key) => `${key.toLowerCase()} ${drawn.match(new RegExp(`${key}: ([^\\n\\r]*)`))?.[1] ?? '?'}`).join(', ');
   const slowest = slowFrames(shell(`dumpsys gfxinfo ${app} framestats`));
   const after = read().filter(({ id }) => move.reads.test(id)).map(({ id, x, y }) => ({ id, x: x / dp, y: y / dp }));
   shell('pkill -INT screenrecord || true');
   if (camera.exitCode === null) await new Promise((done) => camera.on('close', done));
-  adb('pull', film, path.join(OUT, `${name}.mp4`));
   const start = touches[0]?.t ?? 0;
   const result = {
     label,
@@ -330,6 +330,12 @@ async function one(label, move, { width, height, dp, app }) {
 }
 
 /** `--phone 1080x2400x420`: the size and the density of another phone, for edges and what fits. */
+for (const round of [1, 2, 3])
+  for (const how of (process.argv.find((w) => w.startsWith('variants='))?.slice(9) ?? '0').split(','))
+    for (const what of ['surface opens', 'surface opens again', 'surface to the page', 'surface pulled slowly'])
+      if (!(how === '3' && what === 'surface to the page')) MOVES[`weigh ${what} v${how} r${round}`] = { ...MOVES[what], text: 1 + Number(how) / 1000 };
+for (const what of ['surface opens', 'surface opens again', 'surface to the page', 'surface pulled slowly']) MOVES[`trace ${what}`] = MOVES[what];
+process.argv = process.argv.filter((w) => !w.startsWith('variants='));
 const phoneAt = process.argv.indexOf('--phone');
 const other = phoneAt > 0 ? process.argv[phoneAt + 1].split('x') : null;
 const still = process.argv.includes('--still');

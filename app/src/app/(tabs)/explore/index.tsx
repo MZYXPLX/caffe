@@ -3,6 +3,7 @@
 // and its full page (8.6) are one surface on this one screen: a tap or a finger takes it from one to the
 // next, and the map goes along (components/cafe/surface). "Route" opens Google Maps with the walk: the
 // app's own map never draws a route.
+import { TRIAL } from '../../../lib/trial';
 import {
   useFocusEffect,
   useLocalSearchParams,
@@ -1039,7 +1040,7 @@ const readied = (id: string, more: Partial<Ready>) => (was: Ready) => {
 };
 /** Once the map or the sheet has rested this long, what may come next is laid out: the page after the sheet. */
 const GET_READY = 250;
-const GET_PAGE_READY = 700;
+const GET_PAGE_READY = TRIAL === 3 ? 1e9 : 700;
 /** A tap before that waits for it, and no longer than this. */
 const LAY_OUT = 150;
 /** The header leaves in the first part of the map's way up under it. */

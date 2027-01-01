@@ -108,5 +108,10 @@
       "<rootDir>/jest.setup-each.js"
     ],
     "resolver": "react-native-reanimated/jest/resolver"
+  },
+  "reanimated": {
+    "staticFeatureFlags": {
+      "ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS": true
+    }
   }
 }
