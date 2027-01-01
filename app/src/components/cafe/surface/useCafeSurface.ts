@@ -282,6 +282,12 @@ export function useCafeSurface({
       surface.set(pulled(now, from, 0, gapsAt.value));
       if (!reduced.value) work.run();
     };
+    /** Where it is and how fast, for when it lets go. */
+    const heard = ({ absoluteY, velocityY }: { absoluteY: number; velocityY: number }) => {
+      'worklet';
+      const moves = moveTo(finger.value.moves, performance.now(), absoluteY);
+      finger.set({ ...finger.value, moves, read: -velocityY });
+    };
     const follow = (y: number) => {
       'worklet';
       const { from, lead } = finger.value;
@@ -306,11 +312,11 @@ export function useCafeSurface({
       onTouchesMove: (event: GestureTouchEvent) => {
         'worklet';
         const touch = event.allTouches[0];
-        if (!touch) return;
+        // Once it has the surface the phone tells of it below.
+        if (!touch || finger.value.decided) return;
         const moves = moveTo(finger.value.moves, performance.now(), touch.absoluteY);
         const began = { ...finger.value, moves };
         finger.set(began);
-        if (began.decided) return;
         const across = touch.x - began.x;
         const down = touch.y - began.y;
         if (Math.max(Math.abs(across), Math.abs(down)) < motion.slop - BEFORE) return;
@@ -327,12 +333,13 @@ export function useCafeSurface({
         const { began, rest } = finger.value;
         const gone = event.absoluteY - began - event.translationY;
         const spent = rest === null ? 0 : Math.sign(gone) * Math.min(Math.abs(gone), motion.slop);
-        finger.set({ ...finger.value, lead: gone - spent, read: -event.velocityY });
+        finger.set({ ...finger.value, lead: gone - spent });
+        heard(event);
         follow(event.translationY);
       },
-      onUpdate: (event: { translationY: number; velocityY: number }) => {
+      onUpdate: (event: { absoluteY: number; translationY: number; velocityY: number }) => {
         'worklet';
-        finger.set({ ...finger.value, read: -event.velocityY });
+        heard(event);
         follow(event.translationY);
       },
       onDeactivate: () => {
@@ -340,10 +347,11 @@ export function useCafeSurface({
         const { moves, read } = finger.value;
         work.letGo(speedOf(moves, read, performance.now()));
       },
-      // The phone took the touch away: it goes to the nearest stop.
+      // Where the phone took the touch away, it goes to the nearest stop. Nothing of this finger is left for the next.
       onFinalize: () => {
         'worklet';
         work.letGo(0);
+        finger.set({ ...finger.value, moves: [], read: 0 });
       },
     };
   }, [surface, gapsAt, holdsAt, scrolled, finger, reduced, held, work]);
