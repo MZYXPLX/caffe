@@ -49,6 +49,9 @@ export function stopStarting(cafeId: string) {
   if (now?.cafeId === cafeId) set(null);
 }
 
+/** Closes it, whichever café's it is. */
+export const forgetStarting = () => set(null);
+
 /** Which opening it is, for this café's sheet; null while it is closed. */
 export function useStarting(cafeId: string): number | null {
   const starting = useSyncExternalStore(subscribe, read, read);

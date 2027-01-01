@@ -162,9 +162,9 @@ export function targetOf(link: string | null): NoticeTarget | null {
   return null;
 }
 
-/** Who it is from. Shared punches have a rule of their own; the others say nobody once either hid or blocked the other. */
+/** Who it is from. Shared punches, also those that filled the card, have a rule of their own; the others say nobody once either hid or blocked the other. */
 const friendName = (world: World, me: string, from: string, kind: PushKind) =>
-  (kind === 'punch'
+  (kind === 'punch' || kind === 'reward'
     ? shareTag(world, me, from)
     : apart(world, me, from)
       ? null
