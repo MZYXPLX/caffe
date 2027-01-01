@@ -146,7 +146,10 @@ export function MostVisitedView({
         { paddingTop: insets.top, paddingHorizontal: screenGutter(width) },
       ]}
     >
-      <BackTo page={backTo} onBack={onBack} />
+      {/* It has its own room at the sides. */}
+      <View style={{ marginHorizontal: -screenGutter(width) }}>
+        <BackTo page={backTo} onBack={onBack} />
+      </View>
       <View style={styles.intro}>
         <Heading level="headline" accessibilityRole="header">
           {MOST_VISITED}

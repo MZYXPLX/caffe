@@ -2,6 +2,7 @@
 import type { EventCard, EventPage, LockedEvent, TicketRefusal } from '../../data';
 import { clock, dayMonth, daysBetween, shortDay } from '../../lib/dates';
 import { lahore } from '../../lib/lahore';
+import { wholeParts } from '../../lib/wholeParts';
 import { calledOffBy, timeRange } from '../communities/format';
 
 type When = Pick<EventCard, 'startsAt' | 'endsAt'>;
@@ -53,6 +54,12 @@ const SEE_EVENT = { label: 'See the event', to: 'event' } as const;
  * refused with (`why`) counts where that page has not caught up yet.
  */
 export function noTicket(page: EventPage | LockedEvent, why: TicketRefusal): NoTicket {
+  const said = saysNoTicket(page, why);
+  // "1 hour" and "31 Dec" stay on one line.
+  return { ...said, note: said.note && wholeParts(said.note, 0) };
+}
+
+function saysNoTicket(page: EventPage | LockedEvent, why: TicketRefusal): NoTicket {
   if (page.locked) {
     return {
       title: "You can't open a ticket yet",

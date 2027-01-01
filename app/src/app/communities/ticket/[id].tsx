@@ -85,12 +85,17 @@ function Ticket({ id, onClose }: { id: string; onClose: () => void }) {
     return <TicketInView event={ticket.event} news={shown.news} onClose={toEvent} />;
   }
   if (ticket && !refused) {
+    const face = ownFace(me.status === 'ready' && me.data?.state === 'open' ? me.data : null);
     return (
       <TicketView
         ticket={ticket}
         secondsLeft={secondsLeft}
         saved={saved}
-        face={ownFace(me.status === 'ready' && me.data?.state === 'open' ? me.data : null)}
+        face={{
+          ...face,
+          // Their page may not be there, without internet or before it came: the ticket has the name.
+          initials: face.initials || ticket.name.charAt(0),
+        }}
         now={dataNow()}
         onClose={onClose}
       />

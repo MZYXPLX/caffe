@@ -1,7 +1,13 @@
 import { useWindowDimensions, View } from 'react-native';
 
 import { screenGutter } from '../../theme';
-import { isLowTicket, ticketFrame as frame, ticketStreet, ticketWidth } from '../tickets/frame';
+import {
+  isLowTicket,
+  ticketFrame as frame,
+  ticketGround,
+  ticketTitle,
+  ticketWidth,
+} from '../tickets/frame';
 import { styles as ticket, TicketPage } from '../tickets/TicketView';
 import { useLargeText } from '../ui/textScale';
 import { Block, Line, Mark, Outline, Round } from './parts';
@@ -16,7 +22,7 @@ export function TicketOutline({ onClose }: { onClose: () => void }) {
   const pad = { paddingHorizontal: gutter };
   const what = (
     <View style={[ticket.what, low ? ticket.whatLow : null, pad]}>
-      <Line variant="code" width="78%" style={ticket.middle} />
+      <Line variant={ticketTitle(height, large)} width="78%" style={ticket.middle} />
       <Line width="62%" style={ticket.middle} />
     </View>
   );
@@ -41,9 +47,7 @@ export function TicketOutline({ onClose }: { onClose: () => void }) {
           <View style={{ marginTop: (low ? ticket.closer : ticket.bubble).marginTop }}>
             <Block width={size} height={size} />
           </View>
-          <View
-            style={[ticket.street, { minHeight: frame.street * ticketStreet(height, large) }]}
-          />
+          <View style={[ticket.street, { minHeight: ticketGround(height, large) }]} />
           {large ? what : null}
           <View style={[ticket.whose, large ? ticket.whoseLarge : null, pad]}>
             <View style={ticket.person}>

@@ -22,7 +22,14 @@ import { PersonCircle } from '../friends/parts';
 import { ScreenScroll } from '../ScreenScroll';
 import { CommunityMark, formatSeconds, Icon, PressableScale, Text } from '../ui';
 import { useLargeText } from '../ui/textScale';
-import { isLowTicket, ticketFrame as frame, ticketStreet, ticketWidth } from './frame';
+import {
+  isLowTicket,
+  ticketFrame as frame,
+  ticketGround,
+  ticketStreet,
+  ticketTitle,
+  ticketWidth,
+} from './frame';
 import { spokenTime, ticketWhen } from './words';
 
 export type ReadyTicket = Extract<Ticket, { state: 'ready' }>;
@@ -44,13 +51,14 @@ export function TicketPage({
   testID: string;
 }) {
   const insets = useSafeAreaInsets();
+  const low = isLowTicket(useWindowDimensions().height);
   return (
     <View testID={testID} style={styles.screen}>
       <ScreenScroll
         bounces={false}
         contentContainerStyle={[
           styles.page,
-          { paddingTop: insets.top, paddingBottom: insets.bottom + space[4] },
+          { paddingTop: insets.top, paddingBottom: insets.bottom + (low ? space[2] : space[4]) },
         ]}
       >
         {behind}
@@ -96,15 +104,15 @@ export function TicketView({
   const size = ticketWidth(width, gutter);
   const street = ticketStreet(height, large);
   const low = isLowTicket(height);
-  /** Where the café stands: right under the bubble, wherever the words above put that. */
-  const [streetTop, setStreetTop] = useState<number | null>(null);
+  /** Where the café stands: right under the bubble, wherever the words above put that, and its room. */
+  const [ground, setGround] = useState<{ top: number; room: number } | null>(null);
   // Brighter while the code shows, so that the host's camera reads it; back as it closes.
   useBrightScreen(true);
   const { event, name, code, freshFor } = ticket;
   const pad = { paddingHorizontal: gutter };
   const what = (
     <View style={[styles.what, low ? styles.whatLow : null, pad]} testID="ticket-what">
-      <Text variant="code" accessibilityRole="header" style={styles.centred}>
+      <Text variant={ticketTitle(height, large)} accessibilityRole="header" style={styles.centred}>
         {event.title}
       </Text>
       <Text tabular style={styles.centred}>
@@ -118,8 +126,15 @@ export function TicketView({
       onClose={onClose}
       mark={<CommunityMark id={event.community.id} name={event.community.name} size="list" />}
       behind={
-        streetTop === null ? null : (
-          <PassStreet cafe={event.cafe} pink={false} top={streetTop} width={width} size={street} />
+        ground === null ? null : (
+          <PassStreet
+            // The name and what to do go first: on a low phone the café stands there only with room for it.
+            cafe={ground.room < Math.floor(frame.street * street) ? null : event.cafe}
+            pink={false}
+            top={ground.top}
+            width={width}
+            size={street}
+          />
         )
       }
     >
@@ -136,8 +151,10 @@ export function TicketView({
       )}
       <TicketCode code={code} size={size} low={low} />
       <View
-        style={[styles.street, { minHeight: frame.street * street }]}
-        onLayout={({ nativeEvent }) => setStreetTop(nativeEvent.layout.y)}
+        style={[styles.street, { minHeight: ticketGround(height, large) }]}
+        onLayout={({ nativeEvent: { layout } }) =>
+          setGround({ top: layout.y, room: layout.height })
+        }
         pointerEvents="none"
         testID="ticket-ground"
       />

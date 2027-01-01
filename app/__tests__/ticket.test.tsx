@@ -40,6 +40,18 @@ jest.mock('../src/data/useTicket', () => {
     },
   };
 });
+/** Their own page did not come: no internet, and none was saved. */
+let mockNoPage = false;
+jest.mock('../src/data/usePeople', () => {
+  const actual = jest.requireActual<{ useOwnPage: () => object }>('../src/data/usePeople');
+  return {
+    ...actual,
+    useOwnPage: () => {
+      const real = actual.useOwnPage();
+      return mockNoPage ? { ...real, status: 'error', data: null } : real;
+    },
+  };
+});
 const mockBright = jest.fn();
 jest.mock('../src/lib/brightness', () => ({
   ...jest.requireActual('../src/lib/brightness'),
@@ -64,10 +76,12 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   usePathname: () => '/',
 }));
-jest.mock(
-  'react-native-safe-area-context',
-  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
-);
+/** The phone's own bars, as an Android phone of this size has them. */
+const mockBars = { top: 24, bottom: 24, left: 0, right: 0 };
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context/jest/mock').default,
+  useSafeAreaInsets: () => mockBars,
+}));
 
 const settle = () => act(async () => new Promise((done) => setTimeout(done, 80)));
 const page = () => (
@@ -95,6 +109,8 @@ async function measured() {
   return boxes();
 }
 const below = (box: Box) => box.y + box.height;
+/** Where the phone's own bar begins: nothing to read lies on it. */
+const bar = () => mockPhone.height - mockBars.bottom;
 
 /** The ticket hook answers this, over a world that is as the board has it. */
 function answer(is: Partial<MyTicket>) {
@@ -123,6 +139,7 @@ beforeEach(() => {
   jest.restoreAllMocks();
   jest.clearAllMocks();
   mockTicket = null;
+  mockNoPage = false;
   mockPhone.height = 640;
   mockPhone.fontScale = 1;
 });
@@ -153,7 +170,7 @@ describe('the ticket', () => {
   it('has the code, whose it is, and what to do with it', async () => {
     await show('11.1 Your ticket');
     expect(
-      screen.getByRole('header', { name: /^December.read, open.discussion$/ }),
+      screen.getByRole('header', { name: /^\w+.read, open.discussion$/ }),
     ).toBeOnTheScreen();
     expect(screen.getByText(/^Tonight, 9 to 11.pm, at Juniper$/)).toBeOnTheScreen();
     expect(screen.getByText(AYESHA.name)).toBeOnTheScreen();
@@ -200,7 +217,7 @@ describe('the ticket', () => {
         .slice(1)
         .forEach((box, i) => expect(box.y).toBeGreaterThanOrEqual(below(down[i]!) - 0.5));
       // With the usual text all of it is in view.
-      if (scale === 1) expect(below(at(all, 'ticket-whose'))).toBeLessThanOrEqual(mockPhone.height);
+      if (scale === 1) expect(below(at(all, 'ticket-whose'))).toBeLessThanOrEqual(bar());
     },
   );
 
@@ -214,10 +231,29 @@ describe('the ticket', () => {
       expect(screen.getByText('No connection. The host can mark you by hand.')).toBeOnTheScreen();
       expect(screen.queryByTestId('ticket-timer')).toBeNull();
       expect(screen.queryByText(/offline|without internet/i)).toBeNull();
-      if (scale === 1) {
-        expect(below(at(boxes(), 'ticket-whose'))).toBeLessThanOrEqual(mockPhone.height);
-      }
+      if (scale === 1) expect(below(at(boxes(), 'ticket-whose'))).toBeLessThanOrEqual(bar());
     }
+  });
+
+  it("keeps the name clear of the phone's bar under a title of two lines too", async () => {
+    await show('11.1 Your ticket');
+    const ticket = await ready();
+    const title = 'October read, open discussion';
+    const long = { ...ticket, event: { ...(ticket.event as object), title } as never };
+    for (const saved of [false, true]) {
+      answer({ ticket: { ...long, saved }, secondsLeft: saved ? null : 120, saved });
+      await screen.rerender(page());
+      expect(below(at(boxes(), 'ticket-whose'))).toBeLessThanOrEqual(bar());
+    }
+  });
+
+  it('has the initial in the circle when their own page did not come', async () => {
+    await show('11.1 Your ticket');
+    mockNoPage = true;
+    answer({ ticket: await ready({ saved: true }), saved: true });
+    await screen.rerender(page());
+    const { name } = await ready();
+    expect(screen.getByText(name.charAt(0), { includeHiddenElements: true })).toBeOnTheScreen();
   });
 
   it('has its outline while it loads, and can be closed', async () => {
@@ -264,7 +300,7 @@ describe('the scan', () => {
   it('is no news to somebody who opens it later', async () => {
     const buzz = jest.spyOn(haptics, 'success').mockImplementation(() => {});
     await show('11.2 Your ticket: you are in');
-    expect(screen.getByText(/^December.read, open.discussion, until.11.pm$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^\w+.read, open.discussion, until.11.pm$/)).toBeOnTheScreen();
     expect(buzz).not.toHaveBeenCalled();
     // On with the evening: the event's page.
     await fireEvent.press(screen.getByRole('button', { name: /^Close/ }));
@@ -278,7 +314,7 @@ describe('no ticket', () => {
     expect(screen.getByTestId('no-ticket-title')).toHaveTextContent(title);
     expect(screen.queryByTestId('ticket-bubble')).toBeNull();
     // Its one button is in view on a low phone.
-    expect(below(at(await measured(), 'no-ticket-button'))).toBeLessThanOrEqual(mockPhone.height);
+    expect(below(at(await measured(), 'no-ticket-button'))).toBeLessThanOrEqual(bar());
     await fireEvent.press(screen.getByRole('button', { name: button }));
   };
 

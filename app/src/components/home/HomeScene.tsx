@@ -8,19 +8,30 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import type { DoorPeople } from '../../lib/beingHere';
 import { cafeIconHeight, type CafeLook, type CafeTone } from '../../lib/cafeIcon';
 import { fadeTo } from '../../lib/motion';
-import { colors, communityMarkSize, screenGutter, space, tapTarget } from '../../theme';
+import {
+  colors,
+  communityMarkSize,
+  HEADING_MAX_FONT_SCALE,
+  screenGutter,
+  space,
+  tapTarget,
+} from '../../theme';
 import { CafeOnGround } from '../cafe/CafeHero';
+import { lotScene } from '../explore/EmptyLot';
 import { DoorBubbles } from '../map/Bubbles';
 import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
 import { fadedAtTop } from '../map/streets/fade';
 import { sheetMap } from '../map/streets/sheetMap';
 import type { StreetScene } from '../map/streets/types';
 import { CommunityMark, Icon, PressableScale, Text, useWholeParts } from '../ui';
+import { useLargeText } from '../ui/textScale';
 
 /** The street of board 3.11, where the café in focus stands. */
 const STREET = { width: 390, ground: { x: 147, y: 242 } };
 const ICON = 96;
 const DOOR = { side: 41, top: -40, size: 1 };
+/** From where the café stands to the mark over it, with its pole. */
+const MARK = { size: 'card', top: -146, pole: -80 } as const;
 
 /** On the wallet it stands under a title. */
 const WALLET = { height: 300, ground: 140, zoom: 1.5, words: 226, top: 0.13, door: DOOR };
@@ -30,11 +41,20 @@ const WALLET = { height: 300, ground: 140, zoom: 1.5, words: 226, top: 0.13, doo
  * map, where the words may begin, and how strong the street is at the top. `here` has the name alone, `first`
  * is the first day's (7.2). `door`: from where the café stands to the bubble at its door, and how large that is.
  * The short ones are for a short phone, where what stands under them has to show without scrolling: less street
- * over the café, and the café a little smaller.
+ * over the café, and the café a little smaller. `outLow` is for a short phone with large text: the words take
+ * most of the screen, and the last of them is what a tap does (7.36).
  */
 const SCENES = {
   here: { height: 316, ground: 168, zoom: 1.5, words: 242, top: 0.4, door: DOOR },
   out: { height: 372, ground: 168, zoom: 1.5, words: 242, top: 0.4, door: DOOR },
+  outLow: {
+    height: 234,
+    ground: 84,
+    zoom: 0.72,
+    words: 104,
+    top: 0.35,
+    door: { side: 20, top: -38, size: 0.8 },
+  },
   first: {
     height: 332,
     ground: 198,
@@ -70,12 +90,21 @@ export type SceneSize = 'here' | 'out' | 'first' | 'wallet' | 'empty';
 
 /** A screen this tall has room for the boards' scenes with the buttons under them. */
 const ROOM = 720;
-/** Which of them is drawn on a screen this tall. */
-export const sceneOn = (height: number, size: SceneSize): Drawn =>
-  height >= ROOM || size === 'out' || size === 'wallet' ? size : `${size}Short`;
+/** Which of them is drawn on a screen this tall, with the usual text or with large text. */
+export const sceneOn = (height: number, size: SceneSize, large = false): Drawn =>
+  height >= ROOM || size === 'wallet'
+    ? size
+    : size !== 'out'
+      ? `${size}Short`
+      : large
+        ? 'outLow'
+        : 'out';
 
-/** From where the café stands to the mark over it, with its pole. */
-const MARK = { top: -146, pole: { width: 2, end: -80 } };
+const markOf = (size: Drawn) =>
+  size === 'outLow' ? ({ size: 'near', top: -81, pole: -38 } as const) : MARK;
+const POLE = 2;
+/** Drawn this small the sheet's map does not reach the edges: it is the map's own street, this far down. */
+const LOW_STREET = 720;
 
 /** Where the piece of street in a scene begins on the map it is cut from. */
 const topOf = ({ ground, zoom }: (typeof SCENES)[Drawn]) => STREET.ground.y - ground / zoom;
@@ -87,11 +116,15 @@ export function sceneAt(width: number, size: Drawn) {
   const zoom = board.zoom * scale;
   const icon = ICON * zoom;
   const ground = board.ground * scale;
+  const mark = markOf(size);
+  const markSize = communityMarkSize[mark.size];
   return {
     height: Math.round(board.height * scale),
     words: Math.round(board.words * scale),
     // As far down as it is drawn: what shows of it is as tall as the words need.
-    street: Math.round((sheetMap.view[3] - topOf(board)) * zoom),
+    street: Math.round(
+      size === 'outLow' ? LOW_STREET * scale : (sheetMap.view[3] - topOf(board)) * zoom,
+    ),
     icon: {
       width: icon,
       left: width / 2 - icon / 2,
@@ -100,9 +133,11 @@ export function sceneAt(width: number, size: Drawn) {
     bubble: { left: width / 2 + board.door.side * scale, top: ground + board.door.top * scale },
     bubbleSize: board.door.size,
     mark: {
-      left: (width - communityMarkSize.card) / 2,
-      top: ground + MARK.top * scale,
-      pole: ground + MARK.pole.end * scale,
+      size: mark.size,
+      left: (width - markSize) / 2,
+      top: ground + mark.top * scale,
+      foot: ground + mark.top * scale + markSize,
+      pole: ground + mark.pole * scale,
     },
   };
 }
@@ -115,14 +150,22 @@ function streetOf(size: Drawn): StreetScene {
   const board = SCENES[size];
   const across = STREET.width / board.zoom;
   const top = topOf(board);
-  const street = fadedAtTop(
-    {
-      view: [STREET.ground.x - across / 2, top, across, sheetMap.view[3] - top],
-      shapes: sheetMap.shapes,
-    },
-    // Where it ends it goes down into the dark: only on a very tall phone, or with large text.
-    { from: board.top, over: 60, below: 60 },
-  );
+  const street =
+    size === 'outLow'
+      ? lotScene({
+          width: STREET.width,
+          height: LOW_STREET,
+          lotY: board.ground,
+          scale: board.zoom,
+        })
+      : fadedAtTop(
+          {
+            view: [STREET.ground.x - across / 2, top, across, sheetMap.view[3] - top],
+            shapes: sheetMap.shapes,
+          },
+          // Where it ends it goes down into the dark: only on a very tall phone, or with large text.
+          { from: board.top, over: 60, below: 60 },
+        );
   streets.set(size, street);
   return street;
 }
@@ -184,7 +227,7 @@ export function ScenePicture({
   runsOn = false,
 }: Omit<HomeSceneProps, 'title' | 'children'>) {
   const { width, height } = useWindowDimensions();
-  const drawn = sceneOn(height, size);
+  const drawn = sceneOn(height, size, useLargeText());
   const at = sceneAt(width, drawn);
   return (
     <View
@@ -212,14 +255,14 @@ export function ScenePicture({
               style={[
                 styles.pole,
                 {
-                  left: width / 2 - MARK.pole.width / 2,
-                  top: at.mark.top + communityMarkSize.card,
-                  height: Math.max(0, at.mark.pole - at.mark.top - communityMarkSize.card),
+                  left: (width - POLE) / 2,
+                  top: at.mark.foot,
+                  height: Math.max(0, at.mark.pole - at.mark.foot),
                 },
               ]}
             />
             <View style={[styles.at, { left: at.mark.left, top: at.mark.top }]}>
-              <CommunityMark id={community.id} name={community.name} size="card" />
+              <CommunityMark id={community.id} name={community.name} size={at.mark.size} />
             </View>
           </>
         ) : null}
@@ -253,7 +296,8 @@ export function HomeScene({
 }) {
   const { width, height } = useWindowDimensions();
   const gutter = screenGutter(width);
-  const at = sceneAt(width, sceneOn(height, size));
+  const drawn = sceneOn(height, size, useLargeText());
+  const at = sceneAt(width, drawn);
   return (
     <PressableScale
       accessibilityRole="button"
@@ -265,7 +309,12 @@ export function HomeScene({
     >
       <ScenePicture {...picture} size={size} />
       <View style={[styles.words, { marginTop: at.words, marginHorizontal: gutter }]}>
-        <Text variant="code" style={styles.centre}>
+        <Text
+          variant="code"
+          // As Android draws it at its largest. On an iPhone it would take the button's room.
+          maxFontSizeMultiplier={drawn === 'outLow' ? HEADING_MAX_FONT_SCALE : undefined}
+          style={styles.centre}
+        >
           {title}
         </Text>
         {children}
@@ -350,7 +399,7 @@ export const styles = StyleSheet.create({
   },
   pole: {
     position: 'absolute',
-    width: MARK.pole.width,
+    width: POLE,
     backgroundColor: colors.text,
   },
   words: {

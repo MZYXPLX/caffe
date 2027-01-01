@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
 import { screenGutter, space } from '../../theme';
-import { sceneAt, StreetOf, styles as scene } from '../home/HomeScene';
+import { sceneAt, sceneOn, StreetOf, styles as scene } from '../home/HomeScene';
 import { styles as rows } from '../home/rows';
 import { useLargeText } from '../ui';
 import { Building, BuildingAt, CupRow, IconPlace, Line, Mark, Outline } from './parts';
@@ -17,13 +17,14 @@ export function SceneOutline() {
 }
 
 export function Scene({ size = 'out' }: { size?: 'out' | 'wallet' }) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const gutter = screenGutter(width);
-  const at = sceneAt(width, size);
+  const drawn = sceneOn(height, size, useLargeText());
+  const at = sceneAt(width, drawn);
   return (
     <View style={[scene.scene, { minHeight: at.height, marginHorizontal: -gutter }]}>
       <View style={[scene.picture, scene.clipped]}>
-        <StreetOf width={width} size={size} />
+        <StreetOf width={width} size={drawn} />
         <BuildingAt at={at.icon} />
       </View>
       <View style={[scene.words, { marginTop: at.words, marginHorizontal: gutter }]}>

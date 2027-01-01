@@ -27,3 +27,16 @@ export const isLowTicket = (height: number) => height < ticketFrame.room;
 /** How large the café is drawn against the board's. */
 export const ticketStreet = (height: number, large: boolean) =>
   isLowTicket(height) ? 0.34 : large ? 0.65 : 1;
+
+/**
+ * The least room under the bubble. On a low phone with the usual text all of the ticket is in view: there
+ * it is only the bubble's point, and the café stands in what the words leave.
+ */
+export const ticketGround = (height: number, large: boolean) =>
+  isLowTicket(height) && !large
+    ? ticketFrame.pointOut + 8
+    : ticketFrame.street * ticketStreet(height, large);
+
+/** The event's title: smaller where all of the ticket has to be in view on a low phone. */
+export const ticketTitle = (height: number, large: boolean) =>
+  isLowTicket(height) && !large ? 'section' : 'code';

@@ -3,6 +3,7 @@ import { Check, Clock, Send } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { timeLeftText, useTimeLeft } from '../../lib/timeLeft';
+import { wholeParts } from '../../lib/wholeParts';
 import { circle, colors, radii, space, tapTarget, type ColorToken } from '../../theme';
 import { Button, type ButtonProps } from './Button';
 import { Icon } from './Icon';
@@ -144,7 +145,10 @@ function lookOf(state: EventButtonState): Look {
       return {
         title: team ? 'Cancelled by Commotion' : 'This event is cancelled',
         titleColor: 'danger',
-        note: `${state.date ? `${who} on ${state.date}. ` : ''}You don't have to do anything.`,
+        note: wholeParts(
+          `${state.date ? `${who} on ${state.date}. ` : ''}You don't have to do anything.`,
+          0,
+        ),
       };
     }
     case 'over':

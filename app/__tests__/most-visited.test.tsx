@@ -84,6 +84,20 @@ it.each([1, 2])('has every community, its events and its guests, at %sx text', a
   fits();
 });
 
+it.each([1, 2])('has the way back where every page has it, at %sx text', async (scale) => {
+  mockPhone.fontScale = scale;
+  for (const loaded of [
+    { status: 'ready', data: LIST },
+    { status: 'loading', data: undefined },
+  ]) {
+    await render(page(loaded as never));
+    const boxes = layOut(find(screen.toJSON() as unknown as Json, 'page')!, mockPhone);
+    const back = boxes.find((b) => b.node.props.accessibilityLabel === 'Back to Communities')!;
+    expect(back.x).toBe(8);
+    await screen.unmount();
+  }
+});
+
 it.each([1, 2])('fits the tab too, at %sx text', async (scale) => {
   mockPhone.fontScale = scale;
   await render(
