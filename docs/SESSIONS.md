@@ -2,6 +2,20 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 31 Dec 2026 and 1 Jan 2027, PM 20 (piece 7: hardening, so far)
+
+- **Merged:** [#346](https://github.com/MZYXPLX/caffe/pull/346), [#347](https://github.com/MZYXPLX/caffe/pull/347), [#351](https://github.com/MZYXPLX/caffe/pull/351), [#352](https://github.com/MZYXPLX/caffe/pull/352), [#353](https://github.com/MZYXPLX/caffe/pull/353), [#354](https://github.com/MZYXPLX/caffe/pull/354), [#356](https://github.com/MZYXPLX/caffe/pull/356), [#358](https://github.com/MZYXPLX/caffe/pull/358), [#359](https://github.com/MZYXPLX/caffe/pull/359), [#361](https://github.com/MZYXPLX/caffe/pull/361), [#363](https://github.com/MZYXPLX/caffe/pull/363), [#364](https://github.com/MZYXPLX/caffe/pull/364), [#365](https://github.com/MZYXPLX/caffe/pull/365), [#366](https://github.com/MZYXPLX/caffe/pull/366), [#367](https://github.com/MZYXPLX/caffe/pull/367), [#368](https://github.com/MZYXPLX/caffe/pull/368), [#369](https://github.com/MZYXPLX/caffe/pull/369), [#370](https://github.com/MZYXPLX/caffe/pull/370), [#371](https://github.com/MZYXPLX/caffe/pull/371), [#372](https://github.com/MZYXPLX/caffe/pull/372), [#373](https://github.com/MZYXPLX/caffe/pull/373), [#374](https://github.com/MZYXPLX/caffe/pull/374), [#375](https://github.com/MZYXPLX/caffe/pull/375), [#376](https://github.com/MZYXPLX/caffe/pull/376), [#377](https://github.com/MZYXPLX/caffe/pull/377), [#378](https://github.com/MZYXPLX/caffe/pull/378), [#380](https://github.com/MZYXPLX/caffe/pull/380). What each is for stands in the table of `STATUS.md`.
+- **What looked right in pictures and was not:** the photo piles. The owner found them broken by swiping quickly. Since then every movement is played with a scripted finger and measured frame by frame (`e2e/motion.mjs`), not photographed.
+- **What only the whole run found:** a banner that emptied the app six seconds after it came, because one callback was not marked for the screen's own thread. A lint rule looks for that now.
+- **The keyboard on Android** lay over 25 of 43 fields, because the app draws from edge to edge and the window no longer shrinks. Nobody had typed in every field before.
+- **The server** holds 300 phones on a Friday evening on the smallest paid plan, and breaks between 300 and 600 (`LOAD.md`). The free plan does not carry the pilot.
+- **The logo that stayed for 90 seconds** in two full runs was the test itself: 2,300 starts in a row showed that Android kills an app whose data was cleared a second before.
+- **Whole journeys** as flows (`50` to `55`) found what single flows had not: a café left open for the next person on the phone, and two or three equal notices for one full card.
+- **Lost time:** the usage limit twice, the internet three times, a day's stop on the owner's word. Work that was pushed often lost nothing. About 30 of the 52 hours that helpers were alive went by waiting for GitHub; since 1 Jan a helper ends instead and is woken.
+- **Versions on the owner's phones:** "quick swipes", "smooth edges", "new-polaroid", "photos-and-start" (Android `3a114579`, iPhone `ba58ffb1`).
+- **Cost so far:** about 7 million helper tokens.
+- **Left:** the café's box, sheet and page as one surface (D203); the strip "Sample data" in Expo Go ([#349](https://github.com/MZYXPLX/caffe/pull/349)); Android 12 and 13, where others report a crash when the app is left while its logo shows; and everything with events, after piece 5b.
+
 ## 31 Dec 2026, PM 17 (piece 5a: posting events at any café, the Communities tab)
 
 - **Merged:** [#336](https://github.com/MZYXPLX/caffe/pull/336): the server (nine migrations), posting and managing an event, the Communities tab, the event's page for who may and who may not know where, and one event cancelled in the admin. All 34 flows passed on the last commit, with the app, database and admin checks; 24 and 32 at the second try, because one emulator stopped drawing while the app opened. Repairs from the pictures: [#342](https://github.com/MZYXPLX/caffe/pull/342) and [#343](https://github.com/MZYXPLX/caffe/pull/343).
