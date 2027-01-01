@@ -84,9 +84,9 @@ function streetImage(scene: StreetScene, width: number, height: number): SkImage
 }
 
 /**
- * A street is drawn once and then stands still. Android hands a canvas its surface a little later, and now and
- * then that one drawing never reaches the screen: the café then stood in the dark until the page was left. So
- * it is shown again, this long after it came: one image, already made.
+ * A street is given to its canvas once and then stands still. Skia (2.14) forgets to draw what it is given
+ * while it is drawing its first, empty picture: the café then stood in the dark until the page was left. So
+ * the canvas is asked again, this long after the street came: it is one image, already made.
  */
 const AGAIN_MS = [400, 1500] as const;
 
@@ -115,7 +115,7 @@ export default memo(function StreetCanvas({
   const ratio = PixelRatio.get();
   const canvas = useRef<CanvasRef>(null);
   useEffect(() => {
-    if (Platform.OS !== 'android') return;
+    if (Platform.OS === 'web') return;
     const again = AGAIN_MS.map((ms) => setTimeout(() => canvas.current?.redraw(), ms));
     return () => again.forEach(clearTimeout);
   }, [canvas, image]);
