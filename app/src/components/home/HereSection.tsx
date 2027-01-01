@@ -13,7 +13,7 @@ import { FriendsHere, HangoutOn, HereProblemLine, Left, LetSee } from '../cafe/B
 import { CafeButtons, CardHere } from '../cafe/parts';
 import { useCafeActions } from '../cafe/useCafeActions';
 import type { BeingHere } from '../checkIn/useBeingHere';
-import { Icon, Text, useLargeText } from '../ui';
+import { Icon, PartsText, Text, useLargeText } from '../ui';
 
 const nothing = () => {};
 
@@ -68,9 +68,15 @@ function Until({ at, here }: { at: AtCafe; here: BeingHere }) {
           ) : (
             <View style={styles.line}>
               <Icon icon={MapPinCheck} size="detail" />
-              <Text variant="small" weight="semibold" tabular style={styles.shrink}>
+              <PartsText
+                beside={28}
+                variant="small"
+                weight="semibold"
+                tabular
+                style={styles.shrink}
+              >
                 {`You're here · ${until}`}
-              </Text>
+              </PartsText>
             </View>
           )}
         </View>

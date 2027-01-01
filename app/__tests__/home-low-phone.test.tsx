@@ -117,9 +117,26 @@ describe.each([LOW, { ...LOW, width: 390, height: 844 }])(
   },
 );
 
-it('keeps the order of the boards with the usual text', async () => {
-  mockPhone = { ...LOW, fontScale: 1 };
+it.each([1.15, 1.3])(
+  'shows the buttons of the first day on a low phone with text at %s',
+  async (fontScale) => {
+    mockPhone = { ...LOW, fontScale };
+    const first = await open('7.2 Home, somebody new');
+    const see = first.find((b) => b.node.props.testID === 'home-see-cafe')!;
+    expect(below(see)).toBeLessThanOrEqual(TABS);
+    await screen.unmount();
+    mockStatus = 'signedOut';
+    const out = await open('7.1 Home, nobody signed in');
+    const signIn = out.find((b) => b.node.props.testID === 'home-sign-in')!;
+    expect(below(signIn)).toBeLessThanOrEqual(TABS);
+  },
+);
+
+it.each([1, 1.3])('keeps the order of the boards with text at %s', async (fontScale) => {
+  mockPhone = { ...LOW, fontScale };
   const all = await open('7.1 Home, checked in at a café');
+  // Seen without a scroll, or well begun.
+  expect(all.find((b) => b.node.props.testID === 'cafe-main-action')!.y).toBeLessThan(TABS - 44);
   const top = (id: string) => all.find((b) => b.node.props.testID === id)!.y;
   expect(top('home-here')).toBeLessThan(top('cafe-sheet-card'));
   expect(top('cafe-sheet-card')).toBeLessThan(top('cafe-main-action'));

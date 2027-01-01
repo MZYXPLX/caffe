@@ -6,6 +6,7 @@ import type { MapCafe } from '../../data';
 import { hoursStatus } from '../../lib/cafe';
 import { HEADING_MAX_FONT_SCALE, screenGutter, space } from '../../theme';
 import { Body, Button, Heading, useLargeText } from '../ui';
+import { useTightText } from '../ui/textScale';
 import { ScenePicture, sceneAt, sceneOn } from './HomeScene';
 
 export function SignedOutSection({
@@ -23,9 +24,11 @@ export function SignedOutSection({
 }) {
   const { width, height } = useWindowDimensions();
   // With large text the picture is as low as on the first day and the heading grows less, so that "Sign in"
-  // shows without a scroll.
+  // shows without a scroll. Somewhat larger text on a short phone: only the room under the café goes.
   const large = useLargeText();
-  const room = sceneAt(width, large ? sceneOn(height, 'first', large) : 'here').height;
+  const tight = useTightText();
+  const drawn = large ? sceneOn(height, 'first', large) : tight ? sceneOn(height, 'here') : 'here';
+  const room = sceneAt(width, drawn).height;
   return (
     <View testID="home-signed-out">
       <View style={[styles.scene, { height: room, marginHorizontal: -screenGutter(width) }]}>

@@ -208,10 +208,12 @@ it('draws no loose dot in any plain line of facts either (7.1)', async () => {
 it('hides the dot before "Let friends see you" only where that goes under the words (7.1)', async () => {
   await render(<LetSee words="Friends don't see you" onLetSee={jest.fn()} />);
   const dot = () => StyleSheet.flatten(screen.getByText('·').props.style).color;
-  const at = (y: number) =>
-    fireEvent(screen.getByTestId('let-friends-see'), 'layout', { nativeEvent: { layout: { y } } });
-  await at(0);
+  const tall = (testID: string, height: number) =>
+    fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout: { height } } });
+  await tall('let-see-words', 20);
+  await tall('let-see', 20);
   expect(dot()).not.toBe(UNSEEN);
-  await at(44);
+  await tall('let-see-words', 40);
+  await tall('let-see', 84);
   expect(dot()).toBe(UNSEEN);
 });

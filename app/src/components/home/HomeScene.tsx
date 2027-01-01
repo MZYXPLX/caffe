@@ -24,7 +24,7 @@ import { fadedAtTop } from '../map/streets/fade';
 import { sheetMap } from '../map/streets/sheetMap';
 import type { StreetScene } from '../map/streets/types';
 import { CommunityMark, Icon, PressableScale, Text, useQuietDots, useWholeParts } from '../ui';
-import { useLargeText } from '../ui/textScale';
+import { LARGE_TEXT, useTextScale } from '../ui/textScale';
 
 /** The street of board 3.11, where the café in focus stands. */
 const STREET = { width: 390, ground: { x: 147, y: 242 } };
@@ -59,7 +59,7 @@ const SCENES = {
   out: { height: 372, ground: 168, zoom: 1.5, words: 242, top: 0.4, door: DOOR },
   outLow: LOW,
   hereLow: { ...LOW, height: 176 },
-  firstLow: { ...LOW, height: 104 },
+  firstLow: { ...LOW, height: 120 },
   first: {
     height: 332,
     ground: 198,
@@ -104,6 +104,15 @@ export function sceneOn(height: number, size: SceneSize, large = false): Drawn {
   if (size === 'out') return size;
   // The first day has a long headline over its button: with large text also a tall screen needs the room.
   return short || (large && size === 'first') ? `${size}Short` : size;
+}
+
+/** From 130% the long headline of the first day needs the low scene on a short phone. */
+const FIRST_MAX = 1.2;
+export function useSceneOn(size: SceneSize): Drawn {
+  const { height } = useWindowDimensions();
+  const scale = useTextScale();
+  const low = size === 'first' && height < ROOM && scale > FIRST_MAX;
+  return sceneOn(height, size, scale >= LARGE_TEXT || low);
 }
 
 const isLow = (size: Drawn) => size.endsWith('Low');
@@ -230,8 +239,8 @@ export function ScenePicture({
   size = 'out',
   runsOn = false,
 }: Omit<HomeSceneProps, 'title' | 'children'>) {
-  const { width, height } = useWindowDimensions();
-  const drawn = sceneOn(height, size, useLargeText());
+  const { width } = useWindowDimensions();
+  const drawn = useSceneOn(size);
   const at = sceneAt(width, drawn);
   return (
     <View
@@ -298,9 +307,9 @@ export function HomeScene({
   onPress: () => void;
   testID: string;
 }) {
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
-  const drawn = sceneOn(height, size, useLargeText());
+  const drawn = useSceneOn(size);
   const at = sceneAt(width, drawn);
   return (
     <PressableScale

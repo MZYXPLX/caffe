@@ -4,7 +4,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { Check, Clock, MapPinCheck, WifiOff } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { useFriends, type MapCafe } from '../../data';
 import {
@@ -177,10 +177,18 @@ export function LetSee({
   onLetSee: () => void;
   style?: ViewStyle;
 }) {
-  const [under, setUnder] = useState(false);
+  // The press part has a view of its own around it, so its place says nothing: taller than the words means under.
+  const [tall, setTall] = useState({ row: 0, words: 0 });
+  const measure =
+    (part: keyof typeof tall) =>
+    ({ nativeEvent }: LayoutChangeEvent) => {
+      const { height } = nativeEvent.layout;
+      setTall((was) => (was[part] === height ? was : { ...was, [part]: height }));
+    };
+  const under = tall.words > 0 && tall.row > tall.words + 1;
   return (
-    <View style={[styles.wraps, style]}>
-      <Text variant="small" color="textMuted">
+    <View style={[styles.wraps, style]} onLayout={measure('row')} testID="let-see">
+      <Text variant="small" color="textMuted" onLayout={measure('words')} testID="let-see-words">
         {words}
         <Text variant="small" color="textMuted" style={under ? styles.unseen : null}>
           {' ·'}
@@ -190,7 +198,6 @@ export function LetSee({
         accessibilityRole="button"
         accessibilityLabel={ALLOW}
         hitSlop={SLOP}
-        onLayout={({ nativeEvent }) => setUnder(nativeEvent.layout.y > 0)}
         onPress={onLetSee}
         testID="let-friends-see"
       >
