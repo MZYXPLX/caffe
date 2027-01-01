@@ -25,6 +25,8 @@ The list comes from a reel about 17 small things that make a site look unfinishe
 | 16 | Shadows take the colour they fall on | Few shadows are left: the café sheet, the map card, sheets, the banner and a photo being moved | To check | [ ] |
 | 17 | Opening quote marks hang outside the text | Only if we show quotes, such as reviews or prompt answers | No quote marks found in the app; likely nothing to do | [ ] |
 
+**Found by piece 7, for the same look:** on low phones a café in the right column has its name well to the left of the building (5.15 and 8.16, usual text), because there is no room above it. Lowering that café a little on the map would let the name stand over it.
+
 ## On the website and the admin pages
 
 | No. | Improvement | For Commotion | Now | Done |
