@@ -5,7 +5,12 @@
 // white. Decorative: never read out.
 import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  type DerivedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { ROW } from '../../lib/map/scroll';
@@ -24,7 +29,9 @@ export type MapStreetsProps = {
   cafes: number;
   /** The map's place, in rows, and where the front row's ground stands. */
   pos: SharedValue<number>;
-  front: SharedValue<number>;
+  front: DerivedValue<number>;
+  /** How far over its own top the map shows: the fade goes up with it. */
+  roof?: DerivedValue<number>;
   /**
    * On a phone the bands stand in the map's world layer instead (StreetBands), so this draws only
    * the night and the fade.
@@ -39,6 +46,7 @@ export const MapStreets = memo(function MapStreets({
   cafes,
   pos,
   front,
+  roof,
   bandsElsewhere = false,
 }: MapStreetsProps) {
   const streets = useMemo(
@@ -46,6 +54,7 @@ export const MapStreets = memo(function MapStreets({
     [bandsElsewhere, width, cafes, height],
   );
   const shift = useDerivedValue(() => front.value + pos.value * ROW);
+  const top = useAnimatedStyle(() => ({ transform: [{ translateY: roof ? -roof.value : 0 }] }));
 
   return (
     <View
@@ -57,15 +66,17 @@ export const MapStreets = memo(function MapStreets({
       {streets ? (
         <MapStreetsCanvasLoader bands={streets.bands} width={width} height={height} shift={shift} />
       ) : null}
-      <Svg width={width} height={FADE.height} style={styles.fade}>
-        <Defs>
-          <LinearGradient id="mapTopFade" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={colors.bg} stopOpacity={FADE.strength} />
-            <Stop offset="1" stopColor={colors.bg} stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        <Rect x={0} y={0} width={width} height={FADE.height} fill="url(#mapTopFade)" />
-      </Svg>
+      <Animated.View style={[styles.fade, top]}>
+        <Svg width={width} height={FADE.height}>
+          <Defs>
+            <LinearGradient id="mapTopFade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={colors.bg} stopOpacity={FADE.strength} />
+              <Stop offset="1" stopColor={colors.bg} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Rect x={0} y={0} width={width} height={FADE.height} fill="url(#mapTopFade)" />
+        </Svg>
+      </Animated.View>
     </View>
   );
 });

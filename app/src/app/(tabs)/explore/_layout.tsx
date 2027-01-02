@@ -1,6 +1,6 @@
-// The Explore tab: the map, its ranked list (canvas 5a), and over them a café's full page, with
-// the tab bar still showing (canvas 4e). The picked café and the filters the map and the list
-// share are kept here, so back from the page finds them as they were.
+// The Explore tab: the map, its ranked list (canvas 5a), and a café's full page when it is opened from
+// anywhere but the map, with the tab bar still showing (canvas 4e). The picked café and the filters the
+// map and the list share are kept here, so back from the page finds them as they were.
 import { Stack } from 'expo-router';
 
 import { tabPage } from '../../../components/SwipeBack';
@@ -26,8 +26,8 @@ export default function ExploreLayout() {
           name="list"
           options={{ animation: 'fade', animationDuration: duration.fast }}
         />
-        {/* The page rises from the sheet. */}
-        <Stack.Screen name="cafe/[id]" options={{ animation: 'slide_from_bottom' }} />
+        {/* From the list or a link: a page like any other. On the map it is part of the café's surface. */}
+        <Stack.Screen name="cafe/[id]" />
       </Stack>
     </ExploreStateProvider>
   );

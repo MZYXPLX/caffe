@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
+  type DerivedValue,
   type SharedValue,
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
@@ -41,6 +42,7 @@ export const Bubbles = memo(function Bubbles({
   front,
   slot,
   pos,
+  map,
   testID,
 }: {
   people: DoorPeople;
@@ -49,9 +51,11 @@ export const Bubbles = memo(function Bubbles({
   boxGround: number;
   /** The top of the two buttons on the map; the row's own place, and the map's. */
   buttons: number;
-  front: SharedValue<number>;
+  front: DerivedValue<number>;
   slot: SharedValue<number>;
   pos: SharedValue<number>;
+  /** For the café in focus: past 1 its bubbles are the full page's, on their way there. */
+  map?: DerivedValue<number>;
   testID: string;
 }) {
   const shown = useSharedValue(0);
@@ -60,10 +64,11 @@ export const Bubbles = memo(function Bubbles({
   }, [shown]);
   const { aside } = place;
   const look = useAnimatedStyle(() => {
-    if (aside === 0) return { opacity: shown.value, transform: STILL };
+    const opacity = map && map.value > 1 ? 0 : shown.value;
+    if (aside === 0) return { opacity, transform: STILL };
     const top = rowGround(front.value, slot.value, pos.value) + BUBBLE.top;
     const amount = asideAmount(top, BUBBLE.height, buttons);
-    return { opacity: shown.value, transform: [{ translateX: aside * amount }] };
+    return { opacity, transform: [{ translateX: aside * amount }] };
   });
   return (
     <Animated.View

@@ -2,8 +2,9 @@
 // own words, photos, the punch card or the question for one, reviews, and its hours at the end. Its two
 // buttons stay above the tab bar while the page scrolls.
 import { ChevronLeft, Clock, ImageIcon, MapPin, Phone, Share } from 'lucide-react-native';
-import { useRef, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CafePage } from '../../data';
@@ -18,6 +19,7 @@ import {
   walkText,
 } from '../../lib/cafe';
 import { atTheDoor, type AtCafe } from '../../lib/beingHere';
+import { fadeTo } from '../../lib/motion';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import {
   borderWidth,
@@ -47,6 +49,8 @@ import {
   LocationLine,
   RatingLine,
 } from './parts';
+import { Ground, Part, useFirst, useStage } from './surface/Part';
+import { ComesLast } from './surface/Hero';
 import type { CafeActions } from './useCafeActions';
 
 /** A photo's box, as board 8.6 draws it. */
@@ -75,6 +79,10 @@ export function CafePageView({
   onCheckIn,
   startAt,
   saved,
+  waits = null,
+  brief = false,
+  away = false,
+  scroller,
   ...actions
 }: {
   page: CafePage;
@@ -88,6 +96,17 @@ export function CafePageView({
   startAt?: 'rating';
   /** "No internet", for a page with no room for it at its foot: it comes first on the page then. */
   saved?: ReactNode;
+  /** The café is known from the map and the rest is still being read, or could not be: this stands for it. */
+  waits?: ReactNode;
+  /** On its way over the map: only what the screen shows of it, and the rest once it is there. */
+  brief?: boolean;
+  /**
+   * Laid out over the map and not to be seen yet: no scroll bar. Android fades one that nobody sees too, and draws
+   * the whole screen again for it.
+   */
+  away?: boolean;
+  /** To scroll it back to its top. */
+  scroller?: RefObject<ComponentRef<typeof ScrollView> | null>;
 } & CafePageActions) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -111,7 +130,9 @@ export function CafePageView({
   };
   const still = useReduceMotion() !== false;
 
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const stage = useStage();
+  const own = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scroll = scroller ?? own;
   /** Where Rating and rank begins, once it is laid out. */
   const rating = useRef<number | null>(null);
   const start = useRef(startAt);
@@ -122,18 +143,41 @@ export function CafePageView({
     scroll.current?.scrollTo({ y, animated });
   };
 
+  // Words that were still to be read when the page came up fade into the place that was left for them.
+  const reading = waits !== null;
+  const readYet = useSharedValue(reading ? 0 : 1);
+  useEffect(() => {
+    if (!reading && readYet.get() < 1) readYet.set(fadeTo(1));
+  }, [reading, readYet]);
+  const words = useAnimatedStyle(() => ({ opacity: readYet.value }));
+
+  // A tap on the rating on the sheet, once this page has come up from it.
+  const asked = useRef(startAt);
+  useEffect(() => {
+    if (asked.current === startAt) return;
+    asked.current = startAt;
+    if (startAt !== 'rating') return;
+    // Still to come: then it begins there.
+    if (rating.current === null) start.current = startAt;
+    else toRating(!still);
+  });
+
   return (
-    <View testID="cafe-page" style={styles.screen}>
+    <View testID="cafe-page" style={stage ? styles.onStage : styles.screen}>
+      <Ground end="page" style={styles.ground} />
       <ScreenScroll
         ref={scroll}
+        offset={stage?.scrolled}
+        clear={stage !== null}
         headerHeight={cafeHeroHeight(width)}
         contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={!away}
         testID="cafe-page-scroll"
       >
         <View>
           <CafeHero cafe={cafe} now={clock} width={width} people={atTheDoor(at, false)} />
-          <View style={[styles.top, { top: insets.top }]}>
-            <TopButton label="Back" onPress={actions.onBack}>
+          <ComesLast what="topBarIn" style={[styles.top, { top: insets.top }]}>
+            <TopButton first label="Back" onPress={actions.onBack}>
               <Icon icon={ChevronLeft} />
             </TopButton>
             <Text weight="semibold" numberOfLines={1} style={styles.topTitle}>
@@ -142,135 +186,166 @@ export function CafePageView({
             <TopButton label="Share café" onPress={actions.onShare}>
               <Icon icon={Share} />
             </TopButton>
-          </View>
+          </ComesLast>
         </View>
 
         <View style={[styles.about, pad]}>
-          {crowded ? saved : null}
+          {crowded && saved ? <Part>{saved}</Part> : null}
           <View style={styles.nameRow}>
-            <Heading level="cafeName" style={styles.shrink}>
-              {cafe.name}
-            </Heading>
+            <Part name="name" style={styles.shrink}>
+              <Heading level="cafeName">{cafe.name}</Heading>
+            </Part>
             <CafeChip cafe={cafe} now={clock} />
           </View>
-          <HereLine at={at} here={here} onLetSee={() => void here.answer(true)} />
-          <RatingLine cafe={cafe} visits onPress={() => toRating(!still)} />
-          {details.description ? <Text color="textMuted">{details.description}</Text> : null}
-          <View style={styles.lines}>
-            <DetailLine icon={MapPin} iconColor="text" text={address} testID="cafe-address" />
-            {crowded && asksForLocation(position, at.mine !== null) ? (
-              <LocationLine onTurnOn={actions.onTurnOnLocation} />
-            ) : null}
-            <DetailLine icon={Clock} text={todayText(cafe)} testID="cafe-today" />
-          </View>
-          {/* As on the sheet, only the main button stays at the foot there: the words need the room. */}
-          {crowded ? <CafeButtons {...buttons} rest /> : null}
-          {actions.onCall ? (
-            <Button
-              variant="secondary"
-              size="compact"
-              icon={Phone}
-              label={`Call ${cafe.shortName}`}
-              onPress={actions.onCall}
-            />
+          {at.mine || at.friends.length > 0 ? (
+            <Part name="here" style={styles.about}>
+              <HereLine at={at} here={here} onLetSee={() => void here.answer(true)} />
+            </Part>
           ) : null}
-        </View>
-
-        {walkInsOf(page.events ?? []).length ? (
-          <View style={[styles.section, pad]}>
-            <WalkIns
-              events={page.events ?? []}
-              onEvent={actions.onEvent}
-              onTicket={actions.onTicket}
-            />
-          </View>
-        ) : null}
-
-        {details.photos.length ? (
-          <Photos captions={details.photos} cafe={cafe.shortName} gutter={gutter} width={width} />
-        ) : null}
-
-        <View style={pad}>
-          {hasCard(cafe) ? (
-            <CardHere cafe={cafe} gives={details.rewardText} onCard={cafeActions.onCard} />
+          <RatingLine cafe={cafe} visits onPress={() => toRating(!still)} />
+          {waits ? (
+            <Part group={3}>{waits}</Part>
           ) : (
-            <AskForCard cafe={cafe} actions={cafeActions} page />
+            <Animated.View style={[styles.about, words]}>
+              {details.description ? (
+                <Part group={3}>
+                  <Text color="textMuted">{details.description}</Text>
+                </Part>
+              ) : null}
+              <Part group={4} style={styles.lines}>
+                <DetailLine icon={MapPin} iconColor="text" text={address} testID="cafe-address" />
+                {crowded && asksForLocation(position, at.mine !== null) ? (
+                  <LocationLine onTurnOn={actions.onTurnOnLocation} />
+                ) : null}
+                <DetailLine icon={Clock} text={todayText(cafe)} testID="cafe-today" />
+              </Part>
+              {/* As on the sheet, only the main button stays at the foot there: the words need the room. */}
+              {crowded ? <CafeButtons {...buttons} rest /> : null}
+              {actions.onCall ? (
+                <Part group={5}>
+                  <Button
+                    variant="secondary"
+                    size="compact"
+                    icon={Phone}
+                    label={`Call ${cafe.shortName}`}
+                    onPress={actions.onCall}
+                  />
+                </Part>
+              ) : null}
+            </Animated.View>
           )}
         </View>
+        {waits || brief ? null : (
+          <>
+            {walkInsOf(page.events ?? []).length ? (
+              <Part group={5} style={[styles.section, pad]}>
+                <WalkIns
+                  events={page.events ?? []}
+                  onEvent={actions.onEvent}
+                  onTicket={actions.onTicket}
+                />
+              </Part>
+            ) : null}
 
-        <Section
-          title="Rating and rank"
-          gutter={gutter}
-          onTop={(y) => {
-            rating.current = y;
-            if (!start.current) return;
-            start.current = undefined;
-            // Once the page is as tall as it gets, else there is nothing yet to scroll to.
-            requestAnimationFrame(() => toRating(false));
-          }}
-        >
-          <Rating page={page} />
-        </Section>
+            {details.photos.length ? (
+              <Part group={5}>
+                <Photos
+                  captions={details.photos}
+                  cafe={cafe.shortName}
+                  gutter={gutter}
+                  width={width}
+                />
+              </Part>
+            ) : null}
 
-        <Section title="Reviews" gutter={gutter}>
-          {details.reviews.map((review) => (
-            <ReviewBlock key={review.id} review={review} cafeName={cafe.name} />
-          ))}
-          {cafe.reviews > 0 ? (
-            <Button
-              variant="secondary"
-              size="compact"
-              label={cafe.reviews === 1 ? 'See the review' : `See all ${cafe.reviews} reviews`}
-              onPress={actions.onReviews}
-            />
-          ) : null}
-          <FirstReview page={page} onWrite={actions.onWriteReview} />
-        </Section>
+            <Part group={5} style={pad}>
+              {hasCard(cafe) ? (
+                <CardHere cafe={cafe} gives={details.rewardText} onCard={cafeActions.onCard} />
+              ) : (
+                <AskForCard cafe={cafe} actions={cafeActions} page />
+              )}
+            </Part>
 
-        <Section title="Opening hours" gutter={gutter}>
-          <View style={styles.week}>
-            {details.week.map((row, i) => (
-              <View
-                key={row.days}
-                testID={row.today ? 'hours-today' : undefined}
-                style={[styles.weekRow, i < details.week.length - 1 ? styles.divider : null]}
-              >
-                <Text
-                  variant="small"
-                  weight={row.today ? 'semibold' : 'regular'}
-                  color={row.today ? 'text' : 'textMuted'}
-                >
-                  {row.days}
-                </Text>
-                <Text
-                  variant="small"
-                  color={row.today ? 'text' : 'textMuted'}
-                  tabular
-                  style={[styles.weekHours, large ? styles.weekHoursLarge : null]}
-                >
-                  {cafe.hoursConfirmed === false ? `${row.hours} · ${NOT_CONFIRMED}` : row.hours}
-                </Text>
+            <Section
+              title="Rating and rank"
+              gutter={gutter}
+              onTop={(y) => {
+                rating.current = y;
+                if (!start.current) return;
+                start.current = undefined;
+                // Once the page is as tall as it gets, else there is nothing yet to scroll to.
+                requestAnimationFrame(() => toRating(false));
+              }}
+            >
+              <Rating page={page} />
+            </Section>
+
+            <Section title="Reviews" gutter={gutter}>
+              {details.reviews.map((review) => (
+                <ReviewBlock key={review.id} review={review} cafeName={cafe.name} />
+              ))}
+              {cafe.reviews > 0 ? (
+                <Button
+                  variant="secondary"
+                  size="compact"
+                  label={cafe.reviews === 1 ? 'See the review' : `See all ${cafe.reviews} reviews`}
+                  onPress={actions.onReviews}
+                />
+              ) : null}
+              <FirstReview page={page} onWrite={actions.onWriteReview} />
+            </Section>
+
+            <Section title="Opening hours" gutter={gutter}>
+              <View style={styles.week}>
+                {details.week.map((row, i) => (
+                  <View
+                    key={row.days}
+                    testID={row.today ? 'hours-today' : undefined}
+                    style={[styles.weekRow, i < details.week.length - 1 ? styles.divider : null]}
+                  >
+                    <Text
+                      variant="small"
+                      weight={row.today ? 'semibold' : 'regular'}
+                      color={row.today ? 'text' : 'textMuted'}
+                    >
+                      {row.days}
+                    </Text>
+                    <Text
+                      variant="small"
+                      color={row.today ? 'text' : 'textMuted'}
+                      tabular
+                      style={[styles.weekHours, large ? styles.weekHoursLarge : null]}
+                    >
+                      {cafe.hoursConfirmed === false
+                        ? `${row.hours} · ${NOT_CONFIRMED}`
+                        : row.hours}
+                    </Text>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
-        </Section>
+            </Section>
 
-        {!hasCard(cafe) && actions.onIsYours ? (
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityHint="Opens a WhatsApp message to the Commotion team"
-            onPress={actions.onIsYours}
-            style={styles.isYours}
-            testID="is-this-your-cafe"
-          >
-            <Text variant="small" color="textMuted">
-              Is this your café?
-            </Text>
-          </PressableScale>
-        ) : null}
+            {!hasCard(cafe) && actions.onIsYours ? (
+              <Part group={5}>
+                <PressableScale
+                  accessibilityRole="button"
+                  accessibilityHint="Opens a WhatsApp message to the Commotion team"
+                  onPress={actions.onIsYours}
+                  style={styles.isYours}
+                  testID="is-this-your-cafe"
+                >
+                  <Text variant="small" color="textMuted">
+                    Is this your café?
+                  </Text>
+                </PressableScale>
+              </Part>
+            ) : null}
+          </>
+        )}
       </ScreenScroll>
 
-      <View style={[styles.action, pad]}>
+      <View style={[styles.foot, pad]}>
+        <ComesLast what="footLineIn" style={styles.action} />
         <CafeButtons {...buttons} one={crowded} asks={!crowded} />
       </View>
       {here.sheets}
@@ -305,15 +380,20 @@ function FirstReview({ page, onWrite }: { page: CafePage; onWrite: () => void })
 
 function TopButton({
   label,
+  first = false,
   onPress,
   children,
 }: {
   label: string;
+  /** Where a screen reader begins. */
+  first?: boolean;
   onPress: () => void;
   children: ReactNode;
 }) {
+  const begins = useFirst();
   return (
     <Pressable
+      ref={first ? begins : undefined}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -337,14 +417,15 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <View
+    <Part
+      group={5}
       style={[styles.section, { paddingHorizontal: gutter }]}
       onLayout={onTop ? (event) => onTop(event.nativeEvent.layout.y) : undefined}
       testID={onTop ? 'cafe-rating-section' : undefined}
     >
       <Heading level="section">{title}</Heading>
       {children}
-    </View>
+    </Part>
   );
 }
 
@@ -472,6 +553,13 @@ function Rating({ page }: { page: CafePage }) {
 export const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    backgroundColor: colors.bg,
+  },
+  // The café's surface brings it: it stands on that until it is there.
+  onStage: {
+    flex: 1,
+  },
+  ground: {
     backgroundColor: colors.bg,
   },
   content: {
@@ -656,8 +744,11 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space[5],
     justifyContent: 'center',
   },
-  action: {
+  foot: {
     paddingVertical: space[3],
+  },
+  action: {
+    ...StyleSheet.absoluteFill,
     backgroundColor: colors.bg,
     borderTopWidth: borderWidth.hairline,
     borderTopColor: colors.line,

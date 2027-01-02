@@ -44,13 +44,15 @@ import Animated, {
   useSharedValue,
   withDelay,
   withSpring,
+  type DerivedValue,
   type SharedValue,
 } from 'react-native-reanimated';
 import Svg, { Ellipse, Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { DoorPeople } from '../../lib/beingHere';
-import { bubblePlace, type Span } from '../../lib/map/bubbles';
+import { comes, mix } from '../../lib/cafeSurface/move';
+import { BUBBLE, bubblePlace, type Span } from '../../lib/map/bubbles';
 import type { Tone } from '../../lib/map/cafes';
 import {
   asideAmount,
@@ -88,7 +90,7 @@ import {
 } from '../../lib/map/scroll';
 import { easing, fadeTo, springConfig, timeTo } from '../../lib/motion';
 import { borderWidth, colors, explore, mixColor, radii, space, type ColorToken } from '../../theme';
-import { duration, moments } from '../../theme/motion';
+import { cafeSurface, duration, moments } from '../../theme/motion';
 import { ROOMY_HEIGHT } from '../counter/PinnedActions';
 import { CommunityMark, Icon, Text } from '../ui';
 import {
@@ -152,6 +154,24 @@ export type ScrollMapHandle = {
   step: (by: 1 | -1) => void;
 };
 
+/** The café's sheet and full page over the map: where the map stands under them, and its way there. */
+export type MapSurface = {
+  /** 0 with the box over the map, 1 with the sheet, 2 with the full page. */
+  map: DerivedValue<number>;
+  /** The surface's own place: while it moves the map takes no touch. */
+  place: DerivedValue<number>;
+  /** Where the front row's ground stands with the sheet up, from the top the map then has. */
+  front: number;
+  /** Where it stood as the sheet came up: the marks keep their side of the names as it gets taller (8.16). */
+  marksFront: number;
+  /** How far over its own top the map then reaches: a short phone gives it the header's room. */
+  roof: number;
+  /** The most that can be: what is drawn for it never changes, as streets drawn anew leave a gap for a moment. */
+  over: number;
+  /** Told where the bubbles at the café in front begin: across the map, and down from where it stands. */
+  bubble: SharedValue<{ x: number; y: number } | null>;
+};
+
 export type ScrollMapProps = {
   /** Every café, those a filter leaves out too. */
   cafes: readonly MapPlace[];
@@ -161,11 +181,8 @@ export type ScrollMapProps = {
   height: number;
   /** Where the front row's ground stands, from the top of the map. */
   front: number;
-  /**
-   * Where it stood as the sheet came up, while the sheet is up: the marks keep their side of the names as
-   * the sheet gets taller or shorter (8.16). Without it, `front`.
-   */
-  marksFront?: number;
+  /** Left out where no sheet can come over it. */
+  surface?: MapSurface;
   /** The café in front to begin with. */
   startId: string | null;
   reduceMotion: boolean;
@@ -312,7 +329,7 @@ export const ScrollMap = memo(
       width,
       height,
       front,
-      marksFront = front,
+      surface,
       startId,
       reduceMotion,
       arriving = false,
@@ -375,13 +392,42 @@ export const ScrollMap = memo(
     const startPlace = Math.max(0, focusPlace);
 
     const pos = useSharedValue(startPlace);
-    const frontAt = useSharedValue(front);
-    const marksFrontAt = useSharedValue(marksFront);
+    // Under the box, or a list, the front row stands here; under the sheet there; and between them by the
+    // surface's way. Its place is counted from the top of what shows of the map, which goes up by the roof.
+    const alone = useSharedValue(0);
+    const mapAt: DerivedValue<number> = surface?.map ?? alone;
+    const placeAt: DerivedValue<number> = surface?.place ?? alone;
+    const {
+      front: sheetFront,
+      marksFront,
+      roof,
+      over,
+    } = surface ?? { front, marksFront: front, roof: 0, over: 0 };
+    const boxFrontAt = useSharedValue(front);
+    const sheetFrontAt = useSharedValue(sheetFront);
+    const sheetMarksAt = useSharedValue(marksFront);
+    const roofTo = useSharedValue(roof);
+    const frontAt = useDerivedValue(() =>
+      mix(boxFrontAt.value, sheetFrontAt.value, Math.min(1, mapAt.value)),
+    );
+    const marksFrontAt = useDerivedValue(() =>
+      mix(boxFrontAt.value, sheetMarksAt.value, Math.min(1, mapAt.value)),
+    );
+    const roofAt = useDerivedValue(() => roofTo.value * Math.min(1, mapAt.value));
+    const groundAt = useDerivedValue(() => frontAt.value - roofAt.value);
+    const bannerAt = useDerivedValue(() => banner * (1 - Math.min(1, mapAt.value)));
+    // On the way to the full page the names leave early.
+    const named = useDerivedValue(() => 1 - comes(mapAt.value - 1, cafeSurface.toPage.namesOut));
     // On a short phone a mark touches the name of its own café: right on it, or right beside it where the
     // front row stands too high for that.
     const short = useWindowDimensions().height < ROOMY_HEIGHT;
-    const beside = short && !marksFit(marksFront, banner) ? 1 : 0;
-    const besideAt = useSharedValue(beside);
+    const beside = short && !marksFit(front, banner) ? 1 : 0;
+    const besideUp = short && !marksFit(marksFront, 0) ? 1 : 0;
+    const boxBesideAt = useSharedValue<number>(beside);
+    const sheetBesideAt = useSharedValue<number>(besideUp);
+    const besideAt = useDerivedValue(() =>
+      mix(boxBesideAt.value, sheetBesideAt.value, Math.min(1, mapAt.value)),
+    );
     const last = useSharedValue(line.length - 1);
     const target = useSharedValue(startPlace);
     /** The rows are closing up after a filter: the café in focus is known, whatever passes the front. */
@@ -404,16 +450,33 @@ export const ScrollMap = memo(
       reduced.set(reduceMotion);
     }, [reduceMotion, reduced]);
 
-    // The front row moves up clear of the sheet, and back, on the camera spring.
+    // A box, a list or a sheet that gets taller or shorter where it rests moves the front row, on the camera
+    // spring. The way from the box to the sheet is the surface's.
     useEffect(() => {
-      frontAt.set(reduceMotion ? front : withSpring(front, springConfig('camera')));
-    }, [front, reduceMotion, frontAt]);
+      const to = (value: number) =>
+        reduceMotion ? value : withSpring(value, springConfig('camera'));
+      boxFrontAt.set(to(front));
+      boxBesideAt.set(to(beside));
+    }, [front, beside, reduceMotion, boxFrontAt, boxBesideAt]);
     useEffect(() => {
-      marksFrontAt.set(reduceMotion ? marksFront : withSpring(marksFront, springConfig('camera')));
-    }, [marksFront, reduceMotion, marksFrontAt]);
-    useEffect(() => {
-      besideAt.set(reduceMotion ? beside : withSpring(beside, springConfig('camera')));
-    }, [beside, reduceMotion, besideAt]);
+      const to = (value: number) =>
+        reduceMotion || mapAt.value < 1 ? value : withSpring(value, springConfig('camera'));
+      sheetFrontAt.set(to(sheetFront));
+      sheetMarksAt.set(to(marksFront));
+      sheetBesideAt.set(to(besideUp));
+      roofTo.set(to(roof));
+    }, [
+      sheetFront,
+      marksFront,
+      besideUp,
+      roof,
+      reduceMotion,
+      mapAt,
+      sheetFrontAt,
+      sheetMarksAt,
+      sheetBesideAt,
+      roofTo,
+    ]);
 
     // The place in focus is the one nearest the front row. A row lights up when it stands there.
     const focusAt = useDerivedValue(() => {
@@ -588,7 +651,9 @@ export const ScrollMap = memo(
           'worklet';
           // A swipe while the map still moves goes one café on from where it is heading.
           const began = event.absoluteY;
-          drag.set({ start: 0, from: target.value, mode: 0, down: true, began, lead: 0 });
+          // Under a sheet, or on its way there, the map stays.
+          const mode = placeAt.value > 0 ? 1 : 0;
+          drag.set({ start: 0, from: target.value, mode, down: mode === 0, began, lead: 0 });
           scheduleOnRN(setOpened, true);
         },
         onActivate: (event: { absoluteY: number; translationY: number }) => {
@@ -637,7 +702,7 @@ export const ScrollMap = memo(
           drag.set({ ...d, down: false });
         },
       }),
-      [pos, target, drag, last, reduced, hintOn, moveTo],
+      [pos, target, drag, last, reduced, hintOn, moveTo, placeAt],
     );
     const pan = usePanGesture(panConfig);
 
@@ -654,7 +719,14 @@ export const ScrollMap = memo(
     const isOpening = !opened && version === 0;
     const spans = spansOf(
       (isOpening ? [{ from: startPlace - 1, to: startPlace + 1 }] : stretches).map(({ from, to }) =>
-        streetWindow(from, to, front, height, line.length),
+        // Under the sheet the map reaches further up, and the picture of the page further still.
+        streetWindow(
+          from,
+          to + (surface ? 1 + Math.ceil(over / ROW) : 0),
+          Math.min(front, height * 0.4) - over,
+          height,
+          line.length,
+        ),
       ),
     );
     // Furthest first, so a nearer café stands in front. One a filter has just left out fades under all.
@@ -666,24 +738,28 @@ export const ScrollMap = memo(
     // inside it (a touch outside its parent's box never reaches a button on Android).
     const world = (cafes.length + 2) * ROW + height + BOX_HEIGHT + 2 * BAND;
     const worldMoves = useAnimatedStyle(() => ({
-      transform: [{ translateY: frontAt.value + pos.value * ROW }],
+      transform: [{ translateY: groundAt.value + pos.value * ROW }],
     }));
 
     // Stable for every row: a tap on the café in focus opens it, on another brings it forward.
     const tap = useCallback(
       (id: string) => {
+        // It is on its way somewhere: a tap does nothing.
+        if (placeAt.value % 1 !== 0) return;
         const { now: at, onOpen: open } = latest.current;
         const place = at.places.get(id);
         if (id === at.focus) open(id);
         else if (place !== undefined) goTo(place);
       },
-      [goTo],
+      [goTo, placeAt],
     );
+    const bubble = surface?.bubble;
+    const bubbles = useCallback((at: { x: number; y: number } | null) => bubble?.set(at), [bubble]);
     const mark = useCallback((eventId: string) => latest.current.onMark(eventId), []);
     const more = useCallback((cafeId: string) => latest.current.onMore(cafeId), []);
 
     return (
-      <View testID="map" style={[styles.map, { width, height }]}>
+      <View testID="map" style={[styles.map, surface ? styles.open : null, { width, height }]}>
         <GestureDetector gesture={pan}>
           <View style={StyleSheet.absoluteFill}>
             <MapStreets
@@ -691,7 +767,8 @@ export const ScrollMap = memo(
               height={height}
               cafes={line.length}
               pos={pos}
-              front={frontAt}
+              front={groundAt}
+              roof={roofAt}
               bandsElsewhere={STREETS_IN_WORLD}
             />
             {STREETS_IN_WORLD ? (
@@ -726,13 +803,16 @@ export const ScrollMap = memo(
                   cols={cols}
                   width={width}
                   height={height}
-                  banner={banner}
+                  banner={bannerAt}
                   buttons={buttons}
                   pos={pos}
                   front={frontAt}
                   marksFront={marksFrontAt}
                   marksBeside={besideAt}
                   short={short}
+                  named={named}
+                  map={mapAt}
+                  onBubbles={bubbles}
                   focusAt={focusAt}
                   focus={id === focus}
                   reachable={
@@ -786,13 +866,19 @@ type RowProps = {
   cols: number[];
   width: number;
   height: number;
-  banner: number;
+  banner: DerivedValue<number>;
   buttons: number;
   pos: SharedValue<number>;
-  front: SharedValue<number>;
-  marksFront: SharedValue<number>;
+  front: DerivedValue<number>;
+  marksFront: DerivedValue<number>;
   /** 1 while the marks of the front row stand beside its name, on a short phone. */
-  marksBeside: SharedValue<number>;
+  marksBeside: DerivedValue<number>;
+  /** How much of the names shows: they leave on the way to a café's full page. */
+  named: DerivedValue<number>;
+  /** The map's place under the café's surface. */
+  map: DerivedValue<number>;
+  /** Told where its bubbles begin while it is in focus. */
+  onBubbles: (at: { x: number; y: number } | null) => void;
   /** A short phone: the marks touch the name. */
   short: boolean;
   /** The place in focus. */
@@ -832,6 +918,9 @@ const Row = memo(function Row({
   marksFront,
   marksBeside,
   short,
+  named,
+  map,
+  onBubbles,
   focusAt,
   focus,
   reachable,
@@ -912,13 +1001,13 @@ const Row = memo(function Row({
     () =>
       !passes ||
       !reduceMotion ||
-      namedAmount(rowGround(front.value, slot.value, pos.value), banner) > 0.5,
+      namedAmount(rowGround(front.value, slot.value, pos.value), banner.value) > 0.5,
     (now, before) => {
       if (now === before) return;
       const to = now ? 1 : 0;
       landed.set(before === null ? to : fadeTo(to));
     },
-    [passes, reduceMotion, banner],
+    [passes, reduceMotion],
   );
   // How strongly each layer shows: a number, so a frame that leaves it as it was sends nothing.
   const layer = useAnimatedStyle(() => {
@@ -926,7 +1015,7 @@ const Row = memo(function Row({
     return {
       opacity:
         rowStrength(ground, slot.value, pos.value, height) *
-        (!passes ? 1 : reduceMotion ? landed.value : namedAmount(ground, banner)) *
+        (!passes ? 1 : reduceMotion ? landed.value : namedAmount(ground, banner.value)) *
         here.value,
     };
   });
@@ -938,7 +1027,8 @@ const Row = memo(function Row({
     return {
       opacity:
         labelStrength(ground, slot.value, pos.value, height) *
-        clearOfBanner(ground - LABEL_TOP, banner) *
+        clearOfBanner(ground - LABEL_TOP, banner.value) *
+        named.value *
         here.value,
     };
   });
@@ -994,6 +1084,12 @@ const Row = memo(function Row({
     // Behind the buttons the whole café waits for its name, bubbles too.
     return bubblePlace(x, width, bubbleCount(people), nearer, hasButtons && !passes);
   }, [people, inFront, at, cols, width, fontScale, hasButtons, short, x, passes]);
+  // On the way to the full page they go by themselves, at their own size, over the picture (cafe/surface).
+  const bubbleX = bubbles?.left ?? null;
+  const bubbleY = BUBBLE.top - (bubbles?.up ?? 0);
+  useEffect(() => {
+    if (focus) onBubbles(bubbleX === null ? null : { x: bubbleX, y: bubbleY });
+  }, [focus, bubbleX, bubbleY, onBubbles]);
   // A tap on a bubble is a tap on its café.
   const hitLeft = Math.min(x - HIT.width / 2, bubbles?.left ?? x);
   const hitRight = Math.max(x + HIT.width / 2, bubbles ? bubbles.left + bubbles.wide : x);
@@ -1001,12 +1097,13 @@ const Row = memo(function Row({
     const ground = rowGround(front.value, slot.value, pos.value);
     const level = beside.dy + (besideFocus.dy - beside.dy) * lit.value;
     const side = rowGround(marksFront.value, slot.value, pos.value);
-    const { fall } = marksMove(ground, side, banner, level, room, marksBeside.value);
+    const { fall } = marksMove(ground, side, banner.value, level, room, marksBeside.value);
     return {
       opacity:
         markStrength(ground, slot.value, pos.value, height, tonight) *
-        clearOfBanner(ground - MARKS_ABOVE + fall, banner) *
-        (!passes ? 1 : reduceMotion ? landed.value : namedAmount(ground, banner)) *
+        clearOfBanner(ground - MARKS_ABOVE + fall, banner.value) *
+        named.value *
+        (!passes ? 1 : reduceMotion ? landed.value : namedAmount(ground, banner.value)) *
         here.value,
     };
   });
@@ -1015,7 +1112,7 @@ const Row = memo(function Row({
     const ground = rowGround(front.value, slot.value, pos.value);
     const side = rowGround(marksFront.value, slot.value, pos.value);
     const level = beside.dy + (besideFocus.dy - beside.dy) * lit.value;
-    const { across, fall } = marksMove(ground, side, banner, level, room, marksBeside.value);
+    const { across, fall } = marksMove(ground, side, banner.value, level, room, marksBeside.value);
     const dx = beside.dx + (besideFocus.dx - beside.dx) * lit.value;
     // While the café is on its way to another column, they stay on its name, or beside it.
     const here = columnBetween(slot.value, cols);
@@ -1036,7 +1133,7 @@ const Row = memo(function Row({
   const stem = useAnimatedStyle(() => {
     const ground = rowGround(front.value, slot.value, pos.value);
     const side = rowGround(marksFront.value, slot.value, pos.value);
-    const { down } = marksMove(ground, side, banner, 0, room, marksBeside.value);
+    const { down } = marksMove(ground, side, banner.value, 0, room, marksBeside.value);
     const slid = asOne ? aside * asideAmount(ground - blockTop, tall, buttons) : 0;
     if (down === 0 && slid === 0) return { opacity: 1, transform: STEM_WHOLE };
     return {
@@ -1066,7 +1163,7 @@ const Row = memo(function Row({
   });
   // A tap where nothing is drawn yet is a tap on the street. A screen reader's own actions still work.
   const tapped = () => {
-    if (passes && namedAmount(rowGround(front.value, at, pos.value), banner) === 0) return;
+    if (passes && namedAmount(rowGround(front.value, at, pos.value), banner.value) === 0) return;
     onTap(row.id);
   };
   const inFocus = useAnimatedStyle(() => ({ opacity: lit.value }));
@@ -1151,7 +1248,13 @@ const Row = memo(function Row({
           ]}
         />
       </Animated.View>
-      <Animated.View pointerEvents="none" style={[styles.row, stands, placed, labelLayer]}>
+      {/* It fades as one picture: Android would fade the words and the pink under them each by itself, and dark
+          words on half a pink are gone long before it is. */}
+      <Animated.View
+        needsOffscreenAlphaCompositing
+        pointerEvents="none"
+        style={[styles.row, stands, placed, labelLayer]}
+      >
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, labelAside]}>
           <Label
             row={row}
@@ -1180,6 +1283,7 @@ const Row = memo(function Row({
             front={front}
             slot={slot}
             pos={pos}
+            map={focus ? map : undefined}
             testID={`bubbles-${row.id}`}
           />
         ) : null}
@@ -1638,6 +1742,10 @@ const styles = StyleSheet.create({
   map: {
     overflow: 'hidden',
     backgroundColor: colors.bg,
+  },
+  // What stands around it cuts it: under a café's sheet and page it reaches over its own top.
+  open: {
+    overflow: 'visible',
   },
   world: {
     position: 'absolute',

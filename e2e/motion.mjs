@@ -51,6 +51,12 @@ const PILE = { board: '7.12 Person page', on: 'pile-Coffee', reads: /^pile-card-
 const OPENED = { ...PILE, first: tap(0), then: 'viewer-photo' };
 const MAP = { board: '5.1 Explore, every café of the city', on: 'map', fixed: true, reads: /^(map-card|explore-filters)$/ };
 const SHEET = { ...MAP, on: 'map-card-cafe', first: tap(0), then: 'cafe-sheet-name', reads: /^cafe-sheet-name$/ };
+/** The café's full page over the map; the finger's places count from the middle of the screen. */
+const PAGE = { board: '8.6 Full café page', on: 'cafe-page', fixed: true, reads: /^(cafe-sheet-name|map-card-cafe)$/ };
+/** The café's surface with a friend at the café, as the motion was drawn: its box, its sheet and its page. */
+const BOX = { ...MAP, board: '5.16 Explore, a friend at a café', on: 'map-card-cafe', reads: /^(map-card-cafe|cafe-sheet-name)$/ };
+const ON_SHEET = { ...BOX, first: tap(0), then: 'cafe-sheet-name' };
+const ON_PAGE = { ...BOX, first: line(0, 60, [0, 0], [0, -90]).concat([[68, 'up', 0, -90]]), then: 'cafe-page' };
 const NEAR = { board: '5.18 The list behind the line', on: 'near-list-handle', reads: /^near-list-(handle|title)$/ };
 /** The simulated barista takes the last order back: a banner says so. `next`: a page opened after the board. */
 const BANNER = {
@@ -92,6 +98,51 @@ const MOVES = {
   'sheet flicked up': { ...SHEET, finger: flick(0, 0, -80) },
   'sheet flicked down': { ...SHEET, finger: flick(0, 0, 80) },
   'sheet caught': { ...SHEET, finger: [...flick(0, 0, -80), ...line(170, 500, [0, -100], [0, 20]), [900, 'up', 0, 20]] },
+  // The café's surface: the box, the sheet and the full page. A finger that comes down on its way stops it.
+  'surface opens': { ...BOX, finger: tap(0) },
+  // Opened and closed once before: without what a phone does only the first time.
+  'surface opens again': { ...BOX, first: [...tap(0), ...tap(1800, [-150, -300])], then: 'map-card-cafe', finger: tap(0) },
+  // The second tap comes while it moves: that does nothing, it goes on.
+  'surface tapped twice': { ...BOX, finger: [...tap(0), ...tap(170)] },
+  'surface to the page': { ...ON_SHEET, finger: tap(0) },
+  'surface back by the arrow': { ...ON_PAGE, then: 'Back', finger: tap(0) },
+  // The phone's own way back, twice: from the edge of the screen, to the sheet and then to the box.
+  'surface back by the gesture': { ...ON_PAGE, finger: [...stroke(0, 200, [-179, 60], [-20, 60]), ...stroke(2000, 200, [-179, 60], [-20, 60])] },
+  'surface closed': { ...ON_SHEET, then: 'Back to the map', finger: tap(0) },
+  'surface pulled slowly': { ...BOX, finger: stroke(0, 2400, [0, 0], [0, -330]) },
+  'surface flicked': { ...BOX, finger: flick(0, 0, -90) },
+  'surface stopped': { ...BOX, finger: [...tap(0), ...line(190, 700, [0, -40], [0, -40]), ...line(890, 500, [0, -40], [0, -90], false), [1400, 'up', 0, -90]] },
+  'surface pulled back': { ...ON_PAGE, finger: stroke(0, 1200, [0, -60], [0, 190]) },
+  'surface flicked back': { ...ON_PAGE, finger: flick(0, -60, 30) },
+  'surface closed by a flick': { ...ON_SHEET, finger: flick(0, 0, 80) },
+  ...Object.fromEntries(
+    [
+      ['no card', '5.15 Explore, a café without a punch card'],
+      ['three friends', '5.16 Explore, 3 friends at a café'],
+      ['location off', '5.9 Explore, location off'],
+      ['largest text', '5.11 Explore, 360 wide, for the largest text'],
+    ].flatMap(([one, board]) => {
+      const text = one === 'largest text' ? 2 : 1;
+      return [
+        [`case ${one}, opens`, { ...BOX, board, text, finger: tap(0) }],
+        [`case ${one}, to the page`, { ...ON_SHEET, board, text, finger: tap(0) }],
+        [`case ${one}, back`, { ...ON_PAGE, board, text, finger: flick(0, -60, 30) }],
+      ];
+    }),
+  ),
+  // Its box is the event's: the café itself opens the sheet.
+  'case an event, opens': { ...BOX, board: '5.6 Events on, one tonight', on: 'hut-juniper', finger: tap(0) },
+  'case an event, to the page': {
+    ...BOX,
+    board: '5.6 Events on, one tonight',
+    on: 'hut-juniper',
+    first: tap(0),
+    then: 'cafe-sheet-name',
+    finger: tap(0),
+  },
+  // Its sheet was up from the start: nobody opened it from a box.
+  'case closing soon, to the page': { ...BOX, board: '8.2 Café sheet, closing soon', on: 'cafe-sheet-name', finger: tap(0) },
+  'case closing soon, closed': { ...BOX, board: '8.2 Café sheet, closing soon', on: 'Back to the map', finger: tap(0) },
   'list held': { ...NEAR, finger: stops([0, 0], [0, -60], [0, -200], [0, 50]), holds: true },
   'list flicked up': { ...NEAR, finger: flick(0, 0, -80) },
   'list flicked down': { ...NEAR, finger: flick(0, 0, 80) },
@@ -138,6 +189,25 @@ function read() {
     return { id: at('resource-id'), words: at('text') || at('content-desc'), x: (x1 + x2) / 2, y: (y1 + y2) / 2, width: x2 - x1, height: y2 - y1 };
   });
 }
+/** The longest frames, and what each was busy with: the wait for the main thread, its layout and drawing, the render thread. */
+function slowFrames(dump) {
+  const rows = dump.split(/\r?\n/).filter((line) => /^[A-Za-z0-9]+,/.test(line));
+  const names = rows.find((line) => line.startsWith('Flags,'))?.split(',') ?? [];
+  const at = (cells, name) => Number(cells[names.indexOf(name)]);
+  const steps = [['wait', 'IntendedVsync', 'HandleInputStart'], ['input', 'HandleInputStart', 'AnimationStart'], ['animations', 'AnimationStart', 'PerformTraversalsStart'], ['layout', 'PerformTraversalsStart', 'DrawStart'], ['draw', 'DrawStart', 'SyncStart'], ['sync', 'SyncStart', 'IssueDrawCommandsStart'], ['render', 'IssueDrawCommandsStart', 'FrameCompleted']];
+  const frames = rows.filter((line) => /^\d+,/.test(line)).map((line) => line.split(','));
+  const first = Math.min(...frames.map((cells) => at(cells, 'IntendedVsync')));
+  return frames
+    .map((cells) => ({
+      at: Math.round((at(cells, 'IntendedVsync') - first) / 1e6),
+      ms: Math.round((at(cells, 'FrameCompleted') - at(cells, 'IntendedVsync')) / 1e6),
+      parts: steps.map(([name, from, to]) => `${name} ${Math.round((at(cells, to) - at(cells, from)) / 1e6)}`).join(', '),
+    }))
+    .sort((a, b) => b.ms - a.ms)
+    .slice(0, 4)
+    .map(({ at: when, ms, parts }) => ({ ms, parts: `at ${when}, ${parts}` }));
+}
+
 async function find(id, tries = 25) {
   for (let i = 0; i < tries; i += 1) {
     const node = read().find((one) => (one.id === id || one.words === id) && one.width > 0 && one.height > 0);
@@ -177,6 +247,7 @@ function play(name, finger, centre, dp) {
 async function one(label, move, { width, height, dp, app }) {
   const name = label.replace(/\W+/g, '-');
   shell(`am force-stop ${app}`);
+  shell(`settings put system font_scale ${move.text ?? 1}`);
   if (move.camera) shell(`pm grant ${app} android.permission.CAMERA`);
   shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${boardLink(move.board)}" ${app}`);
   await sleep(6000);
@@ -201,13 +272,14 @@ async function one(label, move, { width, height, dp, app }) {
     shell(`input swipe 12 ${Math.round(height / 2 + by / 2)} 12 ${Math.round(height / 2 - by / 2)} 900`);
     await sleep(700);
   }
+  let before = [];
   if (move.first) {
-    await play(`${name}-first`, move.first, centre, dp);
+    before = await play(`${name}-first`, move.first, centre, dp);
     centre = await find(move.then);
     await sleep(700);
   }
   const film = `${PHONE}/film.mp4`;
-  const camera = spawn(ADB, ['-s', SERIAL, 'shell', `screenrecord --bugreport --size ${width / 2}x${height / 2} --bit-rate 4000000 --time-limit 60 ${film}`], { stdio: 'ignore' });
+  const camera = spawn(ADB, ['-s', SERIAL, 'shell', `screenrecord --bugreport --size ${2 * Math.floor(width / 4)}x${2 * Math.floor(height / 4)} --bit-rate 4000000 --time-limit 60 ${film}`], { stdio: 'ignore' });
   await sleep(1500);
   const places = [];
   shell(`dumpsys gfxinfo ${app} reset`);
@@ -228,16 +300,19 @@ async function one(label, move, { width, height, dp, app }) {
   const touches = await touched;
   await sleep(move.waits ?? (move.link ? 14000 : 1500));
   const drawn = shell(`dumpsys gfxinfo ${app}`);
-  const frames = ['Total frames rendered', '50th percentile', '90th percentile', '50th gpu percentile'].map((key) => `${key.toLowerCase()} ${drawn.match(new RegExp(`${key}: ([^\\n\\r]*)`))?.[1] ?? '?'}`).join(', ');
+  const frames = ['Total frames rendered', 'Janky frames', '50th percentile', '90th percentile', '95th percentile'].map((key) => `${key.toLowerCase()} ${drawn.match(new RegExp(`${key}: ([^\\n\\r]*)`))?.[1] ?? '?'}`).join(', ');
+  const slowest = slowFrames(shell(`dumpsys gfxinfo ${app} framestats`));
   const after = read().filter(({ id }) => move.reads.test(id)).map(({ id, x, y }) => ({ id, x: x / dp, y: y / dp }));
   shell('pkill -INT screenrecord || true');
-  await new Promise((done) => camera.on('close', done));
+  if (camera.exitCode === null) await new Promise((done) => camera.on('close', done));
   adb('pull', film, path.join(OUT, `${name}.mp4`));
   const start = touches[0]?.t ?? 0;
   const result = {
     label,
     middle: [centre.x / dp, centre.y / dp],
     touches: touches.map(({ t, kind, x, y }) => [t - start, kind, x / dp, y / dp]),
+    // What came before the film, with the times the finger really kept.
+    first: before.map(({ t, kind, x, y }) => [t - before[0].t, kind, x / dp, y / dp]),
     // A look that began and ended while the finger held still.
     places: places
       .map(({ from, to, seen }) => {
@@ -248,10 +323,12 @@ async function one(label, move, { width, height, dp, app }) {
       })
       .filter(({ finger }) => finger),
     after,
+    slowest,
   };
   fs.writeFileSync(path.join(OUT, `${name}.json`), JSON.stringify(result, null, 1));
   console.log(`${label}: ${touches.length} touches in ${(touches.at(-1)?.t ?? 0) - start} ms`);
   console.log(`   ${frames}`);
+  for (const { ms, parts } of slowest) console.log(`   ${ms} ms: ${parts}`);
   for (const { ms, finger, seen } of result.places)
     console.log(`   ${ms} ms, finger ${finger.map(Math.round).join(', ')}: ${seen.map(({ id, x, y }) => `${id} ${x.toFixed(1)}, ${y.toFixed(1)}`).join('; ')}`);
   console.log(`   at rest: ${after.map(({ id, x, y }) => `${id} ${x.toFixed(1)}, ${y.toFixed(1)}`).join('; ') || 'gone'}`);
@@ -292,6 +369,7 @@ try {
   }
 } finally {
   shell('settings put system pointer_location 0');
+  shell('settings put system font_scale 1');
   animate(0);
   if (other) shell('wm size reset; wm density reset');
 }

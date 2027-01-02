@@ -358,30 +358,28 @@ describe('Start a hangout (21.27)', () => {
   it('has all of it in view on a short phone, and the café over it', async () => {
     const lay = async (testID: string, height: number) => {
       await fireEvent(screen.getByTestId(testID, { includeHiddenElements: true }), 'layout', {
-        nativeEvent: { layout: { width: 288, height } },
+        nativeEvent: { layout: { y: 120, width: 288, height } },
       });
       await settle();
     };
     const mostOf = () =>
       StyleSheet.flatten(screen.getByTestId('cafe-sheet').props.style).maxHeight as number;
-    const top = () => screen.getByTestId('explore-top', { includeHiddenElements: true });
+    const topAway = () => screen.queryByTestId('explore-top') === null;
     await board('21.27 Start a hangout now');
     // On a usual phone what stands over the map stays.
     await lay('start-details', 230);
     await lay('start-foot', 56);
-    expect(top()).toHaveStyle({ display: 'flex' });
+    expect(topAway()).toBe(false);
 
     // 360 by 640: the map has 350 of it, and all of the screen once its top makes room.
     await lay('map-area', 350);
-    expect(top()).toHaveStyle({ display: 'none' });
-    await lay('map-area', 530);
-    expect(top()).toHaveStyle({ display: 'none' });
+    expect(topAway()).toBe(true);
     expect(mostOf()).toBeGreaterThanOrEqual(230 + 56 + 56);
     expect(screen.getByTestId('start-now')).toBeEnabled();
 
     // Back to the café the map is as it was.
     await tap('cafe-sheet-handle');
-    expect(top()).toHaveStyle({ display: 'flex' });
+    expect(topAway()).toBe(false);
   });
 });
 

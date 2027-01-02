@@ -257,6 +257,9 @@ export const explore = {
   cardMaxShare: 0.55,
   /** The café sheet sits this far above the tab bar (canvas 4a). */
   sheetGap: 8,
+  /** About how tall a café's sheet is, and its line of who is there: only until it has been laid out. */
+  usualSheet: 289,
+  usualSheetHere: 30,
   /** With large text the sheet grows to this share of the map, then scrolls. */
   sheetMaxShare: 0.75,
   /** The card over the map sits this far above the tab bar (canvas 3a). */

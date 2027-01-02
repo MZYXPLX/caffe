@@ -158,7 +158,7 @@ const app = {
 const settle = (ms = 600) => act(async () => jest.advanceTimersByTimeAsync(ms));
 async function layOutMap() {
   await fireEvent(screen.getByTestId('map-area'), 'layout', {
-    nativeEvent: { layout: { width: 390, height: 620 } },
+    nativeEvent: { layout: { y: 120, width: 390, height: 620 } },
   });
   await settle();
 }
@@ -394,11 +394,12 @@ describe('on a low phone', () => {
   });
   const lay = async (testID: string, height: number) => {
     await fireEvent(screen.getByTestId(testID, { includeHiddenElements: true }), 'layout', {
-      nativeEvent: { layout: { width: 288, height } },
+      nativeEvent: { layout: { y: 120, width: 288, height } },
     });
     await settle();
   };
-  const top = () => screen.getByTestId('explore-top', { includeHiddenElements: true });
+  /** What stands over the map has made room for the sheet. */
+  const topAway = () => screen.queryByTestId('explore-top') === null;
   /** The words of the question need 260, its two answers 120. */
   const ask = async () => {
     await board('9.5 You just checked in, no friends yet');
@@ -410,21 +411,20 @@ describe('on a low phone', () => {
   it('has the question in view over its two answers, and the map as it was once the sheet is away (9.5)', async () => {
     Object.assign(mockPhone, { width: 360, height: 640 });
     await ask();
-    expect(top()).toHaveStyle({ display: 'none' });
-    await lay('map-area', 530);
+    expect(topAway()).toBe(true);
     const most = StyleSheet.flatten(screen.getByTestId('cafe-sheet').props.style).maxHeight;
     expect(most).toBeGreaterThanOrEqual(260 + 120);
     // The café's own sheet keeps that room (8.26): nothing moves between the two.
     await tap('allow-not-now');
-    expect(top()).toHaveStyle({ display: 'none' });
+    expect(topAway()).toBe(true);
     await fireEvent.press(screen.getByRole('button', { name: 'Back to the map' }));
     await settle();
-    expect(top()).toHaveStyle({ display: 'flex' });
+    expect(topAway()).toBe(false);
   });
 
   it('leaves the usual phone as it is', async () => {
     await ask();
-    expect(top()).toHaveStyle({ display: 'flex' });
+    expect(topAway()).toBe(false);
   });
 });
 

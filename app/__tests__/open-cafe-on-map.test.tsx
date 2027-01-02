@@ -50,7 +50,7 @@ const open = async (id: string) => {
   // The map waits for its size, which a test gives.
   if (!screen.queryByTestId('scroll-map')) {
     await fireEvent(screen.getByTestId('map-area'), 'layout', {
-      nativeEvent: { layout: { width: 390, height: 560 } },
+      nativeEvent: { layout: { y: 120, width: 390, height: 560 } },
     });
     await settle();
   }

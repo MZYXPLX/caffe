@@ -23,6 +23,8 @@ jest.mock('expo-router', () => {
     useRouter: () => mockRouter,
     usePathname: () => '/explore',
     useLocalSearchParams: () => mockParams,
+    useNavigation: () => ({ getParent: () => undefined, isFocused: () => true }),
+    useIsFocused: () => true,
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });
@@ -50,7 +52,7 @@ async function draw() {
   const view = await render(<ExploreScreen />);
   await act(async () => {});
   await fireEvent(screen.getByTestId('map-area'), 'layout', {
-    nativeEvent: { layout: { width: mockWindow.width, height: 560 } },
+    nativeEvent: { layout: { y: 120, width: mockWindow.width, height: 560 } },
   });
   await act(async () => {});
   return view;
@@ -259,8 +261,6 @@ it('opens the full page, and steps to the next café, for a screen reader on the
   expect(inFront()).toBe('hut-grove-coffee');
   await act_('openPage');
   await act(async () => {});
-  expect(mockRouter.push).toHaveBeenLastCalledWith({
-    pathname: '/explore/cafe/[id]',
-    params: { id: 'grove-coffee' },
-  });
+  expect(screen.getByTestId('cafe-page')).toBeOnTheScreen();
+  expect(screen.queryByTestId('map-card')).toBeNull();
 });

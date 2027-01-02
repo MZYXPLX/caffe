@@ -108,6 +108,18 @@ const Review = ({ bordered = false, action = false }: { bordered?: boolean; acti
 );
 
 /** The full café page (8.6): the café on its street, then everything under it. */
+/** The café's own words on its page: what it says of itself, where it is and when it is open. */
+const CafeWords = () => (
+  <>
+    <Line lines={2} large={4} />
+    <View style={page.lines}>
+      <Detail width="76%" />
+      <Detail width="52%" />
+    </View>
+    <ButtonPlace kind="secondary" size="compact" words={84} />
+  </>
+);
+
 export function CafePageOutline({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const { width, height: phone } = useWindowDimensions();
@@ -129,12 +141,7 @@ export function CafePageOutline({ onBack }: { onBack: () => void }) {
               </View>
             </View>
             <RatingPlace visits />
-            <Line lines={2} large={4} />
-            <View style={page.lines}>
-              <Detail width="76%" />
-              <Detail width="52%" />
-            </View>
-            <ButtonPlace kind="secondary" size="compact" words={84} />
+            <CafeWords />
           </View>
           <View style={[page.photos, pad, { flexDirection: 'row' }]}>
             {[0, 1].map((i) => (
@@ -159,7 +166,8 @@ export function CafePageOutline({ onBack }: { onBack: () => void }) {
             </View>
           </View>
         </Page>
-        <View style={[page.action, pad]}>
+        <View style={[page.foot, pad]}>
+          <View style={page.action} />
           <ButtonsPlace one={phone < ROOMY_HEIGHT} />
         </View>
       </Outline>
@@ -261,7 +269,7 @@ const SheetInside = () => {
 
 /** The café sheet at its peek (8.1), for a map that opens with a café already chosen. */
 export const CafeSheetOutline = ({ most }: { most: number }) => (
-  <Outline name="the café" over style={[sheet.sheet, { maxHeight: most }]}>
+  <Outline name="the café" over style={[sheet.sheet, sheet.ground, { maxHeight: most }]}>
     <View style={sheet.handleArea}>
       <View style={sheet.handle} />
     </View>
