@@ -98,6 +98,7 @@ export function PageOnMap({
       loaded={loaded}
       waits={read ? null : failed ? <ReadFailed /> : <Room />}
       brief={!whole}
+      away={!up}
     />
   );
 }

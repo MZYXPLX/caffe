@@ -1054,15 +1054,11 @@ const readied = (id: string, more: Partial<Ready>) => (was: Ready) => {
   return now.sheet === was.sheet && now.page === was.page ? was : now;
 };
 /**
- * Once the map or the sheet has rested this long, what may come next is laid out. Later than the map takes to be
- * drawn, and to go one café on.
+ * Once the map or the sheet has rested this long, what may come next is laid out: the page after the sheet. Later
+ * than the map takes to be drawn, and to go one café on.
  */
 const GET_READY = 600;
-/**
- * The page on the map waits longer: it is the most to lay out, and a tap that comes just then is answered late.
- * Most first taps come a second or two after the map.
- */
-const GET_PAGE_READY = 2500;
+const GET_PAGE_READY = 1000;
 /** A tap for the page before that waits for it, and no longer than this. */
 const LAY_OUT = 150;
 /** The header leaves in the first part of the map's way up under it. */

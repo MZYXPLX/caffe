@@ -935,13 +935,16 @@ describe('8.1 the café sheet', () => {
       // A café the map only goes past is not read: its box has to stand still first.
       await pass(300);
       expect(screen.queryByTestId('cafe-sheet', hidden)).toBeNull();
-      // The sheet first. The page is the most to lay out, and most first taps come in this time.
-      await pass(1700);
+      // The sheet first.
+      await pass(400);
       expect(screen.getByTestId('cafe-sheet', hidden)).toBeOnTheScreen();
       expect(screen.queryByTestId('cafe-page', hidden)).toBeNull();
       expect(read).not.toHaveBeenCalled();
-      await pass(1000);
+      await pass(600);
       expect(screen.getByTestId('cafe-page', hidden)).toBeOnTheScreen();
+      // Android fades a scroll bar that nobody sees too, and draws the whole screen again for it.
+      const bar = () => screen.getByTestId('cafe-page-scroll', hidden).props;
+      expect(bar()).toMatchObject({ showsVerticalScrollIndicator: false });
       // Out of the way of every finger and every screen reader, and of what is on the map.
       expect(screen.queryByTestId('cafe-page')).toBeNull();
       expect(styleNow('cafe-surface-moving')).toMatchObject({
@@ -958,9 +961,11 @@ describe('8.1 the café sheet', () => {
       onThePage();
       expect(screen.getByText('Rating and rank')).toBeOnTheScreen();
       expect(read).toHaveBeenCalledTimes(1);
+      expect(bar()).toMatchObject({ showsVerticalScrollIndicator: true });
       // The way back finds the sheet as it was, and a page that is opened again later is read again.
       await press('Back');
       await press('Back to the map');
+      expect(bar()).toMatchObject({ showsVerticalScrollIndicator: false });
       await pass(11_000);
       await fireEvent.press(screen.getByTestId('map-card-cafe'));
       await pass(300);

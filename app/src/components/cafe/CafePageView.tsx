@@ -81,6 +81,7 @@ export function CafePageView({
   saved,
   waits = null,
   brief = false,
+  away = false,
   scroller,
   ...actions
 }: {
@@ -99,6 +100,11 @@ export function CafePageView({
   waits?: ReactNode;
   /** On its way over the map: only what the screen shows of it, and the rest once it is there. */
   brief?: boolean;
+  /**
+   * Laid out over the map and not to be seen yet: no scroll bar. Android fades one that nobody sees too, and draws
+   * the whole screen again for it.
+   */
+  away?: boolean;
   /** To scroll it back to its top. */
   scroller?: RefObject<ComponentRef<typeof ScrollView> | null>;
 } & CafePageActions) {
@@ -165,6 +171,7 @@ export function CafePageView({
         clear={stage !== null}
         headerHeight={cafeHeroHeight(width)}
         contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={!away}
         testID="cafe-page-scroll"
       >
         <View>

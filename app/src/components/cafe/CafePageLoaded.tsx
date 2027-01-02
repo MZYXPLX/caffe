@@ -38,6 +38,7 @@ export function CafePageLoaded({
   onAsked,
   waits,
   brief,
+  away,
   scroller,
 }: {
   page: CafePage;
@@ -48,7 +49,7 @@ export function CafePageLoaded({
   onBack: () => void;
   /** They checked in, and friends may be told: that is asked on the café's sheet, over the map. */
   onAsked: () => void;
-} & Pick<ComponentProps<typeof CafePageView>, 'waits' | 'brief' | 'scroller'>) {
+} & Pick<ComponentProps<typeof CafePageView>, 'waits' | 'brief' | 'away' | 'scroller'>) {
   const router = useRouter();
   const signedIn = useAuthIfAny()?.status === 'signedIn';
   const turnOn = useTurnOnLocation();
@@ -102,6 +103,7 @@ export function CafePageLoaded({
         startAt={at === 'rating' ? 'rating' : undefined}
         waits={waits}
         brief={brief}
+        away={away}
         scroller={scroller}
         saved={<SavedLine loaded={loaded} what="this page" />}
         onBack={onBack}
