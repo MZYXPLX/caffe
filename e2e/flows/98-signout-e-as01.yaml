@@ -1,0 +1,5 @@
+# Throwaway: the first steps of 01, word for word. Fails at home-signed-out when the tap was lost.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- runFlow: common/signed-out.yaml

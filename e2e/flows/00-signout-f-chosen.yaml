@@ -1,0 +1,20 @@
+# Throwaway: as the first steps of 01, and after the tap a look whether "Signed out" shows as chosen.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- runFlow:
+    file: common/preview-part.yaml
+    env:
+      PARTS: 'on-the-phone'
+- tapOn: 'Signed out'
+- extendedWaitUntil:
+    visible: {text: 'Signed out', selected: true}
+    timeout: 8000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: tab-bar}
+    timeout: 15000
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible: {id: home-signed-out}
+    timeout: 15000
